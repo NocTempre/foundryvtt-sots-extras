@@ -188,6 +188,16 @@ async function answerAsks(gm, player, asks, shot) {
     const cards = () => gm.evaluate(() => /** @type {any} */ (game).messages.filter((/** @type {any} */ m) => m.getFlag("sots-extras", "groupAsk")).map((/** @type {any} */ m) => String(m.id)));
     const before = await cards();
     await gm.locator(`#sots-extras-dashboard [data-pane=notes] [data-ask-do=post][data-ask="${ask.id}"]`).click();
+    if (ask.kind === "chase") {
+      // a chase posts no card: its window opens, filled in from the beat
+      const setup = gm.locator("#sots-extras-chase");
+      await expect(setup).toContainText("Filled in from this beat");
+      expect(await cards()).toEqual(before);
+      await setup.screenshot({ path: `${shot}-${i}.png` });
+      await setup.locator(".window-header [data-action=close]").click();
+      await expect(setup).toHaveCount(0);
+      continue;
+    }
     if (!ask.ready) {
       // the book gives no Difficulty: the GM is told to type one, and nothing is posted
       await expect(gm.locator("#notifications .notification").last()).toBeVisible();
@@ -208,12 +218,23 @@ async function answerAsks(gm, player, asks, shot) {
       const was = await done();
       // the card is drawn again after each answer, so a press on the one before is made again
       await expect(async () => {
-        await ((await open(player).count()) ? open(player) : open(gm)).click({ timeout: 2000 });
+        const page = (await open(player).count()) ? player : gm;
+        // a test that adds up can be out of a bare die's reach: its hero spends on it, on the roll's own window
+        await open(page).click({ timeout: 2000, ...(ask.kind === "sum" ? { button: "right" } : {}) });
+        if (ask.kind === "sum") {
+          const dialog = page.locator(".sots-roll-dialog");
+          const spend = dialog.locator("[name=spend]");
+          await spend.fill(await spend.evaluate((el, most) => String(Math.min(most, Number(/** @type {HTMLInputElement} */ (el).max || most))), SURE));
+          await dialog.locator("button[data-action=ok]").click();
+          await expect(dialog).toHaveCount(0);
+        }
         await expect.poll(done, { timeout: 3000 }).not.toBe(was);
       }).toPass({ timeout: 15_000 });
     }
     for (const page of [gm, player]) await expect(on(page).locator("[data-sots-group-ask]")).toHaveCount(0);
-    if (ask.kind !== "each") await expect(on(player).locator(".sots-ask-count")).toContainText("Done");
+    if (ask.kind === "sum" || ask.kind === "points") await expect(on(player).locator(".sots-ask-count")).toContainText("Done");
+    // points for an effect of the hero's own: it is on them
+    if (ask.kind === "buy") expect((await effects()).filter((/** @type {string} */ x) => !had.includes(x))).not.toEqual([]);
     await on(player).screenshot({ path: `${shot}-${i}.png` });
   }
   const left = (await effects()).filter((/** @type {string} */ x) => !had.includes(x));
@@ -445,6 +466,15 @@ export async function fight(gm, player, heroName, n, { shots, bands }) {
     // what its Armor left of the damage, which can be nothing
     const took = await gm.evaluate((id) => Number(/** @type {any} */ (game).messages.get(id).getFlag("sots-extras", "card").applied["0-health"]), String(await attack.getAttribute("data-message-id")));
     await expect.poll(health).toBe(Math.max(foe.least, foe.health - took));
+    // one the hit felled is offered no turn: the GM gives it a point back, and it stands again with its tokens its own
+    if ((await health()) <= 0) {
+      const felled = () => gm.evaluate((id) => Boolean(/** @type {any} */ (game).combat.combatants.get(id).isDefeated), picked.combatant);
+      await expect.poll(felled).toBe(true);
+      await expect.poll(() => tokensNow(gm)).toBe(pool + foe.refresh);
+      await gm.evaluate((id) => /** @type {any} */ (game).combat.combatants.get(id).actor.update({ "system.resources.health.value": 1 }), picked.combatant);
+      await expect.poll(felled).toBe(false);
+      await expect.poll(() => tokensNow(gm)).toBe(pool);
+    }
   }
 
   // the turn passes to the foe, which attacks from its card, and the last to act opens the next round

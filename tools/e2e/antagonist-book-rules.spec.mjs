@@ -347,7 +347,7 @@ test("a hero calls on a friend's true name, once an adventure for that friend", 
     const call = player.locator(".sots-hero [data-application-part=names] [data-friend]");
     await call.click();
     const dialog = player.locator(".sots-roll-dialog");
-    await expect(dialog).toContainText("Cy is possessed.");
+    await expect(dialog).toContainText(`${NAME} friend friend is possessed.`);
     await dialog.screenshot({ path: "aia-tmp/shots/names/friend.png" });
     await dialog.locator("[name=what][value=mind]").check();
     await dialog.locator("button[data-action=ok]").click();

@@ -28,8 +28,8 @@ test puts it out. The card of each round has a button for that test.
 
 ## Stabilize a hero
 
-The card of a bleeding hero has a button for whoever can bind wounds, and one for
-the GM as each half hour passes.
+The card of a bleeding hero has a button for whoever can bind wounds, and one for the GM as more Health
+is lost. The hero's own **Bleeding** effect says how much and how often, for the GM to change.
 
 1. Open the **Chat Messages** sidebar tab. Press **Stabilize them** on the last card.
 

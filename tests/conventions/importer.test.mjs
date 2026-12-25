@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
+import ts from "typescript";
 import { formatted } from "../../tools/register-format.mjs";
+import { breaches, filesIn } from "./source.mjs";
 
 const registers = fs.readdirSync("register", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".json")).map((f) => f.replaceAll("\\", "/"));
 
@@ -50,4 +52,9 @@ void test("the importer reads by place: it looks for no word or phrase, and buil
     const phrases = [...source.matchAll(PHRASE)].map(([phrase]) => phrase);
     assert.deepEqual([...words, ...phrases], [], `scripts/importer/${file}: give its place instead (docs/REGISTER.md)`);
   }
+});
+
+void test("a document just made is told by its key, never by its place: Foundry does not always keep the order asked", () => {
+  const byPlace = (/** @type {ts.Node} */ node) => ts.isElementAccessExpression(node) && node.expression.getText() === "made" && !ts.isNumericLiteral(node.argumentExpression);
+  assert.deepEqual(breaches(filesIn("scripts/importer", ".mjs"), byPlace), []);
 });

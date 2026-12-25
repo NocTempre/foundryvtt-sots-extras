@@ -49,7 +49,7 @@ test("a page the text names opens the book's PDF at that page", async ({ gm, pla
       const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
       await new RulesApp().render({ force: true });
     });
-    const page = gm.locator("#sots-extras-rules a.sots-page-link").first();
+    const page = gm.locator(`#sots-extras-rules a.sots-page-link[data-book="${book.id}"]`).first();
     await expect(page).toHaveAttribute("href", /#page=\d+$/u);
     await gm.screenshot({ path: "aia-tmp/shots/page-links/rules.png" });
   } finally {

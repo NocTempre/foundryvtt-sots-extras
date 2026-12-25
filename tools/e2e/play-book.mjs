@@ -140,7 +140,7 @@ const setUp = (gm, user, { adventure, heroes = [] }) => gm.evaluate(async ([id, 
     const saved = g.combats.filter((/** @type {any} */ c) => c.scene?.id === s.scene && c.combatants.some((/** @type {any} */ x) => x.actor?.type === "npc")).length;
     return {
       n: s.n,
-      beats: s.sections.map((/** @type {any} */ x) => ({ place: x.place, either: x.either, out: x.out, asks: x.asks.map((/** @type {any} */ a) => ({ id: a.id, kind: a.kind, ready: Boolean(a.keys.length && (a.kind === "points" || a.difficulty)) })) })),
+      beats: s.sections.map((/** @type {any} */ x) => ({ place: x.place, either: x.either, out: x.out, asks: x.asks.map((/** @type {any} */ a) => ({ id: a.id, kind: a.kind, ready: Boolean(a.keys.length && (a.kind === "points" || a.kind === "buy" || a.difficulty)) })) })),
       clues: s.sections.flatMap((/** @type {any} */ x) => x.clues.map((/** @type {any} */ c) => ({ id: c.id, fact: c.fact ?? "", meant: c.meant ?? [] }))),
       questions: s.questions.length,
       rooms: roomsOf(scene)?.list.length ?? 0,

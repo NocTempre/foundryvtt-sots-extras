@@ -6,7 +6,7 @@ import { keyOf } from "../sheet/layout.mjs";
 import { allegianceKey } from "./allegiance.mjs";
 import { factionLink } from "../sheet/factions.mjs";
 import { fieldsOf, itemFields, pageFields } from "./keep.mjs";
-import { steadyIds } from "./keep-math.mjs";
+import { byKey, steadyIds } from "./keep-math.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");
@@ -104,14 +104,16 @@ export const importedJournal = (/** @type {Source} */ reg, /** @type {string} */
  * @returns {Promise<Map<string, string>>} each category's id, by the group's key
  */
 async function writeGroups(journal, groups, keeper) {
-  const had = new Map(journal.categories.contents.map((/** @type {any} */ c) => [c.getFlag(MODULE_ID, "group"), c]));
+  const groupOf = (/** @type {any} */ c) => c.getFlag(MODULE_ID, "group");
+  const had = byKey(journal.categories.contents, groupOf);
   const fresh = groups.filter((g) => !had.has(g.key));
   const made = fresh.length ? await journal.createEmbeddedDocuments("JournalEntryCategory", fresh.map((g) => ({ name: g.name, sort: (groups.indexOf(g) + 1) * 1000, flags: { [MODULE_ID]: { group: g.key } } }))) : [];
+  const by = byKey(made, groupOf);
   await keeper.keep([
-    ...fresh.map((g, i) => ({ doc: made[i], made: true, fields: fieldsOf({ name: g.name }) })),
+    ...fresh.map((g) => ({ doc: by.get(g.key), made: true, fields: fieldsOf({ name: g.name }) })),
     ...groups.filter((g) => had.has(g.key)).map((g) => ({ doc: had.get(g.key), fields: fieldsOf({ name: g.name }) })),
   ]);
-  return new Map([...had, ...fresh.map((g, i) => /** @type {const} */ ([g.key, made[i]]))].map(([key, c]) => [key, c.id]));
+  return new Map([...had, ...by].map(([key, c]) => [key, c.id]));
 }
 
 /**
@@ -129,8 +131,9 @@ export async function writePages(journal, printed, keyOfPage, keeper) {
   const create = pages.filter((p) => !have.has(keyOfPage(p)));
   const ids = steadyIds(create.map((p) => String(keyOfPage(p))), (id) => journal.pages.has(id));
   const made = create.length ? await journal.createEmbeddedDocuments("JournalEntryPage", create.map((p, i) => ({ ...ids[i], ...p })), { keepId: true }) : [];
+  const by = byKey(made, keyOfPage);
   await keeper.keep([
-    ...create.map((p, i) => ({ doc: made[i], made: true, fields: pageFields(p) })),
+    ...create.map((p) => ({ doc: by.get(keyOfPage(p)), made: true, fields: pageFields(p) })),
     ...pages.filter((p) => have.has(keyOfPage(p))).map((p) => ({ doc: have.get(keyOfPage(p)), fields: pageFields(p) })),
   ]);
 }
@@ -242,6 +245,7 @@ export async function putItems(job, { id: categoryId, label, alone = "", ownersh
   const { Item } = /** @type {any} */ (foundry).documents;
   const ids = steadyIds(create.map((c) => c.flags[MODULE_ID].import.id), (id) => pack.index.has(id));
   const made = create.length ? await Item.createDocuments(create.map(({ fields: _, ...data }, i) => ({ ...ids[i], ...data })), { pack: pack.collection, keepId: true }) : [];
-  await keeper.keep([...entries, ...create.map((c, i) => ({ doc: made[i], made: true, fields: c.fields }))]);
+  const by = byKey(made, (d) => d.getFlag(MODULE_ID, "import").id);
+  await keeper.keep([...entries, ...create.map((c) => ({ doc: by.get(c.flags[MODULE_ID].import.id), made: true, fields: c.fields }))]);
   return { name: `${label}: ${list.length}`, pack: pack.collection, misses: [] };
 }

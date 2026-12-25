@@ -31,6 +31,7 @@ import { art, castCards, heardAs, initial, leave, place, turnEye, wireBar } from
 import { placeCarousel } from "./carousel.mjs";
 import { DASHBOARD, STAGE, adventures, onScreen, progressOf, running, saveProgress, scenesOf, setStage, stageNow, tableOn } from "./table-record.mjs";
 import { abilityNames, heroes, looksOf, tokensOf } from "./table-heroes.mjs";
+import { dropHint } from "../frame.mjs";
 import { gmMap, playerMap, told, toldBeat, trailOf, viewedOf } from "./screen-map.mjs";
 import { RAIL, beginAdventure, beginScene, curateNavigation, fightNow, leaving, navTools, placeOf, railGroup, screen, syncRail } from "./screen-rail.mjs";
 import { cluesIn, standing } from "./standing.mjs";
@@ -40,7 +41,10 @@ import { peopleIn } from "../adventure/who.mjs";
 import { seenName } from "../rules/sides.mjs";
 import { wireAsks } from "../adventure/beat-asks.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
-import { addRound, askTurn, dropRound, editTurn } from "../adventure/montage.mjs";
+import { partsFrom } from "../adventure/montage-math.mjs";
+import { onRules } from "../rules/table-store.mjs";
+import { moveRow, wireRows } from "../rules/table-grid.mjs";
+import { addRound, askTurn, dropRound, editParts, editTurn } from "../adventure/montage.mjs";
 import { dropBeat, questionsOf, stepBeat, withEndings } from "../adventure/scene-flag.mjs";
 import { wireRooms } from "../adventure/rooms.mjs";
 import { handoutOf } from "../adventure/handouts.mjs";
@@ -51,8 +55,10 @@ import { setEffect } from "../rules/in-effect.mjs";
 import { ranksNow } from "../rules/ranks.mjs";
 import { cleanseScar, enterScar, setScar } from "../rules/scars.mjs";
 import { setQuestions } from "../adventure/title.mjs";
+import { placeStack } from "../sheet/refresh-stack.mjs";
 import { esc, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
+import { paced } from "../soon.mjs";
 
 /** What a key that stands for an ally starts with. */
 const ALLY = "ally:";
@@ -144,6 +150,12 @@ function backdropNow() {
   return src ? new URL(src, document.baseURI).href : "";
 }
 
+/** The Scene a montage's part of the notes belongs to, and the beat, empty where the whole scene is told as one. */
+function montageOf(/** @type {HTMLElement} */ target) {
+  const of = /** @type {HTMLElement|null} */ (target.closest("[data-montage-scene]"));
+  return { scene: /** @type {any} */ (game.scenes?.get(String(of?.dataset.montageScene))), beat: of?.dataset.montageBeat ?? "" };
+}
+
 /** The screen itself, one for each seat. */
 export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
@@ -166,7 +178,6 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       beatAdd: DashboardApp.#onBeatAdd,
       beatRemove: DashboardApp.#onBeatRemove,
       beatPlace: DashboardApp.#onBeatPlace,
-      beatMontage: DashboardApp.#onBeatMontage,
       beatEither: DashboardApp.#onBeatEither,
       beatNoteEdit: DashboardApp.#onBeatNoteEdit,
       unseat: DashboardApp.#onUnseat,
@@ -178,6 +189,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       montageAdd: DashboardApp.#onMontage,
       montageRemove: DashboardApp.#onMontage,
       montageAsk: DashboardApp.#onMontage,
+      montagePart: DashboardApp.#onMontagePart,
+      montagePartRemove: DashboardApp.#onMontagePart,
       show: DashboardApp.#onShow,
       scarEnter: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void enterScar(game.scenes?.get(String(target.dataset.scene))); },
       scarCleanse: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void cleanseScar(game.scenes?.get(String(target.dataset.scene))); },
@@ -263,6 +276,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       const beats = this.element.querySelector(".sots-screen-beats")?.getBoundingClientRect().bottom;
       placeCarousel({ large: true, left: stage.left, top: beats ? beats + GAP : stage.top, right, bottom: Math.min(stage.bottom, dock) });
     }
+    // what is asked beside the count stands clear of the cast
+    placeStack();
   }
 
   /** What this seat looks at: the stage, the map, or the canvas with the screen stepped aside. */
@@ -490,6 +505,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** @override */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    dropHint();
     showPages(this);
     this.element.classList.toggle("is-tucked", this.#board);
     const look = lookOf(game.user?.isGM ? game.actors.get(this.#looking) : game.user?.character);
@@ -588,11 +604,30 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
         size(note.getBoundingClientRect().height + step);
       });
     }
+    const montage = /** @type {HTMLElement|null} */ (part.querySelector("[data-montage-scene]"));
+    if (montage) this.#wireMontage(montage);
+  }
+
+  /** A montage's fields: whose turn it is and what they said, and the parts it has of its own. */
+  #wireMontage(/** @type {HTMLElement} */ part) {
+    const { scene, beat } = montageOf(part);
     for (const field of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[data-montage]"))) {
       field.addEventListener("change", () => {
-        void editTurn(game.scenes?.get(String(field.closest("[data-montage-scene]")?.getAttribute("data-montage-scene"))), Number(field.closest("[data-round]")?.getAttribute("data-round")), Number(field.dataset.turn), /** @type {"who"|"said"} */ (field.dataset.montage), field.value);
+        void editTurn(scene, Number(field.closest("[data-round]")?.getAttribute("data-round")), Number(field.dataset.turn), /** @type {"who"|"said"} */ (field.dataset.montage), field.value);
       });
     }
+    for (const field of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[data-montage-part]"))) {
+      const at = Number(field.closest("[data-table-row]")?.getAttribute("data-table-row"));
+      field.addEventListener("change", () => {
+        void editParts(scene, beat, (parts) => parts.map((p, i) => (i === at ? { ...p, [String(field.dataset.montagePart)]: field.value } : p)));
+      });
+    }
+    wireRows(part, `montage-${scene?.id}`, (_of, from, to) => {
+      void editParts(scene, beat, (parts) => {
+        moveRow(parts, "montage", from, to);
+        return parts;
+      });
+    });
   }
 
   /**
@@ -737,14 +772,6 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * Makes the beat on show one told round the table as a montage, or not one again.
-   * @this {DashboardApp}
-   */
-  static async #onBeatMontage() {
-    await this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, montage: !b.montage } : b)));
-  }
-
-  /**
    * Makes the beat on show one that happens in place of the one before it, or a beat of its own again.
    * @this {DashboardApp}
    */
@@ -752,12 +779,12 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     await this.#editBeats((list, at) => withEndings(list.map((b, i) => (i === at ? { ...b, either: !b.either, out: false } : b)), at));
   }
 
-  /** What the beat on show asks of the heroes, and what it is called. */
+  /** What the beat on show asks of the heroes, what the players may see it called, and its own name for the GM. */
   #asksNow() {
     const scene = this.#viewed(this.#adventure());
     const at = Number(this.element.querySelector("[data-pane=clues][data-beat]")?.getAttribute("data-beat") ?? 0);
     const beat = scene?.sections[at];
-    return { asks: beat?.asks ?? [], title: scene ? toldBeat(scene, beat) : "" };
+    return { asks: beat?.asks ?? [], title: scene ? toldBeat(scene, beat) : "", name: beat?.title || scene?.title || "" };
   }
 
   /**
@@ -892,11 +919,23 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    * @param {HTMLElement} target
    */
   static async #onMontage(_event, target) {
-    const scene = game.scenes?.get(String(target.closest("[data-montage-scene]")?.getAttribute("data-montage-scene")));
+    const { scene, beat } = montageOf(target);
     const at = Number(target.closest("[data-round]")?.getAttribute("data-round"));
-    if (target.dataset.action === "montageAdd") await addRound(scene, heroesHere(scene).map((a) => String(a.id)));
+    if (target.dataset.action === "montageAdd") await addRound(scene, beat, heroesHere(scene).map((a) => String(a.id)));
     else if (target.dataset.action === "montageRemove") await dropRound(scene, at);
     else await askTurn(scene, at, Number(target.dataset.turn));
+  }
+
+  /**
+   * Adds a part to a montage told in parts of its own, or takes one out.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onMontagePart(_event, target) {
+    const { scene, beat } = montageOf(target);
+    const at = Number(target.closest("[data-table-row]")?.getAttribute("data-table-row"));
+    await editParts(scene, beat, (parts) => (target.dataset.action === "montagePart" ? [...parts, ...partsFrom([{}])] : parts.toSpliced(at, 1)));
   }
 
   /**
@@ -1297,10 +1336,13 @@ export function registerDashboard() {
       void screen()?.lookFor(String(actor.id), String(data.key));
     }
   });
+  const drawAgain = paced(() => foundry.applications.instances.get("sots-extras-dashboard")?.render());
   const rerender = () => {
-    void foundry.applications.instances.get("sots-extras-dashboard")?.render();
+    void drawAgain();
   };
   registerBoard(rerender);
+  // the kinds of montage are among the rules
+  onRules(rerender);
   // Foundry's navigation lists the running adventure's scenes: one added to it joins them, and another adventure run brings its own
   const curate = foundry.utils.debounce(() => {
     void curateNavigation();
@@ -1355,8 +1397,8 @@ export function registerDashboard() {
   Hooks.on("renderSceneNavigation", navTools);
   Hooks.on("renderSceneControls", syncRail);
   // the frame's tools moving or folding move the room the screen has
-  // the navigation's list slides open: the screen makes room once it has
-  Hooks.on("collapseSceneNavigation", () => setTimeout(() => screen()?.refit(), SLIDES));
+  // the navigation's list and the sidebar slide: the screen makes room once they have
+  for (const hook of /** @type {const} */ (["collapseSceneNavigation", "collapseSidebar"])) Hooks.on(hook, () => setTimeout(() => screen()?.refit(), SLIDES));
   for (const hook of ["collapseSidebar", "collapseSceneNavigation", "renderSceneNavigation", "renderSceneControls", "renderHotbar", `${MODULE_ID}.carousel`, `${MODULE_ID}.mini`]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
   // a scene opened from Foundry's navigation brings its own view: the screen for an adventure's scene, the canvas for any other
   // the GM viewing an adventure's scene that is not the table's prepares it there

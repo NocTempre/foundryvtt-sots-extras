@@ -6,6 +6,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { fieldsOf } from "./keep.mjs";
+import { byKey } from "./keep-math.mjs";
 
 /** @typedef {{key: string, page: any, text: string, x: number, y: number}} Note page: the journal page it opens; x and y in points on the printed map */
 
@@ -25,12 +26,14 @@ const PIN = "pin";
  * @param {import("./keep.mjs").Keeper} keeper
  */
 export async function pinMap(scene, notes, keeper) {
-  const had = new Map(scene.notes.contents.map((/** @type {any} */ n) => [n.getFlag(MODULE_ID, PIN), n]));
+  const pinOf = (/** @type {any} */ n) => n.getFlag(MODULE_ID, PIN);
+  const had = byKey(scene.notes.contents, pinOf);
   const wanted = notes.map((n) => ({ key: n.key, data: { entryId: n.page.parent.id, pageId: n.page.id, text: n.text, x: Math.round(n.x * SCALE), y: Math.round((n.y - ABOVE) * SCALE) } }));
   const fresh = wanted.filter((w) => !had.has(w.key));
   const made = fresh.length ? await scene.createEmbeddedDocuments("Note", fresh.map((w) => ({ ...w.data, global: true, texture: { src: ICON }, iconSize: SIZE, flags: { [MODULE_ID]: { [PIN]: w.key } } }))) : [];
+  const by = byKey(made, pinOf);
   await keeper.keep([
-    ...fresh.map((w, i) => ({ doc: made[i], made: true, fields: fieldsOf(w.data) })),
+    ...fresh.map((w) => ({ doc: by.get(w.key), made: true, fields: fieldsOf(w.data) })),
     ...wanted.filter((w) => had.has(w.key)).map((w) => ({ doc: had.get(w.key), fields: fieldsOf(w.data) })),
   ]);
 }

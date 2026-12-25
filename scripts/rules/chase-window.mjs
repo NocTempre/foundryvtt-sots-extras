@@ -2,6 +2,7 @@
  * The window the chase and the race are: what is picked and typed in it, and
  * its buttons. chase-draw.mjs says what it shows, chase.mjs keeps the contest.
  */
+import { actorWith } from "../find.mjs";
 import { heroesHere } from "../party.mjs";
 import { readPick } from "../pick.mjs";
 import { alone, contestFrom, crewOf, ended, goesNow, isLocked, leadSet, locking, oneMore, placed, scattered, settle, started, stays, together, toRace } from "./chase-math.mjs";
@@ -21,7 +22,10 @@ import { selectedActors } from "./field.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
-import { NOTHING, gm, offers, playOf, setupOf, USUAL_LEAD } from "./chase-draw.mjs";
+import { NOTHING, betweenOf, gm, playOf, setupOf } from "./chase-draw.mjs";
+import { words } from "../text.mjs";
+
+const t = words("Pursuit");
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -31,8 +35,6 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 /** @typedef {import("./chase-draw.mjs").Person} Person */
 /** @typedef {import("./chase-draw.mjs").Draft} Draft */
 
-/** The rounds a race is offered: the GM's to change where they stand. */
-const ROUNDS = 3;
 /** How many a token stands for: a fight saved ahead keeps several on one until it begins. */
 const manyOf = (/** @type {any} */ token) => countFor(isFoe(token) ? token.getFlag(MODULE_ID, MANY) : null, heroesHere().length);
 
@@ -80,6 +82,36 @@ const withoutGone = (d) => d.rows.filter((r) => !actorOf(r)).reduce((left, { id 
   return { ...next, bolt: next.bolt === id ? "" : next.bolt, rows: next.rows.filter((/** @type {Person} */ r) => r.id !== id) };
 }, d);
 
+/** Someone set up to test with this ability, what stands on it for a boost with them. */
+const onTo = (/** @type {Person} */ r, /** @type {string} */ key) => ({ ...r, ...testing(actorOf(r), key), ...(boosted(r) ? { extra: boostOf(actorOf(r), key) } : {}) });
+/** Everyone who has this ability tests with it. */
+const allOnTo = (/** @type {Person[]} */ rows, /** @type {string} */ key) => rows.map((r) => (key && r.key !== key && key in testsWith(actorOf(r)) ? onTo(r, key) : r));
+
+/**
+ * One being set up, filled in from what a beat keeps of its chase: the ability,
+ * how each side wins and the points that come back. Whoever has to be beaten
+ * stands on the side they lose with; the rest stay where they were.
+ * @param {Draft} d
+ * @param {import("./group-ask-math.mjs").Ask} ask
+ */
+function filledFrom(d, { keys, chase }) {
+  if (!chase) return { draft: d, gone: /** @type {string[]} */ ([]) };
+  let rows = allOnTo(d.rows, keys[0] ?? "");
+  const gone = /** @type {string[]} */ ([]);
+  const winning = (/** @type {"a"|"b"} */ side) => {
+    const { beaten, ...wins } = chase.wins[side];
+    if (!beaten) return wins;
+    // a token's own foe is the one of the world it was made of
+    const row = rows.find((r) => actorWith(String(actorOf(r)?.id))?.uuid === beaten);
+    if (!row) gone.push(String(/** @type {any} */ (foundry.utils.fromUuidSync(/** @type {any} */ (beaten)))?.name ?? ""));
+    // last on their side, so that a pool of someone else there stands for it before their own
+    if (row) rows = [...rows.filter((r) => r !== row), { ...row, in: true, side: side === "a" ? "b" : "a" }];
+    return { ...wins, beaten: row?.id ?? "" };
+  };
+  const wins = { a: winning("a"), b: winning("b") };
+  return { draft: { ...d, rows, trail: chase.trail, wins, back: { ...chase.back, to: chase.back.of } }, gone };
+}
+
 const rowSet = (/** @type {Contest} */ c, /** @type {string|null} */ id, /** @type {Partial<Row>} */ change) => settle({ ...c, rows: c.rows.map((r) => (r.id === id ? { ...r, ...change } : r)) });
 const actSet = (/** @type {Contest} */ c, /** @type {string|undefined} */ id, /** @type {Partial<Contest["acts"][number]>} */ change) => ({ ...c, acts: c.acts.map((a) => (a.id === id ? { ...a, ...change } : a)) });
 
@@ -120,6 +152,12 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
   /** @type {Turn & {of: string, mod: boolean, other: string}} what this seat means to spend, and for whose turn */
   #turn = { ...NOTHING, of: "", mod: false, other: "" };
 
+  /** @type {string[]} what to say of the beat it was filled in from */
+  #from = [];
+
+  /** The rounds typed for a race made of the chase. */
+  #rounds = 0;
+
   /** Whose row is picked, for what the GM may do with it. */
   #picked = "";
 
@@ -136,12 +174,20 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     return c?.kind === this.kind ? c : null;
   }
 
-  /** Begins setting one up. */
-  setUp() {
+  /**
+   * Begins setting one up, blank or filled in from a beat.
+   * @param {{ask: import("./group-ask-math.mjs").Ask, title: string}|null} [beat]
+   */
+  setUp(beat = null) {
     const rules = rulesValues();
-    this.draft = /** @type {any} */ ({ ...contestFrom({ kind: this.kind, rows: people(), rounds: ROUNDS, act: int(rules.chaseAction), where: "test" }) });
+    this.draft = /** @type {any} */ ({ ...contestFrom({ kind: this.kind, rows: people(), rounds: 0, act: int(rules.chaseAction), where: "test" }) });
     if (this.draft && this.kind === "race") this.draft.rows = this.draft.rows.map((r) => ({ ...r, side: "a" }));
     this.#picked = "";
+    this.#from = [];
+    if (!beat || !this.draft) return;
+    const { draft, gone } = filledFrom(this.draft, beat.ask);
+    this.draft = draft;
+    this.#from = [t("FromBeat", { name: beat.ask.name || beat.title }), ...gone.map((name) => (name ? t("NotOnScene", { name }) : t("NotInWorld")))];
   }
 
   /** What this seat means to spend, forgotten when another is up. */
@@ -153,7 +199,7 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
 
   /** What the drawing of it goes by besides the contest itself. */
   #look() {
-    return { setUp: Boolean(this.draft), picked: this.#picked, turn: this.#turn };
+    return { setUp: Boolean(this.draft), picked: this.#picked, turn: this.#turn, from: this.#from, rounds: this.#rounds };
   }
 
   /** @override */
@@ -161,7 +207,8 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     const base = await super._prepareContext(options);
     if (this.draft) {
       this.draft = withoutGone(this.draft);
-      return Object.assign(base, { setup: setupOf(this.#look(), this.draft) });
+      const inside = { ...this.draft, rows: this.draft.rows.filter((r) => r.in) };
+      return Object.assign(base, { setup: setupOf(this.#look(), this.draft), between: betweenOf(inside) });
     }
     const c = this.now;
     if (!c) return base;
@@ -286,7 +333,10 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     if (el.dataset.pools) await this.#onPools(el.dataset.pools, name, el.value);
     else if (this.draft) await this.#onDraft(name, id, el.value);
     else if (name === "other") this.#turn.other = el.value;
-    else if (name === "adds") await this.#onAdds(int(el.value));
+    else if (name === "raceRounds") {
+      this.#rounds = whole(el.value);
+      await this.render();
+    } else if (name === "adds") await this.#onAdds(int(el.value));
     else {
       const change = TYPED[name];
       if (change) await save((c) => change(c, { id, value: el.value, act: el.dataset.act }));
@@ -303,7 +353,7 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
         if (what === "back") return { ...c, back: { ...c.back, [name]: ["of", "to"].includes(name) ? value : n } };
         return what === "made"
           ? { ...c, made: { ...c.made, [c.back.of]: n } }
-          : { ...c, wins: { ...c.wins, [what]: { ...c.wins[what], ...(name === "wins" ? { wins: value, at: c.wins[what].at || USUAL_LEAD } : { [name]: name === "beaten" ? value : n }) } } };
+          : { ...c, wins: { ...c.wins, [what]: { ...c.wins[what], [name]: ["wins", "beaten"].includes(name) ? value : n } } };
       };
       const next = withTyped();
       return this.draft ? next : settle(next);
@@ -328,13 +378,12 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
   async #onDraft(/** @type {string} */ name, /** @type {string} */ id, /** @type {string} */ value) {
     const d = /** @type {Draft} */ (this.draft);
     const n = whole(value);
-    const onTo = (/** @type {Person} */ r) => ({ ...r, ...testing(actorOf(r), value), ...(boosted(r) ? { extra: boostOf(actorOf(r), value) } : {}) });
-    if (name === "every") d.rows = d.rows.map((r) => (value && r.key !== value && value in testsWith(actorOf(r)) ? onTo(r) : r));
+    if (name === "every") d.rows = allOnTo(d.rows, value);
     else if (id) {
       d.rows = d.rows.map((r) => {
         if (r.id !== id) return r;
         const actor = actorOf(r);
-        if (name === "key") return onTo(r);
+        if (name === "key") return onTo(r, value);
         if (name === "rank") return { ...r, rank: value.trim() === "" ? null : n };
         if (name === "give") return { ...r, give: Math.min(n, malusOf(actor)?.value ?? 0) };
         return ["difficulty", "extra"].includes(name) ? { ...r, [name]: n } : r;
@@ -342,11 +391,11 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     } else if (/^(?:goal|trail)/u.test(name)) {
       const [key] = name.split(".", 1);
       const got = Object.fromEntries([.../** @type {NodeListOf<HTMLInputElement|HTMLSelectElement>} */ (this.element.querySelectorAll(`[name^="${key}"]`))].map((x) => [x.name, x.value]));
-      const pick = readPick(got, key, offers(key));
+      const pick = readPick(got, key, []);
       // a custom number is typed next
       if (name === key && pick?.id === "custom") return;
       Object.assign(d, { [key]: Math.max(0, pick?.n ?? 0) });
-    } else if (["rounds", "act"].includes(name)) Object.assign(d, { [name]: name === "rounds" ? Math.max(1, n) : n });
+    } else if (["rounds", "act"].includes(name)) Object.assign(d, { [name]: n });
     else if (["bolt", "where"].includes(name)) Object.assign(d, { [name]: value });
     await this.render();
   }
@@ -486,8 +535,13 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     await save((c) => scattered(c, followed));
   }
 
+  /** @this {PursuitApp} */
   static async #onRace() {
-    if (gm()) await save((c) => toRace(c, ROUNDS));
+    const rounds = this.#rounds;
+    if (gm() && rounds > 0) {
+      this.#rounds = 0;
+      await save((c) => toRace(c, rounds));
+    }
   }
 
   static async #onBroke(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {

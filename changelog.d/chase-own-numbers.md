@@ -1,0 +1,1 @@
+- Setting up a chase or a race, how big a lead wins and how badly a pursuer is lost are Off or a number you type.

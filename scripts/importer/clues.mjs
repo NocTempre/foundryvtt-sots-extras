@@ -36,7 +36,7 @@ import { joined, stands } from "./register.mjs";
  * @property {boolean} [either] a beat that happens in place of the one before it, as another ending
  * @property {string} [foe] the stat block's own row
  * @property {boolean} [place] a room or the like, gone to in any order
- * @property {boolean} [montage] a beat or a scene told round the table
+ * @property {string} [montage] the kind of montage a beat or a scene is told as, a key of the montage table
  * @property {Op} [name] a room's name, where its paragraph opens with it
  * @property {Op[]} [finders] who finds a clue: a name matched whole with the world's abilities, groups and Allegiances, or a pick of the sheet's own key
  * @property {boolean} [general] anyone finds it
@@ -76,7 +76,7 @@ import { joined, stands } from "./register.mjs";
  * @property {boolean|null} [showSkills] whether players see what finds it; null goes by the table's setting
  * @property {boolean|null} [showCore] whether players see it is core; null goes by the table's setting
  */
-/** @typedef {{title: string, clues: Clue[], note?: string, place?: boolean, montage?: boolean, tables?: string[], either?: boolean, asks?: import("../rules/group-ask-math.mjs").Ask[]}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order; montage: told round the table; either: it happens in place of the beat before it; tables: those to roll on in it */
+/** @typedef {{title: string, clues: Clue[], note?: string, place?: boolean, montage?: string, tables?: string[], either?: boolean, asks?: import("../rules/group-ask-math.mjs").Ask[]}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order; montage: the kind it is told as round the table; either: it happens in place of the beat before it; tables: those to roll on in it */
 /**
  * @typedef {object} TypedScene
  * @property {number} n its number
@@ -90,7 +90,7 @@ import { joined, stands } from "./register.mjs";
  * @property {boolean} leads whether the book says which
  * @property {string} [kind] its type, as printed
  * @property {string} [starts] what starts it, where no lead goes to it
- * @property {boolean} [montage] told round the table
+ * @property {string} [montage] the kind of montage it is told as
  */
 /** @typedef {{key: string, name: string, group?: string}} Ability */
 
@@ -154,7 +154,7 @@ const sceneAt = (row, b, read, numbers) => ({
   row, n: Number(row.n), title: b.text, from: b.page ?? 0, sections: [],
   beats: [{ key: row.key, title: b.text, clues: [], ...said({ tables: row.tables }) }],
   fights: [], ins: numbers(row.ins), outs: numbers(row.outs), leads: Boolean(row.ins) || Boolean(row.outs),
-  ...said({ kind: sayOf(row.kind, read), starts: sayOf(row.starts, read), montage: Boolean(row.montage) }),
+  ...said({ kind: sayOf(row.kind, read), starts: sayOf(row.starts, read), montage: row.montage }),
 });
 
 /**
@@ -167,7 +167,7 @@ const sceneAt = (row, b, read, numbers) => ({
 const beatAt = (row, b, read) => ({
   key: row.key, title: row.name ? sayOf(row.name, read) : b.text, clues: [],
   ...said({
-    montage: Boolean(row.montage),
+    montage: row.montage,
     note: [sayOf(row.note, read), row.grid ? gridFrom(row.grid, read).note : ""].filter(Boolean).join("\n\n"),
     place: Boolean(row.place), either: Boolean(row.either),
     tables: row.tables,
@@ -316,13 +316,17 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
 export const beatId = (i) => `b${i + 1}`;
 
 /**
- * A scene's beats, an effect they ask for against a foe naming that foe itself.
+ * A scene's beats, an effect they ask for against a foe and a chase that a foe has to be beaten in naming that foe itself.
  * @template {{asks?: import("../rules/group-ask-math.mjs").Ask[]}} T
  * @param {T[]} sections
  * @param {Map<string, {uuid: string}>} foes the world's, by their rows' keys
  * @returns {T[]}
  */
-export const asksNaming = (sections, foes) => sections.map((s) => (s.asks ? { ...s, asks: s.asks.map((a) => ({ ...a, against: foes.get(a.against)?.uuid ?? "" })) } : s));
+export const asksNaming = (sections, foes) => {
+  const at = (/** @type {string} */ key) => foes.get(key)?.uuid ?? "";
+  const named = (/** @type {{wins: ""|"empty"|"lead", at: number, beaten: string}} */ x) => ({ ...x, beaten: at(x.beaten) });
+  return sections.map((s) => (s.asks ? { ...s, asks: s.asks.map((a) => ({ ...a, against: at(a.against), ...(a.chase ? { chase: { ...a.chase, wins: { a: named(a.chase.wins.a), b: named(a.chase.wins.b) } } } : {}) })) } : s));
+};
 
 /**
  * A scene's fights as the module keeps them: the foes whose stat blocks one

@@ -4,7 +4,7 @@
  */
 
 /** @typedef {"always"|"spend"|"gear"|"ally"|"swap"} PieceKind */
-/** @typedef {{is: PieceKind, text: string, cost: number, abilities: string[], from: string}} Piece */
+/** @typedef {{is: PieceKind, text: string, cost: number|null, abilities: string[], from: string}} Piece */
 /** @typedef {{link: string, stands: string}} Grant */
 /** @typedef {"profession"|"ancestry"} OriginKind */
 /**
@@ -23,7 +23,7 @@
  * @property {string} note what else to know
  * @property {string} ref the page that describes it
  */
-/** @typedef {{is: PieceKind|"social"|"attack"|"faction"|"forbid", text: string, cost: number, abilities: string[], from: string}} Offer a piece an example lends; what is no piece in words names its links in `abilities` */
+/** @typedef {{is: PieceKind|"social"|"attack"|"faction"|"forbid", text: string, cost: number|null, abilities: string[], from: string}} Offer a piece an example lends; what is no piece in words names its links in `abilities` */
 
 /**
  * @param {string} name

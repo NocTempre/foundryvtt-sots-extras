@@ -146,6 +146,7 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await board.screenshot({ path: `${SHOTS}/board.png` });
     await face(0).click();
     await board.locator("button[data-action=ok]").click();
+    await expect(board).toHaveCount(0);
     await expect(card(gm).locator("li")).toHaveCount(2);
     // the players read words alone; the GM both
     await expect(card(gm).locator(".sots-ask-says")).toContainText("7");
@@ -177,6 +178,7 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await sheet(gm).locator("tbody tr").nth(1).locator(".sots-reference-ask").click();
     await board.locator("[data-switch=number]").click();
     await board.locator("button[data-action=ok]").click();
+    await expect(board).toHaveCount(0);
     await expect(card(player).locator(".sots-ask-says")).toContainText("4");
 
     // two Difficulties, one roll: the card that asks and the roll both say which it met
@@ -191,6 +193,7 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await board.screenshot({ path: `${SHOTS}/two.png` });
     await board.locator("[data-switch=number]").click();
     await board.locator("button[data-action=ok]").click();
+    await expect(board).toHaveCount(0);
     await expect(card(player).locator(".sots-ask-steps li")).toHaveText([/0\s*Made-up lock opens/u, /40\s*Made-up needle misses/u]);
     await card(player).locator("[data-sots-asked]").first().click();
     for (const page of [gm, player]) {
@@ -212,6 +215,7 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await expect(board.locator("input[name=who]:checked")).toHaveCount(1);
     await expect(face(1).locator("input")).toBeChecked();
     await board.locator("button[data-action=ok]").click();
+    await expect(board).toHaveCount(0);
     await expect(gm.locator("#sidebar #chat .chat-message").last()).toContainText(`${NAMES[1]} leads a test of Athletics`);
     await expect(player.locator("#sidebar #chat .chat-message").last()).not.toContainText("Difficulty 2");
   } finally {

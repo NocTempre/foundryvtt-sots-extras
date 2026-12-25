@@ -7,7 +7,8 @@
         "each": "A test from each hero",
         "sum": "Tests that add up",
         "points": "Points from everyone",
-        "buy": "Points for an effect of their own"
+        "buy": "Points for an effect of their own",
+        "chase": "A chase"
       },
       "With": "With",
       "Pick": "Pick an ability",
@@ -80,7 +81,17 @@
       "PaidLine": "{n} {ability}, round {round}",
       "Has": "has it already",
       "Bought": "{n} {ability}: {what}",
-      "Pays": "{name} pays {n} {ability}: {what}."
+      "Pays": "{name} pays {n} {ability}: {what}.",
+      "Everyone": "Everyone",
+      "TestsWith": "tests with",
+      "AsUsual": "Athletics, as usual",
+      "Win": "win",
+      "LostAt": "lost if the runners beat them by",
+      "TestsOf": "tests of",
+      "SetUpChase": "Set up the chase",
+      "PointsBack": "Points back",
+      "After": "after",
+      "TheyGet": "they get"
     }
   }
 }

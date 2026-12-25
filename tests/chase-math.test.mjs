@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { alone, contestFrom, crewOf, ended, givesBack, goesNow, inOrder, isFresh, leadBy, leadSet, oneMore, partsOf, placed, raised, scattered, sideLead, startsOf, started, stays, switched, tested, toRace, together, chose, stillStands } from "../scripts/rules/chase-math.mjs";
+import { alone, contestFrom, crewOf, ended, givesBack, goesNow, inOrder, isFresh, leadBy, leadLine, leadSet, oneMore, partsOf, placed, raised, saysLeads, scattered, sideLead, startsOf, started, stays, switched, tested, toRace, together, chose, stillStands } from "../scripts/rules/chase-math.mjs";
 
 const row = (/** @type {string} */ id, /** @type {string} */ side, /** @type {number|null} */ rank, more = {}) => ({ id, name: id, uuid: id, side, rank, foe: rank === null, difficulty: 5, ...more });
 const start = (/** @type {any} */ kind, /** @type {any[]} */ rows, more = {}) => started(contestFrom({ kind, rows, act: 2, ...more }));
@@ -105,6 +105,18 @@ void test("a race adds up the leads, marks where each round started, and a tie t
   assert.deepEqual(tested(tested(c, "x", 1), "y", -1).over, ["x"]);
 });
 
+void test("a side that wins by its lead travels to its own end, from the other or from between them", () => {
+  const line = (/** @type {any} */ a, /** @type {any} */ b) => leadLine(contestFrom({ rows: [row("run", "a", 1, { hist: { 1: 2, 2: 3 } }), row("p", "b", 1, { hist: { 1: 4 } })], wins: { a: { wins: "", at: 0, ...a }, b: { wins: "", at: 0, ...b } } }), () => 5);
+  const one = line({ wins: "lead", at: 20 }, { wins: "empty" });
+  // the other side's lead takes nothing off it
+  assert.deepEqual(one?.runs, [{ side: "a", n: 5, from: 0, long: 0.25 }]);
+  assert.deepEqual(one.ticks.map((x) => [x.n, x.at]), [[0, 0], [5, 0.25], [10, 0.5], [15, 0.75], [20, 1]]);
+  assert.deepEqual(line({ wins: "lead", at: 12 }, { wins: "lead", at: 8 })?.runs, [{ side: "b", n: 4, from: 0.2, long: 0.2 }, { side: "a", n: 5, from: 0.4, long: 0.25 }]);
+  assert.deepEqual(line({ wins: "lead", at: 12 }, { wins: "lead", at: 8 })?.ticks.map((x) => x.n), [5, 8, 0, 5, 12]);
+  // where no side wins by a lead, or nobody has said by what number, there is none to show
+  assert.deepEqual([line({}, {}), line({ wins: "empty" }, {}), line({}, { wins: "lead" })], [null, null, null]);
+});
+
 void test("a racer who failed wins nothing by an old lead, and a race with nobody left is over", () => {
   const race = () => start("race", [row("x", "a", 1), row("y", "a", 2), row("z", "a", 3)], { rounds: 2 });
   let c = tested(tested(tested(race(), "x", 8), "y", 1), "z", 2);
@@ -164,12 +176,11 @@ void test("between two pools a lead or an empty pool wins, and nobody falls out 
   const failed = tested(c, "fleet", -3);
   assert.equal(failed.over, null);
   assert.equal(failed.rows[0].out, null);
-  assert.equal(givesBack(failed, "b"), false);
-  const ahead = tested(tested(tested(failed, "pirates", 9), "fleet", 2), "pirates", 7);
-  assert.equal(sideLead(ahead, "b"), 14);
-  assert.equal(ahead.over, null);
+  assert.equal(givesBack(c, failed), false);
+  const ahead = tested(tested(tested(failed, "pirates", 9), "fleet", 2), "pirates", 5);
+  // each side has its own, whatever the other did, and a failure adds nothing
+  assert.deepEqual([sideLead(ahead, "b"), sideLead(ahead, "a"), ahead.over], [14, 2, null]);
   assert.deepEqual(ahead.made, { a: 2, b: 2 });
-  assert.equal(givesBack({ ...ahead, made: { a: 2, b: 1 } }, "b"), true);
   assert.deepEqual(tested(tested(ahead, "fleet", 0), "pirates", 1).over, ["pirates"]);
   assert.deepEqual(tested(ahead, "fleet", 0, { dry: "b" }).over, ["fleet"]);
   assert.equal(tested(ahead, "fleet", 0, { dry: "a" }).over, null);
@@ -194,4 +205,18 @@ void test("each one caught says alone what they do, and may take it back", () =>
   const both = chose(chose(chose(over, "one", "fight"), "two", "hide"), "ada", "fight");
   assert.deepEqual(both.choices, { one: "fight", two: "hide" });
   assert.equal(chose(both, "one", "fight").choices.one, "");
+});
+
+void test("points come back once the chase goes on past that many tests, not at one that ends it", { tags: ["@antagonist.chase-on-beat.5"] }, () => {
+  const wins = { a: { wins: "empty", at: 0 }, b: { wins: "lead", at: 15 } };
+  const c = { ...start("chase", [row("fleet", "a", 1), row("pirates", "b", 2)], { wins, back: { of: "b", after: 7, to: "b", n: 10 }, made: { a: 6, b: 6 } }), up: "pirates" };
+  assert.equal(givesBack(c, tested(c, "pirates", 3)), true);
+  // the test that empties the pool, or reaches the lead, ends it there
+  assert.equal(givesBack(c, tested(c, "pirates", 3, { dry: "b" })), false);
+  assert.equal(givesBack(c, tested(c, "pirates", 15)), false);
+});
+
+void test("a side that wins by a lead waits for its number", { tags: ["@antagonist.chase-on-beat.14"] }, () => {
+  const says = (/** @type {any} */ a) => saysLeads(contestFrom({ rows: [], wins: { a: { wins: "", at: 0, ...a }, b: { wins: "", at: 0 } } }));
+  assert.deepEqual([says({}), says({ wins: "empty" }), says({ wins: "lead" }), says({ wins: "lead", at: 1 })], [true, true, false, true]);
 });

@@ -9,7 +9,7 @@ import { iconHtml } from "../sheet/icons.mjs";
 import { signed } from "../sheet/how-math.mjs";
 import { pipsHtml } from "../sheet/pips.mjs";
 import { stackHtml } from "../sheet/stack.mjs";
-import { crewOf, inOrder, isBolting, isFresh, isLocked, isPooled, leadBy, leadOf, losersOf, otherActs, partyOf, sideLead, startsOf, stillStands } from "./chase-math.mjs";
+import { crewOf, inOrder, isBolting, isFresh, isLocked, isPooled, leadBy, leadOf, losersOf, otherActs, partyOf, leadLine, saysLeads, startsOf, stillStands } from "./chase-math.mjs";
 import { abilityName, abilityOf, actorOf, boosted, endingOf, leastFor, nameList, pays, pointsOf, poolHolder, specialsBlank, specialsFor, sumOf, testsWith } from "./chase.mjs";
 import { openFight } from "./chase-fight.mjs";
 import { malusGives, malusOf } from "./malus.mjs";
@@ -27,29 +27,19 @@ import { SHOWS } from "../sheet/board-parts.mjs";
 /** @typedef {ReturnType<typeof sumOf>} Sum */
 /** @typedef {Row & {in: boolean, give: number}} Person someone who may be in it; give: points of a foe's own pool to spend on a boost */
 /** @typedef {Omit<Contest, "rows"> & {rows: Person[]}} Draft one being set up */
-/** @typedef {{setUp: boolean, picked: string, turn: Turn & {mod: boolean, other: string}}} Look whether it is being set up, whose row is picked, and what this seat means to spend */
+/** @typedef {{setUp: boolean, picked: string, turn: Turn & {mod: boolean, other: string}, from: string[], rounds: number}} Look whether it is being set up, whose row is picked, what this seat means to spend, what to say of the beat it was filled in from, and the rounds typed for a race made of a chase */
 
 const t = words("Pursuit");
 const board = words("Board");
 /** Whether this seat is the GM's. */
 export const gm = () => Boolean(game.user?.isGM);
-/** The leads and losses a contest's pick lists offer: the GM's to change where they stand. */
-const LEAD = { short: 10, usual: 15, long: 20 };
-const LOSS = { close: 3, far: 5 };
-const LEADS = Object.values(LEAD);
-const LOSSES = Object.values(LOSS);
-/** The lead a side is to reach, until the GM says another. */
-export const USUAL_LEAD = LEAD.usual;
+/** How far the track is drawn at least. */
+const DRAWN = 10;
 /** The steps between the lines of the track, and how long it is before the wider ones. */
 const STEPS = { fine: 5, middling: 10, wide: 20 };
 const LONG = { middling: 30, wide: 60 };
-const entries = (/** @type {number[]} */ list) => list.map((n) => ({ id: String(n), name: t("ByN"), n }));
-/** What the pick list of the winning lead offers, or the losing one's. */
-export const offers = (/** @type {string} */ key) => entries(key === "goal" ? LEADS : LOSSES);
-const pickOf = (/** @type {number} */ n, /** @type {number[]} */ list) => {
-  if (!n) return "";
-  return list.includes(n) ? String(n) : { id: "custom", name: "", n };
-};
+/** A lead or a loss is Off or the GM's own number: a book that names one says it in its scene. */
+const pickOf = (/** @type {number} */ n) => (n ? { id: "custom", name: "", n } : "");
 /** @type {Turn} */
 export const NOTHING = { spend: 0, point: "", special: "" };
 
@@ -161,17 +151,13 @@ export function everyOf(/** @type {Row[]} */ rows, /** @type {boolean} */ may) {
 
 /** How far the lines go. */
 function topOf(/** @type {Contest} */ c) {
-  return Math.max(LEADS[0], c.goal, ...c.rows.filter((r) => !r.ride && !r.out).map(leadBy));
+  return Math.max(DRAWN, c.goal, ...c.rows.filter((r) => !r.ride && !r.out).map(leadBy));
 }
 
 /** The numbers along the lines. */
 export function scaleOf(/** @type {Contest} */ c) {
   const top = topOf(c);
-  const whichStep = () => {
-    if (top > LONG.wide) return STEPS.wide;
-    return top > LONG.middling ? STEPS.middling : STEPS.fine;
-  };
-  const step = whichStep();
+  const step = stepOf(top);
   return Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => ({ n: i * step, at: (i * step) / top }));
 }
 
@@ -212,22 +198,34 @@ function winsOf(/** @type {Contest} */ c, /** @type {"a"|"b"} */ side) {
   const { wins, at, beaten = "" } = c.wins[side];
   const others = c.rows.filter((r) => r.side !== side && (!("in" in r) || r.in));
   const foe = wins === "empty" ? others.find((r) => r.id === beaten) : undefined;
-  return { side, wins, at, lead: wins === "lead", empty: wins === "empty", beaten: foe?.id ?? "", beats: { "": t("Wins.nobody"), ...Object.fromEntries(others.map((r) => [r.id, r.name])) }, may: gm() && !c.over, ways: { "": t("Wins.usual"), "empty": t("Wins.empty"), "lead": t("Wins.lead") }, says: wins ? `${t(`Wins.${wins}`)}${wins === "lead" ? ` ${at}` : ""}${foe ? ` ${t("Wins.andBeaten", { name: foe.name })}` : ""}` : "" };
+  return { side, wins, at: at || "", lead: wins === "lead", empty: wins === "empty", beaten: foe?.id ?? "", beats: { "": t("Wins.nobody"), ...Object.fromEntries(others.map((r) => [r.id, r.name])) }, may: gm() && !c.over, ways: { "": t("Wins.usual"), "empty": t("Wins.empty"), "lead": t("Wins.lead") }, says: wins ? `${t(`Wins.${wins}`)}${wins === "lead" && at ? ` ${at}` : ""}${foe ? ` ${t("Wins.andBeaten", { name: foe.name })}` : ""}` : "" };
 }
 
-/** Between two pools: who is ahead, and the tests that bring points back. */
-export function betweenOf(/** @type {Contest} */ c) {
-  if (!isPooled(c)) return null;
-  const names = Object.fromEntries(/** @type {const} */ (["b", "a"]).map((s) => [s, poolHolder(c, s)?.name ?? t(`Side.${s}`)]));
-  const side = sideLead(c, "a") >= 0 ? "a" : "b";
-  const n = sideLead(c, side);
-  const top = Math.max(LEADS[0], n, ...Object.values(c.wins).filter((w) => w.wins === "lead").map((w) => w.at));
-  const r = poolHolder(c, side);
+/** How far apart the numbers along a line of this length stand. */
+const stepOf = (/** @type {number} */ top) => {
+  if (top > LONG.wide) return STEPS.wide;
+  return top > LONG.middling ? STEPS.middling : STEPS.fine;
+};
+
+/** Where a side wins by its lead: how far along each such side is, and what the two ends of its way are. */
+export function leadBar(/** @type {Contest} */ c) {
+  const line = leadLine(c, stepOf);
+  if (!line) return null;
+  const end = (/** @type {"a"|"b"} */ side, /** @type {string} */ says) => ({ says, how: winsOf(c, side).says || t("Wins.usual") });
   return {
-    at: n / top, says: n ? t("AheadBy", { name: names[side], n }) : t("Even"), color: (r && sideColor(r, actorOf(r))) || paletteColor("ally"),
-    ticks: Array.from({ length: Math.floor(top / STEPS.fine) + 1 }, (_, i) => ({ n: i * STEPS.fine, at: (i * STEPS.fine) / top })),
-    names, back: c.back, made: c.made[c.back.of], may: gm() && !c.over, shown: gm() || c.back.after > 0,
+    ticks: line.ticks, b: end("b", t("Caught")), a: end("a", t("GotAway")),
+    runs: line.runs.map((run) => {
+      const r = poolHolder(c, run.side);
+      return { ...run, says: t("LeadOf", { name: r?.name ?? t(`Side.${run.side}`), n: run.n, at: c.wins[run.side].at }), color: (r && sideColor(r, actorOf(r))) || paletteColor("ally") };
+    }),
   };
+}
+
+/** Between two pools: the tests that bring points back, for the GM to set, before the start too, and the rest to know. */
+export function betweenOf(/** @type {Contest} */ c) {
+  if (!isPooled(c) || !(gm() || c.back.after > 0)) return null;
+  const names = Object.fromEntries(/** @type {const} */ (["b", "a"]).map((s) => [s, poolHolder(c, s)?.name ?? t(`Side.${s}`)]));
+  return { names, back: c.back, made: c.made[c.back.of], may: gm() && !c.over };
 }
 
 /** What was said of it, line by line. */
@@ -380,12 +378,13 @@ export function setupOf(/** @type {Look} */ look, /** @type {Draft} */ d) {
   const picked = d.rows.find((r) => r.id === look.picked);
   return {
     race, every: everyOf(inside.rows, true), only: t("Boost"), drag: t(race ? "DragRace" : "DragChase"), lists: race ? [{ side: "a", title: t("Racers"), units: a }] : [{ side: "b", title: t("Side.b"), units: b, wins: winsOf(d, "b") }, { side: "a", title: t("Side.a"), units: a, wins: winsOf(d, "a"), bolts: { "": game.i18n?.localize("SOTS-EXTRAS.Pick.Off"), ...Object.fromEntries(inside.rows.filter((/** @type {Row} */ r) => r.side === "a").map((/** @type {Row} */ r) => [r.id, r.name])) } }],
-    bolt: d.bolt, rounds: d.rounds, act: d.act, where: d.where, wheres: { "test": t(race ? "Where.race" : "Where.chase"), "act": t("Where.act"), "": t("Where.none") },
-    goal: race ? pickField({ label: t("WinsAt"), name: "goal", entries: entries(LEADS), value: pickOf(d.goal, LEADS) }) : "",
-    trail: race ? "" : pickField({ label: t("LosesAt"), name: "trail", entries: entries(LOSSES), value: pickOf(d.trail, LOSSES) }),
+    bolt: d.bolt, rounds: d.rounds || "", act: d.act, where: d.where, wheres: { "test": t(race ? "Where.race" : "Where.chase"), "act": t("Where.act"), "": t("Where.none") },
+    goal: race ? pickField({ label: t("WinsAt"), name: "goal", entries: [], value: pickOf(d.goal) }) : "",
+    trail: race ? "" : pickField({ label: t("LosesAt"), name: "trail", entries: [], value: pickOf(d.trail) }),
     rest: d.rows.filter((r) => !r.in).map((r) => ({ id: r.id, name: r.name, img: actorOf(r)?.img, side: sideColor(r, actorOf(r)), picked: r.id === look.picked })),
     picked: picked ? { id: picked.id, name: picked.name, sides: (race ? ["a"] : ["b", "a"]).filter((s) => !picked.in || picked.side !== s).map((s) => ({ side: s, says: t(race ? "Enter" : `Put.${s}`) })), inside: picked.in, mates: !picked.in ? [] : inOrder(inside).filter((x) => x.id !== leadOf(inside, picked.id) && x.side === picked.side).map((x) => ({ id: x.id, says: t("GoesWith", { names: nameList(crewOf(inside, x.id)) }) })), crewed: picked.in && crewOf(inside, picked.id).length > 1 } : null,
-    ready: race ? a.length > 1 : a.length > 0 && b.length > 0,
+    from: look.from,
+    ready: race ? a.length > 1 && d.rounds > 0 : a.length > 0 && b.length > 0 && saysLeads(d),
   };
 }
 
@@ -435,8 +434,8 @@ export function playOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
     return mine ? panelOf(look, c, up, sum) : { waits: t("IsUp", { names: nameList(crewOf(c, up.id)) }) };
   };
   return {
-    play: true, gm: gm(), c, over: Boolean(c.over), rounds: c.rounds, minRounds: c.round,
+    play: true, gm: gm(), c, raceRounds: look.rounds || "", over: Boolean(c.over), rounds: c.rounds, minRounds: c.round,
     ...listsOf(c, units), ...gmOf(look, c),
-    between: betweenOf(c), stands: standsOf(c), out: outsOf(look, c), said: saidOf(c), turn: turnOf(), end: c.over ? overOf(c) : null,
+    pooled: isPooled(c), lead: leadBar(c), between: betweenOf(c), stands: standsOf(c), out: outsOf(look, c), said: saidOf(c), turn: turnOf(), end: c.over ? overOf(c) : null,
   };
 }

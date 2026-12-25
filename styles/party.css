@@ -63,6 +63,9 @@
   background: none;
   table-layout: fixed;
 
+  /* a hero's column never gets narrower than their face: a crowd scrolls sideways */
+  min-width: calc(11.5rem + var(--sots-extras-heroes, 0) * 4rem);
+
   /* Foundry clips a table, and a head stays only at the top of what clips it */
   overflow: visible;
 }

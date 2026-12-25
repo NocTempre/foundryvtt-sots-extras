@@ -1,0 +1,1 @@
+- In the import list every picture says which one it is, and the report shows a picture you kept beside the book's instead of two file names. The Factions tab follows when a faction's picture page changes.

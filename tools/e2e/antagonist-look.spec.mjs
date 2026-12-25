@@ -24,7 +24,7 @@ test("the Corruption reference leads the GM to its values, and the Health one te
     await new ReferenceApp("corruption").render({ force: true });
   });
   try {
-    await put(gm, "rules", { externalBase: 4, externalStep: 1, externalLoss: 7, bleedLoss: 3, tables: { healthBands: [{ name: "Whole" }, { name: "Sore", edge: 2 }, { name: "Bad", edge: 5 }, { name: "Gone", edge: 9 }] } });
+    await put(gm, "rules", { externalBase: 4, externalStep: 1, externalLoss: 7, bleedLoss: 3, bleedEvery: 10, tables: { healthBands: [{ name: "Whole" }, { name: "Sore", edge: 2 }, { name: "Bad", edge: 5 }, { name: "Gone", edge: 9 }] } });
     await open(player);
     await expect(panel(player)).toContainText("Failing it costs 7 Morale.");
     await expect(panel(player).locator("[data-action=editValues]")).toHaveCount(0);
@@ -38,8 +38,8 @@ test("the Corruption reference leads the GM to its values, and the Health one te
     for (const page of [gm, player]) await expect(panel(page)).toContainText("Failing it costs 9 Morale.");
     await call(player, "rules/references.mjs", "openTable", "healthBands");
     const bands = player.locator("#sots-extras-reference-healthBands tbody td");
-    await expect(bands.nth(2)).toContainText("loses 3 Health every half hour until stabilized");
-    await expect(bands.nth(1)).not.toContainText("half hour");
+    await expect(bands.nth(2)).toContainText("loses 3 Health every 10 minutes until stabilized");
+    await expect(bands.nth(1)).not.toContainText("10 minutes");
     // the second one opened leaves the first to be read
     const covered = () => player.evaluate(() => {
       const [a, b] = ["corruption", "healthBands"].map((id) => /** @type {Element} */ (document.querySelector(`#sots-extras-reference-${id}`)).getBoundingClientRect());
@@ -89,7 +89,7 @@ test("a table's own rows outlive a click, and words typed keep to their row", { 
     await sure.locator("button[data-action=yes]").click();
     await expect.poll(() => nameOf(gm)).toEqual(["Breezy", "Fair", "Grim"]);
 
-    // two empty rows are alike until the first has its name: what is typed next in it stays in it
+    // two empty rows are alike until the first has its name: what is typed next in it stays in it (an empty row is no row of the table)
     const cell = (/** @type {number} */ row, /** @type {string} */ key) => sheet.locator(`[name='tables.difficulty.${row}.${key}']`);
     for (const row of [3, 4]) {
       await sheet.locator("button[data-action=addRow]").click();
@@ -103,7 +103,7 @@ test("a table's own rows outlive a click, and words typed keep to their row", { 
     });
     await expect.poll(() => nameOf(gm)).toContain("Murky");
     await gm.keyboard.press("Tab");
-    await expect.poll(async () => (await call(gm, "rules/table-store.mjs", "getTable", "difficulty")).slice(3).map((/** @type {any} */ r) => [r.name ?? "", r.example ?? ""])).toEqual([["Murky", "A made-up bog"], ["", ""]]);
+    await expect.poll(async () => (await call(gm, "rules/table-store.mjs", "getTable", "difficulty")).slice(3).map((/** @type {any} */ r) => [r.name ?? "", r.example ?? ""])).toEqual([["Murky", "A made-up bog"]]);
   } finally {
     await close(gm, ["sots-extras-reference-difficulty"]);
     await put(gm, "rulesBooks", books);

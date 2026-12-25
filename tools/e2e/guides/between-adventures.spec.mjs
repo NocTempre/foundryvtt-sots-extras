@@ -40,8 +40,8 @@ test("between adventures: move points between abilities", { tag: ["@core.99.14",
   await expect(player.locator("#sidebar .chat-message").getByRole("button", { name: "Undo" })).toHaveCount(0);
   await gm.locator("#sidebar .chat-message").last().getByRole("button", { name: "Undo" }).click();
   await expect.poll(now).toEqual({ athletics: [6, 2], stealth: [0, 0], spent: [] });
-  // after the points of a second adventure it costs what the rules say
-  await gm.evaluate(() => /** @type {any} */ (game).actors.getName("Example hero").update({ "flags.sots-extras.sheet.advanceEarned": 6 }));
+  // after a second adventure it costs what the rules say
+  await gm.evaluate(() => /** @type {any} */ (game).actors.getName("Example hero").update({ "flags.sots-extras.sheet": { advanceEarned: 6, finished: 2 } }));
   await player.evaluate(() => /** @type {any} */ (game).actors.getName("Example hero").sheet.render({ force: true }));
   await toTab(player.locator(".sots-hero"), "hero");
   await player.locator(".sots-hero .sots-advance summary").click();

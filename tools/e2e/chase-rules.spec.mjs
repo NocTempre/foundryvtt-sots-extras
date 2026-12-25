@@ -3,7 +3,7 @@
  * chase run with another ability than usual, one left behind who cannot pay,
  * something else done on the run that hinders the others or helps oneself, a
  * fight the winner starts, and a race whose leads add up from Difficulties
- * that differ, and a pursuer who loses the trail. All it made is deleted.
+ * that differ, a pursuer who loses the trail, and a lead that wins a chase, as a bar. All it made is deleted.
  */
 import { expect, test } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
@@ -11,7 +11,7 @@ import { asParty } from "./made.mjs";
 const NAME = "sots-extras chase rules check";
 const RULES = { piggyback: 3, chaseTest: 4, chaseAction: 2, generalSpendBonus: 3 };
 
-test("a chase takes any ability, other things done count, and leads add up", { tag: ["@core.59.8", "@core.59.12", "@core.59.16", "@core.62.2", "@core.62.7", "@pbos.56.16"] }, async ({ gm }) => {
+test("a chase takes any ability, other things done count, and leads add up", { tag: ["@core.59.8", "@core.59.12", "@core.59.16", "@core.62.2", "@core.62.7", "@pbos.56.16", "@antagonist.chase-on-beat.9"] }, async ({ gm, player }) => {
   const ids = await gm.evaluate(async ([name, rules]) => {
     const F = /** @type {any} */ (foundry);
     const g = /** @type {any} */ (game);
@@ -134,6 +134,9 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     await line("Bo").locator("[data-action=pick]").click();
     await app.getByRole("button", { name: "Leave out" }).click();
     await expect(app.locator(".sots-pursuit-list .sots-pursuit-name")).toHaveText(["Runner", "Ada"]);
+    // no book gives a number of rounds: it starts once the GM has said one
+    await expect(app.locator("[name=rounds]")).toHaveValue("");
+    await expect(app.locator("[data-action=begin]")).toBeDisabled();
     await app.locator("[name=rounds]").fill("2");
     await app.locator("[name=rounds]").press("Tab");
     await app.locator("[data-action=begin]").click();
@@ -156,15 +159,57 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     for (const name of ["Runner", "Ada"]) await line(name).locator("select[name=key]").selectOption("burglary");
     await line("Bo").locator("[data-action=pick]").click();
     await app.getByRole("button", { name: "Leave out" }).click();
-    await app.locator("select[name=trail]").selectOption("3");
+    // how much is the GM's to say: the list offers no number of a book's
+    await expect(app.locator("select[name=trail] option")).toHaveText(["Off", "Custom"]);
+    await app.locator("select[name=trail]").selectOption("custom");
+    await app.locator("input[name='trail.n']").fill("3");
+    await app.locator("input[name='trail.n']").press("Tab");
     await app.locator("[data-action=begin]").click();
     await expect.poll(async () => (await kept()).trail).toBe(3);
+    await expect(app.locator(".sots-pursuit-lead"), "nobody wins it by a lead").toHaveCount(0);
     await ease(30);
     await goes("Runner", 1);
     await ease(5);
     await goes("Ada", 1);
     expect((await who("Ada")).out?.why).toBe("lost");
     await expect(app.locator(".sots-pursuit-say")).toContainText("Lost the trail: Ada.");
+    await app.locator("[data-action=putAway]").click();
+    await expect(app).toHaveCount(0);
+
+    // one that the runner wins by a lead shows it as a bar on every seat, its own end at that number and the other open
+    await open("chase");
+    for (const name of ["Runner", "Ada"]) await line(name).locator("select[name=key]").selectOption("burglary");
+    await line("Bo").locator("[data-action=pick]").click();
+    await app.getByRole("button", { name: "Leave out" }).click();
+    await app.locator("select[name=wins][data-pools=a]").selectOption("lead");
+    // it waits for the number the lead has to reach
+    await expect(app.locator("[data-action=begin]")).toBeDisabled();
+    await app.locator("input[data-pools=a][name=at]").fill("60");
+    await app.locator("input[data-pools=a][name=at]").press("Tab");
+    await app.locator("[data-action=begin]").click();
+    const bars = [app, player.locator("#sots-extras-chase")].map((x) => x.locator(".sots-pursuit-lead"));
+    for (const bar of bars) {
+      await expect(bar.locator(".sots-pursuit-ahead")).toHaveText("Runners: total lead 0 of 60");
+      await expect(bar.locator(".sots-pursuit-end")).toHaveText(["Caught", "Got away"]);
+      await expect(bar.locator("small").first()).toHaveText("0");
+      await expect(bar.locator("small").last()).toHaveText("60");
+    }
+    const rolled = (await goes("Runner", 1)) - 1;
+    await goes("Ada", 1);
+    // what the pursuer made takes nothing off it, and it grows from the start toward the runners' end
+    for (const bar of bars) {
+      await expect(bar.locator(".sots-pursuit-ahead")).toHaveText(`Runners: total lead ${rolled} of 60`);
+      expect(await bar.locator(".sots-pursuit-meter i").evaluateAll((all) => all.map((el) => ["at", "n"].map((k) => Number(getComputedStyle(el).getPropertyValue(`--sots-extras-${k}`)).toFixed(3))))).toEqual([["0.000", (rolled / 60).toFixed(3)]]);
+    }
+    await app.screenshot({ path: "aia-tmp/shots/chase-lead.png" });
+    // made a race, it too waits for its rounds
+    await expect(app.locator("[data-action=race]")).toBeDisabled();
+    await app.locator("[name=raceRounds]").fill("4");
+    await app.locator("[name=raceRounds]").press("Tab");
+    await app.locator("[data-action=race]").click();
+    await expect.poll(async () => [(await kept()).kind, (await kept()).rounds]).toEqual(["race", 4]);
+    await expect(app.locator(".sots-pursuit-lead")).toHaveCount(0);
+    await app.locator("[data-action=end]").click();
     await app.locator("[data-action=putAway]").click();
     await expect(app).toHaveCount(0);
   } finally {

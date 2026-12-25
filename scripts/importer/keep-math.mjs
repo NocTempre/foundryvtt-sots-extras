@@ -33,6 +33,14 @@ export function judge({ left, now, book, empty = false }) {
 }
 
 /**
+ * Documents by what the import knows each by. Foundry does not always give new ones back in the order asked, so none is told by its place.
+ * @param {any[]} docs
+ * @param {(doc: any) => any} keyOf
+ * @returns {Map<any, any>}
+ */
+export const byKey = (docs, keyOf) => new Map(docs.map((doc) => [keyOf(doc), doc]));
+
+/**
  * The ids new documents are made with, the same at every import: what is taken
  * out and comes in again answers the links to it. One that is in use already
  * gets none, and Foundry gives it one of its own.

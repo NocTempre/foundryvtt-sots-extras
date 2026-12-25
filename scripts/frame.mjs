@@ -48,9 +48,14 @@ function askFrame(/** @type {any} */ app, /** @type {any} */ _context, /** @type
   if (!isSized(app) && typeof width === "number") sizeForFont(app, options, { width, height: height ?? "auto" });
 }
 
-/** Holds a window as tall as what is in it to the most a window opens at, and on the screen as it grows, until its user sizes it. */
-function holdHeight(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
-  if (app.position.height !== "auto" || element.style.maxHeight) return;
+/**
+ * Holds a window as tall as what is in it to the most a window opens at, and on the screen as it grows, until its user sizes it.
+ * @param {any} app
+ * @param {HTMLElement} element
+ * @param {number|"auto"} [height] what its height is about to be: Foundry sizes a new window after the hook of its first draw
+ */
+export function holdHeight(app, element, height = app.position.height) {
+  if (height !== "auto" || element.style.maxHeight) return;
   element.style.maxHeight = TALLEST;
   staysIn(app, element);
   element.querySelector(":scope > .window-resize-handle")?.addEventListener("pointerdown", () => {
@@ -90,6 +95,12 @@ function raiseHead(/** @type {HTMLElement} */ element) {
   if (head.dataset.about !== undefined) colour(element, head.style.getPropertyValue("--sots-extras-dot").trim());
 }
 
+/** Takes the hint off of what a draw took away, which would stay under a pointer that did not move. */
+export function dropHint() {
+  const { tooltip } = /** @type {any} */ (game);
+  if (tooltip?.element && !tooltip.element.isConnected) tooltip.deactivate();
+}
+
 /** The fields that show their words in full while pointed at. */
 const cut = new WeakSet();
 
@@ -104,15 +115,41 @@ function sayCut(/** @type {PointerEvent} */ event) {
   field.dataset.tooltipText = field instanceof HTMLSelectElement ? [...field.selectedOptions].map((o) => o.text).join(", ") : field.value;
 }
 
+/**
+ * Leaves Space to a focused button of ours. Foundry counts a button as focused
+ * in a form alone: anywhere else it would pause the game, and the button would
+ * never hear of it.
+ */
+function keepSpace(/** @type {KeyboardEvent} */ event) {
+  if (event.key === " " && closestTo(event.target, ".sots-extras :is(button, summary)")) event.stopPropagation();
+}
+
+/** Holds a question open while a field it needs is empty: Foundry closes it on its button without asking the form. */
+function holdOpen(/** @type {MouseEvent} */ event) {
+  const button = closestTo(event.target, "dialog.sots-extras button[data-action=ok]");
+  const form = button instanceof HTMLButtonElement ? button.form : null;
+  const empty = /** @type {HTMLInputElement[]} */ ([...form?.elements ?? []]).find((el) => el.required && el.validity.valueMissing && el.checkVisibility());
+  if (!empty) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  empty.reportValidity();
+}
+
 /** Keeps every window's frame in step with what the window shows. */
 export function registerFrame() {
   // before Foundry's own tooltip looks at the field
   document.addEventListener("pointerover", sayCut);
+  // Foundry's keys listen on the window, one step further out
+  document.addEventListener("keydown", keepSpace);
+  // before the button's own
+  document.addEventListener("click", holdOpen, true);
   Hooks.on(/** @type {any} */ ("preRenderApplicationV2"), askFrame);
-  Hooks.on(/** @type {any} */ ("renderApplicationV2"), (/** @type {any} */ app) => {
+  Hooks.on(/** @type {any} */ ("renderApplicationV2"), (/** @type {any} */ app, /** @type {unknown} */ _element, /** @type {unknown} */ _context, /** @type {any} */ options) => {
     if (!isOurs(app)) return;
     const element = /** @type {HTMLElement} */ (app.element);
-    holdHeight(app, element);
+    // in a browser window of its own the document's is another one
+    element.addEventListener("keydown", keepSpace);
+    holdHeight(app, element, options?.position?.height);
     holdLeast(element);
     if (app instanceof foundry.applications.api.DialogV2) raiseHead(element);
     if (element.matches(".sots-ability-sheet")) colour(element, itemColor(app.document), itemIcon(app.document));

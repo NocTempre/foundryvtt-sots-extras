@@ -1,6 +1,6 @@
 /**
  * What the antagonist found on the stage: a scene's printed name on the cards
- * of what a beat asks, someone hidden shown as they speak, a line read aloud
+ * of what a beat asks, someone hidden speaking as Hidden, a line read aloud
  * that nothing took down, a montage's turn of someone who left the scene, and
  * a picture's boxes that ran off it. And points paid at one moment, and a full
  * row of people at the smallest screen. Made-up names and values; all it made
@@ -9,7 +9,7 @@
 import { expect, test } from "./fixtures.mjs";
 import { onFaces } from "./layout.mjs";
 import { drawer } from "./lf.mjs";
-import { asParty, clearMade, makeAdventure } from "./made.mjs";
+import { asParty, clearMade, makeAdventure, PARTS } from "./made.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 
@@ -150,7 +150,7 @@ test("a beat's cards never say the scene's printed name, and what several pay is
   });
 });
 
-test("the GM reads that someone hidden is seen as they speak, takes a line down, and reaches a full row of people", { tag: ["@antagonist.stage.3", "@antagonist.stage.12", "@antagonist.stage.13", "@antagonist.stage.18"] }, async ({ gm, player }) => {
+test("the GM reads that someone hidden speaks as Hidden, takes a line down, and reaches a full row of people", { tag: ["@antagonist.stage.3", "@antagonist.stage.12", "@antagonist.stage.13", "@antagonist.stage.18"] }, async ({ gm, player }) => {
   test.setTimeout(180_000);
   const readaloud = [{ key: "line", text: "A made-up storm rises.", speaker: "" }];
   await onStage(gm, player, { readaloud }, async ({ scene }) => {
@@ -170,12 +170,13 @@ test("the GM reads that someone hidden is seen as they speak, takes a line down,
     await expect(tile(gm, HEROES[0]).locator(".sots-screen-spirit")).toHaveAttribute("aria-label", /every scene/u);
     await expect(tile(gm, HEROES[0]).locator(".sots-screen-tools .sots-screen-cross")).toHaveAttribute("aria-label", /Lasts: the scene/u);
 
-    // someone hidden is seen while they speak, which both of their buttons say
+    // someone hidden speaks as Hidden, which their button says, and the eye stays shut
     const porter = tile(gm, PORTER);
-    await expect(porter.locator("[data-action=speak]")).toHaveAttribute("aria-label", /players see their name and face/u);
+    await expect(porter.locator("[data-action=speak]")).toHaveAttribute("aria-label", /they speak as Hidden/u);
     await porter.locator("[data-action=speak]").click();
-    await expect(dash(player).locator(".sots-screen-speaker")).toContainText(PORTER);
-    await expect(porter.locator("[data-action=eye]")).toHaveAttribute("aria-label", /only while they speak/u);
+    await expect(dash(player).locator(".sots-screen-speaker")).toContainText("Hidden");
+    await expect(dash(player).locator(".sots-screen-speaker")).not.toContainText(PORTER);
+    await expect(porter.locator("[data-action=eye]")).toHaveAttribute("aria-label", /is hidden from the players/u);
     await expect(tile(player, PORTER)).toHaveCount(0);
     await porter.locator("[data-action=speak]").click();
     await expect(dash(player).locator(".sots-screen-speaker")).toHaveCount(0);
@@ -212,7 +213,7 @@ test("the GM reads that someone hidden is seen as they speak, takes a line down,
 });
 
 test("a montage keeps the turn of someone who left, and a picture's box stays on it", { tag: ["@antagonist.stage.15", "@antagonist.stage.19"] }, async ({ gm, player }) => {
-  await onStage(gm, player, { montage: true }, async ({ scene, heroes }) => {
+  await onStage(gm, player, { montage: "custom", montageParts: PARTS }, async ({ scene, heroes }) => {
     await drawer(gm, "notes");
     const montage = dash(gm).locator(".sots-montage");
     for (const n of [1, 2, 3]) {

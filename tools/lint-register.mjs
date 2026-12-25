@@ -91,7 +91,7 @@ const CATEGORY = /** @type {Partial<Record<string, {fields: Partial<Record<strin
 const PAGE_HEIGHT = 792;
 const BOX = ["x0", "y0", "x1", "y1"];
 /** What each op may hold besides its place. */
-const OPS = /** @type {Partial<Record<string, string[]>>} */ ({ text: ["word", "whole", "split"], name: ["word", "split"], number: ["word", "signed", "split"], flag: ["word"], pick: ["word", "key"], bullets: [], dots: [], rings: ["of"], ring: ["of"], mark: ["text"] });
+const OPS = /** @type {Partial<Record<string, string[]>>} */ ({ text: ["word", "whole", "split"], name: ["word", "split"], number: ["word", "signed", "minutes", "split"], flag: ["word"], pick: ["word", "key"], bullets: [], dots: [], rings: ["of"], ring: ["of"], mark: ["text"] });
 
 /** @type {string[]} */
 const problems = [];
@@ -298,16 +298,35 @@ const foeOk = (where, row, isSpecial, form = false) => {
   if (row.ends) endsOk(`${where} ends`, row.ends);
   for (const [i, own] of (row.forms ?? []).entries()) foeOk(`${where} form ${i + 1}`, own, isSpecial, true);
 };
+/** A chase's own: a lead that loses or wins, whose pool and who has to be beaten, and the points that come back. */
+const chaseOk = (/** @type {string} */ where, /** @type {{kind: string, chase?: any}} */ { kind, chase }) => {
+  if (Boolean(chase) !== (kind === "chase")) problems.push(`${where}: a chase says what is its own, and nothing else does`);
+  if (!chase) return;
+  only(where, chase, [], ["trail", "wins", "back"]);
+  only(`${where} wins`, chase.wins, [], ["a", "b"]);
+  for (const x of Object.values(chase.wins ?? {})) {
+    only(`${where} wins`, x, x.wins === "lead" ? ["wins", "at"] : ["wins"], x.wins === "lead" ? [] : ["beaten"]);
+    if (!["empty", "lead"].includes(x.wins)) problems.push(`${where}: no way to win ${x.wins}`);
+    if (x.at) opOk(`${where} wins`, x.at, ["number"]);
+  }
+  if (chase.back) {
+    only(`${where} back`, chase.back, ["of", "after", "n"]);
+    if (!["a", "b"].includes(chase.back.of)) problems.push(`${where}: no side ${chase.back.of}`);
+    for (const op of [chase.back.after, chase.back.n]) opOk(`${where} back`, op, ["number"]);
+  }
+  if (chase.trail) opOk(`${where} trail`, chase.trail, ["number"]);
+};
 /**
  * One thing a beat asks of the heroes: its kind and abilities the module's own, its numbers read off the page.
  * @param {string} where
  * @param {any} ask
  */
 const askOk = (where, ask) => {
-  only(where, ask, ["kind", "keys"], ["name", "difficulty", "damage", "track", "leaves", "against", "ends", "need", "most", "or"]);
+  only(where, ask, ["kind", "keys"], ["name", "difficulty", "damage", "track", "leaves", "against", "ends", "need", "most", "or", "chase"]);
   if (!ASK_KINDS.includes(ask.kind)) problems.push(`${where}: no ask of kind ${ask.kind}`);
   const leaves = given.effects.find((r) => r.key === ask.leaves);
   if (ask.leaves && !leaves && !ASK_LEAVES.includes(ask.leaves)) problems.push(`${where}: a failure leaves no ${ask.leaves}`);
+  chaseOk(`${where} chase`, ask);
   if (ask.kind === "buy" && !ask.leaves) problems.push(`${where}: points that buy no effect`);
   if ((leaves?.stat === "opensFoe") !== Boolean(ask.against)) problems.push(`${where}: an effect against one foe says which, and no other does`);
   if (ask.track && !TRACKS.some((x) => x.key === ask.track)) problems.push(`${where}: no track ${ask.track}`);
@@ -348,7 +367,7 @@ const linksOk = (where, row, rows, known) => {
   names(row.after ? [row.after] : [], ["clue"]);
   names(row.under ? [row.under] : [], ["beat"]);
   for (const k of [...(row.foes ?? []), ...(row.foe ? [row.foe] : [])]) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
-  for (const k of (row.asks ?? []).map((/** @type {any} */ a) => a.against).filter(Boolean)) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
+  for (const k of (row.asks ?? []).flatMap((/** @type {any} */ a) => [a.against, ...Object.values(a.chase?.wins ?? {}).map((x) => x.beaten)]).filter(Boolean)) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
   for (const k of row.meant ?? []) if (!known.hero(k)) problems.push(`${where}: ${k} is no hero`);
   for (const k of row.tables ?? []) if (!known.table(k)) problems.push(`${where}: ${k} is no table to roll on`);
 };
@@ -367,6 +386,8 @@ const findersOk = (/** @type {string} */ where, /** @type {any} */ row) => {
     if (op.op === "pick") knownOk(where, [op.key]);
   }
 };
+/** A key of the montage table, as neutral as any other. */
+const isMontage = (/** @type {unknown} */ key) => typeof key === "string" && /^montage\d+$/u.test(key);
 /** The fields that say where a row stands: a spot, or a clue's place in its beat's list. */
 const spotOf = (/** @type {string} */ where, /** @type {any} */ row) => {
   if (online) return ["block"];
@@ -392,6 +413,7 @@ const tellingOk = (where, row, rows, known) => {
   for (const op of (row.grid ?? []).flat()) opOk(`${where} grid`, op, TEXT);
   for (const [i, ask] of (row.asks ?? []).entries()) askOk(`${where} ask ${i + 1}`, ask);
   manyOk(where, row);
+  if (row.montage && !isMontage(row.montage)) problems.push(`${where}: ${row.montage} is no kind of montage`);
   if (row.is === "clue" && !row.general && !row.finders?.length) problems.push(`${where}: a clue nobody finds`);
   for (const op of [row.kind, row.starts, row.name, row.note, row.text, ...(row.gm ?? [])]) if (op) ownOk(where, op, TEXT);
   findersOk(where, row);
@@ -576,11 +598,13 @@ const heroOk = (where, row) => {
  */
 const piecesOk = (where, rows, own = []) => {
   for (const piece of rows ?? []) {
-    only(`${where} piece`, piece, ["is", "text"], ["abilities"]);
+    only(`${where} piece`, piece, ["is", "text"], ["abilities", "cost"]);
     if (!["always", "spend", "gear", "ally", "swap"].includes(piece.is)) problems.push(`${where}: no piece of ${piece.is}`);
     if ((piece.is === "swap") !== (piece.abilities?.length === 2)) problems.push(`${where}: a swap, and only a swap, names two abilities`);
     for (const key of piece.abilities ?? []) if (!own.includes(key) && !ABILITIES.some((a) => a.key === key)) problems.push(`${where}: no ability ${key}`);
     opOk(`${where} piece`, piece.text, TEXT);
+    if (piece.cost) opOk(`${where} piece cost`, piece.cost, ["number"]);
+    if (piece.cost && piece.is !== "spend") problems.push(`${where}: only a spend costs points`);
   }
 };
 /**
@@ -767,9 +791,29 @@ const specialsOk = (/** @type {Entry} */ { at, where, e }) => {
     doesOk(`${where} ${row.key}`, row);
   }
 };
+/** Who tells a part of a montage. */
+const TELLS = TABLE_COLUMNS.get("montage")?.columns.find((c) => c.key === "parts")?.items?.find((c) => c.key === "who")?.choices ?? [];
+/**
+ * A book's kinds of montage: each part's name and what it asks at their places, and the module's own word for who tells it.
+ * @param {string} where
+ * @param {any[]} rows
+ */
+const montagesOk = (where, rows) => {
+  for (const row of rows) {
+    const at = `${where} ${row.key}`;
+    only(at, row, ["key", "page", "parts"]);
+    if (!isMontage(row.key)) problems.push(`${at}: the key is not neutral`);
+    for (const [i, part] of row.parts.entries()) {
+      only(`${at} part ${i + 1}`, part, ["label", "asks", "who"]);
+      for (const op of [part.label, part.asks]) opOk(`${at} part ${i + 1}`, op, TEXT);
+      if (!TELLS.includes(part.who)) problems.push(`${at} part ${i + 1}: nobody is ${part.who}`);
+    }
+  }
+};
 /** Values and table cells of the rules. */
 const rulesOk = (/** @type {Entry} */ { at, e }) => {
-  only(at, e, ["kind", "page", "fields"], ["effects"]);
+  only(at, e, ["kind", "page", "fields"], ["effects", "montages"]);
+  montagesOk(at, e.montages ?? []);
   effectsOk(at, e.effects ?? []);
   for (const [field, op] of Object.entries(e.fields ?? {})) {
     const lands = landing(field);

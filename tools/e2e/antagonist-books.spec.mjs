@@ -67,6 +67,7 @@ test("a book taken out in part says so on the shelf, and one is taken out at a t
     await expect(card).not.toContainText("5 foes");
 
     // what stayed goes as well, and the shelf offers the book as new
+    await expect(list).toHaveCount(0);
     await out.click();
     await list.locator("li input").check();
     await list.locator("button[data-action=ok]").click();

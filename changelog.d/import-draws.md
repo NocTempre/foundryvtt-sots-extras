@@ -1,0 +1,1 @@
+- Importing a large book is faster: the scene screen no longer draws itself anew at every piece that comes in.

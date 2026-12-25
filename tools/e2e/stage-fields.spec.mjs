@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { drawer } from "./lf.mjs";
-import { clearMade, makeAdventure } from "./made.mjs";
+import { clearMade, makeAdventure, PARTS } from "./made.mjs";
 
 const NAME = "sots-extras stage fields";
 const HERO = "Example hero of the quay";
@@ -20,12 +20,12 @@ test("every field on the Stage Manager reads against its own box", async ({ gm }
   });
   try {
     const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Quiet quay", clues: [] }]);
-    await gm.evaluate(async ([scene, hero]) => {
+    await gm.evaluate(async ([scene, hero, montageParts]) => {
       const g = /** @type {any} */ (game);
       await /** @type {any} */ (foundry).documents.Actor.create({ name: hero, type: "pc" });
-      await g.scenes.get(scene).setFlag("sots-extras", "adventure", { kind: "Long trip", montage: true });
+      await g.scenes.get(scene).setFlag("sots-extras", "adventure", { kind: "Long trip", montage: "custom", montageParts });
       await g.scenes.get(scene).activate();
-    }, /** @type {const} */ ([made.scenes[0], HERO]));
+    }, /** @type {const} */ ([made.scenes[0], HERO, PARTS]));
     await expect(gm.locator("#sots-extras-dashboard .sots-screen")).toHaveAttribute("data-n", "1");
     await drawer(gm, "notes");
     const notes = gm.locator("#sots-extras-dashboard [data-pane=notes]");

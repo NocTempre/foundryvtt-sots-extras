@@ -69,6 +69,12 @@ test("a foe is built from the danger levels the world holds, one figure at a tim
     // a level's picture is typed in its table like any cell, and stands over its name in the quick reference
     await gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/rules/references.mjs", location.href).href)).openTable("dangerLevels"));
     const levels = gm.locator("#sots-extras-reference-dangerLevels");
+    // a table of many columns opens as wide as they need
+    await expect(levels.locator("tbody tr").first()).toBeVisible();
+    expect(await levels.evaluate((el) => {
+      const edge = /** @type {Element} */ (el.querySelector(".window-content")).getBoundingClientRect().right;
+      return [...el.querySelectorAll("th, td")].filter((x) => x.getBoundingClientRect().right > edge + 1).length;
+    })).toBe(0);
     await expect(levels.locator("tbody tr")).toHaveCount(2);
     await expect(levels.locator("td img")).toHaveCount(0);
     await levels.locator("[data-action=editTable]").click();

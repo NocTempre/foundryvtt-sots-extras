@@ -113,7 +113,7 @@ linked people; the book's own clue text is written again with it.
   questions. The GM answers them on the screen and every player reads the
   answers; an answer stays when the book is imported again. An adventure begun
   from the scene screen opens on one too, for the GM to add questions to.
-- The core book's adventure is named Corpse Astray, in its journal, scenes and
+- The core book's adventure has its printed name in its journal, scenes and
   clues. An imported adventure's clues get a folder of their own, apart from the
   foe specials.
 - The named people of an imported adventure place linked tokens (Link Actor

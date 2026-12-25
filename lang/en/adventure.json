@@ -63,7 +63,6 @@
       "ShowNo": "No",
       "Adrift": "Nothing leads here: it never shows until a clue opens it, or you untick this",
       "Delete": {
-        "Title": "Delete the clue",
         "Ask": "Delete “{name}”?",
         "Go": "Its links go with it: {a}.",
         "GoBoth": "Its links go with it: {a} and {b}.",
@@ -143,24 +142,29 @@
     },
     "Montage": {
       "Title": "Montage",
-      "Hint": "Each round: one names a threat, the next makes it worse, a third tells how you came through.",
+      "Kind": "Kind of montage",
+      "Kinds": {
+        "montage1": "Three players",
+        "montage2": "One player each"
+      },
+      "AsScene": "As the scene: {name}",
+      "Unknown": "Not in Rules values",
+      "Import": "Import the kinds from a book",
+      "Part": "Part",
+      "Asks": "What it asks",
+      "Tells": "Who tells it",
+      "PartMove": "Drag to move this part, or use the arrow keys",
+      "PartAdd": "Add a part",
+      "PartRemove": "Remove this part",
       "Round": "Round {n}",
       "Gm": "The GM",
+      "Nobody": "Pick a player",
       "Who": "Whose turn",
       "Said": "What they said",
       "Put": "Ask in the chat",
       "Add": "Add a round",
       "Remove": "Remove this round",
-      "Turn": {
-        "threat": "A threat",
-        "worse": "Makes it worse",
-        "solved": "How it went"
-      },
-      "Ask": {
-        "threat": "{name}: what stands in your way?",
-        "worse": "{name}: how does it get worse?",
-        "solved": "{name}: how do you all come through, and at what price?"
-      }
+      "RemoveSure": "Remove this round and what was said in it?"
     },
     "Handout": {
       "Scene": "Shown with scene",

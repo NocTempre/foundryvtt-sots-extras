@@ -38,6 +38,13 @@ const setRules = (/** @type {Page} */ gm, /** @type {Record<string, any>} */ val
 }, /** @type {const} */ ([values, ranges]));
 const pool = (/** @type {Page} */ gm, /** @type {string} */ id, /** @type {string} */ name) => gm.evaluate(([i, n]) => /** @type {any} */ (game).actors.get(i).items.getName(n).system.pool, [id, name]);
 const last = (/** @type {Page} */ page) => page.locator("#sidebar .chat-message").last();
+
+/** What a montage of three players asks first, in the book's words as the import left them in the world. */
+const askedFirst = async (/** @type {Page} */ gm) => {
+  const asks = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").tables?.montage?.find((/** @type {any} */ r) => r.key === "montage1")?.parts[0].asks ?? "");
+  expect(asks, "the import brought the montage's questions").not.toBe("");
+  return asks;
+};
 /** Opens a test's window for a hero, as a click on the ability with the board asked for does. */
 const board = (/** @type {Page} */ page, /** @type {string} */ id, /** @type {string} */ name) =>
   page.evaluate(([i, n]) => { void import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href).then((m) => m.rollTest(/** @type {any} */ (game).actors.get(i).items.getName(n), { board: true })); }, [id, name]);
@@ -219,7 +226,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
         await add.click();
         await gm.locator("#sots-extras-dashboard").getByRole("button", { name: "Ask in the chat" }).first().click();
         await sidebar(player, "chat");
-        await expect(last(player)).toContainText("what stands in your way?");
+        await expect(last(player)).toContainText(await askedFirst(gm));
       });
     }
     await test.step("scene 4: one hero leads the Stealth test, the other goes along", async () => {
@@ -321,7 +328,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
         await add.click();
         await dash.getByRole("button", { name: "Ask in the chat" }).first().click();
         await sidebar(player, "chat");
-        await expect(last(player)).toContainText("what stands in your way?");
+        await expect(last(player)).toContainText(await askedFirst(gm));
         await shot(gm, player, `lf-${n}-montage`);
       });
     }

@@ -12,7 +12,7 @@ import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const bands = (/** @type {string} */ a) => [{}, { name: `${a} one`, edge: 2, penalty: 1 }, { name: `${a} two`, edge: 5, penalty: 2 }, { name: `${a} three`, edge: 8 }];
 // a band's test nobody passes, and one to stabilize that nobody fails
-const RULES = { healthTest: 30, moraleTest: 30, stabilizeTest: 1, bleedLoss: 1, healOther: 2, healSelf: 1, healDivisor: 2, healFull: 1, brokenBonus: 1, maneuverLoss: 2, waveLow: 2, waveHigh: 3, tables: { healthBands: bands("Health"), moraleBands: bands("Morale") } };
+const RULES = { healthTest: 30, moraleTest: 30, stabilizeTest: 1, bleedLoss: 1, bleedEvery: 10, healOther: 2, healSelf: 1, healDivisor: 2, healFull: 1, brokenBonus: 1, maneuverLoss: 2, waveLow: 2, waveHigh: 3, tables: { healthBands: bands("Health"), moraleBands: bands("Morale") } };
 
 test("foes and heroes drop out of a fight and come back, and a wave comes in", { tag: ["@core.78.4", "@core.78.7", "@core.79.3", "@core.82.3", "@core.83.9", "@core.154.8", "@core.163.1.5", "@lf.9.1", "@lf.9.2"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/injury", { recursive: true });
@@ -51,14 +51,39 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", {
     await track("Health", 2);
     await expect.poll(() => combatant("hero")).toEqual({ out: false, marks: [] });
 
-    // the second: bleeding too, a point each half hour, until the friend stabilizes them
+    // the second: bleeding too, a point every ten minutes, until the friend stabilizes them
     await track("Health", -6);
     await fail("Health two");
     const bleeding = card(player, "until stabilized");
     await expect(bleeding.locator("[data-sots-bleed]")).toHaveCount(0);
     await expect.poll(async () => (await combatant("hero")).marks).toEqual(["bleeding", "dead", "unconscious"]);
+    await expect(bleeding).toContainText("They lose 1 Health every 10 minutes until stabilized.");
     await card(gm, "until stabilized").locator("[data-sots-bleed]").click();
     await expect.poll(health).toBe(-7);
+    // both numbers are on the hero's own effect: the GM changes them there, and the card follows on both seats
+    const effect = () => gm.evaluate((id) => {
+      const actor = /** @type {any} */ (game).actors.get(id);
+      const e = actor.effects.find((/** @type {any} */ x) => x.statuses.has("bleeding"));
+      const { bleeds, bleedEvery } = actor.flags["sots-extras"].now;
+      return [e.name, e.getFlag("sots-extras", "effect"), bleeds, bleedEvery];
+    }, ids.actors.hero);
+    expect(await effect()).toEqual(["Bleeding 1", "bleeding", 1, 10]);
+    await track("Health", -6);
+    await gm.evaluate((id) => {
+      const e = /** @type {any} */ (game).actors.get(id).effects.find((/** @type {any} */ x) => x.statuses.has("bleeding"));
+      return e.update({ system: { changes: e.system.toObject().changes.map((/** @type {any} */ c) => ({ ...c, value: c.key.endsWith("bleedEvery") ? 25 : 2 })) } });
+    }, ids.actors.hero);
+    for (const page of [gm, player]) await expect(card(page, "until stabilized")).toContainText("They lose 2 Health every 25 minutes until stabilized.");
+    await card(gm, "until stabilized").locator("[data-sots-bleed]").click();
+    await expect.poll(health).toBe(-8);
+    await expect(card(gm, "After 25 minutes, sots-extras injury check hero loses 2 Health.")).toBeVisible();
+    // the token's own icon takes the effect off, and puts the same one on
+    const click = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).toggleStatusEffect("bleeding"), ids.actors.hero);
+    await click();
+    await expect.poll(async () => (await combatant("hero")).marks).toEqual(["dead", "unconscious"]);
+    await click();
+    await expect.poll(effect).toEqual(["Bleeding 1", "bleeding", 1, 10]);
+    await track("Health", -7);
     await card(gm, "until stabilized").screenshot({ path: "aia-tmp/shots/injury/bleeding.png" });
     await player.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).object.control({ releaseOthers: true }), ids.tokens.friend);
     await bleeding.locator("[data-sots-stable]").click({ button: "right" });
@@ -139,6 +164,34 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", {
     await gm.evaluate(() => {
       for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
     });
+    await strikeFight(gm, player, ids);
+  }
+});
+
+test("with no Difficulty and no time in the rules, stabilizing asks for one and the card leaves the other out", { tag: ["@lf.9.1"] }, async ({ gm, player }) => {
+  const ids = await stageFight(gm, player, "sots-extras bleeding check", [
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Health: 10, Morale: 10 } },
+    { key: "friend", name: "Friend", type: "pc", own: true, abilities: { "Bind Wounds": 8 } },
+  ]);
+  const bleeds = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).statuses.has("bleeding"), ids.actors.hero);
+  const card = player.locator("#sidebar .chat-message", { hasText: "until stabilized" }).last();
+  try {
+    const { stabilizeTest: _test, bleedEvery: _every, ...rules } = RULES;
+    await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), rules);
+    await gm.evaluate(async (id) => {
+      const { failedBand } = await import(new URL("/modules/sots-extras/scripts/rules/defeat.mjs", location.href).href);
+      await failedBand(/** @type {any} */ (game).actors.get(id), "health", 2);
+    }, ids.actors.hero);
+    await expect.poll(bleeds).toBe(true);
+    await expect(card).toContainText("They go on losing 1 Health until stabilized.");
+    await player.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).object.control({ releaseOthers: true }), ids.tokens.friend);
+    await card.getByRole("button", { name: "Stabilize them", exact: true }).click();
+    const dialog = player.locator(".sots-roll-dialog");
+    await expect(dialog.locator("[name=difficulty]")).toHaveValue("");
+    await dialog.locator("[name=difficulty]").fill("1");
+    await dialog.locator("button[data-action=ok]").click();
+    await expect.poll(bleeds).toBe(false);
+  } finally {
     await strikeFight(gm, player, ids);
   }
 });

@@ -1,0 +1,1 @@
+- The two effects a scene brings in Brought to Light and Pillars Built on Sand come in with their books, and two clues of Pillars name the right guild. "Give to…" in the Items list no longer warns in the console, a clue's delete window has its title once, and the two sides of a chase start on one line while it is set up.

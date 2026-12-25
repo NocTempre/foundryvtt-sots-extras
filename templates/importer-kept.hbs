@@ -9,8 +9,8 @@
     {{#each report.kept}}
     <li class="sots-importer-own {{#if used}}is-used{{/if}}" data-kept="{{id}}">
       <span>{{#if uuid}}<a class="content-link" data-link data-uuid="{{uuid}}">{{name}}</a>{{else}}<b>{{name}}</b>{{/if}}<small>{{label}}, {{from}}</small></span>
-      <span>{{yours}}</span>
-      <span>{{book}}{{#if used}} <b>{{localize "SOTS-EXTRAS.Import.Kept.Used"}}</b>{{/if}}</span>
+      <span>{{#if yoursSrc}}<img src="{{yoursSrc}}" alt="{{yours}}" data-tooltip>{{else}}{{yours}}{{/if}}</span>
+      <span>{{#if bookSrc}}<img src="{{bookSrc}}" alt="{{book}}" data-tooltip>{{else}}{{book}}{{/if}}{{#if used}} <b>{{localize "SOTS-EXTRAS.Import.Kept.Used"}}</b>{{/if}}</span>
       <button type="button" data-action="swap" data-to="{{#if used}}mine{{else}}book{{/if}}" {{#if @root.busy}}disabled{{/if}}>{{#if used}}{{localize "SOTS-EXTRAS.Import.Kept.Back"}}{{else}}{{localize "SOTS-EXTRAS.Import.Kept.Take"}}{{/if}}</button>
     </li>
     {{/each}}

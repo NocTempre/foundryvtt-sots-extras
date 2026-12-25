@@ -1,0 +1,1 @@
+In a chase that a side wins by a lead, that lead is a bar at the top, from caught to got away. It is the side's own total, as the book counts it, no longer the difference between the two (SotS p. 61).

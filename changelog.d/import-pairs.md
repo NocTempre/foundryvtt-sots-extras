@@ -1,0 +1,1 @@
+- A foe another book borrows, such as one of the core book's in a published adventure, always gets its picture, and a second import knows which of a foe's or an item's values the GM changed.

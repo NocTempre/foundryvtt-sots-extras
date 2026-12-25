@@ -165,6 +165,15 @@ function placedPictures(gm, book) {
 }
 
 /**
+ * The world's clues whose words for the players hold what the book tells the GM: a page or scene to turn to, or the mark of a core clue.
+ * @param {import("@playwright/test").Page} gm
+ * @returns {Promise<string[]>} each as its adventure and key
+ */
+export const cluesTelling = (gm) => gm.evaluate(() => /** @type {any} */ (game).items
+  .filter((/** @type {any} */ i) => i.type === "sots-extras.clue" && /\bpp?\.\s?\d|\bcore (?:clue|lead)\b|\bsee (?:scene|page)\b/iu.test(i.system.text))
+  .map((/** @type {any} */ i) => `${i.system.book} ${i.system.key}`));
+
+/**
  * The pictures the register gives a place that an import did not put anywhere.
  * @param {import("@playwright/test").Page} gm
  * @param {string} book

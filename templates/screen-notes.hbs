@@ -2,36 +2,59 @@
 <section data-pane="notes" class="{{#unless (eq pane "notes")}}is-folded{{/unless}}">
   <h4>{{localize "SOTS-EXTRAS.Dashboard.Notes"}}<button type="button" class="sots-screen-close" data-action="fold" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button></h4>
   <div class="sots-screen-scroll">
-{{#if montage}}
-<section class="sots-montage" data-montage-scene="{{montage.scene}}">
-  <h4>{{localize "SOTS-EXTRAS.Montage.Title"}}</h4>
-  <p class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Montage.Hint"}}</p>
-  {{#each montage.rounds}}
+{{#with montage}}
+<section class="sots-montage" data-montage-scene="{{scene}}" data-montage-beat="{{beat}}">
+  <h4>{{localize "SOTS-EXTRAS.Montage.Title"}} <small>{{name}}{{#if page}}, {{page}}{{/if}}</small></h4>
+  {{#if toImport}}<p><a data-action="importer">{{localize "SOTS-EXTRAS.Montage.Import"}}</a></p>{{/if}}
+  {{#if own}}
+  {{#if parts.length}}
+  <ol class="sots-montage-parts">
+    {{#each parts}}
+    <li data-table-row="{{at}}" data-of="montage">
+      <div class="sots-montage-head">
+        <span class="sots-table-grip" draggable="true" aria-label="{{localize "SOTS-EXTRAS.Montage.PartMove"}}" data-tooltip><i class="fa-solid fa-grip-vertical" inert></i></span>
+        <input type="text" data-montage-part="label" value="{{label}}" placeholder="{{localize "SOTS-EXTRAS.Montage.Part"}}" aria-label="{{localize "SOTS-EXTRAS.Montage.Part"}}">
+        <button type="button" class="sots-remove" data-action="montagePartRemove" aria-label="{{localize "SOTS-EXTRAS.Montage.PartRemove"}}" data-tooltip><i class="fa-solid fa-xmark" inert></i></button>
+      </div>
+      <textarea rows="1" data-montage-part="asks" placeholder="{{localize "SOTS-EXTRAS.Montage.Asks"}}" aria-label="{{localize "SOTS-EXTRAS.Montage.Asks"}}">{{asks}}</textarea>
+      <select data-montage-part="who" aria-label="{{localize "SOTS-EXTRAS.Montage.Tells"}}">{{#each picks}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </li>
+    {{/each}}
+  </ol>
+  {{/if}}
+  <button type="button" data-action="montagePart"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Montage.PartAdd"}}</button>
+  {{/if}}
+  {{#each rounds}}
   <fieldset data-round="{{at}}">
-    <legend>{{label}} <button type="button" data-action="montageRemove" aria-label="{{localize "SOTS-EXTRAS.Montage.Remove"}}" data-tooltip="{{localize "SOTS-EXTRAS.Montage.Remove"}}"><i class="fa-solid fa-trash"></i></button></legend>
+    <legend>{{label}} <button type="button" data-action="montageRemove" aria-label="{{localize "SOTS-EXTRAS.Montage.Remove"}}" data-tooltip><i class="fa-solid fa-trash" inert></i></button></legend>
     {{#each turns}}
     <div class="sots-montage-turn">
-      <b>{{label}}</b>
-      <select data-montage="who" data-turn="{{i}}" aria-label="{{localize "SOTS-EXTRAS.Montage.Who"}}">{{#each who}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
-      <button type="button" data-action="montageAsk" data-turn="{{i}}" aria-label="{{localize "SOTS-EXTRAS.Montage.Put"}}" data-tooltip="{{localize "SOTS-EXTRAS.Montage.Put"}}"><i class="fa-solid fa-comment"></i></button>
-      <textarea rows="1" data-montage="said" data-turn="{{i}}" placeholder="{{localize "SOTS-EXTRAS.Montage.Said"}}">{{said}}</textarea>
+      <div class="sots-montage-head">
+        <b {{#if asks}}data-tooltip="{{asks}}"{{/if}}>{{label}}</b>
+        {{#if same}}<span class="sots-montage-same">{{same}}</span>{{/if}}
+        <button type="button" data-action="montageAsk" data-turn="{{i}}" aria-label="{{localize "SOTS-EXTRAS.Montage.Put"}}" data-tooltip><i class="fa-solid fa-comment" inert></i></button>
+      </div>
+      {{#unless same}}<select data-montage="who" data-turn="{{i}}" aria-label="{{localize "SOTS-EXTRAS.Montage.Who"}}">{{#each who}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>{{/unless}}
+      <textarea rows="1" data-montage="said" data-turn="{{i}}" placeholder="{{localize "SOTS-EXTRAS.Montage.Said"}}" aria-label="{{localize "SOTS-EXTRAS.Montage.Said"}}">{{said}}</textarea>
     </div>
     {{/each}}
   </fieldset>
   {{/each}}
-  <button type="button" data-action="montageAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Montage.Add"}}</button>
+  {{#if ready}}<button type="button" data-action="montageAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Montage.Add"}}</button>{{/if}}
 </section>
-{{/if}}
+{{/with}}
 <div class="sots-screen-beatedit">
   {{#if beat}}
   <input type="text" class="sots-screen-beat-title" data-beat-field="title" value="{{beat.heading}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatTitle"}}">
   <button type="button" data-action="beatPlace" aria-pressed="{{#if beat.place}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Beat.Place"}}" data-tooltip="{{localize "SOTS-EXTRAS.Beat.Place"}}"><i class="fa-solid fa-door-open"></i></button>
-  <button type="button" data-action="beatMontage" aria-pressed="{{#if beat.montage}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Beat.Montage"}}" data-tooltip="{{localize "SOTS-EXTRAS.Beat.Montage"}}"><i class="fa-solid fa-route"></i></button>
   {{#unless beat.first}}<button type="button" data-action="beatEither" aria-pressed="{{#if beat.either}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Beat.Either"}}" data-tooltip="{{localize "SOTS-EXTRAS.Beat.Either"}}"><i class="fa-solid fa-code-branch"></i></button>{{/unless}}
   <button type="button" data-action="beatNoteEdit" aria-pressed="{{#if beat.editing}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteEdit"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteEdit"}}"><i class="fa-solid fa-pen"></i></button>
   <button type="button" data-action="beatRemove" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatRemove"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatRemove"}}"><i class="fa-solid fa-trash"></i></button>
   {{/if}}
   <button type="button" data-action="beatAdd" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}"><i class="fa-solid fa-plus"></i>{{#unless beat}} {{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}{{/unless}}</button>
+  {{#if beat}}
+  <label class="sots-montage-pick" data-tooltip="{{localize "SOTS-EXTRAS.Beat.Montage"}}">{{localize "SOTS-EXTRAS.Montage.Title"}} <select data-beat-field="montage" aria-label="{{localize "SOTS-EXTRAS.Beat.Montage"}}">{{#each beat.montages}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+  {{/if}}
   {{#if beat}}{{#if (or beat.editing (not beat.note))}}<textarea class="sots-screen-beat-note" data-beat-field="note" rows="2" placeholder="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteHint"}}">{{beat.note}}</textarea>{{else}}<div class="sots-screen-beat-note sots-screen-beat-text">{{{beat.html}}}</div>{{/if}}{{{beat.asks}}}<div class="sots-screen-split" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="{{localize "SOTS-EXTRAS.Dashboard.NoteSplit"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.NoteSplit"}}"></div>{{/if}}
 </div>
 {{#if revelation}}<p class="sots-screen-revelation"><b>{{localize "SOTS-EXTRAS.Screen.Revelation"}}</b> {{revelation}}</p>{{/if}}

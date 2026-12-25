@@ -59,11 +59,6 @@
   list-style: none;
 }
 
-.sots-extras.sots-frame .sots-table-list li {
-  display: flex;
-  gap: var(--sots-extras-space-2);
-}
-
 .sots-extras.sots-frame .sots-rules-book button {
   font: inherit;
 }
@@ -116,6 +111,11 @@
   background: var(--sots-extras-ink);
 }
 
+/* a list has what its row's own words leave */
+.sots-extras.sots-frame .sots-table td:has(> .sots-table-list) {
+  width: 100%;
+}
+
 /* a number's column is as narrow as its head, and a button's as the button; the words share the rest */
 .sots-extras.sots-table-sheet .sots-table td.sots-table-grip,
 .sots-extras.sots-table-sheet .sots-table td:has(> .sots-table-remove),
@@ -135,4 +135,79 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.sots-extras.sots-frame .sots-table-list li,
+.sots-extras.sots-frame .sots-table-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-2);
+}
+
+.sots-extras.sots-frame .sots-table-list li {
+  margin-bottom: var(--sots-extras-space-6);
+}
+
+.sots-extras.sots-frame .sots-table-list li > .sots-table-grip {
+  flex: none;
+  width: 1rem;
+  padding-top: var(--sots-extras-space-6);
+  border: 0;
+  color: var(--sots-extras-ink);
+  cursor: grab;
+}
+
+/* a list's fields: the short ones on a line, a sentence on its own under them, and the heads stand the same way */
+.sots-extras.sots-frame .sots-table-items {
+  padding: 0 calc(3 * var(--sots-extras-size-tap) + var(--sots-extras-space-4)) 0 var(--sots-extras-space-18);
+}
+
+.sots-extras.sots-frame .sots-table .sots-table-list li > input[type="text"],
+.sots-extras.sots-frame .sots-table .sots-table-list li > select,
+.sots-extras.sots-frame .sots-table-items > span {
+  flex: 1 1 4.5rem;
+  width: auto;
+  min-width: 0;
+}
+
+.sots-extras.sots-frame .sots-table .sots-table-list li > select,
+.sots-extras.sots-frame .sots-table-items > .is-choice {
+  flex-basis: 6.5rem;
+}
+
+/* its words whole beside a list's other fields */
+.sots-extras.sots-frame .sots-table .sots-table-list li > select {
+  padding-inline: var(--sots-extras-space-2);
+}
+
+.sots-extras.sots-frame .sots-table-list li > textarea,
+.sots-extras.sots-frame .sots-table-items > .is-text {
+  flex: 0 0 100%;
+  order: 1;
+}
+
+.sots-extras.sots-frame .sots-table-list li > textarea {
+  flex-basis: calc(100% - var(--sots-extras-space-18));
+  height: auto;
+  min-height: 2rem;
+  margin-left: var(--sots-extras-space-18);
+  field-sizing: content;
+  resize: none;
+}
+
+.sots-extras.sots-frame .sots-table-list li > .sots-table-remove {
+  width: var(--sots-extras-size-tap);
+  height: var(--sots-extras-size-tap);
+  padding: 0;
+}
+
+/* beside a list, the row's own words take what they need */
+.sots-extras.sots-frame .sots-table tr:has(.sots-table-list) > td > input[type="text"] {
+  width: auto;
+  min-width: 5em;
+}
+
+/* and its cross stands under its buttons: a list makes the row tall enough */
+.sots-extras.sots-frame .sots-table tr:has(.sots-table-list) > td:has(> .sots-moves) {
+  white-space: normal;
 }

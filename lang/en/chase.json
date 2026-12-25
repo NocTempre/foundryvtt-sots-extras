@@ -3,7 +3,6 @@
     "Pursuit": {
       "Chase": "Chase",
       "Race": "Race",
-      "ByN": "By",
       "OneAtATime": "End the one under way first: one chase or race runs at a time.",
       "Side": {
         "a": "Runners",
@@ -126,8 +125,7 @@
         "isBeaten": "is beaten",
         "andBeaten": "and {name} is beaten"
       },
-      "AheadBy": "{name} by {n}",
-      "Even": "Even",
+      "LeadOf": "{name}: total lead {n} of {at}",
       "Tests": "tests",
       "After": "After",
       "OfThem": "of them,",
@@ -197,7 +195,11 @@
       "InFight": "In the fight: {names}.",
       "IsBeaten": "Is beaten",
       "NoneLeft": "{pool} has no points left.",
-      "Stands": "{name} still stands, so nobody has won yet."
+      "Stands": "{name} still stands, so nobody has won yet.",
+      "FromBeat": "Filled in from this beat: {name}. Change anything before you start.",
+      "NotInWorld": "The foe the pursuers or runners have to beat is no longer in this world. Pick another under Wins, or nobody.",
+      "NotOnScene": "{name} isn't on the scene, so isn't named here. Put their token there and set up the chase again.",
+      "RoundsFirst": "Say first how many rounds it runs"
     },
     "Special": {
       "AddsN": "What it adds to the die"

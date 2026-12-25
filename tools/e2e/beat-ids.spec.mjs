@@ -36,10 +36,13 @@ test("beats have ids: clues move by id, survive a retitle, and a removed beat's 
   await sheet.locator("select[name=beat]").selectOption(picked.to);
   await expect.poll(async () => (await beats()).find((b) => b.id === picked.to)?.clues.includes(picked.key)).toBe(true);
   expect((await beats()).find((b) => b.id === picked.from)?.clues).not.toContain(picked.key);
-  // and which clue of its scene it follows from, by key
-  const other = (await beats()).flatMap((b) => b.clues).find((k) => k !== picked.key);
+  // and which clue of the adventure it follows from, by key: its own scene may hold no other
   await toPageOf(sheet.locator("multi-select[name=opens]"));
-  await sheet.locator("multi-select[name=opens] select").selectOption(String(other));
+  const openers = sheet.locator("multi-select[name=opens] select");
+  const other = await openers.locator("option").evaluateAll((all) => all.map((o) => /** @type {HTMLOptionElement} */ (o).value).find(Boolean));
+  expect(other).toBeTruthy();
+  expect(other).not.toBe(picked.key);
+  await openers.selectOption(String(other));
   await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).items.get(id).system.after, picked.clue)).toBe(other);
   await sheet.locator("multi-select[name=opens] .tag .remove").first().click();
   await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).items.get(id).system.after, picked.clue)).toBe("");

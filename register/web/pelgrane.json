@@ -1139,7 +1139,7 @@
      {"key":"clue11","is":"clue","block":47,"finders":[{"op":"name","word":[35,36]}],"text":{"op":"text","word":[0,34]}},
      {"key":"clue12","is":"clue","block":48,"note":{"op":"text","word":[0,4]},"finders":[{"op":"name","word":[78,79]},{"op":"name","word":[81,82]}],"text":{"op":"text","word":[5,77]}},
      {"key":"clue13","is":"clue","block":49,"note":{"op":"text","word":[0,4]},"finders":[{"op":"name","word":[24,25]}],"text":{"op":"text","word":[5,23]}},
-     {"key":"scene4","is":"scene","block":50,"n":4,"ins":["scene3","scene5"],"outs":["scene3","scene5"],"montage":true},
+     {"key":"scene4","is":"scene","block":50,"n":4,"ins":["scene3","scene5"],"outs":["scene3","scene5"],"montage":"montage1"},
      {"key":"scene5","is":"scene","block":54,"n":5,"ins":["scene2","scene4"],"outs":["scene4","scene6"]},
      {"key":"beat2","is":"beat","block":60},
      {"key":"clue14","is":"clue","block":61,"core":{"op":"flag","word":30},"finders":[{"op":"name","word":32}],"text":{"op":"text","word":[0,29]}},
@@ -1725,10 +1725,10 @@
     "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":17},{"op":"text","block":18}]},
     "stands":[{"op":"text","block":4,"word":[3,-1]},{"op":"text","block":5,"word":[2,-1]},{"op":"text","block":6,"word":[4,-1]},{"op":"text","block":7,"word":[3,-1]}],
     "pieces":[
-     {"is":"spend","text":{"op":"text","block":18,"word":[2,30]}},
+     {"is":"spend","text":{"op":"text","block":18,"word":[2,30]},"cost":{"op":"number","block":18,"word":3}},
      {"is":"spend","text":{"op":"text","block":18,"word":[31,68]}},
-     {"is":"spend","text":{"op":"text","block":18,"word":[69,86]}},
-     {"is":"spend","text":{"op":"text","block":18,"word":[87,-1]}}
+     {"is":"spend","text":{"op":"text","block":18,"word":[69,86]},"cost":{"op":"number","block":18,"word":72}},
+     {"is":"spend","text":{"op":"text","block":18,"word":[87,-1]},"cost":{"op":"number","block":18,"word":101}}
     ],
     "note":[
      {"op":"text","block":4},
@@ -2011,8 +2011,8 @@
      {"is":"always","text":{"op":"text","block":27,"word":[30,52]}},
      {"is":"always","text":{"op":"text","block":27,"word":[53,-1]}},
      {"is":"spend","text":{"op":"text","block":26,"word":[2,30]}},
-     {"is":"spend","text":{"op":"text","block":26,"word":[31,51]}},
-     {"is":"spend","text":{"op":"text","block":26,"word":[52,-1]}}
+     {"is":"spend","text":{"op":"text","block":26,"word":[31,51]},"cost":{"op":"number","block":26,"word":32}},
+     {"is":"spend","text":{"op":"text","block":26,"word":[52,-1]},"cost":{"op":"number","block":26,"word":53}}
     ],
     "note":[
      {"op":"text","block":4},
@@ -2158,9 +2158,9 @@
      {"is":"always","text":{"op":"text","block":15,"word":[16,32]}},
      {"is":"always","text":{"op":"text","block":15,"word":[33,51]}},
      {"is":"spend","text":{"op":"text","block":16,"word":[2,35]}},
-     {"is":"spend","text":{"op":"text","block":16,"word":[36,48]}},
-     {"is":"spend","text":{"op":"text","block":16,"word":[49,60]}},
-     {"is":"spend","text":{"op":"text","block":16,"word":[61,-1]}}
+     {"is":"spend","text":{"op":"text","block":16,"word":[36,48]},"cost":{"op":"number","block":16,"word":37}},
+     {"is":"spend","text":{"op":"text","block":16,"word":[49,60]},"cost":{"op":"number","block":16,"word":50}},
+     {"is":"spend","text":{"op":"text","block":16,"word":[61,-1]},"cost":{"op":"number","block":16,"word":62}}
     ],
     "note":[
      {"op":"text","block":4},
@@ -2286,8 +2286,8 @@
      {"is":"spend","text":{"op":"text","block":18,"word":[25,-1]}},
      {"is":"spend","text":{"op":"text","block":19,"word":[0,17]}},
      {"is":"spend","text":{"op":"text","block":19,"word":[18,-1]}},
-     {"is":"spend","text":{"op":"text","block":20}},
-     {"is":"spend","text":{"op":"text","block":21}}
+     {"is":"spend","text":{"op":"text","block":20},"cost":{"op":"number","block":20,"word":1}},
+     {"is":"spend","text":{"op":"text","block":21},"cost":{"op":"number","block":21,"word":5}}
     ],
     "note":[
      {"op":"text","block":4},
@@ -2940,7 +2940,7 @@
      {"is":"spend","text":{"op":"text","block":19,"word":[2,17]}},
      {"is":"spend","text":{"op":"text","block":19,"word":[18,31]}},
      {"is":"spend","text":{"op":"text","block":19,"word":[32,52]}},
-     {"is":"spend","text":{"op":"text","block":19,"word":[53,77]}},
+     {"is":"spend","text":{"op":"text","block":19,"word":[53,77]},"cost":{"op":"number","block":19,"word":54}},
      {"is":"spend","text":{"op":"text","block":19,"word":[78,-1]}},
      {"is":"swap","text":{"op":"text","block":26,"word":[26,48]},"abilities":["leechcraft","corruption"]}
     ],
@@ -3255,7 +3255,7 @@
      {"is":"spend","text":{"op":"text","block":20,"word":[20,-1]}},
      {"is":"spend","text":{"op":"text","block":21,"word":[0,21]}},
      {"is":"spend","text":{"op":"text","block":21,"word":[22,51]}},
-     {"is":"spend","text":{"op":"text","block":22,"word":[32,-1]}}
+     {"is":"spend","text":{"op":"text","block":22,"word":[32,-1]},"cost":{"op":"number","block":22,"word":33}}
     ],
     "note":[
      {"op":"text","block":5},
@@ -3446,7 +3446,7 @@
     "own":{"name":{"op":"name","word":3,"block":5},"text":[{"op":"text","block":19},{"op":"text","block":20},{"op":"text","block":21}]},
     "stands":[{"op":"text","block":6,"word":[3,19]},{"op":"text","block":7,"word":[4,-1]},{"op":"text","block":8,"word":[2,-1]},{"op":"text","block":9,"word":[3,-1]}],
     "pieces":[
-     {"is":"spend","text":{"op":"text","block":21,"word":[2,23]}},
+     {"is":"spend","text":{"op":"text","block":21,"word":[2,23]},"cost":{"op":"number","block":21,"word":3}},
      {"is":"spend","text":{"op":"text","block":21,"word":[24,39]}},
      {"is":"spend","text":{"op":"text","block":21,"word":[40,69]}},
      {"is":"spend","text":{"op":"text","block":21,"word":[70,80]}},
@@ -3578,7 +3578,7 @@
      "block":9,
      "name":{"op":"name","block":9,"word":0},
      "text":[{"op":"text","block":9,"word":[7,-1]}],
-     "pieces":[{"is":"spend","text":{"op":"text","block":9,"word":[7,-1]}}],
+     "pieces":[{"is":"spend","text":{"op":"text","block":9,"word":[7,-1]},"cost":{"op":"number","block":9,"word":8}}],
      "abilities":["know-monstrosities","vigilance","wilderness-mastery"],
      "own":["ability2"]
     },

@@ -29,6 +29,12 @@ test("the GM sets a foe's low end, per-Hero mark and ranked General ability by h
     // per Hero is a checkbox
     await sheet.locator("input[name='flags.sots-extras.foe.perHero.health']").check();
     await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "foe")?.perHero?.health, FOE)).toBe(true);
+    // and the sheet says so when it is only read
+    await edit.click();
+    await expect(sheet.locator("[data-what=health]")).toContainText("per Hero");
+    await expect(sheet.locator("[data-what=morale]")).not.toContainText("per Hero");
+    await sheet.locator("[data-what=health]").screenshot({ path: "aia-tmp/shots/foe-sheet-per-hero.png" });
+    await edit.click();
     // made whole for the players' heroes, once
     const heroes = await gm.evaluate(async (/** @type {string} */ name) => {
       const g = /** @type {any} */ (game);

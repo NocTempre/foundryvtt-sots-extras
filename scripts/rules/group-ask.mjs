@@ -92,6 +92,12 @@ export async function postGroupAsk(ask, title) {
 /** What a hero may roll it with, the most points first. */
 const rollsOf = (/** @type {any} */ hero, /** @type {Ask} */ ask) => testsOf(hero).filter((i) => ask.keys.includes(idOf(i)) && able(i)).sort((a, b) => int(b.system.pool) - int(a.system.pool));
 
+/** Whether a hero may roll now; the table does not wait for one who has nothing to roll. */
+const mayRoll = (/** @type {Call} */ call, /** @type {number} */ at) => mayTry(call, at, (i) => {
+  const hero = sync(call.heroes[i].uuid);
+  return Boolean(hero) && rollsOf(hero, call.ask).length > 0;
+});
+
 /** What a hero has the points to pay a part of it with. */
 const paysOf = (/** @type {any} */ hero, /** @type {Ask} */ ask) => pricesOf(ask).flatMap(({ key, n }) => {
   const item = payerOf(hero, key, n) ?? testsOf(hero).find((i) => idOf(i) === key && int(i.system.pool) >= n);
@@ -147,7 +153,7 @@ function heroLine(/** @type {Call} */ call, /** @type {number} */ at) {
     : triesOf(call).filter((x) => x.at === at).map((x) => tryLine(call, x));
   if (hasBought(hero, call, at)) did.push(`<em>${esc(t("Has"))}</em>`);
   else if (mine && mayPay(call, at, round.id)) did.push(act(at, paysOf(hero, ask).map(({ item, n }) => ({ item, label: t("PayWith", { n, ability: item.name }) })), t("Pay")));
-  if (mine && mayTry(call, at)) did.push(act(at, rollsOf(hero, ask).map((item) => ({ item, label: String(item.name) })), t("Roll")));
+  if (mine && mayRoll(call, at)) did.push(act(at, rollsOf(hero, ask).map((item) => ({ item, label: String(item.name) })), t("Roll")));
   return (did.length ? did : [""]).map((html, i) => `<li><b>${i ? "" : esc(heroes[at].name)}</b>${html}</li>`).join("");
 }
 
@@ -192,7 +198,7 @@ async function leave(/** @type {any} */ hero, /** @type {Ask} */ ask) {
 /** Counts a roll on the card, with what a failure costs; on the GM's client. */
 async function count(/** @type {any} */ card, /** @type {number} */ at, /** @type {{item: any, total: number, passed: boolean}} */ { item, total, passed }) {
   const call = callOf(card);
-  if (!call || !mayTry(call, at)) return;
+  if (!call || !mayRoll(call, at)) return;
   const { ask, title } = call;
   const formula = harmFormula(ask.damage);
   const fails = ask.kind === "each" && !passed;
@@ -230,7 +236,7 @@ function pressed(/** @type {HTMLButtonElement} */ button, /** @type {any} */ mes
   const at = whole(button.dataset.sotsGroupAsk);
   if (!call || !item?.parent?.isOwner) return;
   if (!isPaid(call.ask)) {
-    if (mayTry(call, at)) void followTest(item, call.ask.difficulty, { kind: FLAG, card: message.id, at });
+    if (mayRoll(call, at)) void followTest(item, call.ask.difficulty, { kind: FLAG, card: message.id, at });
     return;
   }
   if (gmHere()) void relay(FLAG, { card: message.id, at, item: item.uuid });

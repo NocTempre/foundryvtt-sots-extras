@@ -1,0 +1,126 @@
+/* a montage: its own parts where it has them, then its rounds, each under a head like the drawer's */
+.sots-extras.sots-dashboard .sots-montage {
+  margin-bottom: var(--sots-extras-space-12);
+}
+
+/* a long kind's name goes under the head, whose own word stays whole */
+.sots-extras.sots-dashboard .sots-montage h4 {
+  flex-wrap: wrap;
+}
+
+.sots-extras.sots-dashboard .sots-montage fieldset {
+  min-width: 0;
+  margin: 0 0 var(--sots-extras-space-8);
+  padding: 0;
+  border: 0;
+}
+
+.sots-extras.sots-dashboard .sots-montage legend,
+.sots-extras.sots-dashboard .sots-montage-head {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+}
+
+.sots-extras.sots-dashboard .sots-montage legend {
+  width: 100%;
+  padding: 0;
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  color: var(--sots-extras-ink);
+  font: 600 var(--sots-extras-text-16)/1.25 var(--sots-extras-serif);
+  font-variant: small-caps;
+}
+
+.sots-extras.sots-dashboard .sots-montage-parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-dashboard .sots-montage-parts li,
+.sots-extras.sots-dashboard .sots-montage-turn {
+  display: grid;
+  gap: var(--sots-extras-space-4);
+  margin: var(--sots-extras-space-6) 0 var(--sots-extras-space-10);
+}
+
+/* a part's name first, its button at the end of the line */
+.sots-extras.sots-dashboard .sots-montage-head > :is(b, input) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.sots-extras.sots-dashboard .sots-montage-head > input {
+  flex: 1;
+  font-weight: 700;
+}
+
+.sots-extras.sots-dashboard .sots-montage-same {
+  flex: 1;
+  min-width: 0;
+  color: var(--sots-extras-muted);
+  font-style: italic;
+}
+
+.sots-extras.sots-dashboard .sots-montage button {
+  width: auto;
+}
+
+.sots-extras.sots-dashboard :is(.sots-montage legend, .sots-montage-head) > button {
+  flex: none;
+  width: var(--sots-extras-size-tap);
+  height: var(--sots-extras-size-tap);
+  min-height: 0;
+  margin-left: auto;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-dashboard :is(.sots-montage legend, .sots-montage-head) > button:hover {
+  background: var(--sots-extras-card-hover);
+}
+
+.sots-extras.sots-dashboard .sots-montage-head .sots-remove {
+  visibility: visible;
+}
+
+.sots-extras.sots-dashboard .sots-montage .sots-table-grip {
+  flex: none;
+  color: var(--sots-extras-ink);
+  cursor: grab;
+}
+
+.sots-extras.sots-dashboard .sots-montage :is(select, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+
+/* what adds a part ends the parts, apart from the rounds */
+.sots-extras.sots-dashboard .sots-montage [data-action="montagePart"] {
+  display: flex;
+  margin-bottom: var(--sots-extras-space-12);
+}
+
+/* as tall as what is written in it */
+.sots-extras.sots-dashboard .sots-montage textarea {
+  min-height: 2rem;
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-8);
+  field-sizing: content;
+  resize: none;
+}
+
+/* the kind a beat is told in, a line of its own so its name is whole */
+.sots-extras.sots-dashboard .sots-montage-pick {
+  display: flex;
+  flex: 0 0 100%;
+  gap: var(--sots-extras-space-8);
+  align-items: center;
+  min-width: 0;
+}
+
+.sots-extras.sots-dashboard .sots-montage-pick select {
+  flex: 1;
+  min-width: 0;
+}

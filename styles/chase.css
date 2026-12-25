@@ -620,7 +620,7 @@
   overflow-wrap: anywhere;
 }
 
-.sots-extras .sots-pursuit-list > p {
+.sots-extras .sots-pursuit-units > p {
   padding: var(--sots-extras-space-8) var(--sots-extras-space-10);
 }
 
@@ -711,8 +711,9 @@
 /* setting one up */
 .sots-extras .sots-pursuit-lists {
   display: grid;
+  grid-template-rows: auto 1fr;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sots-extras-space-8);
+  gap: 0 var(--sots-extras-space-8);
   overflow-y: auto;
   max-height: 28rem;
   scrollbar-width: thin;
@@ -722,7 +723,11 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* both headings are as tall as the taller one, so the two lists start on one line */
 .sots-extras .sots-pursuit-list {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
   min-height: 8rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   background: var(--sots-extras-cream);
@@ -776,9 +781,14 @@
   padding-block: var(--sots-extras-space-4);
 }
 
+/* half a window is narrow: the line goes on under itself, and a long pick is cut */
+.sots-extras .sots-pursuit-wins {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
 .sots-extras .sots-pursuit-wins,
-.sots-extras .sots-pursuit-pool,
-.sots-extras .sots-pursuit-ahead {
+.sots-extras .sots-pursuit-pool {
   display: flex;
   gap: var(--sots-extras-space-6);
   align-items: center;
@@ -801,6 +811,7 @@
 
 .sots-extras .sots-pursuit-body .sots-pursuit-wins > select {
   width: auto;
+  max-width: 100%;
 }
 
 .sots-extras .sots-pursuit-body .sots-pursuit-between input:not(.sots-stack-n),
@@ -817,32 +828,54 @@
   color: var(--sots-extras-text);
 }
 
-.sots-extras .sots-pursuit-ahead > b:first-child {
+.sots-extras .sots-pursuit-lead {
+  display: flex;
+  gap: var(--sots-extras-space-16);
+  align-items: end;
+  padding: var(--sots-extras-space-6) var(--sots-extras-space-12);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras .sots-pursuit-lead > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.sots-extras .sots-pursuit-ahead {
+  display: flex;
+  gap: var(--sots-extras-space-16);
+  justify-content: space-around;
+}
+
+.sots-extras .sots-pursuit-end {
+  padding-bottom: var(--sots-extras-space-12);
   color: var(--sots-extras-ink);
 }
 
 .sots-extras .sots-pursuit-meter {
   position: relative;
-  flex: 1;
+  display: block;
   height: 1.875rem;
-  margin: 0 var(--sots-extras-space-16);
 }
 
-.sots-extras .sots-pursuit-meter::before,
-.sots-extras .sots-pursuit-meter::after {
+/* the line, and over it how far each has come */
+.sots-extras .sots-pursuit-meter::before {
   position: absolute;
   top: 0.375rem;
   left: 0;
   width: 100%;
-  border-top: var(--sots-extras-size-line-thin) solid color-mix(in srgb, var(--sots-extras-ink) 40%, transparent);
+  border-top: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   content: "";
 }
 
-.sots-extras .sots-pursuit-meter::after {
+.sots-extras .sots-pursuit-meter i {
+  position: absolute;
   top: 0.125rem;
-  width: calc(100% * var(--sots-extras-at));
+  left: calc(100% * var(--sots-extras-at));
+  width: calc(100% * var(--sots-extras-n));
   height: 0.5rem;
-  border: 0;
   border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-side);
 }

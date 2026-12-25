@@ -81,7 +81,7 @@ test.beforeEach(async ({ gm }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
 });
 
-test("a player finds no plot map, no picture kept for the GM and no handout before it is shown", { tag: ["@antagonist.book-art.13"] }, async ({ gm, player }) => {
+test("a player finds no plot map, no picture kept for the GM and no handout before it is shown", async ({ gm, player }) => {
   const size = player.viewportSize();
   const user = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
   const hero = await gm.evaluate(async ([name, id]) => String((await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { [id]: 3 } })).uuid), [HERO, user]);
@@ -120,7 +120,7 @@ test("a player finds no plot map, no picture kept for the GM and no handout befo
   }
 });
 
-test("the list of pictures works by keyboard, and a second import leaves what the GM changed, showed or left out", { tag: ["@antagonist.book-art.12", "@antagonist.book-art.14", "@antagonist.book-art.15", "@antagonist.book-art.20"] }, async ({ gm, player }) => {
+test("the list of pictures works by keyboard, and a second import leaves what the GM changed, showed or left out", { tag: ["@antagonist.book-art.10", "@antagonist.book-art.18"] }, async ({ gm, player }) => {
   const size = gm.viewportSize();
   const on = await wearing(gm, SHOWN);
   for (const [what, uuid] of Object.entries(on)) expect(uuid, what).not.toBe("");
@@ -143,6 +143,8 @@ test("the list of pictures works by keyboard, and a second import leaves what th
     await lookAt(app, CORE.id);
     const every = app.locator(".sots-importer-all .sots-importer-check");
     if ((await every.getAttribute("aria-pressed")) !== "true") await every.click();
+    // the list is drawn again with the click
+    await expect(every).toHaveAttribute("aria-pressed", "true");
     await test.step("the last picture is reached and unticked by keyboard, with the import button on screen", async () => {
       const last = app.locator(".sots-importer-item[data-key^=art] .sots-importer-check").last();
       await last.focus();
@@ -156,8 +158,13 @@ test("the list of pictures works by keyboard, and a second import leaves what th
       await gm.keyboard.press("Space");
       await expect(last).toHaveAttribute("aria-pressed", "true");
     });
+    // each picture's row says which one it is
+    const said = (await app.locator(".sots-importer-item[data-key^=art]").allTextContents()).map((x) => x.replace(/\s+/gu, " ").trim());
+    expect(said.filter((x, i) => said.indexOf(x) !== i), "no two rows read alike").toEqual([]);
     await app.locator(`.sots-importer-item[data-key=${SHOWN.unticked}] .sots-importer-check`).click();
     await importTicked(app);
+    // a picture the GM keeps shows as one, beside the book's
+    await expect(app.locator(`.sots-importer-own img[src$="${OWN}"]`).first()).toBeVisible();
     await gm.screenshot({ path: `${SHOTS}/report.png` });
     await shutImporter(gm);
 
@@ -173,7 +180,7 @@ test("the list of pictures works by keyboard, and a second import leaves what th
   expect(await made(gm, CORE.id), "nothing twice, nothing gone").toEqual(before);
 });
 
-test("a book taken out and brought in again is what it was, and the core book's pictures stay", { tag: ["@antagonist.book-art.9"] }, async ({ gm }) => {
+test("a book taken out and brought in again is what it was, and the core book's pictures stay", async ({ gm }) => {
   const size = gm.viewportSize();
   const before = { core: await made(gm, CORE.id), pbos: await made(gm, PBOS.id) };
   try {

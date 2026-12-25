@@ -6,6 +6,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
+import { KINDS, withKinds } from "./made.mjs";
 
 const NAME = "sots-extras places";
 
@@ -20,6 +21,7 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
     for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker.alias?.startsWith(name))) await m.delete();
   }, NAME);
   await clean();
+  const putBack = await withKinds(gm, KINDS);
   try {
     const ids = await gm.evaluate(async (name) => {
       const F = /** @type {any} */ (foundry).documents;
@@ -79,7 +81,9 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
     await expect(montage).toHaveCount(0);
     const pane = (/** @type {string} */ name) => gm.evaluate((n) => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").togglePane(n), name);
     await pane("cast");
-    await dash.locator(".sots-scene-montage input").check();
+    const pick = dash.locator(".sots-scene-montage select");
+    await expect(pick.locator("option")).toHaveText(["Off", "Made-up round", "Made-up pair", "Custom"]);
+    await pick.selectOption({ label: "Made-up round" });
     await gm.screenshot({ path: "aia-tmp/shots/montage-mark.png" });
     await pane("notes");
     await expect(montage).toBeVisible();
@@ -99,7 +103,8 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
     await montage.locator("[data-action=montageAsk]").nth(1).click();
     const asked = gm.locator("#sidebar .sots-montage-ask").last();
     await expect(asked).toContainText("The bridge is out.");
-    await expect(asked).toContainText("The GM: how does it get worse?");
+    await expect(asked).toContainText("How does it get harder?");
+    await expect(asked.locator("b")).toHaveText("The GM");
     // it fits the drawer, and its fields are the page's: dark ink on light paper
     expect(await dash.locator("[data-pane=clues] .sots-screen-scroll").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     const ink = await montage.locator("select, textarea").evaluateAll((els) => els.map((el) => {
@@ -113,19 +118,22 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
     await montage.locator("[data-action=montageAdd]").click();
     await expect(montage.locator("fieldset")).toHaveCount(2);
     await montage.locator("[data-action=montageRemove]").first().click();
+    // something was said in it, so the GM is asked first
+    await gm.locator("dialog.sots-roll-dialog [data-action=yes]").click();
     await expect(montage.locator("fieldset")).toHaveCount(1);
     // in a scene of another sort, the beat the GM marks as one has it, and the others do not
-    await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).update({ "flags.sots-extras.adventure": { kind: "Social", montage: false, sections: [{ id: "Gate", title: "Gate", clues: [], note: "" }, { id: "Road", title: "Road", clues: [], note: "" }] } }), ids.trip);
+    await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).update({ "flags.sots-extras.adventure": { kind: "Social", montage: "", sections: [{ id: "Gate", title: "Gate", clues: [], note: "" }, { id: "Road", title: "Road", clues: [], note: "" }] } }), ids.trip);
     await expect(montage).toHaveCount(0);
     await tab(1).click();
     await expect(tab(1)).toHaveClass(/is-current/u);
     await expect(montage).toHaveCount(0);
-    await dash.locator("[data-action=beatMontage]").click();
+    await dash.locator("[data-beat-field=montage]").selectOption({ label: "Made-up pair" });
     await expect(montage).toBeVisible();
     await gm.screenshot({ path: "aia-tmp/shots/montage-beat.png" });
     await tab(0).click();
     await expect(montage).toHaveCount(0);
   } finally {
+    await putBack();
     await gm.evaluate(async (w) => {
       const g = /** @type {any} */ (game);
       await /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.close();

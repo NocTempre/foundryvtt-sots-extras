@@ -50,7 +50,7 @@ const SCENES = [
     { key: "any", text: "Example clue anyone can find.", abilities: [] },
   ] },
   { n: 2, title: "The Warden’s House", kind: "Lead", outs: [4], ins: [1], clues: [] },
-  { n: 3, title: "The Night Market", kind: "Lead", outs: [4], ins: [1], clues: [] },
+  { n: 3, title: "The Lantern Stalls", kind: "Lead", outs: [4], ins: [1], clues: [] },
   { n: 4, title: "The Vault", kind: "Finale", outs: [], ins: [2, 3], clues: [] },
 ];
 /** What each clue is called, by its key. */

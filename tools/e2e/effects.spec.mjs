@@ -177,6 +177,10 @@ test("what is in effect shows on the hero's sheet and on their tile on the scene
     await dialog.locator("[name=label]").fill("Made-up blessing");
     await dialog.locator("[name=stat]").selectOption("moraleThreshold");
     await dialog.locator("[name=how]").selectOption("add");
+    // its number is nobody's but the player's: none is suggested, and it waits for one
+    await expect(dialog.locator("[name=n]")).toHaveValue("");
+    await dialog.locator("button[data-action=ok]").click();
+    await expect(dialog.locator("[name=n]:invalid")).toHaveCount(1);
     await dialog.locator("[name=n]").fill("3");
     await dialog.screenshot({ path: "aia-tmp/shots/effects/custom.png" });
     await dialog.locator("button[data-action=ok]").click();

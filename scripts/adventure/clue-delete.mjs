@@ -89,7 +89,7 @@ export async function deleteClue(item) {
   const name = t("Ask", { name: rowName(clueOf(item)) });
   const sure = await foundry.applications.api.DialogV2.wait(/** @type {any} */ ({
     classes: ["sots-extras", "sots-roll-dialog", "sots-board"],
-    window: { title: t("Title") },
+    window: { title: name },
     content: `${boardHead({ name, color: paletteColor("clue"), icon: paletteIcon("clue") })}${saysOf(plan)}`,
     buttons: [{ action: "yes", label: t("Yes"), callback: () => true }, { action: "no", label: t("No"), default: true, callback: () => false }],
     rejectClose: false,

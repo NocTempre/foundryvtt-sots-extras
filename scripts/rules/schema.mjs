@@ -122,6 +122,7 @@ export const RULES = [
   { key: "wealthPoints", group: "rest", page: "SotS p. 125" },
   { key: "stabilizeTest", group: "defeat", page: "SotS p. 79" },
   { key: "bleedLoss", group: "defeat", page: "SotS p. 79" },
+  { key: "bleedEvery", group: "defeat", page: "SotS p. 79" },
   { key: "climateOne", group: "hazard", page: "SotS p. 89" },
   { key: "climateAll", group: "hazard", page: "SotS p. 89" },
   { key: "sanctumAdventure", group: "sanctum", page: "online article" },
@@ -204,7 +205,7 @@ export const RULES = [
 export const RULE_PAGES = [
   { id: "fights", pages: [{ id: "attack", groups: ["attack"] }, { id: "damage", groups: ["damage"] }, { id: "field", groups: ["field"] }, { id: "ranges", tables: ["ranges", "wards"] }, { id: "maneuver", groups: ["maneuver"] }] },
   { id: "tracks", pages: [{ id: "bands", groups: ["health", "morale", "defeat"] }, { id: "heal", groups: ["heal", "rest"] }] },
-  { id: "tests", pages: [{ id: "contest", groups: ["contest"] }, { id: "hazard", groups: ["hazard", "blind"] }, { id: "harm", tables: ["hazards", "burns"] }, { id: "poison", groups: ["poison"] }] },
+  { id: "tests", pages: [{ id: "contest", groups: ["contest"] }, { id: "hazard", groups: ["hazard", "blind"] }, { id: "harm", tables: ["hazards", "burns"] }, { id: "poison", groups: ["poison"] }, { id: "montage", tables: ["montage"] }] },
   { id: "sorcery", pages: [{ id: "corruption", groups: ["corruption"] }, { id: "names", groups: ["names"] }, { id: "sources", tables: ["sorcerySources"] }] },
   { id: "heroes", pages: [{ id: "build", groups: ["build"] }, { id: "start", groups: ["start"] }, { id: "advance", groups: ["advance"] }, { id: "ready", tables: ["heroTemplates", "heroTiers"] }, { id: "languages", tables: ["languages"] }] },
   { id: "abilities", pages: [{ id: "general", groups: ["abilities"] }, { id: "spend", groups: ["spend"] }, { id: "groups", tables: ["abilityGroups"] }, { id: "effects", tables: ["effects"] }, { id: "own", tables: ["ownValues"] }] },

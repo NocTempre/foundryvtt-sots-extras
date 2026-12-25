@@ -4,7 +4,7 @@
  * It only shows them; a hero takes one beside an ability (refresh.mjs). The GM
  * clicks it for the Party sheet's Pools tab, with everything that adds tokens
  * or discards them. When a scene has ended with tokens left, a small question
- * stands right above the count, for the GM.
+ * stands right above the count, for the GM, or beside it, clear of the cast.
  */
 import { MODULE_ID } from "./pack.mjs";
 import { selectedHero } from "./mini-sheet.mjs";
@@ -98,6 +98,22 @@ export function placeStack() {
   el.style.setProperty("--sots-extras-squeeze", String(onBox && rise > LOW ? LOW / rise : 1));
   el.style.left = `${Math.max(0, right - el.offsetWidth)}px`;
   el.style.bottom = `${window.innerHeight - Math.min(window.innerHeight, ...over(right, onBox ? [...low, "chat-message"] : low)) + ABOVE}px`;
+  placeAsk(el);
+}
+
+/** Puts the question right above the count or, where that is over the scene screen's cast, beside the count, else above the cast. */
+function placeAsk(/** @type {HTMLElement} */ el) {
+  const ask = /** @type {HTMLElement|null} */ (el.querySelector(".sots-refresh-ask"));
+  if (!ask) return;
+  ask.style.translate = "";
+  const [at, count] = [ask.getBoundingClientRect(), el.getBoundingClientRect()];
+  const rects = (/** @type {string} */ what) => [...document.querySelectorAll(what)].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
+  const cast = rects(".sots-dashboard :is(.sots-screen-strip, .sots-screen-add)");
+  const taken = [...cast, ...rects("#hotbar, #sots-extras-mini")];
+  const spots = [[0, 0], [count.left - ABOVE - at.right, count.bottom - at.bottom], [0, Math.min(at.bottom, ...cast.map((r) => r.top - ABOVE)) - at.bottom]];
+  const free = spots.find(([x, y]) => taken.every((r) => r.right <= at.left + x || r.left >= at.right + x || r.bottom <= at.top + y || r.top >= at.bottom + y));
+  const [x, y] = free ?? spots[2];
+  ask.style.translate = `${x}px ${y}px`;
 }
 
 export function registerRefreshStack() {

@@ -17,6 +17,8 @@ import { typedIn } from "./readings.mjs";
 import { placesOf } from "./setting.mjs";
 import { pagePicture, pageRuns } from "./pdf.mjs";
 import { effectsFrom } from "./effect-list.mjs";
+import { montagesFrom } from "./montage-list.mjs";
+import { printedPages } from "./rules-fields.mjs";
 import { runOp, stands } from "./register.mjs";
 import { registers, runsOf, pagesOf, readerOf } from "./book-pages.mjs";
 import { words } from "../text.mjs";
@@ -100,6 +102,17 @@ export async function readEffects(job, entry) {
   const list = entry.effects ?? [];
   for (const { page } of list) await runsOf(job, page);
   return effectsFrom(list, (op, page) => runOp(op, job.pages.get(page) ?? []));
+}
+
+/**
+ * The kinds of montage a book tells of, for the montage table.
+ * @param {Reading} job
+ * @param {Entry} entry
+ */
+export async function readMontages(job, entry) {
+  const list = entry.montages ?? [];
+  for (const { page } of list) await runsOf(job, page);
+  return montagesFrom(list, (op, page) => runOp(op, job.pages.get(page) ?? []), ({ key, page }) => ({ name: game.i18n?.localize(`SOTS-EXTRAS.Montage.Kinds.${key}`) ?? key, page: printedPages(job.reg.book, { montage: { page } }).montage }));
 }
 
 /**

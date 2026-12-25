@@ -151,8 +151,10 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
     await expect(said.locator("[data-as=hidden]")).toHaveAttribute("aria-pressed", "true");
     await said.locator("textarea").fill("Who goes there?");
     await said.locator("textarea").press("Tab");
-    await said.screenshot({ path: "aia-tmp/shots/cast-bar-hidden.png" });
     await expect(heard).toContainText("Who goes there?");
+    // the line drew the GM's own again too
+    await expect(said.locator("textarea")).toHaveValue("Who goes there?");
+    await said.screenshot({ path: "aia-tmp/shots/cast-bar-hidden.png" });
     await heard.screenshot({ path: "aia-tmp/shots/cast-bar-hidden-player.png" });
     await said.locator("[data-as=name]").click();
     await expect(heard).toContainText(GUARD);
@@ -165,9 +167,9 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
     await tile(GUARD).locator("[data-action=eye]").click();
     await expect(theirs(GUARD)).toBeVisible();
 
-    // someone taken out who was speaking stops, and stays in the world
+    // someone taken out who was speaking, hidden here, stops, and stays in the world
     await tile(PERSON).locator("[data-action=speak]").click();
-    await expect(player.locator("#sots-extras-dashboard .sots-screen-speaker")).toContainText(PERSON);
+    await expect(heard).toContainText("Hidden");
     await tile(PERSON).locator("[data-action=unseat]").click();
     await expect(tile(PERSON)).toHaveCount(0);
     await expect(player.locator("#sots-extras-dashboard .sots-screen-speaker")).toHaveCount(0);

@@ -90,7 +90,7 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
 
     await test.step("every scene, clue, foe and hero is there", () => {
       expect(first.adventures.map((/** @type {any} */ a) => a.scenes)).toEqual([[0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [0, 1, 2, 3, 4, 5, 6]]);
-      expect(first.adventures.map((/** @type {any} */ a) => a.clues)).toEqual([24, 38, 55, 28]);
+      expect(first.adventures.map((/** @type {any} */ a) => a.clues)).toEqual([24, 39, 55, 28]);
       expect(first.adventures.map((/** @type {any} */ a) => a.loose)).toEqual([[], [], [], []]);
       expect(first.adventures.every((/** @type {any} */ a) => a.hidden && !a.adrift)).toBe(true);
       expect([first.foes, first.people, first.heroes, first.pictured, first.gear, first.turners]).toEqual([30, 4, 24, 24, 2, 2]);

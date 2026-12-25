@@ -3,6 +3,37 @@
  * its scenes, and their clues in one beat each. Never a book's words.
  */
 
+/** The parts of a made-up montage, as Custom keeps them on a scene or a beat. */
+export const PARTS = [
+  { label: "Snag", asks: "What is in the way?", who: "playerOrGm" },
+  { label: "Snarl", asks: "How does it get harder?", who: "playerOrGm" },
+  { label: "Way out", asks: "How did you get past it?", who: "nextPlayer" },
+];
+
+/** Two made-up kinds of montage, as the table in Rules values holds them. */
+export const KINDS = [
+  { key: "madeUpRound", name: "Made-up round", page: "", parts: PARTS },
+  { key: "madeUpPair", name: "Made-up pair", page: "", parts: [{ label: "Bother", asks: "What do you run into?", who: "nextPlayer" }, { label: "Answer", asks: "What do you do about it?", who: "samePlayer" }] },
+];
+
+/**
+ * Lays these made-up kinds out in the world's rules.
+ * @param {import("@playwright/test").Page} gm
+ * @param {unknown[]} kinds
+ * @returns {Promise<() => Promise<void>>} puts the world's own rules back
+ */
+export async function withKinds(gm, kinds) {
+  const was = await gm.evaluate(async (montage) => {
+    const { settings } = /** @type {any} */ (game);
+    const before = settings.get("sots-extras", "rules");
+    await settings.set("sots-extras", "rules", { ...before, tables: { ...before.tables, montage } });
+    return before;
+  }, kinds);
+  return async () => {
+    await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), was);
+  };
+}
+
 /**
  * @param {import("@playwright/test").Page} gm
  * @param {string} name

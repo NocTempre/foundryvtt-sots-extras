@@ -12,7 +12,7 @@ import { groupColor, groupOf, abilityGroups } from "./ability-groups.mjs";
 import { abilityKey } from "./abilities.mjs";
 import { boardHead } from "./board-parts.mjs";
 import { TRACKS } from "./layout.mjs";
-import { WithPen } from "../frame.mjs";
+import { holdHeight, WithPen } from "../frame.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { pipsHtml } from "./pips.mjs";
@@ -237,6 +237,8 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const height = this.#height || "auto";
     this.#height = short ? Number(this.position.height) || this.element.offsetHeight : 0;
     this.setPosition({ height });
+    // a tab opens without a draw, and the next one would cut the window under what it scrolls to
+    holdHeight(this, this.element);
   }
 
   /** @returns {import("./lists.mjs").Temporary[]} */

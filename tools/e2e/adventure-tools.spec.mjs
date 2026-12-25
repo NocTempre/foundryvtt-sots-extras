@@ -202,8 +202,12 @@ test("a foe turns to its other form and back, and its wounds go with it", { tag:
       await expect(names.nth(i)).toHaveValue(name);
     }
     // the other form is edited by turning to it
+    const cudgel = () => gm.evaluate((x) => String(/** @type {any} */ (game).actors.get(x).items.getName("Cudgel")?.id ?? ""), id);
+    const first = await cudgel();
     await sheet.locator(".sots-foe-form [data-action=form]").nth(1).click();
     await expect(sheet.locator(".sots-foe-form [data-action=form]").nth(1)).toHaveAttribute("aria-pressed", "true");
+    // its own items come after the first form's are gone, by the same names
+    await expect.poll(async () => ["", first].includes(await cudgel())).toBe(false);
     await expect.poll(async () => (await foe()).items).toEqual(["Cudgel", "Turn wild"]);
     await gm.evaluate(async (x) => {
       const a = /** @type {any} */ (game).actors.get(x);

@@ -210,7 +210,7 @@ test("one press too many sets up no second fight", { tag: "@antagonist.contests.
   const { actors, scene, clear } = await stage(gm, player, "sots-extras chase fight", [{ name: "Ada", rank: 8, points: 6 }], [{ name: "Runner" }]);
   const chase = gm.locator("#sots-extras-chase");
   try {
-    await under(gm, actors, { kind: "chase", choice: "fight", over: ["Ada"], rows: [{ name: "Ada", side: "b", rank: 8 }, { name: "Runner", side: "a", foe: true, out: { round: 1, why: "caught" } }] }, false);
+    await under(gm, actors, { kind: "chase", choices: { Runner: "fight" }, over: ["Ada"], rows: [{ name: "Ada", side: "b", rank: 8 }, { name: "Runner", side: "a", foe: true, out: { round: 1, why: "caught" } }] }, false);
     await chase.locator("[data-action=fight]").evaluate((el) => {
       const button = /** @type {HTMLButtonElement} */ (el);
       button.click();

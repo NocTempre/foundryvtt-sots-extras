@@ -25,6 +25,8 @@ test("rows move by their buttons and by the arrow keys on their grip", { tag: ["
       await npc.sheet.render({ force: true });
     }, NAME);
     const hero = gm.locator(".sots-hero:not(.sots-foe)").last();
+    // the foe's window opened over it
+    await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.bringToFront(), NAME);
     const rows = hero.locator(".sots-line-row");
     await toPageOf(rows.first());
     const grip = (/** @type {number} */ i) => rows.nth(i).locator(".sots-handle");
@@ -41,6 +43,22 @@ test("rows move by their buttons and by the arrow keys on their grip", { tag: ["
     await hero.screenshot({ path: "aia-tmp/shots/move-rows-hero.png" });
     await rows.nth(2).getByRole("button", { name: "Move up" }).click();
     await expect.poll(() => names("allegiances")).toEqual(["Made-up two", "Made-up one", "Made-up three"]);
+
+    // a foe's pools, by the button and by the keys, both on the sheet and in what is kept
+    await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.bringToFront(), `${NAME} foe`);
+    const pools = gm.locator(".sots-foe").last().locator(".sots-foe-pools .sots-foe-row");
+    const kept = () => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => p.name), `${NAME} foe`);
+    const shown = () => pools.locator("[data-pool-field=name]").evaluateAll((all) => all.map((x) => /** @type {any} */ (x).value));
+    await expect.poll(shown).toEqual(["Pool a", "Pool b"]);
+    await pools.first().hover();
+    await pools.first().getByRole("button", { name: "Move down" }).click();
+    await expect.poll(kept).toEqual(["Pool b", "Pool a"]);
+    await expect.poll(shown).toEqual(["Pool b", "Pool a"]);
+    await pools.first().locator(".sots-handle").focus();
+    await gm.keyboard.press("ArrowDown");
+    await expect.poll(kept).toEqual(["Pool a", "Pool b"]);
+    await expect.poll(shown).toEqual(["Pool a", "Pool b"]);
+    await expect(pools.nth(1).locator(".sots-handle")).toBeFocused();
 
     // a value in Rules values: the row's words go with it, and the window counts it as a change to save
     await gm.evaluate(async () => {

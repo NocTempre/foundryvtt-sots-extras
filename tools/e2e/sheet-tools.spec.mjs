@@ -149,7 +149,7 @@ test("an unimported ability says so; groups fold and stay folded, page tabs swit
     // the GM also sees the sheet's box of Thresholds, Armor and Grit, and what is in effect
     await expect(mini.locator(".sots-statbox output")).toHaveCount(4);
     expect(await mini.locator(".sots-statbox output").allTextContents()).toEqual(await sheet.locator(".sots-statbox").first().locator("output, input").evaluateAll((all) => all.map((x) => (x instanceof HTMLInputElement ? x.value : x.textContent))));
-    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).createEmbeddedDocuments("ActiveEffect", [{ name: "Made-up daze", img: "icons/svg/daze.svg" }]), ids.actor);
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).createEmbeddedDocuments("ActiveEffect", [{ name: "Made-up daze", img: "icons/svg/daze.svg", statuses: ["stun"] }]), ids.actor);
     await expect(mini.locator(".sots-in-effect")).toContainText("Made-up daze");
     await mini.screenshot({ path: `${SHOTS}/mini-gm.png` });
     const bubbles = (/** @type {string} */ track) => mini.locator(`.sots-mini-track.is-${track} .sots-bubble`);

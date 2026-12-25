@@ -30,6 +30,8 @@ test("a failed test is tried again for more points, and a blinded hero meets hig
   const pool = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Athletics").system.pool, ids.actors.hero);
   const last = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sidebar .chat-message").last();
   const retries = player.locator("#sidebar [data-sots-retry]");
+  // the card that says whose turn it is comes after the fight has begun
+  await expect.poll(() => player.evaluate(() => Boolean(/** @type {any} */ (game).messages.contents.at(-1)?.getFlag("sots-extras", "pass")?.from))).toBe(true);
   const before = await player.evaluate(() => /** @type {any} */ (game).messages.size);
   const cards = (/** @type {number} */ n) => expect.poll(() => player.evaluate(() => /** @type {any} */ (game).messages.size)).toBe(before + n);
   try {

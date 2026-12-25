@@ -125,7 +125,7 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
     }, [ids.thug, ids.boss]);
     const config = gm.locator(".application.token-config");
     await config.locator(".sots-many input[type=number]").fill("3");
-    await config.locator(".sots-many input[type=checkbox]").check();
+    await config.locator(".sots-many input[name$=perHero]").check();
     await config.screenshot({ path: `${SHOTS}/token-settings.png` });
     await config.locator("button[type=submit]").click();
     await expect(config).toHaveCount(0);

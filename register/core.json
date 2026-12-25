@@ -602,6 +602,7 @@
     "maneuverEase":{"op":"number","page":88,"box":{"x0":300,"y0":716.3,"x1":580,"y1":724.3}},
     "stabilizeTest":{"op":"number","page":95,"box":{"x0":40,"y0":397.9,"x1":300,"y1":405.9}},
     "bleedLoss":{"op":"number","page":95,"box":{"x0":40,"y0":358.9,"x1":300,"y1":366.9},"word":2},
+    "bleedEvery":{"op":"number","page":95,"box":{"x0":40,"y0":358.9,"x1":300,"y1":366.9},"word":[6,8],"minutes":true},
     "healFull":{"op":"number","page":94,"box":{"x0":300,"y0":358.9,"x1":400,"y1":366.9},"word":0},
     "brokenBonus":{"op":"number","page":99,"box":{"x0":300,"y0":150.9,"x1":580,"y1":158.9},"word":7},
     "waveLow":{"op":"number","page":172,"box":{"x0":300,"y0":684.1,"x1":580,"y1":692.1}},
@@ -827,6 +828,25 @@
     "poisonNoHeal":{"op":"number","page":106,"box":{"x0":300,"y0":659.5,"x1":580,"y1":667.5},"word":4},
     "poisonHealDivisor":{"op":"number","page":106,"box":{"x0":300,"y0":646.5,"x1":580,"y1":654.5}}
    },
+   "montages":[
+    {
+     "key":"montage1",
+     "page":233,
+     "parts":[
+      {"label":{"op":"name","box":{"x0":70,"y0":560,"x1":310,"y1":610},"word":6},"asks":{"op":"text","box":{"x0":70,"y0":560,"x1":310,"y1":610},"word":[4,8]},"who":"playerOrGm"},
+      {"label":{"op":"name","box":{"x0":70,"y0":560,"x1":310,"y1":610},"word":17},"asks":{"op":"text","box":{"x0":70,"y0":560,"x1":310,"y1":610},"word":[15,17]},"who":"playerOrGm"},
+      {"label":{"op":"name","box":{"x0":70,"y0":560,"x1":310,"y1":610},"word":26},"asks":{"op":"text","box":{"x0":70,"y0":560,"x1":310,"y1":610},"word":[23,33]},"who":"nextPlayer"}
+     ]
+    },
+    {
+     "key":"montage2",
+     "page":231,
+     "parts":[
+      {"label":{"op":"name","box":{"x0":88,"y0":313,"x1":310,"y1":362},"word":10},"asks":{"op":"text","box":{"x0":88,"y0":313,"x1":310,"y1":362},"word":[8,15]},"who":"nextPlayer"},
+      {"label":{"op":"name","box":{"x0":88,"y0":313,"x1":310,"y1":362},"word":26},"asks":{"op":"text","box":{"x0":88,"y0":313,"x1":310,"y1":362},"word":[22,26]},"who":"samePlayer"}
+     ]
+    }
+   ],
    "effects":[
     {"key":"effect1","page":67,"name":{"op":"name","box":{"x0":306,"y0":604.6,"x1":600,"y1":612.6},"word":2},"icon":"shield","stat":"armor","how":"least","rule":"spendSoak","lasts":"round","by":"any"},
     {
@@ -1274,9 +1294,20 @@
      "text":{"op":"text","word":[5,-1]}
     },
     {"key":"beat4","is":"beat","page":357,"x":371.8,"y":273.5},
-    {"key":"scene2","is":"scene","page":357,"x":126.3,"y":395,"n":2,"kind":{"op":"text","box":{"x0":83.5,"y0":460.9,"x1":87.5,"y1":466.9},"word":2},"ins":["scene1"],"outs":["scene3"],"montage":true},
+    {
+     "key":"scene2",
+     "is":"scene",
+     "page":357,
+     "x":126.3,
+     "y":395,
+     "n":2,
+     "kind":{"op":"text","box":{"x0":83.5,"y0":460.9,"x1":87.5,"y1":466.9},"word":2},
+     "ins":["scene1"],
+     "outs":["scene3"],
+     "montage":"montage1"
+    },
     {"key":"beat5","is":"beat","page":357,"x":116.6,"y":438},
-    {"key":"beat6","is":"beat","page":357,"x":125.7,"y":537.4,"montage":true},
+    {"key":"beat6","is":"beat","page":357,"x":125.7,"y":537.4,"montage":"montage1"},
     {"key":"beat7","is":"beat","page":357,"x":371.8,"y":486.5},
     {"key":"scene3","is":"scene","page":358,"x":80,"y":136.1,"n":3,"kind":{"op":"text","box":{"x0":65.5,"y0":197.6,"x1":69.5,"y1":203.6},"word":2},"ins":["scene2"],"outs":["scene4"]},
     {"key":"beat8","is":"beat","page":358,"x":98.6,"y":174.6},
@@ -1327,10 +1358,21 @@
     {"key":"beat10","is":"beat","page":359,"x":356.4,"y":605.5},
     {"key":"beat11","is":"beat","page":360,"x":111.1,"y":123.9},
     {"key":"beat12","is":"beat","page":360,"x":353.8,"y":123.9},
-    {"key":"scene4","is":"scene","page":360,"x":142.2,"y":443.9,"n":4,"kind":{"op":"text","box":{"x0":65.5,"y0":509.9,"x1":69.5,"y1":515.9},"word":2},"ins":["scene3"],"outs":["scene5"],"montage":true},
+    {
+     "key":"scene4",
+     "is":"scene",
+     "page":360,
+     "x":142.2,
+     "y":443.9,
+     "n":4,
+     "kind":{"op":"text","box":{"x0":65.5,"y0":509.9,"x1":69.5,"y1":515.9},"word":2},
+     "ins":["scene3"],
+     "outs":["scene5"],
+     "montage":"montage1"
+    },
     {"key":"beat13","is":"beat","page":360,"x":98.6,"y":486.9},
     {"key":"beat14","is":"beat","page":360,"x":113.9,"y":629.9},
-    {"key":"beat15","is":"beat","page":360,"x":359.7,"y":556.9,"montage":true},
+    {"key":"beat15","is":"beat","page":360,"x":359.7,"y":556.9,"montage":"montage1"},
     {"key":"scene5","is":"scene","page":361,"x":76.5,"y":367.4,"n":5,"kind":{"op":"text","box":{"x0":83.5,"y0":433.4,"x1":87.5,"y1":439.4},"word":2},"ins":["scene4"],"outs":["scene6","scene7"]},
     {"key":"beat16","is":"beat","page":361,"x":116.6,"y":410.4},
     {"key":"beat17","is":"beat","page":361,"x":92.7,"y":700.4},

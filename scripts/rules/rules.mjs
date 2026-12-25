@@ -9,7 +9,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { RULE_PAGES, RULES } from "./schema.mjs";
 import { changesOf, pageIn, saidBy } from "./sources.mjs";
 import { isDoc, writeDocs } from "./table-docs.mjs";
-import { asRows, doubledKey, EDITS, gridOf, partNumber, placeOf, wholeNumbers, wireRows } from "./table-grid.mjs";
+import { asRows, doubledKey, EDITS, gridOf, moveRow, partNumber, placeOf, wholeNumbers, wireRows } from "./table-grid.mjs";
 import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, storedTables, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
 import { closestTo, mayHold } from "../find.mjs";
@@ -136,6 +136,9 @@ export function changedRules() {
     ...Object.keys(said.tables).filter((id) => id in TABLES && !sameRows(id, tables[id], said.tables[id])).map((id) => ({ key: `tables.${id}`, label: t(`Table.${id}.Title`), now: rowsOf(id, tables[id]), book: rowsOf(id, said.tables[id]), rules: { tables: { [id]: said.tables[id] ?? null } } })),
   ];
 }
+
+/** A table's rows, each with a key: what names a row by it can find one that was typed without. */
+const keyedRows = (/** @type {string} */ id, /** @type {unknown} */ rows) => rowsOf(id, rows).map((r) => (String(r.key ?? "").trim() ? r : { ...r, key: foundry.utils.randomID() }));
 
 /** What a value does, as the form names it. */
 export const ruleName = (/** @type {string} */ key) => labelOf(key, storedTables());
@@ -329,9 +332,8 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
     // the browser can't point at a field on a page that is shut, and then says nothing: the window checks its fields itself
     this.element.setAttribute("novalidate", "");
     if (game.user?.isGM) {
-      wireRows(this.element, this.id, (table, from, to) => {
-        const rows = this.#capture().tables[table] ?? [];
-        rows.splice(to, 0, ...rows.splice(from, 1));
+      wireRows(this.element, this.id, (of, from, to) => {
+        moveRow(this.#capture().tables[of.split(".", 1)[0] ?? ""] ?? [], of, from, to);
         void this.render();
       });
     }
@@ -440,7 +442,7 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
       };
       values[key] = typedValue();
     }
-    await setRules(values, Object.fromEntries([...changed].map((id) => [id, tables[id]])));
+    await setRules(values, Object.fromEntries([...changed].map((id) => [id, mayHold(TABLES, id)?.keyed ? keyedRows(id, tables[id]) : tables[id]])));
     await this.close();
   }
 }

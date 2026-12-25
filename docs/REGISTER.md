@@ -28,7 +28,7 @@ it reads the paragraph at the row's spot.
 | --- | --- |
 | `text` | the words, one line a row; with `word`, those words as one line; `"whole": true` drops the hyphen that ends a line, for a narrow column that breaks words; `"split": true` also parts words at a long dash, a slash and a list number's stop |
 | `name` | the words without the punctuation or brackets round them |
-| `number` | the first number, without its sign; `"signed": true` keeps it. Number words count ("two", "half", "twice", "no") |
+| `number` | the first number, without its sign; `"signed": true` keeps it, and `"minutes": true` gives a length of time in minutes. Number words count ("two", "half", "twice", "no") |
 | `flag` | yes where anything is printed there |
 | `pick` | the module's own key in `key`, where anything is printed there: a choice, a band, a kind |
 | `bullets` | a list, an item a bullet |
@@ -36,7 +36,7 @@ it reads the paragraph at the row's spot.
 | `rings`, `ring` | how many of the `of` rings that fill the box, side by side, are shaded; which one of a track is, from the hero sheet's lowest |
 | `mark` | the number nearest a drawn mark |
 
-An op that finds nothing stays blank and the import says so. Numbers are read off the page; only a special's `does`, or a `pick` where the page says "one more" in words, may say 1. A `rules` entry's `effects` rows are ready-made effects: `name` is an op, what each changes is the module's own word; one whose key begins with the book's id (`btl-effect1`) stands beside another book's list instead of giving way to it, and a beat's ask may name it.
+An op that finds nothing stays blank and the import says so. Numbers are read off the page; only a special's `does`, or a `pick` where the page says "one more" in words, may say 1. A `rules` entry's `effects` rows are ready-made effects: `name` is an op, what each changes is the module's own word; one whose key begins with the book's id (`btl-effect1`) stands beside another book's list instead of giving way to it, and a beat's ask may name it. Its `montages` rows are kinds of montage: each part's `label` and `asks` are ops, `who` is the module's own word; a scene or beat names its kind in `montage`.
 
 ## Rows
 

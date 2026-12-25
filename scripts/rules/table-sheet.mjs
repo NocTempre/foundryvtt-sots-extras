@@ -6,13 +6,13 @@
  */
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { WithPen } from "../frame.mjs";
-import { listOf, words } from "../text.mjs";
+import { listOf, minutesSaid, words } from "../text.mjs";
 import { openAskTest } from "./ask-test.mjs";
 import { bandColumns } from "./bands.mjs";
 import { bringIn, mayBring } from "../importer/bring-in.mjs";
 import { bookWord, pageOf, rulesValues, sameRows, setTable } from "./rules.mjs";
 import { changeRows, docOf, rowsIn, tableOf } from "./table-docs.mjs";
-import { EDITS, gridOf, placeOf, putCell, webAddress, wholeNumbers, wireRows } from "./table-grid.mjs";
+import { EDITS, gridOf, moveRow, placeOf, putCell, webAddress, wholeNumbers, wireRows } from "./table-grid.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { rowsOf, seedOf, TABLES } from "./table-store.mjs";
 import { opensAt, WIDTHS } from "../window-size.mjs";
@@ -53,7 +53,7 @@ function bandLines(track, rows) {
     if (penalty) says.push(t("Band.penalty", { n: String(penalty) }));
     if (band === 2 && v.healDivisor !== undefined) says.push(t("Band.heal", { n: String(v.healDivisor) }));
     if (band === 2 && v[`${track}Lasting`] !== undefined) says.push(t("Band.lasting", { n: String(v[`${track}Lasting`]) }));
-    if (band === 2 && track === "health" && v.bleedLoss) says.push(t("Band.bleed", { n: String(v.bleedLoss) }));
+    if (band === 2 && track === "health" && v.bleedLoss) says.push(v.bleedEvery ? t("Band.bleedEvery", { n: String(v.bleedLoss), time: minutesSaid(v.bleedEvery) }) : t("Band.bleed", { n: String(v.bleedLoss) }));
     if (band === OUT) says.push(t("Band.out"));
     const does = String(rows[band]?.does ?? "");
     return { name, range: rangeOf(from, to), says: does ? [does] : says };
@@ -195,8 +195,11 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onFirstRender(context, options);
     // a row changes places by its grip
-    wireRows(this.element, this.document.uuid, (_table, from, to) => {
-      void changeRows(this.document, this.spec, (rows) => rows.toSpliced(from, 1).toSpliced(to, 0, rows[from] ?? {}));
+    wireRows(this.element, this.document.uuid, (of, from, to) => {
+      void changeRows(this.document, this.spec, (rows) => {
+        moveRow(rows, of, from, to);
+        return rows;
+      });
     });
   }
 

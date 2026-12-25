@@ -13,7 +13,9 @@ import { CLUE } from "./clue.mjs";
 import { adventures, besides, folderFor, sceneDocs } from "./scenes.mjs";
 import { beatsOf } from "./beats.mjs";
 import { findersOf } from "./found.mjs";
-import { isMarked, kindOf, kindsOf, links, withClue, withoutClue } from "./scene-flag.mjs";
+import { montagePick } from "./montage-math.mjs";
+import { montageSelect } from "./montage-pick.mjs";
+import { kindOf, kindsOf, links, withClue, withoutClue } from "./scene-flag.mjs";
 import { adoptHtml, FLAG, linksHtml, listHtml, numberHtml } from "./scene-parts.mjs";
 import { newTitle, titleScene } from "./title.mjs";
 import { esc, words } from "../text.mjs";
@@ -181,7 +183,7 @@ export function screenParts(scene) {
   if (!a) return null;
   const { all, others } = besides(a);
   const list = `sots-kinds-screen-${scene.id}`;
-  const head = `<span class="sots-scene-head"><b class="sots-dashboard-n" data-tooltip="${esc(t("Number"))}">${esc(a.n)}</b><input type="text" class="sots-dashboard-kind" name="${FLAG}.kind" value="${esc(kindOf(a.kind))}" list="${list}" placeholder="${esc(t("Kind"))}" aria-label="${esc(t("Kind"))}"><datalist id="${list}">${kindsOf(all).map((k) => `<option value="${esc(k)}"></option>`).join("")}</datalist><label class="sots-scene-montage" data-tooltip="${esc(t("Montage"))}"><input type="checkbox" name="${FLAG}.montage" aria-label="${esc(t("Montage"))}" ${isMarked(a.montage) ? "checked" : ""}><i class="fa-solid fa-route"></i></label></span>`;
+  const head = `<span class="sots-scene-head"><b class="sots-dashboard-n" data-tooltip="${esc(t("Number"))}">${esc(a.n)}</b><input type="text" class="sots-dashboard-kind" name="${FLAG}.kind" value="${esc(kindOf(a.kind))}" list="${list}" placeholder="${esc(t("Kind"))}" aria-label="${esc(t("Kind"))}"><datalist id="${list}">${kindsOf(all).map((k) => `<option value="${esc(k)}"></option>`).join("")}</datalist><label class="sots-scene-montage" data-tooltip="${esc(t("Montage"))}"><i class="fa-solid fa-route" inert></i>${montageSelect(`${FLAG}.montage`, montagePick(a.montage))}</label></span>`;
   const linksPart = `<details class="sots-scene-linkedit"><summary data-tooltip="${esc(t("EditLinks"))}" aria-label="${esc(t("EditLinks"))}"><i class="fa-solid fa-route"></i></summary><div class="sots-scene-linkbox">${linksHtml({ outs: links(a.outs), ins: links(a.ins) }, others)}</div></details>`;
   return { head, links: linksPart, pane: `<div class="sots-scene-edit">${cluesHtml(a)}${numberHtml(Number(a.n))}</div>` };
 }

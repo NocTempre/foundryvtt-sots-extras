@@ -30,7 +30,7 @@ void test("a table's file, named after it, is its declaration, written out, and 
     const [only] = statements;
     assert.ok(statements.length === 1 && ts.isExportAssignment(only) && literal(only.expression), `${file} is more than one literal`);
   }
-  const known = ["id", "page", "columns", "choices", "items", "fixed", "none", "reference", "styled"];
+  const known = ["id", "page", "columns", "choices", "items", "keyed", "fixed", "none", "reference", "styled"];
   assert.deepEqual(Object.values(TABLES).flatMap((spec) => Object.keys(spec).filter((k) => !known.includes(k)).map((k) => `${spec.id}.${k}`)), []);
 });
 

@@ -13,7 +13,7 @@ import { dragCoin, giveFirst } from "./fight-stage.mjs";
 import { expect, test } from "./fixtures.mjs";
 import { cleanup, importBook, moveTo } from "./lf.mjs";
 import { collapse, sidebar } from "./play.mjs";
-import { setPools, tokensNow } from "./pools.mjs";
+import { poolsBack, poolsNow, putAwayAsks, setPools, tokensNow } from "./pools.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const PDF = { core: process.env.SOTS_PDF_CORE, lf: process.env.SOTS_PDF_LF };
@@ -45,6 +45,9 @@ const spend = (/** @type {Page} */ page, /** @type {string} */ id, /** @type {st
   page.evaluate(([i, n]) => { void import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href).then((m) => m.spendInvestigative(/** @type {any} */ (game).actors.get(i).items.getName(n), { board: false })); }, [id, name]);
 const press = (/** @type {Page} */ gm, /** @type {string} */ label) => gm.locator(`#scene-controls-tools button[aria-label="${label}"]`).click();
 
+/** @type {(() => Promise<void>)|undefined} puts the world's pools back, and the Party gone that a walk's tokens made */
+let restore;
+
 /**
  * The book in, two heroes made, its adventure on the screen.
  * @param {Page} gm
@@ -56,6 +59,12 @@ async function begin(gm, player, book) {
   await player.evaluate(() => Promise.all([.../** @type {any} */ (foundry).applications.instances.values()].filter((app) => app.document?.documentName === "User").map((app) => app.close())));
   await importBook(gm, { id: book, label: LABEL[book], file: String(PDF[book]) });
   const user = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
+  const was = await poolsNow(gm);
+  const leave = await putAwayAsks(gm);
+  restore = async () => {
+    await leave();
+    await poolsBack(gm, was);
+  };
   await setPools(gm, [{ id: "party", value: 0 }]);
   return gm.evaluate(async ([id, key, names, ranks]) => {
     const g = /** @type {any} */ (game);
@@ -97,6 +106,7 @@ async function end(gm, book) {
     for (const a of g.actors.filter((/** @type {any} */ x) => names.includes(x.name))) await a.delete();
     await /** @type {any} */ (foundry).documents.ChatMessage.deleteDocuments([], { deleteAll: true });
   }, [ONE, TWO]);
+  await restore?.();
   await cleanup(gm, book);
 }
 

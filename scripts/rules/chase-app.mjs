@@ -86,5 +86,5 @@ export function registerPursuitApps() {
     });
   }
   // points spent on a sheet show here too
-  for (const hook of ["updateActor", "updateItem", "createItem", "deleteItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(/** @type {any} */ (hook), draw);
+  for (const hook of ["updateActor", "deleteActor", "deleteToken", "updateItem", "createItem", "deleteItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(/** @type {any} */ (hook), draw);
 }

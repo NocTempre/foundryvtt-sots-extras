@@ -4,7 +4,7 @@
  * Allegiance as its journal entry's uuid, and the clue sheet picks abilities and Allegiances, takes a
  * dropped journal entry, and lets the GM dismiss a name it could not link.
  */
-import { expect, test, toTab } from "./fixtures.mjs";
+import { expect, test, toPageOf, toTab } from "./fixtures.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
 
 const OLD = "sots-extras hand clue";
@@ -52,6 +52,7 @@ test("clue finders are picks: Allegiances are uuids, the sheet picks and takes d
   const sheet = gm.locator(".sots-clue");
   await expect(sheet).toBeVisible();
   await expect(sheet.locator("textarea[name='system.abilities'], textarea[name='system.allies']")).toHaveCount(0);
+  await toPageOf(sheet.locator("multi-select[name='system.abilities']"));
   for (const [list, caption] of [["abilities", "Found with these abilities"], ["allegiances", "Or by a hero for one of these Allegiances"]]) await expect(sheet.locator(`multi-select[name='system.${list}'] select`)).toHaveAccessibleName(caption);
   await sheet.locator("multi-select[name='system.abilities']").evaluate((el) => {
     /** @type {any} */ (el).value = ["charm", "vigilance"];

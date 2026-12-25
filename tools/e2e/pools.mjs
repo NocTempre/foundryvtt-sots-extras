@@ -47,6 +47,17 @@ export const closeParty = (gm) =>
   });
 
 /**
+ * From here on the Party's sheet is put away whenever a new scene opens it to
+ * ask about the tokens left, which stay for the next scene. Undone by what it returns.
+ * @param {Page} gm
+ */
+export async function putAwayAsks(gm) {
+  const asks = gm.locator(".sots-party .is-asking");
+  await gm.addLocatorHandler(asks, () => closeParty(gm));
+  return () => gm.removeLocatorHandler(asks);
+}
+
+/**
  * Gives the world its pools back as `poolsNow` found them.
  * @param {Page} gm
  * @param {Awaited<ReturnType<typeof poolsNow>>} was

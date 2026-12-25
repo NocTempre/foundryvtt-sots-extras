@@ -79,7 +79,8 @@ test("an unimported ability says so; groups fold and stay folded, page tabs swit
     }, ids.actor);
     await expect(sheet.locator("button.sots-talent")).toHaveCount(3);
     await expect(sheet.locator("span.sots-talent.is-open")).toHaveText("Dodge");
-    // no name runs into the row under it
+    // no name runs into the row under it, on the page that shows them
+    await toTab(sheet, "general");
     const clash = await sheet.locator(".sots-grow-row").evaluateAll((rows) => rows.slice(0, -1).filter((r, i) => (r.querySelector(".sots-talent")?.getBoundingClientRect().bottom ?? 0) > (rows[i + 1]?.querySelector(".sots-pip")?.getBoundingClientRect().top ?? Infinity)).length);
     expect(clash, "Talent names over the next row's circles").toBe(0);
     await sheet.locator(".sots-general").screenshot({ path: `${SHOTS}/talents.png` });

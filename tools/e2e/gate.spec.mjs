@@ -44,32 +44,12 @@ async function answer(page, fields) {
   await expect(dialog).toHaveCount(0);
 }
 
-test("phase 0: enter, roll and track a hero and a foe, and it all persists", { tag: ["@core.314.9"] }, async ({ gm }) => {
-  // what the world had, put back at the end
-  const before = await poolsNow(gm);
-  const factionUuid = await gm.evaluate(async ([hero, foe, faction]) => {
-    const g = /** @type {any} */ (game);
-    // sheets other specs left open would match this spec's locators
-    for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
-    for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero || x.name === foe)) await a.delete();
-    // a card deleted while another seat still slides it in breaks core's notification
-    await new Promise((r) => {
-      setTimeout(r, 600);
-    });
-    for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero || x.speaker?.alias === foe)) await m.delete();
-    for (const j of g.journal.filter((/** @type {any} */ x) => x.name === faction)) await j.delete();
-    const journal = await /** @type {any} */ (foundry.documents.JournalEntry).create({ name: faction });
-    const Actor = /** @type {any} */ (foundry.documents.Actor);
-    const pc = await Actor.create({ name: hero, type: "pc" });
-    for (let i = 0; i < 100 && pc.items.size < 35; i++) {
-      await new Promise((r) => {
-        setTimeout(r, 100);
-      });
-    }
-    await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 980 } });
-    return journal.uuid;
-  }, /** @type {const} */ ([HERO, FOE, FACTION]));
-  await setPools(gm, [{ id: "party", name: "", value: 3, max: 0 }, { id: "jar", name: "", value: 3, max: 0 }]);
+/**
+ * The gate itself, on a hero sheet that is open.
+ * @param {import("@playwright/test").Page} gm
+ * @param {string} factionUuid
+ */
+async function walk(gm, factionUuid) {
   const hero = gm.locator(".sots-hero:not(.sots-foe)");
   await expect(hero.locator(".is-missing")).toHaveCount(0);
 
@@ -93,6 +73,7 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
   await toPageOf(hero.locator(".sots-origin"));
   await hero.locator(".sots-origin").selectOption("ancestry");
   await expect(hero.locator(".sots-origin")).toHaveValue("ancestry");
+  await toTab(hero, "abilities");
   await gm.evaluate(([name, what]) => /** @type {any} */ (game).actors.getName(name).sheet.edit(what), /** @type {const} */ ([HERO, "sheet"]));
   // abilities: one taken off (after asking), one added to a printed group, one to the Ancestry's, a row dragged up
   const warrior = hero.locator("[data-category=Warrior]");
@@ -211,8 +192,8 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
     const press = (/** @type {string} */ type, /** @type {number} */ button) => pips.dispatchEvent(new MouseEvent(type, { button, bubbles: true, cancelable: true }));
     press("click", 0);
     press("click", 0);
-    press("contextmenu", 2);
-    press("contextmenu", 2);
+    press("auxclick", 2);
+    press("auxclick", 2);
   });
   await jar.locator("[data-do=spend]").click();
   await expect.poll(async () => (await poolsNow(gm)).pools[1].value).toBe(2);
@@ -344,20 +325,52 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
     await /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 1160 } });
   }, HERO);
   const sheet = gm.locator(".sots-hero:not(.sots-foe)");
+  await toTab(sheet, "general");
   await expect(sheet.locator(".sots-name", { hasText: "Warfare" })).toBeVisible();
   await gm.evaluate(() => document.fonts.ready);
   await sheet.screenshot({ path: "aia-tmp/shots/hero-filled.png" });
+}
 
-  await gm.evaluate(async ([heroName, foeName, factionName]) => {
+test("phase 0: enter, roll and track a hero and a foe, and it all persists", { tag: ["@core.314.9"] }, async ({ gm }) => {
+  // what the world had, put back at the end
+  const before = await poolsNow(gm);
+  const factionUuid = await gm.evaluate(async ([hero, foe, faction]) => {
     const g = /** @type {any} */ (game);
+    // sheets other specs left open would match this spec's locators
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
+    for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero || x.name === foe)) await a.delete();
     // a card deleted while another seat still slides it in breaks core's notification
     await new Promise((r) => {
       setTimeout(r, 600);
     });
-    for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === heroName || x.speaker?.alias === foeName)) await m.delete();
-    for (const a of g.actors.filter((/** @type {any} */ x) => x.name === heroName || x.name === foeName)) await a.delete();
-    for (const j of g.journal.filter((/** @type {any} */ x) => x.name === factionName)) await j.delete();
+    for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero || x.speaker?.alias === foe)) await m.delete();
+    for (const j of g.journal.filter((/** @type {any} */ x) => x.name === faction)) await j.delete();
+    const journal = await /** @type {any} */ (foundry.documents.JournalEntry).create({ name: faction });
+    const Actor = /** @type {any} */ (foundry.documents.Actor);
+    const pc = await Actor.create({ name: hero, type: "pc" });
+    for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
+    await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 980 } });
+    return journal.uuid;
   }, /** @type {const} */ ([HERO, FOE, FACTION]));
-  await poolsBack(gm, before);
+  try {
+    await setPools(gm, [{ id: "party", name: "", value: 3, max: 0 }, { id: "jar", name: "", value: 3, max: 0 }]);
+    await walk(gm, factionUuid);
+  } finally {
+    await gm.evaluate(async ([heroName, foeName, factionName]) => {
+      const g = /** @type {any} */ (game);
+      for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
+      // a card deleted while another seat still slides it in breaks core's notification
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
+      for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === heroName || x.speaker?.alias === foeName)) await m.delete();
+      for (const a of g.actors.filter((/** @type {any} */ x) => x.name === heroName || x.name === foeName)) await a.delete();
+      for (const j of g.journal.filter((/** @type {any} */ x) => x.name === factionName)) await j.delete();
+    }, /** @type {const} */ ([HERO, FOE, FACTION]));
+    await poolsBack(gm, before);
+  }
 });

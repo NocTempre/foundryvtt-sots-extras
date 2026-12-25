@@ -285,6 +285,8 @@ export function styleWarnings(marks, started, style) {
     if (near) out[key] = { near };
   }
   for (const words of Object.keys(ON)) if (style[words] !== START[words] && hard(words)) out[words] = { read: true };
+  // headings and page links are words in the colour of their mark
+  for (const words of ["ink", "link"]) if (words in marks && marks[words] !== started[words] && contrast(marks[words] ?? "", colors.paper) < READABLE) out[words] = { read: true };
   if (style.paper !== START.paper && hard("text")) out.paper = { read: true };
   if (style.night !== START.night && hard("on-night")) out.night = { read: true };
   if (marks.bar !== started.bar && hard("on-bar")) out.bar = { read: true };

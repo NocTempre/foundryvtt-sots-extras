@@ -54,6 +54,7 @@ function bandLines(track, rows) {
     if (penalty) says.push(t("Band.penalty", { n: String(penalty) }));
     if (band === 2 && v.healDivisor !== undefined) says.push(t("Band.heal", { n: String(v.healDivisor) }));
     if (band === 2 && v[`${track}Lasting`] !== undefined) says.push(t("Band.lasting", { n: String(v[`${track}Lasting`]) }));
+    if (band === 2 && track === "health" && v.bleedLoss) says.push(t("Band.bleed", { n: String(v.bleedLoss) }));
     if (band === OUT) says.push(t("Band.out"));
     const does = String(rows[band]?.does ?? "");
     return { name, range: rangeOf(from, to), says: does ? [does] : says };
@@ -211,6 +212,25 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   }
 
   /**
+   * Words half typed go with their row where another GM moved it meanwhile.
+   * @override
+   */
+  _preSyncPartState(/** @type {string} */ partId, /** @type {HTMLElement} */ next, /** @type {HTMLElement} */ prior, /** @type {any} */ state) {
+    super._preSyncPartState(partId, next, prior, state);
+    const field = document.activeElement;
+    const row = field?.closest("[data-table-row]");
+    if (!state.typed || !row || !prior.contains(row)) return;
+    const at = [...row.querySelectorAll("[name]")].indexOf(/** @type {Element} */ (field));
+    const rows = [...next.querySelectorAll("[data-table-row]")];
+    // a row is known by what its other cells were drawn with
+    const says = (/** @type {Element|undefined} */ tr) => JSON.stringify([...(tr?.querySelectorAll("[name]") ?? [])].map((el, i) => (i === at ? "" : el.getAttribute("value") ?? el.querySelector("[selected]")?.getAttribute("value") ?? el.textContent)));
+    const drawn = says(row);
+    if (says(rows[Number(row.getAttribute("data-table-row"))]) === drawn) return;
+    const name = rows.find((tr) => says(tr) === drawn)?.querySelectorAll("[name]")[at]?.getAttribute("name");
+    if (name) state.typed = { ...state.typed, at: `[name="${name}"]`, nth: 0 };
+  }
+
+  /**
    * What was typed goes into the table as each field is left: that field
    * alone, for the grid may have been drawn anew before the last one was saved.
    * @this {TableSheet}
@@ -246,7 +266,11 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
 
   /** @this {TableSheet} */
   static async #onUseBook() {
-    if (this.mayEdit) await setTable(this.spec.id, bookWord().tables[this.spec.id] ?? null);
+    if (!this.mayEdit) return;
+    const title = String(game.i18n?.localize("SOTS-EXTRAS.Rules.UseBook"));
+    // it is saved at once, and the GM's own rows are nowhere else
+    const sure = await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title }, content: `<p>${game.i18n?.localize("SOTS-EXTRAS.Rules.UseBookSure")}</p>`, rejectClose: false }));
+    if (sure) await setTable(this.spec.id, bookWord().tables[this.spec.id] ?? null);
   }
 
   /** @this {TableSheet} */

@@ -338,6 +338,19 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
     });
   }
 
+  /**
+   * Opens the form on one value.
+   * @param {string} key
+   */
+  static async openOn(key) {
+    const app = /** @type {RulesApp} */ (foundry.applications.instances.get("sots-extras-rules") ?? new RulesApp());
+    await app.render({ force: true });
+    app.bringToFront();
+    const field = /** @type {HTMLElement|null} */ (app.element.querySelector(`[name="${key}"]`));
+    app.#turnTo(field);
+    field?.focus();
+  }
+
   /** Opens the pages a field stands on. */
   #turnTo(/** @type {HTMLElement|null} */ field) {
     for (let page = field?.closest(".tab"); page instanceof HTMLElement; page = page.parentElement?.closest(".tab")) this.changeTab(String(page.dataset.tab), String(page.dataset.group));

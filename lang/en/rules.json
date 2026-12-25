@@ -679,6 +679,7 @@
       "BookSays": "Changed. The book: {value}.",
       "TableChanged": "Changed from the book.",
       "UseBook": "Use the book's",
+      "UseBookSure": "This puts the book's rows in place of every row here, the ones you typed yourself too. It cannot be undone.",
       "Off": "Turned off because a value is blank: {n}",
       "Whole": "{label}: type a whole number.",
       "TwoKeys": "Two rows have the key {key}. Give each row its own.",

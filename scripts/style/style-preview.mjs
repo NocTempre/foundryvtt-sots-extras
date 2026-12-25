@@ -16,7 +16,7 @@ import { faceFor, frameVars, isColor, styleVars, wholeStyle } from "./style-math
 const t = words("Style.Example");
 const DIE = "1 2 3 4 5 6";
 /** What the example's rows show. */
-const SHOWN = { low: -2, high: 9, firstBand: 0, secondBand: -2, health: 7, morale: 5, needs: 3, points: 5, left: 4, difficulty: 4 };
+const SHOWN = { low: -2, high: 9, firstBand: -1, secondBand: -2, health: 7, morale: 5, needs: 3, points: 5, left: 4, difficulty: 4 };
 
 const styled = (/** @type {Record<string, string>} */ vars) => esc(Object.entries(vars).map(([name, value]) => `${name}: ${value}`).join("; "));
 

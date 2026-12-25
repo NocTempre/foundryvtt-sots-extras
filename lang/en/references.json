@@ -44,6 +44,7 @@
         },
         "penalty": "General test Difficulties go up by {n}.",
         "heal": "Healing received is divided by {n}.",
+        "bleed": "Whoever fails that test loses {n} Health every half hour until stabilized.",
         "lasting": "Difficulties stay up by {n} until the adventure ends.",
         "out": "Out of the scene."
       },

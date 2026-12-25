@@ -48,7 +48,9 @@ void test("a changed colour is warned of when it looks like another or is hard t
   assert.deepEqual(styleWarnings({ ...started, good: "#701448" }, started, START), { good: { near: "foe" } });
   assert.deepEqual(styleWarnings({ ...started, bar: "#711548" }, started, START), { bar: { near: "foe" } });
   assert.deepEqual(styleWarnings(started, started, { ...START, paper: "#40302a" }), { paper: { read: true } });
-  assert.deepEqual(styleWarnings({ ...started, ink: "#e0c8c0" }, started, { ...START, cream: "#f0f0f0" }), { cream: { read: true } });
+  assert.deepEqual(styleWarnings({ ...started, ink: "#e0c8c0" }, started, { ...START, cream: "#f0f0f0" }), { cream: { read: true }, ink: { read: true } });
+  // headings in the paper's own colour
+  assert.deepEqual(styleWarnings({ ...started, ink: String(START.paper) }, started, START), { ink: { read: true } });
 });
 
 void test("a frame keeps its colour where a title reads on it, and grows lighter where none does", () => {

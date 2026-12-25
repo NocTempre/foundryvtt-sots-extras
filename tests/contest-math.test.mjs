@@ -27,7 +27,7 @@ void test("a test raised once it had counted says so, and one that is not in it 
   assert.equal(raised(c, "t3", 1), c);
 });
 
-void test("the lowest rank goes first, then a foe", () => {
-  const p = (/** @type {string} */ id, /** @type {number} */ rank, foe = false) => ({ id, rank, foe });
-  assert.deepEqual(inOrder([p("hero", 3), p("last", 8), p("foe", 3, true)]).map((r) => r.id), ["foe", "hero", "last"]);
+void test("the lowest rank goes first, then a foe, and one with no rank before them all", () => {
+  const p = (/** @type {string} */ id, /** @type {number|null} */ rank, foe = false) => ({ id, rank, foe });
+  assert.deepEqual(inOrder([p("hero", 3), p("last", 8), p("foe", 3, true), p("slow", 9, true), p("unranked", null, true), p("new", 0)]).map((r) => r.id), ["unranked", "new", "foe", "hero", "last", "slow"]);
 });

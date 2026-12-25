@@ -101,7 +101,7 @@ async function open(c, from, rows, winners) {
   // made active, not made so: only that turns every seat's tracker to it from another fight
   if (!combat.active) await combat.activate();
   const inFight = (/** @type {Row} */ r) => combat.combatants.find((/** @type {any} */ x) => x.actor?.uuid === r.uuid);
-  const missing = rows.filter((r) => !inFight(r));
+  const missing = rows.filter((r) => actorOf(r) && !inFight(r));
   // a saved fight nobody has seen yet stays so until its first round shows all of it
   const unseen = !combat.started && combat.combatants.some(isFoe) && combat.combatants.filter(isFoe).every((/** @type {any} */ x) => x.hidden);
   if (missing.length) await combat.createEmbeddedDocuments("Combatant", missing.map((r) => ({ actorId: actorOf(r)?.id, ...(tokenOf(r) ? { tokenId: tokenOf(r).id, sceneId: scene.id } : {}), name: r.name, hidden: unseen && actorOf(r)?.type !== "pc" })));

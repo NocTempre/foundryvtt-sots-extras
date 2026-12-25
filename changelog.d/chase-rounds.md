@@ -1,0 +1,1 @@
+- A number of rounds a race can't have no longer stays in its field.

@@ -37,7 +37,7 @@
       "PickOne": "{name}: what may be done",
       "Locked": "Together: click to unlock",
       "Unlocked": "Unlocked: drag one out, or click to lock",
-      "PointLeft": "1 point to spend",
+      "PointLeft": "1 Investigative point to spend",
       "PointUsed": "{name} is spent this round",
       "PointSays": "Each side can spend one Investigative point a round",
       "IsUp": "{names}: their turn. The one who plays them rolls.",

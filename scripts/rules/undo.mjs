@@ -146,9 +146,10 @@ const within = (/** @type {any} */ doc, /** @type {string} */ path, /** @type {n
   return path.endsWith(".used") ? Math.max(0, next) : next;
 };
 
-/** What a line made that has since been used, so it can't be taken back as if it had not: a curse laid from its card. */
-const used = (/** @type {Undo} */ undo) => undo.made.some((uuid) => sync(uuid)?.getFlag?.(MODULE_ID, "curse")?.laid) || undo.changes.some(({ uuid, path, was, now }) => {
+/** What a line made that has since been used, so it can't be taken back as if it had not: a curse laid from its card, or points of a boost. */
+const used = (/** @type {Undo} */ undo) => undo.made.some((uuid) => sync(uuid)?.getFlag?.(MODULE_ID, "curse")?.laid) || undo.changes.some(({ uuid, path, was, now, boost }) => {
   const doc = sync(uuid);
+  if (doc && boost) return boostOf(doc, boost) < Number(now) - Number(was);
   return doc && !(typeof was === "number" && typeof now === "number") && print(valueOf(doc, path)) !== print(now);
 });
 

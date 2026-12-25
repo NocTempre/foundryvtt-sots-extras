@@ -15,6 +15,7 @@ import { ask, rollFoeTest } from "../sheet/rolls.mjs";
 import { inTurn, KeepsTyping } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { against, inOrder, mayTest, raised, settle, tested } from "./contest-math.mjs";
+import { rankIn } from "./chase.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
 import { rulesValues } from "./rules.mjs";
 import { isFoe, isHostile } from "./sides.mjs";
@@ -119,7 +120,7 @@ async function startContest() {
     const side = answers[`side${i}`];
     if (!side) return [];
     const actor = actorOf(p.uuid);
-    return [{ id: foundry.utils.randomID(), name: p.name, uuid: p.uuid, side: /** @type {"a"|"b"} */ (side), rank: int(abilityOf(actor, answers.key)?.system.rating), foe: actor?.type !== "pc", difficulty: int(answers[`difficulty${i}`]) || base }];
+    return [{ id: foundry.utils.randomID(), name: p.name, uuid: p.uuid, side: /** @type {"a"|"b"} */ (side), rank: rankIn(actor, answers.key), foe: actor?.type !== "pc", difficulty: int(answers[`difficulty${i}`]) || base }];
   });
   const rows = inOrder(all).map(({ id, name, uuid, side, difficulty }) => ({ id, name, uuid, side, difficulty, extra: 0, out: false, done: false, last: null }));
   if (new Set(rows.map((r) => r.side)).size < 2) {

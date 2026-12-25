@@ -254,6 +254,8 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     else {
       const change = TYPED[name];
       if (change) await save((c) => change(c, { id, value: el.value, act: el.dataset.act }));
+      // a number that can't be changes nothing: the field shows again the one that holds
+      await this.render();
     }
   }
 
@@ -465,11 +467,15 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
   }
 
   /** @this {PursuitApp} */
-  static async #onFight() {
+  static async #onFight(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
     const c = this.now;
-    if (!c || !gm()) return;
+    const button = /** @type {HTMLButtonElement} */ (target);
+    if (!c || !gm() || button.disabled) return;
+    // a second press while the fight is made would make another
+    button.disabled = true;
     const at = Object.fromEntries([.../** @type {NodeListOf<HTMLSelectElement>} */ (this.element.querySelectorAll("select[data-range]"))].map((el) => [String(el.dataset.range), int(el.value)]));
     if (await openFight(c, "open", at)) await keep(null);
+    else button.disabled = false;
   }
 
   static async #onEnd() {

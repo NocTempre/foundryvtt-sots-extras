@@ -12,8 +12,7 @@
       <td><b>{{name}}</b> <i>{{side}}</i></td>
       <td>{{#if @root.gm}}<input type="number" data-field="difficulty" value="{{difficulty}}" aria-label="{{name}}: {{localize 'SOTS-EXTRAS.Contest.Difficulty'}}">{{else}}{{difficulty}}{{/if}}</td>
       <td class="sots-contest-this">
-        <b>{{total}}</b>
-        {{#if @root.gm}}<input type="number" data-field="extra" value="{{extra}}" aria-label="{{name}}: {{localize 'SOTS-EXTRAS.Contest.Extra'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Contest.Extra'}}">{{/if}}
+        {{#if @root.gm}}+ <input type="number" data-field="extra" value="{{extra}}" aria-label="{{name}}: {{localize 'SOTS-EXTRAS.Contest.Extra'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Contest.Extra'}}"> = {{/if}}<b>{{total}}</b>
       </td>
       <td>{{result}}</td>
       <td class="sots-contest-do">

@@ -85,6 +85,6 @@ export function registerPursuitApps() {
       else if (setting.key === `${MODULE_ID}.${FOE_SEEN}`) draw();
     });
   }
-  // points spent on a sheet show here too
-  for (const hook of ["updateActor", "updateItem", "createItem", "deleteItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(/** @type {any} */ (hook), draw);
+  // points spent on a sheet show here too, and who is gone
+  for (const hook of ["updateActor", "deleteActor", "deleteToken", "updateItem", "createItem", "deleteItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(/** @type {any} */ (hook), draw);
 }

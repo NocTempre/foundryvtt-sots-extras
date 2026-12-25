@@ -56,9 +56,9 @@ export function raised(c, test, n) {
 }
 
 /**
- * Who goes first: the lowest rank, then foes.
- * @template {{rank: number, foe: boolean}} T
+ * Who goes first: the lowest rank, then foes; one with no rank listed before them all.
+ * @template {{rank: number|null, foe: boolean}} T
  * @param {T[]} rows
  * @returns {T[]}
  */
-export const inOrder = (rows) => [...rows].sort((x, y) => x.rank - y.rank || Number(y.foe) - Number(x.foe));
+export const inOrder = (rows) => [...rows].sort((x, y) => (x.rank ?? -1) - (y.rank ?? -1) || Number(y.foe) - Number(x.foe));

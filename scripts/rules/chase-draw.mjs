@@ -10,7 +10,7 @@ import { signed } from "../sheet/how-math.mjs";
 import { pipsHtml } from "../sheet/pips.mjs";
 import { stackHtml } from "../sheet/stack.mjs";
 import { crewOf, inOrder, isBolting, isFresh, isLocked, isPooled, leadBy, leadOf, otherActs, partyOf, sideLead, startsOf } from "./chase-math.mjs";
-import { abilityName, abilityOf, actorOf, endingOf, leastFor, nameList, pays, pointsOf, poolHolder, specialsBlank, specialsFor, sumOf, testsWith } from "./chase.mjs";
+import { abilityName, abilityOf, actorOf, boosted, endingOf, leastFor, nameList, pays, pointsOf, poolHolder, specialsBlank, specialsFor, sumOf, testsWith } from "./chase.mjs";
 import { openFight } from "./chase-fight.mjs";
 import { malusGives, malusOf } from "./malus.mjs";
 import { optionOn } from "./options.mjs";
@@ -88,7 +88,7 @@ function pointsShown(c, r, first, sum, color) {
   const inHead = isPooled(c) && poolHolder(c, r.side)?.id === r.id;
   return {
     pips: seen && (p.rating || p.pool) ? pipsHtml({ rating: p.rating, pool: p.pool, picked: own, color, label: t("Left", { ability: r.ability, n: p.pool - own, all }) }) : "",
-    extra: seen && p.had ? pipsHtml({ rating: p.had, pool: p.extra, picked: extra, color, ring: paletteColor("foe"), label: boostSays }) : "",
+    extra: seen && p.had ? pipsHtml({ rating: p.had, pool: p.extra, picked: extra, color, ring: boosted(r) ? paletteColor("foe") : "", label: boostSays }) : "",
     extraSays: boostSays,
     none: seen && !p.rating && !p.pool && !p.had,
     malus: seen && malus?.max && !inHead ? pipsHtml({ rating: malus.max, pool: malus.value, picked: kept, color: paletteColor("foe"), label: malusSays }) : "",

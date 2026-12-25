@@ -51,6 +51,17 @@ void test("something else done makes the test harder, and what worked touches th
   assert.equal(at(tested(c, "p", 0), "p").next, 0);
 });
 
+void test("what hinders those who have tested already waits for their next test, and for that one alone", () => {
+  let c = start("chase", [row("p", "b", 1), row("q", "b", 2), row("run", "a", 5)]);
+  const raised = () => ["p", "q"].map((id) => partsOf(c, id, () => true, 2));
+  c = tested(tested(c, "p", 1), "q", 1);
+  c = tested({ ...c, acts: [{ id: "m", text: "Sway", won: true, does: "harder", by: 2 }] }, "run", 0);
+  assert.equal(c.round, 2);
+  assert.deepEqual(raised(), [[{ key: "next", n: 2 }], [{ key: "next", n: 2 }]]);
+  c = tested(tested(tested(c, "p", 0), "q", 0), "run", 0);
+  assert.deepEqual([c.round, raised()], [3, [[], []]]);
+});
+
 void test("those who go together make one test, those who cannot pay raise it, and they leave it together", () => {
   let c = start("chase", [row("ash", "b", 5), row("bram", "b", 2), row("run", "a", 1), row("two", "a", 9)]);
   assert.equal(together(c, "bram", "run"), c);
@@ -92,6 +103,16 @@ void test("a race adds up the leads, marks where each round started, and a tie t
   c = oneMore(c);
   assert.deepEqual([c.round, c.rounds, c.up, c.over], [3, 3, "x", null]);
   assert.deepEqual(tested(tested(c, "x", 1), "y", -1).over, ["x"]);
+});
+
+void test("a racer who failed wins nothing by an old lead, and a race with nobody left is over", () => {
+  const race = () => start("race", [row("x", "a", 1), row("y", "a", 2), row("z", "a", 3)], { rounds: 2 });
+  let c = tested(tested(tested(race(), "x", 8), "y", 1), "z", 2);
+  c = tested(tested(tested(c, "x", -1), "y", 0), "z", 0);
+  assert.deepEqual(c.over, ["z"]);
+  c = tested(tested(race(), "x", -1), "y", -2);
+  assert.deepEqual([tested(c, "z", 1).round, tested(c, "z", 1).up, tested(c, "z", 1).over], [2, "z", null]);
+  assert.deepEqual(tested(c, "z", -1).over, []);
 });
 
 void test("a lead may win a race at once, and the GM may write it", () => {

@@ -15,7 +15,7 @@ import { signed } from "../sheet/how-math.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { heroPenalty } from "./band-watch.mjs";
-import { contestFrom, crewOf, givesBack, isPooled, namesOf, partsOf, placed, raised, switched, tested } from "./chase-math.mjs";
+import { contestFrom, crewOf, givesBack, isPooled, namesOf, partsOf, partyOf, placed, raised, switched, tested } from "./chase-math.mjs";
 import { fieldPenalty } from "./field.mjs";
 import { answersFor, followTest, isFollowed, onFollowed } from "./follow.mjs";
 import { doesOf } from "./does.mjs";
@@ -210,14 +210,14 @@ const labelFor = (/** @type {Contest} */ c) => t(c.kind === "race" ? "Race" : "C
 const extraLine = (/** @type {number} */ extra) => (extra ? [{ key: "pursuitExtra", n: -extra, text: t("Part.extra", { n: signed(-extra) }) }] : []);
 
 /** A hero's test, on its own card; the player's client tells the GM's how it went. */
-async function rollHero(/** @type {any} */ actor, /** @type {Row} */ r, /** @type {ReturnType<typeof sumOf>} */ sum, /** @type {string} */ label) {
+async function rollHero(/** @type {any} */ actor, /** @type {Row} */ r, /** @type {ReturnType<typeof sumOf>} */ sum, /** @type {string} */ label, /** @type {boolean} */ pointless) {
   const item = abilityOf(actor, r.key);
   if (!item) {
     void ui.notifications?.warn(t("NoAbility", { name: r.name, ability: abilityName(r.key) }), { console: false });
     return;
   }
   rolled.set(item.uuid, r.id);
-  await followTest(item, r.difficulty, { kind: KIND, row: r.id, extra: sum.extra }, { on: { label, rows: [...sum.parts, ...extraLine(sum.extra)] }, typed: { spend: String(sum.own), ...(sum.point ? { point: `${sum.point.id}:1` } : {}) } });
+  await followTest(item, r.difficulty, { kind: KIND, row: r.id, extra: sum.extra }, { pointless, on: { label, rows: [...sum.parts, ...extraLine(sum.extra)] }, typed: { spend: String(sum.own), ...(sum.point ? { point: `${sum.point.id}:1` } : {}) } });
 }
 
 /** A foe's test, with the special picked for it, which is then paid for and used. */
@@ -242,7 +242,7 @@ export async function rollFor(id, turn) {
   const r = c?.rows.find((x) => x.id === id);
   const actor = r ? actorOf(r) : null;
   if (!c || !r || !actor?.isOwner || c.up !== id) return;
-  if (actor.type === "pc") await rollHero(actor, r, sumOf(c, r, turn), labelFor(c));
+  if (actor.type === "pc") await rollHero(actor, r, sumOf(c, r, turn), labelFor(c), Boolean(c.used[partyOf(c, r.id)]));
   else if (game.user?.isGM) await rollFoe(actor, r, sumOf(c, r, turn), labelFor(c));
 }
 
@@ -336,15 +336,20 @@ async function sayPaid(/** @type {Paid[]} */ paid) {
 
 /**
  * Writes a test down, and takes a point from each who goes along and has one,
- * with an Undo for those and for what the test took of a boost.
+ * with an Undo for those and for what the test took of a boost. One at a time:
+ * a second test of the same turn, rolled on another seat, finds it over, and
+ * the points it took go back.
  * @param {string} id
  * @param {number} by
  * @param {{test?: string, point?: string, extra?: number}} more
  * @param {import("./undo.mjs").Change[]} [special] what a special used on it took
  */
-async function count(id, by, more, special = []) {
+const count = (id, by, more, special = []) => inTurn(count, async () => {
   const now = pursuit();
-  if (now?.up !== id) return;
+  if (now?.up !== id) {
+    if (more.test) await relay("undo", { message: more.test });
+    return;
+  }
   const along = crewOf(now, id).filter((r) => r.id !== id && pays(r));
   const fromExtra = new Set(along.filter((r) => r.extra > 0).map((r) => r.id));
   await comesBack(now, id);
@@ -360,7 +365,7 @@ async function count(id, by, more, special = []) {
     if (changes.length) paid.push({ r, n: 1, changes });
   }
   await sayPaid(paid);
-}
+});
 
 /** The fewest of a foe's own points that buy a point of an ability, and how many they buy; null if it has too few. */
 export function leastFor(/** @type {number} */ has) {
@@ -379,7 +384,7 @@ export async function boost(r, n) {
   const pool = malusOf(actor)?.name ?? "";
   const { spent, changes } = await spendMalus(actor, n);
   const got = malusGives(spent, "general");
-  if (spent) await tell(actor, `<p>${esc(t("Boosts", { name: r.name, cost: spent, pool, ability: r.ability, n: got }))}</p>`, { changes: [...changes, boostChange(actor, r.key, { was: 0, now: got })], gm: playersSee("malus") ? "" : r.name });
+  if (spent) await tell(actor, `<p>${esc(t("Boosts", { name: r.name, cost: spent, pool, ability: r.ability, n: got }))}</p>`, { changes: [...changes, boostChange(actor, r.key, { was: 0, now: got })], whole: true, gm: playersSee("malus") ? "" : r.name });
   return got;
 }
 

@@ -38,7 +38,7 @@ const t = words("Roll");
 const how = words("How");
 
 /**
- * @typedef {{difficulty?: number, help?: {bonus: number, raise: number, paid?: import("../rules/undo.mjs").Change[]}, disease?: boolean, resist?: boolean, noticed?: boolean, retry?: import("../rules/retry.mjs").Retry, spell?: {maneuver: string, point: string}, board?: boolean, menu?: any[], missing?: boolean, out?: boolean, typed?: Record<string, string>, on?: On, any?: import("./any-ability.mjs").Any, words?: string}} TestOptions a Difficulty to offer instead, what the others in on it do to the test, whether it resists a disease, or anything that ails, the failed test it tries again, and the spell it casts: its words as the Maneuver, and its Corruption as the point picker names it; board: whether to open the window; menu: what else the window's menu offers; missing: nobody is targeted; out: the hero is defeated; typed: fields filled in as if by hand; on: what else it stands at; any: the window's own choice of ability; words: all a player is told of the Difficulty given, where the GM keeps the number
+ * @typedef {{difficulty?: number, help?: {bonus: number, raise: number, paid?: import("../rules/undo.mjs").Change[]}, disease?: boolean, resist?: boolean, noticed?: boolean, retry?: import("../rules/retry.mjs").Retry, spell?: {maneuver: string, point: string}, board?: boolean, menu?: any[], missing?: boolean, out?: boolean, typed?: Record<string, string>, on?: On, any?: import("./any-ability.mjs").Any, words?: string, pointless?: boolean}} TestOptions a Difficulty to offer instead, what the others in on it do to the test, whether it resists a disease, or anything that ails, the failed test it tries again, and the spell it casts: its words as the Maneuver, and its Corruption as the point picker names it; board: whether to open the window; menu: what else the window's menu offers; missing: nobody is targeted; out: the hero is defeated; typed: fields filled in as if by hand; on: what else it stands at; any: the window's own choice of ability; words: all a player is told of the Difficulty given, where the GM keeps the number; pointless: whether no Investigative point may go on it, as where a side has spent its one
  */
 
 /** @typedef {{label: string, rows: import("./how-math.mjs").Row[], offers?: Record<string, {label: string, entries: import("../pick-math.mjs").Entry[]}>, says?: string, what?: import("./how-math.mjs").Row}} On what: what the test is for, a line on its card; values of whoever asks for the roll, each with a key of its own: a pick on the board like any other; offers: picks that start off; says: a line of its own on the board */
@@ -157,11 +157,11 @@ function bestOf({ actor, combat, linked, rating }) {
  * The points besides the ability's own that a test may take: Investigative ones, those an item lends, and a sanctum's.
  * @param {Roller} at
  */
-function pointsOf({ item, actor, key, combat, rules }) {
+function pointsOf({ item, actor, key, combat, rules, options }) {
   const items = /** @type {any[]} */ (actor?.items ?? []);
   // the bonuses an attack may take, each offered once its rules value is set
   const pointBonus = combat ? rules.attackSpendBonus : rules.generalSpendBonus;
-  const set = typeof pointBonus === "number";
+  const set = typeof pointBonus === "number" && !options.pointless;
   // an item that opens Spheres answers only to someone Corruption has a hold on
   const corrupted = key === "sorcery" && items.some((i) => isCorruption(i) && Number(i.system.rating) > 0);
   return {

@@ -115,6 +115,23 @@ export const running = () => {
   return list.find((/** @type {any} */ j) => j.id === stageNow().adventure) ?? list[0] ?? null;
 };
 
+/** The journal of another adventure this GM prepares on the stage while the table plays its own, by id, or "". */
+let apart = "";
+
+/**
+ * Puts another adventure on this GM's own screen, to prepare it; "" goes back to the one that runs.
+ * @param {string} id the adventure journal's id
+ */
+export const prepare = (id) => {
+  apart = id;
+};
+
+/** @returns {any} the adventure on this GM's screen: the one that runs, or another being prepared */
+export const atHand = () => adventures().find((/** @type {any} */ j) => j.id === apart) ?? running();
+
+/** Whether an adventure is only prepared: the table plays another, so nothing of it reaches the stage. */
+export const isApart = (/** @type {any} */ journal) => Boolean(journal) && journal.id !== running()?.id;
+
 /**
  * The number of the scene the table is on: Foundry's active one while it is this
  * adventure's, so its navigation and the screen say the same; else the one the

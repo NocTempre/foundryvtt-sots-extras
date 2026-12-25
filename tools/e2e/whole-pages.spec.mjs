@@ -78,7 +78,7 @@ test("a tough foe with sixteen specials stands whole, in play and while it is ed
   await sheet.screenshot({ path: `${SHOTS}/foe-play-small.png` });
   await drag(gm, id, { width: 760, height: "auto" });
   await pen.click();
-  await toPageOf(sheet.locator(".sots-specials"));
+  await toPageOf(sheet.locator(".sots-foe-attacks"));
   await whole(sheet, "editing");
   const add = sheet.locator("[data-action=addSpecial]");
   await expect(add).toBeInViewport({ ratio: 1 });

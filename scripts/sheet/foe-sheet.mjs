@@ -486,6 +486,18 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     else await /** @type {any} */ (this.document).items.get(entryOf(el))?.update(itemField === "cost" ? costFrom(el.value) : { [itemField === "name" ? "name" : `system.${itemField}`]: value });
   }
 
+  /** @type {Map<string, number>} how many rows each list had when last drawn */
+  #rows = new Map();
+
+  /** Brings a row just added into view, at the foot of a list that scrolls. */
+  #showAdded() {
+    for (const list of this.element.querySelectorAll(".sots-foe-list")) {
+      const [name, rows] = [String(list.getAttribute("data-list-name")), list.childElementCount];
+      if (rows > (this.#rows.get(name) ?? rows)) list.lastElementChild?.scrollIntoView({ block: "nearest" });
+      this.#rows.set(name, rows);
+    }
+  }
+
   /**
    * Right-click refills a track; Foundry's actions answer left clicks only.
    * @override
@@ -493,6 +505,7 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
   async _onRender(context, options) {
     await super._onRender(context, options);
     showPages(this);
+    this.#showAdded();
     this.element.classList.toggle("is-locked", !this.editing);
     if (!options.isFirstRender) return;
     this.element.addEventListener("dragstart", (event) => {

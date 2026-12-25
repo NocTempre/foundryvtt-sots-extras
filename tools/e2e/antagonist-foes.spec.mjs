@@ -5,7 +5,7 @@
  * that could not be reordered, and what a tip left out. And the largest foe on
  * the smallest screen. Made-up names and values; all it made is deleted.
  */
-import { cardsIn, expect, test } from "./fixtures.mjs";
+import { cardsIn, expect, test, toPageOf } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -147,12 +147,15 @@ test("a foe's rows are put in another order, its numbers say what they are, and 
       await rows.last().scrollIntoViewIfNeeded();
       await rows.last().locator(".sots-handle").dragTo(rows.first());
     };
+    await toPageOf(sheet.locator(".sots-specials"));
     await toTop(".sots-foe-attack");
     await expect.poll(() => names(".sots-foe-attack")).toEqual(["Oar", "Hook", "Net"]);
     await toTop(".sots-special");
     await expect.poll(() => names(".sots-special")).toEqual(["Made-up jump", "Made-up hop", "Made-up skip"]);
+    await toPageOf(sheet.locator(".sots-foe-pools"));
     await toTop(".sots-foe-pools [data-entry]");
     await expect.poll(pools).toEqual(["Reserve 5", "Malus 9"]);
+    await toPageOf(sheet.locator(".sots-specials"));
     // a row dropped on a list of another kind stays where it is
     await sheet.locator(".sots-foe-attack").first().locator(".sots-handle").dragTo(sheet.locator(".sots-special").last());
     await gm.evaluate(async (x) => {
@@ -164,6 +167,7 @@ test("a foe's rows are put in another order, its numbers say what they are, and 
     expect(await names(".sots-special")).toEqual(["Made-up jump", "Made-up hop", "Made-up skip"]);
 
     // the pool that paid is gone: the special says it has none, and is not used for nothing
+    await toPageOf(sheet.locator(".sots-foe-pools"));
     await sheet.locator(".sots-foe-pools [data-entry=r]").hover();
     await sheet.locator(".sots-foe-pools [data-entry=r] [data-action=removePool]").click();
     await expect.poll(pools).toEqual(["Malus 9"]);

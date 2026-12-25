@@ -256,7 +256,7 @@ async function stepThrough(gm, player, { n, beats }, shots) {
   if (!beats.length) return;
   const dash = gm.locator("#sots-extras-dashboard");
   const at = () => dash.locator("[data-pane=clues]").getAttribute("data-beat");
-  const chip = (/** @type {number} */ beat) => dash.locator(`.sots-screen-beats [data-table-row="${beat}"] button`);
+  const chip = (/** @type {number} */ beat) => dash.locator(`.sots-screen-beats [data-table-row="${beat}"] button[data-part]`);
   // the screen opens on the first beat with a clue to find; the run goes through them all
   await goPart(gm, 0);
   for (const [beat, b] of beats.entries()) {

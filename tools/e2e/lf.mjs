@@ -363,7 +363,7 @@ export async function drawer(page, pane) {
  */
 export async function goPart(page, at) {
   const dash = page.locator("#sots-extras-dashboard");
-  const step = dash.locator(typeof at === "number" ? `.sots-screen-beats [data-table-row="${at}"] button` : `.sots-screen-beats button[data-part="${at}"]`);
+  const step = dash.locator(typeof at === "number" ? `.sots-screen-beats [data-table-row="${at}"] button[data-part]` : `.sots-screen-beats button[data-part="${at}"]`);
   const drawers = dash.locator("[data-pane]:not(.is-folded)");
   const pane = await drawers.count() ? await drawers.first().getAttribute("data-pane") : "";
   await step.click();

@@ -11,6 +11,7 @@ import { idOf } from "../adventure/scenes.mjs";
 import { wayOf, withWay } from "../adventure/ways.mjs";
 import { wireRows } from "../rules/table-grid.mjs";
 import { sync } from "../rules/undo.mjs";
+import { inTurn } from "../sheet/writes.mjs";
 import { movable, openedWith, pathAt, takes } from "./foci.mjs";
 import { progressOf, saveProgress } from "./table-record.mjs";
 
@@ -54,14 +55,18 @@ export class FociHand {
   }
 
   /**
-   * Changes the scene's parts, and stays on the one on the card.
+   * Changes the scene's parts, and stays on the one on the card. A change made
+   * while the one before is still being saved waits for it.
    * @param {(list: Beat[], at: number) => Beat[]} change
    */
   async edit(change) {
     const scene = this.#doc;
+    const { id } = this.at;
     if (!scene) return;
-    const list = beatsOf(scene.getFlag(MODULE_ID, "adventure"));
-    await scene.update({ [`flags.${MODULE_ID}.adventure.sections`]: change(list, list.findIndex((b) => b.id === this.at.id)) });
+    await inTurn(this, () => {
+      const list = beatsOf(scene.getFlag(MODULE_ID, "adventure"));
+      return scene.update({ [`flags.${MODULE_ID}.adventure.sections`]: change(list, list.findIndex((b) => b.id === id)) });
+    });
     await this.#seat.draw();
   }
 
@@ -77,9 +82,12 @@ export class FociHand {
    */
   async #editPath(to, change) {
     const scene = this.#doc;
+    const { id } = this.at;
     if (!scene || !to) return;
-    const ways = waysIn(scene.getFlag(MODULE_ID, "adventure"));
-    await scene.update({ [`flags.${MODULE_ID}.adventure.ways`]: withWay(ways, this.at.id, to, change(wayOf(ways, this.at.id, to))) });
+    await inTurn(this, () => {
+      const ways = waysIn(scene.getFlag(MODULE_ID, "adventure"));
+      return scene.update({ [`flags.${MODULE_ID}.adventure.ways`]: withWay(ways, id, to, change(wayOf(ways, id, to))) });
+    });
     await this.#seat.draw();
   }
 
@@ -89,14 +97,18 @@ export class FociHand {
    */
   async #keep(change) {
     const id = idOf(this.#seat.journal());
-    const progress = progressOf(id);
-    await saveProgress(id, { ...progress, ...change(progress, this.#seat.scene().n) });
+    const { n } = this.#seat.scene();
+    await inTurn(this, () => {
+      const progress = progressOf(id);
+      return saveProgress(id, { ...progress, ...change(progress, n) });
+    });
     await this.#seat.draw();
   }
 
   /** The path between the part on the card and another, opened by the GM's word or no longer. */
   #openPath(/** @type {string} */ to, /** @type {boolean} */ open) {
-    return this.#keep(({ opened }, n) => ({ opened: { ...opened, [n]: openedWith(opened?.[n] ?? [], this.at.id, to, open) } }));
+    const { id } = this.at;
+    return this.#keep(({ opened }, n) => ({ opened: { ...opened, [n]: openedWith(opened?.[n] ?? [], id, to, open) } }));
   }
 
   /**
@@ -133,7 +145,7 @@ export class FociHand {
     const heir = list.at(at ? at - 1 : 1)?.id ?? "";
     this.#card.id = heir;
     if (id === here && heir) await this.#keep(({ focus }, n) => ({ focus: { ...focus, [n]: heir } }));
-    await this.edit((beats) => /** @type {Beat[]} */ (dropBeat(beats, at)));
+    await this.edit((beats) => /** @type {Beat[]} */ (dropBeat(beats, beats.findIndex((b) => b.id === id))));
   }
 
   /** Puts the part on the card on the picture, or takes its pin off. */
@@ -219,8 +231,7 @@ export class FociHand {
     else if (what === "note") await this.#editPath(to, () => ({ note: value }));
     else if (value) {
       // a path that needs another clue is closed again, though the GM had opened it
-      await this.#openPath(to, false);
-      await this.#editPath(to, (way) => ({ needs: [...(way?.needs ?? []), value] }));
+      await Promise.all([this.#openPath(to, false), this.#editPath(to, (way) => ({ needs: [...(way?.needs ?? []), value] }))]);
     }
   }
 }

@@ -46,7 +46,7 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
       return { journal: journal.id, house: house.id, trip: trip.id };
     }, NAME);
     const dash = gm.locator("#sots-extras-dashboard");
-    const tab = (/** @type {number} */ n) => dash.locator(".sots-screen-beats button").nth(n);
+    const tab = (/** @type {number} */ n) => dash.locator(".sots-screen-beats button[data-part]").nth(n);
     // a beat's note and a montage's rounds are with the scene's notes, opened from the screen itself: with no scene viewed there are no scene controls
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").togglePane("notes"));
     await expect(dash.locator(".sots-montage")).toHaveCount(0);

@@ -124,7 +124,7 @@ test("twelve rooms, their paths and seven long steps can all be reached", { tag:
     for (const page of [gm, player]) await sidebar(page, "chat");
     const dash = gm.locator(".sots-dashboard");
     // seven steps and twelve rooms: the row takes the lines it needs, whole, and the map the room under it
-    const steps = dash.locator(".sots-screen-beats button");
+    const steps = dash.locator(".sots-screen-beats button[data-part]");
     await expect(dash.locator(".sots-room-pin")).toHaveCount(12);
     await expect(steps).toHaveCount(19);
     await gm.screenshot({ path: `${SHOTS}/rooms-gm.png` });

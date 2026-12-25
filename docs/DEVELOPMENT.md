@@ -29,6 +29,6 @@ The builder writes the first five with the work. **The antagonist** then gets a 
 
 - A piece of work runs `npm run check` and only the live tests of what it touches. `npm run live-for` names them for what is not committed yet, `npm run live-for -- <commit>` for all since that commit; add `--run` to run them.
 - It lists the files it can't place. Pick the tests for those by hand, or say that none was run.
-- The whole live suite (`npm run e2e`) runs once a release, on the final build. It starts only with `SOTS_RELEASE` set to the version. A test that fails there is fixed and run again alone.
+- The whole live suite (`npm run e2e`) runs once a release, on the final build. It starts only with `SOTS_RELEASE` set to the version, and plays every adventure an import brings from its first scene to its last (`tools/e2e/play-book.mjs`). A test that fails there is fixed and run again alone.
 
 The last two layers need a live Foundry 14 world (see tools/e2e/seat.mjs). ESLint holds every file to the strict rules in `tools/strict-new.mjs`; the few in its LEFT list are let off those in LATER until they are brought up to them. A convention test joins `check` once the code keeps its rule; a rule the code still breaks is reported, never listed as an exception.

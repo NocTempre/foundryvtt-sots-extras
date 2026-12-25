@@ -15,7 +15,7 @@ const SCENE = "sots-extras asking scene";
 const NAMES = ["sots-extras asked Ada", "sots-extras asked Bo", "sots-extras asked Cy"];
 const ROWS = [{ n: 2, name: "Breezy" }, { n: 4, name: "Fair", example: "A made-up wall in the rain" }, { n: 7, name: "Grim" }];
 
-test("a reference's row asks some or all of the heroes for a test", async ({ gm, player }) => {
+test("a reference's row asks some or all of the heroes for a test", { tag: "@antagonist.adv-btl.20" }, async ({ gm, player }) => {
   test.setTimeout(240_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));

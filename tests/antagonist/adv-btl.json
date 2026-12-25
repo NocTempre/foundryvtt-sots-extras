@@ -1,0 +1,152 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Brought to Light, adventure 4: clues whose printed text carries a remark for the GM alone reach the players with it, and give away who did it.",
+    "state": "flaw",
+    "test": "tests/btl-register.test.mjs",
+    "failed": "expected ['clue19', [], []], received ['clue19', ['w25' … 'w31'], ['w25' … 'w31']] (one test for cases 1, 7, 13; it stops at this, its first check)"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Adventure 1: a hero's own name tells every player that hero's secret from the first minute.",
+    "state": "flaw",
+    "test": "tests/btl-register.test.mjs",
+    "failed": "The expression evaluated to a falsy value: assert.ok(entries.hero1.fields.name) (one test for cases 2, 3, 11; it stops at this, its first check)"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Adventure 1: the three guards of the opening chase come in as one pursuer, so the chase ends after one failed roll.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-adv-btl.spec.mjs",
+    "failed": "names in the chase: expected [\"Lamplighter 1\", \"Lamplighter 2\", \"Lamplighter 3\"], received [\"Lamplighter\"]"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Adventure 2: with a full table the last fight has nineteen foes, and the lower rows run off the small screen, out of reach.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-small-screen.spec.mjs at 1366 by 768 with the sidebar open, in rows and on the range maps, on both seats."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Adventure 2: core clues printed under one hero cannot be found when nobody plays that hero.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-drawer.spec.mjs and tools/e2e/antagonist-clues.spec.mjs: such a clue stays on the GM's window with its buttons."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Adventure 3: making a hidden foe speak, or adding it to the stage, shows its name to the players.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-stage.spec.mjs: a card the players do not see speaks and stands without its name."
+  },
+  {
+    "n": 7,
+    "kind": "misread",
+    "case": "Adventure 4: a lie someone tells to protect themselves reads like fact, so the GM or the table drops the right suspect.",
+    "state": "flaw",
+    "test": "tests/btl-register.test.mjs",
+    "failed": "expected ['clue19', [], []], received ['clue19', ['w25' … 'w31'], ['w25' … 'w31']] (one test for cases 1, 7, 13; it stops at this, its first check)"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Adventure 4: a foe who dies does not rise as the book says, or rises after only giving up.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-book-rules.spec.mjs",
+    "failed": "expected [1, 1, false], received [0, 0, true]"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Adventure 2: the damage a foe's protection soaks up never goes back to the attacker, and nothing takes the protection away.",
+    "state": "holds",
+    "tried": "tools/e2e/turned-back.spec.mjs: the sums stand on the card; the GM takes the special off the foe to end it."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Adventure 2: the Refresh tokens are offered to heroes of other adventures played in the same world.",
+    "state": "holds",
+    "tried": "tools/e2e/party-pools.spec.mjs: the Party's own heroes, and a click leaves one out."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Adventure 1: two villains who share one block in the book come in as one foe.",
+    "state": "flaw",
+    "test": "tests/btl-register.test.mjs",
+    "failed": "The expression evaluated to a falsy value: assert.ok(entries.hero1.fields.name) (one test for cases 2, 3, 11; it stops at this, its first check)"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Adventure 3: a clue the book tucks into a greeting instead of its clue list is missing.",
+    "state": "flaw",
+    "test": "tests/btl-register.test.mjs",
+    "failed": "Cannot read properties of undefined (reading 'boxes'): the old register has no such clue"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Adventure 4: finding someone's ordinary clue also hands the players what they tell only to a person they trust.",
+    "state": "flaw",
+    "test": "tests/btl-register.test.mjs",
+    "failed": "expected ['clue19', [], []], received ['clue19', ['w25' … 'w31'], ['w25' … 'w31']] (one test for cases 1, 7, 13; it stops at this, its first check)"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Adventure 1: played with the free rules alone, the foes of the last scene are missing or look beaten at zero Health.",
+    "state": "holds",
+    "tried": "tools/e2e/integration/stand-in.spec.mjs and tools/e2e/unfilled.spec.mjs: they come as stand-ins marked as not filled in."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Adventure 2: an Enemy's points against the heroes are nowhere the GM can spend them.",
+    "state": "holds",
+    "tried": "tools/e2e/party-factions.spec.mjs and tools/e2e/enemy-points.spec.mjs: a click spends one, with an Undo in the chat."
+  },
+  {
+    "n": 16,
+    "kind": "misread",
+    "case": "Adventure 1: the Clues window offers the way back to an earlier scene, and the GM takes it for the next step.",
+    "state": "flaw",
+    "test": "tests/btl-register.test.mjs",
+    "failed": "expected [], received ['scene4']"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Adventure 3: a clue that needs two abilities is given to a hero who has only one of them.",
+    "state": "holds",
+    "tried": "tests/dashboard-clues.test.mjs, and the two clues are marked in register/btl.json as needing both."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "Adventure 3: a clue that costs Morale costs it without a choice, or twice when two people press or the GM corrects a click.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-clues.spec.mjs: two looks at once cost once; tools/e2e/antagonist-harm.spec.mjs: one hit applied from two seats lands once. A clue given again posts a new card, whose button is the choice."
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "Adventure 1: tokens from a guard beaten during the chase can be used at once, and a trick does not make the next test harder.",
+    "state": "holds",
+    "tried": "tools/e2e/chase-rules.spec.mjs, tests/chase-math.test.mjs and tools/e2e/refresh.spec.mjs."
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "Adventure 4: a trapped lock opens at one Difficulty and is safe at a higher one, and a roll between the two is taken for a clean success.",
+    "state": "flaw",
+    "test": "tools/e2e/ask-test.spec.mjs",
+    "failed": "Never seen to fail: its test has not run on the build before the fix, where a test the GM asked for had one Difficulty."
+  }
+]

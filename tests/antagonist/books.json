@@ -61,7 +61,7 @@
     "kind": "breaks",
     "case": "Taking out a book while the players stand in one of its scenes and have its sheets open leaves them on a dead scene or with errors.",
     "state": "holds",
-    "tried": "tools/e2e/antagonist-books.spec.mjs, with a scene, a journal and a sheet open on the player's seat."
+    "tried": "tools/e2e/antagonist-books.spec.mjs, with a scene, a journal and a sheet open on the player's seat; it passed on the build before the fixes too."
   },
   {
     "n": 10,
@@ -69,7 +69,7 @@
     "case": "After taking out a book and importing it again, heroes and handmade things still point at the deleted originals, or duplicates appear.",
     "state": "flaw",
     "test": "tools/e2e/antagonist-books.spec.mjs",
-    "failed": "Never seen to fail: on the build before the fix the test stopped at a fault of its own, before it came to this."
+    "failed": "the second import's factions and items: expected the ids of the first, received new ones"
   },
   {
     "n": 11,

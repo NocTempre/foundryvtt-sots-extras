@@ -1,0 +1,150 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Pillars Built on Sand, adventure 2: finding someone's tale hands the players the GM's own notes on it.",
+    "state": "holds",
+    "tried": "Read in register/pbos.json: the notes have no clue rows and stay on the GM's journal page."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Adventure 2: a clue carries a bracketed aside to the GM that names the culprits, and the player reads it.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected [], received ['clue10', 'clue20', 'clue21', 'clue25']"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Adventure 3: the fight for the camp has one foe, and the attackers the scene is about are missing.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected { beat120: ['foe17', 'foe19'], beat121: ['standin5'], beat124: ['foe14'] }, received { beat120: ['foe19'], scene27: ['foe14'] }"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Adventure 2: a dark ending's fight lacks the one it is fought against.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected { scene20: ['foe10', 'foe7'] }, received { scene20: ['foe10'] }"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Adventure 2: foes with no Morale at all come in with Morale 0 and count as beaten.",
+    "state": "holds",
+    "tried": "tests/foe-text.test.mjs reads a track a foe lacks; scripts/rules/defeat.mjs leaves it out of the count."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Adventure 2: a task's limit for each round breaks when two people pay in one round, or pay with another ability.",
+    "state": "holds",
+    "tried": "tests/group-ask-math.test.mjs and tools/e2e/beat-asks.spec.mjs."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Adventure 3: a task that needs three successes can be tried again and again, so failing never costs anything.",
+    "state": "declined",
+    "reason": "The book asks for three successes and does not say how many failures end it, so the GM says when it is lost."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Adventure 1: foes printed for each hero keep the value for one hero when more are playing.",
+    "state": "holds",
+    "tried": "tools/e2e/saved-fights.spec.mjs: the number for the heroes there is offered as the fight begins."
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Adventure 1: foes from the core book come in at 0 Health, already beaten, and nothing says which book is missing.",
+    "state": "holds",
+    "tried": "tools/e2e/unfilled.spec.mjs and tools/e2e/integration/stand-in.spec.mjs: their numbers read \"?\" and they are not defeated."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "The player's side hides scene names in one place and gives them away in another.",
+    "state": "holds",
+    "tried": "tools/e2e/scene-names.spec.mjs searches the player's whole page for every printed name; tools/e2e/antagonist-stage.spec.mjs has the cards."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Adventure 2: the players' map lists a hidden room and draws its path from the first moment.",
+    "state": "holds",
+    "tried": "tests/room-math.test.mjs: players know shown rooms and open ways only."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Adventure 2 imported alone lacks a foe printed in adventure 1, or both together make two of them.",
+    "state": "holds",
+    "tried": "tools/e2e/pbos-import.spec.mjs: a second import makes nothing twice."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Adventure 2: a block shared by several named foes is read as one, so each loses their own values.",
+    "state": "holds",
+    "tried": "Read in register/pbos.json: each has a row of their own, foe49 to foe53, beside the shared foe9."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Adventure 1: rewards that depend on what the heroes did are handed out as one lump, or add up to too much.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected word 3, received word 7"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Adventure 3 ends on a single step, so the GM finds no rewards and thinks nothing is due.",
+    "state": "holds",
+    "tried": "tools/e2e/pbos-import.spec.mjs reads the rewards; the Grants window lists all of them, and the step has the Advancement in its note."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "Adventure 3: foes of different ambushes stand in one fight, and the number for each hero is lost.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected { beat95: ['standin4'], beat98: ['foe16'], beat99: ['foe19', 'standin5', 'foe17'] }, received { beat98: ['foe16'], beat99: ['foe17'], scene24: ['foe19', 'standin4', 'standin5'] }"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Adventure 3: foes with a second form or a value that depends on the situation are flattened to one number.",
+    "state": "holds",
+    "tried": "tools/e2e/adventure-tools.spec.mjs and tools/e2e/foe-alt.spec.mjs."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "Adventure 1: a trip with several printed Difficulties asks for no test at all.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected four times ['each', 'stealth', true], received []"
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "Adventure 1: a row of portraits is taken for the opening line-up, and shows the players a foe who has not come out yet.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected { beat27: ['foe1'], scene6: ['foe5', 'foe6', 'standin1'] }, received { scene6: ['foe5', 'foe6', 'foe1', 'standin1'] }"
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "Adventure 3: on the small screen a map of twelve places does not fit with its room list, and a player reads what is hidden there.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-small-screen.spec.mjs",
+    "failed": "the menu of rooms: expected [], received [\"Made-up long hut number 7\", \"Go\", \"Set the paths\"]"
+  }
+]

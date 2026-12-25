@@ -4,81 +4,21 @@
  * play. A table joins by saying so in its own file (`reference`: an icon, and
  * whether its rows are lines or bands side by side): it is then a Rollable
  * Table of the world, and its panel is that table's own sheet
- * (table-sheet.mjs). Values that are no table join through VALUES, and keep
+ * (table-sheet.mjs). Values that are no table join through VALUES (reference-group.mjs), and keep
  * nothing. Every one is a toggle in a group of its own in Foundry's scene
  * controls, on every seat; the GM's also opens the Party sheet's Factions tab.
  */
 import { HeroWalk, registerHeroWalk, WALK } from "../sheet/hero-walk.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { bringIn } from "../importer/bring-in.mjs";
 import { openParty } from "../sheet/party-sheet.mjs";
-import { needs, pageOf } from "./rules.mjs";
+import { ReferenceApp } from "./reference-app.mjs";
+import { GROUP, icons, panel, syncGroup, Toggled } from "./reference-group.mjs";
 import { docOf, writeDocs } from "./table-docs.mjs";
-import { isWide, panelId, tableContent, TableSheet } from "./table-sheet.mjs";
-import { getTable, onRules, seedOf, TABLES } from "./table-store.mjs";
+import { TableSheet } from "./table-sheet.mjs";
+import { onRules, seedOf, specOf } from "./table-store.mjs";
 import { words } from "../text.mjs";
-import { opensAt } from "../window-size.mjs";
-
-const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-
-const GROUP = "sotsReferences";
-
-/** The references made of single values: each part's lines, and the values a line reads. */
-const VALUES = /** @type {Record<string, {icon: string, parts: Record<string, Record<string, string[]>>}>} */ ({
-  corruption: {
-    icon: "fa-wand-sparkles",
-    parts: {
-      spend: { damage: ["corruptionBonus"] },
-      internal: { test: ["internalBase", "internalStep"] },
-      external: { test: ["externalBase", "externalStep"], loss: ["externalLoss"] },
-    },
-  },
-});
 
 const t = words("Reference");
-
-/** Every reference's icon this seat has, by id, in the order the controls list them. */
-const icons = () => ({ ...Object.fromEntries(Object.values(TABLES).flatMap((x) => (x.reference && (!x.reference.gm || game.user?.isGM) ? [[x.id, x.reference.icon]] : []))), ...Object.fromEntries(Object.entries(VALUES).map(([id, v]) => [id, v.icon])) });
-
-const panel = (/** @type {string} */ id) => /** @type {any} */ (foundry.applications.instances.get(panelId(id)));
-
-/**
- * What a reference that is no Rollable Table shows now; empty while the world holds none of it.
- * @param {string} id
- * @returns {import("./table-sheet.mjs").Content}
- */
-function contentOf(id) {
-  if (TABLES[id]) return tableContent(TABLES[id], getTable(id));
-  const values = VALUES[id]?.parts ?? {};
-  const parts = Object.entries(values).map(([part, lines]) => ({
-    title: t(`${id}.${part}.Title`),
-    says: Object.entries(lines).flatMap(([line, keys]) => {
-      const read = needs(keys);
-      return read ? [t(`${id}.${part}.${line}`, Object.fromEntries(Object.entries(read).map(([k, n]) => [k, String(n)])))] : [];
-    }),
-  })).filter((p) => p.says.length);
-  const keys = new Set(Object.values(values).flatMap((lines) => Object.values(lines).flat()));
-  return { page: [...new Set([...keys].map(pageOf))].join(", "), ...(parts.length ? { parts } : {}) };
-}
-
-/**
- * A panel the scene controls keep a toggle for.
- * @template {new (...args: any[]) => any} T
- * @param {T} Base
- */
-const Toggled = (Base) =>
-  class extends Base {
-    async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
-      await super._onFirstRender(context, options);
-      syncGroup();
-    }
-
-    _onClose(/** @type {any} */ options) {
-      void super._onClose(options);
-      // off the list of open windows only once this returns
-      setTimeout(syncGroup);
-    }
-  };
 
 /** Making a hero, a step at a time beside the sheet. */
 const Walk = Toggled(HeroWalk);
@@ -91,7 +31,7 @@ class ReferenceSheet extends Toggled(TableSheet) {}
  * @param {string} id
  */
 export async function openTable(id) {
-  const spec = TABLES[id];
+  const spec = specOf(id);
   if (!spec) return;
   if (!docOf(id) && game.user?.isGM) await writeDocs([{ spec, rows: seedOf(id).length ? seedOf(id) : Array.from({ length: spec.fixed ?? 0 }, () => ({})) }]);
   const doc = docOf(id);
@@ -107,47 +47,11 @@ export async function openTable(id) {
   syncGroup();
 }
 
-/** The panel of a quick reference that is no Rollable Table of the world. */
-class ReferenceApp extends Toggled(HandlebarsApplicationMixin(ApplicationV2)) {
-  static DEFAULT_OPTIONS = /** @type {any} */ ({
-    classes: ["sots-extras", "sots-frame", "sots-reference"],
-    window: { resizable: true, minimizable: true },
-    position: opensAt("slim"),
-    actions: { bringIn },
-  });
-
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/reference.hbs` } };
-
-  /** @param {string} key */
-  constructor(key) {
-    super(/** @type {any} */ ({ id: panelId(key), window: { title: `SOTS-EXTRAS.Reference.${key}.Title`, icon: `fa-solid ${icons()[key]}` }, position: opensAt(isWide(contentOf(key)) ? "form" : "slim") }));
-    this.key = key;
-  }
-
-  /** Where the book prints it. */
-  get printed() {
-    return contentOf(this.key).page;
-  }
-
-  /** @override */
-  async _prepareContext(/** @type {any} */ options) {
-    return Object.assign(await super._prepareContext(options), contentOf(this.key));
-  }
-}
-
-/** Marks in the scene controls which panels are open, however they were opened or closed. */
-function syncGroup() {
-  const rail = /** @type {any} */ (ui.controls);
-  const tools = rail?.controls?.[GROUP]?.tools ?? {};
-  for (const id of Object.keys(icons())) {
-    const active = Boolean(panel(id)?.rendered);
-    if (tools[id]) tools[id].active = active;
-    if (rail?.control?.name === GROUP) rail.element?.querySelector(`button.tool[data-tool="${id}"]`)?.setAttribute("aria-pressed", String(active));
-  }
-}
-
 /** Opens a reference: the steps of making a hero as the walk, a table as its sheet. */
-const open = (/** @type {string} */ id) => (id === WALK ? new Walk().render({ force: true }) : TABLES[id] ? openTable(id) : new ReferenceApp(id).render({ force: true }));
+const open = (/** @type {string} */ id) => {
+  if (id === WALK) return new Walk().render({ force: true });
+  return specOf(id) ? openTable(id) : new ReferenceApp(id).render({ force: true });
+};
 
 /**
  * The quick references' group in Foundry's scene controls, a toggle for each panel; the scene's tools are on the screen's group.

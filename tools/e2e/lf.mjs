@@ -388,7 +388,9 @@ export const placesTwice = (gm) => gm.evaluate(async () => {
   const plain = (/** @type {string} */ title) => title.toLowerCase().replace(/^[\d.\s]+/u, "").replace(/\b(?:the|a|an)\b/gu, "").replace(/[^\p{L}\d]+/gu, " ").trim();
   return g.scenes.contents.flatMap((/** @type {any} */ s) => {
     const a = s.getFlag("sots-extras", "adventure");
-    const names = a ? beatsOf(a).map((/** @type {any} */ b) => plain(b.title)).filter(Boolean) : [];
+    // a book's heading and its first subheading may have one name: two parts of the text in a row, neither of them a place
+    const parts = a ? beatsOf(a).map((/** @type {any} */ b) => ({ name: plain(b.title), place: Boolean(b.place || b.spot) })) : [];
+    const names = parts.filter((/** @type {any} */ b, /** @type {number} */ i) => b.name && !(i && parts[i - 1].name === b.name && !b.place && !parts[i - 1].place)).map((/** @type {any} */ b) => b.name);
     const twice = names.length - new Set(names).size;
     return twice ? [{ scene: `${a.book} ${a.n}`, twice }] : [];
   });

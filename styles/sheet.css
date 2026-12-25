@@ -1045,6 +1045,8 @@
 .sots-extras .sots-coin.is-gone {
   border: var(--sots-extras-size-line) dashed var(--sots-extras-coin);
   background: none;
+  color: inherit;
+  text-shadow: inherit;
 }
 
 .sots-extras .sots-coin img {

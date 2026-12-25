@@ -143,6 +143,8 @@ test("the list of pictures works by keyboard, and a second import leaves what th
     await lookAt(app, CORE.id);
     const every = app.locator(".sots-importer-all .sots-importer-check");
     if ((await every.getAttribute("aria-pressed")) !== "true") await every.click();
+    // the list is drawn again with the click
+    await expect(every).toHaveAttribute("aria-pressed", "true");
     await test.step("the last picture is reached and unticked by keyboard, with the import button on screen", async () => {
       const last = app.locator(".sots-importer-item[data-key^=art] .sots-importer-check").last();
       await last.focus();

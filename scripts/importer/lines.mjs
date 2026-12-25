@@ -6,13 +6,35 @@
 /** @typedef {{range: [number, number]}} Ranged */
 
 /**
- * Each line that says something, with a row of a copied table as one: its first cell, then the rest.
- * @param {string} text
+ * A line, if it says something; a row of a copied table is its first cell, then the rest.
+ * @param {string} line
  */
-export const linesOf = (text) => text.split(/\r?\n/u).flatMap((line) => {
+const saidIn = (line) => {
   const [first, ...rest] = line.split("\t").map((s) => s.trim()).filter(Boolean);
   return first ? [rest.length ? `${first}: ${rest.join(", ")}` : first] : [];
-});
+};
+
+/** The last line of a card of the politics deck: whose it is, a tab, their age and one letter. */
+const CARD_END = /^[^\t]+\t\s*(?:\d+|\?+) \p{L}\s*$/u;
+
+/**
+ * The entries of a copied text: each line, or each card of the politics deck,
+ * whose lines, from its title to its last, stay together.
+ * @param {string} text
+ */
+export function linesOf(text) {
+  /** @type {string[]} */
+  const entries = [];
+  // where the card being read may have begun
+  let from = 0;
+  for (const line of text.split(/\r?\n/u)) {
+    entries.push(...saidIn(line));
+    // a row of cells before a card is none of it
+    if (CARD_END.test(line)) entries.push(entries.splice(from).join("\n"));
+    if (line.trim().includes("\t")) from = entries.length;
+  }
+  return entries;
+}
 
 /** The last number a table's results reach. */
 const lastOf = (/** @type {Ranged[]} */ results) => Math.max(0, ...results.map((r) => r.range[1]));

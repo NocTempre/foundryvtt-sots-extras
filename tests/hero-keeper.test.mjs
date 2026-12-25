@@ -26,3 +26,7 @@ void test("a tab copied or saved gives every value to its own place, with the po
 void test("another sheet, a tab copied in part or one with a row put in gives nothing", () => {
   for (const rows of [cellsOf(""), cellsOf("Name:,A Hero"), TAB.slice(0, -2), TAB.slice(1), TAB.toSpliced(21, 0, [])]) assert.equal(readKeeper(rows), null);
 });
+
+void test("a copied cell keeps the quotes that are its own, and one with a line break loses those put round it", { tags: ["@antagonist.web-tools.15"] }, () => {
+  assert.deepEqual(cellsOf("\"Red\" Ann\tCook\n\"The Spoon\"\tone, two\n\"a pan\nand \"\"lid\"\"\"\tlast"), [["\"Red\" Ann", "Cook"], ["\"The Spoon\"", "one, two"], ["a pan\nand \"lid\"", "last"]]);
+});

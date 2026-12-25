@@ -1,0 +1,155 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A card of the politics deck falls apart into unrelated lines.",
+    "state": "flaw",
+    "test": "tests/lines.test.mjs",
+    "failed": "expected one entry of a card, received its title, its words and its last line as three"
+  },
+  {
+    "n": 2,
+    "kind": "misread",
+    "case": "Bring in a hero starts on a hero already there, and overwrites them.",
+    "state": "holds",
+    "tried": "tools/e2e/web-tools-cases.spec.mjs: the window starts on the user's own character, else on a new hero."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Words stand where a number belongs, and are lost, or the foe is taken to have no Health.",
+    "state": "flaw",
+    "test": "tests/foe-text.test.mjs",
+    "failed": "expected both lines in the notes, received none"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Text of a stat block that has no place is lost without a word.",
+    "state": "flaw",
+    "test": "tests/foe-text.test.mjs",
+    "failed": "expected Health 4 and the line in the notes, received Health 7 and nothing kept"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "A stat block pasted twice in a row makes two foes.",
+    "state": "holds",
+    "tried": "tools/e2e/web-tools-cases.spec.mjs: two pastes at once make one foe."
+  },
+  {
+    "n": 6,
+    "kind": "misread",
+    "case": "Typing by hand takes the first letter as the whole text, or complains at each key.",
+    "state": "flaw",
+    "test": "tools/e2e/web-tools-cases.spec.mjs",
+    "failed": "TBD"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Lines added to a table upset its die, its order or what was drawn.",
+    "state": "holds",
+    "tried": "tools/e2e/web-tools-cases.spec.mjs: they go on at the end, drawn results stay drawn, and a table on two dice is not offered."
+  },
+  {
+    "n": 8,
+    "kind": "misread",
+    "case": "More of a deck can't be added to the journal made of it before.",
+    "state": "flaw",
+    "test": "tools/e2e/web-tools-cases.spec.mjs",
+    "failed": "TBD"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "On a 1366 by 768 screen the button that adds a tool is below the edge of the list.",
+    "state": "flaw",
+    "test": "tools/e2e/web-tools-cases.spec.mjs",
+    "failed": "TBD"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "A tool with no address, or with one that is no web page, gives a broken or a harmful link.",
+    "state": "holds",
+    "tried": "tools/e2e/web-tools-cases.spec.mjs: one is only a name, the other is refused."
+  },
+  {
+    "n": 11,
+    "kind": "misread",
+    "case": "A tool taken off by mistake is gone, and its address with it.",
+    "state": "flaw",
+    "test": "tools/e2e/web-tools-cases.spec.mjs",
+    "failed": "TBD"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "A player's hero is taken from them while the window is open, and the button breaks.",
+    "state": "flaw",
+    "test": "tools/e2e/web-tools-cases.spec.mjs",
+    "failed": "TBD"
+  },
+  {
+    "n": 13,
+    "kind": "misread",
+    "case": "An Undo also takes back what was changed on the hero after it.",
+    "state": "holds",
+    "tried": "tools/e2e/web-tools-cases.spec.mjs: a later change stays."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "The hero is changed or deleted while the list is open, and the list writes over it.",
+    "state": "flaw",
+    "test": "tools/e2e/web-tools-cases.spec.mjs",
+    "failed": "TBD"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Cells with quotes, commas or line breaks land in the wrong place.",
+    "state": "flaw",
+    "test": "tests/hero-keeper.test.mjs",
+    "failed": "expected '\"Red\" Ann', received 'Red Ann'"
+  },
+  {
+    "n": 16,
+    "kind": "misread",
+    "case": "An ability's rank is lowered or left out, and its points left stay as they were.",
+    "state": "flaw",
+    "test": "tools/e2e/web-tools-cases.spec.mjs",
+    "failed": "TBD"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Nothing ticked, or an empty name, makes an empty table or one with no name.",
+    "state": "holds",
+    "tried": "tools/e2e/web-tools-cases.spec.mjs: the button is off, and the table gets a name."
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "Two tables from the same tool have the same name.",
+    "state": "flaw",
+    "test": "tools/e2e/web-tools-cases.spec.mjs",
+    "failed": "TBD"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "HTML, a roll or a link to a document in a line does something in the table.",
+    "state": "declined",
+    "reason": "HTML is only text (tools/e2e/web-tools.spec.mjs). A roll or a link in Foundry's own signs works as in any table typed by hand, which these are: the GM sees each line before adding it."
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "Why no foe was made shows only in a banner that passes.",
+    "state": "flaw",
+    "test": "tools/e2e/web-tools-cases.spec.mjs",
+    "failed": "TBD"
+  }
+]

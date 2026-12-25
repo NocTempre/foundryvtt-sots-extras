@@ -109,6 +109,8 @@
       "Code": "Or a code from the web",
       "Paste": "Paste the code here",
       "CodeHint": "It is the first box on the hero generator's Import/Export tab, or all the cells of a hero's tab in the character keeper. Nothing changes on the hero until you have checked it.",
+      "HeroGone": "{name} is not yours to change any more, so nothing was changed.",
+      "HeroChanged": "{name} was changed since this list was made. Nothing is written yet: look at the list again.",
       "NotWhole": "This is not a whole code. Copy all of the first box, or all the cells of the tab, again."
     }
   }

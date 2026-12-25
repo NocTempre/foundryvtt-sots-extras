@@ -14,3 +14,9 @@ void test("lines go on at the end of a plain list, and nowhere else", () => {
   assert.deepEqual(results.map((r) => r.range), [[4, 4], [5, 5]]);
   assert.equal(grown(["a"], []).formula, "1d1");
 });
+
+void test("a card of the deck is one entry, from its title to its last line, and what is round the cards stays lines", { tags: ["@antagonist.web-tools.1"] }, () => {
+  const deck = "Deal\tHelp\r\n\r\nA card\r\nIts other name\r\n\r\nIt rules a spoon.\r\n\r\nIt sleeps.\r\n\r\nCooks\t41 f\r\n\r\nAnother\r\n\r\nIt wakes.\r\n\r\nMaids\t?? m\r\n\r\nCooks\t-1\tMaids\t2\r\nWhat follows";
+  assert.deepEqual(linesOf(deck), ["Deal: Help", "A card\nIts other name\nIt rules a spoon.\nIt sleeps.\nCooks: 41 f", "Another\nIt wakes.\nMaids: ?? m", "Cooks: -1, Maids, 2", "What follows"]);
+  assert.deepEqual(linesOf("One hook\n\nTwo\n\nThree"), ["One hook", "Two", "Three"]);
+});

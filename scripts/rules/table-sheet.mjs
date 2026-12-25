@@ -7,7 +7,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { WithPen } from "../frame.mjs";
-import { words } from "../text.mjs";
+import { listOf, words } from "../text.mjs";
 import { openAskTest } from "./ask-test.mjs";
 import { bandColumns } from "./bands.mjs";
 import { bringIn, mayBring } from "../importer/bring-in.mjs";
@@ -15,7 +15,7 @@ import { bookWord, pageOf, rulesValues, sameRows, setTable } from "./rules.mjs";
 import { changeRows, docOf, rowsIn, tableOf } from "./table-docs.mjs";
 import { EDITS, gridOf, placeOf, putCell, webAddress, wholeNumbers } from "./table-grid.mjs";
 import { columnsOf } from "./table-schema.mjs";
-import { rowsOf, TABLES } from "./table-store.mjs";
+import { rowsOf, seedOf, TABLES } from "./table-store.mjs";
 import { opensAt, WIDTHS } from "../window-size.mjs";
 
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
@@ -105,6 +105,7 @@ export class TableSheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(D
       bringIn,
       editTable: TableSheet.#onEdit,
       useBook: TableSheet.#onUseBook,
+      bringBack: TableSheet.#onBringBack,
       addRow: TableSheet.#onChange,
       removeRow: TableSheet.#onChange,
       addEntry: TableSheet.#onChange,
@@ -171,6 +172,14 @@ export class TableSheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(D
     return tableContent(this.spec, rowsOf(this.spec.id, rowsIn(this.document, this.spec)));
   }
 
+  /** The rows the module starts the table with that are no longer in it, for one whose rows lead to an address: those are not to be typed from memory. */
+  #gone() {
+    const [address, name] = [columnsOf(this.spec).find((c) => c.type === "url")?.key, columnsOf(this.spec)[0].key];
+    if (!address) return [];
+    const rows = rowsIn(this.document, this.spec);
+    return seedOf(this.spec.id).filter((s) => !rows.some((r) => r[address] === s[address] || r[name] === s[name]));
+  }
+
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);
@@ -178,7 +187,7 @@ export class TableSheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(D
     const { spec } = this;
     const rows = rowsIn(this.document, spec);
     const book = bookWord().tables[spec.id];
-    return Object.assign(context, { editing: true, changed: Boolean(book) && docOf(spec.id) === this.document && !sameRows(spec.id, rows, book), grid: { ...gridOf(spec, rows, pageOf(spec.id)), moves: !spec.fixed } });
+    return Object.assign(context, { editing: true, gone: this.#gone().length ? game.i18n?.format("SOTS-EXTRAS.WebTools.BringBack", { list: listOf(this.#gone().map((r) => String(r[columnsOf(spec)[0].key]))) }) : "", changed: Boolean(book) && docOf(spec.id) === this.document && !sameRows(spec.id, rows, book), grid: { ...gridOf(spec, rows, pageOf(spec.id)), moves: !spec.fixed } });
   }
 
   /** @override */
@@ -238,6 +247,12 @@ export class TableSheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(D
   /** @this {TableSheet} */
   static async #onUseBook() {
     if (this.mayEdit) await setTable(this.spec.id, bookWord().tables[this.spec.id] ?? null);
+  }
+
+  /** @this {TableSheet} */
+  static async #onBringBack() {
+    const gone = this.#gone();
+    if (this.mayEdit && gone.length) await changeRows(this.document, this.spec, (rows) => [...rows, ...gone]);
   }
 
   /** @this {TableSheet} */

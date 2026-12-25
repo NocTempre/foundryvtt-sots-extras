@@ -27,14 +27,14 @@ export class FoeTextApp extends PasteApp {
   #busy = false;
 
   /**
-   * Makes the foe once the text holds one.
+   * Makes the foe the text holds.
    * @override
    */
-  changed(/** @type {HTMLInputElement} */ field) {
-    if (this.#busy || !field.value.trim()) return;
-    const foe = foeIn(field.value);
+  take(/** @type {string} */ text) {
+    if (this.#busy || !text.trim()) return;
+    const foe = foeIn(text);
     if (foe) void this.#make(foeFields(foe));
-    else ui.notifications?.warn(t("NoFoe"), { console: false });
+    else this.refuse("NoFoe");
   }
 
   async #make(/** @type {ReturnType<typeof foeFields>} */ { update, specials, attacks, misses }) {

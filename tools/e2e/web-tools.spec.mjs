@@ -150,7 +150,7 @@ test("a foe pasted from the foe builder is the same as one typed on a foe sheet"
     const app = gm.locator(".sots-foe-text");
     await shot(app, "foe-ask");
     await app.locator("[name=pasted]").fill("A shopping list");
-    await expect(gm.locator("#notifications")).toContainText("No stat block");
+    await expect(app.locator("[role=status]")).toContainText("No foe was made");
     await app.locator("[name=pasted]").fill(MADE_FOE.replace("Jam Golem", NAME));
     await expect(app).toHaveCount(0);
     await expect.poll(() => uuidOf(NAME)).not.toBe("");

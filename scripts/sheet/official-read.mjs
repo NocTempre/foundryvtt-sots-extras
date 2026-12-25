@@ -19,6 +19,7 @@ import { paletteColor } from "../rules/table-store.mjs";
 import { esc, listOf, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { opensAt } from "../window-size.mjs";
+import { isPaste } from "../importer/paste-app.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -136,6 +137,8 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @type {import("../importer/sheet-review.mjs").Review} */
   #review = { rows: [], same: [], absent: [] };
   #status = "";
+  /** The hero as the list was made beside them. */
+  #beside = "";
   #busy = false;
 
   /** @param {any} actor null to pick one in the window */
@@ -234,7 +237,7 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     root.addEventListener("input", (/** @type {Event} */ event) => {
       const field = /** @type {HTMLTextAreaElement} */ (event.target);
-      if (field.name === "code") void this.#take(field.value);
+      if (field.name === "code") void this.#take(field.value, isPaste(event));
     });
     for (const kind of ["click", "focusin"]) {
       root.addEventListener(kind, (/** @type {Event} */ event) => {
@@ -268,8 +271,10 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!["on", "now"].includes(what)) return;
     const row = this.#review.rows[Number(id)];
     const line = field.closest("[data-row]");
-    if (what === "on") row.on = field.checked;
-    else {
+    if (what === "on") {
+      row.on = field.checked;
+      if (!row.on) this.#follow(row, (left) => ({ ...left, on: false }));
+    } else {
       const n = numberIn(row.key, row.now);
       const typed = n === null ? field.value.trim() : int(field.value);
       row.now = RATED.includes(row.key) ? { ...row.now, rating: typed } : typed;
@@ -278,11 +283,29 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
       if (tick) tick.checked = true;
       const pips = line?.querySelector("[data-pips]");
       if (pips && n !== null) pips.innerHTML = points(this.#actor, row, int(typed));
+      this.#follow(row, (left) => (int(left.now) > int(typed) ? { ...left, now: int(typed) } : left));
     }
     const main = /** @type {HTMLButtonElement|null} */ (this.element.querySelector("[data-action=change]"));
     if (main) [main.textContent, main.disabled] = [this.#says(), !this.#ticked().length];
     const counts = this.element.querySelector("[data-ticked]");
     if (counts) counts.textContent = this.#counts();
+  }
+
+  /**
+   * An ability's points left go with its rank: no more than it has, and not taken where it is not.
+   * @param {Row} row the rank's
+   * @param {(left: Row) => Row} change
+   */
+  #follow(row, change) {
+    const at = this.#review.rows.findIndex((r) => row.key.startsWith("ranks.") && r.key === row.key.replace("ranks", "pools"));
+    if (at < 0) return;
+    const left = Object.assign(this.#review.rows[at], change(this.#review.rows[at]));
+    const line = this.element.querySelector(`[data-row="${at}"]`);
+    const [tick, number] = ["checkbox", "number"].map((type) => /** @type {HTMLInputElement|null|undefined} */ (line?.querySelector(`[type=${type}]`)));
+    if (tick) tick.checked = left.on;
+    if (number) number.value = String(left.now);
+    const pips = line?.querySelector("[data-pips]");
+    if (pips) pips.innerHTML = points(this.#actor, left, int(left.now));
   }
 
   /** Frames a row's place on the page. */
@@ -307,13 +330,22 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
     Object.assign(frame.style, { left: part(x0 + shift.x, page.width), top: part(y0 + shift.y, page.height), width: part(x1 - x0, page.width), height: part(y1 - y0, page.height) });
   }
 
-  /** Reads a hero given as text. */
-  async #take(/** @type {string} */ text) {
+  /**
+   * Reads a hero given as text.
+   * @param {string} text
+   * @param {boolean} [whole] not a key typed of one: that is refused only when it is all there
+   */
+  async #take(text, whole = true) {
     this.#code = text;
     const read = text.trim() ? readText(text) : null;
+    if (!read && !whole) return;
     this.#status = text.trim() && !read ? t("NotWhole") : "";
     if (read) await this.#list(read, SHOWS_TEXT);
-    else await this.render();
+    else {
+      await this.render();
+      // the next paste goes in its place
+      /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("[name=code]"))?.select();
+    }
   }
 
   /** Reads a file. */
@@ -352,8 +384,39 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   async #list(/** @type {AnyRead} */ read, /** @type {Size} */ size) {
     const asked = !this.#read;
     this.#read = read;
-    this.#review = review(heroOnSheet(this.#actor), read, { layout: read.layout, drawn: read.how === "scan", isLevel: (said) => levelOf(said) > 0 });
+    this.#compare(read);
     await (asked ? this.#redraw(size) : this.render());
+  }
+
+  /** Sets what was read beside the hero as they are now. */
+  #compare(/** @type {AnyRead} */ read) {
+    const has = heroOnSheet(this.#actor);
+    this.#beside = JSON.stringify(has);
+    this.#review = review(has, read, { layout: read.layout, drawn: read.how === "scan", isLevel: (said) => levelOf(said) > 0 });
+  }
+
+  /**
+   * Whether the hero can still be changed as the window shows: there, this
+   * user's, and as they were. One changed since is set beside the sheet anew.
+   */
+  async #stands() {
+    const { id } = this.#actor;
+    if (id && !heroes().some((a) => a.id === id)) {
+      ui.notifications?.warn(t("HeroGone", { name: this.#actor.name }), { console: false });
+      return false;
+    }
+    if (!this.#read || JSON.stringify(heroOnSheet(this.#actor)) === this.#beside) return true;
+    const mine = new Map(this.#review.rows.map((r) => [r.key, r]));
+    const said = this.#review.rows.filter((r, i, all) => all.findIndex((x) => x.key === r.key) !== i).map((r) => r.key);
+    this.#compare(this.#read);
+    // what was ticked and typed stays, but for lists, whose lines share a name
+    for (const row of this.#review.rows) {
+      const was = mine.get(row.key);
+      if (was && !said.includes(row.key) && typeof was.now === typeof row.now && typeof row.now !== "object") [row.on, row.now] = [was.on, was.now];
+    }
+    ui.notifications?.warn(t("HeroChanged", { name: this.#actor.name }), { console: false });
+    await this.render();
+    return false;
   }
 
   /** @this {OfficialRead} */
@@ -369,6 +432,10 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
     const changes = this.#ticked();
     if (this.#busy || !changes.length) return;
     this.#busy = true;
+    if (!await this.#stands()) {
+      this.#busy = false;
+      return;
+    }
     if (!this.#actor.id) this.#actor = await makeHero();
     await applySheet(this.#actor, changes, t("Did", { name: this.#actor.name, n: changes.length }));
     await this.close();

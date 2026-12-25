@@ -52,3 +52,16 @@ void test("the line of odds and ends holds either number, both or none", () => {
 void test("other text is no foe", () => {
   for (const text of ["", "A shopping list\nJam: two jars\nBread", "Defense — Health: Health Threshold 3, Health 3"]) assert.equal(foeIn(text), null);
 });
+
+void test("words where a number belongs are kept, and the track is not taken as none", { tags: ["@antagonist.web-tools.3"] }, () => {
+  const foe = read("Spoon\nDefense — Health: Health Threshold 3, Health as many as it has guests\nRefresh Tokens: ask the cook");
+  assert.equal(foe.health.none, false);
+  assert.deepEqual(foe.notes, ["Defense — Health: Health Threshold 3, Health as many as it has guests", "Refresh Tokens: ask the cook"]);
+  assert.ok(foeFields(foe).misses.includes("health"));
+});
+
+void test("a line with words that have no place is kept whole in the notes", { tags: ["@antagonist.web-tools.4"] }, () => {
+  const foe = read("Spoon\nDefense — Health: Health Threshold 3, Health 4, Shiny 7\nAbilities: Malus 12, Polishing");
+  assert.deepEqual([foe.health.threshold, foe.health.max, foe.pools], [3, 4, [{ name: "Malus", n: 12 }]]);
+  assert.deepEqual(foe.notes, ["Defense — Health: Health Threshold 3, Health 4, Shiny 7", "Abilities: Malus 12, Polishing"]);
+});

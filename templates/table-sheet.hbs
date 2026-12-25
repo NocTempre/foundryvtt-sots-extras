@@ -5,6 +5,7 @@
 <div class="sots-table" data-table="{{id}}">
 {{> sotsTableGrid}}
 </div>
+{{#if ../gone}}<p class="sots-rules-book"><button type="button" data-action="bringBack">{{../gone}}</button></p>{{/if}}
 {{#if page}}<p class="sots-reference-page">{{page}}</p>{{/if}}
 {{/with}}
 {{else}}

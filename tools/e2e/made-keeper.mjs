@@ -23,4 +23,4 @@ export function keeperTab(cells) {
 }
 
 /** Its cells as a spreadsheet saves them, or with "\t" copies them. */
-export const keeperText = (/** @type {string[][]} */ rows, by = ",") => rows.map((r) => r.map((c) => (/["\n,]/u.test(c) ? `"${c.replaceAll("\"", "\"\"")}"` : c)).join(by)).join("\r\n");
+export const keeperText = (/** @type {string[][]} */ rows, by = ",") => rows.map((r) => r.map((c) => (/["\n]/u.test(c) || c.includes(by) ? `"${c.replaceAll("\"", "\"\"")}"` : c)).join(by)).join("\r\n");

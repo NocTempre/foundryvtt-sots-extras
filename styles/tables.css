@@ -100,6 +100,17 @@
   text-align: start;
 }
 
+/* the way to add a row stays in sight below a long table */
+.sots-extras.sots-table-sheet .sots-table > .sots-table-add {
+  position: sticky;
+  bottom: 0;
+  background: var(--sots-extras-paper);
+}
+
+.sots-extras.sots-table-sheet .sots-table > .sots-table-add:hover {
+  background: var(--sots-extras-ink);
+}
+
 /* a number's column is as narrow as its head, and a button's as the button; the words share the rest */
 .sots-extras.sots-table-sheet .sots-table td.sots-table-grip,
 .sots-extras.sots-table-sheet .sots-table td:has(> .sots-table-remove),

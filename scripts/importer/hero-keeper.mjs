@@ -39,6 +39,9 @@ const HEADINGS = /** @type {[string, string][]} */ ([
   ["H1:H46", "1 5 6 16 21 26 31 37"],
 ]);
 
+/** A copied cell in quotes: only one that has a line break, a tab or a doubled quote is, so quotes round anything else are its own. */
+const QUOTED = /^"(?=[^"\n\t]*(?:[\n\t]|""))(?:[^"]|"")*"(?=[\t\r\n]|$)/u;
+
 /**
  * Text copied or saved out of a spreadsheet, as its rows of cells.
  * @param {string} text parted by tabs, as copied, or by commas, as saved
@@ -55,7 +58,7 @@ export function cellsOf(text) {
       if (c !== "\"") row[last] += c;
       else if (text[i + 1] === "\"") row[last] += text[++i];
       else quoted = false;
-    } else if (c === "\"" && !row[last]) quoted = true;
+    } else if (c === "\"" && !row[last] && (parted === "," || QUOTED.test(text.slice(i)))) quoted = true;
     else if (c === parted) row.push("");
     else if (c === "\n") rows.push([""]);
     else if (c !== "\r") row[last] += c;

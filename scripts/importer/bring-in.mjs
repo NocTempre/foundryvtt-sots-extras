@@ -19,9 +19,44 @@ const t = words("WebTools");
 const NEW = "new";
 /** A journal not made yet, for what is read and not rolled. */
 const JOURNAL = "journal";
+/** The mark of a journal made here, which can take more. */
+const LINES = "lines";
 
 /** The GM's own Rollable Tables that can take another line. */
 const tables = () => /** @type {any[]} */ (game.tables?.contents ?? []).filter((x) => !tableOf(x) && x.isOwner && canGrow(String(x.formula), x.results.contents)).sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
+
+/** The journals made here before. */
+const journals = () => /** @type {any[]} */ (game.journal?.contents ?? []).filter((x) => x.isOwner && x.getFlag(MODULE_ID, LINES)).sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
+
+/** A name no table and no journal has yet: this one, or with the next number after it. */
+function freeName(/** @type {string} */ name) {
+  const taken = new Set([...game.tables ?? [], ...game.journal ?? []].map((/** @type {any} */ x) => x.name));
+  let n = 1;
+  while (taken.has(n > 1 ? `${name} (${n})` : name)) n += 1;
+  return n > 1 ? `${name} (${n})` : name;
+}
+
+/** A line as HTML: a card's title stands out over what is under it. */
+function htmlOf(/** @type {string} */ line) {
+  const [first, ...rest] = line.split("\n").map(esc);
+  return rest.length ? [`<strong>${first}</strong>`, ...rest].join("<br>") : first;
+}
+
+/**
+ * Keeps paragraphs at the end of a journal's last page of text, or in a new journal.
+ * @param {any} journal undefined for a new one
+ * @param {string} name a new one's
+ * @param {string} content
+ */
+async function writeJournal(journal, name, content) {
+  // the journal's own title is over the page already
+  const page = { name, type: "text", title: { show: false }, text: { content } };
+  if (!journal) return /** @type {any} */ (await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name, pages: [page], flags: { [MODULE_ID]: { [LINES]: true } } })));
+  const last = journal.pages.contents.filter((/** @type {any} */ p) => p.type === "text").sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).at(-1);
+  if (last) await last.update({ "text.content": `${last.text.content ?? ""}${content}` });
+  else await journal.createEmbeddedDocuments("JournalEntryPage", [{ ...page, name: journal.name }]);
+  return journal;
+}
 
 /** Lines pasted, checked, and added to a table or kept in a journal. */
 class LinesApp extends PasteApp {
@@ -44,7 +79,7 @@ class LinesApp extends PasteApp {
   /** @param {string} name what a new table is called until the GM says otherwise */
   constructor(name) {
     super({});
-    this.#name = name;
+    this.#name = freeName(name);
   }
 
   #ticked() {
@@ -59,12 +94,14 @@ class LinesApp extends PasteApp {
 
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
-    const picks = tables();
+    const picks = [...tables(), ...journals()];
     if (this.#table !== JOURNAL && !picks.some((x) => x.id === this.#table)) this.#table = NEW;
+    const option = (/** @type {any} */ x) => ({ id: x.id, name: x.name, on: x.id === this.#table });
     return {
       ...await super._prepareContext(options),
       lines: this.#lines.map((l, i) => ({ ...l, i })),
-      tables: [{ id: NEW, name: t("NewTable"), on: this.#table === NEW }, { id: JOURNAL, name: t("NewJournal"), on: this.#table === JOURNAL }, ...picks.map((x) => ({ id: x.id, name: x.name, on: x.id === this.#table }))],
+      news: [option({ id: NEW, name: t("NewTable") }), option({ id: JOURNAL, name: t("NewJournal") })],
+      had: [{ label: t("Tables"), picks: tables().map(option) }, { label: t("Journals"), picks: journals().map(option) }].filter((x) => x.picks.length),
       fresh: [NEW, JOURNAL].includes(this.#table),
       name: this.#name,
       count: this.#ticked().length,
@@ -73,16 +110,20 @@ class LinesApp extends PasteApp {
   }
 
   /**
-   * Takes what was pasted, ticked or typed; only a paste and a pick draw the window anew.
+   * Lists the lines of the text.
+   * @override
+   */
+  take(/** @type {string} */ text) {
+    this.#lines = linesOf(text).map((line) => ({ text: line, on: true }));
+    if (this.#lines.length) void this.render();
+  }
+
+  /**
+   * Takes what was ticked or typed; only a pick draws the window anew.
    * @override
    */
   changed(/** @type {HTMLInputElement} */ field) {
     const [what, id = ""] = field.name.split(".");
-    if (what === "pasted") {
-      this.#lines = linesOf(field.value).map((text) => ({ text, on: true }));
-      if (this.#lines.length) void this.render();
-      return;
-    }
     if (what === "table") {
       this.#table = field.value;
       void this.render();
@@ -103,14 +144,13 @@ class LinesApp extends PasteApp {
 
   /** @this {LinesApp} */
   static async #onAdd() {
-    const html = this.#ticked().map((l) => esc(l.text));
+    const html = this.#ticked().map((l) => htmlOf(l.text));
     if (this.#busy || !html.length) return;
     this.#busy = true;
     const name = trimmed(this.#name);
-    if (this.#table === JOURNAL) {
-      const called = name || t("NewJournal");
-      const content = html.map((line) => `<p>${line}</p>`).join("");
-      const journal = /** @type {any} */ (await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name: called, pages: [{ name: called, type: "text", text: { content } }] })));
+    const kept = journals().find((x) => x.id === this.#table);
+    if (kept || this.#table === JOURNAL) {
+      const journal = await writeJournal(kept, name || t("NewJournal"), html.map((line) => `<p>${line}</p>`).join(""));
       await this.close();
       await journal?.sheet.render({ force: true });
       return;

@@ -3,7 +3,7 @@
   {{#if lines.length}}
   <h3 id="sots-lines-into">{{localize "SOTS-EXTRAS.WebTools.Into"}}</h3>
   <div class="sots-lines-into">
-    <select name="table" aria-labelledby="sots-lines-into">{{#each tables}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+    <select name="table" aria-labelledby="sots-lines-into">{{#each news}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}{{#each had}}<optgroup label="{{label}}">{{#each picks}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</optgroup>{{/each}}</select>
     {{#if fresh}}<input type="text" name="name" value="{{name}}" aria-label="{{localize "SOTS-EXTRAS.WebTools.TableName"}}">{{/if}}
   </div>
   <h3>{{localize "SOTS-EXTRAS.WebTools.Lines"}}</h3>
@@ -18,6 +18,6 @@
   <h3 id="sots-lines-pasted">{{localize "SOTS-EXTRAS.WebTools.Copied"}}</h3>
   <textarea class="sots-official-code" name="pasted" rows="6" placeholder="{{localize "SOTS-EXTRAS.WebTools.Paste"}}" aria-labelledby="sots-lines-pasted"></textarea>
   <p class="sots-official-how">{{localize "SOTS-EXTRAS.WebTools.LinesHint"}}</p>
-  <footer class="sots-official-foot"><button type="button" data-action="close">{{localize "SOTS-EXTRAS.Official.Cancel"}}</button></footer>
+  <footer class="sots-official-foot"><button type="button" data-action="close">{{localize "SOTS-EXTRAS.Official.Cancel"}}</button><button type="button" class="is-main" data-action="take" hidden>{{localize "SOTS-EXTRAS.WebTools.Read"}}</button></footer>
   {{/if}}
 </div>

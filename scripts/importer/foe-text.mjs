@@ -18,6 +18,20 @@ const WORDS = ["description", "variants"];
 const ATTACKS = /** @type {const} */ (["warfare", "sorcery", "sway"]);
 const SPECIALS = "specials";
 
+/** The words the builder writes itself, and those for a track a foe has not: their loss is none. */
+const OWN = new Set("health morale threshold armor grit per hero nil none n a warfare sorcery sway vs damage modifier fixed cost varies special abilities alertness stealth misc refresh tokens".split(" "));
+const tokens = (/** @type {string} */ text) => text.toLowerCase().match(/\p{L}+|\d+/gu) ?? [];
+
+/**
+ * Every word and number a foe has, however deep.
+ * @param {any} x
+ * @returns {string[]}
+ */
+function saidIn(x) {
+  if (x && typeof x === "object") return Object.values(x).flatMap(saidIn);
+  return typeof x === "string" || typeof x === "number" ? tokens(String(x)) : [];
+}
+
 /**
  * A text cut at a sign, but not inside brackets.
  * @param {string} text
@@ -65,6 +79,8 @@ function labelOf(/** @type {string} */ line) {
 function sorted(lines) {
   /** @type {Map<string, string>} */
   const under = new Map();
+  /** @type {Map<string, string>} the same lines whole, but for a foe's words */
+  const whole = new Map();
   /** @type {string[]} */
   const loose = [];
   let last = "";
@@ -74,9 +90,10 @@ function sorted(lines) {
     if (label && !under.has(label) && (!worded || WORDS.includes(label))) {
       last = label;
       under.set(label, line.slice(line.indexOf(":") + 1).trim());
+      if (!WORDS.includes(label)) whole.set(label, line);
     } else loose.push(last ? line : `\t${line}`);
   }
-  return { under, loose };
+  return { under, whole, loose };
 }
 
 /**
@@ -85,23 +102,27 @@ function sorted(lines) {
  */
 function trackOf(text) {
   const parts = cut(text ?? "", ",");
-  const [first, last] = [bracketed(parts[0]), parts.length > 1 ? parts[parts.length - 1] : ""];
+  // the size has the track's name; what comes after it is none of the builder's
+  const named = parts.findLastIndex((s, i) => i > 0 && TRACKS.some((x) => x.key === tokens(s)[0]));
+  const at = named > 0 ? named : parts.length - 1;
+  const [first, last] = [bracketed(parts[0]), at > 0 ? parts[at] : ""];
   const [n = null, other = null] = (first.before.match(/\d+/gu) ?? []).map(Number);
   const size = /\d+/u.exec(last);
-  const middle = parts.slice(1, -1).join(", ");
+  const middle = parts.slice(1, Math.max(1, at)).join(", ");
   const soak = bracketed(middle);
   // another number in the brackets, with when it holds
-  const at = /^(?:\p{L}+ )?(?<n>\d+) (?<w>.+)$/u.exec(soak.inside)?.groups;
+  const but = /^(?:\p{L}+ )?(?<n>\d+) (?<w>.+)$/u.exec(soak.inside)?.groups;
   return {
     track: {
-      none: Boolean(text) && n === null && !size,
+      // said in the builder's own words to have none; other words where the numbers go are left to the GM
+      none: Boolean(text) && n === null && !size && tokens(`${parts[0]} ${last}`).every((w) => OWN.has(w)),
       threshold: n,
       soak: numberIn(soak.before) ?? 0,
       max: size ? Number(size[0]) : null,
       perHero: Boolean(size && last.slice(size.index + size[0].length).trim()),
-      alt: { threshold: other === null ? undefined : { n: other, when: first.inside }, soak: at ? { n: Number(at.n), when: at.w } : undefined },
+      alt: { threshold: other === null ? undefined : { n: other, when: first.inside }, soak: but ? { n: Number(but.n), when: but.w } : undefined },
     },
-    note: soak.inside && !at ? middle : "",
+    note: soak.inside && !but ? middle : "",
   };
 }
 
@@ -164,7 +185,7 @@ function oddsOf(text) {
  */
 export function foeIn(text) {
   const [name = "", ...lines] = text.split(/\r?\n/u).map((s) => s.trim()).filter(Boolean);
-  const { under, loose } = sorted(lines);
+  const { under, whole, loose } = sorted(lines);
   if (!name || labelOf(name) || !NUMBERS.some((key) => under.has(key))) return null;
   const [health, morale] = [trackOf(under.get("health")), trackOf(under.get("morale"))];
   const odds = oddsOf(under.get("misc") ?? "");
@@ -180,7 +201,7 @@ export function foeIn(text) {
     else more.push(line);
   }
   const refresh = numberIn(under.get("tokens") ?? "");
-  return {
+  const foe = {
     name,
     called: name,
     many: null,
@@ -196,6 +217,10 @@ export function foeIn(text) {
     stealth: odds.stealth,
     refresh,
     notes: [under.get("description") ?? "", ...more, health.note, morale.note, odds.note, under.get("variants") ?? ""].filter(Boolean),
-    misses: [],
+    misses: /** @type {string[]} */ ([]),
   };
+  // a line with anything in it that found no place is kept whole among the notes
+  const has = new Set(saidIn(foe));
+  foe.notes.push(...[...whole].filter(([label, line]) => tokens(line.slice(line.indexOf(":") + 1)).some((w) => !OWN.has(w) && !has.has(w) && !(label === "misc" && w === "0"))).map(([, line]) => line));
+  return foe;
 }

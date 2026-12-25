@@ -14,7 +14,7 @@ import { boardHead } from "./board-parts.mjs";
 import { TRACKS } from "./layout.mjs";
 import { dropHint, holdHeight, WithPen } from "../frame.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { pickPortrait } from "./art-picker.mjs";
+import { pickPortrait, pickScene, SCENE } from "./art-picker.mjs";
 import { pipsHtml } from "./pips.mjs";
 import { addFaction, dropFaction, factionsContext, FACTION_DRAG, moveFaction, onStepPoint } from "./party-factions.mjs";
 import { addPool, movePool, onPools, POOL_DRAG, poolsContext, typePool } from "./party-pools.mjs";
@@ -54,6 +54,8 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       openAbility: PartySheet.#onOpenAbility,
       dropHero: PartySheet.#onDropHero,
       portrait: PartySheet.#onPortrait,
+      scene: PartySheet.#onScene,
+      dropScene: PartySheet.#onDropScene,
       toggleLock: PartySheet.#onToggleLock,
       addTemporary: PartySheet.#onAddTemporary,
       removeTemporary: PartySheet.#onRemoveTemporary,
@@ -126,6 +128,40 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   /** @override */
   get title() {
     return this.document.name;
+  }
+
+  /** What its title bar shows (scripts/bar.mjs): a party has no body of its own, so its bar has room for a scene. */
+  get bar() {
+    const { name, img } = /** @type {any} */ (this.document);
+    return { name, img, typed: this.editing, pick: this.editing ? "portrait" : "", scene: this.#scene };
+  }
+
+  /** The picture across its title bar, "" while there is none. */
+  get #scene() {
+    return String(/** @type {any} */ (this.document).getFlag(MODULE_ID, SCENE) ?? "");
+  }
+
+  /** Foundry's menu, with the scene's own rows for whoever may edit the party. */
+  _getHeaderControls() {
+    const row = (/** @type {string} */ action, /** @type {string} */ icon, /** @type {string} */ key) => ({ action, icon, label: `SOTS-EXTRAS.Party.${key}` });
+    const own = [row("scene", "fa-solid fa-panorama", "Scene"), ...(this.#scene ? [row("dropScene", "fa-solid fa-xmark", "DropScene")] : [])];
+    return [...super._getHeaderControls(), ...(this.isEditable ? own : [])];
+  }
+
+  /** @this {PartySheet} */
+  static async #onScene() {
+    if (!this.isEditable) return;
+    await pickScene(this.document, async (path) => {
+      await /** @type {any} */ (this.document).setFlag(MODULE_ID, SCENE, path);
+      void this.render({ window: { controls: true } });
+    });
+  }
+
+  /** @this {PartySheet} */
+  static async #onDropScene() {
+    if (!this.isEditable) return;
+    await /** @type {any} */ (this.document).unsetFlag(MODULE_ID, SCENE);
+    void this.render({ window: { controls: true } });
   }
 
   /** Whether what shapes the party shows: unlocked, for whoever may change it. */

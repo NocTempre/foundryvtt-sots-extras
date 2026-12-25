@@ -116,7 +116,6 @@
   --sots-extras-space-10: 0.625rem;
   --sots-extras-space-12: 0.75rem;
   --sots-extras-space-14: 0.875rem;
-  --sots-extras-space-15: 0.9375rem;
   --sots-extras-space-16: 1rem;
   --sots-extras-space-18: 1.125rem;
   --sots-extras-space-20: 1.25rem;
@@ -167,6 +166,7 @@
   --sots-extras-shape-off: 0.7;
 
   /* A window: how thick the line round it is, how round its corners, and the space inside */
+  --sots-extras-size-list: 9rem; /* the least a list with no natural end shows of itself, about six rows */
   --sots-extras-size-edge: 2px;
   --sots-extras-size-bend: 4px;
   --sots-extras-size-inside: 0.5rem;

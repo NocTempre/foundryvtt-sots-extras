@@ -30,7 +30,7 @@ import { add, move, read, remove, update } from "./lists.mjs";
 import { ABILITY_ITEM, copyOf, costFrom, giveAttack, isAbilityItem, isSpecial } from "./ability-item.mjs";
 import { ENTRY_DRAG } from "./hero-drops.mjs";
 import { onPortrait } from "./art-picker.mjs";
-import { RedrawsParts } from "./parts.mjs";
+import { RedrawsParts, showPages } from "./parts.mjs";
 import { KeepsTyping, removal, saidOnly } from "./writes.mjs";
 import { doesOf } from "../rules/does.mjs";
 import { namesView } from "../rules/names.mjs";
@@ -129,7 +129,12 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
 
   static PARTS = {
     sheet: { template: `modules/${MODULE_ID}/templates/foe-sheet.hbs`, scrollable: [""] },
-    ...Object.fromEntries(["top", "build", "live", "acts", "foot", "notes"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/foe-${id}.hbs` }])),
+    ...Object.fromEntries(["top", "build", "live", "acts", "foot", "notes"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/foe-${id}.hbs`, scrollable: id === "acts" ? ["[data-list-name=attack]", "[data-list-name=special]"] : [] }])),
+  };
+
+  /** The pages of its fields; in play the card is one page, and its notes stand in place of what it does. */
+  static TABS = {
+    primary: { initial: "numbers", tabs: ["numbers", "acts", "notes"].map((id) => ({ id, label: `SOTS-EXTRAS.Foe.Tab.${id}` })) },
   };
 
   /** @override */
@@ -138,6 +143,8 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     const actor = /** @type {any} */ (this.document);
     const foe = actor.getFlag(MODULE_ID, FOE) ?? {};
     return Object.assign(context, foeCard(actor, { editable: this.isEditable, edit: this.editing, notesOpen: this.#notes }), {
+      barred: true,
+      editing: this.editing,
       build: this.editing && game.user?.isGM ? this.#build(foe) : null,
       notes: actor.system.notes ?? "",
       gmNotes: actor.system.gmNotes ?? "",
@@ -196,8 +203,10 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
    * @param {"notes"|"edit"} on
    */
   async open(on) {
-    if (on === "notes") this.#notes = true;
-    else if (this.isEditable && this.locked) await /** @type {any} */ (this.document).setFlag(MODULE_ID, FOE, { locked: false });
+    if (on === "notes") {
+      this.#notes = true;
+      this.tabGroups.primary = "notes";
+    } else if (this.isEditable && this.locked) await /** @type {any} */ (this.document).setFlag(MODULE_ID, FOE, { locked: false });
     await this.render({ force: true });
   }
 
@@ -478,12 +487,32 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     else await /** @type {any} */ (this.document).items.get(entryOf(el))?.update(itemField === "cost" ? costFrom(el.value) : { [itemField === "name" ? "name" : `system.${itemField}`]: value });
   }
 
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    const { name, img } = /** @type {any} */ (this.document);
+    return { name, img, typed: this.editing, pick: this.editing ? "portrait" : "" };
+  }
+
+  /** @type {Map<string, number>} how many rows each list had when last drawn */
+  #rows = new Map();
+
+  /** Brings a row just added into view, at the foot of a list that scrolls. */
+  #showAdded() {
+    for (const list of this.element.querySelectorAll(".sots-foe-list")) {
+      const [name, rows] = [String(list.getAttribute("data-list-name")), list.childElementCount];
+      if (rows > (this.#rows.get(name) ?? rows)) list.lastElementChild?.scrollIntoView({ block: "nearest" });
+      this.#rows.set(name, rows);
+    }
+  }
+
   /**
    * Right-click refills a track; Foundry's actions answer left clicks only.
    * @override
    */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    showPages(this);
+    this.#showAdded();
     this.element.classList.toggle("is-locked", !this.editing);
     if (!options.isFirstRender) return;
     this.element.addEventListener("dragstart", (event) => {

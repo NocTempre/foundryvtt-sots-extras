@@ -4,9 +4,6 @@
   {{else}}
   <header class="sots-static">
       <div data-application-part="tracks"></div>
-
-      <div data-application-part="effects"></div>
-
   </header>
 
   <div class="sots-tabbar">
@@ -32,31 +29,35 @@
     </section>
 
     <section class="tab sots-tab is-general" data-tab="general" data-group="primary">
+      <div data-application-part="effects"></div>
       <section class="sots-mid">
         <div data-application-part="general"></div>
 
-        <div data-application-part="side"></div>
+        <div class="sots-side-col">
+          <div data-application-part="side"></div>
+          <div data-application-part="buckets"></div>
+        </div>
       </section>
-
-      <div data-application-part="buckets"></div>
       <div data-application-part="build"></div>
     </section>
 
     <section class="tab sots-tab is-inventory" data-tab="inventory" data-group="primary">
-      <section class="sots-bottom">
+      <div class="sots-pane" data-endless>
         <div data-application-part="gear"></div>
+      </div>
+      <div class="sots-pane" data-endless>
         <div data-application-part="spheres"></div>
-      </section>
-      <div data-application-part="afflictions"></div>
-      <div data-application-part="glyphs"></div>
-      <div data-application-part="clues"></div>
+        <div data-application-part="afflictions"></div>
+        <div data-application-part="glyphs"></div>
+        <div data-application-part="clues"></div>
+      </div>
     </section>
 
     <section class="tab sots-tab is-lifestyle" data-tab="lifestyle" data-group="primary">
       <div data-application-part="lifestyle"></div>
     </section>
 
-    <section class="tab sots-tab is-journal" data-tab="journal" data-group="primary">
+    <section class="tab sots-tab is-journal" data-endless data-tab="journal" data-group="primary">
       <div data-application-part="corruption"></div>
       <div data-application-part="names"></div>
       <div data-application-part="journal"></div>

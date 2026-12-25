@@ -221,10 +221,12 @@ async function walk(gm, factionUuid) {
   await foe.locator("[name='system.stats.hitThreshold']").fill("4");
   await foe.locator("[name='system.stats.hitThreshold']").blur();
   // the GM gives the foe a Sway attack and its bonus
+  await toPageOf(foe.locator("[data-add-attack]"));
   await foe.locator("[data-add-attack]").selectOption("sway");
   await foe.locator("[data-attack=sway] [data-item-field=bonus]").fill("2");
   await foe.locator("[data-attack=sway] [data-item-field=bonus]").blur();
   await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).items.find((/** @type {any} */ i) => i.system.ability === "sway")?.system.bonus, FOE)).toBe(2);
+  await toPageOf(foe.locator("[data-action=addPool]"));
   await foe.locator("[data-action=addPool]").click();
   await foe.locator("[data-pool-field=name]").fill("Foe tokens");
   await foe.locator("[data-pool-field=name]").press("Tab");

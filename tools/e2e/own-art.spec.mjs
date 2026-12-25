@@ -110,7 +110,7 @@ test("Browse opens on the world's folder for a picture that ships with a module 
       await browseArt(current, () => null);
       const app = [.../** @type {any} */ (foundry).applications.instances.values()].find((a) => a instanceof /** @type {any} */ (foundry).applications.apps.FilePicker);
       at.push([app.activeSource, app.target.startsWith(`worlds/${/** @type {any} */ (game).world.id}`)]);
-      // Foundry's search box answers a moment late, and finds no window once it is closed
+      // Foundry sizes this window once more a moment after it opens, closed or not
       await new Promise((r) => {
         setTimeout(r, 500);
       });

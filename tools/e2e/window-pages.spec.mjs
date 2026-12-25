@@ -122,8 +122,7 @@ test("a name too long for its field is said in full when pointed at", { tag: ["@
     return pc.id;
   }, name);
   try {
-    const field = gm.locator(".sots-hero input[name=name]");
-    await toPageOf(field);
+    const field = gm.locator(".sots-hero .sots-bar-name");
     await field.hover();
     await expect(gm.locator("#tooltip")).toHaveText(name);
   } finally {
@@ -131,17 +130,20 @@ test("a name too long for its field is said in full when pointed at", { tag: ["@
   }
 });
 
-test("the Style window's shapes stand in one column where two would be too narrow", { tag: ["@antagonist.window-pages.18"] }, async ({ gm }) => {
-  const columns = () => gm.locator("#sots-extras-style .sots-style-two > *").evaluateAll((all) => new Set(all.map((el) => Math.round(el.getBoundingClientRect().x))).size);
+test("the Style window can't be made too narrow for its two columns of shapes", { tag: ["@antagonist.window-pages.18"] }, async ({ gm }) => {
+  const app = gm.locator("#sots-extras-style");
+  const columns = () => app.locator(".sots-style-two > *").evaluateAll((all) => new Set(all.map((el) => Math.round(el.getBoundingClientRect().x))).size);
   try {
     await gm.evaluate(() => {
       const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.style");
       return new Window().render({ force: true });
     });
-    await gm.locator("#sots-extras-style .sots-tabs [data-tab=shapes]").click();
+    await app.locator(".sots-tabs [data-tab=shapes]").click();
     await expect.poll(columns).toBe(2);
+    const opened = (await app.boundingBox())?.width;
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-style").setPosition({ width: 820 }));
-    await expect.poll(columns).toBe(1);
+    await expect.poll(async () => (await app.boundingBox())?.width).toBe(opened);
+    expect(await columns()).toBe(2);
   } finally {
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-style")?.close({ animate: false }));
   }

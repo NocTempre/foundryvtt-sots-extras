@@ -82,16 +82,8 @@
       "Has": "has it already",
       "Bought": "{n} {ability}: {what}",
       "Pays": "{name} pays {n} {ability}: {what}.",
-      "Everyone": "Everyone",
-      "TestsWith": "tests with",
-      "AsUsual": "Athletics, as usual",
-      "Win": "win",
-      "LostAt": "lost if the runners beat them by",
-      "TestsOf": "tests of",
-      "SetUpChase": "Set up the chase",
-      "PointsBack": "Points back",
-      "After": "after",
-      "TheyGet": "they get"
+      "SetUpChase": "Set up the chase on its board",
+      "OpenChase": "Open the chase"
     }
   }
 }

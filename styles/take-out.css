@@ -1,7 +1,6 @@
 /* the list of what goes when a book is taken out */
 .sots-extras.sots-take-out .sots-take-out-list {
   max-height: 50vh;
-  overflow-y: auto;
 }
 
 .sots-extras.sots-take-out .sots-take-out-list ul {

@@ -290,7 +290,7 @@ export async function takeOut(book, label) {
     window: { title: t("Title", { book: label }), resizable: true },
     classes: ["sots-extras", "sots-roll-dialog", "sots-board", "sots-take-out"],
     position: opensAt("form"),
-    content: `${boardHead({ name: label })}<p>${esc(t("Intro"))}</p><label class="sots-take-out-rules"><input type="checkbox" name="rules" checked> ${esc(t("Rules"))}</label><div class="sots-take-out-list">${listed(rows)}</div><p class="hint">${esc(t("Stays"))}</p>`,
+    content: `${boardHead({ name: label })}<p>${esc(t("Intro"))}</p><label class="sots-take-out-rules"><input type="checkbox" name="rules" checked> ${esc(t("Rules"))}</label><div class="sots-take-out-list" data-endless>${listed(rows)}</div><p class="hint">${esc(t("Stays"))}</p>`,
     buttons: [
       { action: "ok", icon: "fa-solid fa-trash", label: t("Ok"), callback: (/** @type {Event} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },
       // for null Foundry answers with the button's action

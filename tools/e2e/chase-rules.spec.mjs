@@ -3,13 +3,15 @@
  * chase run with another ability than usual, one left behind who cannot pay,
  * something else done on the run that hinders the others or helps oneself, a
  * fight the winner starts, and a race whose leads add up from Difficulties
- * that differ, a pursuer who loses the trail, and a lead that wins a chase, as a bar. All it made is deleted.
+ * that differ, a pursuer who loses the trail, and a lead that wins a chase, as a
+ * bar. All it made is deleted.
  */
 import { expect, test } from "./fixtures.mjs";
+import { away, begin, goes, kept, light, openBoard, put, putOn, rowOf, rule, say, toTab } from "./chase-board.mjs";
 import { asParty } from "./made.mjs";
 
 const NAME = "sots-extras chase rules check";
-const RULES = { piggyback: 3, chaseTest: 4, chaseAction: 2, generalSpendBonus: 3 };
+const RULES = { piggyback: 3, piggybackCost: 1, chaseTest: 4, chaseAction: 2, generalSpendBonus: 3 };
 
 test("a chase takes any ability, other things done count, and leads add up", { tag: ["@core.59.8", "@core.59.12", "@core.59.16", "@core.62.2", "@core.62.7", "@pbos.56.16", "@antagonist.chase-on-beat.9"] }, async ({ gm, player }) => {
   const ids = await gm.evaluate(async ([name, rules]) => {
@@ -35,29 +37,20 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     return { was, heroes, foe, scene: scene.id };
   }, /** @type {const} */ ([NAME, RULES]));
   const back = await asParty(gm, ids.heroes);
-  const kept = () => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "contest"));
-  const who = async (/** @type {string} */ name) => (await kept()).rows.find((/** @type {any} */ r) => r.name === name);
-  const open = (/** @type {"chase"|"race"} */ kind) => gm.evaluate(async (k) => {
-    const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href);
-    await openPursuit(k);
-  }, kind);
-  const app = gm.locator(".sots-pursuit");
-  const line = (/** @type {string} */ name) => app.locator(".sots-pursuit-who", { has: gm.locator(".sots-pursuit-name", { hasText: name }) });
+  const who = async (/** @type {string} */ name) => (await kept(gm)).rows.find((/** @type {any} */ r) => r.name === name);
+  const app = gm.locator("#sots-extras-chase");
   const turn = app.locator(".sots-pursuit-turn");
   const meet = turn.locator(".is-meet b");
   /** Whoever is up rolls from this Difficulty; gives back what the roll came to. */
-  const goes = async (/** @type {string} */ name, /** @type {number} */ from) => {
-    const c = await kept();
-    expect(c.rows.find((/** @type {any} */ r) => r.id === c.up)?.name).toBe(name);
-    await turn.locator("[name=difficulty]").fill(String(from));
-    await turn.locator("[name=difficulty]").press("Tab");
-    await expect.poll(async () => (await who(name)).difficulty).toBe(from);
-    await turn.locator(".sots-odds [data-action=roll]").click();
-    await expect.poll(async () => {
-      const now = await kept();
-      return now.up !== c.up || now.round !== c.round || Boolean(now.over);
-    }).toBe(true);
+  const rolls = async (/** @type {string} */ name, /** @type {number} */ from) => {
+    await goes(gm, name, from);
     return gm.evaluate(() => Number(/** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.rolls.length).rolls[0].total));
+  };
+  /** Sets up Ada after the Runner, with Bo along or left out, all on Burglary. */
+  const open = async (bo = false) => {
+    await openBoard(gm);
+    await rule(app, "key", "all", { key: "burglary" });
+    for (const [name, side] of [["Runner", "a"], ["Ada", "b"], ...(bo ? [["Bo", "b"]] : [])]) await put(app, name, side);
   };
   /** Ada does something else on her turn, and it works. */
   const besides = async () => {
@@ -78,20 +71,16 @@ test("a chase takes any ability, other things done count, and leads add up", { t
   };
   try {
     await gm.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, ids.scene);
-    await open("chase");
-    // the lone foe runs, the heroes pursue, and all of it is tested with Burglary
-    await expect(line("Runner").locator("select[name=key]")).toBeVisible();
-    for (const name of ["Runner", "Ada", "Bo"]) {
-      await line(name).locator("select[name=key]").selectOption("burglary");
-      await expect(line(name).locator("select[name=key]")).toHaveValue("burglary");
-    }
-    await line("Bo").locator("[data-action=pick]").click();
-    await app.getByRole("button", { name: "Goes with Ada", exact: true }).click();
-    await expect(app.locator(".sots-pursuit-link")).toHaveCount(1);
-    await app.locator("[data-action=begin]").click();
+    await open(true);
+    for (const x of ["fail", "act", "link"]) await rule(app, x, "all");
+    await toTab(app, "who");
+    await light(app, "Ada");
+    await putOn(app, "Bo", "Ada");
+    await expect(app.locator(".sots-chase-who.is-with")).toHaveCount(1);
+    await begin(app);
     await expect(turn.locator(".sots-board-head b")).toHaveText("Burglary");
-    expect((await kept()).rows.map((/** @type {any} */ r) => r.key)).toEqual(["burglary", "burglary", "burglary"]);
-    await goes("Runner", 1);
+    expect((await kept(gm)).rows.map((/** @type {any} */ r) => r.key)).toEqual(["burglary", "burglary", "burglary"]);
+    await rolls("Runner", 1);
 
     // Bo has nothing to pay with: the test is harder for both, or he is left behind
     await expect(turn).toContainText("Bo can't pay");
@@ -105,24 +94,24 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     await expect(meet).toHaveText("6");
     await expect(turn.locator("select[name=does]")).toHaveValue("harder");
     await ease(5);
-    await goes("Ada", 1);
+    await rolls("Ada", 1);
     await expect(meet).toHaveText("3");
     await ease(5);
-    await goes("Runner", 1);
+    await rolls("Runner", 1);
     // or it helps her own next test
     await besides();
     await turn.locator("select[name=does]").selectOption("own");
-    await expect.poll(async () => (await kept()).acts[0]?.does).toBe("own");
+    await expect.poll(async () => (await kept(gm)).acts[0]?.does).toBe("own");
     await ease(5);
-    await goes("Ada", 1);
-    await goes("Runner", 1);
+    await rolls("Ada", 1);
+    await rolls("Runner", 1);
     await turn.locator("[name=difficulty]").fill("6");
     await turn.locator("[name=difficulty]").press("Tab");
     await expect(meet).toHaveText("4");
-    await goes("Ada", 1);
+    await rolls("Ada", 1);
 
     // caught, the foe fights: the one who won the chase goes first, and not the one left behind
-    await goes("Runner", 40);
+    await rolls("Runner", 40);
     await app.locator(".sots-pursuit-loser", { hasText: "Runner" }).locator("[data-k=fight]").click();
     await expect(app.locator(".sots-pursuit-sheet")).toContainText("Ada won the chase, so goes first.");
     // no book gives the ranges: they start blank
@@ -131,89 +120,77 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     await expect(gm.locator("#sidebar .chat-message", { hasText: "Ada won the chase, so goes first." })).toHaveCount(1);
     await expect(app).toHaveCount(0);
 
-    // a race of two rounds, a Difficulty for each side: the lone foe is in it from the start, as the heroes are
-    await open("race");
-    await line("Bo").locator("[data-action=pick]").click();
-    await app.getByRole("button", { name: "Leave out" }).click();
-    await expect(app.locator(".sots-pursuit-list .sots-pursuit-name")).toHaveText(["Runner", "Ada"]);
+    // a race of two rounds, a Difficulty for each: everyone is on one side
+    await openBoard(gm);
+    for (const name of ["Runner", "Ada"]) await put(app, name, "b");
+    await rule(app, "key", "all", { key: "burglary" });
     // no book gives a number of rounds: it starts once the GM has said one
-    await expect(app.locator("[name=rounds]")).toHaveValue("");
+    await rule(app, "rounds", "all");
+    await expect(app.locator("[name='all.rounds.n']")).toHaveValue("");
     await expect(app.locator("[data-action=begin]")).toBeDisabled();
-    await app.locator("[name=rounds]").fill("2");
-    await app.locator("[name=rounds]").press("Tab");
-    await app.locator("[data-action=begin]").click();
+    await expect(app.locator(".sots-chase-need")).toHaveText("Everyone: fill in the empty box");
+    await say(app, "all.rounds.n", 2);
+    await begin(app);
     /** @type {Record<string, number>} */
     const leads = { Runner: 0, Ada: 0 };
     for (const round of [1, 2]) {
-      await expect.poll(async () => (await kept()).round).toBe(round);
+      await expect.poll(async () => (await kept(gm)).round).toBe(round);
       for (const [name, difficulty] of /** @type {const} */ ([["Runner", 0], ["Ada", 1]])) {
-        leads[name] = leads[name] + (await goes(name, difficulty)) - difficulty;
-        await expect(line(name).locator("b[style]"), `${name}, round ${round}`).toHaveText(String(leads[name]));
+        leads[name] = leads[name] + (await rolls(name, difficulty)) - difficulty;
+        // the GM may change it by hand, so it stands in a field while the race runs
+        if (round === 1) await expect(rowOf(app, name).locator("[name=lead]"), name).toHaveValue(String(leads[name]));
       }
     }
     const [runner, ada] = [leads.Runner, leads.Ada];
-    await expect(app.locator(".sots-pursuit-sheet h3")).toContainText(runner === ada ? "tie" : `${runner > ada ? "Runner" : "Ada"} won the race`);
-    await app.locator("[data-action=putAway]").click();
-    await expect(app).toHaveCount(0);
+    await expect(app.locator(".sots-pursuit-sheet h3")).toContainText(runner === ada ? "tie" : `${runner > ada ? "Runner" : "Ada"} won`);
+    await away(app);
 
     // a pursuer who passes, but whom the one ahead beats by enough, loses the trail
-    await open("chase");
-    for (const name of ["Runner", "Ada"]) await line(name).locator("select[name=key]").selectOption("burglary");
-    await line("Bo").locator("[data-action=pick]").click();
-    await app.getByRole("button", { name: "Leave out" }).click();
-    // how much is the GM's to say: the list offers no number of a book's
-    await expect(app.locator("select[name=trail] option")).toHaveText(["Off", "Custom"]);
-    await app.locator("select[name=trail]").selectOption("custom");
-    await app.locator("input[name='trail.n']").fill("3");
-    await app.locator("input[name='trail.n']").press("Tab");
-    await app.locator("[data-action=begin]").click();
-    await expect.poll(async () => (await kept()).trail).toBe(3);
+    await open();
+    await rule(app, "fail", "all");
+    await rule(app, "beat", "b", { n: 3 });
+    await begin(app);
     await expect(app.locator(".sots-pursuit-lead"), "nobody wins it by a lead").toHaveCount(0);
     await ease(30);
-    await goes("Runner", 1);
+    await rolls("Runner", 1);
     await ease(5);
-    await goes("Ada", 1);
+    await rolls("Ada", 1);
     expect((await who("Ada")).out?.why).toBe("lost");
-    await expect(app.locator(".sots-pursuit-say")).toContainText("Lost the trail: Ada.");
-    await app.locator("[data-action=putAway]").click();
-    await expect(app).toHaveCount(0);
+    await expect(rowOf(app, "Ada")).toContainText("lost the trail");
+    await away(app);
 
-    // one that the runner wins by a lead shows it as a bar on every seat, its own end at that number and the other open
-    await open("chase");
-    for (const name of ["Runner", "Ada"]) await line(name).locator("select[name=key]").selectOption("burglary");
-    await line("Bo").locator("[data-action=pick]").click();
-    await app.getByRole("button", { name: "Leave out" }).click();
-    await app.locator("select[name=wins][data-pools=a]").selectOption("lead");
+    // one that the quarry wins by a lead shows it as a bar on every seat, its own end at that number and the other open
+    await open();
+    await rule(app, "fail", "all");
+    await rule(app, "lead", "a");
     // it waits for the number the lead has to reach
     await expect(app.locator("[data-action=begin]")).toBeDisabled();
-    await app.locator("input[data-pools=a][name=at]").fill("60");
-    await app.locator("input[data-pools=a][name=at]").press("Tab");
-    await app.locator("[data-action=begin]").click();
+    await say(app, "a.lead.n", 60);
+    // each way to win says how it joins the one above it, and that is the GM's
+    const joins = app.locator("[data-rule=lead][data-on=a] .sots-gender");
+    await expect(joins.locator("input:checked")).toHaveValue("or");
+    await expect(joins).not.toHaveAttribute("disabled");
+    await expect(app.locator("[data-rule=fail] .sots-gender")).toHaveAttribute("disabled");
+    await begin(app);
     const bars = [app, player.locator("#sots-extras-chase")].map((x) => x.locator(".sots-pursuit-lead"));
     for (const bar of bars) {
-      await expect(bar.locator(".sots-pursuit-ahead")).toHaveText("Runners: total lead 0 of 60");
+      await expect(bar.locator(".sots-pursuit-ahead")).toHaveText("Runner: total lead 0 of 60");
       await expect(bar.locator(".sots-pursuit-end")).toHaveText(["Caught", "Got away"]);
       await expect(bar.locator("small").first()).toHaveText("0");
       await expect(bar.locator("small").last()).toHaveText("60");
     }
-    const rolled = (await goes("Runner", 1)) - 1;
-    await goes("Ada", 1);
-    // what the pursuer made takes nothing off it, and it grows from the start toward the runners' end
+    const rolled = (await rolls("Runner", 1)) - 1;
+    await rolls("Ada", 1);
+    // what the pursuer made takes nothing off it, and it grows from the start toward the quarry's end
     for (const bar of bars) {
-      await expect(bar.locator(".sots-pursuit-ahead")).toHaveText(`Runners: total lead ${rolled} of 60`);
+      await expect(bar.locator(".sots-pursuit-ahead")).toHaveText(`Runner: total lead ${rolled} of 60`);
       expect(await bar.locator(".sots-pursuit-meter i").evaluateAll((all) => all.map((el) => ["at", "n"].map((k) => Number(getComputedStyle(el).getPropertyValue(`--sots-extras-${k}`)).toFixed(3))))).toEqual([["0.000", (rolled / 60).toFixed(3)]]);
     }
     await app.screenshot({ path: "aia-tmp/shots/chase-lead.png" });
-    // made a race, it too waits for its rounds
-    await expect(app.locator("[data-action=race]")).toBeDisabled();
-    await app.locator("[name=raceRounds]").fill("4");
-    await app.locator("[name=raceRounds]").press("Tab");
-    await app.locator("[data-action=race]").click();
-    await expect.poll(async () => [(await kept()).kind, (await kept()).rounds]).toEqual(["race", 4]);
-    await expect(app.locator(".sots-pursuit-lead")).toHaveCount(0);
-    await app.locator("[data-action=end]").click();
-    await app.locator("[data-action=putAway]").click();
-    await expect(app).toHaveCount(0);
+    // a round limit put in while it runs counts from the round it came in
+    await rule(app, "rounds", "all", { n: 4 });
+    await expect(app.locator(".window-title")).toHaveText("Chase, round 2 of 5");
+    await away(app);
   } finally {
     await back();
     await gm.evaluate(async (got) => {

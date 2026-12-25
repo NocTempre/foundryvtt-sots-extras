@@ -1,9 +1,5 @@
 <section class="sots-top">
   <div class="sots-box sots-ident">
-    <label class="sots-cell">
-      <span class="sots-label">Name</span>
-      <input type="text" name="name" value="{{actor.name}}">
-    </label>
     {{#if same}}{{> sotsSame}}{{/if}}
     <details class="sots-cell sots-advance" data-sync="advance">
       <summary data-tooltip="{{localize 'SOTS-EXTRAS.Homes.Advance.Hint'}}">
@@ -12,7 +8,7 @@
         <b class="sots-advance-left">{{advance.left}}</b>
         {{#if advance.says}}<em class="sots-advance-says">{{advance.says}}</em>{{/if}}
       </summary>
-      <div class="sots-advance-box sots-list" data-list-name="advances">
+      <div class="sots-advance-box sots-list" data-list-name="advances" data-endless>
         <div class="sots-advance-head">
           <label>
             <span class="sots-label">{{localize "SOTS-EXTRAS.Homes.Advance.Earned"}}</span>
@@ -68,7 +64,7 @@
     <div class="sots-wordmark" aria-hidden="true"><span>Swords</span><span class="small">of the</span><span>Serpentine</span></div>
     <div class="sots-box sots-best">
       <h3 class="sots-boxtitle">{{{sheet.bestHint}}}<span>What is Best in Life?</span></h3>
-      <div class="sots-list" data-list-name="best">
+      <div class="sots-list" data-list-name="best" data-endless>
       {{#each sheet.best}}
       <div class="sots-best-line" data-entry="{{id}}">
         <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>

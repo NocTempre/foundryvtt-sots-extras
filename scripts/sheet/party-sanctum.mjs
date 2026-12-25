@@ -179,7 +179,7 @@ export async function moveSanctum(party, id) {
   if (!s) return "";
   const open = (/** @type {string} */ value, /** @type {string} */ label) => `<label class="checkbox"><input type="radio" name="open" value="${value}" ${value === "leave" ? "checked" : ""}> ${esc(label)}</label>`;
   const content = `${boardHead({ name: t("Move"), who: t("Points", { n: s.points }), color: paletteColor("sanctum"), icon: paletteIcon("sanctum") })}${claimFields()}
-<fieldset class="sots-hall-open"><legend>${esc(s.name)}</legend>${open("leave", t("Leave", { n: putSoFar(s) }))}${open("keep", t(s.abilities.length ? "KeepOut" : "KeepToo"))}<div class="sots-out">${outFields(s)}</div></fieldset>
+<fieldset class="sots-hall-open"><legend>${esc(s.name)}</legend>${open("leave", t("Leave", { n: putSoFar(s) }))}${open("keep", t(s.abilities.length ? "KeepOut" : "KeepToo"))}<div class="sots-out" data-endless>${outFields(s)}</div></fieldset>
 <div class="sots-hall-cost" aria-live="polite"></div><ul class="sots-hall-limits"></ul>`;
   const got = await ask(t("Move"), content, t("Claim"), { cancel: t("Cancel") }, { cls: "sots-put", many: ["places"], follow: (form) => {
     followNew(form, s, holdOf(party).sites.length);

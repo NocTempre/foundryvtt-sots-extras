@@ -201,7 +201,7 @@
 /* a shape, or a starting font */
 .sots-extras.sots-style .sots-style-line {
   display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr) var(--sots-extras-size-tap);
+  grid-template-columns: 7.75rem minmax(0, 1fr) var(--sots-extras-size-tap);
   align-items: center;
   gap: 0 var(--sots-extras-space-8);
   min-height: 2.125rem;
@@ -521,8 +521,6 @@
   grid-auto-rows: max-content;
   gap: var(--sots-extras-space-6);
   align-content: start;
-  overflow-y: auto;
-  min-height: 0;
   padding: var(--sots-extras-space-10) 0;
 }
 

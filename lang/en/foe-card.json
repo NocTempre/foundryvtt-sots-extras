@@ -8,6 +8,8 @@
       "Edit": "Edit",
       "DefeatGives": "Defeat gives",
       "Villain": "Villain",
+      "Vehicle": "Vehicle",
+      "VehicleHint": "In a chase it tests for everyone aboard.",
       "VillainHint": "While Mooks stand in the fight, hits on this foe are halved.",
       "Defeat": "Defeat: {n} Refresh tokens"
     },

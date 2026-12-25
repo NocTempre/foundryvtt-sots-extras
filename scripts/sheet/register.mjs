@@ -87,6 +87,7 @@ function registerDrawn() {
   DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, PartySheet, { types: /** @type {any} */ (["party"]), makeDefault: true, label: "SOTS-EXTRAS.Party.SheetLabel" });
   void foundry.applications.handlebars.loadTemplates({
     sotsTabs: `modules/${MODULE_ID}/templates/tabs.hbs`,
+    sotsUnseen: `modules/${MODULE_ID}/templates/unseen.hbs`,
     sotsGroup: `modules/${MODULE_ID}/templates/hero-group.hbs`,
     sotsSwords: `modules/${MODULE_ID}/templates/swords.hbs`,
     sotsPlan: `modules/${MODULE_ID}/templates/plan.hbs`,

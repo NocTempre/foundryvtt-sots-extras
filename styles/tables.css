@@ -12,7 +12,6 @@
 /* a table wider than the window scrolls inside its own box */
 .sots-extras.sots-rules fieldset.sots-table {
   min-width: 0;
-  overflow-x: auto;
 }
 
 /* Foundry lays a dark bar behind a table's head */
@@ -85,7 +84,6 @@
 /* a table's own sheet scrolls sideways and down inside its window; a grip moves a row */
 .sots-extras.sots-table-sheet .sots-table {
   max-height: 32rem;
-  overflow: auto;
 }
 
 .sots-extras.sots-table-sheet .sots-table .sots-table-grip {

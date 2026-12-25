@@ -4,8 +4,8 @@
  * here, so none is picked until the GM does.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { actorOf, nameList } from "./chase.mjs";
 import { losersOf } from "./chase-math.mjs";
+import { actorOf, nameList } from "./chase-people.mjs";
 import { bandNames } from "./field.mjs";
 import { pairKey } from "./fight-math.mjs";
 import { isFoe } from "./sides.mjs";

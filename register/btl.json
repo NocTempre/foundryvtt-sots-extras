@@ -2074,7 +2074,30 @@
     {"key":"beat1","is":"beat","page":12,"x":127.2,"y":181.8},
     {"key":"beat2","is":"beat","page":12,"x":390.9,"y":264.3},
     {"key":"heading1","is":"foe","page":13,"x":72,"y":118.2,"foe":"foe2"},
-    {"key":"beat3","is":"beat","page":13,"x":121.1,"y":398.2},
+    {
+     "key":"beat3",
+     "is":"beat",
+     "page":13,
+     "x":121.1,
+     "y":398.2,
+     "asks":[
+      {
+       "kind":"chase",
+       "keys":[],
+       "chase":{
+        "rules":[
+         {"rule":"fail","on":"all"},
+         {"rule":"key","on":"b","key":{"op":"pick","page":13,"box":{"x0":40,"y0":485.8,"x1":300,"y1":487.8},"word":0,"key":"malus"}},
+         {"rule":"key","on":"a","key":{"op":"pick","page":13,"box":{"x0":40,"y0":461.8,"x1":300,"y1":463.8},"word":9,"key":"athletics"}},
+         {"rule":"diff","on":"all","n":{"op":"number","page":13,"box":{"x0":40,"y0":461.8,"x1":300,"y1":463.8},"word":6}},
+         {"rule":"act","on":"all","of":"act","n":{"op":"number","page":13,"box":{"x0":300,"y0":186,"x1":575,"y1":188},"word":10}},
+         {"rule":"bolt","on":"a"}
+        ],
+        "people":[{"who":"foe2","side":"b","many":{"op":"number","page":12,"box":{"x0":315,"y0":176,"x1":565,"y1":240}}},{"who":"party","side":"a","bolt":true}]
+       }
+      }
+     ]
+    },
     {"key":"beat4","is":"beat","page":13,"x":363.7,"y":465.4},
     {"key":"scene2","is":"scene","page":14,"x":206.1,"y":136.1,"n":2,"kind":{"op":"text","box":{"x0":83,"y0":208.4,"x1":300,"y1":214.4},"word":2},"ins":["scene1"],"outs":["scene3"]},
     {"key":"beat5","is":"beat","page":14,"x":126.6,"y":185.4},

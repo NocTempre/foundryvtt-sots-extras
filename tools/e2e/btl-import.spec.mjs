@@ -6,6 +6,7 @@
  * book holds. Only in a world without the book, and it leaves none.
  */
 import fs from "node:fs";
+import { chaseSays } from "./chase-board.mjs";
 import { expect, test } from "./fixtures.mjs";
 import { barePictures, cleanup, cluesTelling, importBook, lostPictures } from "./lf.mjs";
 
@@ -42,7 +43,8 @@ const held = (/** @type {Page} */ gm) =>
         costs: clues.filter((/** @type {any} */ c) => [c.system.costs?.health, c.system.costs?.morale].some(Boolean)).length,
         asks: scenes.filter((/** @type {any} */ s) => Object.values(flag(s).start ?? {}).length).map((/** @type {any} */ s) => flag(s).n),
         // what its beats ask of the heroes, and what a failure does
-        tests: scenes.flatMap((/** @type {any} */ s) => Object.values(flag(s).sections ?? {}).flatMap((/** @type {any} */ x) => (x.asks ?? []).map((/** @type {any} */ a) => [a.kind, ...a.keys, a.difficulty, a.damage, a.leaves]))),
+        tests: scenes.flatMap((/** @type {any} */ s) => Object.values(flag(s).sections ?? {}).flatMap((/** @type {any} */ x) => (x.asks ?? []).filter((/** @type {any} */ a) => a.kind !== "chase").map((/** @type {any} */ a) => [a.kind, ...a.keys, a.difficulty, a.damage, a.leaves]))),
+        chases: scenes.flatMap((/** @type {any} */ s) => Object.values(flag(s).sections ?? {}).flatMap((/** @type {any} */ x) => (x.asks ?? []).filter((/** @type {any} */ a) => a.kind === "chase").map((/** @type {any} */ a) => ({ ...a.chase, people: a.chase.people.map((/** @type {any} */ p) => ({ ...p, from: p.who === "party" ? p.who : (/** @type {any} */ (foundry).utils.fromUuidSync(p.who)?.getFlag("sots-extras", "import")?.id ?? "") })) })))),
         // who stands in each scene: the book's people, and how many of its foes
         cast: scenes.flatMap((/** @type {any} */ s) => peopleIn(s).filter((/** @type {any} */ x) => x.actor.getFlag("sots-extras", "npc"))).length,
         foes: scenes.map((/** @type {any} */ s) => peopleIn(s).filter((/** @type {any} */ x) => !x.actor.getFlag("sots-extras", "npc")).length),
@@ -107,6 +109,11 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
 
     await test.step("a ward to blunder into and to disarm, and a fear that leaves its effect", () => {
       expect(first.adventures.map((/** @type {any} */ a) => a.tests)).toEqual([[], [["each", "health", 4, "8", ""], ["sum", "burglary", 8, "", ""]], [], [["each", "morale", 4, "4", "btl-effect1"]]]);
+      // the chase the first begins with: each side tests with its own, and what else is done raises that action
+      expect(first.adventures.map((/** @type {any} */ a) => a.chases.map((/** @type {any} */ x) => chaseSays(x)))).toEqual([[{
+        rules: ["fail all", "key b malus", "key a athletics", "diff all 4", "act all 2 act", "bolt a"],
+        people: [["foe2", "b", ""], ["foe2", "b", ""], ["foe2", "b", ""], ["party", "a", "bolt"]],
+      }], [], [], []]);
       expect(first.effects).toEqual([["btl-effect1", true, "moreMorale", 2, "scene"]]);
     });
 

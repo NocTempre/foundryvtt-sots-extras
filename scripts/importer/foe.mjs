@@ -53,6 +53,7 @@ export function foeFields(foe) {
   update["flags.sots-extras.foe.pools"] = pools;
   // the foe's own pool pays for its specials, not an ability it ranks
   const payer = pools.find((p) => !ABILITIES.some((a) => a.key === keyOf(p.name)))?.id ?? "";
-  if (!foe.attacks.length) miss("attacks");
+  if (foe.vehicle) update["flags.sots-extras.vehicle"] = true;
+  else if (!foe.attacks.length) miss("attacks");
   return { update, specials: foe.specials.map((s) => ({ ...s, pool: s.besides ? "" : payer })), attacks: foe.attacks, misses };
 }

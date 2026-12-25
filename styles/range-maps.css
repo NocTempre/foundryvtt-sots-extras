@@ -365,10 +365,6 @@
   box-shadow: 0 0 0 5px var(--sots-extras-foe);
 }
 
-.sots-extras.sots-carousel .sots-range-coin.is-hidden .sots-carousel-face {
-  border-style: dashed;
-}
-
 .sots-extras.sots-carousel .sots-range-unit .sots-carousel-name {
   color: var(--sots-extras-c-text);
   font: 600 var(--sots-extras-text-14)/1.15 var(--sots-extras-serif);

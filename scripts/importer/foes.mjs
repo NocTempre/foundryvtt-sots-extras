@@ -39,6 +39,7 @@ import { TRACKS } from "../sheet/layout.mjs";
  * @property {string} [id] what an older import stamped it with, where that was not its key
  * @property {boolean} [one] one person, not a sort of which several stand on the map
  * @property {{n: Op, perHero?: boolean}} [many] how many its fight brings
+ * @property {boolean} [vehicle] a vehicle in a chase, with a pool and no attack
  * @property {Op} [as] what the form its own numbers are for is called, where it has others
  * @property {FoeRow[]} [forms] its other forms, each a block of its own whose name is the form's
  */
@@ -100,7 +101,8 @@ export function foeAt(row, read, nameOf = () => "") {
     ...(s.besides ? { besides: true } : {}),
   }));
   return {
-    name: line(fields.name, "name"),
+    name: opened(line(fields.name, "name")),
+    vehicle: Boolean(row.vehicle),
     called: opened(line(fields.called, "name")),
     guise: line(fields.guise, "name"),
     many: row.many ? { n: Number(get(row.many.n, "name")), ...(row.many.perHero ? { perHero: true } : {}) } : null,

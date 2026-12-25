@@ -1,7 +1,7 @@
 <section {{#unless pages}}hidden{{/unless}}>
   {{#if pages}}
   <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Sheet.Journal.Page.description"}}</h2>
-  <div class="sots-box sots-hero-description">
+  <div class="sots-box sots-hero-description" data-endless>
     {{#if pages.editable}}
     <prose-mirror toggled data-list="description" value="{{pages.description}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Journal.Page.description'}}">{{{pages.descriptionShown}}}</prose-mirror>
     {{else}}

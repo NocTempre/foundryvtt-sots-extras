@@ -33,7 +33,7 @@
     {{#if map.rooms}}
     <svg class="sots-room-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{{#each map.rooms.lines}}<line x1="{{x1}}" y1="{{y1}}" x2="{{x2}}" y2="{{y2}}" {{#unless plain}}class="is-secret"{{/unless}} />{{/each}}</svg>
     {{#each map.rooms.pins}}
-    {{#if @root.isGM}}<button type="button" class="sots-room-pin {{#if here}}is-here{{/if}} {{#unless shown}}is-secret{{/unless}}" data-room="{{id}}" data-room-do="look" style="left: {{x}}%; top: {{y}}%" data-tooltip="{{title}}" aria-label="{{title}}">{{n}}</button>
+    {{#if @root.isGM}}<button type="button" class="sots-room-pin {{#if here}}is-here{{/if}} {{#unless shown}}is-secret{{/unless}}" data-room="{{id}}" data-room-do="look" style="left: {{x}}%; top: {{y}}%" data-tooltip="{{title}}" aria-label="{{title}}">{{n}}{{#unless shown}}<i class="fa-solid fa-eye-slash" inert></i>{{/unless}}</button>
     {{else}}<span class="sots-room-pin {{#if here}}is-here{{/if}}" style="left: {{x}}%; top: {{y}}%" data-tooltip="{{title}}">{{n}}</span>{{/if}}
     {{/each}}
     {{/if}}

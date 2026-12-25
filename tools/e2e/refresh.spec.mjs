@@ -6,7 +6,7 @@
  * and pays its cost from the pool it names.
  */
 import fs from "node:fs";
-import { expect, test, toTab } from "./fixtures.mjs";
+import { expect, test, toPageOf, toTab } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 import { closeParty, poolsNow, setPools, tokensNow } from "./pools.mjs";
 import { undoLine } from "./undo-line.mjs";
@@ -174,8 +174,8 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
     await gm.evaluate(async (names) => {
       const g = /** @type {any} */ (game);
       const [a, b] = names.map((n) => g.actors.getName(n));
-      const line = (/** @type {any} */ x, /** @type {string} */ side) => ({ id: x.id, name: x.name, uuid: x.uuid, side, difficulty: 4, extra: 0, acts: false, out: false, done: false, lead: 0, last: null });
-      await g.settings.set("sots-extras", "contest", { kind: "chase", key: "athletics", ability: "Athletics", rounds: 3, round: 2, rows: [line(a, "a"), line(b, "b")], over: null });
+      const line = (/** @type {any} */ x, /** @type {string} */ side) => ({ id: x.id, name: x.name, uuid: x.uuid, side, key: "athletics", difficulty: 4 });
+      await g.settings.set("sots-extras", "contest", { kind: "chase", both: true, round: 2, up: a.id, rows: [line(a, "a"), line(b, "b")] });
     }, [FOE, HERO]);
     await expect(gm.locator("#sots-extras-chase")).toBeVisible();
     await gm.locator("#sots-extras-chase .window-header [data-action=close]").click();
@@ -307,6 +307,7 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
     await expect(sheet.locator(".sots-special")).toHaveCount(2);
     await expect(sheet.locator("textarea[name*=abilities]")).toHaveCount(0);
     // the GM picks the pool that pays: it is the one charged, never the first that could
+    await toPageOf(row(0));
     await row(0).locator("select[data-item-field=pool]").selectOption("p");
     await expect.poll(async () => (await state()).specials[0][2]).toBe("p");
     const edit = sheet.locator("[data-action=toggleLock]");
@@ -338,6 +339,7 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
     await expect.poll(async () => (await state()).pools).toEqual([8, 1]);
     // the GM adds a special by hand, with Edit pressed, names it and sets its cost
     await edit.click();
+    await toPageOf(row(0));
     await sheet.locator("[data-action=addSpecial]").click();
     await expect(sheet.locator(".sots-special")).toHaveCount(3);
     await row(2).locator("input[data-item-field=name]").fill("Leap");
@@ -367,6 +369,7 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
     await row(0).locator("[data-action=openItem]").click();
     await expect(gm.locator(".sots-ability-sheet")).toContainText("Copied from");
     // the GM sets how low the foe's Health can fall
+    await toPageOf(sheet.locator(".sots-track[data-what=health]"));
     await sheet.locator(".sots-track[data-what=health] .sots-track-floor input").fill("-5");
     await sheet.locator(".sots-track[data-what=health] .sots-track-floor input").press("Tab");
     await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).system.resources?.health?.min, FOE)).toBe(-5);

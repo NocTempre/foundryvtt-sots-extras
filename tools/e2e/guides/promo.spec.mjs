@@ -12,6 +12,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { begin, names, openBoard, put, rule } from "../chase-board.mjs";
 import { aimAt } from "../fight-stage.mjs";
 import { cardsIn, toTab } from "../fixtures.mjs";
 import { drawer, openImporter, rail, shutImporter } from "../lf.mjs";
@@ -328,12 +329,14 @@ test("promo: a chase", async ({ gm, demo }) => {
     // whoever speaks in the scene is no part of the chase
     await g.scenes.get(scene).deleteEmbeddedDocuments("Token", g.scenes.get(scene).tokens.map((/** @type {any} */ x) => x.id));
     await g.scenes.get(scene).createEmbeddedDocuments("Token", [(await g.actors.get(foe).getTokenDocument({ x: 400, y: 400 })).toObject()]);
-    const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href);
-    await openPursuit("chase");
   }, { foe: demo.foes["Hired Blade"], scene: demo.scenes[0] });
+  await openBoard(gm);
   const window = gm.locator("#sots-extras-chase");
-  await window.locator("[data-action=begin]").click();
-  await expect(window.locator(".sots-pursuit-unit.is-up")).toBeVisible();
+  await expect(names(window, "")).toHaveCount(HEROES.length + 1);
+  for (const name of await names(window, "").allInnerTexts()) await put(window, name.trim(), name.trim() === "Hired Blade" ? "a" : "b");
+  await rule(window, "key", "all", { key: "athletics" });
+  await rule(window, "fail", "all");
+  await begin(window);
   await take(gm, "chase", window);
 });
 

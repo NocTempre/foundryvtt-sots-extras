@@ -29,7 +29,9 @@
         "start": "What a new hero starts with",
         "advance": "Advancement points",
         "foes": "Building foes and bringing them in",
-        "sanctum": "Sanctum (optional rule)"
+        "sanctum": "Sanctum (optional rule)",
+        "few": "Ready-made heroes, few players",
+        "origin": "Professions and Ancestries"
       },
       "Side": {
         "fights": "Fights",
@@ -47,11 +49,12 @@
         "attack": "Attacks",
         "damage": "Damage",
         "field": "Range and cover",
-        "ranges": "Distances and wards",
+        "ranges": "Distances",
         "maneuver": "Maneuvers",
         "bands": "Bands and defeat",
         "heal": "Healing and rest",
         "contest": "Contests and chases",
+        "chase": "Chase lists",
         "hazard": "Air and sight",
         "harm": "Falls and fire",
         "poison": "Poison",
@@ -59,7 +62,7 @@
         "names": "Names and glyphs",
         "sources": "Sources",
         "build": "Building",
-        "start": "Starting with",
+        "start": "Start",
         "advance": "Advancement",
         "ready": "Ready-made",
         "languages": "Languages",
@@ -73,7 +76,9 @@
         "factions": "Factions",
         "fees": "Getting in",
         "sanctum": "Sanctum",
-        "montage": "Montages"
+        "montage": "Montages",
+        "wards": "Wards",
+        "special": "Special"
       },
       "Value": {
         "critMargin": "A hit by this much or more is a critical: one extra damage die",
@@ -90,6 +95,7 @@
         "teamDice": "Damage dice a teamwork attack gives the ally",
         "spendDice": "Damage dice added per Investigative point spent on damage",
         "talentRank": "A General ability rated this high gains its Talent",
+        "piggybackCost": "Points each pays to go along on someone else’s test",
         "piggyback": "Each who cannot pay to go along raises the Difficulty by",
         "helpLost": "Of the points an ally helps with, this many do not count",
         "chaseTest": "Difficulty of a contest or chase test",
@@ -474,6 +480,11 @@
           "ability": "Ranks in this ability count",
           "ally": "Ranks in this Ally count"
         },
+        "chaseAbilities": {
+          "Title": "Abilities a chase offers first",
+          "key": "Key",
+          "name": "Name"
+        },
         "sorcerySources": {
           "Title": "How a hero may have learned sorcery",
           "name": "Name"
@@ -537,6 +548,24 @@
             "asks": "What it asks",
             "who": "Who tells it"
           }
+        },
+        "chaseRules": {
+          "Title": "What the books say of each chase rule, shown on hover",
+          "text": "The book’s words",
+          "Row0": "Total lead",
+          "Row1": "Pool exhausted",
+          "Row2": "Defeat those marked",
+          "Row3": "Round limit",
+          "Row4": "Whoever fails is out",
+          "Row5": "Beaten by enough is out",
+          "Row6": "Test with one ability",
+          "Row7": "One Difficulty",
+          "Row8": "Non-chase actions",
+          "Row9": "Pool refresh",
+          "Row10": "Groups",
+          "Row11": "Vehicles",
+          "Row12": "Bolting",
+          "Row13": "The usual way to win"
         }
       },
       "Choice": {

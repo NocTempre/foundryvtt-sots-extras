@@ -158,6 +158,10 @@
   align-items: center;
 }
 
+.sots-extras .sots-names > label.is-tall {
+  grid-template-columns: 1fr;
+}
+
 .sots-extras .sots-names-calls {
   display: flex;
   flex-wrap: wrap;

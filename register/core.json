@@ -610,6 +610,7 @@
     "malusGeneral":{"op":"number","page":174,"box":{"x0":40,"y0":361.9,"x1":300,"y1":369.9}},
     "malusAttack":{"op":"number","page":174,"box":{"x0":300,"y0":196,"x1":580,"y1":204}},
     "malusInvestigative":{"op":"number","page":174,"box":{"x0":40,"y0":413.9,"x1":300,"y1":421.9}},
+    "piggybackCost":{"op":"number","page":74,"box":{"x0":40,"y0":678.9,"x1":300,"y1":686.9},"word":4},
     "piggyback":{"op":"number","page":74,"box":{"x0":300,"y0":124.9,"x1":580,"y1":132.9}},
     "helpLost":{"op":"number","page":74,"box":{"x0":300,"y0":459.5,"x1":580,"y1":467.5},"word":5},
     "chaseAction":{"op":"number","page":75,"box":{"x0":300,"y0":111.9,"x1":580,"y1":119.9}},
@@ -826,7 +827,16 @@
     "poisonMoreHigh":{"op":"number","page":106,"box":{"x0":300,"y0":594.5,"x1":580,"y1":602.5},"word":4},
     "poisonHarder":{"op":"number","page":106,"box":{"x0":300,"y0":620.5,"x1":580,"y1":628.5}},
     "poisonNoHeal":{"op":"number","page":106,"box":{"x0":300,"y0":659.5,"x1":580,"y1":667.5},"word":4},
-    "poisonHealDivisor":{"op":"number","page":106,"box":{"x0":300,"y0":646.5,"x1":580,"y1":654.5}}
+    "poisonHealDivisor":{"op":"number","page":106,"box":{"x0":300,"y0":646.5,"x1":580,"y1":654.5}},
+    "chaseRules.0.text":{"op":"text","page":76,"box":{"x0":40,"y0":496,"x1":300,"y1":568},"word":[4,-1]},
+    "chaseRules.3.text":{"op":"text","page":75,"box":{"x0":300,"y0":689,"x1":580,"y1":720},"word":[0,19]},
+    "chaseRules.4.text":{"op":"text","page":75,"box":{"x0":40,"y0":611,"x1":300,"y1":655},"word":[0,33]},
+    "chaseRules.6.text":{"op":"text","page":75,"box":{"x0":40,"y0":573,"x1":300,"y1":605}},
+    "chaseRules.7.text":{"op":"text","page":75,"box":{"x0":40,"y0":314,"x1":300,"y1":358}},
+    "chaseRules.8.text":{"op":"text","page":75,"boxes":[{"x0":40,"y0":688,"x1":300,"y1":731},{"x0":300,"y0":112,"x1":580,"y1":168}]},
+    "chaseRules.10.text":{"op":"text","page":74,"boxes":[{"x0":40,"y0":627,"x1":300,"y1":722},{"x0":300,"y0":112,"x1":580,"y1":130}]},
+    "chaseRules.12.text":{"op":"text","page":75,"box":{"x0":40,"y0":118,"x1":300,"y1":214}},
+    "chaseRules.13.text":{"op":"text","page":75,"box":{"x0":40,"y0":650,"x1":300,"y1":680},"word":[2,-1]}
    },
    "montages":[
     {

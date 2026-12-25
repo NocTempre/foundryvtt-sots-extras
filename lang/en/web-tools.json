@@ -7,7 +7,6 @@
         "lines": "Bring in lines"
       },
       "LinesTitle": "Bring in lines",
-      "LinesHead": "Into a table or a journal",
       "Copied": "What you copied",
       "Paste": "Paste it here",
       "Read": "Read this text",
@@ -25,7 +24,6 @@
       "Add": "Add {n} lines",
       "AddOne": "Add 1 line",
       "AddNone": "Nothing is ticked",
-      "FoeHead": "Onto a foe sheet",
       "FoeHint": "On the foe builder's page, select the whole stat block and copy it. Paste it, and the foe's sheet opens.",
       "BringBack": "Bring back {list}",
       "NoFoe": "No foe was made: this is not a stat block from the foe builder. Copy the whole block, from the name down, and paste it over this.",

@@ -7,6 +7,7 @@
  * without the book, and it leaves none.
  */
 import fs from "node:fs";
+import { chaseSays } from "./chase-board.mjs";
 import { expect, test } from "./fixtures.mjs";
 import { barePictures, cleanup, cluesTelling, importBook, lostPictures, takeOut } from "./lf.mjs";
 
@@ -48,8 +49,7 @@ const held = (/** @type {Page} */ gm) =>
           asks: beats.flatMap((/** @type {any} */ b) => (b.asks ?? []).map((/** @type {any} */ a) => a.kind)).sort(),
           // what points buy each hero, and against whom
           buys: beats.flatMap((/** @type {any} */ b) => (b.asks ?? []).filter((/** @type {any} */ a) => a.kind === "buy").map((/** @type {any} */ a) => [...a.keys, a.need, a.leaves, /** @type {any} */ (foundry).utils.fromUuidSync(a.against)?.getFlag("sots-extras", "import")?.id.endsWith("foe48")])),
-          // each chase: what everyone tests with, the lead that loses or wins, who has to be beaten, and the points that come back
-          chases: beats.flatMap((/** @type {any} */ b) => (b.asks ?? []).filter((/** @type {any} */ a) => a.kind === "chase").map((/** @type {any} */ { keys, chase }) => [keys, chase.trail, chase.wins.a.wins, chase.wins.a.at, chase.wins.b.wins, /** @type {any} */ (foundry).utils.fromUuidSync(chase.wins.b.beaten)?.getFlag("sots-extras", "import")?.id.endsWith("foe1") ?? "", ...Object.values(chase.back)])),
+          chases: beats.flatMap((/** @type {any} */ b) => (b.asks ?? []).filter((/** @type {any} */ a) => a.kind === "chase").map((/** @type {any} */ a) => ({ ...a.chase, people: a.chase.people.map((/** @type {any} */ p) => ({ ...p, from: p.who === "party" ? p.who : (/** @type {any} */ (foundry).utils.fromUuidSync(p.who)?.getFlag("sots-extras", "import")?.id ?? "") })) }))),
           endings: beats.filter((/** @type {any} */ b) => b.either).length,
           out: beats.filter((/** @type {any} */ b) => b.out).length,
           loose: clues.filter((/** @type {any} */ c) => !listed.has(c.system.key) || !c.system.text).length,
@@ -105,7 +105,7 @@ test("Pillars Built on Sand brings five adventures with their maps, tables and r
       expect(each("links")).toEqual([0, 0, 0, 0, 4]);
       expect(each("grids")).toEqual([0, 1, 0, 0, 0]);
       expect(first.adventures.every((/** @type {any} */ a) => a.hidden && a.fights && a.handouts && a.pictured && !a.loose && !a.empty && !a.nameless)).toBe(true);
-      expect([first.journals, Number(first.foes) + Number(first.blank), first.people, first.tables]).toEqual([6, 72, 13, [6, 6, 6, 6]]);
+      expect([first.journals, Number(first.foes) + Number(first.blank), first.people, first.tables]).toEqual([6, 74, 13, [6, 6, 6, 6]]);
       expect([first.shapes, first.packed]).toEqual([4, 4]);
       // with the core book imported, those foes come filled in
       expect(first.blank).toBe(core ? 0 : 15);
@@ -120,7 +120,14 @@ test("Pillars Built on Sand brings five adventures with their maps, tables and r
       expect(await cluesTelling(gm)).toEqual([]);
       expect(first.adventures[0].tests).toEqual([10, 4, 8, 4]);
       expect(each("buys")).toEqual([[], [], [], [], [["prophecy", 1, "pbos-effect1", true]]]);
-      expect(each("chases")).toEqual([[], [[["athletics"], 3, "", 0, "", "", "b", 0, 0]], [], [], [[[], 0, "lead", 15, "empty", true, "a", 7, 10]]]);
+      // what the page leaves out as every chase has it stays empty, for the rules of the world to fill
+      expect(each("chases").map((/** @type {any[]} */ all) => all.map((x) => chaseSays(x)))).toEqual([[], [{
+        rules: ["beat b 3", "fail all", "key all athletics", "diff all", "act all"],
+        people: [["party", "b", ""], ["foe7", "a", ""]],
+      }], [], [], [{
+        rules: ["pool b", "foe b 1", "lead a 15", "key all malus", "diff all", "act all", "back a 10 7 1", "sail all"],
+        people: [["foe59", "b", ""], ["party", "b", "aboard foe59"], ["foe60", "a", ""], ["foe1", "a", "aboard foe60 skull"]],
+      }]]);
       expect(first.effects).toEqual([[true, "opensFoe", 2, "adventure"]]);
     });
 

@@ -1,14 +1,17 @@
 /**
  * What a beat asks of the heroes: a test from each, tests that add up,
  * points from everyone, points each may pay for an effect of their own, or a
- * chase and how its sides win; and how far the table has got with it. Pure, so the
+ * chase as it stands when its board opens; and how far the table has got with it. Pure, so the
  * unit tests check it without Foundry.
  */
 import { int, whole } from "../numbers.mjs";
+import { rulesFrom } from "./chase-rules.mjs";
 
 /** The kinds of ask, in the order a pick lists them. */
 export const ASK_KINDS = /** @type {const} */ (["each", "sum", "points", "buy", "chase"]);
 /** What a failed test may leave a hero with besides damage, beside the effects of the rules table. */
+/** The entry of a chase that stands for whoever plays. */
+export const PARTY = "party";
 export const ASK_LEAVES = /** @type {const} */ (["stunned", "hurt"]);
 
 /**
@@ -30,8 +33,8 @@ export const ASK_LEAVES = /** @type {const} */ (["stunned", "hurt"]);
  * @property {string} orKey that ability
  * @property {ChaseAsk} [chase] a chase's own
  */
-/** @typedef {import("./chase-math.mjs").Side} Side */
-/** @typedef {{trail: number, wins: Record<Side, {wins: ""|"empty"|"lead", at: number, beaten: string}>, back: {of: Side, after: number, n: number}}} ChaseAsk as a chase keeps them (chase-math.mjs), but that beaten is the uuid of a foe of the world; back: after so many tests of a side, it gets points back */
+/** @typedef {{id: string, who: string, side: "a"|"b", ride: string, aboard: string, lit: boolean, skull: boolean, bolt: boolean, key: string, difficulty: number|null}} ChasePerson who: an actor's uuid, or "party" for whoever plays; ride and aboard: the id of the one they go along with, or are aboard of; the rest as a chase keeps them (chase-math.mjs) */
+/** @typedef {{rules: import("./chase-rules.mjs").Rule[], people: ChasePerson[]}} ChaseAsk the rules placed on its board, and who stands where */
 /** @typedef {{at: number, order: number, name: string, total: number, passed: boolean, hurts?: number, effect?: string}} Try at: the hero's place; name: the ability's; hurts: the damage a failure rolled; effect: the uuid of what it left */
 /** @typedef {{at: number, order: number, name: string, n: number, round: string, effect?: string}} Paid n: the points that went; each payment counts for one; effect: the uuid of what it bought */
 /** @typedef {{ask: Ask, title: string, heroes: {uuid: string, name: string}[], tries?: Record<string, Try>, paid?: Record<string, Paid>, round?: number}} Call */
@@ -47,21 +50,13 @@ const rows = (/** @type {unknown} */ list) => (Array.isArray(list) ? list : Obje
  */
 export const askFrom = (x) => (x ? filled(x) : filled({}));
 
-/** What a side has to do to win; the rest of what it says belongs to another way. */
-const winsFrom = (/** @type {any} */ x) => {
-  const wins = /** @type {""|"empty"|"lead"} */ (oneOf(["empty", "lead"], x?.wins));
-  return { wins, at: wins === "lead" ? whole(x.at) : 0, beaten: wins === "empty" ? text(x.beaten) : "" };
-};
-
 /** @returns {ChaseAsk} */
 const chaseFrom = (/** @type {any} */ x) => ({
-  trail: whole(x?.trail),
-  wins: { a: winsFrom(x?.wins?.a), b: winsFrom(x?.wins?.b) },
-  back: { of: x?.back?.of === "a" ? "a" : "b", after: whole(x?.back?.after), n: whole(x?.back?.n) },
+  rules: rulesFrom(rows(x?.rules)),
+  people: rows(x?.people).filter((r) => r?.who && ["a", "b"].includes(r.side)).map((r) => ({
+    id: text(r.id), who: text(r.who), side: r.side, ride: text(r.ride), aboard: text(r.aboard), lit: Boolean(r.lit), skull: Boolean(r.skull), bolt: Boolean(r.bolt), key: text(r.key), difficulty: whole(r.difficulty) || null,
+  })),
 });
-
-/** Whether a side wins by a pool or a lead, so that points may come back. */
-export const hasPools = (/** @type {ChaseAsk} */ { wins }) => Boolean(wins.a.wins || wins.b.wins);
 
 /** @returns {Ask} */
 const filled = (/** @type {any} */ x) => ({

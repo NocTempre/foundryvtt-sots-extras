@@ -38,6 +38,7 @@
       {{#if ../../gm}}
       <button type="button" class="sots-room-num {{#unless shown}}is-secret{{/unless}}" data-room-do="show" aria-pressed="{{#if shown}}true{{else}}false{{/if}}" data-tooltip aria-label="{{#if shown}}{{localize "SOTS-EXTRAS.Rooms.Hide" room=title}}{{else}}{{localize "SOTS-EXTRAS.Rooms.Show" room=title}}{{/if}}">{{n}}</button>
       <button type="button" class="sots-room-name" data-room-do="look">{{name}}</button>
+      {{#unless shown}}{{> sotsUnseen}}{{/unless}}
       {{#if closed}}<button type="button" data-room-do="open">{{localize "SOTS-EXTRAS.Rooms.OpenIt"}}</button>{{/if}}
       <button type="button" data-room-do="go">{{localize "SOTS-EXTRAS.Rooms.Go"}}</button>
       {{#if (or note closed)}}<small>{{#if closed}}<i class="fa-solid fa-lock"></i> {{/if}}{{note}}{{#if (and note closed)}}. {{/if}}{{says}}</small>{{/if}}

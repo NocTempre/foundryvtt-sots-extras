@@ -6,7 +6,7 @@
     <select name="show.from" aria-label="{{localize 'SOTS-EXTRAS.Design.ShowFrom'}}">{{#each homes}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
     <input type="search" name="show.find" value="{{find}}" placeholder="{{localize 'SOTS-EXTRAS.Design.Find'}}" aria-label="{{localize 'SOTS-EXTRAS.Design.Find'}}">
   </div>
-  <div class="sots-design-offers">
+  <div class="sots-design-offers" data-endless>
     {{#each offers}}
     <div class="sots-design-offer {{#if has}}is-in{{/if}}" data-offer="{{at}}" data-says="{{says}}" {{#if hidden}}hidden{{/if}}>
       <span>{{says}}<small>{{kind}} · <a data-action="openLink" data-link="{{from}}">{{home}}</a></small></span>

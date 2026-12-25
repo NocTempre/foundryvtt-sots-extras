@@ -2,7 +2,7 @@
 {{#with chains}}
 {{#if panel}}
 {{#with panel}}
-<section class="sots-chains-panel" {{#if uuid}}data-item="{{uuid}}"{{/if}}>
+<section class="sots-chains-panel" data-endless {{#if uuid}}data-item="{{uuid}}"{{/if}}>
   <div>
     <h2>{{title}}</h2>
     {{#if story}}<p>{{story}}</p>{{/if}}
@@ -23,7 +23,7 @@
 </section>
 {{/with}}
 {{else}}
-<section class="sots-chains-panel">
+<section class="sots-chains-panel" data-endless>
   <div>
     <h2>{{localize "SOTS-EXTRAS.Dashboard.Chains.CanReach"}}</h2>
     {{#if none}}<p>{{localize "SOTS-EXTRAS.Dashboard.Manage.NoHeroes"}}</p>{{/if}}

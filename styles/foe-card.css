@@ -27,6 +27,15 @@
   grid-template-columns: 6.5rem minmax(0, 1fr);
 }
 
+/* on its sheet: its picture and its name stand in the title bar */
+.sots-extras .sots-foe-card .sots-foe-top.is-barred {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.sots-extras .sots-foe-card .sots-foe-top.is-barred.is-boxless {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .sots-extras .sots-foe-card .sots-foe-figure {
   display: block;
   width: 6.5rem;
@@ -122,7 +131,6 @@
   font: italic 400 var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
 }
 
-.sots-extras .sots-foe-card input.sots-foe-name,
 .sots-extras .sots-foe-card input.sots-foe-tagline {
   height: auto;
   padding: 0 var(--sots-extras-space-4);
@@ -182,6 +190,15 @@
 .sots-extras .sots-foe-card .sots-foe-pips .sots-bubble {
   width: 0.8125rem;
   height: 0.8125rem;
+}
+
+/* on the sheet, more than five tens stand as two blocks of ten side by side */
+.sots-extras.sots-foe .sots-foe-card .sots-foe-pips:has(> :nth-child(51)) {
+  grid-template-columns: repeat(20, auto);
+}
+
+.sots-extras.sots-foe .sots-foe-card .sots-foe-pips:has(> :nth-child(51)) > :nth-child(20n + 11) {
+  margin-left: var(--sots-extras-space-8);
 }
 
 .sots-extras .sots-foe-card .sots-foe-row > .sots-foe-spend {
@@ -315,10 +332,20 @@
 }
 
 .sots-extras .sots-foe-card .sots-foe-rows {
-  display: grid;
+  display: flex;
   flex: 1;
+  flex-direction: column;
   gap: var(--sots-extras-space-4);
+  align-items: stretch;
   min-width: 0;
+  min-height: 0;
+}
+
+.sots-extras .sots-foe-card .sots-foe-list {
+  display: grid;
+  flex: 0 1 auto;
+  grid-auto-rows: max-content;
+  gap: var(--sots-extras-space-4);
 }
 
 .sots-extras .sots-foe-card .sots-foe-attack,
@@ -405,6 +432,11 @@
 
 .sots-extras .sots-foe-card .sots-foe-seen + .sots-foe-edit {
   margin-left: 0;
+}
+
+/* in the fight's card the eye stands alone, for want of room: its hint has the word */
+.sots-extras:not(.sots-foe) .sots-foe-card .sots-foe-seen-word {
+  display: none;
 }
 
 .sots-extras .sots-foe-card .sots-foe-defeat .fa-skull {

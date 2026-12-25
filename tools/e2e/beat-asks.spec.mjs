@@ -7,6 +7,7 @@
  * ending: one of the two happens. Made up here, and deleted after.
  */
 import fs from "node:fs";
+import { away, begin, light, names, openBoard, put, rowOf, rule, say, toTab } from "./chase-board.mjs";
 import { expect, test } from "./fixtures.mjs";
 import { drawer } from "./lf.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
@@ -25,19 +26,19 @@ const HEROES = ["sots-extras asks Ada", "sots-extras asks Bo"];
 const SCENES = [{ n: 1, title: "Made-up kitchen", clues: [{ key: "a", text: "A made-up clue.", abilities: ["charm"] }] }];
 /** What an import would write for the same three, but for their ids. */
 const PLAIN = { name: "", difficulty: 0, damage: "", track: "health", leaves: "", against: "", endsKey: "", endsAt: 0, need: 1, most: 0, orCount: 0, orKey: "" };
-const NO_CHASE = { trail: 0, wins: { a: { wins: "", at: 0, beaten: "" }, b: { wins: "", at: 0, beaten: "" } }, back: { of: "b", after: 0, n: 0 } };
+/** A rule of a chase as it is stored, and someone in it. */
+const ruled = (/** @type {string} */ rule, /** @type {string} */ on, says = {}) => ({ rule, on, n: null, tests: null, times: null, key: "", of: "test", join: "", since: 1, was: null, ...says });
+const stands = (/** @type {string} */ who, /** @type {string} */ side, marks = {}) => ({ id: expect.any(String), who, side, ride: "", aboard: "", lit: false, skull: false, bolt: false, key: "", difficulty: null, ...marks });
+const USUAL = [ruled("key", "all", { key: "burglary" }), ruled("diff", "all", { n: 4 })];
 const WANT = [
   { ...PLAIN, name: "Made-up steam", kind: "each", keys: ["athletics", "health"], difficulty: 40, damage: "d+1", leaves: "stunned", endsKey: "morale", endsAt: 1 },
   { ...PLAIN, kind: "sum", keys: ["athletics"], difficulty: 1, need: 2 },
   { ...PLAIN, kind: "points", keys: ["charm"], need: 2, most: 1, orCount: 3, orKey: "preparedness" },
   { ...PLAIN, name: "Made-up hush", kind: "each", keys: ["athletics"], difficulty: 40, track: "morale", leaves: "Made-up dread" },
   { ...PLAIN, name: "Made-up dream", kind: "buy", keys: ["charm"], leaves: "Made-up insight", against: FOE },
-  { ...PLAIN, kind: "chase", keys: ["burglary"], chase: { ...NO_CHASE, trail: 4 } },
-  { ...PLAIN, name: "Made-up flight", kind: "chase", keys: ["burglary"], chase: { trail: 0, wins: { a: { wins: "lead", at: 12, beaten: "" }, b: { wins: "empty", at: 0, beaten: FOE } }, back: { of: "a", after: 6, n: 8 } } },
+  { ...PLAIN, kind: "chase", keys: [], chase: { rules: [...USUAL, ruled("fail", "all"), ruled("beat", "b", { n: 3 })], people: [stands("party", "b")] } },
+  { ...PLAIN, name: "Made-up flight", kind: "chase", keys: [], chase: { rules: [...USUAL, ruled("lead", "a", { n: 12 }), ruled("pool", "b"), ruled("foe", "b", { n: 1 }), ruled("back", "a", { n: 8, tests: 6, times: 1 })], people: [stands("party", "b"), stands(FOE, "a", { skull: true })] } },
 ];
-/** Every value an ask holds, by its path, in the order its fields are filled. */
-const paths = (/** @type {any} */ x, at = "") => /** @type {[string, any][]} */ (Object.entries(x).flatMap(([k, v]) => (v && typeof v === "object" && !Array.isArray(v) ? paths(v, `${at}${k}.`) : [[`${at}${k}`, v]])));
-
 test("a beat asks the heroes for tests and points, and one of two endings happens", { tag: ["@pbos.69.18", "@pbos.84.3", "@pbos.84.23", "@pbos.107.41", "@pbos.109.6", "@pbos.110.20", "@pbos.144.13", "@pbos.159.16", "@pbos.169.25", "@pbos.56.16", "@pbos.159.29", "@antagonist.chase-on-beat.1", "@antagonist.chase-on-beat.13", "@antagonist.chase-on-beat.19"] }, async ({ gm, player }) => {
   test.setTimeout(240_000);
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -56,8 +57,7 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       const actor = await /** @type {any} */ (foundry).documents.Actor.create({ name: foe, type: "npc", system: { stats: { hitThreshold: 5, moraleThreshold: 4 } } });
       return /** @type {Record<string, string>} */ (Object.fromEntries([[foe, actor.uuid], ...readyMades().map((/** @type {any} */ r) => [r.name, r.id])]));
     }, /** @type {const} */ ([EFFECTS, FOE]));
-    const named = (/** @type {any} */ w) => (w.chase ? { chase: { ...w.chase, wins: { ...w.chase.wins, b: { ...w.chase.wins.b, beaten: known[String(w.chase.wins.b.beaten)] ?? "" } } } } : {});
-    const wanted = WANT.map((w) => ({ ...w, leaves: known[w.leaves] ?? w.leaves, against: known[w.against] ?? "", ...named(w) }));
+    const wanted = WANT.map((w) => ({ ...w, leaves: known[w.leaves] ?? w.leaves, against: known[w.against] ?? "", ...("chase" in w ? { chase: { ...w.chase, people: w.chase.people.map((p) => ({ ...p, who: known[p.who] ?? p.who })) } } : {}) }));
     const made = await makeAdventure(gm, NAME, SCENES);
     const ids = await gm.evaluate(async ([names, owner]) => {
       const out = [];
@@ -75,6 +75,23 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
     }, /** @type {const} */ ([HEROES, user]));
     back = await asParty(gm, ids);
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[0]);
+    await gm.evaluate(async ([id, name]) => {
+      const g = /** @type {any} */ (game);
+      await g.scenes.get(id).createEmbeddedDocuments("Token", [{ actorId: g.actors.getName(name).id, actorLink: false, name, x: 100, y: 100, disposition: -1 }]);
+    }, /** @type {const} */ ([made.scenes[0], FOE]));
+    const app = gm.locator("#sots-extras-chase");
+    /** Sets a beat's chase up by hand, and saves it to the beat. */
+    const onBoard = async (/** @type {import("@playwright/test").Locator} */ box, /** @type {any} */ want) => {
+      await box.locator("[data-ask-do=board]").click();
+      await expect(app).toBeVisible();
+      for (const { rule: id, on, ...says } of want.rules) await rule(app, id, on, Object.fromEntries(["key", "n", "tests", "times"].filter((k) => says[k]).map((k) => [k, says[k]])));
+      for (const { who, side, skull } of want.people) {
+        for (const name of who === "party" ? HEROES : [FOE]) await put(app, name, side);
+        if (skull) await light(app, FOE, "skull");
+      }
+      await app.locator("[data-action=saveBeat]").click();
+      await expect(app).toHaveCount(0);
+    };
     const sections = () => gm.evaluate((id) => Object.values(/** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure").sections), made.scenes[0]);
     /** What Ada has left of the two that pay, together. */
     const left = () => gm.evaluate((id) => ["Charm", "Preparedness"].reduce((n, name) => n + Number(/** @type {any} */ (game).actors.get(id).items.getName(name).system.pool), 0), ids[0]);
@@ -107,12 +124,12 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
         };
         if (want.kind !== "each") await set("kind", want.kind);
         for (const [k, key] of want.keys.entries()) await set(`keys.${k}`, key);
-        const blank = Object.fromEntries(paths({ ...PLAIN, chase: NO_CHASE }));
-        for (const [name, value] of paths(want)) if (!["kind", "keys"].includes(name) && value !== blank[name]) await set(name, value);
+        for (const [name, value] of Object.entries(want)) if (name in PLAIN && value !== /** @type {any} */ (PLAIN)[name]) await set(name, value);
+        // a chase is set up on its own board, which keeps it here
+        if ("chase" in want) await onBoard(box, want.chase);
       }
       expect((/** @type {any[]} */ (await sections()))[0].asks.map((/** @type {any} */ { id, ...ask }) => (id ? ask : null))).toEqual(wanted);
       expect(await pane.locator(".sots-beat-ask").evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > /** @type {Element} */ (el.closest(".sots-beat-asks")).getBoundingClientRect().right + 1).length), "the fields fit the drawer").toBe(0);
-      await expect(pane.locator(".sots-beat-asks"), "by whom a pursuer is beaten").toContainText("lost if the runners beat them by");
       await pane.screenshot({ path: `${SHOTS}/edit.png` });
       await pen.click();
       await expect(pane.locator(".sots-beat-asks .sots-screen-go")).toHaveCount(WANT.length);
@@ -190,63 +207,55 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await expect(line(player, 0)).toBeVisible();
     });
 
-    await test.step("a chase opens its window filled in from the beat, and one from the rail is blank", async () => {
-      const app = gm.locator("#sots-extras-chase");
-      const button = pane.getByRole("button", { name: "Set up the chase" });
-      const wins = (/** @type {string} */ side, name = "wins") => app.locator(`[data-pools=${side}][name=${name}]`);
-      const everyone = app.locator("select[name=every]");
+    await test.step("a chase opens its board filled in from the beat, and one from the rail is blank", async () => {
+      const button = pane.getByRole("button", { name: "Open the chase" });
+      const says = async (/** @type {any} */ values) => {
+        for (const [name, value] of Object.entries(values)) await expect(app.locator(`[name="${name}"]`)).toHaveValue(value);
+      };
       await button.first().click();
-      await expect(app).toContainText("Filled in from this beat: Made-up kitchen.");
-      await expect(everyone).toHaveValue("burglary");
-      await expect(app.locator("input[name='trail.n']")).toHaveValue("4");
-      for (const side of ["a", "b"]) await expect(wins(side)).toHaveValue("");
-      // a second one takes its place, and says whom it can't name
+      await expect(app).toContainText("Filled in from Made-up kitchen");
+      await expect(names(app, "b")).toHaveText(HEROES);
+      await expect(names(app, "")).toHaveText([FOE]);
+      await says({ "all.key.key": "burglary", "b.beat.n": "3", "all.diff.n": "4" });
+      // a second one takes its place
       await button.last().click();
-      await expect(app).toContainText("Filled in from this beat: Made-up flight.");
-      await expect(app).toContainText(`${FOE} isn't on the scene`);
-      await expect(wins("b", "beaten")).toHaveValue("");
-      await gm.evaluate(async ([id, name]) => {
-        const g = /** @type {any} */ (game);
-        await g.scenes.get(id).createEmbeddedDocuments("Token", [{ actorId: g.actors.getName(name).id, actorLink: false, name, x: 100, y: 100, disposition: -1 }]);
-      }, /** @type {const} */ ([made.scenes[0], FOE]));
-      await button.last().click();
-      await expect(app).not.toContainText("isn't on the scene");
-      await expect(app.locator("select[name=trail]")).toHaveValue("");
-      await expect(wins("a")).toHaveValue("lead");
-      await expect(wins("a", "at")).toHaveValue("12");
-      await expect(wins("b")).toHaveValue("empty");
-      await expect(wins("b", "beaten").locator("option:checked")).toHaveText(FOE);
-      await expect(app.locator(".sots-pursuit-list[data-side=a] .sots-pursuit-name")).toHaveText([FOE]);
+      await expect(app).toContainText("Filled in from Made-up flight");
+      await expect(names(app, "a")).toHaveText([FOE]);
+      await expect(rowOf(app, FOE).locator("[data-mark=skull]")).toHaveAttribute("aria-pressed", "true");
       await expect(app.locator(".sots-pursuit-lead"), "no lead before it starts").toHaveCount(0);
-      for (const [name, value] of [["after", "6"], ["n", "8"], ["of", "a"], ["to", "a"]]) await expect(wins("back", name), "what comes back stands there before it starts").toHaveValue(value);
+      const BACK = { "a.lead.n": "12", "b.foe.n": "1", "a.back.n": "8", "a.back.tests": "6", "a.back.times": "1" };
+      await says(BACK);
+      // a value typed over keeps the way back to what the beat says
+      await toTab(app, "rules");
+      await say(app, "all.diff.n", 5);
+      await app.locator("[data-rule=diff] [data-action=back]").click();
+      await says({ "all.diff.n": "4" });
       await app.screenshot({ path: `${SHOTS}/chase-setup.png` });
-      await app.locator("[data-action=begin]").click();
+      await begin(app);
       await expect(app.locator(".sots-pursuit-lead small").last()).toHaveText("12");
-      for (const [name, value] of [["after", "6"], ["n", "8"], ["of", "a"], ["to", "a"]]) await expect(wins("back", name)).toHaveValue(value);
+      await says(BACK);
       await app.screenshot({ path: `${SHOTS}/chase-play.png` });
       // with one under way it starts no other
       await button.first().click();
       await expect(app.locator("[data-action=begin]")).toHaveCount(0);
-      await app.locator("[data-action=end]").click();
-      await app.locator("[data-action=putAway]").click();
-      await expect(app).toHaveCount(0);
-      await gm.evaluate(async () => {
-        const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href);
-        await openPursuit("chase");
-      });
-      for (const side of ["a", "b"]) await expect(wins(side)).toHaveValue("");
-      await expect(app.locator("select[name=trail]")).toHaveValue("");
-      await expect(app).not.toContainText("Filled in from this beat");
-      // a foe who is gone for good is said to be
-      await gm.evaluate(async ([id, name]) => {
+      await away(app);
+      await openBoard(gm);
+      await expect(app.locator("[data-rule][data-on=all], [data-rule][data-on=a], [data-rule][data-on=b]")).toHaveCount(0);
+      await expect(app).not.toContainText("Filled in from");
+      // a foe with no token here is in it all the same; one who is gone for good is said to be
+      const gone = (/** @type {boolean} */ whole) => gm.evaluate(async ([id, name, all]) => {
         const g = /** @type {any} */ (game);
         const [scene, foe] = [g.scenes.get(id), g.actors.getName(name)];
         await scene.deleteEmbeddedDocuments("Token", scene.tokens.filter((/** @type {any} */ x) => x.actorId === foe.id).map((/** @type {any} */ x) => x.id));
-        await foe.delete();
-      }, /** @type {const} */ ([made.scenes[0], FOE]));
+        if (all) await foe.delete();
+      }, /** @type {const} */ ([made.scenes[0], FOE, whole]));
+      await gone(false);
       await button.last().click();
-      await expect(app).toContainText("is no longer in this world");
-      await expect(wins("b", "beaten")).toHaveValue("");
+      await expect(names(app, "a")).toHaveText([FOE]);
+      await gone(true);
+      await button.last().click();
+      await expect(app).toContainText("Gone from this world, so not in it: 1");
+      await expect(names(app, "a")).toHaveCount(0);
       await app.locator(".window-header [data-action=close]").click();
       await expect(app).toHaveCount(0);
     });

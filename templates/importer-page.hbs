@@ -1,6 +1,6 @@
 <figure class="sots-importer-page">
   {{#with selected.article}}
-  <div class="sots-importer-article">
+  <div class="sots-importer-article" data-endless>
     {{#each before}}<p class="sots-importer-line {{#if head}}is-head{{/if}}">{{text}}</p>{{/each}}
     <div class="sots-importer-read">{{#each read}}<p class="sots-importer-line {{#if head}}is-head{{/if}}">{{text}}</p>{{/each}}</div>
     {{#each after}}<p class="sots-importer-line {{#if head}}is-head{{/if}}">{{text}}</p>{{/each}}
@@ -8,7 +8,7 @@
   <figcaption>{{localize "SOTS-EXTRAS.Import.Web.From"}} <a href="{{link}}" target="_blank" rel="noopener">{{title}}</a>, {{localize "SOTS-EXTRAS.Import.Web.By" name=by host=host}}</figcaption>
   {{/with}}
   {{#if selected.preview}}
-  <div class="sots-importer-sheet">
+  <div class="sots-importer-sheet" data-endless>
     <div class="sots-importer-paper"><img src="{{selected.preview}}" alt="">
     {{#if selected.box}}<div class="sots-importer-box" style="left: {{selected.box.left}}; top: {{selected.box.top}}; width: {{selected.box.width}}; height: {{selected.box.height}}"></div>{{/if}}</div>
   </div>

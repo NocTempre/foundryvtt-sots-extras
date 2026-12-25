@@ -107,6 +107,11 @@ export class OfficialSave extends RedrawsParts(HandlebarsApplicationMixin(Applic
     this.#actor = actor;
   }
 
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    return { who: String(this.#actor.name) };
+  }
+
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);

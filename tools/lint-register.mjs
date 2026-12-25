@@ -12,6 +12,7 @@ import { CATEGORIES } from "../scripts/gumshoe/categories.mjs";
 import { WEB_SCHEMA } from "../scripts/importer/article.mjs";
 import { SCHEMA } from "../scripts/importer/register.mjs";
 import { DOES } from "../scripts/rules/does-math.mjs";
+import { RULES as CHASE_RULES, rulesFrom } from "../scripts/rules/chase-rules.mjs";
 import { RULES } from "../scripts/rules/schema.mjs";
 import { ASK_KINDS, ASK_LEAVES } from "../scripts/rules/group-ask-math.mjs";
 import { groupKey, NEEDS } from "../scripts/rules/ranks-math.mjs";
@@ -266,7 +267,7 @@ const endsOk = (/** @type {string} */ where, /** @type {any} */ ends) => {
 /** What a stat block may hold, or another form of one. */
 const foeKeysOk = (/** @type {string} */ where, /** @type {any} */ row, /** @type {boolean} */ form) => {
   const printed = online ? [] : ["as", "forms"];
-  only(where, row, [...(form ? [] : ["key"]), ...(online ? ["block"] : ["page", "boxes"]), "fields"], [...(form ? [] : ["id", ...printed]), "one", "many", "none", "alt", "attacks", "specials", "pools", "notes", "ends"]);
+  only(where, row, [...(form ? [] : ["key"]), ...(online ? ["block"] : ["page", "boxes"]), "fields"], [...(form ? [] : ["id", ...printed]), "one", "many", "none", "vehicle", "alt", "attacks", "specials", "pools", "notes", "ends"]);
 };
 /** The boxes a thing takes up on its pages. */
 const placedOk = (/** @type {string} */ where, /** @type {any[]} */ boxes) => {
@@ -298,23 +299,24 @@ const foeOk = (where, row, isSpecial, form = false) => {
   if (row.ends) endsOk(`${where} ends`, row.ends);
   for (const [i, own] of (row.forms ?? []).entries()) foeOk(`${where} form ${i + 1}`, own, isSpecial, true);
 };
-/** A chase's own: a lead that loses or wins, whose pool and who has to be beaten, and the points that come back. */
+/** A chase's own: the rules on its board, and who stands where. */
 const chaseOk = (/** @type {string} */ where, /** @type {{kind: string, chase?: any}} */ { kind, chase }) => {
   if (Boolean(chase) !== (kind === "chase")) problems.push(`${where}: a chase says what is its own, and nothing else does`);
   if (!chase) return;
-  only(where, chase, [], ["trail", "wins", "back"]);
-  only(`${where} wins`, chase.wins, [], ["a", "b"]);
-  for (const x of Object.values(chase.wins ?? {})) {
-    only(`${where} wins`, x, x.wins === "lead" ? ["wins", "at"] : ["wins"], x.wins === "lead" ? [] : ["beaten"]);
-    if (!["empty", "lead"].includes(x.wins)) problems.push(`${where}: no way to win ${x.wins}`);
-    if (x.at) opOk(`${where} wins`, x.at, ["number"]);
+  only(where, chase, ["rules", "people"]);
+  if (rulesFrom(chase.rules).length !== chase.rules.length) problems.push(`${where}: a rule there is none of, or in a box it may not stand in`);
+  for (const x of chase.rules) {
+    only(`${where} rules`, x, ["rule", "on"], /** @type {Partial<Record<string, {fields: string[]}>>} */ (CHASE_RULES)[x.rule]?.fields);
+    for (const field of ["n", "tests", "times"]) if (x[field] && x[field] !== 1) opOk(`${where} ${x.rule}`, x[field], ["number"]);
+    if (x.key) opOk(`${where} ${x.rule}`, x.key, ["pick"]);
+    if (x.key && x.key.key !== "malus" && !ABILITIES.some((a) => a.key === x.key.key)) problems.push(`${where}: no ability ${x.key.key}`);
   }
-  if (chase.back) {
-    only(`${where} back`, chase.back, ["of", "after", "n"]);
-    if (!["a", "b"].includes(chase.back.of)) problems.push(`${where}: no side ${chase.back.of}`);
-    for (const op of [chase.back.after, chase.back.n]) opOk(`${where} back`, op, ["number"]);
+  for (const p of chase.people) {
+    only(`${where} people`, p, ["who", "side"], ["aboard", "skull", "bolt", "many"]);
+    if (!["a", "b"].includes(p.side)) problems.push(`${where}: no side ${p.side}`);
+    if (p.aboard && !chase.people.some((/** @type {any} */ x) => x.who === p.aboard && x.side === p.side)) problems.push(`${where}: ${p.aboard} is not on that side`);
+    if (p.many) opOk(`${where} people`, p.many, ["number"]);
   }
-  if (chase.trail) opOk(`${where} trail`, chase.trail, ["number"]);
 };
 /**
  * One thing a beat asks of the heroes: its kind and abilities the module's own, its numbers read off the page.
@@ -367,7 +369,7 @@ const linksOk = (where, row, rows, known) => {
   names(row.after ? [row.after] : [], ["clue"]);
   names(row.under ? [row.under] : [], ["beat"]);
   for (const k of [...(row.foes ?? []), ...(row.foe ? [row.foe] : [])]) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
-  for (const k of (row.asks ?? []).flatMap((/** @type {any} */ a) => [a.against, ...Object.values(a.chase?.wins ?? {}).map((x) => x.beaten)]).filter(Boolean)) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
+  for (const k of (row.asks ?? []).flatMap((/** @type {any} */ a) => [a.against, ...(a.chase?.people ?? []).map((/** @type {any} */ p) => p.who).filter((/** @type {string} */ who) => who !== "party")]).filter(Boolean)) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
   for (const k of row.meant ?? []) if (!known.hero(k)) problems.push(`${where}: ${k} is no hero`);
   for (const k of row.tables ?? []) if (!known.table(k)) problems.push(`${where}: ${k} is no table to roll on`);
 };

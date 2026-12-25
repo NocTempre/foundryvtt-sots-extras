@@ -738,7 +738,7 @@
 /* General abilities, Allegiances, Wealth */
 .sots-extras .sots-mid {
   display: grid;
-  grid-template-columns: 56fr 44fr;
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
   gap: var(--sots-extras-space-8);
 }
 
@@ -1059,6 +1059,14 @@
   height: 60%;
   border: 0;
   object-fit: contain;
+}
+
+/* what the players do not see (templates/unseen.hbs) */
+.sots-extras .sots-unseen {
+  display: block;
+  color: inherit;
+  font: 400 var(--sots-extras-text-12)/1.3 var(--sots-extras-serif);
+  white-space: nowrap;
 }
 
 /* what is in effect, a token each on one line */
@@ -1884,25 +1892,6 @@
   font-family: var(--sots-extras-serif);
 }
 
-.sots-extras.sots-picker .sots-picker-band {
-  display: flex;
-  flex: none;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: 0 calc(-1 * var(--sots-extras-space-4));
-  padding: var(--sots-extras-space-6) var(--sots-extras-space-12);
-  background: var(--sots-extras-c-indigo);
-  color: var(--sots-extras-c-on-night);
-}
-
-.sots-extras.sots-picker .sots-picker-band h2 {
-  margin: 0;
-  border: 0;
-  color: inherit;
-  font-family: var(--sots-extras-display);
-  font-size: var(--sots-extras-text-19);
-}
-
 .sots-extras.sots-picker .sots-picker-kinds {
   display: flex;
   flex-wrap: wrap;
@@ -1933,21 +1922,24 @@
 }
 
 .sots-extras.sots-picker .sots-picker-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--sots-extras-space-6);
   flex: 1;
   align-content: start;
-  min-height: 0;
   margin: 0;
   padding: var(--sots-extras-space-3);
-  overflow-y: auto;
   list-style: none;
+}
+
+.sots-extras.sots-picker .sots-picker-grid li {
+  max-width: 100%;
 }
 
 .sots-extras.sots-picker .sots-picker-thumb {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: auto;
   padding: 0;
   border: 0;
@@ -1964,12 +1956,21 @@
   outline-color: var(--sots-extras-c-slate);
 }
 
+/* every picture as tall as the next, in its own shape */
 .sots-extras.sots-picker .sots-picker-thumb img {
   display: block;
-  width: 100%;
-  aspect-ratio: 8 / 3;
+  width: auto;
+  max-width: 100%;
+  height: 7.5rem;
   border: 0;
+  object-fit: contain;
+}
+
+/* someone's portrait: a square from the top, where the face is */
+.sots-extras.sots-picker .is-face img {
+  width: 7.5rem;
   object-fit: cover;
+  object-position: top;
 }
 
 .sots-extras.sots-picker .sots-picker-hint {
@@ -2176,26 +2177,6 @@
   padding-bottom: var(--sots-extras-space-16); /* clear of the corner that sizes it */
   gap: var(--sots-extras-space-8);
   font-family: var(--sots-extras-serif);
-}
-
-.sots-extras.sots-clue .sots-clue-band {
-  display: flex;
-  gap: var(--sots-extras-space-8);
-  align-items: center;
-  margin: calc(-1 * var(--sots-extras-space-4)) calc(-1 * var(--sots-extras-space-4)) 0;
-  padding: var(--sots-extras-space-6) var(--sots-extras-space-10);
-  background: var(--sots-extras-c-indigo);
-  color: var(--sots-extras-c-on-night);
-}
-
-.sots-extras.sots-clue .sots-clue-band input {
-  flex: 1;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-family: inherit;
-  font-size: var(--sots-extras-text-17);
-  font-weight: 700;
 }
 
 .sots-extras.sots-clue .sots-clue-field {
@@ -2578,7 +2559,7 @@
 
 .sots-extras .sots-mini-head {
   display: grid;
-  grid-template-columns: 4rem 1fr auto auto;
+  grid-template-columns: 1fr auto auto;
   gap: var(--sots-extras-space-8);
   align-items: start;
 }
@@ -2589,20 +2570,6 @@
 
 .sots-extras .sots-mini-head > .sots-mini-toggle {
   grid-column: -2;
-}
-
-.sots-extras .sots-mini-img {
-  width: 4rem;
-  height: 4rem;
-  border: 0;
-  object-fit: cover;
-  object-position: top;
-}
-
-.sots-extras .sots-mini-heroname {
-  font-family: var(--sots-extras-display);
-  font-size: var(--sots-extras-text-17);
-  line-height: 1.1;
 }
 
 /* a track a line: its name, the band it is in, its steps, then its bubbles */
@@ -2817,44 +2784,8 @@
   gap: var(--sots-extras-space-4);
 }
 
-.sots-extras.sots-clue.sots-ability-sheet .sots-clue-band {
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-on-fill);
-}
-
-.sots-extras.sots-ability-sheet:has(.sots-special-costs) .sots-clue-band {
-  background: var(--sots-extras-c-foe);
-}
-
 .sots-extras.sots-clue.sots-ability-sheet .sots-special-costs label > span {
   color: var(--sots-extras-ink);
-}
-
-/* an item's picture, whole, beside its kind */
-.sots-extras.sots-ability-sheet .sots-item-kind {
-  display: flex;
-  gap: var(--sots-extras-space-8);
-  align-items: center;
-}
-
-.sots-extras.sots-ability-sheet .sots-item-kind > label {
-  flex: 1;
-}
-
-.sots-extras.sots-ability-sheet .sots-item-picture {
-  flex: none;
-  width: 6rem;
-  height: 6rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.sots-extras.sots-ability-sheet .sots-item-figure {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  object-fit: contain;
 }
 
 .sots-extras.sots-ability-sheet .sots-special-hint {
@@ -2968,10 +2899,16 @@
   color: oklch(from var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink))) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
 }
 
-/* a combat row's weapon: a line under the row, opening the weapon's sheet */
+/* a combat row's weapon: a line under its name, clear of the Talent's, opening the weapon's sheet */
 .sots-extras .sots-grow-row .sots-weapon {
-  grid-column: 2 / -1;
+  grid-row: 2;
+  grid-column: 1 / span 3;
   justify-self: start;
+  max-width: 100%;
+  margin-bottom: calc(-1 * var(--sots-extras-space-18));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   width: auto;
   height: auto;
   padding: 0;

@@ -15,7 +15,7 @@ import { ask, rollFoeTest } from "../sheet/rolls.mjs";
 import { inTurn, KeepsTyping } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { against, inOrder, mayTest, raised, settle, tested } from "./contest-math.mjs";
-import { rankIn } from "./chase.mjs";
+import { rankIn } from "./chase-people.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
 import { rulesValues } from "./rules.mjs";
 import { isFoe, isHostile } from "./sides.mjs";

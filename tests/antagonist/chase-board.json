@@ -1,0 +1,145 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A total lead of 15 is filled in as 1.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-contests.spec.mjs",
+    "failed": "Seen in the window drawn outside Foundry, not live: the value was 15, but its field was 22 pixels wide inside for 30 pixels of digits, so only the 1 showed."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "A side wins on half of a condition joined by and.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: either half alone wins nothing, both in either order do; tools/e2e/adventure-tools.spec.mjs with the battle"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "The points come back on the wrong side's tests, twice, or once it is decided.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: each side's own tests are counted, so many times, and none once it is won"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "In a race one racer's Investigative point is everyone's.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: with one side alone the point belongs to each group (partyOf)"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "A race that ends level gets one winner, or ends a round off.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: it ends after the last test of the last round, those level are all named, and the GM may add a round"
+  },
+  {
+    "n": 6,
+    "kind": "misread",
+    "case": "A race still has the headings Pursuers and Quarry, and the empty one reads as beaten.",
+    "state": "declined",
+    "reason": "The owner's drawing: one board with the same boxes for every chase, a race with everyone in one of them. The empty box of a race no longer says that nobody is left."
+  },
+  {
+    "n": 7,
+    "kind": "misread",
+    "case": "Three buttons of one name ask which pursuer stays.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-contests.spec.mjs",
+    "failed": "Seen in the window drawn outside Foundry, not live: three tokens of one name gave three rows and three buttons with the same words."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "A follower who cannot pay does not raise the Difficulty, or goes below 0.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs for the sum and who is left behind; tools/e2e/chase.spec.mjs for what each pays"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Beaten by 3 has the wrong limit, or no exception.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: 2 stays in and 3 is out. Whoever can still track it is the GM's to say: dragged back in, they test from the next round"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "A foe takes the Investigative point and its special with too little of its pool for both.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-contests.spec.mjs",
+    "failed": "Read in the code and seen outside Foundry, not live: the second press did nothing and said nothing. It was never paid for twice."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "The raise for a non-chase action lands on the wrong roll, or stays.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs and tools/e2e/chase-rules.spec.mjs: on the chase test it is for that turn alone; on the action itself the board says so and the test stays as it was"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "A rule in Everyone stands beside another of its kind on a side.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: put in Everyone it takes the place of both, and once taken out each keeps the number they had, shown on their row"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "It starts with a number missing, or with 0.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs and tools/e2e/chase-rules.spec.mjs: Start waits and says which box; 0 and less count as missing"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "A rule changed halfway rewrites what has happened.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: whoever is out stays out, a lead counts from the round its rule came in, and the open test takes the new Difficulty"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Those with a vehicle or a leader that is out get the wrong fate.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: aboard goes on alone, a group falls whole; all of it is kept in the world, so a reload changes nothing"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "A new leader halfway tests twice, or never.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: the round's test and the lead go over to whoever leads, and whoever leaves takes both along"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "A player does the GM's part, or one test counts twice.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-contests.spec.mjs: two tests of one turn count once; the GM's seat takes from a player only what is asked for their own hero (ASKED in scripts/rules/chase.mjs)"
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "Refresh tokens earned in it can be spent before it ends, or are lost.",
+    "state": "holds",
+    "tried": "tools/e2e/refresh.spec.mjs: they are held apart until it is over, then free once"
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "The arrow that turns a foe's pool into points does not say what it does.",
+    "state": "holds",
+    "tried": "Its tooltip and its label name both sides of the trade; no more goes than the pool holds, and typing 0 puts it back before Start. Starting with none is allowed by the book"
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "With many or long names whoever is up is out of sight at 1366 by 768.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-contests.spec.mjs: a crowd moved by the keys alone, the row that is up scrolled into view; a name of 70 letters fits its row"
+  }
+]

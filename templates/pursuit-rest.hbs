@@ -1,0 +1,7 @@
+<div class="sots-chase-part">
+{{#if said.length}}<div class="sots-chase-said" aria-live="polite">{{#each said}}<p>{{this}}</p>{{/each}}</div>{{/if}}
+<div class="sots-chase-rest {{#unless rest.length}}is-empty{{/unless}}" data-side="">
+  {{#if hereOut}}<button type="button" class="sots-pursuit-title" data-action="here" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.PutIn' box=(localize 'SOTS-EXTRAS.Pursuit.NotIn')}}">{{localize "SOTS-EXTRAS.Pursuit.NotIn"}}</button>{{else}}<b class="sots-pursuit-title">{{localize "SOTS-EXTRAS.Pursuit.NotIn"}}</b>{{/if}}
+  {{#each rest}}{{> "modules/sots-extras/templates/pursuit-row.hbs"}}{{else}}{{#if may}}<span>{{localize "SOTS-EXTRAS.Pursuit.DragActors"}}</span>{{/if}}{{/each}}
+</div>
+</div>

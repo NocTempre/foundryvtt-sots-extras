@@ -5,7 +5,7 @@
  * definitions. With no levels there is no builder. Made-up rows throughout.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 
 const NAME = "sots-extras foe build check";
 const SHOTS = "aia-tmp/shots/foe-build";
@@ -62,6 +62,7 @@ test("a foe is built from the danger levels the world holds, one figure at a tim
     await take("Bite +3").click();
     await expect.poll(foe).toMatchObject({ bonus: 3 });
     // a special from the world's list lands as the foe's own copy, linked to it
+    await toPageOf(sheet.locator("[data-add-special]"));
     await sheet.locator("[data-add-special]").selectOption({ label: `${NAME} glow (4)` });
     await expect(sheet.locator(".sots-special")).toHaveCount(1);
     await expect(sheet.locator(".sots-special [data-item-field=note]")).toHaveValue("in the dark");

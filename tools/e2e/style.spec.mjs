@@ -183,7 +183,7 @@ test("the window's icon and picture buttons open where the choice is", async ({ 
       for (const x of [.../** @type {any} */ (foundry).applications.instances.values()]) if (x instanceof /** @type {any} */ (foundry).applications.apps.FilePicker) await x.close();
     });
     await icons.locator("[data-action=close]").first().click();
-    await app.locator("[data-tab=paper]").click();
+    await app.locator("[data-tab=pictures]").click();
     await app.locator("[data-picture=logo] [data-action=art]").click();
     await expect(gm.locator("#sots-extras-picker-logo")).toBeVisible();
     await gm.locator("#sots-extras-picker-logo [data-action=close]").first().click();

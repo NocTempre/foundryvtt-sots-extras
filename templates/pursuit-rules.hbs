@@ -1,0 +1,37 @@
+<div class="sots-chase-part">
+{{#with rules}}
+<div class="sots-chase-lists is-three">
+{{#each zones}}
+<section class="sots-chase-list" data-zone="{{zone}}">
+  <header>{{#if here}}<button type="button" class="sots-pursuit-title" data-action="here" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.PutIn' box=title}}">{{title}}</button>{{else}}<b class="sots-pursuit-title">{{title}}</b>{{/if}}{{#if all}}<span>SotS p. 59</span>{{/if}}</header>
+  <div class="sots-chase-rules">
+    {{#with usual}}<p class="sots-chase-rule"><span {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{says}}</span></p>{{/with}}
+    {{#each rules}}
+    <div class="sots-chase-rule {{#if ties}}is-tied{{/if}}" data-rule="{{rule}}" data-on="{{on}}" {{#if may}}draggable="true"{{/if}}>
+      <fieldset class="sots-gender" {{#if join.locked}}disabled{{/if}} aria-label="{{join.label}}" {{#if join.why}}data-tooltip-text="{{join.why}}"{{/if}}>{{#each join.list}}<label><input type="radio" name="{{../join.name}}" value="{{k}}" aria-label="{{says}}" {{checked on}}><span class="sots-gender-mark">{{says}}</span></label>{{/each}}</fieldset>
+      <span class="sots-chase-says" {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{#if lead}}{{lead}} {{/if}}
+        {{~#each parts~}}
+        {{~#if text}}{{text}}{{/if~}}
+        {{~#if pick}}{{> "modules/sots-extras/templates/pursuit-ability.hbs"}}{{else if sign}}{{{sign}}}{{/if~}}
+        {{~#if number}}<input type="number" min="0" step="1" name="{{name}}" value="{{value}}" class="{{#if back}}is-changed{{/if}}" aria-label="{{label}}">{{/if~}}
+        {{~#if of}}<select name="{{name}}" class="{{#if back}}is-changed{{/if}}" aria-label="{{label}}">{{selectOptions options selected=value}}</select>{{/if~}}
+        {{~#if stack}}<span class="sots-chase-stack">{{#each tokens}}<i class="sots-coin" style="--sots-extras-n: {{@index}}" inert></i>{{/each}}{{#if may}}<input type="number" min="0" step="1" name="{{name}}" value="{{value}}" class="{{#if empty}}is-empty{{/if}} {{#if back}}is-changed{{/if}}" aria-label="{{label}}">{{else}}<b>{{value}}</b>{{/if}}</span>{{/if~}}
+        {{~#with back}}<button type="button" class="sots-chase-back" data-action="back" data-field="{{field}}" aria-label="{{label}}" data-tooltip-text="{{label}}">↺ {{says}}</button>{{/with~}}
+        {{~/each~}}
+      </span>
+      {{#if may}}<button type="button" class="sots-chase-out" data-action="out" aria-label="{{out}}" data-tooltip-text="{{out}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+    </div>
+    {{else}}{{#if may}}<p class="sots-chase-drop">{{localize "SOTS-EXTRAS.Pursuit.DragRules"}}</p>{{/if}}
+    {{/each}}
+  </div>
+</section>
+{{/each}}
+</div>
+{{#if bucket}}
+<div class="sots-chase-rest is-bucket" data-zone="">
+  <b class="sots-pursuit-title">{{localize "SOTS-EXTRAS.Pursuit.Page.rules"}}</b>
+  <div>{{#each bucket}}<span role="button" tabindex="0" class="sots-chase-chip {{#if held}}is-held{{/if}}" draggable="true" data-action="chip" data-rule="{{rule}}" data-on="" aria-pressed="{{#if held}}true{{else}}false{{/if}}" {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{says}}{{{sign}}}</span>{{/each}}</div>
+</div>
+{{/if}}
+{{/with}}
+</div>

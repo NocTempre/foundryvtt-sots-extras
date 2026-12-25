@@ -1,5 +1,5 @@
 <footer class="sots-importer-foot">
-  {{#if on.books}}
+  {{#if (or on.books on.articles)}}
   <span>{{all}}</span>
   <button type="button" class="is-main" data-action="importAll" {{#if (or busy running)}}disabled{{/if}}>{{#if running}}{{localize "SOTS-EXTRAS.Import.Run.Importing"}}{{else}}{{localize "SOTS-EXTRAS.Import.Run.All"}}{{/if}}</button>
   {{else}}

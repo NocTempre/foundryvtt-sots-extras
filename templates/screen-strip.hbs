@@ -17,6 +17,7 @@
       <span class="sots-screen-face"{{#if side}} role="img" aria-label="{{side}}" data-tooltip{{/if}}>{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</span>
       {{/if}}
       <span class="sots-screen-name" data-tooltip="{{name}}">{{#if over}}{{#unless ../isGM}}<i class="sots-screen-cross fa-solid fa-smog" inert></i> {{/unless}}{{/if}}{{#if body}}<i class="sots-screen-host fa-solid fa-person" role="img" aria-label="{{body}}" data-tooltip></i> {{/if}}{{name}}</span>
+      {{#if (or hidden secret)}}{{> sotsUnseen}}{{/if}}
       {{#if hint}}<span class="sots-screen-hint">{{hint}}</span>{{/if}}
       {{#if effects.length}}
       <span class="sots-screen-effects">
@@ -46,6 +47,7 @@
       <span class="sots-screen-face"{{#if side}} role="img" aria-label="{{side}}" data-tooltip{{/if}}>{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</span>
       {{/if}}
       <span class="sots-screen-name" data-tooltip="{{name}}">{{#if over}}{{#unless ../isGM}}<i class="sots-screen-cross fa-solid fa-smog" inert></i> {{/unless}}{{/if}}{{#if many}}<b class="sots-screen-many">{{many}}</b> {{/if}}{{name}}</span>
+      {{#if (or hidden secret)}}{{> sotsUnseen}}{{/if}}
     </li>
     {{/each}}
   </ul>

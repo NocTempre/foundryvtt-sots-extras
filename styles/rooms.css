@@ -46,7 +46,6 @@
 
 .sots-extras.sots-dashboard .sots-room-pin.is-secret,
 .sots-extras.sots-dashboard .sots-room-num.is-secret {
-  border-style: dashed;
   background: var(--sots-extras-c-cream);
   color: var(--sots-extras-c-ink);
 }
@@ -58,6 +57,10 @@
   padding: 0 var(--sots-extras-space-4);
   border-radius: var(--sots-extras-corner-16);
   transform: translate(-50%, -50%);
+}
+
+.sots-extras.sots-dashboard .sots-room-pin > i {
+  font-size: var(--sots-extras-text-12);
 }
 
 .sots-extras.sots-dashboard .sots-room-pin.is-here {

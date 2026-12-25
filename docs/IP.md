@@ -29,5 +29,5 @@ Rules:
 
 - A borderline name or value goes to the owner before it ships. Terms the GUMSHOE SRD itself uses (Health, Armor, General, Investigative) are open and may be named.
 - Which neutral label stands for which name is kept local-only, never in the repo.
-- Every check and the release zip are scanned for the books' names, from hashes only (`tools/lint-names.mjs`).
+- Every check is scanned for the books' names and for sentences of the books and articles, from hashes only (`tools/lint-names.mjs`, `tools/lint-prose.mjs`). Explaining a rule, on hover too, is the book's own words, by import (owner, 2026-12-25).
 - What the importer writes stays in the user's world. Do not share or upload it.

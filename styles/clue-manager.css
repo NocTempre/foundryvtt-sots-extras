@@ -218,8 +218,8 @@
   gap: var(--sots-extras-space-6);
 }
 
-/* the chart takes the room there is and scrolls by itself, between the head and the panel */
-.sots-extras.sots-clue-manager .sots-manage.is-chains {
+/* the clues, or their chart, take the room there is and scroll by themselves under the head */
+.sots-extras.sots-clue-manager .sots-manage {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -254,7 +254,6 @@
 .sots-extras.sots-clue-manager .sots-chains {
   flex: 1;
   min-height: 12rem;
-  overflow: auto;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
   background: var(--sots-extras-paper);
 }
@@ -393,7 +392,6 @@
   gap: 0 var(--sots-extras-space-24);
   flex: none;
   max-height: 40%;
-  overflow: auto;
 }
 
 .sots-extras.sots-clue-manager .sots-chains-panel h3 {

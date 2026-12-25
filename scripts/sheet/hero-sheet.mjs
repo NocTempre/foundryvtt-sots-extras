@@ -97,7 +97,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 
 /** What is set while the character is edited, and only read at any other time: the hero's own form, not what play spends and marks. */
 const FORM = [
-  "input[name=name], .sots-origin, .sots-statbox input, [data-action=iconic], [data-action=pickTrack]",
+  ".sots-origin, .sots-statbox input, [data-action=iconic], [data-action=pickTrack]",
   "[data-list=profession], [data-list=ability][data-field=rating], [data-list=ability][data-field=pool], [data-list=ability][data-field=min]",
   "[data-list=gear], [data-list=spheres], [data-list=languages], [data-list=best], [data-list=advances], [data-list=changes], [data-list=allegiances], [data-list=buckets]:not([data-field=value])",
   ...["trueName", "gender", "adjectives", "advanceEarned", "learned"].map((name) => `[name="flags.${MODULE_ID}.sheet.${name}"]`),
@@ -307,8 +307,8 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
 
   /** The frame, then what it holds: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
-    sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body"] },
-    ...Object.fromEntries(["who", "tracks", "effects", "investigative", "general", "side", "buckets", "gear", "spheres", "afflictions", "glyphs", "clues", "description", "corruption", "names", "journal", "lifestyle"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
+    sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body", ".sots-pane", ".sots-pane + .sots-pane", ".is-journal"] },
+    ...Object.fromEntries(["who", "tracks", "effects", "investigative", "general", "side", "buckets", "gear", "spheres", "afflictions", "glyphs", "clues", "description", "corruption", "names", "journal", "lifestyle"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs`, scrollable: ["[data-endless]"] }])),
   };
 
   /** The page tabs under the sheet's fixed top; the full layout shows every page at once. */
@@ -1056,6 +1056,11 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
       const handler = { pip: HeroSheet.#onPip, track: HeroSheet.#onTrack, allegiance: HeroSheet.#onAllegiance, owed: HeroSheet.#onOwed, use: HeroSheet.#onUse }[String(target.dataset.action)];
       if (handler && this.isEditable) void handler.call(this, /** @type {PointerEvent} */ (event), target);
     });
+  }
+
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    return { name: this.title, typed: this.editing === "character", img: String(/** @type {any} */ (this.document).img) };
   }
 
   /** @returns {string} */

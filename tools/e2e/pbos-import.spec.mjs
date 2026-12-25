@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import { chaseSays } from "./chase-board.mjs";
 import { expect, test } from "./fixtures.mjs";
-import { barePictures, cleanup, cluesTelling, importBook, lostPictures, takeOut } from "./lf.mjs";
+import { barePictures, cleanup, cluesTelling, importBook, lostPictures, placesTwice, takeOut } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const BOOK = { id: "pbos", label: "Pillars Built on Sand", file: process.env.SOTS_PDF_PBOS };
@@ -41,7 +41,7 @@ const held = (/** @type {Page} */ gm) =>
         const beats = scenes.flatMap((/** @type {any} */ s) => beatsOf(own(s, "adventure")));
         const listed = new Set(beats.flatMap((/** @type {any} */ b) => b.clues));
         const rewards = own(j, "rewards")?.rows ?? [];
-        const maps = scenes.map((/** @type {any} */ s) => own(s, "rooms")).filter((/** @type {any} */ r) => r?.list.length);
+        const maps = scenes.map((/** @type {any} */ s) => beatsOf(own(s, "adventure")).filter((/** @type {any} */ b) => b.spot)).filter((/** @type {any} */ r) => r.length);
         return {
           scenes: scenes.length,
           clues: clues.length,
@@ -55,8 +55,8 @@ const held = (/** @type {Page} */ gm) =>
           loose: clues.filter((/** @type {any} */ c) => !listed.has(c.system.key) || !c.system.text).length,
           rewards: rewards.length,
           empty: rewards.filter((/** @type {any} */ r) => !r.n).length,
-          rooms: maps.map((/** @type {any} */ r) => r.list.length),
-          nameless: maps.flatMap((/** @type {any} */ r) => r.list).filter((/** @type {any} */ r) => !r.name || r.shown).length,
+          rooms: maps.map((/** @type {any} */ r) => r.length),
+          nameless: maps.flat().filter((/** @type {any} */ r) => !r.title || !r.place).length,
           pictured: scenes.filter((/** @type {any} */ s) => own(s, "picture")?.src).length,
           triggered: scenes.filter((/** @type {any} */ s) => own(s, "adventure").starts).length,
           fights: of(g.combats).filter((/** @type {any} */ c) => scenes.some((/** @type {any} */ s) => s.id === c.scene?.id)).length,
@@ -129,6 +129,10 @@ test("Pillars Built on Sand brings five adventures with their maps, tables and r
         people: [["foe59", "b", ""], ["party", "b", "aboard foe59"], ["foe60", "a", ""], ["foe1", "a", "aboard foe60 skull"]],
       }]]);
       expect(first.effects).toEqual([[true, "opensFoe", 2, "adventure"]]);
+    });
+
+    await test.step("no scene has a place twice", async () => {
+      expect(await placesTwice(gm)).toEqual([]);
     });
 
     await test.step("a map's rooms stand on its picture", async () => {

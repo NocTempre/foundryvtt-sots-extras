@@ -10,7 +10,7 @@ import { shownWith } from "../adventure/handouts.mjs";
 import { montageView } from "../adventure/montage.mjs";
 import { montageKinds } from "../adventure/montage-pick.mjs";
 import { screenParts } from "../adventure/scene-edit.mjs";
-import { stepBeat } from "../adventure/scene-flag.mjs";
+import { isPlace, stepBeat } from "../adventure/scene-flag.mjs";
 import { adventures as adventureJournals, idOf } from "../adventure/scenes.mjs";
 import { actorWith } from "../find.mjs";
 import { heroesHere, isUnseen, partyHeroes } from "../party.mjs";
@@ -21,6 +21,7 @@ import { cardWords, castCards, initial, offered } from "./cast-bar.mjs";
 import { openerRule, rowName } from "./clue-chains.mjs";
 import { boardOf, canGet, exitsOf, factOf, playersView, stateOf as clueState, waysOut, withFacts } from "./clue-flow.mjs";
 import { coreOwed, finders, foundBy, halves, isAdrift, isOpen, linkNames, tries } from "./clue-state.mjs";
+import { cardOf, pinsOf, withKey } from "./foci.mjs";
 import { told, toldBeat, viewedOf } from "./screen-map.mjs";
 import { cluesIn, endingOf, standing, stateOf } from "./standing.mjs";
 import { abilityNames, heroes, tokensOf } from "./table-heroes.mjs";
@@ -37,6 +38,7 @@ const s = words("Screen");
  * @property {string} looking the hero whose finds are listed, by actor id
  * @property {boolean} graph whether the map shows the scenes when the open one has a picture
  * @property {import("./cast-bar.mjs").Adding} adding the list the bar's plus opens
+ * @property {string} read the beat opened to read, by id, or "": the one the party is at
  * @property {string} editing the Scene this GM has the pen on for, by id, or ""
  * @property {boolean} earlier whether the clues of the scenes before are listed
  * @property {Set<string>} reading the clues whose rows are open to read, by id
@@ -103,6 +105,8 @@ function readTable(journal, seat) {
     shown,
     pick,
     active: scene.sections[pick],
+    // the beat on the card in the drawer: where the party is, or one opened to read
+    read: scene.sections.find((/** @type {any} */ x) => x.id === seat.read) ?? scene.sections[pick],
     visited: progress.visited ?? [],
     // the players see what finds a clue, and that it is core, once the GM shows it: for the adventure, or for one clue
     showSkills: journal.getFlag(MODULE_ID, "hideTries") === false,
@@ -205,40 +209,63 @@ function questionsView(/** @type {any} */ scene) {
   };
 }
 
-/** The scene's beats are its navigation, over the scene: each a button, with its clues found so far. */
+/** The scene's beats are its one list, over the stage and the map: each a button to read it, with its clues found so far. */
 function beatsView(/** @type {Table} */ f) {
-  const { scene, shown, pick, progress } = f;
-  return scene.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({
-    i,
-    place: Boolean(x.place),
-    // one of two or more endings: the one that happens, the others fading beside it
-    ...endingOf(scene.sections, i),
-    label: shown[i].length ? t("Section", { name: beatName(f, x), found: shown[i].filter((/** @type {any} */ c) => progress.found[c.id]).length, total: shown[i].length }) : beatName(f, x),
-    state: stateOf(x, i, pick, progress.places?.[scene.n]),
-  }));
+  const { scene, shown, pick, progress, read } = f;
+  const seen = progress.shown?.[scene.n] ?? [];
+  return scene.sections.map((/** @type {any} */ x, /** @type {number} */ i) => {
+    const title = withKey(x.n, beatName(f, x));
+    return {
+      i,
+      id: x.id,
+      title,
+      place: isPlace(x),
+      unseen: isPlace(x) && !seen.includes(x.id),
+      read: x === read && i !== pick,
+      // one of two or more endings: the one that happens, the others fading beside it
+      ...endingOf(scene.sections, i),
+      label: shown[i].length ? t("Section", { name: title, found: shown[i].filter((/** @type {any} */ c) => progress.found[c.id]).length, total: shown[i].length }) : title,
+      state: stateOf(x, i, pick, progress.places?.[scene.n]),
+    };
+  });
 }
 
-/** The beat the scene is on, its note for the GM, and the steps either side. */
+/** How a beat comes: after the one before it, in any order, or in its place. */
+const comesOf = (/** @type {any} */ x, first = false) => [["", "After", !x.place && !x.either], ["place", "Any", x.place && !x.either], ...(first ? [] : [["either", "Instead", x.either]])]
+  .map(([value, label, on]) => ({ value, label: `SOTS-EXTRAS.Foci.${label}`, on: Boolean(on) }));
+
+/** The beat on the card, its note for the GM and all it has; where the party is, and the steps either side. */
 async function beatView(/** @type {Table} */ f) {
-  const { active, scene, pick, journal } = f;
+  const { active, read, scene, pick, journal, progress } = f;
   if (!active) return active;
-  const note = String(active.note ?? "");
+  const note = String(read.note ?? "");
   const stands = (/** @type {any} */ x) => !x.out;
   return {
-    at: pick,
-    title: beatName(f, active),
-    heading: String(active.title ?? ""),
+    id: read.id,
+    here: active.id,
+    away: read !== active,
+    title: withKey(active.n, beatName(f, active)),
+    name: withKey(read.n, beatName(f, read)),
+    heading: String(read.title ?? ""),
+    n: read.n,
     note,
     // the note as read, each person it names a link to their sheet; the box to change it only while editing
     html: await foundry.applications.ux.TextEditor.implementation.enrichHTML(linkNames(note, peopleOf([...scene.cast, ...scene.foes], journal))),
     step: t("BeatOf", { n: scene.sections.slice(0, pick + 1).filter(stands).length, count: scene.sections.filter(stands).length }),
-    asks: asksHtml(active.asks, toldBeat(scene, active), isEdited(f)),
-    first: pick === 0,
-    either: Boolean(active.either),
-    place: Boolean(active.place),
-    montages: montageKinds(active.montage ?? "", scene.montage),
+    asks: asksHtml(read.asks, toldBeat(scene, read), isEdited(f)),
+    comes: comesOf(read, read === scene.sections[0]),
+    out: Boolean(read.out),
+    place: isPlace(read),
+    shown: Boolean(progress.shown?.[scene.n]?.includes(read.id)),
+    spot: Boolean(read.spot),
+    // a pin needs a picture to stand on
+    canPin: Boolean(f.doc?.getFlag(MODULE_ID, "picture")?.src),
+    montages: montageKinds(read.montage ?? "", scene.montage),
     back: stepBeat(scene.sections, pick, -1) !== pick,
     next: stepBeat(scene.sections, pick, 1) !== pick,
+    earlier: read !== scene.sections[0],
+    later: read !== scene.sections.at(-1),
+    ...cardOf(scene, read, progress, (x) => beatName(f, x), isEdited(f)),
   };
 }
 
@@ -284,16 +311,18 @@ export async function gmView(journal, stage, seat) {
     await publish(journal.id, boardOf(f.scenes, f.progress.found, ledOf(f), { from: (_c, title, x) => fromOf(x, title), who: (k) => heroName(f, k) }));
     await keepStage(f, stage);
   }
+  const beats = beatsView(f);
   return {
     empty: false,
     ...placeView(f),
     ...peopleView(f, stage, hints),
     ...pagesView(f, stage),
     ...questionsView(f.scene),
-    beats: beatsView(f),
+    beats,
+    ...pinsOf(f.scene, beats, f.progress),
     beat: await beatView(f),
-    // a montage goes round the table, the whole scene or the beat it is on: the rounds told so far
-    montage: montageView(f.doc, f.scene, f.active, f.table),
+    // a montage goes round the table, the whole scene or the beat on the card: the rounds told so far
+    montage: montageView(f.doc, f.scene, f.read, f.table),
     ...cluesView(f),
   };
 }

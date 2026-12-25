@@ -12,7 +12,7 @@
     "kind": "breaks",
     "case": "A hidden path shows itself by a gap in the room numbers or by a named room with no way in.",
     "state": "holds",
-    "tried": "room-math.mjs known(): players get only rooms shown to them, and no closed way (room-math.test, rooms.spec). A gap in the numbers says only that a room was not shown, seen or not; a room behind a closed way is listed only where the GM shows it"
+    "tried": "ways.mjs known(): players get only rooms shown to them, and no closed way (ways.test, rooms.spec). A gap in the numbers says only that a room was not shown, seen or not; a room behind a closed way is listed only where the GM shows it"
   },
   {
     "n": 3,

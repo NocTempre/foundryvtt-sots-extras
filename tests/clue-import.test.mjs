@@ -60,14 +60,14 @@ void test("a scene has the beats that say something, with their clues, notes and
     [1, "Afterword", { is: "end" }], [0, "Nobody's note."],
   ]);
   assert.deepEqual(bakery.sections.map(({ clues, ...x }) => ({ ...x, clues: clues.length })), [
-    { title: "1.1 Clues", note: "Some prose.", clues: 2 },
-    { title: "Loft", place: true, note: "Dusty.\n\nAnd hot.", clues: 0 },
-    { title: "By cart", montage: "montage1", note: "Bumpy.", clues: 0 },
+    { id: "b1", title: "1.1 Clues", note: "Some prose.", clues: 2 },
+    { id: "row10", title: "Loft", place: true, note: "Dusty.\n\nAnd hot.", clues: 0 },
+    { id: "b4", title: "By cart", montage: "montage1", note: "Bumpy.", clues: 0 },
   ]);
   const [lies, shouts] = bakery.sections[0].clues;
   // an older release's id is kept; a new clue goes by its row's key
   assert.deepEqual([lies.id, shouts.id, shouts.after], ["old-1", "c2", "old-1"]);
-  assert.deepEqual([lies.scenes, lies.beats, shouts.scenes], [[2], ["b3"], undefined]);
+  assert.deepEqual([lies.scenes, lies.beats, shouts.scenes], [[2], ["b4"], undefined]);
   assert.deepEqual([bakery.revelation, bakery.ins, bakery.outs, bakery.leads], ["The bread is stale.", [], [2], true]);
   assert.deepEqual([mill.leads, mill.kind, mill.sections.map((x) => x.note)], [false, "The Mill", ["Flour."]]);
 });

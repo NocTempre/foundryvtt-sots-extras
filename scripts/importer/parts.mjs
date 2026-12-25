@@ -13,7 +13,7 @@ import { opened } from "./foes.mjs";
 /** @typedef {{key: string, page: number, name: Op, rows: {from: number, to?: number, text: Op}[]}} TableRow a table to roll on, and what each number brings */
 /** @typedef {{key: string, page: number, of: string, name: Op, at: Op}} AwayRow a foe another book prints: of: its stamp where that book is imported; at: the page this book says it is on */
 /** @typedef {{kind: string, n: Op, name?: Op, when?: Op, one?: boolean}} RewardRow one: the heroes share it, and the GM says who holds it */
-/** @typedef {{key: string, name: Op, n?: Op, x: number, y: number}} RoomRow x, y: where its number stands on the page */
+/** @typedef {{key: string, name: Op, n?: Op, x: number, y: number, beat: string|null}} RoomRow beat: the beat that tells of it, null where the text has none; x, y: where its number stands on the page */
 /** @typedef {{a: string, b: string, needs?: string[]}} WayRow needs: the clues that open it, by their rows' keys */
 /** @typedef {{art: string, scenes: string[], rooms: RoomRow[], ways: WayRow[]}} MapRow art: the entry its picture is; scenes: those played on it */
 
@@ -88,19 +88,31 @@ export const beatAsksFrom = (rows, read) => {
 };
 
 /**
- * A map's rooms and the ways between them, their places in percent of the picture.
+ * A scene's beats with the rooms of its map among them, each at its spot in
+ * percent of the picture, and the paths between them. A room the book tells of
+ * in a beat is that beat; the others follow the last of those, or the scene's
+ * opening, and part no endings.
+ * @template {{id: string, either?: boolean}} B
+ * @param {B[]} beats
  * @param {MapRow} map
  * @param {Box} cut the part of the page the picture is
  * @param {Read} read
- * @param {{holds: string[], clue: (key: string) => string|undefined}} world what every room opens, and a clue's uuid by its row's key
- * @returns {import("../adventure/room-math.mjs").Rooms}
+ * @param {string} opening the id of the beat the scene opens with
  */
-export function roomsOn(map, cut, read, { holds, clue }) {
+export function withRooms(beats, map, cut, read, opening) {
   const part = (/** @type {number} */ at, /** @type {number} */ from, /** @type {number} */ to) => Math.round(((at - from) / (to - from)) * WHOLE * 10) / 10;
+  const rooms = map.rooms.map((r) => ({
+    key: r.key, id: beats.some((b) => b.id === r.beat) ? String(r.beat) : r.key, title: said(read, r.name),
+    more: { n: said(read, r.n).replace(/\W/gu, ""), place: true, spot: { x: part(r.x, cut.x0, cut.x1), y: part(r.y, cut.y0, cut.y1) } },
+  }));
+  const idOf = new Map(rooms.map((r) => [r.key, r.id]));
+  const sections = beats.map((b) => ({ ...b, ...rooms.find((r) => r.id === b.id)?.more }));
+  const last = sections.findLastIndex((b) => rooms.some((r) => r.id === b.id));
+  let at = last < 0 ? sections.findIndex((b) => b.id === opening) + 1 : last + 1;
+  while (at > 0 && sections[at]?.either) at++;
   return {
-    here: "",
-    list: map.rooms.map((r) => ({ id: r.key, n: said(read, r.n).replace(/\W/gu, ""), name: said(read, r.name), x: part(r.x, cut.x0, cut.x1), y: part(r.y, cut.y0, cut.y1), shown: false, holds })),
-    ways: map.ways.map(({ a, b, needs = [] }) => ({ a, b, note: "", needs: needs.flatMap((key) => clue(key) ?? []), open: false })),
+    sections: sections.toSpliced(at, 0, ...rooms.filter((r) => r.id === r.key).map((r) => /** @type {any} */ ({ id: r.id, title: r.title, clues: [], ...r.more }))),
+    ways: map.ways.map(({ a, b, needs = [] }) => ({ a: String(idOf.get(a)), b: String(idOf.get(b)), note: "", needs })),
   };
 }
 

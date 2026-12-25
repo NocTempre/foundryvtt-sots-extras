@@ -6,6 +6,7 @@
  */
 import { expect, stagePen, test } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
+import { goPart } from "./lf.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
 import { sidebar } from "./play.mjs";
 import { poolsBack, poolsNow, setPools } from "./pools.mjs";
@@ -105,12 +106,12 @@ test("twelve rooms, their paths and seven long steps can all be reached", { tag:
     await setPools(gm, [{ id: "party", value: 25 }]);
     await gm.evaluate(async ([id, src, titles]) => {
       const g = /** @type {any} */ (game);
-      const list = Array.from({ length: 12 }, (_, i) => ({ id: `room${i + 1}`, n: String(i + 1), name: `Made-up long hut number ${i + 1}`, x: 8 + (i % 4) * 28, y: 15 + Math.floor(i / 4) * 35, holds: [], shown: i < 2 }));
-      const ways = ["room2", "room3", "room4", "room12"].map((b) => ({ a: "room1", b, note: "", needs: [], open: false }));
+      const list = Array.from({ length: 12 }, (_, i) => ({ id: `room${i + 1}`, n: String(i + 1), title: `Made-up long hut number ${i + 1}`, clues: [], note: "", place: true, spot: { x: 8 + (i % 4) * 28, y: 15 + Math.floor(i / 4) * 35 } }));
+      const ways = ["room2", "room3", "room4", "room12"].map((b) => ({ a: "room1", b, note: "", needs: [] }));
       await g.scenes.get(id).update({
-        "flags.sots-extras.adventure.sections": titles.map((title, i) => ({ id: `beat${i + 1}`, title, clues: [], note: "" })),
+        "flags.sots-extras.adventure.sections": [...titles.map((title, i) => ({ id: `beat${i + 1}`, title, clues: [], note: "" })), ...list],
+        "flags.sots-extras.adventure.ways": ways,
         "flags.sots-extras.picture": { src, spots: [] },
-        "flags.sots-extras.rooms": { list, ways, here: "room1" },
       });
       await g.scenes.get(id).activate();
     }, /** @type {const} */ ([scene, PLAN, TITLES]));
@@ -122,30 +123,38 @@ test("twelve rooms, their paths and seven long steps can all be reached", { tag:
     });
     for (const page of [gm, player]) await sidebar(page, "chat");
     const dash = gm.locator(".sots-dashboard");
-    const menu = dash.locator(".sots-room-menu");
+    // seven steps and twelve rooms: the row takes the lines it needs, whole, and the map the room under it
+    const steps = dash.locator(".sots-screen-beats button");
     await expect(dash.locator(".sots-room-pin")).toHaveCount(12);
-    await expect(menu.locator("li")).toHaveCount(11);
+    await expect(steps).toHaveCount(19);
     await gm.screenshot({ path: `${SHOTS}/rooms-gm.png` });
     expect.soft(await outOfReach(dash.locator(".sots-room-pin")), "pins").toEqual([]);
-    expect.soft(await outOfReach(menu.locator("button")), "the menu of rooms").toEqual([]);
+    expect.soft(await outOfReach(steps), "the row").toEqual([]);
+    const apart = await dash.evaluate((el) => {
+      const [row, map] = [".sots-screen-beats", ".sots-screen-map"].map((x) => /** @type {Element} */ (el.querySelector(x)).getBoundingClientRect());
+      return { under: map.top >= row.bottom, tall: Math.round(map.height) };
+    });
+    expect.soft(apart.under, "the map stands under the row").toBe(true);
+    expect.soft(apart.tall, "and is still a map").toBeGreaterThan(200);
     // the last room by the keys alone, and the paths after it
-    await menu.locator("li", { hasText: "number 12" }).getByRole("button", { name: "Go", exact: true }).press("Enter");
-    await expect(menu.locator("h3")).toHaveText("12. Made-up long hut number 12");
+    await steps.last().press("Enter");
+    await dash.locator("[data-action=beatGo]").press("Enter");
+    await expect(dash.locator(".sots-screen-beat b")).toHaveText("12. Made-up long hut number 12");
     await stagePen(gm);
-    expect.soft(await outOfReach(menu.locator("button, input[type=checkbox]")), "the paths").toEqual([]);
+    expect.soft(await outOfReach(steps), "the row with the pen on").toEqual([]);
     await gm.screenshot({ path: `${SHOTS}/paths-gm.png` });
     await stagePen(gm, false);
     // a player reads the names of the rooms shown to them, and no other
-    await expect(player.locator(".sots-dashboard .sots-room-menu")).toContainText("number 2");
-    await expect(player.locator(".sots-dashboard .sots-room-menu")).not.toContainText("number 3");
+    await goPart(gm, "room2");
+    const mine = player.locator(".sots-dashboard .sots-screen-beats");
+    await expect(mine).toContainText("number 2");
+    await expect(mine).not.toContainText("number 3");
+    await expect(mine).not.toContainText(TITLES[0]);
+    await player.screenshot({ path: `${SHOTS}/rooms-player.png` });
 
     // each step in turn, whole and named, with the one the table is on marked
-    const steps = dash.locator(".sots-screen-beats button");
-    await expect(steps).toHaveCount(7);
-    expect.soft(await outOfReach(steps), "steps").toEqual([]);
     for (const i of [6, 0]) {
-      await steps.nth(i).press("Enter");
-      await expect(steps.nth(i)).toHaveAttribute("aria-current", "step");
+      await goPart(gm, i);
       expect.soft(await steps.nth(i).evaluate((el) => el.scrollWidth - el.clientWidth), TITLES[i]).toBeLessThanOrEqual(0);
     }
     await gm.screenshot({ path: `${SHOTS}/steps-gm.png` });

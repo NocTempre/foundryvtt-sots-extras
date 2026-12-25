@@ -102,20 +102,16 @@ export function placeStack() {
   leaveRoom(el);
 }
 
-/** What scrolls under the count and its question ends that much sooner, so its last rows can be scrolled clear of them. */
+/** A long fight under the count and its question ends that much sooner, so its last rows can be scrolled clear of them. */
 function leaveRoom(/** @type {HTMLElement} */ el) {
-  const over = [el, ...el.querySelectorAll(".sots-refresh-ask")].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
-  const under = (/** @type {HTMLElement|null} */ holder, /** @type {DOMRect|undefined} */ r, /** @type {number} */ end) => {
-    if (!holder || !r?.width) return;
-    const tops = over.filter((o) => o.left < r.right && o.right > r.left).map((o) => o.top - ABOVE);
-    holder.style.setProperty("--sots-extras-under", `${Math.max(0, end - Math.min(end, ...tops))}px`);
-  };
-  const menu = document.querySelector(".sots-dashboard .sots-room-menu")?.getBoundingClientRect();
-  under(document.querySelector(".sots-dashboard"), menu, menu?.bottom ?? 0);
-  // the fight grows down to its limit before it scrolls
   const fight = /** @type {HTMLElement|null} */ (document.querySelector("#sots-extras-carousel.is-large"));
   const box = fight?.getBoundingClientRect();
-  under(fight, box, (box?.top ?? 0) + (Number.parseFloat(fight?.style.maxHeight ?? "") || (box?.height ?? 0)));
+  if (!fight || !box?.width) return;
+  const over = [el, ...el.querySelectorAll(".sots-refresh-ask")].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
+  const tops = over.filter((o) => o.left < box.right && o.right > box.left).map((o) => o.top - ABOVE);
+  // the fight grows down to its limit before it scrolls
+  const end = box.top + (Number.parseFloat(fight.style.maxHeight) || box.height);
+  fight.style.setProperty("--sots-extras-under", `${Math.max(0, end - Math.min(end, ...tops))}px`);
 }
 
 /** Puts the question right above the count or, where that is over the scene screen's cast, beside the count, else above the cast. */

@@ -110,17 +110,3 @@
   field-sizing: content;
   resize: none;
 }
-
-/* the kind a beat is told in, a line of its own so its name is whole */
-.sots-extras.sots-dashboard .sots-montage-pick {
-  display: flex;
-  flex: 0 0 100%;
-  gap: var(--sots-extras-space-8);
-  align-items: center;
-  min-width: 0;
-}
-
-.sots-extras.sots-dashboard .sots-montage-pick select {
-  flex: 1;
-  min-width: 0;
-}

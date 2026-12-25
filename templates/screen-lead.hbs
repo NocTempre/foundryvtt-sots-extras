@@ -2,9 +2,9 @@
   {{#if (or beat (and isGM (not empty)))}}
   <div class="sots-screen-now">
   {{#if beat}}
-  <nav class="sots-screen-beat" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatTitle"}}">
+  <nav class="sots-screen-beat" aria-label="{{localize "SOTS-EXTRAS.Foci.Where"}}">
     <button type="button" data-action="beatBack" {{#unless beat.back}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatBack"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatBack"}}"><i class="fa-solid fa-chevron-left"></i></button>
-    <span><small class="sots-screen-beat-step">{{beat.step}}</small>{{#if editing}}<input type="text" class="sots-screen-beat-title" data-beat-field="title" value="{{beat.heading}}" placeholder="{{beat.title}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatTitle"}}">{{else}}<b>{{beat.title}}</b>{{/if}}</span>
+    <span>{{#if editing}}<small class="sots-screen-beat-step">{{localize "SOTS-EXTRAS.Foci.Changing"}}</small><input type="text" class="sots-screen-beat-title" data-beat-field="title" value="{{beat.heading}}" placeholder="{{beat.name}}" aria-label="{{localize "SOTS-EXTRAS.Foci.Name"}}">{{else}}<small class="sots-screen-beat-step">{{beat.step}}</small><b>{{beat.title}}</b>{{/if}}</span>
     <button type="button" data-action="beatNext" {{#unless beat.next}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatNext"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatNext"}}"><i class="fa-solid fa-chevron-right"></i></button>
   </nav>
   {{/if}}

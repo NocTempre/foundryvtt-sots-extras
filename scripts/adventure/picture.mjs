@@ -8,7 +8,7 @@ import { browseArt } from "../sheet/art.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, abilityName, clueName, clueOf } from "./clue.mjs";
 import { beatsOf, listOf } from "./beats.mjs";
-import { boxIn, spot } from "./room-math.mjs";
+import { boxIn, spot } from "./ways.mjs";
 import { esc, words } from "../text.mjs";
 
 /** @typedef {{clue: string, x: number, y: number, w: number, h: number}} Spot a box on the picture, in percent of its width and height */

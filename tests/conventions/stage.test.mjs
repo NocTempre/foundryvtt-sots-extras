@@ -5,12 +5,12 @@ import { filesIn, read } from "./source.mjs";
 
 /** What runs a scene: where the table is, who is there, what is shown, found, asked and noted. */
 const RUNS = new Set(`
-  action:beatBack action:beatNext action:beatTo action:editStage action:fold action:importer action:manage action:mapKind
+  action:beatBack action:beatNext action:beatRead action:beatGo action:beatShow action:pathOpen action:holdRead action:editStage action:fold action:importer action:manage action:mapKind
   action:castOpen action:castAdd action:unseat action:eye action:spirit action:cross action:endEffect
   action:state action:clueRead action:clueOpen action:earlier action:look action:lookWith action:hints action:cores action:freeLeads
   action:montageAdd action:montageRemove action:montageAsk action:scarEnter action:scarCleanse
   action:picture action:show action:unshow action:say action:speak action:speakAs action:page
-  opening:answer room-do:show room-do:look room-do:open room-do:go room-do:read
+  opening:answer
 `.trim().split(/\s+/u));
 
 /** The controls of a template drawn with the pen off, each by its kind and name. */
@@ -18,7 +18,7 @@ function withoutPen(/** @type {string} */ file) {
   /** @type {boolean[]} whether each open block is drawn with the pen on alone */
   const open = [];
   const found = [];
-  for (const { groups } of read(file).matchAll(/\{\{#(?<block>[\w*]+)(?<asks>[^}]*)\}\}|\{\{(?<other>else)[^}]*\}\}|\{\{\/(?<shut>\w+)\}\}|data-(?<kind>action|beat-field|montage-part|opening|room-do|room-set)="(?<name>[^"]+)"/gu)) {
+  for (const { groups } of read(file).matchAll(/\{\{#(?<block>[\w*]+)(?<asks>[^}]*)\}\}|\{\{(?<other>else)[^}]*\}\}|\{\{\/(?<shut>\w+)\}\}|data-(?<kind>action|beat-field|montage-part|opening|path-set)="(?<name>[^"]+)"/gu)) {
     const { block, asks = "", other, shut, kind, name } = groups ?? {};
     if (block) open.push(["if", "with", "each"].includes(block) && !/\b(?:or|not)\b/u.test(asks) && /(?:^|[\s(.])(?:editing|edit)(?:\.\w+)*(?=[\s)]|$)/u.test(asks));
     else if (other) open.splice(-1, 1, false);

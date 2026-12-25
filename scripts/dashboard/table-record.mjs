@@ -22,8 +22,10 @@ export const scenesOf = (journal) => settled(storedScenes(journal));
  * @typedef {object} Progress one adventure's progress at the table
  * @property {number} [scene] the scene the GM has open, by number
  * @property {number[]} [visited] the scenes the table has been to, in order
- * @property {Record<string, number>} [beat] the beat each scene is on, by scene number
- * @property {Record<string, string[]>} [places] the places the heroes have been in each scene, by the beats' ids
+ * @property {Record<string, string>} [focus] the beat each scene is on, by scene number: its id
+ * @property {Record<string, string[]>} [places] the beats the heroes have been at in each scene, by id
+ * @property {Record<string, string[]>} [shown] the places of each scene shown to the players, by id
+ * @property {Record<string, string[]>} [opened] the paths of each scene the GM opened, by their keys (ways.mjs)
  * @property {import("./clue-state.mjs").Found} found the clues found, by id
  * @property {import("./clue-flow.mjs").Led} [led] the clues whose lead the table has and whose answer it does not, by id
  * @property {string[]} [given] the free leads the table was given, by id: one the GM takes back is not given again
@@ -44,7 +46,7 @@ export const scenesOf = (journal) => settled(storedScenes(journal));
  * @property {Record<string, string>} [hints] each hero's first such ability, by actor id
  * @property {TrailScene[]} [trail] the scenes the table has been to, for the players' map
  * @property {{src: string, spots: import("../adventure/picture.mjs").SpotView[]}|null} [picture] the open scene's picture and its found spots, for the players' map
- * @property {import("../adventure/room-math.mjs").Rooms|null} [rooms] what the players know of the open scene's rooms, for their map
+ * @property {import("../adventure/ways.mjs").Told|null} [places] what the players know of the open scene's places, for their row and map
  * @property {{name: string, questions: import("../adventure/scene-flag.mjs").Question[]}|null} [opening] the title scene's name and its questions with the table's answers, while it is open
  * @property {import("../adventure/scene-flag.mjs").Question[]} [asks] the questions of any other scene, with the table's answers
  */

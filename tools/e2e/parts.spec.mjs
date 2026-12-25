@@ -136,7 +136,7 @@ test("the scene screen redraws a drawer alone, or what an edit shows in", async 
     const title = dash.locator("[data-beat-field=title]");
     await title.fill("First, renamed");
     await title.blur();
-    await expect(dash.locator("[data-application-part=lead]")).toContainText("First, renamed");
+    await expect(dash.locator(".sots-screen-beats")).toContainText("First, renamed");
     const drawn = await redrawn(gm, id);
     for (const part of ["notes", "view"]) expect(drawn).toContain(part);
     for (const still of ["main", "speaker", "strip", "clues", "handouts"]) expect(drawn).not.toContain(still);

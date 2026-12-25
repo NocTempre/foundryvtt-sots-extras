@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { awayFrom, beatAsksFrom, gridFrom, rewardsFrom, roomsOn, tablesFrom, unreadRewards } from "../scripts/importer/parts.mjs";
+import { awayFrom, beatAsksFrom, gridFrom, rewardsFrom, tablesFrom, unreadRewards, withRooms } from "../scripts/importer/parts.mjs";
 
 /** An op that stands for what it reads; one that names no page reads its row's. */
 const at = (/** @type {any} */ said, page = 0) => /** @type {any} */ ({ op: "text", said, ...(page ? { page } : {}) });
@@ -30,11 +30,21 @@ void test("a reward the heroes share goes to nobody until the GM says who holds 
   assert.deepEqual(rewardsFrom([/** @type {any} */ ({ kind: "wealth", n: at(6), one: true })], read), [{ kind: "wealth", all: false, who: [], n: 6, when: "" }]);
 });
 
-void test("a map's rooms stand in percent of the cut picture, and a way needs only clues the world has", () => {
-  const map = { art: "art1", scenes: ["scene1"], rooms: [{ key: "room1", name: at("Oven"), n: at("1."), x: 150, y: 100 }, { key: "room2", name: at("Cellar"), x: 200, y: 300 }], ways: [{ a: "room1", b: "room2", needs: ["clue1", "clue2"] }] };
-  const rooms = roomsOn(map, { x0: 100, y0: 100, x1: 200, y1: 300 }, read, { holds: ["page"], clue: (key) => (key === "clue1" ? "Item.c1" : undefined) });
-  assert.deepEqual(rooms.list.map(({ id, n, name, x, y, shown }) => [id, n, name, x, y, shown]), [["room1", "1", "Oven", 50, 0, false], ["room2", "", "Cellar", 100, 100, false]]);
-  assert.deepEqual(rooms.ways, [{ a: "room1", b: "room2", note: "", needs: ["Item.c1"], open: false }]);
+void test("a map's room joins the beat that tells of it, and one no beat tells of comes after them", () => {
+  const map = { art: "art1", scenes: ["scene1"], rooms: [{ key: "room1", name: at("Oven"), n: at("1."), x: 150, y: 100, beat: "beat2" }, { key: "room2", name: at("Cellar"), x: 200, y: 300, beat: null }], ways: [{ a: "room1", b: "room2", needs: ["clue1"] }] };
+  const beats = [{ id: "beat1", title: "Opening", clues: [] }, { id: "beat2", title: "The oven", clues: ["clue1"] }, { id: "beat3", title: "Fire", clues: [] }, { id: "beat4", title: "Smoke", clues: [], either: true }];
+  const cut = { x0: 100, y0: 100, x1: 200, y1: 300 };
+  const { sections, ways } = withRooms(beats, map, cut, read, "beat1");
+  assert.deepEqual(sections.map(({ id, title, clues, n, place, spot }) => [id, title, clues.length, n, place, spot]), [
+    ["beat1", "Opening", 0, undefined, undefined, undefined],
+    ["beat2", "The oven", 1, "1", true, { x: 50, y: 0 }],
+    ["room2", "Cellar", 0, "", true, { x: 100, y: 100 }],
+    ["beat3", "Fire", 0, undefined, undefined, undefined],
+    ["beat4", "Smoke", 0, undefined, undefined, undefined],
+  ]);
+  assert.deepEqual(ways, [{ a: "beat2", b: "room2", note: "", needs: ["clue1"] }]);
+  // a scene whose text has none of the beats takes every room, after its opening
+  assert.deepEqual(withRooms([beats[0], beats[2]], map, cut, read, "beat1").sections.map((x) => x.id), ["beat1", "room1", "room2", "beat3"]);
 });
 
 void test("a printed table is a line a row in a note, and a table on its page", () => {

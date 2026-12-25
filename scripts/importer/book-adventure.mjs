@@ -6,13 +6,12 @@ import { linkHandouts } from "../adventure/handouts.mjs";
 import { chaptersOf } from "./adventure.mjs";
 import { asksNaming, fightsOf } from "./clues.mjs";
 import { allegianceKey } from "./allegiance.mjs";
-import { gridFrom, onPage, rewardsFrom, roomsOn, unreadRewards } from "./parts.mjs";
+import { gridFrom, onPage, rewardsFrom, unreadRewards, withRooms } from "./parts.mjs";
 import { leftIn, scopeOf } from "./scope.mjs";
 import { factionLink } from "../sheet/factions.mjs";
 import { writeFights } from "../adventure/fights.mjs";
 import { sceneDocs, writeScenes } from "../adventure/scenes.mjs";
 import { writeAsks, writeTitle } from "../adventure/title.mjs";
-import { CLUE } from "../adventure/clue.mjs";
 import { readerOf } from "./book-pages.mjs";
 import { readScenes, unread, adventureText, adventureTitle } from "./book-read.mjs";
 import { headWith, idIn, importedJournal, writePages, journalFolder, allegiancePackName } from "./book-docs.mjs";
@@ -127,31 +126,42 @@ async function adventureScenes(reg, scenes, journal, chapterKeys) {
 }
 
 /**
- * The adventure's maps on the Scenes played on them: the picture, its rooms
- * and the ways between them. A Scene that has a picture or rooms keeps them:
- * where the party stands and what the GM drew are on it.
+ * Puts the rooms of an adventure's maps among the beats of the scenes played on them, with the paths between them.
+ * @param {Register} reg
+ * @param {Entry} entry
+ * @param {import("./clues.mjs").TypedScene[]} scenes
+ * @param {import("./parts.mjs").Read} read
+ */
+function placeRooms(reg, entry, scenes, read) {
+  const rows = /** @type {import("./clues.mjs").Row[]} */ (entry.rows ?? []);
+  // a clue goes by the id an older release stamped it with, where it has one
+  const idOf = (/** @type {string} */ key) => rows.find((r) => r.key === key)?.id ?? key;
+  for (const map of (entry.maps ?? []).filter((m) => m.rooms.length)) {
+    const { cut } = /** @type {Partial<Register["entries"]>} */ (reg.entries)[map.art] ?? {};
+    for (const row of cut ? rows.filter((r) => map.scenes.includes(r.key)) : []) {
+      const scene = scenes.find((s) => s.n === Number(row.n));
+      if (!scene) continue;
+      const { sections, ways } = withRooms(/** @type {(import("./clues.mjs").Section & {id: string})[]} */ (scene.sections), map, /** @type {import("./parts.mjs").Box} */ (cut), read, row.key);
+      Object.assign(scene, { sections, ways: ways.map((w) => ({ ...w, needs: w.needs.map(idOf) })) });
+    }
+  }
+}
+
+/**
+ * The adventure's maps on the Scenes played on them, as their pictures. A Scene that has a picture keeps it.
  * @param {Job} job
  * @param {Entry} entry
  * @param {any} journal
+ * @param {Set<string>} left what the review left out
  */
-async function placeMaps(job, entry, journal, { found, left, scope }) {
-  const { reg, art } = job;
-  const clues = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && i.system.book === scope);
-  const clue = (/** @type {string} */ key) => clues.find((i) => i.system.key === key)?.uuid;
+async function placeMaps(job, entry, journal, left) {
   const updates = [];
   for (const map of entry.maps ?? []) {
-    const picture = art.find((a) => a.key === map.art);
-    const { cut } = /** @type {Partial<Register["entries"]>} */ (reg.entries)[map.art] ?? {};
+    const picture = job.art.find((a) => a.key === map.art);
     const numbers = (entry.rows ?? []).filter((r) => map.scenes.includes(r.key)).map((r) => Number(r.n));
-    for (const scene of sceneDocs(journal)) {
-      const { n, page } = scene.getFlag(MODULE_ID, "adventure");
-      if (!picture || !cut || !numbers.includes(Number(n)) || left.has(`scene:${n}`)) continue;
-      const holds = page ? [`${journal.uuid}.JournalEntryPage.${page}`] : [];
-      updates.push({
-        _id: scene.id,
-        ...(scene.getFlag(MODULE_ID, "picture")?.src ? {} : { [`flags.${MODULE_ID}.picture`]: { src: picture.path, spots: [] } }),
-        ...(!map.rooms.length || scene.getFlag(MODULE_ID, "rooms")?.list?.length ? {} : { [`flags.${MODULE_ID}.rooms`]: roomsOn(map, cut, found, { holds, clue }) }),
-      });
+    for (const scene of picture ? sceneDocs(journal) : []) {
+      const n = Number(scene.getFlag(MODULE_ID, "adventure").n);
+      if (numbers.includes(n) && !left.has(`scene:${n}`) && !scene.getFlag(MODULE_ID, "picture")?.src) updates.push({ _id: scene.id, [`flags.${MODULE_ID}.picture`]: { src: picture?.path, spots: [] } });
     }
   }
   if (updates.length) await foundry.documents.Scene.updateDocuments(updates);
@@ -208,13 +218,14 @@ export async function writeAdventure(job, key, entry) {
   });
   const scenes = await readScenes(job, entry, blocks);
   for (const beat of scenes.flatMap((s) => s.sections)) beat.note = [beat.note, ...rolled(beat.tables).map((x) => `@UUID[${x.uuid}]{${x.name}}`)].filter(Boolean).join("\n\n");
+  placeRooms(reg, entry, scenes, found);
   const [first, last] = entry.flow.pages;
   const title = await adventureTitle(job, key);
   const own = art.filter((a) => !a.spare && (!["handout", "plot"].includes(a.use) || (a.page >= first && a.page <= last)));
   const result = await putAdventure(reg, key, { title, blocks, links, scenes, foes, art: own, lines, wild: entry.wild, misses: unread(entry, blocks) }, skip, keeper);
   const journal = importedJournal(reg, key);
   if (!result.uuid || !journal) return result;
-  await placeMaps(job, entry, journal, { found, left: leftIn(reg, key, skip), scope: scopeOf(reg, key) });
+  await placeMaps(job, entry, journal, leftIn(reg, key, skip));
   // what it gives at its end, unless the GM has changed it since
   if (!entry.rewards) return result;
   const given = rewardsFrom(entry.rewards.rows, onPage(found, entry.rewards.page));

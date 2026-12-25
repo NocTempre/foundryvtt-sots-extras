@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropBeat, endingsAt, isTitle, kindOf, kindsOf, links, mergeQuestions, moveClue, questionsOf, stepBeat, tidy, withClue, withEndings, withoutClue } from "../scripts/adventure/scene-flag.mjs";
+import { dropBeat, endingsAt, isPlace, isTitle, kindOf, kindsOf, links, mergeQuestions, moveClue, movedBeat, questionsOf, stepBeat, tidy, withClue, withEndings, withoutClue } from "../scripts/adventure/scene-flag.mjs";
 
 void test("links: a list of whole numbers, each once, from a form's strings or an old flag's text", () => {
   assert.deepEqual(links([2, "3", "3", "x", 0, -1, 1.5]), [2, 3]);
@@ -64,11 +64,18 @@ void test("moveClue: out of every beat and into the one of that id, else the fir
   assert.deepEqual(moveClue(beats, "1", "gone").map((s) => s.clues), [["1"], []]);
 });
 
-void test("stepBeat: places are left together, and come back to at the first", () => {
-  const beats = [{}, { place: true }, { place: true }, {}];
-  assert.deepEqual([0, 1, 2, 3].map((at) => stepBeat(beats, at, 1)), [1, 3, 3, 3]);
-  assert.deepEqual([0, 1, 2, 3].map((at) => stepBeat(beats, at, -1)), [0, 0, 0, 1]);
-  assert.equal(stepBeat([{}, { place: true }], 1, 1), 1);
+void test("stepBeat: one on or back in the list's order, places among the rest", () => {
+  const beats = [{}, {}, {}];
+  assert.deepEqual([0, 1, 2].map((at) => stepBeat(beats, at, 1)), [1, 2, 2]);
+  assert.deepEqual([0, 1, 2].map((at) => stepBeat(beats, at, -1)), [0, 0, 1]);
+});
+
+void test("movedBeat: to its new place, the rest in their order, and nowhere past an end", () => {
+  assert.deepEqual([[0, 2], [2, 0], [0, -1], [2, 3]].map(([from, to]) => movedBeat(["a", "b", "c"], from, to).join("")), ["bca", "cab", "abc", "abc"]);
+});
+
+void test("a place is one marked so, or one with a spot on the picture", () => {
+  assert.deepEqual([{ place: true }, { spot: { x: 0, y: 0 } }, { place: false }, {}].map(isPlace), [true, true, false, false]);
 });
 
 void test("the title scene is scene 0 with its questions, and an import keeps what the table answered", () => {

@@ -1,16 +1,18 @@
 /**
- * A scene's beats: the numbered parts the book splits a scene into, each with
- * its heading, its clues and a note for the GM. The import fills them, and the
- * GM retitles, rewrites, adds and removes them on the scene screen, which
- * steps through them; the scene's own settings lead there.
+ * A scene's beats: the parts it is played in, a step of its story or a room on
+ * its map alike. Each may have a heading, clues, a note for the GM, tests, a
+ * montage, things in it and a spot on the map, and paths may join them. The
+ * import fills them, and the GM changes them on the scene screen, which goes
+ * through them; the scene's own settings lead there.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { montagePick, partsFrom } from "./montage-math.mjs";
 import { isMarked, withEndings } from "./scene-flag.mjs";
+import { spot, waysFrom } from "./ways.mjs";
 import { asksFrom } from "../rules/group-ask-math.mjs";
 import { esc, words } from "../text.mjs";
 
-/** @typedef {{id: string, title: string, clues: string[], note?: string, place?: boolean, montage?: string, montageParts?: import("./montage-math.mjs").Part[], asks?: import("../rules/group-ask-math.mjs").Ask[], either?: boolean, out?: boolean}} Beat a beat as a Scene stores it: its stable id, its clues by key, whether it is a place gone to in any order or a montage; asks: what it asks of the heroes; either: it happens in place of the beat before it, or that one does; out: of those, it is not the one that happens */
+/** @typedef {{id: string, title: string, clues: string[], note?: string, n?: string, holds?: string[], spot?: {x: number, y: number}, place?: boolean, montage?: string, montageParts?: import("./montage-math.mjs").Part[], asks?: import("../rules/group-ask-math.mjs").Ask[], either?: boolean, out?: boolean}} Beat a beat as a Scene stores it: its stable id, its clues by key, whether it is a place gone to in any order or a montage; n: its key on the map; holds: what is in it, by uuid; spot: where on the picture it stands, in percent; asks: what it asks of the heroes; either: it happens in place of the beat before it, or that one does; out: of those, it is not the one that happens */
 
 const t = words("Beat");
 
@@ -36,6 +38,12 @@ function montageOf(/** @type {any} */ x) {
   return { ...(montage ? { montage } : {}), ...(montageParts.length ? { montageParts } : {}) };
 }
 
+/** Where a beat stands on the map, and what is in it, where it has them. */
+function whereOf(/** @type {any} */ x) {
+  const [n, holds] = [String(x?.n ?? "").trim(), [...new Set(listOf(x?.holds).map(String).filter(Boolean))]];
+  return { ...(n ? { n } : {}), ...(holds.length ? { holds } : {}), ...(x?.spot ? { spot: { x: spot(x.spot.x), y: spot(x.spot.y) } } : {}) };
+}
+
 /**
  * The beats a Scene's flag holds, typed.
  * @param {any} flag the scene's adventure flag
@@ -49,8 +57,12 @@ export const beatsOf = (flag) =>
     note: String(x?.note ?? ""),
     ...marksOf({ place: x?.place, either: i > 0 && x?.either, out: x?.out }),
     ...montageOf(x),
+    ...whereOf(x),
     ...(asksFrom(x?.asks).length ? { asks: asksFrom(x.asks) } : {}),
   })));
+
+/** The paths between a scene's beats. */
+export const waysIn = (/** @type {any} */ flag) => waysFrom(flag?.ways, beatsOf(flag));
 
 /**
  * The scene's settings lead to its beats, which are changed on the stage alone.

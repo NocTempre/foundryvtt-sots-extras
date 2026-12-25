@@ -85,6 +85,8 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     await tab("shapes");
     await app.locator("[data-shape=box][data-value=round]").click();
     await expect(app.locator("[data-shape=box][data-value=round]")).toHaveAttribute("aria-pressed", "true");
+    await app.locator("[data-shape=window][data-value=cut]").click();
+    await type("bend-n", "12");
     await type("gap-n", "10");
     await app.locator("#sots-style-font-hero").selectOption("foundry");
     await expect(app.locator("[data-row=font-hero] [data-action=restore]")).toBeVisible();
@@ -106,6 +108,14 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     const face = () => hero.locator(".window-content").evaluate((el) => getComputedStyle(el).fontFamily);
     await expect.poll(face).not.toContain("EB Garamond");
     await expect.poll(() => hero.locator(".sots-box").first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("14px");
+    // a window's corners are cut, and its frame with them
+    expect(await hero.evaluate((el) => [getComputedStyle(el).borderTopLeftRadius, getComputedStyle(el).getPropertyValue("corner-top-left-shape")])).toEqual(["12px", "bevel"]);
+    for (const [shape, size, corner] of [["square", "0px", "round"], ["round", "12px", "round"], ["cut", "12px", "bevel"]]) {
+      await app.locator(`[data-shape=window][data-value=${shape}]`).click();
+      if (await app.locator("[data-action=save]").isEnabled()) await app.locator("[data-action=save]").click();
+      await expect.poll(() => hero.evaluate((el) => [getComputedStyle(el).borderBottomRightRadius, getComputedStyle(el).getPropertyValue("corner-bottom-right-shape")])).toEqual([size, corner]);
+      await hero.screenshot({ path: `${SHOTS}/corners-${shape}.png` });
+    }
     // the player's own font stands over the GM's start
     await player.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "fonts", { all: "book" }));
     await expect.poll(face).toContain("EB Garamond");

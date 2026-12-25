@@ -94,9 +94,7 @@ test("every value and table cell of the rules has a field the GM can type in", a
     await new RulesApp().render({ force: true });
     // a table a quick reference shows is typed on its own sheet
     for (const { id } of Object.values(TABLES).filter((x) => isDoc(x))) {
-      const { sheet } = docOf(id);
-      await sheet.render({ force: true });
-      sheet.element.querySelector("[data-action=editTable]").click();
+      await docOf(id).sheet.show(true);
     }
     return names;
   });

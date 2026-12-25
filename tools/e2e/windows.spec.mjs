@@ -8,7 +8,7 @@
  * Invented names and numbers; all it made is deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, penOn, test } from "./fixtures.mjs";
 import { notWhole } from "./whole.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 
@@ -108,7 +108,9 @@ function frameOf(el) {
     const [r = 0, g = 0, b = 0] = seen(color).map((v) => (v / 255 <= 0.040_45 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
-  const { backgroundColor, color } = getComputedStyle(head);
+  const { backgroundColor, borderBottomColor, color } = getComputedStyle(head);
+  // what is no object has its colour in the line under its name
+  const loose = el.matches(".sots-loose");
   const [x, y] = [light(color), light(backgroundColor)];
   const probe = document.createElement("i");
   el.append(probe);
@@ -116,7 +118,7 @@ function frameOf(el) {
     probe.style.color = `var(--sots-extras-${name})`;
     return seen(getComputedStyle(probe).color);
   };
-  const bar = seen(backgroundColor);
+  const bar = seen(loose ? borderBottomColor : backgroundColor);
   const near = (/** @type {string} */ name) => asked(name).every((v, i) => Math.abs(v - (bar[i] ?? 0)) <= 2);
   const takes = ["frame-hero", "frame-foe", "frame-ancestry", "c-bar", "frame-health"].filter((name) => near(name));
   const own = getComputedStyle(el).getPropertyValue("--sots-extras-frame-own") !== "" && near("frame-own") ? ["group"] : [];
@@ -131,6 +133,8 @@ function frameOf(el) {
     small: buttons.filter((b) => Math.min(b.box.width, b.box.height) < 24).map((b) => b.action),
     most: box.width <= 1180 && box.height <= Math.ceil(innerHeight * 0.92),
     grip: grip ? Math.min(grip.width, grip.height) : 0,
+    loose,
+    line: Number.parseFloat(getComputedStyle(el).borderTopWidth),
     fits: box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth,
     repeated: el.querySelectorAll(":scope > .window-content .sots-board-head").length,
     cutOff: [...el.querySelectorAll(":scope > .window-content .form-footer button, .sots-style-foot button")].filter((b) => b.getBoundingClientRect().bottom > box.bottom).map((b) => b.textContent.trim()),
@@ -275,6 +279,8 @@ test("every window wears the one frame, in the colour of what it is about", { ta
         await expect.poll(fresh).toBeTruthy();
         const id = String(await fresh());
         const win = gm.locator(`[id="${id}"]`);
+        // with all it has to change on it
+        if (["clue", "item", "origin", "journal"].includes(name)) await penOn(win);
         await expect.poll(async () => (await win.evaluate(frameOf)).fits, "it opens inside the screen").toBe(true);
         const frame = await win.evaluate(frameOf);
         // a button that has just turned its colour is still on its way there
@@ -287,7 +293,8 @@ test("every window wears the one frame, in the colour of what it is about", { ta
         expect.soft(frame.contrast, `${name}: the title can be read`).toBeGreaterThanOrEqual(4.5);
         expect.soft([frame.last, frame.small, frame.repeated], `${name}: close is last, every button is big enough, and the head is in the bar alone`).toEqual(["close", [], 0]);
         expect.soft(frame.most, `${name}: it opens no larger than the most a window may`).toBe(true);
-        expect.soft(frame.grip, `${name}: the corner that sizes it`).toBeGreaterThanOrEqual(TARGET);
+        if (frame.loose) expect.soft([frame.grip, frame.line, await win.locator(".window-header button:visible").count()], `${name}: no corner, no line round it, and only the x`).toEqual([0, 0, 1]);
+        else expect.soft(frame.grip, `${name}: the corner that sizes it`).toBeGreaterThanOrEqual(TARGET);
         if (!FOUNDRYS.includes(name)) {
           await checkPages(win, `${name} as it opens`);
           // as small as a user can drag it: the frame holds it at its least, page by page

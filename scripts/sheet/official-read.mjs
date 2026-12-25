@@ -116,8 +116,8 @@ function readText(text) {
  */
 export class OfficialRead extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
-    classes: ["sots-extras", "sots-frame", "sots-official"],
-    window: { title: "SOTS-EXTRAS.Official.ReadTitle", resizable: true },
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-official"],
+    window: { title: "SOTS-EXTRAS.Official.ReadTitle" },
     position: { ...ASKS },
     actions: { another: OfficialRead.#onAnother, change: OfficialRead.#onChange },
   });

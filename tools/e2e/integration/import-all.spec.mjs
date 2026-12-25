@@ -87,6 +87,7 @@ test("an article the site no longer has is named in the report", { tag: ["@antag
   await gm.route(POSTS, (route) => route.fulfill({ json: [], headers: { "access-control-allow-origin": "*" } }));
   try {
     const app = await openImporter(gm);
+    await app.locator("[data-action=tab][data-tab=articles]").click();
     await app.locator(`[data-action=importOne][data-source=${SITE}]`).click();
     await expect(app.locator(`.sots-importer-source[data-source=${SITE}]`)).toHaveAttribute("data-state", /^(?:done|failed)$/u);
     await expect(app.locator(".sots-importer-out, .sots-importer-source[data-state=failed]")).toHaveCount(1);
@@ -104,6 +105,7 @@ test("the headline counts a source that failed", { tag: ["@antagonist.import-all
   await gm.route(POSTS, (route) => route.fulfill({ body: "closed for repairs", headers: { "access-control-allow-origin": "*" } }));
   try {
     const app = await openImporter(gm);
+    await app.locator("[data-action=tab][data-tab=articles]").click();
     await app.locator(`[data-action=importOne][data-source=${SITE}]`).click();
     await expect(app.locator(`.sots-importer-source[data-source=${SITE}]`)).toHaveAttribute("data-state", "failed");
     await expect(app.locator(".sots-importer-progress [role=status]")).toHaveText(/^Import finished: .*, 1 failed$/u);
@@ -120,6 +122,7 @@ test("a site that never answers is given up, so the import ends", { tag: ["@anta
   const answer = await silent(gm);
   try {
     const app = await openImporter(gm);
+    await app.locator("[data-action=tab][data-tab=articles]").click();
     await app.locator(`[data-action=importOne][data-source=${SITE}]`).click();
     await expect(app.locator(`.sots-importer-source[data-source=${SITE}]`)).toHaveAttribute("data-state", "failed", { timeout: PATIENCE });
     await expect(app.locator(`[data-action=goOn][data-source=${SITE}]`)).toBeVisible();
@@ -140,6 +143,7 @@ test("while one GM imports, another cannot start a second import", { tag: ["@ant
     await other.goto(gm.url());
     await other.waitForFunction(() => /** @type {any} */ (globalThis).game?.ready);
     const app = await openImporter(gm);
+    await app.locator("[data-action=tab][data-tab=articles]").click();
     await app.locator(`[data-action=importOne][data-source=${SITE}]`).click();
     await expect(app.locator("[data-action=stop]")).toBeVisible();
     const second = await openImporter(other);
@@ -162,6 +166,7 @@ test("a page reloaded halfway can go on at once", { tag: ["@antagonist.import-al
   });
   try {
     const app = await openImporter(gm);
+    await app.locator("[data-action=tab][data-tab=articles]").click();
     await app.locator(`[data-action=importOne][data-source=${SITE}]`).click();
     await expect(app.locator(`.sots-importer-source[data-source=${SITE}]`)).toHaveAttribute("data-state", "now");
     await gm.reload();

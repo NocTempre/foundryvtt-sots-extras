@@ -5,7 +5,7 @@
  * shades 0, and headings in the paper's own colour. Made-up values; the
  * world's own are put back.
  */
-import { expect, test } from "./fixtures.mjs";
+import { editReference, expect, test } from "./fixtures.mjs";
 import { call, setting } from "./integration/page.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -27,9 +27,8 @@ test("the Corruption reference leads the GM to its values, and the Health one te
     await put(gm, "rules", { externalBase: 4, externalStep: 1, externalLoss: 7, bleedLoss: 3, bleedEvery: 10, tables: { healthBands: [{ name: "Whole" }, { name: "Sore", edge: 2 }, { name: "Bad", edge: 5 }, { name: "Gone", edge: 9 }] } });
     await open(player);
     await expect(panel(player)).toContainText("Failing it costs 7 Morale.");
-    await expect(panel(player).locator("[data-action=editValues]")).toHaveCount(0);
     await open(gm);
-    await panel(gm).locator("[data-action=editValues]").click();
+    await call(gm, "rules/reference-app.mjs", "editValues", "corruption");
     const form = gm.locator("#sots-extras-rules");
     const loss = form.locator("[name=externalLoss]");
     await expect(loss).toBeVisible();
@@ -60,7 +59,7 @@ test("a table's own rows outlive a click, and words typed keep to their row", { 
     await put(gm, "rulesBooks", { "made-up-book": { at: 1, values: {}, tables: { difficulty: rows }, pages: {} } });
     await call(gm, "rules/rules.mjs", "setTable", "difficulty", [...rows, { n: 9, name: "My own" }]);
     await call(gm, "rules/references.mjs", "openTable", "difficulty");
-    await sheet.locator("[data-action=editTable]").click();
+    await editReference(gm, "difficulty");
 
     // the book's rows go over the GM's own only when the GM says so
     const sure = gm.locator("dialog.sots-roll-dialog, .application.sots-roll-dialog");

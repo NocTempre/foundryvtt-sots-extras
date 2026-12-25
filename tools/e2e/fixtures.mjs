@@ -101,6 +101,27 @@ export async function bring(dialog, name) {
 }
 
 /**
+ * Turns a window's editing on by the pen in its title bar, where it is off; without a pen there is nothing to turn.
+ * @param {import("@playwright/test").Locator} window
+ */
+export async function penOn(window) {
+  const pen = window.locator(".window-header > [aria-pressed]");
+  await window.waitFor();
+  if (await pen.count() && await pen.getAttribute("aria-pressed") === "false") await pen.click();
+  if (await pen.count()) await expect(pen).toHaveAttribute("aria-pressed", "true");
+}
+
+/**
+ * Opens a quick reference with its grid out, as the GM's right click on its button does, or to be read again.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id
+ */
+export const editReference = (page, id, on = true) => page.evaluate(async ([table, editing]) => {
+  const { openTable } = await import(new URL("/modules/sots-extras/scripts/rules/references.mjs", location.href).href);
+  await openTable(table, editing);
+}, /** @type {const} */ ([id, on]));
+
+/**
  * Opens the pages of a window that something in it stands on, if they are not.
  * @param {import("@playwright/test").Locator} inside
  */

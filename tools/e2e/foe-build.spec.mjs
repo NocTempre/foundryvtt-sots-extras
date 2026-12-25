@@ -5,7 +5,7 @@
  * definitions. With no levels there is no builder. Made-up rows throughout.
  */
 import fs from "node:fs";
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { editReference, expect, test, toPageOf } from "./fixtures.mjs";
 
 const NAME = "sots-extras foe build check";
 const SHOTS = "aia-tmp/shots/foe-build";
@@ -78,11 +78,11 @@ test("a foe is built from the danger levels the world holds, one figure at a tim
     })).toBe(0);
     await expect(levels.locator("tbody tr")).toHaveCount(2);
     await expect(levels.locator("td img")).toHaveCount(0);
-    await levels.locator("[data-action=editTable]").click();
+    await editReference(gm, "dangerLevels");
     const cell = levels.locator('file-picker[name="tables.dangerLevels.1.img"] input');
     await cell.fill("icons/svg/mystery-man.svg");
     await cell.blur();
-    await levels.locator("[data-action=editTable]").click();
+    await editReference(gm, "dangerLevels", false);
     await expect(levels.locator("tbody tr").nth(1).locator("td").first().locator("img")).toHaveAttribute("src", "icons/svg/mystery-man.svg");
     await expect(levels.locator("td img")).toHaveCount(1);
     await levels.screenshot({ path: `${SHOTS}/levels.png` });

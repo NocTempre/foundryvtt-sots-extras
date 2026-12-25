@@ -5,6 +5,7 @@
  * done here is kept in the window until it is saved. One that came by import
  * is saved as a copy, so the example stays as the article has it.
  */
+import { WithItemPen } from "../pen.mjs";
 import { ABILITIES, ability } from "./abilities.mjs";
 import { groupColor, groupOf } from "./ability-groups.mjs";
 import { addLink, dropLink } from "./homes.mjs";
@@ -85,7 +86,7 @@ function saysOf(/** @type {Offer} */ { is, text, abilities }) {
 }
 
 /** The designer's window. */
-export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2))) {
+export class OriginSheet extends WithItemPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-design"],
     position: opensAt("broad", "tall"),
@@ -141,7 +142,7 @@ export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   /** What its title bar shows (scripts/bar.mjs). */
   get bar() {
     const { name, kind } = this.#now;
-    return { name, typed: this.isEditable, who: this.isEditable ? "" : t(`Kind.${kind}`) };
+    return { name, typed: this.editing, who: this.editing ? "" : t(`Kind.${kind}`) };
   }
 
   /** @override */
@@ -196,7 +197,9 @@ export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     return Object.assign(await super._prepareContext(options), {
       draft,
       profession,
-      editable: this.isEditable,
+      editable: this.editing,
+      // what was changed can be saved with the pen off again
+      saves: this.editing || this.#changed,
       lent: this.#lent,
       copies: mayMake() && !doc.parent,
       shares: doc.isOwner && !doc.parent && !this.#lent,
@@ -244,7 +247,7 @@ export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
       starts: this.#examples.map((x) => ({ id: x.uuid, name: x.name })),
       own: draft.own && { ...draft.own, hint: t("OwnName", { name: draft.name }), group: "Sorcerer" },
       grants: draft.grants.map((g, at) => ({ ...g, at, group: groupAt(g.link), color: groupColor(groupAt(g.link)), picks: picksOf(g.link) })),
-      more: this.isEditable && (want <= 0 || draft.grants.length < want) ? picksOf("") : null,
+      more: this.editing && (want <= 0 || draft.grants.length < want) ? picksOf("") : null,
       suits: linked(draft.social),
       suitable: ABILITIES.filter((a) => a.group === "Social" && !draft.social.includes(a.key)),
       socialColor: groupColor("Social"),
@@ -303,7 +306,7 @@ export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
         for (const el of /** @type {NodeListOf<HTMLElement>} */ (html.querySelectorAll("[data-offer]"))) el.hidden = !this.#finds(el.dataset.says ?? "");
       });
     }
-    if (part === "made" && this.isEditable) this.#listenDrops(html);
+    if (part === "made" && this.editing) this.#listenDrops(html);
     if (part === "foot") {
       html.querySelector(".sots-design-drag")?.addEventListener("dragstart", (event) => {
         // one in a compendium cannot be saved where it stands, and would be given without what was changed

@@ -15,6 +15,7 @@ export const FORMS = {
   sidebar: /^Open the \*\*(?<what>[^*]+)\*\* sidebar tab\.$/u,
   controls: /^Open the \*\*(?<what>[^*]+)\*\* scene controls\.$/u,
   tool: /^Press the \*\*(?<what>[^*]+)\*\* tool\.$/u,
+  toolEdit: /^Right-click the \*\*(?<what>[^*]+)\*\* tool\.$/u,
   tab: /^Open the \*\*(?<what>[^*]+)\*\* tab\.$/u,
   press: /^Press \*\*(?<what>[^*]+)\*\*(?: on \*\*(?<on>[^*]+)\*\*)?\.$/u,
   cast: /^Press \*\*(?<what>[^*]+)\*\* in the row of cards\.$/u,

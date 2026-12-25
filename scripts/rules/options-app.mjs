@@ -60,8 +60,8 @@ export function rulesOf({ key, article }) {
 class OptionsApp extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,
-    classes: ["sots-extras", "sots-frame", "sots-options"],
-    window: { title: "SOTS-EXTRAS.Options.Title", icon: "fa-solid fa-toggle-on", resizable: true },
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-options"],
+    window: { title: "SOTS-EXTRAS.Options.Title", icon: "fa-solid fa-toggle-on" },
     position: opensAt("wide"),
     actions: { importIt: OptionsApp.#onImport, readIt: OptionsApp.#onRead },
   });

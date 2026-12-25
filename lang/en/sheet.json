@@ -115,7 +115,7 @@
         "Keyless": "Stands for no printed ability. Right-click its name to pick one, or to say what it does in the rules."
       },
       "Does": {
-        "Menu": "What it does",
+        "Menu": "Set what it does",
         "Title": "What it does: {name}",
         "Attacks": "It attacks (crossed swords)",
         "Hurts": "Its attacks hurt",

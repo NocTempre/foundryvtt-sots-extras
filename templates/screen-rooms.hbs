@@ -26,7 +26,7 @@
     {{/if}}
   </div>
   {{/each}}
-  <div class="sots-room-foot"><button type="button" data-room-do="add"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Rooms.Another"}}</button><button type="button" class="is-main" data-room-do="edit">{{localize "SOTS-EXTRAS.Rooms.Done"}}</button></div>
+  <div class="sots-room-foot"><button type="button" data-room-do="add"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Rooms.Another"}}</button></div>
   {{else}}
   {{#if says}}<small>{{says}}</small>{{/if}}
   {{#if holds.length}}<div class="sots-room-holds">{{#each holds}}<button type="button" data-room-do="read" data-uuid="{{uuid}}">{{name}}</button>{{/each}}</div>{{/if}}
@@ -49,7 +49,6 @@
     {{/each}}
   </ul>
   {{/each}}
-  {{#if gm}}<div class="sots-room-foot"><button type="button" data-room-do="edit">{{localize "SOTS-EXTRAS.Rooms.SetWays"}}</button></div>{{/if}}
   {{/if}}
   {{/with}}
 </aside>

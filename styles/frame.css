@@ -50,6 +50,16 @@
   color-scheme: light;
 }
 
+/* with the pen off a field is words on the page: no box says it can be typed in */
+.sots-extras.application:is(.sots-clue, .sots-design) > .window-content :is(input:not([type="checkbox"]), select, textarea):disabled {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--sots-extras-text);
+  opacity: 1;
+  appearance: none;
+  resize: none;
+}
+
 /* and those for a table, which stands on the paper it is on */
 .sots-extras.sots-frame > .window-content table,
 .sots-extras.sots-dressed > .window-content table {
@@ -164,6 +174,7 @@
 /* a board's head: its icon before the title, whose it is after it */
 .sots-extras.application > .window-header > .sots-board-head {
   display: contents;
+  background: none;
   color: inherit;
 }
 
@@ -230,6 +241,10 @@
   max-width: 16rem;
   max-height: 20rem;
   border: 0;
+}
+
+.sots-extras.sots-bar-whole p {
+  margin: var(--sots-extras-space-4) 0 0;
 }
 
 .sots-extras.application > .window-header .sots-bar-picture {

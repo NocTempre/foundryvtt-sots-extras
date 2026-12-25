@@ -38,7 +38,7 @@ function pictureOf(/** @type {Bar} */ { img = "", pick = "" }) {
   if (pick) Object.assign(el, { type: "button" }).setAttribute("aria-label", label("Picture"));
   if (pick) el.dataset.action = pick;
   el.dataset.tooltipClass = "sots-extras sots-bar-whole";
-  el.dataset.tooltipHtml = `<img src="${esc(img)}" alt="">`;
+  el.dataset.tooltipHtml = `<img src="${esc(img)}" alt="">${pick ? `<p>${esc(label("Picture"))}</p>` : ""}`;
   el.append(Object.assign(document.createElement("img"), { src: img, alt: "" }));
   return el;
 }

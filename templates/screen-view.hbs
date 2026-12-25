@@ -8,13 +8,13 @@
 {{> "modules/sots-extras/templates/screen-board.hbs"}}
 {{else if map}}
 <section class="sots-screen-map is-{{map.kind}}" {{#if isGM}}data-rooms-of="{{#if map.rooms}}{{map.rooms.scene}}{{else}}{{map.addTo}}{{/if}}"{{/if}} aria-label="{{localize "SOTS-EXTRAS.Screen.Map"}}">
-  {{#if (or map.drawn map.addTo)}}
+  {{#if (or map.drawn (and editing map.addTo))}}
   <div class="sots-screen-mapkind" role="group">
     {{#if map.drawn}}
     <button type="button" data-action="mapKind" data-kind="picture" aria-pressed="{{#if (eq map.kind "picture")}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Picture.Show"}}</button>
     <button type="button" data-action="mapKind" data-kind="graph" aria-pressed="{{#if (eq map.kind "graph")}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Picture.Scenes"}}</button>
     {{/if}}
-    {{#if map.addTo}}<button type="button" data-room-do="add"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Rooms.Make"}}</button>{{/if}}
+    {{#if (and editing map.addTo)}}<button type="button" data-room-do="add"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Rooms.Make"}}</button>{{/if}}
   </div>
   {{/if}}
   {{#if (eq map.kind "picture")}}
@@ -67,7 +67,7 @@
   {{else}}
   <p class="sots-screen-opening-hint">{{localize "SOTS-EXTRAS.Opening.Empty"}}</p>
   {{/if}}
-  {{#if isGM}}<button type="button" class="sots-screen-question-add" data-action="questionAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Opening.Add"}}</button>{{/if}}
+  {{#if editing}}<button type="button" class="sots-screen-question-add" data-action="questionAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Opening.Add"}}</button>{{/if}}
 </section>
 {{else}}
 <p class="sots-screen-nothing">{{#if isGM}}{{localize "SOTS-EXTRAS.Screen.NothingGm"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Nothing"}}{{/if}}</p>

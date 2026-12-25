@@ -27,7 +27,6 @@
       "ForTable": "Table",
       "Section": "{name} ({found} of {total} found)",
       "Opening": "Opening",
-      "BeatNoteEdit": "Edit the beat note",
       "NoteSplit": "Drag to make the beat note taller or shorter",
       "ShowTo": "Show to players",
       "Show": "Show",
@@ -241,6 +240,8 @@
     },
     "Screen": {
       "Title": "Stage Manager",
+      "Edit": "Edit this scene",
+      "EditHint": "Edit this scene: its beats, questions, type, links and rooms. Off, you run it.",
       "Leads": "Leads",
       "Shared": "shared",
       "NoLeads": "Nothing yet.",

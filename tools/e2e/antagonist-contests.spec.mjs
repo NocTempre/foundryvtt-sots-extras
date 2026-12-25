@@ -232,7 +232,7 @@ test("a race shows the rounds it has, not a number it can't have, and each lead 
   const { actors, clear } = await stage(gm, player, "sots-extras race rounds", [{ name: "Ada", rank: 8, points: 6 }], [{ name: "Runner" }]);
   const race = gm.locator("#sots-extras-chase");
   try {
-    await under(gm, actors, { round: 4, up: "Runner", rules: [{ rule: "rounds", on: "all", n: 4 }], rows: [{ name: "Ada", side: "b", hist: { 1: 0, 2: 1, 3: 0 } }, { name: "Runner", side: "b", foe: true, hist: { 1: 20, 2: 12, 3: 12 } }] }, false);
+    await under(gm, actors, { round: 4, up: "Runner", rules: [{ rule: "key", on: "all", key: "athletics" }, { rule: "rounds", on: "all", n: 4 }], rows: [{ name: "Ada", side: "b", hist: { 1: 0, 2: 1, 3: 0 } }, { name: "Runner", side: "b", foe: true, hist: { 1: 20, 2: 12, 3: 12 } }] }, false);
     await expect(line(race, "Runner")).toContainText("total lead 44");
     // what may be typed over is so with the pen on, and what is typed stays once it is off
     await pen(race, true);

@@ -104,9 +104,9 @@ const docOf = (/** @type {any} */ x) => (x?.scene ? /** @type {any} */ (game.sce
  * The GM's map: every scene of the adventure by its links, the open one's beats, and the fight when one is on.
  * The open scene's picture is drawn in place of the scenes when it has one, unless the seat asked for the scenes.
  * @param {any} journal the running adventure's
- * @param {{prep: number|null, graph: boolean}} seat the scene opened to prepare, and whether the scenes go over the picture
+ * @param {{prep: number|null, graph: boolean, editing: string}} seat the scene opened to prepare, whether the scenes go over the picture, and the Scene the pen is on for
  */
-export async function gmMap(journal, { prep, graph }) {
+export async function gmMap(journal, { prep, graph, editing }) {
   if (!journal) return null;
   const progress = progressOf(idOf(journal));
   const scenes = scenesOf(journal);
@@ -115,7 +115,7 @@ export async function gmMap(journal, { prep, graph }) {
   const scene = viewedOf(scenes, at, prep);
   const doc = docOf(scene);
   const picture = doc ? pictureView(doc, progress.found, true) : null;
-  const rooms = roomsView(doc, progress.found);
+  const rooms = roomsView(doc, progress.found, Boolean(doc) && editing === doc.id);
   const drawn = Boolean(picture ?? rooms);
   return {
     kind: drawn && !graph ? "picture" : "graph",

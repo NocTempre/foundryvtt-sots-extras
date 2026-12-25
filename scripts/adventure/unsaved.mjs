@@ -6,7 +6,7 @@
  */
 
 /** The fields that wait for a save. What the scene holds is written at once, so it is always drawn anew. */
-const WAIT = ".sots-scene-scar, .sots-scene-fields, .sots-scene-beats, .sots-scene-picture";
+const WAIT = ".sots-scene-scar, .sots-scene-fields, .sots-scene-picture";
 
 /** @typedef {{sets: HTMLElement[], at: HTMLElement|null}} Typed at: the field the GM is in */
 /** @type {WeakMap<HTMLElement, Typed>} by the settings' window */

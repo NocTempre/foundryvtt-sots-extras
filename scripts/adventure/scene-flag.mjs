@@ -69,31 +69,6 @@ export const kindsOf = (scenes) => [...new Set(scenes.map((s) => kindOf(s.kind))
 /** @typedef {{id?: string, title: string, clues: string[], note?: string, place?: boolean, montage?: string, either?: boolean, out?: boolean, [more: string]: any}} Section a scene's section (a beat): its stable id, its clues' keys in the book's order, whether it is a place gone to in any order, and whatever else it holds, kept as it is */
 
 /**
- * The beats a scene's settings sent back (ids, titles and notes), with each
- * beat's clues, asks, montage parts and place among endings, which the form does not carry,
- * kept by its id. A removed beat's
- * clues go to the beat before it, else the first, so none is lost.
- * @param {Section[]} sent
- * @param {Section[]} before
- * @returns {Section[]}
- */
-export function mergeBeats(sent, before) {
-  const out = sent.map((s) => {
-    const was = before.find((b) => b.id && b.id === s.id);
-    const kept = Object.fromEntries(["asks", "montageParts", "either", "out"].filter((k) => was?.[k]).map((k) => [k, was?.[k]]));
-    return { ...s, ...kept, clues: [...(was?.clues ?? [])] };
-  });
-  if (!out.length) return out;
-  before.forEach((b, i) => {
-    if (!out.length || out.some((s) => s.id === b.id)) return;
-    // the nearest beat before it that the GM kept
-    const kept = before.slice(0, i).reverse().map((x) => out.find((s) => s.id === x.id)).find(Boolean) ?? out[0];
-    for (const k of b.clues) if (out.every((s) => !s.clues.includes(k))) kept.clues.push(k);
-  });
-  return out;
-}
-
-/**
  * The beat a step on or back leads to. The places of a scene are gone to by
  * name, in any order: a step from one leaves them all, and a step back from
  * after them goes to the first. An ending that does not happen is stepped over.

@@ -14,7 +14,7 @@ import { adventures, besides, folderFor, sceneDocs } from "./scenes.mjs";
 import { beatsOf } from "./beats.mjs";
 import { findersOf } from "./found.mjs";
 import { montagePick } from "./montage-math.mjs";
-import { montageSelect } from "./montage-pick.mjs";
+import { montageKinds, montageSelect } from "./montage-pick.mjs";
 import { kindOf, kindsOf, links, withClue, withoutClue } from "./scene-flag.mjs";
 import { adoptHtml, FLAG, linksHtml, listHtml, numberHtml } from "./scene-parts.mjs";
 import { newTitle, titleScene } from "./title.mjs";
@@ -39,16 +39,17 @@ function cluesIn(a) {
 }
 
 /**
- * The scene's clues as a list the GM can drop more on.
+ * The scene's clues as a list, which the GM can drop more on with the pen on.
  * @param {any} a the scene's flag
+ * @param {boolean} pen
  */
-const cluesHtml = (a) =>
+const cluesHtml = (a, pen) =>
   listHtml(cluesIn(a).map((c) => {
     const found = findersOf(c).map((f) => String(f.name));
     const who = found.length ? t("FoundBy", { names: found.join(", ") }) : t("NotFound");
     const beat = beatsOf(a).find((b) => b.clues.includes(String(c.system.key || c.id)))?.title ?? "";
     return { uuid: String(c.uuid), name: String(c.name), tag: [beat, c.system.core ? t("Core") : "", who].filter(Boolean).join(" · ") };
-  }));
+  }), pen);
 
 /**
  * The scene's clue folder, made once, inside its book's.
@@ -175,17 +176,25 @@ export function wire(root, scene, live = false) {
  * The scene screen's own parts for a scene: its number and type in the
  * head, its links beside the Go buttons they make, and its Cast pane of
  * clues; its people live on the screen's bar. Each field writes as soon as it changes.
+ * With the pen off they are only read.
  * @param {any} scene
+ * @param {boolean} pen
  * @returns {{head: string, links: string, pane: string}|null}
  */
-export function screenParts(scene) {
+export function screenParts(scene, pen) {
   const a = flagOf(scene);
   if (!a) return null;
+  const pane = `<div class="sots-scene-edit">${cluesHtml(a, pen)}${numberHtml(Number(a.n))}</div>`;
+  if (!pen) {
+    const told = montagePick(a.montage) ? montageKinds(montagePick(a.montage)).find((k) => k.on)?.label ?? "" : "";
+    const read = [kindOf(a.kind), told].filter(Boolean).join(" · ");
+    return { head: `<span class="sots-scene-head"><b class="sots-dashboard-n" data-tooltip="${esc(t("Number"))}">${esc(a.n)}</b><span>${esc(read)}</span></span>`, links: "", pane };
+  }
   const { all, others } = besides(a);
   const list = `sots-kinds-screen-${scene.id}`;
   const head = `<span class="sots-scene-head"><b class="sots-dashboard-n" data-tooltip="${esc(t("Number"))}">${esc(a.n)}</b><input type="text" class="sots-dashboard-kind" name="${FLAG}.kind" value="${esc(kindOf(a.kind))}" list="${list}" placeholder="${esc(t("Kind"))}" aria-label="${esc(t("Kind"))}"><datalist id="${list}">${kindsOf(all).map((k) => `<option value="${esc(k)}"></option>`).join("")}</datalist><label class="sots-scene-montage" data-tooltip="${esc(t("Montage"))}"><i class="fa-solid fa-route" inert></i>${montageSelect(`${FLAG}.montage`, montagePick(a.montage))}</label></span>`;
   const linksPart = `<details class="sots-scene-linkedit"><summary data-tooltip="${esc(t("EditLinks"))}" aria-label="${esc(t("EditLinks"))}"><i class="fa-solid fa-route"></i></summary><div class="sots-scene-linkbox">${linksHtml({ outs: links(a.outs), ins: links(a.ins) }, others)}</div></details>`;
-  return { head, links: linksPart, pane: `<div class="sots-scene-edit">${cluesHtml(a)}${numberHtml(Number(a.n))}</div>` };
+  return { head, links: linksPart, pane };
 }
 
 /**
@@ -211,7 +220,7 @@ function extendConfig(app, element) {
   }
   const more = document.createElement("fieldset");
   more.className = "sots-extras sots-scene-more";
-  more.innerHTML = `<legend>${esc(t("Holds"))}</legend>${cluesHtml(a)}`;
+  more.innerHTML = `<legend>${esc(t("Holds"))}</legend>${cluesHtml(a, true)}`;
   basics.append(more);
   wire(element, scene);
 }

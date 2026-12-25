@@ -112,6 +112,17 @@ export async function penOn(window) {
 }
 
 /**
+ * Turns the Stage Manager's pen on, or off, for the scene shown.
+ * @param {import("@playwright/test").Page} page the GM's
+ */
+export async function stagePen(page, on = true) {
+  const pen = page.locator("#sots-extras-dashboard [data-action=editStage]");
+  await pen.waitFor();
+  if (await pen.getAttribute("aria-pressed") !== String(on)) await pen.click();
+  await expect(pen).toHaveAttribute("aria-pressed", String(on));
+}
+
+/**
  * Opens a quick reference with its grid out, as the GM's right click on its button does, or to be read again.
  * @param {import("@playwright/test").Page} page
  * @param {string} id

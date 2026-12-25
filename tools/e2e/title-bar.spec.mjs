@@ -159,6 +159,8 @@ test("a journal says its name once, in its title bar", async ({ gm }) => {
   await app.locator(".window-header input.title").fill(`${NAME} typed`);
   await gm.keyboard.press("Tab");
   await expect.poll(() => nameOf(gm, uuid)).toBe(`${NAME} typed`);
+  // the new name draws the page again, and Foundry looks at its headings again
+  await gm.waitForTimeout(500);
 });
 
 test("a name half typed is kept when the window is closed, and an emptied one comes back", { tag: ["@antagonist.title-bars.2", "@antagonist.title-bars.8"] }, async ({ gm }) => {

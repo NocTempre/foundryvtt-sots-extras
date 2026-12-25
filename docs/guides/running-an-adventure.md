@@ -3,6 +3,9 @@
 An adventure is played from the **Stage Manager**. [Scenes](scenes.md) covers
 moving between scenes, and [Clues](clues.md) what the heroes find in them.
 
+The pen beside the beat’s name turns editing on. Off, you run the scene. On, you change
+its beats, questions, type, links and rooms, each where you read it.
+
 ## Start the game with questions
 
 The title scene asks the table a few questions, and every seat reads the answers.
@@ -46,7 +49,7 @@ Sight turns their own scene grey; the spend window says so, and you can change i
 
 ## Tell a journey as a montage
 
-A scene picks its kind of montage beside its type, a beat in its notes. The kinds are
+With the pen on, a scene picks its kind of montage beside its type, a beat in its notes. The kinds are
 a table in Rules values, filled by an import. **Custom** has parts of its own.
 
 1. Right-click **Example road** in the scene bar. Choose **Activate** in the menu.

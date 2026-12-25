@@ -3,24 +3,6 @@
   --sots-extras-gap: 0.5rem;
 }
 
-/* a scene's beats in its settings */
-.sots-extras.sots-scene-beats .sots-scene-beat-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sots-extras.sots-scene-beats .sots-scene-beat {
-  margin-bottom: var(--sots-extras-space-6);
-  padding-bottom: var(--sots-extras-space-4);
-  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule, color-mix(in srgb, var(--sots-extras-c-ink) 22%, transparent));
-}
-
-.sots-extras.sots-scene-beats .sots-scene-beat button {
-  flex: 0 0 auto;
-  width: auto;
-}
-
 /* A divider bar between two panes (scripts/dividers.mjs): a thin grip that
    shows on hover, focus or drag. Each window's stylesheet places its bars. */
 .sots-extras .sots-divider {

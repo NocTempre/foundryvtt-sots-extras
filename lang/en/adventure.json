@@ -130,15 +130,12 @@
     },
     "Beat": {
       "Beats": "Beats",
-      "Hint": "The parts the scene is run in, in order. The Stage Manager steps through them and shows the GM each one's note.",
-      "Title": "Beat {n}",
-      "Note": "Note for the GM",
+      "Hint": "The parts the scene is run in, in order. They are changed in the Stage Manager, with its pen on. Players see none of it.",
+      "OnStage": "Edit the beats in the Stage Manager",
       "Place": "A place, gone to in any order",
       "Either": "In place of the beat before it: only one of them happens",
       "OneOf": "One of these",
-      "Montage": "A montage, told round the table",
-      "Add": "Add a beat",
-      "Remove": "Remove this beat"
+      "Montage": "A montage, told round the table"
     },
     "Montage": {
       "Title": "Montage",
@@ -180,7 +177,7 @@
       "Ask": "Ask the table",
       "Start": "Starting the game",
       "Hint": "Go round the table with these before the first scene. Answers show here for everyone.",
-      "Empty": "No questions yet. Add the ones you want the table to answer before the first scene.",
+      "Empty": "No questions yet. Turn on the pen and add the ones you want the table to answer before the first scene.",
       "Answer": "The table’s answer",
       "Unanswered": "Not answered yet",
       "Question": "Question",

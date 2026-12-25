@@ -3,7 +3,7 @@
  * is the same element in the page before and after, on the hero sheet, the
  * foe sheet and the scene screen.
  */
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { expect, stagePen, test, toPageOf } from "./fixtures.mjs";
 
 const NAME = "sots-extras parts check";
 
@@ -124,6 +124,7 @@ test("the scene screen redraws a drawer alone, or what an edit shows in", async 
     const pane = (/** @type {string} */ p) => gm.evaluate((x) => /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard")).togglePane(x), p);
     if (!(await dash.locator("[data-pane=notes]").isVisible())) await pane("notes");
     await expect(dash.locator("[data-pane=notes]")).toBeVisible();
+    await stagePen(gm);
     // another drawer opened is only a drawer shown: nothing is redrawn
     await mark(gm, id);
     await pane("clues");

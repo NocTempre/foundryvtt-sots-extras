@@ -27,6 +27,12 @@ export const art = (src) => (/^\/?(?:icons\/svg\/|systems\/)/u.test(src ?? "") ?
 /** What a card's cross and eye say. */
 export const cardWords = (/** @type {string} */ name, /** @type {boolean} */ hidden) => ({ leave: t("Leave", { name }), eye: t(hidden ? "Reveal" : "Hide", { name }) });
 
+/** The same for someone who can speak: one hidden is seen by the players while they do. */
+function speakWords(/** @type {string} */ name, /** @type {boolean} */ hidden, /** @type {boolean} */ speaking) {
+  const said = cardWords(name, hidden);
+  return { ...said, ...(hidden && speaking ? { eye: t("Heard", { name }) } : {}), speaking, speak: t(hidden ? "SpeakHidden" : "Speak", { name }) };
+}
+
 /**
  * The cards of everyone in a scene but the heroes.
  * @param {any} scene
@@ -34,7 +40,7 @@ export const cardWords = (/** @type {string} */ name, /** @type {boolean} */ hid
  * @param {boolean} gm whether the hidden are shown too
  */
 export const castCards = (scene, speaker, gm) =>
-  peopleIn(scene, gm).map(({ id, uuid, actor, name, hidden, foe, many }) => ({ id, uuid, name, img: art(actor.img), initial: initial(name), hidden, foe, many: many > 1 ? `×${many}` : "", speaking: Boolean(speaker) && speaker === uuid, ...cardWords(name, hidden), ...sideOf(actor) }));
+  peopleIn(scene, gm).map(({ id, uuid, actor, name, hidden, foe, many }) => ({ id, uuid, name, img: art(actor.img), initial: initial(name), hidden, foe, many: many > 1 ? `×${many}` : "", ...speakWords(name, hidden, Boolean(speaker) && speaker === uuid), ...sideOf(actor) }));
 
 /**
  * Whom the plus offers: everyone not in the scene, the adventure's own people and the party's heroes first.

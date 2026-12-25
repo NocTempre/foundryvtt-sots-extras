@@ -8,6 +8,12 @@
       "Clue": "Clue",
       "Remove": "Remove this spot",
       "NoClues": "This scene has no clues to box yet.",
+      "Heads": {
+        "x": "Left %",
+        "y": "Top %",
+        "w": "Wide %",
+        "h": "High %"
+      },
       "Box": {
         "x": "From the left, in percent",
         "y": "From the top, in percent",

@@ -35,7 +35,7 @@
     {{#each cast}}
     <li class="sots-screen-tile {{#if foe}}is-foe{{/if}} {{#if hidden}}is-hidden{{/if}} {{#if speaking}}is-speaking{{/if}} {{#if spirit}}is-spirit{{/if}} {{#if secret}}is-secret{{/if}} {{#if over}}is-over{{/if}}" data-id="{{id}}" data-actor="{{uuid}}" {{#if ../isGM}}draggable="true"{{/if}}>
       {{#if ../isGM}}
-      <button type="button" class="sots-screen-face" data-action="speak" {{#unless (or speaking (not ../prepping))}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Screen.Speak" name=name}}">{{#if img}}<img src="{{img}}" alt="" draggable="false">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
+      <button type="button" class="sots-screen-face" data-action="speak" {{#unless (or speaking (not ../prepping))}}disabled{{/unless}} aria-label="{{speak}}" data-tooltip>{{#if img}}<img src="{{img}}" alt="" draggable="false">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
       <span class="sots-screen-tools">
         <button type="button" class="sots-screen-unlist" data-action="unseat" aria-label="{{leave}}" data-tooltip="{{leave}}"><i class="fa-solid fa-xmark"></i></button>
         <button type="button" class="sots-screen-spirit" data-action="spirit" aria-pressed="{{#if spirit}}true{{else}}false{{/if}}" aria-label="{{ghost}}" data-tooltip="{{ghost}}">{{sotsIcon palette="spirit" bare=true}}</button>

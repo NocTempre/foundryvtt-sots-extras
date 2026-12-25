@@ -30,6 +30,13 @@ const roundsOf = (scene) => listOf(scene?.getFlag(MODULE_ID, "montage")).map((r)
  */
 const keep = (scene, rounds) => scene?.setFlag(MODULE_ID, "montage", rounds);
 
+/** Who may have a turn: the GM, the heroes here, and whoever has it though they have left the scene since. */
+function takers(/** @type {{id: string, name: string}[]} */ table, /** @type {string} */ has) {
+  const gone = has && table.every((h) => h.id !== has) ? actorWith(has) : null;
+  const heroes = [...table, ...(gone ? [{ id: has, name: String(gone.name) }] : [])];
+  return [{ id: "", name: t("Gm"), on: heroes.every((h) => h.id !== has) }, ...heroes.map((h) => ({ id: h.id, name: h.name, on: h.id === has }))];
+}
+
 /**
  * The rounds as the scene screen shows them.
  * @param {any} scene
@@ -44,7 +51,7 @@ export const montageView = (scene, table) => ({
       i,
       label: t(`Turn.${key}`),
       said: r.said[i],
-      who: [{ id: "", name: t("Gm"), on: table.every((h) => h.id !== r.who[i]) }, ...table.map((h) => ({ id: h.id, name: h.name, on: h.id === r.who[i] }))],
+      who: takers(table, r.who[i]),
     })),
   })),
 });

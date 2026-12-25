@@ -3,7 +3,7 @@
   <h4>{{localize "SOTS-EXTRAS.Screen.Handouts"}}<button type="button" class="sots-screen-close" data-action="fold" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button></h4>
   <ul class="sots-screen-queue sots-screen-scroll">
     {{#each show}}<li class="{{#if on}}is-on{{/if}}"><button type="button" class="sots-screen-thumb" data-action="picture" data-src="{{src}}" data-title="{{name}}" aria-label="{{localize "SOTS-EXTRAS.Screen.Enlarge" name=name}}" data-tooltip="{{localize "SOTS-EXTRAS.Screen.Enlarge" name=name}}"><img src="{{src}}" alt=""></button><span>{{name}}</span>{{#if on}}<button type="button" data-action="unshow">{{localize "SOTS-EXTRAS.Screen.TakeDown"}}</button>{{else}}<button type="button" class="sots-screen-go" data-action="show" data-page="{{id}}">{{localize "SOTS-EXTRAS.Screen.Present"}}</button>{{/if}}</li>{{else}}{{#unless lines.length}}<li class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Dashboard.NothingToShow"}}</li>{{/unless}}{{/each}}
-    {{#each lines}}<li class="{{#if on}}is-on{{/if}}"><span>{{localize "SOTS-EXTRAS.Screen.ReadAloud" name=name}}</span>{{#unless on}}<button type="button" class="sots-screen-go" data-action="say" data-line="{{i}}">{{localize "SOTS-EXTRAS.Screen.Present"}}</button>{{/unless}}</li>{{/each}}
+    {{#each lines}}<li class="{{#if on}}is-on{{/if}}"><span>{{localize "SOTS-EXTRAS.Screen.ReadAloud" name=name}}</span>{{#if on}}<button type="button" data-action="unshow" data-line="{{i}}">{{localize "SOTS-EXTRAS.Screen.TakeDown"}}</button>{{else}}<button type="button" class="sots-screen-go" data-action="say" data-line="{{i}}">{{localize "SOTS-EXTRAS.Screen.Present"}}</button>{{/if}}</li>{{/each}}
   </ul>
 </section>
 {{else}}

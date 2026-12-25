@@ -187,7 +187,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await gm.mouse.down();
     await gm.mouse.move(pbox.x + pbox.width * 0.5, pbox.y + pbox.height * 0.6);
     await gm.mouse.up();
-    await expect(config.locator(".sots-scene-spot")).toHaveCount(1);
+    await expect(config.locator("li.sots-scene-spot")).toHaveCount(1);
     await expect(config.locator(".sots-scene-picture-boxes span")).toHaveCount(1);
     await gm.screenshot({ path: `${SHOTS}/picture-settings.png` });
     await config.locator("button[type=submit]").last().click();

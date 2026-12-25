@@ -31,7 +31,7 @@ import { art, castCards, initial, leave, place, turnEye, wireBar } from "./cast-
 import { placeCarousel } from "./carousel.mjs";
 import { DASHBOARD, STAGE, adventures, onScreen, progressOf, running, saveProgress, scenesOf, setStage, stageNow, tableOn } from "./table-record.mjs";
 import { abilityNames, heroes, looksOf, tokensOf } from "./table-heroes.mjs";
-import { gmMap, playerMap, told, trailOf, viewedOf } from "./screen-map.mjs";
+import { gmMap, playerMap, told, toldBeat, trailOf, viewedOf } from "./screen-map.mjs";
 import { RAIL, beginAdventure, beginScene, curateNavigation, fightNow, leaving, navTools, placeOf, railGroup, screen, syncRail } from "./screen-rail.mjs";
 import { cluesIn, standing } from "./standing.mjs";
 import { gmView } from "./gm-view.mjs";
@@ -751,7 +751,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const scene = this.#viewed(this.#adventure());
     const at = Number(this.element.querySelector("[data-pane=clues][data-beat]")?.getAttribute("data-beat") ?? 0);
     const beat = scene?.sections[at];
-    return { asks: beat?.asks ?? [], title: String(beat?.title || (scene?.title ?? "")) };
+    return { asks: beat?.asks ?? [], title: scene ? toldBeat(scene, beat) : "" };
   }
 
   /**
@@ -936,9 +936,14 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     await setStage({ presented: page.uuid, shown: [...(stageNow().shown ?? []).filter((x) => x !== page.uuid), page.uuid], mode: "stage" });
   }
 
-  /** @this {DashboardApp} */
-  static async #onUnshow() {
-    await setStage({ presented: null });
+  /**
+   * Takes the picture off the stage, or the line read aloud with whoever says it.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onUnshow(_event, target) {
+    await setStage(target.dataset.line === undefined ? { presented: null } : { speaker: null });
   }
 
   /**

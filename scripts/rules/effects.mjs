@@ -237,6 +237,12 @@ export const endOf = (/** @type {any} */ effect) => {
   return lasts ? (game.i18n?.localize(`SOTS-EXTRAS.Effects.Lasts.${lasts}`) ?? lasts) : "";
 };
 
+/** The same for one not on yet, by its key in the effects table; "" for one the table lacks. */
+export const willLast = (/** @type {string} */ key) => {
+  const lasts = kindOf(key)?.lasts;
+  return lasts ? (game.i18n?.localize(`SOTS-EXTRAS.Effects.Lasts.${lasts}`) ?? lasts) : "";
+};
+
 /**
  * Types over an effect's number, its name following; 0 ends it.
  * @param {any} actor

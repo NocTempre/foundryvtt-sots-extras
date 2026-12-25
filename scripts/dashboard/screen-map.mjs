@@ -16,6 +16,12 @@ import { progressOf, scenesOf, setStage, stageNow, tableOn } from "./table-recor
 /** What the players may read a typed scene as: its navigation name, never the printed one. */
 export const told = (/** @type {{scene: string}|null|undefined} */ x) => playerName(game.scenes?.get(x?.scene ?? ""));
 
+/** What the players may read a scene's beat as: its heading, or the scene's own name for them where it has none or only repeats the printed one. */
+export const toldBeat = (/** @type {{scene: string, title: string}} */ scene, /** @type {any} */ beat) => {
+  const title = String(beat?.title ?? "").trim();
+  return title && title !== scene.title.trim() ? title : told(scene);
+};
+
 /**
  * The scenes the table has been to, joined only by the links between them: what a player's map may show.
  * @param {any[]} scenes

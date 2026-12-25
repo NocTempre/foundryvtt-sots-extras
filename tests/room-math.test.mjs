@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { around, goTo, isOpen, known, roomsFrom, shifted, wayOf, withWay, without } from "../scripts/adventure/room-math.mjs";
+import { around, boxIn, goTo, isOpen, known, roomsFrom, shifted, wayOf, withWay, without } from "../scripts/adventure/room-math.mjs";
 
 const made = () => /** @type {import("../scripts/adventure/room-math.mjs").Rooms} */ (roomsFrom({ here: "a", list: [{ id: "a", n: 1, name: "Yard", shown: true, holds: ["x"] }, { id: "b", n: 2, name: "Barn" }, { id: "c", n: 3, name: "Loft", x: 140 }], ways: [{ a: "a", b: "b", note: "Behind the hay", needs: ["k"] }, { a: "b", b: "gone" }] }));
 const none = () => false;
@@ -46,4 +46,9 @@ void test("ways are the same both ways round, and go with their room", () => {
   assert.equal(without(rooms, "b").ways.length, 0);
   assert.deepEqual(names(shifted(rooms, "c", -1).list), ["a", "c", "b"]);
   assert.equal(shifted(rooms, "a", -1), rooms);
+});
+
+void test("a box on a picture is moved back in when it would reach past the edge", () => {
+  assert.deepEqual(boxIn({ x: "90", y: 0, w: 30, h: 40 }), { x: 70, y: 0, w: 30, h: 40 });
+  assert.deepEqual(boxIn({ x: -5, y: 300, w: 20, h: "" }), { x: 0, y: 100, w: 20, h: 0 });
 });

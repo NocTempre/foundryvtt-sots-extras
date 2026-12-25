@@ -34,6 +34,17 @@
   gap: var(--sots-extras-space-4);
 }
 
+/* over the rows, what each of their numbers sets */
+.sots-extras.sots-scene-picture .sots-scene-spot-heads {
+  margin-top: var(--sots-extras-space-6);
+  padding-left: var(--sots-extras-space-20);
+  font-size: var(--sots-extras-text-13);
+}
+
+.sots-extras.sots-scene-picture .sots-scene-spot-heads[hidden] {
+  display: none;
+}
+
 /* the picture fits the room left above the stage foot; the frame shrinks to it, so the spots keep its proportions */
 .sots-extras.sots-dashboard .sots-screen-picture {
   flex: 1;

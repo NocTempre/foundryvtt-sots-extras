@@ -20,7 +20,7 @@ import { cardWords, castCards, initial, offered } from "./cast-bar.mjs";
 import { openerRule, rowName } from "./clue-chains.mjs";
 import { boardOf, canGet, exitsOf, factOf, playersView, stateOf as clueState, waysOut, withFacts } from "./clue-flow.mjs";
 import { coreOwed, finders, foundBy, halves, isOpen, linkNames, tries } from "./clue-state.mjs";
-import { told, viewedOf } from "./screen-map.mjs";
+import { told, toldBeat, viewedOf } from "./screen-map.mjs";
 import { cluesIn, endingOf, standing, stateOf } from "./standing.mjs";
 import { abilityNames, heroes, tokensOf } from "./table-heroes.mjs";
 import { progressOf, scenesOf, setStage, tableOn } from "./table-record.mjs";
@@ -219,7 +219,7 @@ async function beatView(/** @type {Table} */ f) {
     html: await foundry.applications.ux.TextEditor.implementation.enrichHTML(linkNames(note, peopleOf([...scene.cast, ...scene.foes], journal))),
     editing: seat.editingNote,
     step: t("BeatOf", { n: scene.sections.slice(0, pick + 1).filter(stands).length, count: scene.sections.filter(stands).length }),
-    asks: asksHtml(active.asks, beatName(f, active), seat.editingNote),
+    asks: asksHtml(active.asks, toldBeat(scene, active), seat.editingNote),
     first: pick === 0,
     either: Boolean(active.either),
     place: Boolean(active.place),

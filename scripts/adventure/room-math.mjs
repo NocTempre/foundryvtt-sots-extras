@@ -12,7 +12,16 @@
 
 const ENDS = 100;
 const text = (/** @type {any} */ v) => String(v ?? "");
-const spot = (/** @type {unknown} */ v) => Math.min(ENDS, Math.max(0, Math.round((Number(v) || 0) * 10) / 10));
+/** A percentage kept inside the picture. */
+export const spot = (/** @type {unknown} */ v) => Math.min(ENDS, Math.max(0, Math.round((Number(v) || 0) * 10) / 10));
+/**
+ * A box kept inside the picture: one that would reach past its edge is moved back in, its size kept.
+ * @param {{x?: unknown, y?: unknown, w?: unknown, h?: unknown}} box
+ */
+export const boxIn = (box) => {
+  const [w, h] = [spot(box.w), spot(box.h)];
+  return { x: spot(Math.min(spot(box.x), ENDS - w)), y: spot(Math.min(spot(box.y), ENDS - h)), w, h };
+};
 const ids = (/** @type {unknown} */ v) => [...new Set((Array.isArray(v) ? v : []).map(text).filter((x) => x !== ""))];
 
 /**

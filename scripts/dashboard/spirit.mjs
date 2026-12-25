@@ -9,7 +9,7 @@
  */
 import { partyHeroes } from "../party.mjs";
 import { fixedId } from "../rules/effect-math.mjs";
-import { endOf, isQuiet, kindOf, onNow, putOn, setQuiet, swap } from "../rules/effects.mjs";
+import { endOf, isQuiet, kindOf, onNow, putOn, setQuiet, swap, willLast } from "../rules/effects.mjs";
 import { inBody } from "../rules/fate.mjs";
 import { words } from "../text.mjs";
 
@@ -42,7 +42,7 @@ const isTold = () => Boolean(game.user?.isGM) || [SEES, THERE].some((key) => on(
 export function sideOf(actor) {
   const [secret, over] = [isSecret(actor), isThere(actor)];
   const spirit = on(actor, IS) && (!secret || isTold());
-  const said = { name: String(actor?.name ?? ""), ends: over ? endOf(onNow(actor, THERE)) : "" };
+  const said = { name: String(actor?.name ?? ""), ends: over ? endOf(onNow(actor, THERE)) : willLast(THERE) };
   const is = secret ? "Hidden" : "Is";
   return {
     spirit,

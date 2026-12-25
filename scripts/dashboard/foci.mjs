@@ -59,6 +59,8 @@ export function cardOf(scene, part, progress, titleOf, pen) {
     const closed = !isOpen(way, found, opened);
     return {
       id, title, closed, note: way.note,
+      // opened by the GM's word alone, which can be taken back
+      byHand: !closed && !way.needs.every(found),
       says: closed ? t("Needs", { clues: listOf(way.needs.filter((k) => !found(k)).map((k) => nameOf(clues.get(k)))) }) : "",
       needs: way.needs.map((key) => ({ key, name: nameOf(clues.get(key)) })),
       clues: pen ? all.filter((i) => !way.needs.includes(keyOf(i))).map((i) => ({ key: keyOf(i), name: nameOf(i) })) : [],

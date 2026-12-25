@@ -5,7 +5,7 @@ import { filesIn, read } from "./source.mjs";
 
 /** What runs a scene: where the table is, who is there, what is shown, found, asked and noted. */
 const RUNS = new Set(`
-  action:beatBack action:beatNext action:beatRead action:beatGo action:beatShow action:pathOpen action:holdRead action:editStage action:fold action:importer action:manage action:mapKind
+  action:beatBack action:beatNext action:beatRead action:beatGo action:beatShow action:pathOpen action:pathClose action:holdRead action:editStage action:fold action:importer action:manage action:mapKind
   action:castOpen action:castAdd action:unseat action:eye action:spirit action:cross action:endEffect
   action:state action:clueRead action:clueOpen action:earlier action:look action:lookWith action:hints action:cores action:freeLeads
   action:montageAdd action:montageRemove action:montageAsk action:scarEnter action:scarCleanse

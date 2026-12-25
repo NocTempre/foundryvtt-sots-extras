@@ -63,6 +63,10 @@ test("beats have ids: clues move by id, survive a retitle, and a removed beat's 
   await expect.poll(async () => (await beats()).find((b) => b.id === picked.from)?.title).toBe("Renamed");
   await goPart(gm, picked.to);
   await stage.locator("[data-action=beatRemove]").click();
+  // a part with a note, tests or paths asks first
+  const yes = gm.locator(".sots-board [data-action=yes]");
+  await expect.poll(async () => (await yes.count()) > 0 || (await beats()).length < was.length).toBe(true);
+  if (await yes.count()) await yes.click();
   await expect.poll(async () => (await beats()).length).toBe(was.length - 1);
   await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).sheet.close(), picked.scene);
   const now = await beats();

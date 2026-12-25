@@ -1410,6 +1410,9 @@
   color: var(--sots-extras-on-night);
   font-size: var(--sots-extras-text-14);
   line-height: inherit;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .sots-extras.sots-rules .form-footer button {
@@ -1438,7 +1441,7 @@
   content: "\2713\00a0";
 }
 
-.sots-extras.sots-dashboard .sots-screen-beats .is-current {
+.sots-extras.sots-dashboard .sots-screen-beats :is(button, span).is-current {
   background: var(--sots-extras-live);
   color: var(--sots-extras-on-turn, var(--sots-extras-c-text));
   font-weight: 700;
@@ -1454,6 +1457,7 @@
 .sots-extras.sots-dashboard .sots-screen-part {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
 }
 
 .sots-extras.sots-dashboard .sots-screen-part .sots-table-grip {

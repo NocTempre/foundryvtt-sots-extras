@@ -12,8 +12,8 @@
       "Changing": "Changing",
       "Name": "Name",
       "Key": "Map key",
-      "OnMap": "On the map",
-      "OffMap": "Off the map",
+      "OnMap": "Put on the map",
+      "OffMap": "Take off the map",
       "Comes": "Comes",
       "After": "After the one before",
       "Any": "In any order",
@@ -39,7 +39,13 @@
       "Move": "Drag to put it in its place",
       "Where": "Where the party is",
       "MyNotes": "My notes",
-      "NoteHint": "The path, in your own words"
+      "NoteHint": "The path, in your own words",
+      "ReadBefore": "Open the one before: the party stays where it is",
+      "ReadAfter": "Open the one after: the party stays where it is",
+      "GoShows": "The party goes here, and players see this place from then on",
+      "Opened": "Opened",
+      "CloseHint": "You opened the path to {name}: close it again",
+      "RemoveSure": "{name} goes for good, with its note, its paths, what is in it and what it asks. Its clues stay in the scene."
     }
   }
 }

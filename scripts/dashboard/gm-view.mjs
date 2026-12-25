@@ -240,13 +240,15 @@ async function beatView(/** @type {Table} */ f) {
   if (!active) return active;
   const note = String(read.note ?? "");
   const stands = (/** @type {any} */ x) => !x.out;
+  const at = scene.sections.indexOf(read);
   return {
     id: read.id,
     here: active.id,
     away: read !== active,
     title: withKey(active.n, beatName(f, active)),
     name: withKey(read.n, beatName(f, read)),
-    heading: String(read.title ?? ""),
+    // the scene's own first part has no name of its own till it is given one
+    heading: read.title === scene.title ? "" : String(read.title ?? ""),
     n: read.n,
     note,
     // the note as read, each person it names a link to their sheet; the box to change it only while editing
@@ -265,6 +267,9 @@ async function beatView(/** @type {Table} */ f) {
     next: stepBeat(scene.sections, pick, 1) !== pick,
     earlier: read !== scene.sections[0],
     later: read !== scene.sections.at(-1),
+    // with the pen on the arrows open the part beside the one on the card, and nobody moves
+    before: scene.sections[at - 1]?.id,
+    after: scene.sections[at + 1]?.id,
     ...cardOf(scene, read, progress, (x) => beatName(f, x), isEdited(f)),
   };
 }

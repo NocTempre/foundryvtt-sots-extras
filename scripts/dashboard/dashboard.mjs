@@ -184,6 +184,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       holdRead: DashboardApp.#onFocus,
       holdDrop: DashboardApp.#onFocus,
       pathOpen: DashboardApp.#onFocus,
+      pathClose: DashboardApp.#onFocus,
       pathRemove: DashboardApp.#onFocus,
       needRemove: DashboardApp.#onFocus,
       editStage: DashboardApp.#onEditStage,

@@ -12,7 +12,7 @@ const NAME = "sots-extras rooms check";
 const SHOTS = "aia-tmp/shots/rooms";
 const PLAN = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="500"><rect width="900" height="500" fill="#cbbf9f"/><path d="M60 60h780v380H60zM60 260h460M400 60v200M520 60v380" fill="#efe5d0" stroke="#5b4a3a" stroke-width="8"/></svg>')}`;
 
-test("rooms stand in the row and on the map, and a path waits for its clue", { tag: ["@pbos.23.1", "@pbos.59.1", "@pbos.89.1", "@pbos.107.1", "@pbos.115.1", "@pbos.128.1", "@pbos.151.1", "@pbos.167.1"] }, async ({ gm, player }) => {
+test("rooms stand in the row and on the map, and a path waits for its clue", { tag: ["@pbos.23.1", "@pbos.59.1", "@pbos.89.1", "@pbos.107.1", "@pbos.115.1", "@pbos.128.1", "@pbos.151.1", "@pbos.167.1", "@antagonist.scene-parts.5", "@antagonist.scene-parts.6", "@antagonist.scene-parts.7", "@antagonist.scene-parts.8", "@antagonist.scene-parts.9", "@antagonist.scene-parts.11", "@antagonist.scene-parts.15", "@antagonist.scene-parts.19"] }, async ({ gm, player }) => {
   const was = await gm.evaluate(() => {
     const g = /** @type {any} */ (game);
     return { stage: g.settings.get("sots-extras", "stage"), kept: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id };
@@ -52,10 +52,13 @@ test("rooms stand in the row and on the map, and a path waits for its clue", { t
     await expect(dash.locator("[data-action=beatAdd]")).toHaveCount(0);
     await stagePen(gm);
     await drawer(gm, "notes");
+    // a first part with no name of its own says so: the scene's name is not the one changed here
+    const title = dash.locator("[data-beat-field=title]");
+    await expect(title).toHaveValue("");
+    await expect(title).toHaveAttribute("placeholder", "Opening");
     for (const [i, [name, x, y]] of /** @type {[string, number, number][]} */ ([["Example hall", 0.3, 0.7], ["Example store room", 0.25, 0.3], ["Example cellar", 0.5, 0.3], ["Example workshop", 0.76, 0.5]]).entries()) {
       await card.getByRole("button", { name: "Add one after" }).click();
       await expect.poll(async () => (await places()).length).toBe(i + 1);
-      const title = dash.locator("[data-beat-field=title]");
       await expect(title).toHaveValue("");
       await title.fill(name);
       await title.press("Tab");
@@ -103,7 +106,20 @@ test("rooms stand in the row and on the map, and a path waits for its clue", { t
     await path("Example cellar").locator("[data-path-set=need]").selectOption({ index: 1 });
     await expect(path("Example cellar").locator(".sots-path-need")).toHaveCount(1);
     expect((await kept()).ways.map((/** @type {any} */ w) => [w.note, w.needs])).toEqual([["", []], ["Behind the shelves", ["roomhatch"]]]);
+    // each path, and each clue one needs, has its cross in sight
+    await expect(path("Example cellar").getByRole("button", { name: "No longer needs" })).toBeVisible();
+    await path("Example store room").getByRole("button", { name: "Remove the path to" }).click();
+    await expect(path("Example store room")).toHaveCount(0);
+    await expect.poll(async () => (await kept()).ways.length).toBe(1);
+    await add.selectOption({ label: "2. Example store room" });
+    await expect(path("Example store room")).toHaveCount(1);
+    await expect(card.getByRole("button", { name: "Take off the map" })).toBeVisible();
     await gm.screenshot({ path: `${SHOTS}/paths-gm.png` });
+    // with the pen on the arrows by the name open the part beside this one, and take nobody anywhere
+    await dash.getByRole("button", { name: "Open the one after" }).click();
+    await expect(title).toHaveValue("Example store room");
+    await dash.getByRole("button", { name: "Open the one before" }).click();
+    await expect(title).toHaveValue("Example hall");
     await stagePen(gm, false);
 
     // no player knows a place before the party comes to it or the GM shows it
@@ -113,6 +129,12 @@ test("rooms stand in the row and on the map, and a path waits for its clue", { t
     await card.getByRole("button", { name: "Go here" }).click();
     await expect.poll(told).toEqual({ here: "Example hall", names: ["Example hall"], ways: 0 });
     await expect(pin(1)).toHaveClass(/is-current/u);
+    // where the party is looks the same in the row and on the map, and as the players see it
+    const paint = (/** @type {import("@playwright/test").Locator} */ el) => el.evaluate((x) => getComputedStyle(x).backgroundColor);
+    const now = row.locator("[aria-current=step]");
+    await expect(now.locator(".fa-location-dot")).toHaveCount(1);
+    expect(await paint(now)).toBe(await paint(pin(1)));
+    expect(await paint(mine.locator(".sots-screen-beats [aria-current=location]"))).toBe(await paint(pin(1)));
     await expect(path("Example cellar")).toContainText("Behind the shelves");
     await expect(path("Example cellar")).toContainText("Needs:");
     for (const n of [2, 3]) {
@@ -154,6 +176,11 @@ test("rooms stand in the row and on the map, and a path waits for its clue", { t
     await expect.poll(async () => (await told())?.ways).toBe(1);
     await path("Example cellar").locator("[data-action=pathOpen]").click();
     await expect.poll(async () => (await told())?.ways).toBe(2);
+    // and closes it by the same button
+    await path("Example cellar").locator("[data-action=pathClose]").click();
+    await expect.poll(async () => (await told())?.ways).toBe(1);
+    await path("Example cellar").locator("[data-action=pathOpen]").click();
+    await expect.poll(async () => (await told())?.ways).toBe(2);
     await path("Example cellar").locator("[data-action=beatRead]").click();
     await card.getByRole("button", { name: "Go here" }).click();
     await expect.poll(async () => (await told())?.here).toBe("Example cellar");
@@ -167,7 +194,25 @@ test("rooms stand in the row and on the map, and a path waits for its clue", { t
     await gm.screenshot({ path: `${SHOTS}/no-picture-gm.png` });
     // a room removed takes its paths, and the party moves to the one before it
     await stagePen(gm);
+    // a note half typed stays with its part, though another GM moves the party meanwhile
+    const move = (/** @type {string} */ to) => gm.evaluate(async ([id, part]) => {
+      const { progressOf, saveProgress } = await import(new URL("/modules/sots-extras/scripts/dashboard/table-record.mjs", location.href).href);
+      const progress = progressOf(id);
+      await saveProgress(id, { ...progress, focus: { ...progress.focus, 1: part } });
+    }, /** @type {const} */ ([made.journal, to]));
+    const [hall, , cellar] = (await places()).map((/** @type {any} */ x) => x.id);
+    await card.locator("[data-beat-field=note]").pressSequentially("Damp");
+    await move(hall);
+    await expect(row.locator(`[data-part="${hall}"]`)).toHaveAttribute("aria-current", "step");
+    await expect(title).toHaveValue("Example cellar");
+    await card.locator("[data-beat-field=note]").press("Tab");
+    await expect.poll(async () => (await places()).map((/** @type {any} */ x) => x.note).join("|")).toBe("||Damp|");
+    await move(cellar);
+    // one that holds more than its clues asks first
     await card.getByRole("button", { name: "Remove", exact: true }).click();
+    const sure = gm.locator("dialog.sots-board, .sots-board.dialog").filter({ hasText: "Example cellar goes for good" });
+    await expect(sure).toBeVisible();
+    await sure.locator("[data-action=yes]").click();
     await expect.poll(async () => (await places()).length).toBe(3);
     await expect.poll(async () => (await told())?.here).toBe("Example store room");
     await expect.poll(async () => (await told())?.ways).toBe(1);

@@ -13,11 +13,14 @@ import { wireRows } from "../rules/table-grid.mjs";
 import { sync } from "../rules/undo.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { movable, openedWith, pathAt, takes } from "./foci.mjs";
+import { esc, words } from "../text.mjs";
 import { progressOf, saveProgress } from "./table-record.mjs";
 
 /** @typedef {import("../adventure/beats.mjs").Beat} Beat */
 /** @typedef {import("../adventure/ways.mjs").Way} Way */
 /** @typedef {Record<string, string[]>|undefined} ByScene */
+
+const t = words("Foci");
 
 /** Where a pin first stands on a picture, in percent. */
 const MIDDLE = 50;
@@ -143,9 +146,17 @@ export class FociHand {
     const list = beatsOf(this.#doc?.getFlag(MODULE_ID, "adventure"));
     const at = list.findIndex((b) => b.id === id);
     const heir = list.at(at ? at - 1 : 1)?.id ?? "";
+    const part = list.at(at);
+    const leads = waysIn(this.#doc?.getFlag(MODULE_ID, "adventure")).some((w) => [w.a, w.b].includes(id));
+    if (part && (leads || part.note || part.montageParts || part.asks || part.holds) && !(await this.#sure(part))) return;
     this.#card.id = heir;
     if (id === here && heir) await this.#keep(({ focus }, n) => ({ focus: { ...focus, [n]: heir } }));
     await this.edit((beats) => /** @type {Beat[]} */ (dropBeat(beats, beats.findIndex((b) => b.id === id))));
+  }
+
+  /** Asks before a part goes that holds more than its clues. */
+  #sure(/** @type {Beat} */ part) {
+    return foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: t("Remove") }, content: `<p>${esc(t("RemoveSure", { name: part.title || t("New") }))}</p>`, rejectClose: false }));
   }
 
   /** Puts the part on the card on the picture, or takes its pin off. */
@@ -180,6 +191,7 @@ export class FociHand {
       holdRead: () => sync(uuid)?.sheet?.render({ force: true }),
       holdDrop: () => this.editOne((b) => ({ ...b, holds: (b.holds ?? []).filter((u) => u !== uuid) })),
       pathOpen: () => this.#openPath(pathAt(target), true),
+      pathClose: () => this.#openPath(pathAt(target), false),
       pathRemove: () => this.#editPath(pathAt(target), () => null),
       needRemove: () => this.#editPath(pathAt(target), (way) => ({ needs: (way?.needs ?? []).filter((k) => k !== key) })),
     };
@@ -193,6 +205,10 @@ export class FociHand {
    * @param {HTMLElement} el
    */
   wire(id, el) {
+    // what is being typed stays that part's, though the party moves on meanwhile
+    el.addEventListener("input", (event) => {
+      if (/** @type {HTMLElement} */ (event.target).matches("[data-beat-field], [data-path-set]")) this.#card.id = this.at.id;
+    });
     for (const f of /** @type {NodeListOf<HTMLInputElement>} */ (el.querySelectorAll("[data-beat-field]"))) {
       f.addEventListener("change", () => {
         // another ending in place of the one before is the one that happens, as it is the one worked on

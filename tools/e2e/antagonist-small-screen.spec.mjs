@@ -87,7 +87,7 @@ test("nineteen foes can all be reached, and a fight waits where it was left", { 
   }
 });
 
-test("twelve rooms, their paths and seven long steps can all be reached", { tag: ["@antagonist.adv-pbos-a.20", "@antagonist.adv-pbos-b.20", "@antagonist.adv-web.14"] }, async ({ gm, player }) => {
+test("twelve rooms, their paths and seven long steps can all be reached", { tag: ["@antagonist.adv-pbos-a.20", "@antagonist.adv-pbos-b.20", "@antagonist.adv-web.14", "@antagonist.scene-parts.16"] }, async ({ gm, player }) => {
   test.setTimeout(180_000);
   const sizes = [gm.viewportSize(), player.viewportSize()];
   const pools = await poolsNow(gm);
@@ -147,6 +147,18 @@ test("twelve rooms, their paths and seven long steps can all be reached", { tag:
     expect.soft(new Set(tops).size, "the card's four buttons on one line").toBe(1);
     await gm.screenshot({ path: `${SHOTS}/paths-gm.png` });
     await stagePen(gm, false);
+    // a very long name takes lines of its own, and stays in the row
+    const named = (/** @type {string} */ title) => gm.evaluate(async ([id, text]) => {
+      const doc = /** @type {any} */ (game).scenes.get(id);
+      const sections = foundry.utils.deepClone(doc.getFlag("sots-extras", "adventure").sections);
+      sections.at(-1).title = text;
+      await doc.update({ "flags.sots-extras.adventure.sections": sections });
+    }, /** @type {const} */ ([scene, title]));
+    await named("Made-up hut with a name that goes on ".repeat(4));
+    await expect(steps.last()).toContainText("goes on Made-up");
+    expect.soft(await dash.locator(".sots-screen-beats").evaluate((el) => el.scrollWidth - el.clientWidth), "a long name in the row").toBeLessThanOrEqual(0);
+    expect.soft(await outOfReach(steps), "the row with a long name").toEqual([]);
+    await named("Made-up long hut number 12");
     // a player reads the names of the rooms shown to them, and no other
     await goPart(gm, "room2");
     const mine = player.locator(".sots-dashboard .sots-screen-beats");

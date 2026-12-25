@@ -1,0 +1,151 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A world made before this change loses, doubles or reorders parts when its steps and rooms become one list.",
+    "state": "declined",
+    "reason": "No old world is moved over: the user ruled out migrations (December 18 and 24), and the changelog says to import the adventures again. The rule that updates keep a world whole starts with this release"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "An adventure that names a place in its text and on its plan still gives two parts for it.",
+    "state": "holds",
+    "tried": "lint-register.mjs roomOk: each room says which beat it is, and no two say the same; placesTwice in every playthrough (play-book.mjs). A second import writes over the scene as before (keep.mjs)"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "A player learns of a hidden part through something other than its own chip or pin.",
+    "state": "holds",
+    "tried": "ways.test.mjs, rooms.spec.mjs: players get the shown places and the open paths between them, field by field; no step, count, note or clue"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Moving the party to a step or an unseen place leaves the player's screen wrong.",
+    "state": "holds",
+    "tried": "ways.mjs known(): a step is never told, and no place is then marked as where they are; going to a place shows it, which the button's hint now says; places.spec.mjs"
+  },
+  {
+    "n": 5,
+    "kind": "misread",
+    "case": "The GM reads one part while the party is in another, and takes the header or the row's marks to belong to the one read.",
+    "state": "flaw",
+    "test": "tools/e2e/rooms.spec.mjs",
+    "failed": "by the pictures, not run first: the party's part in the row was only bold, on the blue of the others, where the map's pin is gold"
+  },
+  {
+    "n": 6,
+    "kind": "misread",
+    "case": "With the pen on the header's arrows look unchanged, so a GM paging through parts to edit them moves the party.",
+    "state": "flaw",
+    "test": "tools/e2e/rooms.spec.mjs",
+    "failed": "by the pictures and the code, not run first: the arrows moved the party from where it was, under the name of the part being changed"
+  },
+  {
+    "n": 7,
+    "kind": "misread",
+    "case": "The name box holds the scene's name in one scene and a part's in another, so the GM renames the wrong thing.",
+    "state": "flaw",
+    "test": "tools/e2e/rooms.spec.mjs",
+    "failed": "by the pictures, not run first: the box said \"Made-up quay\", the scene's name, over a part the row calls \"Opening\""
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "A path, or the clue it needs, cannot be removed once added.",
+    "state": "flaw",
+    "test": "tools/e2e/rooms.spec.mjs",
+    "failed": "by the pictures and sheet.css, not run first: the crosses were drawn but hidden (visibility: hidden), so no pointer or key reached them"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Removing the part the party is in, or one that paths lead to, leaves the scene pointing at something gone.",
+    "state": "flaw",
+    "test": "tools/e2e/rooms.spec.mjs",
+    "failed": "by the code, not run first: nothing pointed at a part gone, but its note, paths and tests went at one press with no question"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "The arrows walk the party through both of two endings that exclude each other.",
+    "state": "holds",
+    "tried": "scene-flag.test.mjs stepBeat steps over the one that is out; beat-asks.spec.mjs \"a second ending happens in place of the first\""
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "The arrow passes a path that needs a clue, or a path opened by hand cannot be closed again.",
+    "state": "flaw",
+    "test": "tools/e2e/rooms.spec.mjs",
+    "failed": "by the code, not run first: nothing closed a path opened by hand. That the arrow goes on whatever a path needs is as designed: the GM's word goes, and the card shows what is missing"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Reordering a long row by its grip fails across lines, or cannot be done from the keyboard.",
+    "state": "holds",
+    "tried": "rooms.spec.mjs moves by the grip and the card's arrows; the arrow keys on a grip move it too (moves.mjs); parts.mjs keeps the keys on the button pressed"
+  },
+  {
+    "n": 13,
+    "kind": "misread",
+    "case": "The card's arrows, which change the order, look like the header's, which move the party.",
+    "state": "holds",
+    "tried": "each says what it does (\"Move it earlier\", \"Go on\"), one press is undone by the other arrow, and since case 6 neither pair moves the party while the pen is on"
+  },
+  {
+    "n": 14,
+    "kind": "misread",
+    "case": "The GM cannot tell whether Show and Shown tell the state or the act.",
+    "state": "declined",
+    "reason": "As drawn and approved by the user: an outline with a closed eye is not shown yet, filled is shown, as every switch in the style guide; the hint says what a press does"
+  },
+  {
+    "n": 15,
+    "kind": "misread",
+    "case": "Off the map reads as a statement that the place has no pin.",
+    "state": "flaw",
+    "test": "tools/e2e/rooms.spec.mjs",
+    "failed": "by the pictures, not run first: the button said \"Off the map\" on a place with a pin"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "With many parts and long names the row pushes the picture down until the pins cannot be used, or runs out of the screen.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-small-screen.spec.mjs",
+    "failed": "by the code, not run first: a name could not break, so a very long one ran past the row's edge"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Map keys typed by hand clash, or change when the row is reordered.",
+    "state": "holds",
+    "tried": "rooms.spec.mjs: keys keep to their part through three moves. Two alike are allowed, as a plan may print them, and a new part has none"
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "Changing how a part comes drops what it held.",
+    "state": "holds",
+    "tried": "foci-hand.mjs changes that one mark and keeps the rest; a part with a pin stays a place, whichever way it comes"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "Two GMs, or a GM typing while something else changes the scene, overwrite each other's work.",
+    "state": "flaw",
+    "test": "tools/e2e/rooms.spec.mjs",
+    "failed": "by the code, not run first: a note half typed went to the part the party had just been moved to"
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "The marks in the row are taken for progress they do not mean, or differ between the GM and the players.",
+    "state": "holds",
+    "tried": "a tick is been there on both, beside the count of clues found; where the party is now has the players' mark for the GM too (case 5)"
+  }
+]

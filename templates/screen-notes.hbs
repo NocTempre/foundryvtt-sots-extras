@@ -4,7 +4,7 @@
   <div class="sots-screen-scroll">
 {{#if beat}}
 <div class="sots-screen-beatedit">
-  {{#if (or beat.away beat.out)}}<button type="button" class="is-main" data-action="beatGo"><i class="fa-solid fa-person-walking" inert></i> {{localize "SOTS-EXTRAS.Foci.GoHere"}}</button>{{/if}}
+  {{#if (or beat.away beat.out)}}<button type="button" class="is-main" data-action="beatGo" {{#if (and beat.place (not beat.shown))}}data-tooltip="{{localize "SOTS-EXTRAS.Foci.GoShows"}}"{{/if}}><i class="fa-solid fa-person-walking" inert></i> {{localize "SOTS-EXTRAS.Foci.GoHere"}}</button>{{/if}}
   {{#if beat.place}}<button type="button" data-action="beatShow" aria-pressed="{{#if beat.shown}}true{{else}}false{{/if}}" data-tooltip="{{#if beat.shown}}{{localize "SOTS-EXTRAS.Foci.HideHint"}}{{else}}{{localize "SOTS-EXTRAS.Foci.ShowHint"}}{{/if}}"><i class="fa-solid {{#if beat.shown}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i> {{#if beat.shown}}{{localize "SOTS-EXTRAS.Foci.Hide"}}{{else}}{{localize "SOTS-EXTRAS.Foci.Show"}}{{/if}}</button>{{/if}}
   {{#if editing}}
   <div class="sots-beat-fields">
@@ -46,7 +46,8 @@
       {{#each needs}}<span class="sots-path-need">{{name}}<button type="button" class="sots-remove" data-action="needRemove" data-key="{{key}}" aria-label="{{localize "SOTS-EXTRAS.Foci.Unneed" name=name}}" data-tooltip><i class="fa-solid fa-xmark" inert></i></button></span>{{/each}}
       {{#if clues.length}}<select data-path-set="need" aria-label="{{localize "SOTS-EXTRAS.Foci.NeedsClue" name=title}}"><option value="">{{localize "SOTS-EXTRAS.Foci.AddNeed"}}</option>{{#each clues}}<option value="{{key}}">{{name}}</option>{{/each}}</select>{{/if}}
       {{else}}
-      {{#if closed}}<button type="button" data-action="pathOpen" aria-label="{{localize "SOTS-EXTRAS.Foci.OpenHint" name=title}}" data-tooltip>{{localize "SOTS-EXTRAS.Foci.Open"}}</button>{{/if}}
+      {{#if closed}}<button type="button" data-action="pathOpen" aria-label="{{localize "SOTS-EXTRAS.Foci.OpenHint" name=title}}" data-tooltip>{{localize "SOTS-EXTRAS.Foci.Open"}}</button>
+      {{else if byHand}}<button type="button" data-action="pathClose" aria-pressed="true" aria-label="{{localize "SOTS-EXTRAS.Foci.CloseHint" name=title}}" data-tooltip>{{localize "SOTS-EXTRAS.Foci.Opened"}}</button>{{/if}}
       {{#if (or note says)}}<small>{{#if closed}}<i class="fa-solid fa-lock" inert></i> {{/if}}{{note}} {{says}}</small>{{/if}}
       {{/if}}
     </li>

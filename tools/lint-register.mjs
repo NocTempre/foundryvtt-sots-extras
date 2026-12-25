@@ -697,6 +697,13 @@ const adventureOk = (/** @type {Entry} */ { at, where, e, reg, rowsOf }) => {
     table: (k) => rowsOf("tables").some((f) => f.key === k),
   };
   for (const row of e.rows ?? []) tellingOk(`${where} ${row.key}`, row, e.rows, known);
+  // one spot gives one row its text: the second finds nothing, and the adventure is left out
+  const spots = new Map();
+  for (const row of e.rows ?? []) {
+    const spot = `${row.page} ${row.x} ${row.y}`;
+    if (spots.has(spot)) problems.push(`${where} ${row.key}: stands where ${spots.get(spot)} does`);
+    spots.set(spot, row.key);
+  }
   partsOk(at, e, (k) => reg.entries[k]);
 };
 /** A chapter kept as the GM's journal, its plot hooks as clues. */

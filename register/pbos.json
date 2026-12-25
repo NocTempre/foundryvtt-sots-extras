@@ -4624,7 +4624,7 @@
      "page":124,
      "x":72,
      "y":276.8,
-     "finders":[{"op":"name","word":[16,20]},{"op":"name","word":[0,1]},{"op":"name","word":[3,4]},{"op":"name","word":13}],
+     "finders":[{"op":"name","word":[16,21]},{"op":"name","word":[0,1]},{"op":"name","word":[3,4]},{"op":"name","word":13}],
      "text":{"op":"text"}
     },
     {"key":"clue151","is":"clue","page":124,"x":72,"y":336.8,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text"}},
@@ -5252,7 +5252,6 @@
     {"key":"beat319","is":"beat","page":167,"x":306,"y":441.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat320","is":"beat","page":167,"x":361.5,"y":651.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat321","is":"beat","page":168,"x":72,"y":649.3,"name":{"op":"text","word":[1,-1]}},
-    {"key":"beat322","is":"beat","page":168,"x":72,"y":649.3,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat323","is":"beat","page":170,"x":72,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat324","is":"beat","page":170,"x":72,"y":195.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue200","is":"clue","page":170,"x":72,"y":342.8,"finders":[{"op":"name","word":[4,5]},{"op":"name","word":[0,2]}],"text":{"op":"text"}},

@@ -45,7 +45,7 @@ export function foeFields(foe) {
   // whether it is found or broken yet is play's to say
   if (foe.ends) Object.assign(update, { "flags.sots-extras.foe.ends.name": foe.ends.name, "flags.sots-extras.foe.ends.hit": foe.ends.hit, "flags.sots-extras.foe.ends.maneuver": foe.ends.maneuver });
   if (foe.refresh === null) miss("refresh");
-  else update["flags.sots-extras.foe.refresh"] = foe.refresh;
+  else if (foe.refresh !== undefined) update["flags.sots-extras.foe.refresh"] = foe.refresh;
   const pools = foe.pools.map(({ name, n }, i) => {
     const key = ABILITIES.find((a) => a.kind === "general" && a.key === keyOf(name))?.key;
     return { id: i ? `imported${i + 1}` : "imported", name, value: n, max: n, ...(key ? { key } : {}) };

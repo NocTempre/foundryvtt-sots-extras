@@ -161,3 +161,26 @@ void test("nothing is laid over a portrait: what a scene card or a range map's c
   const over = styles.flatMap((f) => [...read(f).matchAll(/^(?<selector>[^{}@]+)\{(?<body>[^{}]*)\}/gmu)].filter(({ groups }) => String(groups?.body).includes("position: absolute") && /\.sots-(?:screen-(?:tile|tools|name|face)|range-(?:coin|unit|extras|group|link))(?![\w-])(?![^,]*::)/u.test(String(groups?.selector).replaceAll(/\/\*[\s\S]*?\*\//gu, ""))).map(({ groups }) => `${f}: ${groups?.selector.trim().split("\n").at(-1)}`));
   assert.deepEqual(over, []);
 });
+
+void test("in a window only a list its template marks as endless scrolls, never one inside another", () => {
+  // what lies over the scene has a drawer's height, not a page's, and the chase board its own rows
+  const overScene = new Set(["styles/dashboard.css", "styles/clue-board.css", "styles/rooms.css", "styles/carousel.css", "styles/reminders.css", "styles/chase.css"]);
+  // the pages themselves scroll only on a screen too low for them at the size of lettering picked
+  const pages = new Set([
+    ".sots-extras [data-endless]",
+    ".sots-extras.application > .window-content",
+    ".sots-extras.application.sots-design > .window-content",
+    ".sots-extras.application.sots-roll-dialog > .window-content > .dialog-form > .dialog-content",
+    ".sots-extras .sots-tabs.is-side",
+    ".sots-extras .sots-tabs-body",
+    ".sots-extras.sots-hero.is-full .sots-page",
+    ".sots-extras .sots-party-page",
+    ".sots-extras.sots-style .sots-style-pane",
+    ".sots-extras.sots-importer .sots-importer-body",
+    ".sots-extras.sots-options .sots-options-body",
+    ".sots-extras .sots-scene-links multi-checkbox",
+  ]);
+  const scrolls = styles.filter((f) => !overScene.has(f)).flatMap((f) => [...read(f).replaceAll(/\/\*[\s\S]*?\*\//gu, "").matchAll(/(?<names>[^{}]+)\{(?<body>[^{}]*)\}/gu)].filter(({ groups }) => /overflow(?:-y)?: (?:auto|scroll)/u.test(groups?.body ?? "")).map(({ groups }) => (groups?.names ?? "").trim()));
+  assert.deepEqual(scrolls.filter((name) => !pages.has(name)), [], "mark the list data-endless in its template, or split the page");
+  assert.ok(filesIn("templates", ".hbs").some((f) => read(f).includes("data-endless")), "the marks were read");
+});

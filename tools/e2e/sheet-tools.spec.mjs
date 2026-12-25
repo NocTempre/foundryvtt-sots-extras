@@ -95,14 +95,10 @@ test("an unimported ability says so; groups fold and stay folded, page tabs swit
     await expect(sheet.locator(".sots-group").first()).toHaveClass(/is-folded/u);
     expect(await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "folded").length)).toBe(1);
 
-    // a short window: the Investigative page scrolls under the fixed top, which keeps the tracks
-    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.setPosition({ height: 520 }), ids.actor);
+    // a window made as low as it goes: the Investigative page stands whole under the fixed top, which keeps the tracks
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.setPosition({ height: 1 }), ids.actor);
     const scroller = sheet.locator(".sots-tabs-body");
-    await expect.poll(() => scroller.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeGreaterThan(0);
-    await scroller.evaluate((e) => {
-      e.scrollTo(0, e.scrollHeight);
-    });
-    await expect.poll(() => scroller.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    await expect.poll(() => scroller.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
     await expect(sheet.locator(".sots-tracks")).toBeInViewport();
     // the Inventory page shows Gear, Spheres and the found clues; the abilities hide
     await sheet.locator(".sots-tabs [data-tab=inventory]").click();

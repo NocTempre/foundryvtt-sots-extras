@@ -5,7 +5,7 @@
  * clears it, and an article's own box ticks that; a value typed over is the one written; an Ancestry, and the
  * ability of its own on a hero, are as the same made by hand.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 import { design } from "./hand/design.mjs";
 import { hands } from "./hand/hands.mjs";
 import { differences, look } from "./hand/look.mjs";
@@ -43,6 +43,7 @@ test("articles are chosen, checked and written, and what is only to read stands 
     await gm.locator('#sidebar-tabs button[data-tab="compendium"]').click();
     await gm.locator(".sots-importer-open").click();
     await expect(app.locator(".sots-importer-site")).toHaveCount(3);
+    await toPageOf(app.locator(".sots-importer-site").first());
     await shot("1-shelf");
 
     await lookAt(app, SITE);

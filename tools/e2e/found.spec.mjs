@@ -59,30 +59,23 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
     expect(copy).toEqual({ source: ids.uuid, gm: "", note: "", scene: 2, text: "The ledger names the buyer.", same: false });
     expect(await gm.evaluate((other) => /** @type {any} */ (game).actors.get(other).items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue").length, ids.other)).toBe(0);
 
-    // the player's hero sheet, page tabs: the Abilities page scrolls under the fixed top
+    // the player's hero sheet, page tabs, no taller than it must be: the page still stands whole under the fixed top
     await player.evaluate(async (id) => {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "sheetLayout", "tabbed");
       await g.settings.set("sots-extras", "sheetMini", {});
       const { sheet } = g.actors.get(id);
       await sheet.render({ force: true, position: { left: 10, top: 10, width: 900 } });
-      // it opens at the height it picks itself; here it is shorter than its page, whatever that holds
-      const body = sheet.element.querySelector(".sots-tabs-body");
-      const page = body.querySelector(".sots-tab.active");
-      sheet.setPosition({ height: sheet.element.offsetHeight - body.clientHeight + page.scrollHeight - 80 });
+      sheet.setPosition({ height: 1 });
     }, ids.hero);
     // the other hero, as the player's world has it: no clue on it
     expect(await player.evaluate((id) => (/** @type {any} */ (game).actors.get(id)?.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue") ?? []).length, ids.other)).toBe(0);
     const hero = player.locator(".sots-hero:not(.sots-foe)");
     await expect(hero.locator(".sots-tabs [data-tab=abilities].active")).toBeVisible();
     const body = hero.locator(".sots-tabs-body");
-    await expect.poll(() => body.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeGreaterThan(0);
-    await body.evaluate((e) => {
-      e.scrollTo(0, 400);
-    });
-    await expect.poll(() => body.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    await expect.poll(() => body.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
     await expect(hero.locator(".sots-tracks")).toBeInViewport();
-    await hero.screenshot({ path: `${SHOTS}/player-abilities-scrolled.png` });
+    await hero.screenshot({ path: `${SHOTS}/player-abilities-small.png` });
 
     // the Inventory page: the clue under its scene, opened from the list, without the GM's notes
     await hero.locator(".sots-tabs [data-tab=inventory]").click();

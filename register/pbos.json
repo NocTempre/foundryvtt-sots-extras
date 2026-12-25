@@ -4631,7 +4631,7 @@
     {"key":"beat177","is":"beat","page":123,"x":327.1,"y":340.1,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue146","is":"clue","page":123,"x":329,"y":399,"finders":[{"op":"name","word":[0,2]},{"op":"name","word":[18,20]},{"op":"name","word":[3,4]}],"text":{"op":"text"}},
     {"key":"clue147","is":"clue","page":123,"x":358,"y":479.5,"finders":[{"op":"name","word":[4,6]},{"op":"name","word":[0,1]}],"text":{"op":"text","word":[12,-1]}},
-    {"key":"clue148","is":"clue","page":123,"x":451,"y":571.5,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[5,-1]}},
+    {"key":"clue148","is":"clue","page":123,"x":451,"y":571.5,"finders":[{"op":"name","word":[0,4]}],"text":{"op":"text","word":[5,-1]}},
     {"key":"clue149","is":"clue","page":123,"x":409,"y":686.5,"finders":[{"op":"name","word":[10,11]},{"op":"name","word":[0,1]}],"text":{"op":"text"}},
     {"key":"beat178","is":"beat","page":124,"x":72,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {
@@ -4640,7 +4640,7 @@
      "page":124,
      "x":72,
      "y":276.8,
-     "finders":[{"op":"name","word":[16,21]},{"op":"name","word":[0,1]},{"op":"name","word":[3,4]},{"op":"name","word":13}],
+     "finders":[{"op":"name","word":[16,20]},{"op":"name","word":[0,1]},{"op":"name","word":[3,4]},{"op":"name","word":13}],
      "text":{"op":"text"}
     },
     {"key":"clue151","is":"clue","page":124,"x":72,"y":336.8,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text"}},

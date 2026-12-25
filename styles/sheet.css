@@ -15,6 +15,7 @@
 .sots-extras.sots-dressed,
 .sots-extras.sots-ranks {
   --sots-extras-ink: var(--sots-extras-c-ink);
+  --sots-extras-on-fill: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
   --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);
   --sots-extras-changed: var(--sots-extras-c-good);
   --sots-extras-link: var(--sots-extras-c-link);
@@ -33,6 +34,7 @@
 .sots-extras.sots-hero.sots-foe,
 .sots-extras.sots-chat.is-foe {
   --sots-extras-ink: var(--sots-extras-c-foe);
+  --sots-extras-on-fill: var(--sots-extras-on-foe, var(--sots-extras-c-cream));
   --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);
 }
 
@@ -157,7 +159,7 @@
   padding: var(--sots-extras-space-2) 0;
   border: 0;
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-15);
   font-variant: small-caps;
@@ -328,7 +330,7 @@
 
 .sots-extras .sots-gender input:checked + .sots-gender-mark {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras .sots-gender input:focus-visible + .sots-gender-mark {
@@ -526,6 +528,9 @@
 }
 
 .sots-extras .sots-pip {
+  /* its line: its own colour, or that colour gone dark where it is too pale for paper */
+  --sots-extras-edge: color(from var(--sots-extras-dot, var(--sots-extras-ink)) xyz-d65 calc(x * clamp(0.05, (var(--sots-extras-size-pale) - y) * 10000, 1)) calc(y * clamp(0.05, (var(--sots-extras-size-pale) - y) * 10000, 1)) calc(z * clamp(0.05, (var(--sots-extras-size-pale) - y) * 10000, 1)));
+
   display: inline-block;
   box-sizing: border-box;
   width: var(--sots-extras-pip);
@@ -549,18 +554,18 @@
 
 /* a row's dots take the colour of what they count (--sots-extras-dot, from the rules' palette and the ability groups), the ink where none is set */
 .sots-extras .sots-pip.filled {
-  border-color: var(--sots-extras-dot, var(--sots-extras-ink));
+  border-color: var(--sots-extras-edge);
   background: var(--sots-extras-dot, var(--sots-extras-ink));
 }
 
 .sots-extras .sots-pip.staged {
   border-style: dashed;
-  border-color: var(--sots-extras-dot, var(--sots-extras-ink));
+  border-color: var(--sots-extras-edge);
 }
 
 .sots-extras .sots-pip.spent {
-  border-color: var(--sots-extras-dot, var(--sots-extras-ink));
-  background: radial-gradient(circle, var(--sots-extras-dot, var(--sots-extras-ink-soft)) 0 22%, transparent 26%);
+  border-color: var(--sots-extras-edge);
+  background: radial-gradient(circle, var(--sots-extras-edge) 0 22%, transparent 26%);
 }
 
 /* one use of something: glass, whatever kind of row it stands in */
@@ -840,7 +845,7 @@
 
 .sots-extras button.sots-talent.is-open {
   background: var(--sots-extras-c-talent);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-talent, var(--sots-extras-c-cream));
   clip-path: polygon(0.5rem 0, calc(100% - 0.5rem) 0, 100% 50%, calc(100% - 0.5rem) 100%, 0.5rem 100%, 0 50%);
 }
 
@@ -1030,7 +1035,7 @@
   height: var(--sots-extras-coin-size);
   border-radius: 50%;
   background: var(--sots-extras-coin);
-  color: oklch(from var(--sots-extras-coin) clamp(0.2, (0.62 - l) * 1000, 0.97) 0.01 80deg);
+  color: oklch(from var(--sots-extras-coin) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
   font: 700 calc(var(--sots-extras-coin-size) * 0.6) / 1 var(--sots-extras-serif);
   font-variant-numeric: lining-nums;
   text-shadow: none;
@@ -1208,7 +1213,7 @@
 
 .sots-extras .sots-tag.on {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 /* what the hero's Sorcery hurts, over their Spheres */
@@ -1272,7 +1277,7 @@
 
 .sots-extras .sots-tpip.current {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
   font-weight: 700;
 }
 
@@ -1358,7 +1363,7 @@
   margin: var(--sots-extras-space-4) 0 0;
   padding: 1px 0;
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
   font-size: var(--sots-extras-text-14);
   font-variant: small-caps;
   font-weight: 600;
@@ -2019,7 +2024,7 @@
   margin-left: auto;
   border: 0;
   background: var(--sots-extras-c-good);
-  color: var(--sots-extras-c-on-night);
+  color: var(--sots-extras-on-good, var(--sots-extras-c-cream));
   font-size: var(--sots-extras-text-16);
 }
 
@@ -2273,7 +2278,7 @@
 .sots-extras.sots-chat-pass .message-header {
   padding: var(--sots-extras-space-3) var(--sots-extras-space-8);
   background: var(--sots-extras-c-foe);
-  color: var(--sots-extras-c-on-night);
+  color: var(--sots-extras-on-foe, var(--sots-extras-c-cream));
 }
 
 .sots-extras.sots-chat-pass .message-header .message-sender {
@@ -2389,7 +2394,7 @@
 
 .sots-extras .sots-tabs a.active {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 /* eight pages or more: groups down the side, the open group's pages across the top */
@@ -2787,7 +2792,7 @@
 
 .sots-extras.sots-clue.sots-ability-sheet .sots-clue-band {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-ability-sheet:has(.sots-special-costs) .sots-clue-band {
@@ -2906,7 +2911,7 @@
 .sots-extras .sots-tpip.current[data-band] {
   border-color: var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink)));
   background: var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink)));
-  color: var(--sots-extras-cream);
+  color: oklch(from var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink))) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
 }
 
 /* a combat row's weapon: a line under the row, opening the weapon's sheet */

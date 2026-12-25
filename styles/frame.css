@@ -12,6 +12,7 @@
   /* what it is about: its own colour (scripts/frame.mjs), its kind's below, or none, as for a tool; with each the title that can be read on it (`framed` in scripts/style/style-math.mjs) */
   --sots-extras-subject: var(--sots-extras-frame-own, var(--sots-extras-c-bar));
   --sots-extras-subject-title: var(--sots-extras-title-own, var(--sots-extras-c-on-bar));
+  --sots-extras-subject-icon: var(--sots-extras-icon-own, var(--sots-extras-icon-bar));
 
   /* that, or the neutral one, as the Style window has it */
   --sots-extras-banner: color-mix(in oklab, var(--sots-extras-subject) var(--sots-extras-shape-tint), var(--sots-extras-c-bar));
@@ -40,16 +41,19 @@
 .sots-extras.sots-dressed.is-heroes {
   --sots-extras-subject: var(--sots-extras-frame-hero, var(--sots-extras-c-bar));
   --sots-extras-subject-title: var(--sots-extras-title-hero, var(--sots-extras-c-on-bar));
+  --sots-extras-subject-icon: var(--sots-extras-icon-hero);
 }
 
 .sots-extras.sots-hero.sots-foe {
   --sots-extras-subject: var(--sots-extras-frame-foe, var(--sots-extras-c-bar));
   --sots-extras-subject-title: var(--sots-extras-title-foe, var(--sots-extras-c-on-bar));
+  --sots-extras-subject-icon: var(--sots-extras-icon-foe);
 }
 
 .sots-extras.sots-design.is-ancestry {
   --sots-extras-subject: var(--sots-extras-frame-ancestry, var(--sots-extras-c-bar));
   --sots-extras-subject-title: var(--sots-extras-title-ancestry, var(--sots-extras-c-on-bar));
+  --sots-extras-subject-icon: var(--sots-extras-icon-ancestry);
 }
 
 /* no smaller than what always stays in sight (scripts/window-size.mjs) */
@@ -78,6 +82,22 @@
   border-bottom: var(--sots-extras-shape-frame) var(--sots-extras-paper-deep);
   background: var(--sots-extras-banner);
   color: var(--sots-extras-on-banner);
+}
+
+/* the icon of what the window is about, where no board's head brings its own; Foundry's gives way to it */
+.sots-extras.application > .window-header::before {
+  flex: none;
+  order: -1;
+  width: 1.375rem;
+  height: 1.375rem;
+  background: currentcolor;
+  mask: var(--sots-extras-subject-icon, linear-gradient(transparent, transparent)) center / contain no-repeat luminance;
+  content: "";
+}
+
+.sots-extras.application > .window-header > .window-icon,
+.sots-extras.application > .window-header:has(> .sots-board-head > .sots-extras-icon)::before {
+  display: none;
 }
 
 .sots-extras.application > .window-header::after {

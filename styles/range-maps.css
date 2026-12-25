@@ -106,7 +106,7 @@
 
 .sots-extras.sots-carousel .sots-range-tools button[aria-pressed="true"] {
   background: var(--sots-extras-c-ink);
-  color: var(--sots-extras-c-cream);
+  color: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
 }
 
 .sots-extras.sots-carousel .sots-range-tools .sots-range-pick {
@@ -418,7 +418,7 @@
 .sots-extras.sots-carousel .sots-range-coin .sots-carousel-target:hover,
 .sots-extras.sots-carousel .sots-range-coin .sots-carousel-target[aria-pressed="true"] {
   background: var(--sots-extras-c-ink);
-  color: var(--sots-extras-c-cream);
+  color: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
 }
 
 /* a group: its coins overlap, and the link stands by its name */
@@ -490,7 +490,7 @@
 
 .sots-extras.sots-carousel .is-locked .sots-range-link {
   background: var(--sots-extras-c-ink);
-  color: var(--sots-extras-c-cream);
+  color: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
 }
 
 .sots-extras.sots-carousel .sots-range-coins > :only-child {
@@ -593,7 +593,7 @@
 
 .sots-extras.sots-carousel .sots-opening-page button[aria-pressed="true"] {
   background: var(--sots-extras-c-ink);
-  color: var(--sots-extras-c-cream);
+  color: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
 }
 
 .sots-extras.sots-carousel .sots-opening button:focus-visible {

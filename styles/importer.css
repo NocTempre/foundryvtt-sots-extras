@@ -71,7 +71,7 @@
 .sots-extras.sots-importer .sots-importer-file button.is-main {
   padding-inline: var(--sots-extras-space-20);
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
 }
 
 .sots-extras.sots-importer .sots-importer-heading {

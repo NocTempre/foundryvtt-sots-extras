@@ -90,7 +90,7 @@
 .sots-extras.sots-options input[role="switch"]:checked {
   border-color: var(--sots-extras-c-good);
   background: var(--sots-extras-c-good);
-  color: var(--sots-extras-c-white);
+  color: var(--sots-extras-on-good, var(--sots-extras-c-cream));
 }
 
 .sots-extras.sots-options input[role="switch"]:checked::after {
@@ -114,5 +114,5 @@
 .sots-extras.sots-importer .sots-importer-rules.is-on {
   border-color: var(--sots-extras-c-good);
   background: var(--sots-extras-c-good);
-  color: var(--sots-extras-c-white);
+  color: var(--sots-extras-on-good, var(--sots-extras-c-cream));
 }

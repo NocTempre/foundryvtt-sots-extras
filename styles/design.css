@@ -99,7 +99,7 @@
 
 .sots-extras.sots-design button.is-main {
   background: var(--sots-extras-c-ink);
-  color: var(--sots-extras-c-cream);
+  color: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
 }
 
 .sots-extras.sots-design a {
@@ -288,7 +288,7 @@
 
 .sots-extras.sots-design .sots-design-offer.is-in button {
   background: var(--sots-extras-c-ink);
-  color: var(--sots-extras-c-cream);
+  color: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
 }
 
 .sots-extras.sots-design .sots-design-offer button:disabled {

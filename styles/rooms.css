@@ -40,7 +40,7 @@
   border: 2px solid var(--sots-extras-c-ink);
   border-radius: 50%;
   background: var(--sots-extras-c-ink);
-  color: var(--sots-extras-c-cream);
+  color: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
   font: 600 var(--sots-extras-text-16)/1 var(--sots-extras-serif);
 }
 
@@ -116,7 +116,7 @@
 
 .sots-extras.sots-dashboard .sots-room-menu button.is-main {
   background: var(--sots-extras-c-ink);
-  color: var(--sots-extras-c-cream);
+  color: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
 }
 
 .sots-extras.sots-dashboard .sots-room-menu ul {

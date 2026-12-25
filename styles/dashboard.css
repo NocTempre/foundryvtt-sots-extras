@@ -1540,7 +1540,7 @@
 }
 
 .sots-extras.sots-dashboard .sots-screen-beats .sots-table-grip + button {
-  padding-inline: var(--sots-extras-space-4);
+  padding-inline: var(--sots-extras-space-4) var(--sots-extras-space-2);
   border-start-start-radius: 0;
   border-end-start-radius: 0;
 }
@@ -1551,6 +1551,11 @@
   color: inherit;
   font-size: var(--sots-extras-text-12);
   cursor: grab;
+}
+
+/* as wide as its dots: Foundry gives an icon room of its own, which a name in a column needs */
+.sots-extras.sots-dashboard .sots-screen-part .sots-table-grip > i {
+  width: auto;
 }
 
 /* stepped aside for the canvas, only the beat and the drawer stay, and the canvas takes every other click */

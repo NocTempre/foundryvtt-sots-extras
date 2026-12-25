@@ -39,18 +39,18 @@ export async function relay(kind, data) {
     return;
   }
   if (!gm) {
-    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "No GM");
+    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "No GM", { console: false });
     return;
   }
   // Foundry refuses a query from a user whose role may not send one
   if (!game.user?.hasPermission(/** @type {any} */ ("QUERY_USER"))) {
-    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoQuery") ?? "Not allowed");
+    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoQuery") ?? "Not allowed", { console: false });
     return;
   }
   try {
     await gm.query(QUERY, { kind, data }, { timeout: TIMEOUT });
   } catch {
-    ui.notifications?.warn(game.i18n.localize("SOTS-EXTRAS.Relay.NoGM"));
+    ui.notifications?.warn(game.i18n.localize("SOTS-EXTRAS.Relay.NoGM"), { console: false });
   }
 }
 
@@ -80,7 +80,7 @@ export async function askGm(kind, data) {
   const gm = /** @type {any} */ (game.users?.activeGM);
   if (gm?.isSelf) return (await askers.get(kind)?.(data, (game.user?.id ?? ""))) ?? null;
   if (!gm || !game.user?.hasPermission(/** @type {any} */ ("QUERY_USER"))) {
-    ui.notifications?.warn(game.i18n?.localize(`SOTS-EXTRAS.Relay.${gm ? "NoQuery" : "NoGM"}`) ?? "");
+    ui.notifications?.warn(game.i18n?.localize(`SOTS-EXTRAS.Relay.${gm ? "NoQuery" : "NoGM"}`) ?? "", { console: false });
     return null;
   }
   try {

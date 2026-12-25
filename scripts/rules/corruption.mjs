@@ -191,7 +191,7 @@ function onClick(pressed) {
     const hero = myHero();
     const morale = trackItem(hero, "morale");
     if (!morale) {
-      ui.notifications?.warn(t("NoHero"));
+      ui.notifications?.warn(t("NoHero"), { console: false });
       return;
     }
     if (messageOf(ally)?.getFlag(MODULE_ID, "allies")?.of === hero.uuid) {

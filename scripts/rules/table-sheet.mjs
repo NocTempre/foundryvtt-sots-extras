@@ -209,13 +209,20 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const field = document.activeElement;
     const row = field?.closest("[data-table-row]");
     if (!state.typed || !row || !prior.contains(row)) return;
-    const at = [...row.querySelectorAll("[name]")].indexOf(/** @type {Element} */ (field));
+    const cells = [...row.querySelectorAll("[name]")];
+    const at = cells.indexOf(/** @type {Element} */ (field));
     const rows = [...next.querySelectorAll("[data-table-row]")];
-    // a row is known by what its other cells were drawn with
-    const says = (/** @type {Element|undefined} */ tr) => JSON.stringify([...(tr?.querySelectorAll("[name]") ?? [])].map((el, i) => (i === at ? "" : el.getAttribute("value") ?? el.querySelector("[selected]")?.getAttribute("value") ?? el.textContent)));
-    const drawn = says(row);
-    if (says(rows[Number(row.getAttribute("data-table-row"))]) === drawn) return;
-    const name = rows.find((tr) => says(tr) === drawn)?.querySelectorAll("[name]")[at]?.getAttribute("name");
+    const drawn = (/** @type {Element} */ el) => el.getAttribute("value") ?? el.querySelector("[selected]")?.getAttribute("value") ?? el.textContent;
+    // a row is known by its other cells: as they were drawn, or as typed since and only now saved
+    const says = cells.map((el) => [drawn(el), /** @type {HTMLInputElement} */ (el).value]);
+    const isIt = (/** @type {Element|undefined} */ tr) => {
+      const now = [...(tr?.querySelectorAll("[name]") ?? [])];
+      return now.length === cells.length && now.every((el, i) => i === at || says[i].includes(drawn(el)));
+    };
+    if (isIt(rows[Number(row.getAttribute("data-table-row"))])) return;
+    const like = rows.filter(isIt);
+    // of rows alike none is known to be it
+    const name = like.length === 1 ? like[0].querySelectorAll("[name]")[at].getAttribute("name") : null;
     if (name) state.typed = { ...state.typed, at: `[name="${name}"]`, nth: 0 };
   }
 

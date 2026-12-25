@@ -211,7 +211,7 @@ async function pay(/** @type {any} */ card, /** @type {number} */ at, /** @type 
   // what was asked for may have changed or gone since: nobody pays for nothing
   const wants = lacks(call.ask);
   if (wants) {
-    ui.notifications?.warn(t(wants));
+    ui.notifications?.warn(t(wants), { console: false });
     return;
   }
   const bought = call.ask.kind === "buy" ? await leave(item.parent, call.ask) : {};
@@ -234,7 +234,7 @@ function pressed(/** @type {HTMLButtonElement} */ button, /** @type {any} */ mes
     return;
   }
   if (gmHere()) void relay(FLAG, { card: message.id, at, item: item.uuid });
-  else ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "");
+  else ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "", { console: false });
 }
 
 /** An ability on a hero of this player's. */

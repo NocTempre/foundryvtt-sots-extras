@@ -175,7 +175,7 @@ class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
  */
 export async function pickIcon(slot) {
   if (!iconSrc("cog")) {
-    ui.notifications?.warn(t("Icons.Missing"));
+    ui.notifications?.warn(t("Icons.Missing"), { console: false });
     return;
   }
   await foundry.applications.instances.get("sots-extras-icons")?.close();

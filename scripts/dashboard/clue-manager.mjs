@@ -519,7 +519,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     if (!item || !scene || !box) return;
     const [first, rest] = [box.value.slice(0, box.selectionStart).trim(), box.value.slice(box.selectionStart).trim()];
     if (!first || !rest) {
-      void ui.notifications?.warn(m("SplitWhere"));
+      void ui.notifications?.warn(m("SplitWhere"), { console: false });
       return;
     }
     const s = item.system.toObject();

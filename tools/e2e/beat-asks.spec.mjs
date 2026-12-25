@@ -103,6 +103,7 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
         for (const [name, value] of Object.entries(want)) if (!["kind", "keys"].includes(name) && value !== /** @type {any} */ (PLAIN)[name]) await set(name, value);
       }
       expect((/** @type {any[]} */ (await sections()))[0].asks.map((/** @type {any} */ { id, ...ask }) => (id ? ask : null))).toEqual(wanted);
+      expect(await pane.locator(".sots-beat-ask").evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > /** @type {Element} */ (el.closest(".sots-beat-asks")).getBoundingClientRect().right + 1).length), "the fields fit the drawer").toBe(0);
       await pane.screenshot({ path: `${SHOTS}/edit.png` });
       await pen.click();
       await expect(pane.locator(".sots-beat-asks .sots-screen-go")).toHaveCount(WANT.length);
@@ -171,7 +172,7 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       const lines = () => gm.evaluate(async ([hero, foe]) => {
         const { thresholdAgainst } = await import(new URL("/modules/sots-extras/scripts/rules/field.mjs", location.href).href);
         const g = /** @type {any} */ (game);
-        return ["health", "morale"].map((track) => thresholdAgainst(g.actors.getName(foe), track, g.actors.get(hero), { ability: "warfare" }).total);
+        return ["health", "morale"].map((track) => thresholdAgainst(g.actors.getName(foe), track, g.actors.get(hero), { ability: "warfare", reach: [] }).total);
       }, /** @type {const} */ ([ids[0], FOE]));
       await expect.poll(lines).toEqual([3, 2]);
       await card(player).screenshot({ path: `${SHOTS}/buys.png` });

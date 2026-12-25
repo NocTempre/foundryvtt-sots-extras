@@ -136,7 +136,7 @@ export async function takeClue(copy) {
 export async function giveDialog(worldClue) {
   const heroes = partyHeroes();
   if (!heroes.length) {
-    void ui.notifications?.warn(t("NoHeroes"));
+    void ui.notifications?.warn(t("NoHeroes"), { console: false });
     return;
   }
   const holders = new Set(findersOf(worldClue).map((a) => a.id));

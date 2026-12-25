@@ -64,7 +64,8 @@ async function seated(gm) {
       for (const party of ours()) await party.delete();
     };
     const sit = async () => {
-      const heroes = g.game.actors.filter((/** @type {any} */ a) => a.type === "pc");
+      // a hero a book brought is no hero a test made
+      const heroes = g.game.actors.filter((/** @type {any} */ a) => a.type === "pc" && !a.flags["sots-extras"]?.import);
       const actorIds = heroes.some((/** @type {any} */ a) => a.hasPlayerOwner) ? [] : heroes.map((/** @type {any} */ a) => a.id);
       const [party] = ours();
       if (party) await party.update({ system: { actorIds } });

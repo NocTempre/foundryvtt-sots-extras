@@ -7,7 +7,7 @@
  */
 import { partyHeroes } from "../party.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { bandOf, edgesOf } from "./bands.mjs";
+import { bandOf, edgesOf, OUT } from "./bands.mjs";
 import { bandName } from "./band-watch.mjs";
 import { backUp } from "./defeat.mjs";
 import { getTable } from "./table-store.mjs";
@@ -21,7 +21,7 @@ export async function comeBack() {
     if (!edges) continue;
     for (const hero of partyHeroes()) {
       const item = hero.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === track);
-      if (!item || hero.getFlag(MODULE_ID, "fate") === "dead" || hero.getFlag(MODULE_ID, "ghost") || bandOf(Number(item.system.pool), edges) < 3) continue;
+      if (!item || hero.getFlag(MODULE_ID, "fate") === "dead" || hero.getFlag(MODULE_ID, "ghost") || bandOf(Number(item.system.pool), edges) < OUT) continue;
       const changes = await change(item, { "system.pool": -edges.out });
       await backUp(hero, track);
       await tell(hero, `<p>${esc(game.i18n?.format(`SOTS-EXTRAS.Defeat.NextScene.${track}`, { name: hero.name, band: bandName(track, 2), n: -edges.out }) ?? "")}</p>`, { changes });

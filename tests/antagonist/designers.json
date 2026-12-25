@@ -1,0 +1,152 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "On a 1366 by 768 screen the last rows or the main button of a window fall below the edge.",
+    "state": "holds",
+    "tried": "tools/e2e/windows.spec.mjs opens Optional rules, tools/e2e/origin.spec.mjs the designer and tools/e2e/hero-walk.spec.mjs Making a hero at that size, in both fonts."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "A Profession brings an ability whose optional rule is off, so the hero has nowhere to put ranks in it.",
+    "state": "flaw",
+    "test": "tools/e2e/origin-cases.spec.mjs",
+    "failed": "expected \"rule is off\" beside the ability, received only its name"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Human picked again, or another Ancestry, leaves the first one's ability and its ranks on a new hero.",
+    "state": "flaw",
+    "test": "tools/e2e/origin-cases.spec.mjs",
+    "failed": "expected ranks {Vigilance: 1}, received {Ancestry (owl): 2, Vigilance: 1}"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "The bonus build point is wrong at its edges: here, gone once a hero changes in play.",
+    "state": "flaw",
+    "test": "tools/e2e/origin-cases.spec.mjs",
+    "failed": "expected points [5, 5], received [5, 4]"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "A hero with no ranks in the Ancestry's own ability loses it, or cannot raise it later.",
+    "state": "holds",
+    "tried": "tools/e2e/origin-cases.spec.mjs, \"a rule turned off, a new name and a deleted design leave a hero whole\"."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "A player gives an own hero in play an Ancestry without the GM.",
+    "state": "flaw",
+    "test": "tools/e2e/origin-cases.spec.mjs",
+    "failed": "expected 1 way for a player, received 2"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Changed in play hides an ability whose ranks have to move, and Give it stays grey without a reason in sight.",
+    "state": "flaw",
+    "test": "tools/e2e/origin-cases.spec.mjs",
+    "failed": "expected Ancestry, Servility, Vigilance first, received Ancestry, Vigilance, Skulduggery"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "A second Ancestry stands beside the first.",
+    "state": "flaw",
+    "test": "tools/e2e/origin-cases.spec.mjs",
+    "failed": "expected origins [cat], received [owl, cat]"
+  },
+  {
+    "n": 9,
+    "kind": "misread",
+    "case": "The GM saves and takes it that players can pick it, while the box for that is empty.",
+    "state": "holds",
+    "tried": "By hand: one designed from Making a hero, and a copy of an example, open with the box ticked; it stands beside Save."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "A player who may not make items designs a new one and cannot save it.",
+    "state": "holds",
+    "tried": "tools/e2e/origin-cases.spec.mjs, \"a player gives an own hero an Ancestry while it is made, and not in play\": the pen is there only for who may."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Turning a rule off damages the heroes made with it.",
+    "state": "holds",
+    "tried": "tools/e2e/origin-cases.spec.mjs, \"a rule turned off, a new name and a deleted design leave a hero whole\"."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Another name for a saved Ancestry, or deleting it, breaks its own ability on the heroes who have it.",
+    "state": "holds",
+    "tried": "tools/e2e/origin-cases.spec.mjs, \"a rule turned off, a new name and a deleted design leave a hero whole\"."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Importing the article again writes over what the GM changed.",
+    "state": "holds",
+    "tried": "By hand: an imported one is changed only as a copy among the world's items, which carries no mark of the import, and the import writes to its own compendium alone."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "What is dragged onto a hero is the last saved one, without what was changed in the window.",
+    "state": "flaw",
+    "test": "tools/e2e/origin-cases.spec.mjs",
+    "failed": "expected the drag to be refused (false), received true"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "The rules say an Ancestry draws from enough professions when it does not.",
+    "state": "flaw",
+    "test": "tools/e2e/origin-cases.spec.mjs",
+    "failed": "expected \"from 1 professions\", received \"3 of 3, from 2 professions\""
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "Turned into a Profession and back, an Ancestry loses its own ability.",
+    "state": "flaw",
+    "test": "tools/e2e/origin-cases.spec.mjs",
+    "failed": "expected the name of its own ability, received an empty field"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "A swap the article allows is only words, and the hero who takes it loses the bonus point.",
+    "state": "flaw",
+    "test": "tools/e2e/origin-cases.spec.mjs",
+    "failed": "expected a line \"in place of\" with Forgotten Lore, received none"
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "Two Professions of one name cannot be told apart in the list.",
+    "state": "holds",
+    "tried": "By hand: the list has a heading for the sheet's own, the world's own and each import, and a copy is named as one."
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "The green mark in the import menu reads as already imported, or turns the rule when pressed.",
+    "state": "declined",
+    "reason": "The user approved the mark as drawn, with the words of the rule on it. Pressing it opens Optional rules and turns nothing."
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "The last step looks finished with the name a new hero is given.",
+    "state": "holds",
+    "tried": "tools/e2e/hero-walk.spec.mjs: the step is ticked only once the hero has a name of its own, and an empty one is not taken. The portrait opens the module's own picker, which takes no right to browse files."
+  }
+]

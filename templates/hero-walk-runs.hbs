@@ -1,0 +1,1 @@
+{{#each runs}}{{#if group}}<optgroup label="{{group}}">{{/if}}{{#each options}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}{{#if group}}</optgroup>{{/if}}{{/each}}

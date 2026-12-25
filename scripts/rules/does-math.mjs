@@ -3,6 +3,7 @@
  * thing, by how much and for how long. A row with no number has it asked for
  * when the special is used. Pure functions.
  */
+import { textOf } from "../text.mjs";
 import { NOW, changesOf } from "./effect-math.mjs";
 
 /**
@@ -77,19 +78,22 @@ export const whomOf = (/** @type {string} */ stat) => kind(stat).whom ?? "";
 /** How an effect's number counts: added, or at least that much. */
 export const howOf = (/** @type {string} */ stat) => kind(stat).how ?? "add";
 /** What an ally is lent for a while, and the effect it is; "" for any other kind. */
-export const lentOf = (/** @type {string} */ stat) => (stat === "giveArmor" ? "armor" : stat === "giveGrit" ? "grit" : "");
+export const lentOf = (/** @type {string} */ stat) => {
+  if (stat === "giveArmor") return "armor";
+  return stat === "giveGrit" ? "grit" : "";
+};
 export const isEffect = (/** @type {string} */ stat) => Boolean(kind(stat).how);
 
 /**
  * A row made whole: a length its kind has, and no number where it takes none.
- * @param {Partial<Does>} row
+ * @param {{stat?: unknown, n?: unknown, lasts?: unknown, of?: unknown}} row
  * @returns {Does}
  */
 export function wholeRow(row) {
   const stat = DOES.includes(String(row.stat)) ? String(row.stat) : DOES[0];
   const lasts = lastsOf(stat);
-  const n = row.n === null || row.n === undefined || String(row.n).trim() === "" || !Number.isFinite(Number(row.n)) ? null : Math.trunc(Number(row.n));
-  return { stat, n: numbered(stat) ? n : null, lasts: lasts.includes(String(row.lasts)) ? String(row.lasts) : (lasts.find((x) => x === "round") ?? lasts[0] ?? ""), of: forAbility(stat) ? String(row.of ?? "") : "" };
+  const n = textOf(row.n).trim() === "" || !Number.isFinite(Number(row.n)) ? null : Math.trunc(Number(row.n));
+  return { stat, n: numbered(stat) ? n : null, lasts: lasts.includes(String(row.lasts)) ? String(row.lasts) : (lasts.find((x) => x === "round") ?? lasts.at(0) ?? ""), of: forAbility(stat) ? textOf(row.of) : "" };
 }
 
 /**
@@ -154,7 +158,11 @@ export function withStanding(now, rows) {
         at = at[p];
       }
       const was = Number(at[last]) || 0;
-      at[last] = value === true ? true : type === "add" ? was + Number(value) : Math.max(was, Number(value));
+      const joinedUp = () => {
+        if (value === true) return true;
+        return type === "add" ? was + Number(value) : Math.max(was, Number(value));
+      };
+      at[last] = joinedUp();
     }
   }
   return out;

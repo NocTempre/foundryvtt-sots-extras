@@ -87,7 +87,13 @@ export const DRAINS = ["highest-general"];
  * @returns {Route}
  */
 export function routeFrom(r) {
-  const words = (/** @type {unknown} */ v) => (Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : []).map((w) => String(w).trim()).filter(Boolean);
+  const words = (/** @type {unknown} */ v) => {
+    const listed = () => {
+      if (Array.isArray(v)) return v;
+      return typeof v === "string" ? v.split(",") : [];
+    };
+    return listed().map((w) => String(w).trim()).filter(Boolean);
+  };
   return { drain: words(r?.drain), tags: words(r?.tags) };
 }
 
@@ -145,7 +151,7 @@ export function groupRows() {
   const entry = (/** @type {string} */ name) => ({ key: keyOf(name), name });
   return [
     ...INVESTIGATIVE.map((g) => ({ key: keyOf(g.group), name: g.group, kind: /** @type {const} */ ("investigative"), color: GROUP_COLORS[keyOf(g.group)] ?? "", icon: GROUP_ICONS[keyOf(g.group)] ?? "", abilities: g.abilities.map(entry) })),
-    { key: "general", name: "General", kind: /** @type {const} */ ("general"), color: GROUP_COLORS.general ?? "", icon: GROUP_ICONS.general ?? "", abilities: GENERAL.map((g) => entry(g.name)) },
+    { key: "general", name: "General", kind: /** @type {const} */ ("general"), color: GROUP_COLORS.general, icon: GROUP_ICONS.general, abilities: GENERAL.map((g) => entry(g.name)) },
   ];
 }
 
@@ -254,7 +260,11 @@ export function sheetAbilities(moduleId) {
 export function circles(count, rating, pool) {
   return Array.from({ length: count }, (_, i) => {
     const n = i + 1;
-    const state = n <= Math.min(pool, rating) ? "filled" : n <= rating ? "spent" : "open";
+    const whichState = () => {
+      if (n <= Math.min(pool, rating)) return "filled";
+      return n <= rating ? "spent" : "open";
+    };
+    const state = whichState();
     return { n, state };
   });
 }

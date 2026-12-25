@@ -4,6 +4,7 @@
  * it without Foundry.
  */
 import { escPlain } from "../text.mjs";
+import { mayHold } from "../find.mjs";
 
 /** @typedef {import("../importer/clues.mjs").Clue} Clue */
 /** @typedef {import("../importer/clues.mjs").Section} Section */
@@ -17,7 +18,7 @@ import { escPlain } from "../text.mjs";
  * @property {Record<string, number>} [allyRanks] the hero's rank in each of those Allegiances, by the same uuid
  * @property {Record<string, string>} [halls] what the party's sanctum lends the hero, by ability key or uuid, and where it works
  */
-/** @typedef {Record<string, {by?: string}>} Found the clues found so far, by id */
+/** @typedef {Partial<Record<string, {by?: string}>>} Found the clues found so far, by id */
 
 /** The rating a clue asks of an ability. */
 const rankOf = (/** @type {Clue} */ c) => Math.max(1, c.rank ?? 1);
@@ -107,7 +108,7 @@ export const isOpen = (clue, found) => opensBy(clue, (id) => id in found);
  * @returns {{after: string, also: string[], must: string[]}}
  */
 export function openersFrom(picked, was) {
-  const first = picked.find((id) => id === was.after) ?? picked[0] ?? "";
+  const first = picked.find((id) => id === was.after) ?? picked.at(0) ?? "";
   return { after: first, also: picked.filter((id) => id !== first), must: (was.must ?? []).filter((id) => picked.includes(id)) };
 }
 
@@ -203,12 +204,12 @@ export function visibleClues(section, found) {
  * Anyone finds a General lead.
  * @param {Clue} clue
  * @param {Hero[]} heroes
- * @param {Record<string, string>} names each ability's name by its key and each Allegiance's by its uuid, to show
+ * @param {Partial<Record<string, string>>} names each ability's name by its key and each Allegiance's by its uuid, to show
  * @returns {{id: string, name: string, ways: {key: string, name: string, rank: number, general: boolean}[]}[]}
  */
 export function finders(clue, heroes, names) {
   if (clue.general) return heroes.filter((h) => isFor(clue, h)).map((h) => ({ id: h.id, name: h.name, ways: [] }));
-  const way = (/** @type {Hero} */ h) => (/** @type {string} */ key) => ({ key, name: h.halls?.[key] ?? names[key] ?? key, rank: h.ratings[key] ?? h.allyRanks?.[key] ?? 1, general: key in (h.least ?? {}) });
+  const way = (/** @type {Hero} */ h) => (/** @type {string} */ key) => ({ key, name: h.halls?.[key] ?? names[key] ?? key, rank: mayHold(h.ratings, key) ?? h.allyRanks?.[key] ?? 1, general: key in (h.least ?? {}) });
   const best = (/** @type {{general: boolean, rank: number}} */ a, /** @type {{general: boolean, rank: number}} */ b) => Number(a.general) - Number(b.general) || b.rank - a.rank;
   return heroes
     .map((h) => ({
@@ -340,7 +341,7 @@ export function linkNames(note, people) {
     let at = 0;
     for (const m of text.matchAll(pattern)) {
       out += `${escPlain(text.slice(at, m.index))}@UUID[${byName.get(m[1])}]{${escPlain(m[1])}}`;
-      at = (m.index ?? 0) + m[1].length;
+      at = (m.index) + m[1].length;
     }
     return out + escPlain(text.slice(at));
   };

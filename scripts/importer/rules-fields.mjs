@@ -43,13 +43,13 @@ export function splitFields(fields, ticks = {}) {
   /** @type {Record<string, Record<string, number|string|boolean>[]>} */
   const tables = {};
   for (const [key, value] of Object.entries(fields)) {
-    const [table, row, column] = key.split(".", 3);
+    const [table, row, column] = key.split(".");
     if (!row || !column) {
       if (typeof value !== "boolean") values[key] = value; // only a table has yes/no cells
       continue;
     }
-    tables[table ?? ""] ??= [];
-    const rows = tables[table ?? ""];
+    tables[table] ??= [];
+    const rows = tables[table];
     const at = Number(row);
     for (let i = rows.length; i <= at; i++) {
       rows.push({});

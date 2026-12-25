@@ -32,6 +32,11 @@
       "For": "For",
       "ToBuy": "Something to buy",
       "What": "What",
+      "Right": "Right to buy it",
+      "NoRight": "None needed",
+      "RightFavor": "A Favor of {name}",
+      "RightPoint": "A point of {name}",
+      "Rights": "{name} may buy it: {right}. {what}",
       "Price": "Price",
       "PriceHint": "More than you put down asks the others for the rest.",
       "Spend": "Spend",
@@ -55,7 +60,11 @@
         "Kind": "Kind",
         "Does": "What it does",
         "Spends": "{name} spends {n} {kind}.",
-        "By": "By {item}, while worn"
+        "By": "By {item}, while worn",
+        "Road": {
+          "high": "In the wild these are resources: spend one to get past a hazard.",
+          "low": "In the wild you are short of resources: the GM spends these."
+        }
       }
     }
   }

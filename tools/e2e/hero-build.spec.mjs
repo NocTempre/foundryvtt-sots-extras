@@ -112,7 +112,13 @@ test("a hero is built from what the players and the picks allow", { tag: ["@core
       const g = /** @type {any} */ (game);
       const now = g.settings.get("sots-extras", "rules");
       const own = (/** @type {string} */ name) => ({ key: name.toLowerCase().replaceAll(" ", "-"), name });
-      const abilityGroups = getTable("abilityGroups").map((/** @type {any} */ x) => ({ ...x, abilities: [...x.abilities, ...(x.name === "Social" ? [own("Lamp Lore"), own("Wick Lore")] : x.name === "General" ? [own("Lamp Tossing"), own("Wick Dipping")] : [])] }));
+      const abilityGroups = getTable("abilityGroups").map((/** @type {any} */ x) => {
+        const whichAbilities = () => {
+          if (x.name === "Social") return [own("Lamp Lore"), own("Wick Lore")];
+          return x.name === "General" ? [own("Lamp Tossing"), own("Wick Dipping")] : [];
+        };
+        return ({ ...x, abilities: [...x.abilities, ...whichAbilities()] });
+      });
       await g.settings.set("sots-extras", "rules", { ...now, addedEvery: 2, addedInvestigative: 4, addedGeneral: 7, tables: { ...now.tables, abilityGroups } });
     });
     await players(5);

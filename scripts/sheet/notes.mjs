@@ -54,10 +54,10 @@ const HOVER = 700;
 function excerpt(html, name) {
   const box = document.createElement("div");
   box.innerHTML = html;
-  if ((box.textContent ?? "").length <= HOVER) return html;
+  if ((box.textContent).length <= HOVER) return html;
   const kept = document.createElement("div");
   for (const el of [...box.children]) {
-    if (kept.children.length && (kept.textContent ?? "").length + (el.textContent ?? "").length > HOVER) break;
+    if (kept.children.length && (kept.textContent).length + (el.textContent).length > HOVER) break;
     kept.append(el);
   }
   // a heading with nothing under it says nothing
@@ -106,7 +106,7 @@ export function noteUnder(item, name) {
   if (!page?.text?.content || !page.testUserPermission(game.user, "OBSERVER")) return null;
   const box = document.createElement("div");
   box.innerHTML = String(page.text.content);
-  const head = [...box.children].find((el) => /^H\d$/u.test(el.tagName) && el.textContent?.toLowerCase().includes(name.toLowerCase()));
+  const head = [...box.children].find((el) => /^H\d$/u.test(el.tagName) && el.textContent.toLowerCase().includes(name.toLowerCase()));
   if (!head) return null;
   const under = [];
   for (let el = head.nextElementSibling; el && !/^H\d$/u.test(el.tagName); el = el.nextElementSibling) under.push(el.outerHTML);
@@ -121,7 +121,7 @@ export async function linkNotes() {
   if (!game.user?.isGM) return;
   const pages = notePages();
   if (!pages.size) return;
-  for (const actor of game.actors?.contents ?? []) {
+  for (const actor of game.actors.contents) {
     const changes = /** @type {any[]} */ (actor.items.contents)
       .filter((i) => (i.type === "investigativeAbility" || i.type === "generalAbility") && !pageOf(i) && pages.has(i.getFlag(MODULE_ID, "key")))
       .map((i) => ({ _id: i.id, [`flags.${MODULE_ID}.ref`]: pages.get(i.getFlag(MODULE_ID, "key")) }));

@@ -29,6 +29,11 @@ void test("a ready-made hero has its own ranks, and one more for each player few
   assert.deepEqual([1, 2].map((n) => of(n, /** @type {any} */ ({ readyPlayers: 4, readySolo: 1 }))), [6, 7]);
 });
 
+void test("what an origin grants earns the bonus, whichever Professions print it", () => {
+  const of = (/** @type {boolean[]} */ granted, ancestry = true) => tally({ ...ranks, ancestry, investigative: [{ group: "Social", rating: 1 }, ...granted.map((g, i) => ({ group: ["Thief", "Warrior"][i], rating: 1, granted: g }))] }, { buildBonus: 1 }, 5, undefined)[0].of;
+  assert.deepEqual([of([true, true]), of([true, false]), of([false]), of([false], false)], [6, 5, 5, 6]);
+});
+
 void test("abilities of two Professions earn no bonus, and a tier changes the points", () => {
   const two = { ...ranks, investigative: [...ranks.investigative, { group: "Warrior", rating: 1 }] };
   assert.equal(tally(two, { buildBonus: 1 }, 5, undefined)[0].of, 5);

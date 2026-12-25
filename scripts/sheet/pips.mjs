@@ -15,7 +15,13 @@ export function pipsHtml({ rating, pool, picked = 0, room = 0, color = "", ring 
   const there = Math.max(0, Math.trunc(pool) || 0);
   const all = Math.max(there, Math.trunc(rating) || 0);
   const kept = there - Math.min(there, Math.max(0, Math.trunc(picked) || 0));
-  const pips = Array.from({ length: all }, (_, i) => `<i class="sots-pip ${ring ? "is-ringed " : ""}${once ? "is-use " : ""}${i < kept ? "filled" : i < there ? "staged" : "spent"}"></i>`).join("") + '<i class="sots-pip"></i>'.repeat(Math.max(0, room));
+  const pips = Array.from({ length: all }, (_, i) => {
+    const lookOf = () => {
+      if (i < kept) return "filled";
+      return i < there ? "staged" : "spent";
+    };
+    return `<i class="sots-pip ${ring ? "is-ringed " : ""}${once ? "is-use " : ""}${lookOf()}"></i>`;
+  }).join("") + '<i class="sots-pip"></i>'.repeat(Math.max(0, room));
   const style = [color && `--sots-extras-dot: ${esc(color)}`, ring && `--sots-extras-ring: ${esc(ring)}`].filter(Boolean).join("; ");
   return `<span class="sots-pip-row${ring ? " is-ringed" : ""}" role="img" aria-label="${esc(label)}" ${style ? `style="${style}"` : ""}><span>${pips}</span>${all > LINE ? `<b>${kept}</b>` : ""}</span>`;
 }

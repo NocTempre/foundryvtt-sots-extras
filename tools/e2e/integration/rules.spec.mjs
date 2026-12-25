@@ -66,7 +66,13 @@ test("every value and table cell of the rules has a field the GM can type in", a
     const [{ RULES, RulesApp, setRules }, { TABLES, getTable }, { columnsOf }, { docOf, isDoc }] = await Promise.all([at("rules.mjs"), at("table-store.mjs"), at("table-schema.mjs"), at("table-docs.mjs")]);
     /** @type {string[]} */
     const names = RULES.map((/** @type {any} */ r) => r.key);
-    const value = (/** @type {any} */ c) => (c.type === "list" ? [Object.fromEntries(c.items.map((/** @type {any} */ i) => [i.key, value(i)]))] : c.type === "choice" ? c.choices[0] : c.type === "color" ? "#123456" : c.type === "boolean" ? true : c.type === "integer" || c.type === "number" ? 1 : "x");
+    const value = (/** @type {any} */ c) => {
+      if (c.type === "list") return [Object.fromEntries(c.items.map((/** @type {any} */ i) => [i.key, value(i)]))];
+      if (c.type === "choice") return c.choices[0];
+      if (c.type === "color") return "#123456";
+      if (c.type === "boolean") return true;
+      return c.type === "integer" || c.type === "number" ? 1 : "x";
+    };
     /** @type {Record<string, any[]>} */
     const tables = {};
     for (const spec of /** @type {any[]} */ (Object.values(TABLES))) {

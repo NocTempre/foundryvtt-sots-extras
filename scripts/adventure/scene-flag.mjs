@@ -14,7 +14,12 @@ import { textOf } from "../text.mjs";
  * @returns {number[]}
  */
 export function links(v) {
-  const list = Array.isArray(v) ? v : typeof v === "string" ? v.split(/[^0-9]+/u) : v == null ? [] : [v];
+  const partsOf = () => {
+    if (Array.isArray(v)) return v;
+    if (typeof v === "string") return v.split(/[^0-9]+/u);
+    return v == null ? [] : [v];
+  };
+  const list = partsOf();
   return [...new Set(list.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
 }
 
@@ -158,9 +163,9 @@ export function montageTurns(heroes, rounds) {
  * @returns {Section[]}
  */
 export function dropBeat(sections, at) {
-  const gone = sections[at];
+  const gone = at < 0 ? undefined : sections.at(at);
   const out = sections.filter((_, i) => i !== at).map((s) => ({ ...s, clues: [...s.clues] }));
-  const heir = out[Math.max(0, at - 1)];
+  const heir = out.at(Math.max(0, at - 1));
   if (gone && heir) heir.clues.push(...gone.clues.filter((k) => !heir.clues.includes(k)));
   return out;
 }
@@ -174,7 +179,7 @@ export function dropBeat(sections, at) {
  */
 export function moveClue(sections, key, id) {
   const out = withoutClue(sections, key);
-  const home = out.find((s) => s.id === id) ?? out[0];
+  const home = out.find((s) => s.id === id) ?? out.at(0);
   if (home) home.clues.push(key);
   return out;
 }
@@ -200,7 +205,7 @@ export const withoutClue = (sections, key) => sections.map((s) => ({ ...s, clues
 export function withClue(sections, key, beat, scene, make) {
   const out = sections.map((s) => ({ ...s, clues: [...s.clues] }));
   if (out.some((s) => s.clues.includes(key))) return out;
-  const home = out.find((s) => s.id === beat) ?? out[0];
+  const home = out.find((s) => s.id === beat) ?? out.at(0);
   if (home) home.clues.push(key);
   else out.push({ id: make(), title: scene, clues: [key] });
   return out;

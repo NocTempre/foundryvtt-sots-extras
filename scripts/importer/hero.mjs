@@ -29,6 +29,39 @@ const flat = (/** @type {unknown} */ v) => joined([String(/** @type {string|numb
 /** A list's entries, each on one line. */
 const each = (/** @type {unknown} */ v) => [v].flat().map(flat).filter(Boolean);
 
+/** Boxes that say none by standing empty: nothing to write, nothing missed. */
+const MAY_BE_EMPTY = ["armor", "grit", "wealth", "lifestyle"];
+
+/** What each box of the sheet writes. */
+const BOXES = /** @type {Partial<Record<string, (plan: HeroPlan, value: unknown) => void>>} */ ({
+  sorceryModifier: (plan, value) => { plan.weapons.push({ ability: "sorcery", name: "", modifier: Number(value) }); },
+  swayModifier: (plan, value) => { plan.weapons.push({ ability: "sway", name: "", modifier: Number(value) }); },
+  name: (plan, value) => { plan.update.name = flat(value); },
+  profession: (plan, value) => { plan.profession = flat(value); },
+  adjectives: (plan, value) => { plan.update["flags.sots-extras.sheet.adjectives"] = flat(value); },
+  lifestyle: (plan, value) => { plan.update["flags.sots-extras.sheet.lifestyle"] = flat(value); },
+  wealth: (plan, value) => { plan.update["flags.sots-extras.sheet.wealth"] = Number(value); },
+  spheresHealth: (plan, value) => { plan.affects.health = Boolean(value); },
+  spheresMorale: (plan, value) => { plan.affects.morale = Boolean(value); },
+  best: (plan, value) => { plan.best = each(value).map((text) => ({ text })); },
+  health: (plan, value) => { plan.tracks.health = Number(value); },
+  morale: (plan, value) => { plan.tracks.morale = Number(value); },
+});
+
+/**
+ * Writes one box of the sheet; one no part of the hero knows is a miss.
+ * @param {HeroPlan} plan
+ * @param {string} field
+ * @param {unknown} value
+ */
+function write(plan, field, value) {
+  const box = Object.hasOwn(BOXES, field) ? BOXES[field] : null;
+  if (box) box(plan, value);
+  else if (STATS.includes(field)) plan.update[`system.stats.${field}`] = Number(value);
+  else if (field.startsWith("ability.")) plan.ratings[field.slice("ability.".length)] = Number(value);
+  else plan.misses.push(field);
+}
+
 /**
  * @param {Record<string, string|number|boolean|string[]|null>} values what the ops read, by field
  * @returns {HeroPlan}
@@ -49,32 +82,10 @@ export function heroPlan(values) {
       if (part === "Against") rows[n].against = Boolean(value);
       else if (part) rows[n].rating = Number(value ?? 0);
       else if (value !== null) rows[n].name = flat(value);
-      continue;
-    }
-    if (field === "gear" || field === "spheres") {
-      plan[field] = each(value);
-      continue;
-    }
-    // a box left empty on a filled sheet is none: nothing to write, nothing missed
-    if (value === null && ["armor", "grit", "wealth", "lifestyle"].includes(field)) continue;
-    if (value === null) {
-      plan.misses.push(field);
-      continue;
-    }
-    if (sort === "weapon") Object.assign((arms[n] ??= {}), part ? { modifier: Number(value) } : { name: flat(value) });
-    else if (field === "sorceryModifier" || field === "swayModifier") plan.weapons.push({ ability: field.slice(0, -8), name: "", modifier: Number(value) });
-    else if (field === "name") plan.update.name = flat(value);
-    else if (field === "profession") plan.profession = flat(value);
-    else if (field === "adjectives") plan.update["flags.sots-extras.sheet.adjectives"] = flat(value);
-    else if (field === "lifestyle") plan.update["flags.sots-extras.sheet.lifestyle"] = flat(value);
-    else if (field === "wealth") plan.update["flags.sots-extras.sheet.wealth"] = Number(value);
-    else if (field === "spheresHealth") plan.affects.health = Boolean(value);
-    else if (field === "spheresMorale") plan.affects.morale = Boolean(value);
-    else if (field === "best") plan.best = each(value).map((text) => ({ text }));
-    else if (field === "health" || field === "morale") plan.tracks[field] = Number(value);
-    else if (STATS.includes(field)) plan.update[`system.stats.${field}`] = Number(value);
-    else if (field.startsWith("ability.")) plan.ratings[field.slice(8)] = Number(value);
-    else plan.misses.push(field);
+    } else if (field === "gear" || field === "spheres") plan[field] = each(value);
+    else if (value === null) plan.misses.push(...(MAY_BE_EMPTY.includes(field) ? [] : [field]));
+    else if (sort === "weapon") Object.assign((arms[n] ??= {}), part ? { modifier: Number(value) } : { name: flat(value) });
+    else write(plan, field, value);
   }
   for (const n of Object.keys(rows).map(Number).sort((a, b) => a - b)) {
     const { name, rating = 0, against } = rows[n];
@@ -116,7 +127,7 @@ export function heroAt(row, read) {
     return got;
   };
   const words = (/** @type {Op[]|undefined} */ ops, /** @type {string} */ field) => (ops ?? []).map((op) => flat(get(op, field))).filter(Boolean);
-  const { name, profession, adjectives, health, morale, ...stats } = row.fields;
+  const { name, profession, adjectives, health, morale, ...stats } = /** @type {Partial<Record<string, Op>>} */ (row.fields);
   /** @type {HeroPlan["tracks"]} */
   const tracks = {};
   for (const [track, op] of /** @type {const} */ ([["health", health], ["morale", morale]])) {
@@ -128,7 +139,7 @@ export function heroAt(row, read) {
   if (name) update.name = flat(get(name, "name"));
   if (adjectives) update["flags.sots-extras.sheet.adjectives"] = flat(get(adjectives, "adjectives"));
   for (const [stat, op] of Object.entries(stats)) {
-    const n = get(op, stat);
+    const n = op ? get(op, stat) : null;
     if (n !== null) update[`system.stats.${stat}`] = Number(n);
   }
   return {
@@ -174,10 +185,14 @@ export const heroValues = (plan) => ({
 export function typedHero(plan, typed) {
   const out = { ...plan, update: { ...plan.update }, tracks: { ...plan.tracks }, ratings: { ...plan.ratings }, misses: plan.misses.filter((field) => !(field in typed)) };
   for (const [field, value] of Object.entries(typed)) {
+    const pathOf = () => {
+      if (field === "name") return field;
+      return field === "adjectives" ? ADJECTIVES : `system.stats.${field}`;
+    };
     if (field === "profession") out.profession = String(value);
     else if (field === "health" || field === "morale") out.tracks[field] = Number(value);
     else if (field.startsWith("ability.")) out.ratings[field.slice("ability.".length)] = Number(value);
-    else out.update[field === "name" ? field : field === "adjectives" ? ADJECTIVES : `system.stats.${field}`] = value;
+    else out.update[pathOf()] = value;
   }
   return out;
 }

@@ -15,12 +15,15 @@ const rate = (/** @type {unknown} */ v) => (Number(v) > 0 ? Number(v) : 1);
  */
 export const eachMakes = (kind, rules) => (kind === "attack" ? rate(rules.malusAttack) : 1 / rate(kind === "general" ? rules.malusGeneral : rules.malusInvestigative));
 
+/** What counting in fractions may lose: a third taken three times is 1. */
+const SLIP = 1e-9;
+
 /**
  * What some points come to: whole ones, what is left over buys nothing.
  * @param {number} n
  * @param {number} each
  */
-export const comesTo = (n, each) => Math.floor(whole(n) * each + 1e-9);
+export const comesTo = (n, each) => Math.floor(whole(n) * each + SLIP);
 
 /**
  * How many of some points buy something: what is left over stays where it is.

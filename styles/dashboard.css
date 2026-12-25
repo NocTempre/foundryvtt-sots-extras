@@ -1541,6 +1541,8 @@
 
 .sots-extras.sots-dashboard .sots-screen-beats .sots-table-grip + button {
   padding-inline: var(--sots-extras-space-4);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 
 .sots-extras.sots-dashboard .sots-screen-part .sots-table-grip {

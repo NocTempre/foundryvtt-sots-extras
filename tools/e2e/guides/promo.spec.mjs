@@ -348,22 +348,36 @@ test("promo: the spirit world", async ({ gm, player, demo }) => {
   await take(player, "spirit-world");
 });
 
+/** Every document of the world, by the collection it is in. */
+const documents = (/** @type {Page} */ page) => page.evaluate(() => Object.fromEntries([.../** @type {any} */ (game).collections.entries()].map(([kind, all]) => [kind, all.map((/** @type {any} */ d) => d.id)])));
+
 test("promo: the importer, with every book in", async ({ gm }) => {
   test.skip(!PDFS.length, "PROMO_PDFS names the books’ PDFs");
   // the whole of every book and every article, in a world to throw away
   test.setTimeout(2_400_000);
   const held = await gm.evaluate(() => Object.keys(/** @type {any} */ (game).settings.get("sots-extras", "books")).length);
   expect(held, "books in this world: take the picture in a new one").toBe(0);
-  const app = await openImporter(gm);
-  await app.locator("[name=keep]").uncheck();
-  await app.locator("input[type=file]").setInputFiles(PDFS);
-  await app.locator("[data-action=importAll]").click({ timeout: 300_000 });
-  await expect(app.locator(".sots-importer-progress [role=status]")).toHaveText(/^Import finished: /u, { timeout: 2_000_000 });
-  await expect(app.locator(".sots-importer-source[data-state=failed]"), "a site that did not answer").toHaveCount(0);
-  // what was left out is listed by name, which would be the book's: the picture is of the books alone
-  await app.locator("[data-application-part=kept], [data-application-part=left]").evaluateAll((parts) => {
-    for (const part of parts) /** @type {HTMLElement} */ (part).style.display = "none";
-  });
-  await take(gm, "importer", app);
-  await shutImporter(gm);
+  const had = await documents(gm);
+  try {
+    const app = await openImporter(gm);
+    await app.locator("[name=keep]").uncheck();
+    await app.locator("input[type=file]").setInputFiles(PDFS);
+    await app.locator("[data-action=importAll]").click({ timeout: 300_000 });
+    await expect(app.locator(".sots-importer-progress [role=status]")).toHaveText(/^Import finished: /u, { timeout: 2_000_000 });
+    await expect(app.locator(".sots-importer-source[data-state=failed]"), "a site that did not answer").toHaveCount(0);
+    // what was left out is listed by name, which would be the book's: the picture is of the books alone
+    await app.locator("[data-application-part=kept], [data-application-part=left]").evaluateAll((parts) => {
+      for (const part of parts) /** @type {HTMLElement} */ (part).style.display = "none";
+    });
+    await take(gm, "importer", app);
+    await shutImporter(gm);
+  } finally {
+    // the books go again: while an adventure is in the world, the stage and the board are kept for it, and the world's own can't be put back
+    await gm.evaluate(async (was) => {
+      for (const [kind, all] of /** @type {any} */ (game).collections.entries()) {
+        const made = all.map((/** @type {any} */ d) => d.id).filter((/** @type {string} */ id) => !was[kind].includes(id));
+        if (made.length) await all.documentClass.deleteDocuments(made);
+      }
+    }, had);
+  }
 });

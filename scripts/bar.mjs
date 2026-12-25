@@ -48,6 +48,12 @@ function nameOf(/** @type {Bar} */ { name = "", typed = false }) {
   const el = make(typed ? "input" : "b", "sots-bar-name");
   if (!(el instanceof HTMLInputElement)) return Object.assign(el, { textContent: name });
   el.setAttribute("aria-label", label("Name"));
+  // nothing goes without a name: an emptied one comes back
+  el.addEventListener("change", (event) => {
+    if (el.value.trim()) return;
+    event.stopPropagation();
+    el.value = name;
+  });
   return Object.assign(el, { type: "text", name: "name", value: name });
 }
 

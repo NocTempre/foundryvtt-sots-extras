@@ -173,6 +173,7 @@
   align-items: center;
   gap: var(--sots-extras-space-6);
   min-width: 0;
+  margin-inline-end: 2rem; /* bare bar to move the window by, however long the name */
 }
 
 .sots-extras.application > .window-header:is(:has(> .sots-bar > .sots-bar-name), :has(> .title)) > .window-title {
@@ -294,6 +295,7 @@
 .sots-extras.application.has-scene:not(.minimized, .minimizing) > .window-header > .sots-bar {
   position: absolute;
   inset: auto 0 0;
+  margin: 0;
   padding: var(--sots-extras-space-6) var(--sots-extras-space-8);
   background: var(--sots-extras-banner);
   color: var(--sots-extras-on-banner);

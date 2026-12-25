@@ -2,6 +2,7 @@
  * One header to a window: its picture and its name stand in the title bar,
  * the name typed there and the picture changed there by whoever may edit, and
  * no page says them again. A party's bar is taller, with a scene across it.
+ * The last tests are the antagonist's (tests/antagonist/title-bars.json).
  * Made-up names; all it made is deleted.
  */
 import fs from "node:fs";
@@ -46,7 +47,7 @@ const field = (/** @type {Locator} */ app) => bar(app).locator("input.sots-bar-n
 /** Where a window's page says its name again. */
 const again = (/** @type {Locator} */ app, name = NAME) => app.locator(".window-content").evaluate((el, said) => [...el.querySelectorAll("h1, h2, h3, header, b, input")].filter((x) => x.checkVisibility() && (x instanceof HTMLInputElement ? x.value : x.textContent).trim() === said).map((x) => x.outerHTML.slice(0, 80)), name);
 
-/** Types a new name in the bar, and an empty one, which is not taken. */
+/** Types a new name in the bar. */
 async function types(/** @type {Page} */ gm, /** @type {Locator} */ app, /** @type {string} */ uuid) {
   const name = `${NAME} typed`;
   await field(app).fill(name);
@@ -145,7 +146,7 @@ test("a party's bar is taller, takes a scene from its menu and lets it go, with 
 test("a journal says its name once, in its title bar", async ({ gm }) => {
   const { uuid, window } = await open(gm, "JournalEntry", { pages: [{ name: "Example page", type: "text", text: { content: "<p>Example words.</p>" } }] });
   const app = gm.locator(`[id="${window}"]`);
-  await expect(app.locator(`.window-header > .title`)).toBeVisible();
+  await expect(app.locator(".window-header > .title")).toBeVisible();
   expect(await again(app)).toEqual([]);
   await app.screenshot({ path: `${SHOTS}/journal.png` });
   const name = app.locator(".window-header input.title");
@@ -154,4 +155,90 @@ test("a journal says its name once, in its title bar", async ({ gm }) => {
     await gm.keyboard.press("Tab");
     await expect.poll(() => nameOf(gm, uuid)).toBe(`${NAME} typed`);
   }
+});
+
+test("a name half typed is kept when the window is closed, and an emptied one comes back", { tag: ["@antagonist.title-bars.2", "@antagonist.title-bars.8"] }, async ({ gm }) => {
+  for (const [kind, type] of /** @type {const} */ ([["Actor", "npc"], ["Item", "sots-extras.clue"]])) {
+    const { uuid, window } = await open(gm, kind, { type });
+    const app = gm.locator(`[id="${window}"]`);
+    if (!await field(app).count()) await app.locator(".window-header [aria-pressed]").first().click();
+    for (const blank of ["", "   "]) {
+      await field(app).fill(blank);
+      await gm.keyboard.press("Tab");
+      await expect(field(app)).toHaveValue(NAME);
+    }
+    const marks = `${NAME} <b>"salt" & rope</b>`;
+    await field(app).fill(marks);
+    await gm.keyboard.press("Enter");
+    await expect.poll(() => nameOf(gm, uuid)).toBe(marks);
+    await expect(app).toBeVisible();
+    await expect(field(app)).toHaveValue(marks);
+    await field(app).fill(`${NAME} on closing`);
+    await app.locator(".window-header [data-action=close]").click();
+    await expect(app).toHaveCount(0);
+    expect(await nameOf(gm, uuid)).toBe(`${NAME} on closing`);
+  }
+});
+
+test("a very long name leaves every button of the bar in sight, and some bare bar to move the window by", { tag: ["@antagonist.title-bars.4", "@antagonist.title-bars.5"] }, async ({ gm }) => {
+  const long = `${NAME} ${"unbroken".repeat(14)}`;
+  for (const [kind, type] of /** @type {const} */ ([["Actor", "npc"], ["Actor", "pc"], ["Item", "sots-extras.clue"]])) {
+    const { window } = await open(gm, kind, { type, name: long });
+    const app = gm.locator(`[id="${window}"]`);
+    for (const turned of [false, true]) {
+      const pen = app.locator(".window-header [aria-pressed]").first();
+      if (turned && await pen.count()) await pen.click();
+      for (const button of await bar(app).locator("button.header-control:visible").all()) await expect(button).toBeInViewport({ ratio: 1 });
+      const room = await bar(app).evaluate((el) => {
+        const name = /** @type {Element} */ (el.querySelector(".sots-bar")).getBoundingClientRect();
+        const first = Math.min(...[...el.querySelectorAll(".header-control")].map((x) => x.getBoundingClientRect()).filter((x) => x.width).map((x) => x.left));
+        return Math.round(first - name.right);
+      });
+      expect(room).toBeGreaterThanOrEqual(24);
+    }
+    const was = await app.boundingBox();
+    const name = await bar(app).locator(".sots-bar").boundingBox();
+    if (!was || !name) throw new Error("the window has gone");
+    await gm.mouse.move(name.x + name.width + 12, name.y + name.height / 2);
+    await gm.mouse.down();
+    await gm.mouse.move(name.x + name.width - 28, name.y + name.height / 2 + 5, { steps: 4 });
+    await gm.mouse.up();
+    await expect.poll(async () => (await app.boundingBox())?.x).toBeLessThan(was.x - 20);
+    await app.locator(".window-header [data-action=close]").click();
+  }
+});
+
+test("a player who may only look at a foe or a clue reads the name and is offered no change", { tag: ["@antagonist.title-bars.6"] }, async ({ gm, player }) => {
+  for (const [kind, type] of /** @type {const} */ ([["Actor", "npc"], ["Item", "sots-extras.clue"]])) {
+    const { uuid } = await open(gm, kind, { type, ownership: { default: 2 } });
+    await player.waitForFunction((u) => /** @type {any} */ (globalThis).fromUuidSync(u), uuid);
+    const window = await player.evaluate(async (u) => {
+      const { sheet } = /** @type {any} */ (globalThis).fromUuidSync(u);
+      await sheet.render({ force: true });
+      return String(sheet.id);
+    }, uuid);
+    const app = player.locator(`[id="${window}"]`);
+    await expect(bar(app).locator("b.sots-bar-name")).toHaveText(NAME);
+    await expect(bar(app).locator(".sots-bar :is(input, button)")).toHaveCount(0);
+    await app.locator(".window-header [data-action=close]").click();
+  }
+});
+
+test("a name half typed outlives another's change, and each part of the bar is reached by keyboard", { tag: ["@antagonist.title-bars.7", "@antagonist.title-bars.11"] }, async ({ gm }) => {
+  const { uuid, window } = await open(gm, "Actor", { type: "npc" });
+  const app = gm.locator(`[id="${window}"]`);
+  if (!await field(app).count()) await app.locator("[data-action=toggleLock]").first().click();
+  await field(app).fill(`${NAME} half`);
+  await gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u).update({ "system.stats.armor": 3 }), uuid);
+  await expect(field(app)).toBeFocused();
+  await gm.keyboard.type(" typed");
+  await gm.keyboard.press("Tab");
+  await expect.poll(() => nameOf(gm, uuid)).toBe(`${NAME} half typed`);
+  await field(app).focus();
+  await gm.keyboard.press("Shift+Tab");
+  await expect(bar(app).locator("button.sots-bar-picture")).toBeFocused();
+  await gm.keyboard.press("Enter");
+  const picker = gm.locator("[id^=sots-extras-picker-]");
+  await expect(picker).toBeVisible();
+  await picker.locator(".window-header [data-action=close]").click();
 });

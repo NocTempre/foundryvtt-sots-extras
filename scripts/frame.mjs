@@ -123,6 +123,8 @@ export function registerFrame() {
   Hooks.on(/** @type {any} */ ("renderApplicationV2"), (/** @type {any} */ app) => {
     if (!isOurs(app)) return;
     const element = /** @type {HTMLElement} */ (app.element);
+    // in a browser window of its own the document's is another one
+    element.addEventListener("keydown", keepSpace);
     holdHeight(app, element);
     holdLeast(element);
     if (app instanceof foundry.applications.api.DialogV2) raiseHead(element);

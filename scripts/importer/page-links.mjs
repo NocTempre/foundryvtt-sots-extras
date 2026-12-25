@@ -10,7 +10,8 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { registers } from "./book-pages.mjs";
-import { held, ImporterApp } from "./importer.mjs";
+import { ImporterApp } from "./importer.mjs";
+import { held } from "./shelf.mjs";
 import { pageRefs } from "./page-refs.mjs";
 import { bookIn } from "./scope.mjs";
 import { onCard } from "../chat.mjs";

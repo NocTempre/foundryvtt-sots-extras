@@ -92,7 +92,12 @@ const ACTS = {
     await at.blur();
   }],
   slide: [(where, act) => field(where, act.where), (at, { what }) => at.fill(what)],
-  choose: [(where, act) => field(where, act.where), (at, _act, pdf) => at.setInputFiles(pdf)],
+  choose: [(where, act) => field(where, act.where).or(control(where, act.where)), async (at, _act, pdf) => {
+    if (await at.evaluate((el) => el instanceof HTMLInputElement)) return at.setInputFiles(pdf);
+    const asked = at.page().waitForEvent("filechooser");
+    await at.click();
+    return (await asked).setFiles(pdf);
+  }],
   drag: [(_where, { what }, page) => page.locator("#sidebar .directory-item").filter({ hasText: exactly(what) }), async (at) => at.dragTo(await onto(at.page()))],
   coin: [
     (where, { what, on }) => where.locator(".sots-range-map").filter({ has: where.page().locator(".sots-range-me b").filter({ hasText: exactly(on) }) }).locator(`[data-map-coin][aria-label*=${JSON.stringify(what)}]`),

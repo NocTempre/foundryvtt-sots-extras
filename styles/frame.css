@@ -184,6 +184,12 @@
   color: var(--sots-extras-cream);
 }
 
+/* The importer's parts scroll, not its body: the tabs and the main button stay */
+.sots-extras.application.sots-importer > .window-content {
+  overflow: hidden;
+  padding: 0;
+}
+
 .sots-extras.application.sots-official > .window-content {
   display: flex;
   flex-direction: row;

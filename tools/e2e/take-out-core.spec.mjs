@@ -70,14 +70,14 @@ test("the core book taken out leaves the world as Losing Face alone had it", asy
         const { ImporterApp } = await import(new URL("/modules/sots-extras/scripts/importer/importer.mjs", location.href).href);
         await new ImporterApp().render({ force: true });
       });
-      await gm.locator("#sots-extras-importer [data-action=takeOut][data-book=core]").click();
+      await gm.locator("#sots-extras-importer [data-action=takeOut][data-source=core]").click();
       const list = gm.locator(".sots-take-out");
       await expect(list.locator("li input").first()).toBeAttached();
       await gm.screenshot({ path: `${SHOTS}/list.png` });
       await expect(list.locator("li input:not(:checked)")).toHaveCount(0);
       await list.locator("button[data-action=ok]").click();
-      await expect(gm.locator("#sots-extras-importer [data-action=takeOut][data-book=core]")).toHaveCount(0, { timeout: 120_000 });
-      await expect(gm.locator("#sots-extras-importer [data-action=takeOut][data-book=lf]")).toHaveCount(1);
+      await expect(gm.locator("#sots-extras-importer [data-action=takeOut][data-source=core]")).toHaveCount(0, { timeout: 120_000 });
+      await expect(gm.locator("#sots-extras-importer [data-action=takeOut][data-source=lf]")).toHaveCount(1);
     });
 
     const after = await held(gm);

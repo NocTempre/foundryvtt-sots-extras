@@ -46,6 +46,7 @@
     "styles/frame.css",
     "styles/journal.css",
     "styles/sheet.css",
+    "styles/importer.css",
     "styles/board.css",
     "styles/refresh.css",
     "styles/chase.css",

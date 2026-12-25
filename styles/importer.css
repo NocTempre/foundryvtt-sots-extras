@@ -1,0 +1,598 @@
+/*
+ * The importer: a shelf of books and sites, the report of an import as it
+ * runs and after, and the inspection of one source beside its pages. The body
+ * scrolls; the tabs over it and the main button under it stay.
+ */
+.sots-extras.sots-importer .sots-importer-file {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sots-extras.sots-importer .sots-tabs {
+  padding: var(--sots-extras-space-8) var(--sots-extras-space-12) 0;
+  border-bottom: 2px solid var(--sots-extras-ink);
+}
+
+.sots-extras.sots-importer .sots-tabs a[aria-disabled="true"] {
+  opacity: var(--sots-extras-shape-off);
+  cursor: default;
+}
+
+.sots-extras.sots-importer .sots-importer-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sots-extras-space-12);
+  overflow-y: auto;
+  min-height: 0;
+  padding: var(--sots-extras-space-12);
+  scrollbar-color: var(--sots-extras-banner) transparent;
+  scrollbar-width: thin;
+}
+
+.sots-extras.sots-importer .sots-importer-body.is-inspect {
+  overflow: hidden;
+}
+
+.sots-extras.sots-importer .sots-importer-part {
+  display: grid;
+  gap: var(--sots-extras-space-8);
+}
+
+.sots-extras.sots-importer .sots-importer-part:empty {
+  display: none;
+}
+
+.sots-extras.sots-importer .sots-importer-file button:not(.sots-importer-check, .sots-importer-label),
+.sots-extras.sots-importer .sots-importer-buy {
+  width: auto;
+  height: auto;
+  min-height: 1.75rem;
+  margin: 0;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-12);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-2);
+  background: none;
+  color: var(--sots-extras-ink);
+  font-family: var(--sots-extras-serif);
+  font-size: var(--sots-extras-text-16);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.sots-extras.sots-importer .sots-importer-file button:not(.sots-importer-check, .sots-importer-label, .is-main):hover:not(:disabled),
+.sots-extras.sots-importer .sots-importer-buy:hover {
+  background: var(--sots-extras-cream);
+  text-shadow: none;
+}
+
+.sots-extras.sots-importer .sots-importer-file button.is-main {
+  padding-inline: var(--sots-extras-space-20);
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-importer .sots-importer-heading {
+  display: flex;
+  gap: var(--sots-extras-space-12);
+  align-items: end;
+  padding-bottom: var(--sots-extras-space-4);
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+}
+
+.sots-extras.sots-importer .sots-importer-heading h2 {
+  flex: 1;
+  margin: 0;
+  border: 0;
+  color: var(--sots-extras-ink);
+  font-family: var(--sots-extras-display);
+  font-size: var(--sots-extras-text-19);
+}
+
+.sots-extras.sots-importer .sots-importer-keep {
+  display: flex;
+  gap: var(--sots-extras-space-4);
+  align-items: center;
+  min-height: 1.75rem;
+}
+
+.sots-extras.sots-importer .sots-importer-status {
+  margin: 0;
+  font-style: italic;
+}
+
+.sots-extras.sots-importer .sots-importer-shelf {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sots-extras-space-10);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Foundry sets every list entry but the last apart, which would leave the last card taller */
+.sots-extras.sots-importer .sots-importer-shelf > li,
+.sots-extras.sots-importer .sots-importer-sites > li {
+  margin: 0;
+}
+
+.sots-extras.sots-importer .sots-importer-book {
+  display: flex;
+  flex-direction: column;
+  background: var(--sots-extras-c-leaf);
+}
+
+.sots-extras.sots-importer .sots-importer-spine {
+  display: flex;
+  align-items: flex-end;
+  height: 9rem;
+  background: var(--sots-extras-c-indigo);
+  color: var(--sots-extras-c-on-night);
+  font-family: var(--sots-extras-display);
+  font-size: var(--sots-extras-text-15);
+}
+
+.sots-extras.sots-importer .sots-importer-spine img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+
+.sots-extras.sots-importer .sots-importer-spine span {
+  padding: var(--sots-extras-space-6);
+}
+
+.sots-extras.sots-importer .sots-importer-card {
+  display: grid;
+  gap: var(--sots-extras-space-2);
+  flex: 1;
+  align-content: start;
+  justify-items: start;
+  padding: var(--sots-extras-space-8);
+}
+
+.sots-extras.sots-importer :is(.sots-importer-card, .sots-importer-lands, .sots-importer-rows) small {
+  font-size: var(--sots-extras-text-14);
+}
+
+.sots-extras.sots-importer .sots-importer-when {
+  color: var(--sots-extras-c-good);
+}
+
+/* the ways in stand at the foot of each card, in line with its neighbours' */
+.sots-extras.sots-importer .sots-importer-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+  align-self: end;
+  padding-top: var(--sots-extras-space-4);
+}
+
+.sots-extras.sots-importer .sots-importer-book .sots-importer-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.sots-extras.sots-importer .sots-importer-book .sots-importer-ways {
+  align-self: auto;
+  margin-top: auto;
+}
+
+/* online articles: a card a site, the list to choose from, and an article beside what was read of it */
+.sots-extras.sots-importer .sots-importer-sites {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sots-extras-space-10);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-importer .sots-importer-site {
+  align-content: start;
+  background: var(--sots-extras-c-leaf);
+}
+
+.sots-extras.sots-importer .sots-importer-foot {
+  display: flex;
+  flex: none;
+  gap: var(--sots-extras-space-14);
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--sots-extras-space-8) var(--sots-extras-space-24) var(--sots-extras-space-8) var(--sots-extras-space-12);
+  border-top: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+}
+
+/* The report: how far it is, then a row a source, a kept value and an entry left out */
+.sots-extras.sots-importer .sots-importer-progress {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: var(--sots-extras-space-6) var(--sots-extras-space-12);
+  align-items: center;
+  min-height: 3rem;
+  padding: var(--sots-extras-space-8) var(--sots-extras-space-12);
+  background: var(--sots-extras-c-leaf);
+}
+
+.sots-extras.sots-importer .sots-importer-percent {
+  font-variant-numeric: tabular-nums;
+}
+
+.sots-extras.sots-importer .sots-importer-track {
+  grid-column: 1 / -1;
+  height: 0.875rem;
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  background: var(--sots-extras-paper);
+}
+
+.sots-extras.sots-importer .sots-importer-track i {
+  display: block;
+  height: 100%;
+  background: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-importer .sots-importer-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-importer .sots-importer-rows > li {
+  display: grid;
+  gap: var(--sots-extras-space-10);
+  align-items: center;
+  overflow-wrap: anywhere;
+  min-height: 2.25rem;
+  margin: 0;
+  padding: var(--sots-extras-space-3) var(--sots-extras-space-8);
+}
+
+.sots-extras.sots-importer .sots-importer-rows > li:nth-child(even) {
+  background: var(--sots-extras-c-leaf);
+}
+
+.sots-extras.sots-importer .sots-importer-rows > .sots-importer-source {
+  grid-template-columns: 0.875rem 14rem minmax(0, 1fr) auto;
+}
+
+.sots-extras.sots-importer .sots-importer-rows > .sots-importer-own {
+  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) minmax(0, 1fr) 8.5rem;
+}
+
+.sots-extras.sots-importer .sots-importer-rows > .sots-importer-out {
+  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 8.5rem;
+}
+
+.sots-extras.sots-importer .sots-importer-rows > .is-head {
+  min-height: 0;
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-paper-deep);
+  font-weight: 700;
+}
+
+.sots-extras.sots-importer .sots-importer-rows > li > [data-action] {
+  justify-self: end;
+}
+
+.sots-extras.sots-importer .sots-importer-rows small {
+  display: block;
+}
+
+.sots-extras.sots-importer .sots-importer-rows .content-link {
+  overflow-wrap: anywhere;
+  padding: 0;
+  white-space: normal;
+  border: 0;
+  background: none;
+  color: var(--sots-extras-ink);
+  font-weight: 600;
+}
+
+/* a source's state: a dashed ring waits, half is under way, full is done, a cross failed */
+.sots-extras.sots-importer .sots-importer-dot {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: var(--sots-extras-size-line-strong) dashed var(--sots-extras-ink);
+  border-radius: 50%;
+}
+
+.sots-extras.sots-importer [data-state="now"] .sots-importer-dot {
+  border-style: solid;
+  background: linear-gradient(90deg, var(--sots-extras-ink) 50%, transparent 50%);
+}
+
+.sots-extras.sots-importer [data-state="done"] .sots-importer-dot {
+  border-style: solid;
+  background: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-importer [data-state="failed"] .sots-importer-dot {
+  border: 0;
+  border-radius: 0;
+  background: var(--sots-extras-ink);
+  clip-path: var(--sots-extras-shape-cross);
+}
+
+/* The inspection: its list, the page and what was read, the room between them dragged */
+.sots-extras.sots-importer .sots-importer-look {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-12);
+  align-items: center;
+}
+
+.sots-extras.sots-importer .sots-importer-look label {
+  display: flex;
+  gap: var(--sots-extras-space-8);
+  align-items: center;
+}
+
+.sots-extras.sots-importer .sots-importer-look select {
+  width: 17rem;
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  background: var(--sots-extras-c-leaf);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-importer .sots-importer-review {
+  display: grid;
+  position: relative;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: var(--sots-extras-import-list, 14rem) minmax(0, 1fr) var(--sots-extras-import-lands, 14rem);
+  gap: var(--sots-extras-space-8);
+  min-height: 0;
+}
+
+/* the bars sit in the gaps either side of the page */
+.sots-extras.sots-importer .sots-importer-review > .sots-divider {
+  grid-row: 1 / 2;
+  grid-column: 2 / 3;
+}
+
+.sots-extras.sots-importer .sots-importer-review > .sots-divider-list {
+  left: -8px;
+}
+
+.sots-extras.sots-importer .sots-importer-review > .sots-divider-lands {
+  right: -8px;
+}
+
+.sots-extras.sots-importer .sots-importer-review > [data-application-part] {
+  grid-row: 1 / 2;
+}
+
+.sots-extras.sots-importer .sots-importer-review > [data-application-part="list"] {
+  grid-column: 1 / 2;
+}
+
+.sots-extras.sots-importer .sots-importer-review > [data-application-part="page"] {
+  grid-column: 2 / 3;
+}
+
+.sots-extras.sots-importer .sots-importer-review > [data-application-part="lands"] {
+  grid-column: 3 / 4;
+}
+
+.sots-extras.sots-importer .sots-importer-list {
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  background: var(--sots-extras-c-leaf);
+  list-style: none;
+}
+
+.sots-extras.sots-importer .sots-importer-all {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
+}
+
+.sots-extras.sots-importer .sots-importer-group {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
+  background: var(--sots-extras-group);
+  color: var(--sots-extras-c-on-night);
+  font-family: var(--sots-extras-display);
+  font-size: var(--sots-extras-text-14);
+}
+
+.sots-extras.sots-importer .sots-importer-group span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sots-extras.sots-importer .sots-importer-item {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
+}
+
+.sots-extras.sots-importer .sots-importer-item.is-sub {
+  padding-left: var(--sots-extras-space-20);
+}
+
+.sots-extras.sots-importer .sots-importer-item.is-on {
+  background: var(--sots-extras-paper-deep);
+}
+
+/* a tick box: the square drawn in the middle of what can be pressed */
+.sots-extras.sots-importer .sots-importer-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.sots-extras.sots-importer .sots-importer-check::before {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: var(--sots-extras-size-line-strong) solid var(--sots-extras-box, var(--sots-extras-c-slate));
+  content: "";
+}
+
+.sots-extras.sots-importer .sots-importer-group .sots-importer-check {
+  --sots-extras-box: var(--sots-extras-c-on-night);
+}
+
+.sots-extras.sots-importer .sots-importer-item.is-low .sots-importer-check::before {
+  border-color: var(--sots-extras-c-doubt);
+  background: var(--sots-extras-c-doubt-soft);
+}
+
+.sots-extras.sots-importer .sots-importer-check.is-kept::before {
+  background: var(--sots-extras-box, var(--sots-extras-c-slate));
+}
+
+/* some of a list is ticked: half the box */
+.sots-extras.sots-importer .sots-importer-check.is-some::before {
+  background: linear-gradient(to top left, var(--sots-extras-box, var(--sots-extras-c-slate)) 50%, transparent 50%);
+}
+
+.sots-extras.sots-importer .sots-importer-label {
+  display: block;
+  flex: 1;
+  width: auto;
+  height: auto;
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--sots-extras-text-14);
+  line-height: 1.3;
+  text-align: left;
+}
+
+.sots-extras.sots-importer .sots-importer-page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  background: var(--sots-extras-c-slate-deep);
+}
+
+/* the whole page fits its column; the box sits in shares of it */
+.sots-extras.sots-importer .sots-importer-sheet {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.sots-extras.sots-importer .sots-importer-paper {
+  position: relative;
+}
+
+.sots-extras.sots-importer .sots-importer-sheet img {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+.sots-extras.sots-importer .sots-importer-box {
+  position: absolute;
+  border: 2px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
+}
+
+.sots-extras.sots-importer .sots-importer-page figcaption {
+  --sots-extras-link: color-mix(in oklab, var(--sots-extras-c-link) 40%, white);
+  --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-c-link) 30%, white);
+
+  padding: var(--sots-extras-space-3) var(--sots-extras-space-8);
+  color: var(--sots-extras-c-on-night);
+  font-size: var(--sots-extras-text-14);
+}
+
+.sots-extras.sots-importer .sots-importer-lands {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sots-extras-space-3);
+  overflow-y: auto;
+  padding: var(--sots-extras-space-6);
+  background: var(--sots-extras-c-leaf);
+}
+
+.sots-extras.sots-importer .sots-importer-reading {
+  display: grid;
+  gap: var(--sots-extras-space-2);
+  font-size: var(--sots-extras-text-14);
+}
+
+.sots-extras.sots-importer .sots-importer-reading input,
+.sots-extras.sots-importer .sots-importer-reading textarea,
+.sots-extras.sots-importer .sots-importer-reading select {
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
+  border-radius: var(--sots-extras-corner-2);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-importer .sots-importer-lands img {
+  width: 100%;
+  border: 0;
+}
+
+.sots-extras.sots-importer .sots-importer-misses {
+  opacity: 0.7;
+  font-style: italic;
+}
+
+.sots-extras.sots-importer .sots-importer-reading-head {
+  margin-top: var(--sots-extras-space-10);
+  padding-left: var(--sots-extras-space-8);
+  background: var(--sots-extras-c-slate);
+}
+
+.sots-extras.sots-importer .sots-importer-post-link {
+  color: var(--sots-extras-link);
+  text-decoration: underline;
+}
+
+.sots-extras.sots-importer .sots-importer-article {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding: var(--sots-extras-space-12) var(--sots-extras-space-16);
+  background: var(--sots-extras-c-leaf);
+  font-size: var(--sots-extras-text-14);
+  line-height: 1.35;
+}
+
+.sots-extras.sots-importer .sots-importer-line {
+  margin: 0 0 var(--sots-extras-space-5);
+}
+
+.sots-extras.sots-importer .sots-importer-line.is-head {
+  font-family: var(--sots-extras-display);
+  font-size: var(--sots-extras-text-16);
+}
+
+.sots-extras.sots-importer .sots-importer-read {
+  margin: 0 calc(-1 * var(--sots-extras-space-6)) var(--sots-extras-space-5);
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-6);
+  background: color-mix(in srgb, var(--sots-extras-c-doubt-soft) 45%, transparent);
+  outline: 2px solid var(--sots-extras-c-doubt);
+}
+
+.sots-extras.sots-importer .sots-importer-note {
+  margin: 0;
+  color: var(--sots-extras-c-quiet);
+  font-size: var(--sots-extras-text-14);
+  font-style: italic;
+}

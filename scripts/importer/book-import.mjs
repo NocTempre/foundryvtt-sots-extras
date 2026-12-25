@@ -121,7 +121,7 @@ async function writeRules(job, key, entry) {
  * @param {string[]} misses
  */
 export function reportRules(keeper, misses) {
-  for (const { key: id, label, now, book, take } of changedRules()) keeper.add({ id: `rules|${id}`, uuid: "", name: t("RulesValues"), label, yours: now, book, take });
+  for (const { key: id, label, now, book, rules } of changedRules()) keeper.add({ id: `rules|${id}`, uuid: "", name: t("RulesValues"), label, yours: now, book, way: { rules } });
   return { name: t("RulesValues"), misses };
 }
 
@@ -349,9 +349,10 @@ async function keepEntry(job, key, entry) {
  * @param {Awaited<ReturnType<typeof import("./pdf.mjs").openPdf>>} pdf
  * @param {Set<string>} [skip] the entries the GM left unchecked
  * @param {Keeper} [keeper] lists what it left as the table has it
+ * @param {(kind: string, share: number) => Promise<boolean>} [step] told before each entry what it is and how much is done; false ends the import there
  * @returns {Promise<Result[]>}
  */
-export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper()) {
+export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper(), step = () => Promise.resolve(true)) {
   const worked = await workedOn(reg.book.id);
   /** @type {Job} */
   const job = { reg, pdf, pages: new Map(), art: [], lines: [], skip, keeper };
@@ -359,11 +360,14 @@ export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper
   const results = [];
   const rank = (/** @type {Entry} */ e) => (ORDER.indexOf(e.kind) + ORDER.length + 1) % (ORDER.length + 1);
   const entries = Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b));
-  for (const [key, entry] of entries) results.push(...[await (skip.has(key) ? keepEntry(job, key, entry) : writeEntry(job, key, entry))].flat());
+  for (const [i, [key, entry]] of entries.entries()) {
+    if (!(await step(entry.kind, i / entries.length))) break;
+    results.push(...[await (skip.has(key) ? keepEntry(job, key, entry) : writeEntry(job, key, entry))].flat());
+  }
   await noteImport(reg, worked, job.art.length);
   // a foe another book only named takes its numbers from this one
   const { blank } = await fillStandIns(keeper);
-  results.push(...missingBooks(blank.filter((a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id)).map((name) => ({ name, misses: [] })));
+  results.push(...missingBooks(blank.filter((a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id)).map((name) => ({ name, misses: [], note: true })));
   return results;
 }
 

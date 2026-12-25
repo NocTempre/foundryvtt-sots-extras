@@ -7,7 +7,7 @@
 import { expect, test } from "./fixtures.mjs";
 import { design } from "./hand/design.mjs";
 import { hands } from "./hand/hands.mjs";
-import { takeOut } from "./lf.mjs";
+import { importTicked, takeOut, tickOnly } from "./lf.mjs";
 import { differences, look } from "./hand/look.mjs";
 import { clearSite } from "./site.mjs";
 
@@ -33,22 +33,19 @@ test("articles of house rules bring numbers, Professions, abilities, Talents and
   const app = gm.locator("#sots-extras-importer");
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   try {
-    await gm.locator('#sidebar-tabs button[data-tab="compendium"]').click();
-    await gm.locator(".sots-importer-open").click();
-    await app.locator("[data-action=choose][data-site=pelgrane]").click();
-    const every = app.locator(".sots-importer-all .sots-importer-check");
-    await expect(every).toBeVisible({ timeout: 60_000 });
-    await every.click();
-    await every.click();
-    await expect(app.locator(".sots-importer-item .sots-importer-check.is-kept")).toHaveCount(0);
-    for (const key of PICKED) await app.locator(`[data-key=${key}] .sots-importer-check`).click();
-    await app.locator("[data-action=read]").click();
-    await expect(app.locator(".sots-importer-steps .is-on")).toHaveText("3 Review");
-    await expect(app.locator(".sots-importer-item.is-low"), "every entry reads in full").toHaveCount(0);
+    // from a rule that is not in the world yet to its article, with nothing else ticked
+    await gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/rules/options-app.mjs", location.href).href)).openOptions("sanctum"));
+    const rules = gm.locator("#sots-extras-options");
+    await rules.locator("[data-action=importIt][data-from=sanctum]").click();
+    await expect(app.locator(".sots-importer-check[data-group=article30]")).toHaveClass(/is-kept/u, { timeout: 60_000 });
+    await expect(app.locator(".sots-importer-group .is-kept")).toHaveCount(1);
+    await expect(app.locator("[data-action=seeRules][data-from=sanctum]")).toHaveText("Rule is off");
+    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-options").close());
+    await tickOnly(app, PICKED);
+    await expect(app.locator(".sots-importer-item.is-low .is-kept"), "every entry reads in full").toHaveCount(0);
     await app.screenshot({ path: info.outputPath("1-review.png") });
-    await app.locator("[data-action=import]").click();
-    await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/u, { timeout: 60_000 });
-    await expect(app.locator(".sots-importer-misses")).toHaveCount(0);
+    await importTicked(app);
+    await expect(app.locator(".sots-importer-out")).toHaveCount(0);
     await app.screenshot({ path: info.outputPath("2-done.png") });
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer").close());
 
@@ -119,7 +116,7 @@ test("articles of house rules bring numbers, Professions, abilities, Talents and
     await clear();
     await gm.locator('#sidebar-tabs button[data-tab="compendium"]').click();
     await gm.locator(".sots-importer-open").click();
-    await app.locator(`[data-action=takeOut][data-book=${SITE}]`).click();
+    await app.locator(`[data-action=takeOut][data-source=${SITE}]`).click();
     const list = gm.locator(".sots-take-out");
     await expect(list.locator("li:not(:has(input:checked))")).toHaveCount(1);
     await expect(list.locator(".sots-take-out-why")).toContainText(COPY);

@@ -53,6 +53,8 @@ const SCENES = [
   { n: 3, title: "The Night Market", kind: "Lead", outs: [4], ins: [1], clues: [] },
   { n: 4, title: "The Vault", kind: "Finale", outs: [], ins: [2, 3], clues: [] },
 ];
+/** What each clue is called, by its key. */
+const CLUES = /** @type {Record<string, string>} */ ({ core: "The way onward", right: "A telling detail", any: "Plain to see" });
 /** Made up, as few as the pictures need. */
 const RULES = { rangeRaise: 2, handRange: 2, swayRange: 2, moveRanges: 1, moveFar: 2, chaseTest: 4, chaseAction: 3, tables: { heroSteps: stepRows("profession", "character", "general", "tracks", "thresholds"), ranges: [["Near", 2], ["Room", 10], ["Street", 40], ["Far", null]].map(([name, distance]) => ({ name, distance })) } };
 
@@ -87,10 +89,14 @@ async function take(page, name, of) {
   else await page.screenshot({ path: path.join(SITE, `${name}.png`), animations: "disabled", scale: "css" });
 }
 
-/** A document's sheet, open and drawn. */
-async function sheetOf(/** @type {Page} */ page, /** @type {string} */ id, /** @type {{width: number, height: number}} */ size) {
+/** A document's sheet, open and drawn, at a size its page fills: it opens at one of its own. */
+async function sheetOf(/** @type {Page} */ page, /** @type {string} */ id, /** @type {{width: number, height: number|"auto"}} */ size) {
   await page.evaluate(async ([actor, at]) => {
-    await /** @type {any} */ (game).actors.get(actor).sheet.render({ force: true, position: { left: Math.round((innerWidth - at.width) / 2), top: Math.max(4, Math.round((innerHeight - at.height) / 2)), ...at } });
+    const { sheet } = /** @type {any} */ (game).actors.get(actor);
+    await sheet.render({ force: true });
+    sheet.setPosition(at);
+    const { width, height } = sheet.element.getBoundingClientRect();
+    sheet.setPosition({ left: Math.round((innerWidth - width) / 2), top: Math.max(4, Math.round((innerHeight - height) / 2)) });
   }, /** @type {const} */ ([id, size]));
   const sheet = page.locator(`.application[id$="${id}"]`).first();
   await expect(sheet).toBeVisible();
@@ -101,7 +107,7 @@ const KINDS = ["combats", "messages", "tables", "items", "actors", "journal", "s
 const idsNow = (/** @type {Page} */ page) => page.evaluate((kinds) => Object.fromEntries(kinds.map((k) => [k, /** @type {any} */ (game)[k].map((/** @type {any} */ d) => d.id)])), KINDS);
 
 /** The heroes, the foes and the adventure, with the table on its first scene. */
-const made = (/** @type {Page} */ gm, /** @type {string} */ user, /** @type {{journal: string, scenes: string[]}} */ adventure) => gm.evaluate(async ({ heroes, foes, speaker, painting, picture, scenes, rules, id, owner, journal }) => {
+const made = (/** @type {Page} */ gm, /** @type {string} */ user, /** @type {{journal: string, scenes: string[]}} */ adventure) => gm.evaluate(async ({ heroes, foes, speaker, painting, picture, scenes, rules, names, id, owner, journal }) => {
   const g = /** @type {any} */ (game);
   const { Actor } = /** @type {any} */ (foundry).documents;
   await g.settings.set("sots-extras", "rules", rules);
@@ -132,6 +138,7 @@ const made = (/** @type {Page} */ gm, /** @type {string} */ user, /** @type {{jo
   await g.users.get(owner).update({ character: pcs[heroes[0].name] });
   const [text] = await g.journal.get(journal).createEmbeddedDocuments("JournalEntryPage", [{ name: scenes[0].title, type: "text", text: { content: "<p>Your own notes go here.</p>" } }]);
   const [handout] = await g.journal.get(journal).createEmbeddedDocuments("JournalEntryPage", [{ name: "A handout", type: "image", src: picture, image: { caption: "Any picture, with a caption of your own." }, flags: { "sots-extras": { handout: true, follows: text.id } } }]);
+  for (const clue of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue" && x.system.book === journal)) await clue.update({ name: names[clue.system.key] });
   const at = "flags.sots-extras.adventure";
   for (const [i, s] of scenes.entries()) {
     const scene = g.scenes.get(id[i]);
@@ -145,7 +152,7 @@ const made = (/** @type {Page} */ gm, /** @type {string} */ user, /** @type {{jo
   await g.settings.set("sots-extras", "stage", { adventure: journal });
   await first.activate();
   return { heroes: pcs, foes: npcs, handout: handout.uuid };
-}, { heroes: HEROES, foes: FOES, speaker: SPEAKER, painting: PAINTING, picture: PICTURE, scenes: SCENES, rules: RULES, id: adventure.scenes, owner: user, journal: adventure.journal });
+}, { heroes: HEROES, foes: FOES, speaker: SPEAKER, painting: PAINTING, picture: PICTURE, scenes: SCENES, rules: RULES, names: CLUES, id: adventure.scenes, owner: user, journal: adventure.journal });
 
 const test = base.extend(/** @type {import("@playwright/test").Fixtures<{demo: Demo & {handout: string}}, Record<never, never>, {gm: Page, player: Page, blank: void}>} */ ({
   demo: async ({ gm, player, blank: _blank }, use) => {
@@ -227,9 +234,11 @@ test("promo: the map of an adventure’s scenes", async ({ gm, demo }) => {
 
 test("promo: the hero sheet, a roll and the way to a new hero", async ({ gm, player, demo }) => {
   const id = demo.heroes["The Duelist"];
-  const sheet = await sheetOf(player, id, { width: 1080, height: 700 });
+  await player.setViewportSize({ width: 1440, height: 810 });
+  const sheet = await sheetOf(player, id, { width: 900, height: 530 });
   await toTab(sheet, "abilities");
   await take(player, "hero");
+  await sheetOf(player, id, { width: 900, height: 600 });
   await toTab(sheet, "general");
   await sheet.locator(".sots-grow-row", { hasText: "Athletics" }).locator(".sots-name").click({ button: "right" });
   const board = player.locator(".sots-roll-dialog").last();
@@ -244,11 +253,17 @@ test("promo: the hero sheet, a roll and the way to a new hero", async ({ gm, pla
 });
 
 test("promo: the foe sheet, the Party and the Style window", async ({ gm, demo }) => {
-  await take(gm, "foe", await sheetOf(gm, demo.foes["Stone Guardian"], { width: 900, height: 700 }));
+  await take(gm, "foe", await sheetOf(gm, demo.foes["Stone Guardian"], { width: 760, height: "auto" }));
   await tidy(gm);
   const party = await gm.evaluate(() => String(/** @type {any} */ (game).settings.get("sots-extras", "party")));
-  await take(gm, "party", await sheetOf(gm, party, { width: 1000, height: 1060 }));
+  // tall enough for every ability, and closed for editing
+  await gm.setViewportSize({ width: 1440, height: 1500 });
+  const sheet = await sheetOf(gm, party, { width: 900, height: 1240 });
+  await sheet.locator(".window-header .header-control[aria-pressed=true]").click();
+  await expect(sheet.locator(".window-header .header-control[aria-pressed=true]")).toHaveCount(0);
+  await take(gm, "party", sheet);
   await tidy(gm);
+  await gm.setViewportSize({ width: 1920, height: 1080 });
   await gm.evaluate(async () => {
     const { type: Style } = /** @type {any} */ (game).settings.menus.get("sots-extras.style");
     await new Style().render({ force: true });
@@ -270,7 +285,7 @@ test("promo: a fight, and its range maps", async ({ gm, player, demo }) => {
     const { setRange } = await import(new URL("/modules/sots-extras/scripts/rules/field.mjs", location.href).href);
     const [duelist, scholar, smuggler] = heroes.map(turn);
     const [guardian, blade] = foes.map(turn);
-    for (const [a, b, n] of [[duelist, guardian, 1], [duelist, blade, 2], [scholar, guardian, 3], [scholar, blade, 3], [smuggler, guardian, 2], [smuggler, blade, 1]]) await setRange({ a, b, n });
+    for (const [a, b, n] of [[duelist, scholar, 3], [duelist, smuggler, 2], [scholar, smuggler, 3], [duelist, guardian, 1], [duelist, blade, 2], [scholar, guardian, 3], [scholar, blade, 3], [smuggler, guardian, 2], [smuggler, blade, 1]]) await setRange({ a, b, n });
     return { combat: combat.id, foe: turn(foes[0]), target: tokens.find((/** @type {any} */ x) => x.actorId === foes[1]).uuid };
   }, { heroes: Object.values(demo.heroes), foes: FOES.map((f) => demo.foes[f.name]), scene: demo.scenes[0] });
   await expect(player.locator("#sots-extras-carousel .sots-range-map.is-big")).toBeVisible();

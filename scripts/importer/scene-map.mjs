@@ -220,9 +220,9 @@ function legendOf(legend, w, y) {
   const each = Math.max(KEY.least, (w - 2 * KEY.x) / kinds.length);
   const words = kinds.map((kind, i) => {
     const x = KEY.x + i * each;
-    return `<path d="M${x},${line} h40" stroke="${FRAME}" stroke-width="${PATH}"${STYLES[kind]}/><text x="${x + KEY.text}" y="${line + KEY.drop}" ${SERIF} font-size="12" fill="${INK}">${escPlain(legend[kind])}</text>`;
+    return `<path d="M${x},${line} h40" stroke="${PALE}" stroke-width="${PATH}"${STYLES[kind]}/><text x="${x + KEY.text}" y="${line + KEY.drop}" ${SERIF} font-size="12" fill="${PALE}">${escPlain(legend[kind])}</text>`;
   });
-  return `<rect x="0" y="${y + KEY.gap}" width="${w}" height="34" fill="var(--sots-extras-c-desk)"/>${words.join("")}`;
+  return `<rect x="0" y="${y + KEY.gap}" width="${w}" height="34" fill="${PANEL}"/>${words.join("")}`;
 }
 
 /**

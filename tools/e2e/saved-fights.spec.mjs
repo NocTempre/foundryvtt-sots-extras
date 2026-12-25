@@ -178,9 +178,9 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
       // the fight's steps, or over the map the card, name the heroes too, who joined first
       const opens = () => gm.evaluate(() => {
         const steps = document.querySelector("#sots-extras-carousel:has(.sots-opening)");
-        const card = /** @type {any} */ (game).messages.contents.at(-1)?.content ?? "";
         if (steps) return steps.textContent;
-        return card.includes("data-sots-pass") ? card : "";
+        // what the GM changes in the fight says so on a card after it
+        return /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.content.includes("data-sots-pass"))?.content ?? "";
       });
       await expect.poll(opens).toContain(HERO);
       // what the sheet gives per Hero is offered, and nothing changes until the GM presses

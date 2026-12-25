@@ -19,8 +19,9 @@ export const PAGE = /** @type {Record<string, Record<string, string>>} */ ({
 export const PICKS = /** @type {const} */ ({
   box: ["cut", "round", "square"],
   banner: ["notched", "pointed", "straight"],
-  tint: ["subject", "neutral"],
-  titles: ["display", "text"],
+  // "tokens" goes further: only pips, coins and tracks have the colour of what they mark
+  tint: ["subject", "neutral", "tokens"],
+  titles: ["display", "text", "foundry"],
   frame: ["double", "single", "none"],
   handle: ["lines", "dots"],
   journals: ["every", "module", "none"],
@@ -66,8 +67,8 @@ export const START = /** @type {Style} */ ({
  * The plain look, beside other systems: the colours a window of Foundry's own
  * has in a new world, read from Foundry 14.371 with no module on. Its light
  * words on near-black, its letters, straight boxes, no frame in the colour of
- * what a window is about. What marks something in the rules keeps its hue, and
- * is lighter where it could not be read on the dark.
+ * what a window is about. Only tokens keep the colour of what
+ * they mark, lighter where it could not be seen on the dark.
  */
 export const FOUNDRY = /** @type {Style} */ ({
   // a window, the line round it, a field
@@ -77,13 +78,13 @@ export const FOUNDRY = /** @type {Style} */ ({
   "night": "#0b0a13", "night-soft": "#302831", "on-night": "#efe6d8",
   // a title bar's words, the ring round a field, a link
   "on-bar": "#f7f3e8", "focus": "#c9593f", "title": "#ee9b3a",
-  // headings and page links in the colour of the words, and the title bar
-  "ink": "#efe6d8", "link": "#efe6d8", "bar": "#060509",
+  // headings in the colour of the words, the title bar, and Foundry's yellow of links and ticks (--color-warm-1) for links and whose turn it is
+  "ink": "#efe6d8", "bar": "#060509", "link": "#ee9b3a", "turn": "#ee9b3a",
   "health": "#da594f", "health1": "#c2433d", "health2": "#955547", "health3": "#815248",
   "morale": "#4d7fc6", "morale1": "#456dbf", "morale2": "#536497", "morale3": "#4b5c8f",
   "ally": "#2c7f67", "enemy": "#8f496d", "corruption": "#774a9e", "talent": "#3f57be", "foe": "#bf5f91", "good": "#67865c", "hero": "#596a26",
   "group-warrior": "#635e5e", "group-general": "#8c5004",
-  "box": "square", "banner": "straight", "tint": "neutral", "titles": "text", "frame": "single", "journals": "none", "window": "round", "pictures": "plain",
+  "box": "square", "banner": "straight", "tint": "tokens", "titles": "foundry", "frame": "single", "journals": "none", "window": "round", "pictures": "plain",
   "bend": 6, "corner": 4, "line": 1, "edge": 1,
   "font-all": "foundry",
 });
@@ -133,6 +134,21 @@ const NEXT = { corner: 1.5, strong: 1.25 };
 /** The shape that takes its size from another value, by that value. */
 const SIZED = /** @type {Record<string, string>} */ ({ cut: "box", bend: "window" });
 
+/** Foundry's own lettering, as its windows have it: how big, in pixels, what we have in another size is there. */
+const LETTERS = Object.entries({ 15: 14, 16: 14, 17: 14, 18: 17.5, 19: 17.5, 20: 21, 21: 21, 22: 21, 24: 28, 26: 28, 30: 28, 32: 28 });
+/** A window's title, ours and Foundry's. */
+const TITLE = { ours: 18, foundry: 13 };
+/** What lettering a style has, by size, weight and case: ours, or Foundry's, which has no capitals of ours and nothing bold. */
+const lettersOf = (/** @type {boolean} */ isFoundry) => ({
+  "shape-caps": isFoundry ? "normal" : "small-caps",
+  "shape-upper": isFoundry ? "none" : "uppercase",
+  "shape-spread": isFoundry ? "0" : "1",
+  "weight-half": isFoundry ? "400" : "600",
+  "weight-bold": isFoundry ? "400" : "700",
+  "text-title": rem(isFoundry ? TITLE.foundry : TITLE.ours),
+  ...Object.fromEntries(LETTERS.map(([ours, theirs]) => [`text-${ours}`, rem(isFoundry ? theirs : Number(ours))])),
+});
+
 /** What each shape becomes: the custom properties, by the name styles/values.css has them under. */
 const SHAPED = /** @type {Record<string, (style: Style) => Record<string, string>>} */ ({
   box: (s) => {
@@ -149,9 +165,9 @@ const SHAPED = /** @type {Record<string, (style: Style) => Record<string, string
   banner: ({ banner }) => ({ "shape-banner": BANNERS[banner] ?? "none" }),
   line: ({ line }) => ({ "size-line-thin": `${neat(Number(line) / SIZES.line.start)}px`, "size-line": `${line}px`, "size-line-strong": `${neat(Number(line) * NEXT.strong)}px` }),
   frame: ({ frame }) => ({ "shape-frame": FRAMES[frame] ?? "0 none" }),
-  tint: ({ tint }) => ({ "shape-tint": tint === "neutral" ? "0%" : "100%" }),
+  tint: ({ tint }) => ({ "shape-tint": tint === "subject" ? "100%" : "0%", "shape-said": tint === "tokens" ? "0%" : "100%", "shape-hue": tint === "tokens" ? "0" : "1" }),
   // empty lets the letters of the text through, `initial` makes the title fall back to the display face (styles/frame.css)
-  titles: ({ titles }) => ({ "shape-title": titles === "text" ? " " : "initial" }),
+  titles: ({ titles }) => ({ "shape-title": titles === "display" ? "initial" : " ", ...lettersOf(titles === "foundry") }),
   handle: ({ handle }) => ({ "shape-handle": HANDLES[handle] ?? "none" }),
   edge: ({ edge }) => ({ "size-edge": `${edge}px` }),
   window: (s) => {
@@ -168,6 +184,9 @@ const SHAPED = /** @type {Record<string, (style: Style) => Record<string, string
   pip: ({ pip }) => ({ "size-pip": rem(Number(pip)) }),
   gap: ({ gap }) => Object.fromEntries(SPACES.map((n) => [`space-${n}`, rem((n * Number(gap)) / SIZES.gap.start)])),
 });
+
+/** The marks a page is made of, whatever carries colour: headings, links, the bar, and whose turn it is. */
+const MAKES = new Set(["ink", "link", "bar", "turn"]);
 
 /** The contrast an icon, a point or a control's line needs with what is behind it (WCAG 2.2, AA). */
 export const OUTLINED = 3;
@@ -285,6 +304,28 @@ export const frameVars = (marks, style) => Object.fromEntries(Object.entries(mar
   return [[`--sots-extras-frame-${key}`, frame], [`--sots-extras-title-${key}`, title], [`--sots-extras-on-${key}`, standsOn(color, String(style.cream), dark)]];
 }));
 
+/**
+ * A mark's colour on what is no token: the words' own where only tokens carry colour.
+ * @param {Style} style
+ * @param {string} key
+ * @param {string} color
+ */
+export const saidIn = (style, key, color) => (style.tint === "tokens" && !MAKES.has(key) ? String(style.text) : color);
+
+/**
+ * The marks as custom properties: each on a pip, elsewhere, and what words take on it.
+ * @param {Record<string, string>} marks the colours, by key
+ * @param {Style} style a whole style
+ */
+export function markVars(marks, style) {
+  const real = Object.entries(marks).filter(([, color]) => isColor(color));
+  const said = Object.fromEntries(real.map(([key, color]) => [key, saidIn(style, key, color)]));
+  return {
+    ...Object.fromEntries(real.flatMap(([key, color]) => [[`--sots-extras-c-${key}`, said[key] ?? color], [`--sots-extras-pip-${key}`, color]])),
+    ...frameVars(said, style),
+  };
+}
+
 /** Words, and what they stand on. */
 const ON = /** @type {Record<string, string>} */ ({ "text": "paper", "quiet": "paper", "on-night": "night", "on-bar": "bar" });
 
@@ -307,8 +348,8 @@ export function apart(a, b, style) {
  * @param {Style} style
  */
 function alike(key, marks, style) {
-  // headings and links in the colour of the words mark nothing, and nor does the bar's while every frame has it
-  const isMark = (/** @type {string} */ one) => !(["ink", "link"].includes(one) && marks[one] === style.text) && !(one === "bar" && style.tint === "neutral");
+  // where only tokens have colours the page's own marks nothing; nor does one in the colour of the words, or the bar's while every frame has it
+  const isMark = (/** @type {string} */ one) => !(MAKES.has(one) && (style.tint === "tokens" || marks[one] === style.text || (one === "bar" && style.tint === "neutral")));
   if (!isMark(key)) return undefined;
   const others = Object.entries(marks).filter(([other, color]) => other !== key && isMark(other) && isColor(color)).map(([other, color]) => ({ other, ...apart(marks[key] ?? "", color, style) }));
   return others.filter(({ all, blind }) => all < APART.all || blind < APART.blind).toSorted((a, b) => a.all - b.all)[0]?.other;

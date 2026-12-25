@@ -23,7 +23,7 @@
   --sots-extras-muted: var(--sots-extras-c-muted);
   --sots-extras-rule: color-mix(in srgb, var(--sots-extras-c-ink) 22%, transparent);
   --sots-extras-live: var(--sots-extras-c-turn);
-  --sots-extras-live-soft: color-mix(in srgb, var(--sots-extras-c-turn) 40%, white);
+  --sots-extras-live-soft: color-mix(in srgb, var(--sots-extras-c-turn) 40%, var(--sots-extras-c-paper));
   --sots-extras-found: var(--sots-extras-c-good);
   --sots-extras-foe: var(--sots-extras-c-foe);
   --sots-extras-foe-soft: color-mix(in srgb, var(--sots-extras-foe) 85%, white);
@@ -102,7 +102,7 @@
   border-color: var(--sots-extras-ink);
   background: var(--sots-extras-ink);
   color: var(--sots-extras-on-fill);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-dashboard .sots-screen-go:hover {
@@ -236,9 +236,9 @@
   border: 0;
   border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   color: var(--sots-extras-ink);
-  font: 600 var(--sots-extras-text-18)/1.25 var(--sots-extras-serif);
-  font-variant: small-caps;
-  letter-spacing: 0.03em;
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-18)/1.25 var(--sots-extras-serif);
+  font-variant: var(--sots-extras-shape-caps);
+  letter-spacing: calc(0.03em * var(--sots-extras-shape-spread));
 }
 
 .sots-extras.sots-dashboard .sots-screen-drawer :where(h4) small {
@@ -355,7 +355,7 @@
   border: 0;
   background: none;
   color: var(--sots-extras-text);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
   line-height: 1.25;
   text-align: left;
   white-space: normal;
@@ -813,9 +813,9 @@
   margin: var(--sots-extras-space-4) 0 0;
   border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
   color: var(--sots-extras-muted);
-  font: 600 var(--sots-extras-text-16) var(--sots-extras-serif);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-16) var(--sots-extras-serif);
+  letter-spacing: calc(0.06em * var(--sots-extras-shape-spread));
+  text-transform: var(--sots-extras-shape-upper);
 }
 
 .sots-extras.sots-dashboard .sots-screen-opening-hint {
@@ -853,7 +853,7 @@
 }
 
 .sots-extras.sots-dashboard .sots-screen-questions input {
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-dashboard .sots-screen-questions textarea {
@@ -864,7 +864,7 @@
 
 .sots-extras.sots-dashboard .sots-screen-question {
   grid-column: 1 / -1;
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-dashboard .sots-screen-answer {
@@ -1022,7 +1022,7 @@
   display: flex;
   gap: var(--sots-extras-space-5);
   align-items: center;
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
   font-size: var(--sots-extras-text-13);
   line-height: 1.05;
 }
@@ -1150,8 +1150,8 @@
 .sots-extras.sots-dashboard .sots-screen-add-rows h5 {
   margin: var(--sots-extras-space-4) 0 var(--sots-extras-space-2);
   color: var(--sots-extras-ink);
-  font: 600 var(--sots-extras-text-15) var(--sots-extras-serif);
-  font-variant: small-caps;
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-15) var(--sots-extras-serif);
+  font-variant: var(--sots-extras-shape-caps);
 }
 
 .sots-extras.sots-dashboard .sots-screen-add-rows button {
@@ -1216,7 +1216,7 @@
 
 .sots-extras.sots-dashboard .sots-screen-revelation b {
   color: var(--sots-extras-ink);
-  font-variant: small-caps;
+  font-variant: var(--sots-extras-shape-caps);
 }
 
 /* the beat and the pen beside it; with no beat the pen stands alone */
@@ -1294,7 +1294,7 @@
   border: 2px solid var(--sots-extras-ink);
   background: transparent;
   color: var(--sots-extras-ink);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   text-align: center;
 }
 

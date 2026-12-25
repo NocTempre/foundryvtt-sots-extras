@@ -35,6 +35,33 @@
   --sots-extras-c-link: #144356;
   --sots-extras-c-bar: #2c3536;
 
+  /* the same on a pip, a coin or a track, which keep their colour in a style that leaves it on those alone */
+  --sots-extras-pip-health: var(--sots-extras-c-health);
+  --sots-extras-pip-health1: var(--sots-extras-c-health1);
+  --sots-extras-pip-health2: var(--sots-extras-c-health2);
+  --sots-extras-pip-health3: var(--sots-extras-c-health3);
+  --sots-extras-pip-morale: var(--sots-extras-c-morale);
+  --sots-extras-pip-morale1: var(--sots-extras-c-morale1);
+  --sots-extras-pip-morale2: var(--sots-extras-c-morale2);
+  --sots-extras-pip-morale3: var(--sots-extras-c-morale3);
+  --sots-extras-pip-wealth: var(--sots-extras-c-wealth);
+  --sots-extras-pip-lifestyle: var(--sots-extras-c-lifestyle);
+  --sots-extras-pip-ally: var(--sots-extras-c-ally);
+  --sots-extras-pip-enemy: var(--sots-extras-c-enemy);
+  --sots-extras-pip-ancestry: var(--sots-extras-c-ancestry);
+  --sots-extras-pip-corruption: var(--sots-extras-c-corruption);
+  --sots-extras-pip-talent: var(--sots-extras-c-talent);
+  --sots-extras-pip-refresh: var(--sots-extras-c-refresh);
+  --sots-extras-pip-uses: var(--sots-extras-c-uses);
+  --sots-extras-pip-advance: var(--sots-extras-c-advance);
+  --sots-extras-pip-spirit: var(--sots-extras-c-spirit);
+  --sots-extras-pip-temporary: var(--sots-extras-c-temporary);
+  --sots-extras-pip-sanctum: var(--sots-extras-c-sanctum);
+  --sots-extras-pip-foe: var(--sots-extras-c-foe);
+  --sots-extras-pip-hero: var(--sots-extras-c-hero);
+  --sots-extras-pip-turn: var(--sots-extras-c-turn);
+  --sots-extras-pip-good: var(--sots-extras-c-good);
+
   /* Paper, and the words on it */
   --sots-extras-c-paper: #ede6da; /* sheets and boards */
   --sots-extras-c-paper-deep: #e2d8c7; /* tabs at rest, thin lines */
@@ -45,58 +72,58 @@
   --sots-extras-c-white: #fff; /* marks on a strong colour */
   --sots-extras-c-focus: #b0650a; /* the ring round what the keyboard is on */
   --sots-extras-c-title: #d8532c; /* the wordmark while it has no picture */
-  --sots-extras-c-swords: oklab(from var(--sots-extras-c-link) calc(l + 0.1736) calc(a + 0.0258) calc(b + 0.0033)); /* the attack button on a row */
-  --sots-extras-c-talent-off: oklab(from var(--sots-extras-c-quiet) calc(l + 0.0555) calc(a + 0.0025) calc(b - 0.0045)); /* a Talent not reached yet */
-  --sots-extras-c-coin: oklab(from var(--sots-extras-c-quiet) calc(l + 0.0465) calc(a + 0.004) calc(b + 0.004)); /* a token with no colour of its own */
-  --sots-extras-c-miss: oklab(from var(--sots-extras-c-health) calc(l - 0.0352) calc(a - 0.0301) calc(b - 0.0048)); /* a target that was missed */
+  --sots-extras-c-swords: oklab(from var(--sots-extras-c-link) calc(l + 0.1736) calc(a + 0.0258 * var(--sots-extras-shape-hue)) calc(b + 0.0033 * var(--sots-extras-shape-hue))); /* the attack button on a row */
+  --sots-extras-c-talent-off: oklab(from var(--sots-extras-c-quiet) calc(l + 0.0555) calc(a + 0.0025 * var(--sots-extras-shape-hue)) calc(b - 0.0045 * var(--sots-extras-shape-hue))); /* a Talent not reached yet */
+  --sots-extras-c-coin: oklab(from var(--sots-extras-c-quiet) calc(l + 0.0465) calc(a + 0.004 * var(--sots-extras-shape-hue)) calc(b + 0.004 * var(--sots-extras-shape-hue))); /* a token with no colour of its own */
+  --sots-extras-c-miss: oklab(from var(--sots-extras-c-health) calc(l - 0.0352) calc(a - 0.0301 * var(--sots-extras-shape-hue)) calc(b - 0.0048 * var(--sots-extras-shape-hue))); /* a target that was missed */
   --sots-extras-c-hair: rgb(0 0 0 / 12%); /* the line between two ailments */
 
   /* Cards and tools over the scene */
   --sots-extras-c-night: #262c33; /* behind the scene */
   --sots-extras-c-night-soft: #3a444e; /* panels over it */
   --sots-extras-c-on-night: #f3ece0; /* words over it */
-  --sots-extras-c-muted: oklab(from var(--sots-extras-c-quiet) calc(l - 0.0173) calc(a + 0.0145) calc(b + 0.0048)); /* quiet words on a card */
-  --sots-extras-c-empty: oklab(from var(--sots-extras-c-quiet) calc(l + 0.2222) calc(a - 0.0024) calc(b - 0.0038)); /* a place with nobody in it */
-  --sots-extras-c-card: oklab(from var(--sots-extras-c-paper) calc(l + 0.0041) calc(a + 0.0013) calc(b + 0.0032)); /* a card or tool */
-  --sots-extras-c-card-field: oklab(from var(--sots-extras-c-paper) calc(l + 0.0471) calc(a - 0.0013) calc(b - 0.0033)); /* its buttons */
-  --sots-extras-c-card-hover: oklab(from var(--sots-extras-c-paper) calc(l - 0.0401) calc(a + 0.003) calc(b + 0.0095)); /* a button under the pointer */
-  --sots-extras-c-card-out: oklab(from var(--sots-extras-c-paper) calc(l - 0.0439) calc(a + 0.0018) calc(b + 0.0133)); /* a range out of reach */
-  --sots-extras-c-ink-hover: oklab(from var(--sots-extras-c-ink) calc(l + 0.0968) calc(a + 0.003) calc(b + 0.0012)); /* the main button under the pointer */
-  --sots-extras-c-hard: oklab(from var(--sots-extras-c-focus) calc(l - 0.1052) calc(a + 0.0118) calc(b - 0.019)); /* a range that is harder */
-  --sots-extras-c-warn: oklab(from var(--sots-extras-c-health) calc(l - 0.0932) calc(a - 0.0442) calc(b - 0.0103)); /* a warning */
+  --sots-extras-c-muted: oklab(from var(--sots-extras-c-quiet) calc(l - 0.0173) calc(a + 0.0145 * var(--sots-extras-shape-hue)) calc(b + 0.0048 * var(--sots-extras-shape-hue))); /* quiet words on a card */
+  --sots-extras-c-empty: oklab(from var(--sots-extras-c-quiet) calc(l + 0.2222) calc(a - 0.0024 * var(--sots-extras-shape-hue)) calc(b - 0.0038 * var(--sots-extras-shape-hue))); /* a place with nobody in it */
+  --sots-extras-c-card: oklab(from var(--sots-extras-c-paper) calc(l + 0.0041) calc(a + 0.0013 * var(--sots-extras-shape-hue)) calc(b + 0.0032 * var(--sots-extras-shape-hue))); /* a card or tool */
+  --sots-extras-c-card-field: oklab(from var(--sots-extras-c-paper) calc(l + 0.0471) calc(a - 0.0013 * var(--sots-extras-shape-hue)) calc(b - 0.0033 * var(--sots-extras-shape-hue))); /* its buttons */
+  --sots-extras-c-card-hover: oklab(from var(--sots-extras-c-paper) calc(l - 0.0401) calc(a + 0.003 * var(--sots-extras-shape-hue)) calc(b + 0.0095 * var(--sots-extras-shape-hue))); /* a button under the pointer */
+  --sots-extras-c-card-out: oklab(from var(--sots-extras-c-paper) calc(l - 0.0439) calc(a + 0.0018 * var(--sots-extras-shape-hue)) calc(b + 0.0133 * var(--sots-extras-shape-hue))); /* a range out of reach */
+  --sots-extras-c-ink-hover: oklab(from var(--sots-extras-c-ink) calc(l + 0.0968) calc(a + 0.003 * var(--sots-extras-shape-hue)) calc(b + 0.0012 * var(--sots-extras-shape-hue))); /* the main button under the pointer */
+  --sots-extras-c-hard: oklab(from var(--sots-extras-c-focus) calc(l - 0.1052) calc(a + 0.0118 * var(--sots-extras-shape-hue)) calc(b - 0.019 * var(--sots-extras-shape-hue))); /* a range that is harder */
+  --sots-extras-c-warn: oklab(from var(--sots-extras-c-health) calc(l - 0.0932) calc(a - 0.0442 * var(--sots-extras-shape-hue)) calc(b - 0.0103 * var(--sots-extras-shape-hue))); /* a warning */
 
   /* Desk windows: importer, picker, clue sheet */
-  --sots-extras-c-desk: oklab(from var(--sots-extras-c-paper) calc(l - 0.0274) a calc(b + 0.0001)); /* the window */
-  --sots-extras-c-desk-text: oklab(from var(--sots-extras-c-text) calc(l + 0.0345) calc(a - 0.0176) calc(b - 0.01)); /* its words */
-  --sots-extras-c-desk-line: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.1398) calc(a + 0.0012) calc(b + 0.0056)); /* its thin lines */
-  --sots-extras-c-desk-dim: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0774) calc(a + 0.0001) calc(b + 0.0005)); /* a filter at rest */
-  --sots-extras-c-leaf: oklab(from var(--sots-extras-c-field) calc(l + 0.0105) calc(a - 0.0018) calc(b - 0.0088)); /* lists and boxes to type in */
-  --sots-extras-c-indigo: oklab(from var(--sots-extras-c-bar) calc(l - 0.0432) calc(a + 0.023) calc(b - 0.0645)); /* the band on top */
-  --sots-extras-c-slate: oklab(from var(--sots-extras-c-night-soft) calc(l - 0.0092) calc(a - 0.0024) calc(b - 0.0008)); /* what is done or picked */
-  --sots-extras-c-slate-deep: oklab(from var(--sots-extras-c-night) calc(l + 0.0266) calc(a - 0.002) calc(b - 0.0022)); /* behind a page of the book */
-  --sots-extras-c-stamp: oklab(from var(--sots-extras-c-ink) calc(l + 0.0773) calc(a + 0.0183) calc(b + 0.0076)); /* the stamp on a book to come */
-  --sots-extras-c-doubt: oklab(from var(--sots-extras-c-focus) calc(l + 0.1808) calc(a - 0.016) calc(b + 0.0187)); /* a reading to check */
-  --sots-extras-c-doubt-soft: oklab(from var(--sots-extras-c-focus) calc(l + 0.3252) calc(a - 0.0528) calc(b - 0.0495)); /* its box */
-  --sots-extras-c-handout: oklab(from var(--sots-extras-c-text) calc(l + 0.0332) calc(a - 0.0003) calc(b - 0.0023)); /* behind a handout */
+  --sots-extras-c-desk: oklab(from var(--sots-extras-c-paper) calc(l - 0.0274) a calc(b + 0.0001 * var(--sots-extras-shape-hue))); /* the window */
+  --sots-extras-c-desk-text: oklab(from var(--sots-extras-c-text) calc(l + 0.0345) calc(a - 0.0176 * var(--sots-extras-shape-hue)) calc(b - 0.01 * var(--sots-extras-shape-hue))); /* its words */
+  --sots-extras-c-desk-line: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.1398) calc(a + 0.0012 * var(--sots-extras-shape-hue)) calc(b + 0.0056 * var(--sots-extras-shape-hue))); /* its thin lines */
+  --sots-extras-c-desk-dim: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0774) calc(a + 0.0001 * var(--sots-extras-shape-hue)) calc(b + 0.0005 * var(--sots-extras-shape-hue))); /* a filter at rest */
+  --sots-extras-c-leaf: oklab(from var(--sots-extras-c-field) calc(l + 0.0105) calc(a - 0.0018 * var(--sots-extras-shape-hue)) calc(b - 0.0088 * var(--sots-extras-shape-hue))); /* lists and boxes to type in */
+  --sots-extras-c-indigo: oklab(from var(--sots-extras-c-bar) calc(l - 0.0432) calc(a + 0.023 * var(--sots-extras-shape-hue)) calc(b - 0.0645 * var(--sots-extras-shape-hue))); /* the band on top */
+  --sots-extras-c-slate: oklab(from var(--sots-extras-c-night-soft) calc(l - 0.0092) calc(a - 0.0024 * var(--sots-extras-shape-hue)) calc(b - 0.0008 * var(--sots-extras-shape-hue))); /* what is done or picked */
+  --sots-extras-c-slate-deep: oklab(from var(--sots-extras-c-night) calc(l + 0.0266) calc(a - 0.002 * var(--sots-extras-shape-hue)) calc(b - 0.0022 * var(--sots-extras-shape-hue))); /* behind a page of the book */
+  --sots-extras-c-stamp: oklab(from var(--sots-extras-c-ink) calc(l + 0.0773) calc(a + 0.0183 * var(--sots-extras-shape-hue)) calc(b + 0.0076 * var(--sots-extras-shape-hue))); /* the stamp on a book to come */
+  --sots-extras-c-doubt: oklab(from var(--sots-extras-c-turn) calc(l - 0.1186) calc(a + 0.049 * var(--sots-extras-shape-hue)) calc(b - 0.0279 * var(--sots-extras-shape-hue))); /* a reading to check */
+  --sots-extras-c-doubt-soft: oklab(from var(--sots-extras-c-turn) calc(l + 0.0258) calc(a + 0.0122 * var(--sots-extras-shape-hue)) calc(b - 0.0961 * var(--sots-extras-shape-hue))); /* its box */
+  --sots-extras-c-handout: oklab(from var(--sots-extras-c-text) calc(l + 0.0332) calc(a - 0.0003 * var(--sots-extras-shape-hue)) calc(b - 0.0023 * var(--sots-extras-shape-hue))); /* behind a handout */
 
   /* The scene map */
-  --sots-extras-c-map: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0091) calc(a - 0.0034) calc(b - 0.0192)); /* a scene's box and the paths */
-  --sots-extras-c-map-panel: oklab(from var(--sots-extras-c-night) calc(l + 0.017) calc(a + 0.0017) calc(b + 0.0045)); /* behind them */
-  --sots-extras-c-map-frame: oklab(from var(--sots-extras-c-night-soft) calc(l - 0.0049) calc(a + 0.0044) calc(b + 0.0084)); /* its edge, and the paths in the key */
-  --sots-extras-c-map-quiet: oklab(from var(--sots-extras-c-quiet) calc(l + 0.0555) calc(a + 0.0025) calc(b - 0.0045)); /* a scene's number and kind */
+  --sots-extras-c-map: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0091) calc(a - 0.0034 * var(--sots-extras-shape-hue)) calc(b - 0.0192 * var(--sots-extras-shape-hue))); /* a scene's box and the paths */
+  --sots-extras-c-map-panel: oklab(from var(--sots-extras-c-night) calc(l + 0.017) calc(a + 0.0017 * var(--sots-extras-shape-hue)) calc(b + 0.0045 * var(--sots-extras-shape-hue))); /* behind them */
+  --sots-extras-c-map-frame: oklab(from var(--sots-extras-c-night-soft) calc(l - 0.0049) calc(a + 0.0044 * var(--sots-extras-shape-hue)) calc(b + 0.0084 * var(--sots-extras-shape-hue))); /* its edge, and the paths in the key */
+  --sots-extras-c-map-quiet: oklab(from var(--sots-extras-c-quiet) calc(l + 0.0555) calc(a + 0.0025 * var(--sots-extras-shape-hue)) calc(b - 0.0045 * var(--sots-extras-shape-hue))); /* a scene's number and kind */
 
   /* The importer's groups, in the colours of the book's chapters */
-  --sots-extras-c-group-notes: oklab(from var(--sots-extras-c-good) calc(l - 0.017) calc(a + 0.001) calc(b + 0.0002));
-  --sots-extras-c-group-people: oklab(from var(--sots-extras-c-good) calc(l - 0.0178) calc(a - 0.012) calc(b - 0.0739));
-  --sots-extras-c-group-rules: oklab(from var(--sots-extras-c-corruption) calc(l - 0.0611) calc(a - 0.0059) calc(b + 0.0432));
-  --sots-extras-c-group-items: oklab(from var(--sots-extras-c-focus) calc(l - 0.1242) calc(a - 0.022) calc(b - 0.0308));
-  --sots-extras-c-group-scenes: oklab(from var(--sots-extras-c-morale2) calc(l - 0.0049) calc(a + 0.0128) calc(b + 0.0155));
+  --sots-extras-c-group-notes: oklab(from var(--sots-extras-c-good) calc(l - 0.017) calc(a + 0.001 * var(--sots-extras-shape-hue)) calc(b + 0.0002 * var(--sots-extras-shape-hue)));
+  --sots-extras-c-group-people: oklab(from var(--sots-extras-c-good) calc(l - 0.0178) calc(a - 0.012 * var(--sots-extras-shape-hue)) calc(b - 0.0739 * var(--sots-extras-shape-hue)));
+  --sots-extras-c-group-rules: oklab(from var(--sots-extras-c-corruption) calc(l - 0.0611) calc(a - 0.0059 * var(--sots-extras-shape-hue)) calc(b + 0.0432 * var(--sots-extras-shape-hue)));
+  --sots-extras-c-group-items: oklab(from var(--sots-extras-c-wealth) calc(l - 0.2909) calc(a + 0.0607 * var(--sots-extras-shape-hue)) calc(b - 0.0542 * var(--sots-extras-shape-hue)));
+  --sots-extras-c-group-scenes: oklab(from var(--sots-extras-c-morale2) calc(l - 0.0049) calc(a + 0.0128 * var(--sots-extras-shape-hue)) calc(b + 0.0155 * var(--sots-extras-shape-hue)));
 
   /* Frames and shadows */
   --sots-extras-c-on-bar: #f8f1e4; /* a tool window's title and icons */
-  --sots-extras-c-party-rule: oklab(from var(--sots-extras-c-ink) calc(l + 0.081) calc(a - 0.0587) calc(b - 0.0237)); /* the Party sheet's rules */
-  --sots-extras-c-party-head: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0488) calc(a + 0.0007) calc(b + 0.002)); /* its table's head */
-  --sots-extras-c-party-line: oklab(from var(--sots-extras-c-paper-deep) calc(l + 0.0017) calc(a - 0.0016) calc(b - 0.0061)); /* its table's lines */
+  --sots-extras-c-party-rule: oklab(from var(--sots-extras-c-ink) calc(l + 0.081) calc(a - 0.0587 * var(--sots-extras-shape-hue)) calc(b - 0.0237 * var(--sots-extras-shape-hue))); /* the Party sheet's rules */
+  --sots-extras-c-party-head: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0488) calc(a + 0.0007 * var(--sots-extras-shape-hue)) calc(b + 0.002 * var(--sots-extras-shape-hue))); /* its table's head */
+  --sots-extras-c-party-line: oklab(from var(--sots-extras-c-paper-deep) calc(l + 0.0017) calc(a - 0.0016 * var(--sots-extras-shape-hue)) calc(b - 0.0061 * var(--sots-extras-shape-hue))); /* its table's lines */
   --sots-extras-c-shadow: rgb(0 0 0 / 45%); /* under a panel */
   --sots-extras-c-shadow-soft: rgb(0 0 0 / 35%); /* under a small one */
   --sots-extras-c-shadow-deep: #000a; /* under a handout's picture */
@@ -152,6 +179,9 @@
   --sots-extras-text-30: 1.875rem;
   --sots-extras-text-32: 2rem;
   --sots-extras-text-38: 2.4rem;
+  --sots-extras-text-title: 1.125rem;
+  --sots-extras-weight-half: 600;
+  --sots-extras-weight-bold: 700;
 
   /* The corner of a box, a pip, and the lines: a thin one, the usual, and a box's */
   --sots-extras-size-cut: 0.875rem;
@@ -185,6 +215,11 @@
 
   /* A window's frame: how much of its subject's colour it takes, whether its title is in the letters of the text (empty) or not (initial), and its corner */
   --sots-extras-shape-tint: 100%;
+  --sots-extras-shape-said: 100%; /* how much of its colour a mark keeps on what is no token */
+  --sots-extras-shape-caps: small-caps;
+  --sots-extras-shape-upper: uppercase;
+  --sots-extras-shape-spread: 1; /* how far letters stand apart where they do */
+  --sots-extras-shape-hue: 1; /* how much of its own hue a shade has that is made from another */
   --sots-extras-shape-title: initial;
   --sots-extras-shape-handle: linear-gradient(135deg, transparent 52%, currentcolor 52% 60%, transparent 60% 70%, currentcolor 70% 78%, transparent 78% 88%, currentcolor 88% 96%, transparent 96%) right 3px bottom 3px / 0.75rem 0.75rem no-repeat;
 }

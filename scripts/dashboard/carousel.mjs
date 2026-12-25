@@ -40,6 +40,7 @@ import { takeShown, takeToken } from "../rules/refresh.mjs";
 import { changePools, foeCard, foeField, marksOf, playFoe, thresholdSaid, trackColor } from "../sheet/foe-card.mjs";
 import { wornNow } from "../rules/round-boost.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
+import { said } from "../style/style.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
@@ -84,7 +85,7 @@ function cardOf(c, now, turns) {
   const tracks = /** @type {const} */ (["health", "morale"]).filter((key) => !lacksTrack(actor, key)).map((key) => {
     const { value, max } = actor.system.resources?.[key] ?? {};
     const label = t(key === "health" ? "Health" : "Morale");
-    return { key, label, color: trackColor(key, int(value)), value: int(value), max: int(max), down: t("Down", { track: label }), up: t("Up1", { track: label }) };
+    return { key, label, color: said(trackColor(key, int(value))), value: int(value), max: int(max), down: t("Down", { track: label }), up: t("Up1", { track: label }) };
   });
   const attacks = items.filter((i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).hurts.length).map((i) => ({ id: i.id, name: i.name, color: itemColor(i), pool: String(int(i.system.pool)), take: takeShown(i), plan: planShown(i, `data-action="act" data-item="${i.id}"`) }));
   const targets = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));

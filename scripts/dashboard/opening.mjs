@@ -20,6 +20,7 @@ import { payerOf } from "../rules/ranks.mjs";
 import { watchNow } from "../rules/round-boost.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { isFoe } from "../rules/sides.mjs";
+import { said } from "../style/style.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
@@ -66,7 +67,7 @@ function rollOf(/** @type {At} */ { combat, o, test }, /** @type {any} */ c) {
 function passiveOf(/** @type {any} */ c) {
   const item = abilityOf(c.actor, "vigilance");
   const n = alertOf(c.actor);
-  return n ? { color: item ? itemColor(item) : "", label: t("Passive", { name: item?.name ?? "", n: `−${n}` }) } : null;
+  return n ? { color: item ? said(itemColor(item)) : "", label: t("Passive", { name: item?.name ?? "", n: `−${n}` }) } : null;
 }
 
 /** The second step: who goes first, and who may pay for it. */

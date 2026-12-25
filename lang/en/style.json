@@ -132,8 +132,10 @@
       "Shape": {
         "subject": "By subject",
         "neutral": "Neutral",
+        "tokens": "Neutral, with colour on tokens only",
         "display": "Display",
         "text": "As the text",
+        "foundry": "As Foundry's, in size and weight too",
         "lines": "Lines",
         "dots": "Dots",
         "shown": "Shown",

@@ -19,6 +19,7 @@ import { malusGives, malusOf } from "./malus.mjs";
 import { rulesValues } from "./rules.mjs";
 import { seesFoe } from "./sees.mjs";
 import { getTable, groupRowsNow, paletteColor } from "./table-store.mjs";
+import { said } from "../style/style.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
@@ -53,8 +54,8 @@ export const sees = (/** @type {Row} */ r) => seesFoe(actorOf(r), "malus");
 
 /** Whom a row is coloured as: a foe, an ally, or, with none, a hero. */
 export function sideColor(/** @type {Row} */ r, /** @type {any} */ actor) {
-  if (r.foe) return paletteColor("foe");
-  return isHero(actor) ? "" : paletteColor("ally");
+  if (r.foe) return said(paletteColor("foe"));
+  return isHero(actor) ? "" : said(paletteColor("ally"));
 }
 
 /** An ability's symbol, in its group's colour. */
@@ -263,9 +264,9 @@ const wasOf = (/** @type {Rule} */ x, /** @type {"n"|"tests"|"times"|"key"|"of"}
  */
 function partsOfRule(look, c, x, may) {
   const at = `${x.on}.${x.rule}`;
-  const said = (/** @type {string|number|null} */ v) => ({ text: String(v ?? "–") });
+  const plain = (/** @type {string|number|null} */ v) => ({ text: String(v ?? "–") });
   const back = (/** @type {"n"|"tests"|"times"|"key"|"of"} */ field, /** @type {string} */ says) => (may && wasOf(x, field) !== null ? { field, says, label: t("PutBack", { was: says }) } : null);
-  const number = (/** @type {"n"|"tests"|"times"} */ field) => (may ? { number: true, name: `${at}.${field}`, value: x[field] ?? "", label: t(`Field.${x.rule}.${field}`), back: back(field, String(wasOf(x, field))) } : said(x[field]));
+  const number = (/** @type {"n"|"tests"|"times"} */ field) => (may ? { number: true, name: `${at}.${field}`, value: x[field] ?? "", label: t(`Field.${x.rule}.${field}`), back: back(field, String(wasOf(x, field))) } : plain(x[field]));
   const abilities = allAbilities();
   const name = (/** @type {unknown} */ key) => abilities[String(key)] ?? abilityName(String(key));
   /** @type {Record<string, () => object>} */
@@ -273,8 +274,8 @@ function partsOfRule(look, c, x, may) {
     n: () => (x.rule === "back" ? { stack: true, name: `${at}.n`, value: x.n ?? "", empty: x.n === null, tokens: Array.from({ length: Math.min(x.n ?? 0, STEPS.fine) }), may, label: t("Field.back.n"), back: back("n", String(wasOf(x, "n"))) } : number("n")),
     tests: () => number("tests"),
     times: () => number("times"),
-    key: () => (may ? { ...abilityPick({ name: `${at}.key`, key: x.key, label: t("Field.key.key"), full: look.full === at, all: x.key in abilities || !x.key ? abilities : { ...abilities, [x.key]: name(x.key) } }), back: back("key", name(wasOf(x, "key"))) } : said(name(x.key))),
-    of: () => (may ? { of: true, name: `${at}.of`, value: x.of, label: t("Field.act.of"), options: { test: t("Of.test"), act: t("Of.act") }, back: back("of", t(`Of.${wasOf(x, "of") ?? x.of}`)) } : said(t(`Of.${x.of}`))),
+    key: () => (may ? { ...abilityPick({ name: `${at}.key`, key: x.key, label: t("Field.key.key"), full: look.full === at, all: x.key in abilities || !x.key ? abilities : { ...abilities, [x.key]: name(x.key) } }), back: back("key", name(wasOf(x, "key"))) } : plain(name(x.key))),
+    of: () => (may ? { of: true, name: `${at}.of`, value: x.of, label: t("Field.act.of"), options: { test: t("Of.test"), act: t("Of.act") }, back: back("of", t(`Of.${wasOf(x, "of") ?? x.of}`)) } : plain(t(`Of.${x.of}`))),
   };
   // the words as written: what they name in braces is drawn here, not filled in
   return sentenceOf(c, x).split(/(?=\{)|(?<=\})/u).filter(Boolean).map((part) => {
@@ -341,7 +342,7 @@ function leadBar(/** @type {Contest} */ c) {
     ticks: line.ticks, b: t("Caught"), a: t("GotAway"),
     runs: line.runs.map((run) => {
       const r = inOrder(c).filter((x) => x.side === run.side).find((x) => leadBy(c, x) === bestLead(c, run.side));
-      return { ...run, says: t("LeadOf", { name: r ? nameList(crewOf(c, r.id)) : zoneName(c, run.side), n: run.n, at: leadToWin(c, run.side) }), color: (r && sideColor(r, actorOf(r))) || paletteColor("hero") };
+      return { ...run, says: t("LeadOf", { name: r ? nameList(crewOf(c, r.id)) : zoneName(c, run.side), n: run.n, at: leadToWin(c, run.side) }), color: (r && sideColor(r, actorOf(r))) || said(paletteColor("hero")) };
     }),
   };
 }

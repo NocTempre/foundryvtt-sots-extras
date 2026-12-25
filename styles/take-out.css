@@ -10,7 +10,7 @@
 }
 
 .sots-extras.sots-take-out .sots-take-out-list summary {
-  font-weight: bold;
+  font-weight: var(--sots-extras-weight-bold);
   cursor: pointer;
 }
 

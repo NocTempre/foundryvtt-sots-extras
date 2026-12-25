@@ -16,7 +16,7 @@
   grid-template-columns: 10rem 1fr;
   align-items: center;
   width: 100%;
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras .sots-claim input {
@@ -129,7 +129,7 @@
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
   border-radius: var(--sots-extras-corner-2);
   color: var(--sots-extras-ink);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras .sots-party-sanctum .sots-hall-plan {
@@ -186,7 +186,7 @@
 
 .sots-extras.sots-roll-dialog .sots-hall-sum {
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-put .sots-kept {
@@ -211,7 +211,7 @@
 
 .sots-extras.sots-put .sots-hall-limits .is-past {
   color: var(--sots-extras-ink);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 /* a new sanctum: what comes along from the open one */

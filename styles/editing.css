@@ -6,7 +6,7 @@
   margin-left: var(--sots-extras-space-8);
   border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   padding: 0;
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras .sots-cap {

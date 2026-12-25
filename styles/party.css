@@ -67,7 +67,7 @@
   padding: var(--sots-extras-space-5) var(--sots-extras-space-4);
   border-bottom: 3px solid var(--sots-extras-banner);
   background: var(--sots-extras-head-paper);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
@@ -163,13 +163,13 @@
 
 .sots-extras .sots-party-page .sots-party-group th {
   color: var(--sots-extras-text);
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: var(--sots-extras-weight-bold);
+  text-transform: var(--sots-extras-shape-upper);
 }
 
 .sots-extras .sots-party-page thead th:first-child {
   padding-left: var(--sots-extras-space-12);
-  text-transform: uppercase;
+  text-transform: var(--sots-extras-shape-upper);
 }
 
 /* the factions: all of a hero's points with one in a cell */
@@ -296,7 +296,7 @@
 
 .sots-extras .sots-party-page .sots-party-more {
   color: var(--sots-extras-ink);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 /* the pools: the pile and what adds to it side by side, over the party's other pools */
@@ -338,7 +338,7 @@
   margin: 0;
   border: 0;
   color: var(--sots-extras-text);
-  font: 700 var(--sots-extras-text-16)/1.2 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-16)/1.2 var(--sots-extras-serif);
 }
 
 .sots-extras .sots-pools-row,
@@ -357,7 +357,7 @@
 }
 
 .sots-extras .sots-pools-strip.is-asking {
-  background: color-mix(in srgb, var(--sots-extras-c-turn) 40%, white);
+  background: color-mix(in srgb, var(--sots-extras-c-turn) 40%, var(--sots-extras-c-paper));
 }
 
 .sots-extras .sots-pools-strip b {

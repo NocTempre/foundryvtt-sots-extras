@@ -7,7 +7,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { onRules, paletteRows } from "../rules/table-store.mjs";
 import { lookOf, STYLE } from "./style-doc.mjs";
-import { changedStyle, frameVars, styleVars, wholeStyle } from "./style-math.mjs";
+import { changedStyle, frameVars, markVars, saidIn, styleVars, wholeStyle } from "./style-math.mjs";
 
 /** Called on every client once a change of style is on the page. */
 export const STYLE_HOOK = "sotsExtrasStyle";
@@ -18,6 +18,9 @@ export const styleOf = () => wholeStyle(lookOf().values);
 /** The frame and title a colour no row of the palette names gives a window, such as an ability group's: none for what is no plain colour. */
 export const ownFrame = (/** @type {string} */ color) => frameVars({ own: color }, styleOf());
 
+/** A colour that marks something, for what is no token. */
+export const said = (/** @type {string} */ color) => (color ? saidIn(styleOf(), "", color) : "");
+
 /** @type {string[]} the properties set last time */
 let given = [];
 
@@ -27,8 +30,7 @@ function apply() {
   const now = styleOf();
   const marks = Object.fromEntries(paletteRows().filter((r) => r.key && r.color).map((r) => [String(r.key), String(r.color)]));
   const vars = {
-    ...Object.fromEntries(Object.entries(marks).map(([key, color]) => [`--sots-extras-c-${key}`, color])),
-    ...frameVars(marks, now),
+    ...markVars(marks, now),
     ...styleVars(now, Object.keys(changedStyle(now))),
   };
   given = Object.keys(vars);

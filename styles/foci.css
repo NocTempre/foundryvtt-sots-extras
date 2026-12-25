@@ -35,7 +35,7 @@
   border-radius: var(--sots-extras-corner-16);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-c-ink);
-  font: 600 var(--sots-extras-text-16)/1 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-16)/1 var(--sots-extras-serif);
   transform: translate(-50%, -50%);
 }
 

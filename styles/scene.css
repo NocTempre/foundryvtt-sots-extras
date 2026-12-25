@@ -132,7 +132,7 @@
   background: var(--sots-extras-c-foe);
   color: var(--sots-extras-on-foe, var(--sots-extras-c-cream));
   font-size: var(--sots-extras-text-14);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras .is-prep [data-action="show"],

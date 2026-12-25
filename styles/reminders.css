@@ -67,7 +67,7 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  font: 600 1em/1.2 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-half) 1em/1.2 var(--sots-extras-serif);
   cursor: pointer;
 }
 
@@ -76,7 +76,7 @@
   padding: 0;
   background: none;
   color: var(--sots-extras-c-hero);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   text-align: start;
 }
 

@@ -11,7 +11,7 @@
     </p>
     {{/if}}
     {{#each allegiances}}
-    <div class="sots-line-row" data-entry="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-{{#if (eq side "against")}}enemy{{else}}ally{{/if}})">
+    <div class="sots-line-row" data-entry="{{id}}" style="--sots-extras-dot: var(--sots-extras-pip-{{#if (eq side "against")}}enemy{{else}}ally{{/if}})">
       <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
       <select data-list="allegiances" data-field="side" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Side'}}">
         <option value="for" {{#if (eq side "for")}}selected{{/if}}>{{localize "SOTS-EXTRAS.Sheet.Ally"}}</option>

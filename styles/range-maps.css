@@ -101,7 +101,7 @@
   border-radius: var(--sots-extras-corner-2);
   background: var(--sots-extras-c-card-field);
   color: var(--sots-extras-c-text);
-  font: 600 var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
 }
 
 .sots-extras.sots-carousel .sots-range-tools button[aria-pressed="true"] {
@@ -162,7 +162,7 @@
 
 .sots-extras.sots-carousel .sots-range-said .is-warn {
   color: var(--sots-extras-c-warn);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 /* a map: whose it is, then the ranges, nearest first */
@@ -270,7 +270,7 @@
   flex-basis: 100%;
   margin: 0;
   color: var(--sots-extras-c-ink);
-  font: 700 var(--sots-extras-text-14)/1.1 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-14)/1.1 var(--sots-extras-serif);
   text-align: center;
 }
 
@@ -288,7 +288,7 @@
 
 .sots-extras.sots-carousel .is-big .sots-range-zone h4 em {
   color: var(--sots-extras-c-good);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-carousel .is-big .sots-range-zone.is-hard h4 em {
@@ -367,7 +367,7 @@
 
 .sots-extras.sots-carousel .sots-range-unit .sots-carousel-name {
   color: var(--sots-extras-c-text);
-  font: 600 var(--sots-extras-text-14)/1.15 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-14)/1.15 var(--sots-extras-serif);
 }
 
 /* the GM's crosshair, a ward and what is in effect: a line of their own under the face */
@@ -473,7 +473,7 @@
   border-radius: var(--sots-extras-corner-2);
   background: var(--sots-extras-c-card-field);
   color: var(--sots-extras-c-text);
-  font: 600 var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
 }
 
 .sots-extras.sots-carousel .sots-range-link:focus-visible,

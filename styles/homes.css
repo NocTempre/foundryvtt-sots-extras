@@ -104,7 +104,7 @@
   border-style: dashed;
   border-color: var(--sots-extras-dot, var(--sots-extras-ink));
   font-size: var(--sots-extras-text-10);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   line-height: 1;
 }
 

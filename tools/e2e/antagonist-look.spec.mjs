@@ -89,7 +89,7 @@ test("a table's own rows outlive a click, and words typed keep to their row", { 
     await sure.locator("button[data-action=yes]").click();
     await expect.poll(() => nameOf(gm)).toEqual(["Breezy", "Fair", "Grim"]);
 
-    // two empty rows are alike until the first has its name: what is typed next in it stays in it
+    // two empty rows are alike until the first has its name: what is typed next in it stays in it (an empty row is no row of the table)
     const cell = (/** @type {number} */ row, /** @type {string} */ key) => sheet.locator(`[name='tables.difficulty.${row}.${key}']`);
     for (const row of [3, 4]) {
       await sheet.locator("button[data-action=addRow]").click();
@@ -103,7 +103,7 @@ test("a table's own rows outlive a click, and words typed keep to their row", { 
     });
     await expect.poll(() => nameOf(gm)).toContain("Murky");
     await gm.keyboard.press("Tab");
-    await expect.poll(async () => (await call(gm, "rules/table-store.mjs", "getTable", "difficulty")).slice(3).map((/** @type {any} */ r) => [r.name ?? "", r.example ?? ""])).toEqual([["Murky", "A made-up bog"], ["", ""]]);
+    await expect.poll(async () => (await call(gm, "rules/table-store.mjs", "getTable", "difficulty")).slice(3).map((/** @type {any} */ r) => [r.name ?? "", r.example ?? ""])).toEqual([["Murky", "A made-up bog"]]);
   } finally {
     await close(gm, ["sots-extras-reference-difficulty"]);
     await put(gm, "rulesBooks", books);

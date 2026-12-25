@@ -10,7 +10,7 @@ import { pageCut, spreadCut } from "./pdf.mjs";
 import { upload } from "../sheet/art.mjs";
 import { esc, words } from "../text.mjs";
 import { readChapter } from "./book-read.mjs";
-import { stamped, writeJournal, itemPack, putItems } from "./book-docs.mjs";
+import { headWith, picturePages, stamped, writeJournal, itemPack, putItems } from "./book-docs.mjs";
 
 const t = words("Import");
 
@@ -144,12 +144,15 @@ export async function writeChapter(job, key, entry) {
     return { page: p.page, data: { name: p.name, type: "text", text: { content: p.html + secretOf(p.key, people, own) }, ...(groups.length ? { category: p.group.key } : {}), flags: { [MODULE_ID]: { page: p.key } } } };
   });
   const { pictures, misses } = await chapterPictures(job, key, entry);
-  for (const picture of pictures) {
-    // a picture follows the text it was printed in
+  for (const picture of [...pictures, ...picturePages(reg, job.art.filter((a) => a.use === "picture" && a.of === key))].sort((a, b) => a.page - b.page)) {
+    // a picture follows the text it was printed in, and is listed with it
     const at = wanted.findIndex((w) => w.page > picture.page);
-    wanted.splice(at === -1 ? wanted.length : at, 0, picture);
+    const place = at === -1 ? wanted.length : at;
+    const { category } = wanted[Math.max(0, place - 1)].data;
+    wanted.splice(place, 0, { ...picture, data: { ...picture.data, ...(category ? { category } : {}) } });
   }
   const journal = await writeJournal(job, key, name, wanted.map(({ data }, i) => ({ ...data, sort: (i + 1) * 1000 })), { flag: "page", groups });
+  await headWith(journal, job.art, key);
   /** @type {Result[]} */
   const results = [{ name, uuid: journal.uuid, misses: [...chapter.misses, ...misses] }, ...[...actors.values()].map((a) => ({ name: String(a.name), uuid: a.uuid, misses: [] }))];
   results.push(...(await writeChapterMap(job, key, entry, { chapter, journal })));

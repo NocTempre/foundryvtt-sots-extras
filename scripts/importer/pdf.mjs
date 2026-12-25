@@ -153,16 +153,26 @@ export async function pagePreview(doc, n, scale = 1.5) {
  * @param {number} n the page, counted from 1
  * @param {import("./register.mjs").Box} box in points from the page's top left
  * @param {number} [scale] pixels a point
+ * @param {boolean} [bare] only what is drawn in lines there, without the paper under it or the words over it
  * @returns {Promise<Blob|null>}
  */
-export async function pageCut(doc, n, box, scale = 3) {
+export async function pageCut(doc, n, box, scale = 3, bare = false) {
   const page = await doc.getPage(n);
   const viewport = page.getViewport({ scale, offsetX: -box.x0 * scale, offsetY: -box.y0 * scale });
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil((box.x1 - box.x0) * scale);
   canvas.height = Math.ceil((box.y1 - box.y0) * scale);
-  await page.render({ canvas, viewport }).promise;
+  // pdf.js would ask for a canvas that can't be seen through; the first asking counts
+  if (bare) canvas.getContext("2d");
+  await page.render({ canvas, viewport, ...(bare ? await linesAlone() : {}) }).promise;
   return blobOf(canvas);
+}
+
+/** What has pdf.js draw a page's lines and shapes, and none of its pictures or words. */
+async function linesAlone() {
+  const { OPS } = await pdfjs();
+  const not = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageXObjectRepeat, OPS.paintInlineImageXObjectGroup, OPS.showText, OPS.showSpacedText, OPS.nextLineShowText, OPS.nextLineSetSpacingShowText]);
+  return { background: "transparent", operationsFilter: (/** @type {number} */ i, /** @type {{fnArray: number[]}} */ list) => !not.has(list.fnArray[i]) };
 }
 
 /**

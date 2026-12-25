@@ -2,7 +2,7 @@
  * What the importer works from: the registers the module ships, the GM's own PDF, and its pages read once an import.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { openPdf, pageCut, pageImages, pageRuns } from "./pdf.mjs";
+import { openPdf, pageCut, pageImages, pageRuns, spreadCut } from "./pdf.mjs";
 import { SCHEMA, isBook, linesIn, runOp } from "./register.mjs";
 import { words } from "../text.mjs";
 
@@ -10,8 +10,8 @@ const t = words("Import");
 
 /** @typedef {import("./keep.mjs").Keeper} Keeper */
 /** @typedef {import("./register.mjs").Box & {page: number, spread?: boolean}} Picture a part of a page kept as a picture; a spread runs on over the next page */
-/** @typedef {{kind: string, page: number, group?: string, fields?: Record<string, any>, effects?: (import("./effect-list.mjs").EffectRow & Record<string, unknown>)[], layout?: string, flow?: import("./adventure.mjs").Flow, wild?: string[], width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, hero?: string, caption?: import("./register.mjs").Box, rewards?: {page: number, rows: import("./parts.mjs").RewardRow[]}, maps?: import("./parts.mjs").MapRow[], cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: {x: number, y: number}, rows?: any[], category?: string, world?: [number, number][], title?: string, adventure?: string, pictures?: Picture[], map?: Picture & {also?: {to: string, x: number, y: number}[]}, people?: import("./setting.mjs").PersonRow[], boxes?: (import("./register.mjs").Box & {page: number, row?: string})[]}} Entry */
-/** @typedef {{key: string, use: string, page: number, path: string, foe?: string, npc?: string, hero?: string, caption?: string}} Art a picture the importer took from the book */
+/** @typedef {{kind: string, page: number, group?: string, fields?: Record<string, any>, effects?: (import("./effect-list.mjs").EffectRow & Record<string, unknown>)[], layout?: string, flow?: import("./adventure.mjs").Flow, wild?: string[], width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, hero?: string, caption?: import("./register.mjs").Box, rewards?: {page: number, rows: import("./parts.mjs").RewardRow[]}, maps?: import("./parts.mjs").MapRow[], cut?: import("./register.mjs").Box, drawn?: boolean, spread?: boolean, of?: string, spare?: boolean, scene?: number, speaker?: string, at?: {x: number, y: number}, rows?: any[], category?: string, world?: [number, number][], title?: string, adventure?: string, pictures?: Picture[], map?: Picture & {also?: {to: string, x: number, y: number}[]}, people?: import("./setting.mjs").PersonRow[], boxes?: (import("./register.mjs").Box & {page: number, row?: string})[]}} Entry */
+/** @typedef {{key: string, use: string, page: number, path: string, foe?: string, npc?: string, hero?: string, of?: string, spare?: boolean, caption?: string}} Art a picture the importer took from the book; of: the row or entry it shows; spare: kept to pick from, and put nowhere */
 /** @typedef {{scene: number, key: string, text: string, speaker: string, kept?: boolean}} Line a line read aloud; kept: left as the world has it */
 /** @typedef {{name: string, misses: string[], uuid?: string, pack?: string, note?: boolean}} Result uuid, pack: what was written; note: no entry but a word on what is still to do */
 /** @typedef {{at: {x: number, y: number}, fields: Record<string, any>}} Layout */
@@ -92,13 +92,13 @@ export async function runsOf({ pdf, pages }, n) {
 }
 
 /**
- * An art entry's picture: drawn art is cut from the page as printed, stored art is taken as the book keeps it.
+ * An art entry's picture: drawn art is cut from the page as printed, or lifted off its paper where the entry says `drawn`; stored art is taken as the book keeps it.
  * @param {Pick<Reading, "pdf">} job
  * @param {Entry} entry
  * @param {number} [scale] pixels a point, for a cut
  */
 export async function pictureOf({ pdf }, entry, scale) {
-  if (entry.cut) return pageCut(pdf.doc, entry.page, entry.cut, scale);
+  if (entry.cut) return entry.spread ? spreadCut(pdf.doc, entry.page, entry.cut) : pageCut(pdf.doc, entry.page, entry.cut, scale, entry.drawn);
   return (await pageImages(pdf.doc, entry.page)).find((i) => i.width === entry.width && i.height === entry.height)?.blob(entry.crop);
 }
 

@@ -625,7 +625,12 @@
         "logo": "Wordmarks",
         "paper": "Paper",
         "foe": "Portraits",
-        "ribbon": "Banners"
+        "ribbon": "Banners",
+        "hero": "Heroes",
+        "map": "Maps",
+        "item": "Items",
+        "plot": "Plot maps",
+        "picture": "Pictures"
       },
       "Slot": {
         "Portrait": "Portrait",

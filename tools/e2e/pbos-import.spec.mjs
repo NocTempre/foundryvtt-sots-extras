@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { barePictures, cleanup, importBook, takeOut } from "./lf.mjs";
+import { barePictures, cleanup, importBook, lostPictures, takeOut } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const BOOK = { id: "pbos", label: "Pillars Built on Sand", file: process.env.SOTS_PDF_PBOS };
@@ -103,7 +103,8 @@ test("Pillars Built on Sand brings five adventures with their maps, tables and r
       expect(first.blank).toBe(core ? 0 : 15);
     });
 
-    await test.step("every portrait and handout shows something", async () => {
+    await test.step("every picture is where the register says, and shows something", async () => {
+      expect(await lostPictures(gm, BOOK.id)).toEqual([]);
       expect(await barePictures(gm, BOOK.id)).toEqual([]);
     });
 

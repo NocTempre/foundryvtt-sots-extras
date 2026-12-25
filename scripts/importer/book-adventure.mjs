@@ -15,7 +15,7 @@ import { writeAsks, writeTitle } from "../adventure/title.mjs";
 import { CLUE } from "../adventure/clue.mjs";
 import { readerOf } from "./book-pages.mjs";
 import { readScenes, unread, adventureText, adventureTitle } from "./book-read.mjs";
-import { importedJournal, writePages, journalFolder, allegiancePackName } from "./book-docs.mjs";
+import { headWith, importedJournal, writePages, journalFolder, allegiancePackName } from "./book-docs.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");
@@ -210,7 +210,7 @@ export async function writeAdventure(job, key, entry) {
   for (const beat of scenes.flatMap((s) => s.sections)) beat.note = [beat.note, ...rolled(beat.tables).map((x) => `@UUID[${x.uuid}]{${x.name}}`)].filter(Boolean).join("\n\n");
   const [first, last] = entry.flow.pages;
   const title = await adventureTitle(job, key);
-  const own = art.filter((a) => a.use !== "handout" || (a.page >= first && a.page <= last));
+  const own = art.filter((a) => !a.spare && (!["handout", "plot"].includes(a.use) || (a.page >= first && a.page <= last)));
   const result = await putAdventure(reg, key, { title, blocks, links, scenes, foes, art: own, lines, wild: entry.wild, misses: unread(entry, blocks) }, skip, keeper);
   const journal = importedJournal(reg, key);
   if (!result.uuid || !journal) return result;
@@ -234,6 +234,8 @@ function adventurePages(chapters, art) {
   const wanted = [{ name: t("SceneMap"), type: "text", text: { content: `<p>${t("MapLive")}</p>` }, flags: { [MODULE_ID]: { sceneMap: true, page: "sceneMap" } } }];
   const cover = art.find((a) => a.use === "cover");
   if (cover) wanted.unshift({ name: t("Use.cover"), type: "image", src: cover.path, flags: { [MODULE_ID]: { page: "cover" } } });
+  const plot = art.find((a) => a.use === "plot");
+  if (plot) wanted.push({ name: t("Use.plot"), type: "image", src: plot.path, flags: { [MODULE_ID]: { page: "plot" } } });
   const handouts = art.filter((a) => a.use === "handout");
   /** @type {{key: string, chapter: string}[]} each handout page's key and the key of the chapter page it is shown with */
   const shownWith = [];
@@ -289,9 +291,7 @@ export async function putAdventure(reg, key, { title, blocks, links, scenes, foe
   if (stale.length) await journal.deleteEmbeddedDocuments("JournalEntryPage", stale);
   // the book's pages by their keys; a page the GM added has none and is left alone
   await writePages(journal, wanted, keyOfPage, keeper);
-  // the adventure's own title ribbon heads its journal, unless the GM picked another header since
-  const ribbon = art.find((a) => a.use === "ribbon");
-  if (ribbon && !journal.getFlag(MODULE_ID, "ribbon")) await journal.setFlag(MODULE_ID, "ribbon", ribbon.path);
+  await headWith(journal, art, key);
   const typed = await adventureScenes(reg, scenes, journal, chapterKeys);
   // the people the book names without stats, and the lines read aloud, by their scene
   const npcs = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id && a.getFlag(MODULE_ID, "npc") && (a.getFlag(MODULE_ID, "npc").adventure ?? key) === key);

@@ -149,18 +149,45 @@ const INK = 25;
 const DRAWN_ON = 2;
 
 /**
- * The portraits and handouts a book's import made that show nothing, such as
+ * Every picture a book's import put somewhere, by its file: on a character, an item or a journal page, or over a journal.
+ * @param {import("@playwright/test").Page} gm
+ * @param {string} book
+ * @returns {Promise<string[]>}
+ */
+function placedPictures(gm, book) {
+  return gm.evaluate(async (id) => {
+    const { game: g } = /** @type {any} */ (globalThis);
+    const packs = g.packs.filter((/** @type {any} */ p) => p.collection.startsWith(`world.sots-${id}-`));
+    const docs = [...g.actors, ...g.journal, ...(await Promise.all(packs.map((/** @type {any} */ p) => p.getDocuments()))).flat()];
+    const files = docs.flatMap((/** @type {any} */ d) => [d.img, d.getFlag("sots-extras", "ribbon"), ...(d.pages?.map((/** @type {any} */ p) => p.src) ?? [])]);
+    return [...new Set(files.filter((/** @type {unknown} */ f) => String(f).includes(`/${id}-art`)).map(String))];
+  }, book);
+}
+
+/**
+ * The pictures the register gives a place that an import did not put anywhere.
+ * @param {import("@playwright/test").Page} gm
+ * @param {string} book
+ * @returns {Promise<string[]>} their keys
+ */
+export async function lostPictures(gm, book) {
+  const placed = await placedPictures(gm, book);
+  const { entries } = JSON.parse(fs.readFileSync(new URL(`../../register/${book}.json`, import.meta.url), "utf8"));
+  // a map lies on its scenes; the sheets' own art and the spare pictures wait in the picker
+  return Object.keys(entries).filter((key) => entries[key].kind === "art" && !entries[key].spare && !["map", "logo", "paper"].includes(entries[key].use) && !placed.some((f) => f.endsWith(`-${key}.webp`)));
+}
+
+/**
+ * The pictures a book's import placed that show nothing, such as
  * the bare paper under a letter or behind a sidebar.
  * @param {import("@playwright/test").Page} gm
  * @param {string} book
  * @returns {Promise<string[]>} their files
  */
-export function barePictures(gm, book) {
-  return gm.evaluate(async ([id, { width, edge }, ink, least]) => {
-    const { game: g } = /** @type {any} */ (globalThis);
-    const files = [...g.actors.map((/** @type {any} */ a) => a.img), ...g.journal.contents.flatMap((/** @type {any} */ j) => j.pages.map((/** @type {any} */ p) => p.src))];
+export async function barePictures(gm, book) {
+  return gm.evaluate(async ([files, { width, edge }, ink, least]) => {
     const bare = [];
-    for (const src of new Set(files.filter((/** @type {unknown} */ f) => String(f).includes(`/${id}-art`)))) {
+    for (const src of files) {
       const picture = await createImageBitmap(await (await fetch(new URL(src, location.origin).href, { cache: "no-store" })).blob());
       const height = Math.round((width * picture.height) / picture.width);
       const context = /** @type {OffscreenCanvasRenderingContext2D} */ (new OffscreenCanvas(width, height).getContext("2d"));
@@ -176,10 +203,10 @@ export function barePictures(gm, book) {
           if (Math.abs(at(x, y) - at(x + 1, y)) > ink || Math.abs(at(x, y) - at(x, y + 1)) > ink) drawn++;
         }
       }
-      if (drawn * 100 < seen * least) bare.push(String(src));
+      if (drawn * 100 < seen * least) bare.push(src);
     }
     return bare;
-  }, /** @type {const} */ ([book, LOOKED, INK, DRAWN_ON]));
+  }, /** @type {const} */ ([await placedPictures(gm, book), LOOKED, INK, DRAWN_ON]));
 }
 
 /**

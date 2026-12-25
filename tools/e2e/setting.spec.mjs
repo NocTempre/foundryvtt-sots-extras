@@ -6,7 +6,7 @@
  */
 import fs from "node:fs";
 import { expect, test, toPageOf } from "./fixtures.mjs";
-import { cleanup, importBook } from "./lf.mjs";
+import { barePictures, cleanup, importBook, lostPictures } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const file = process.env.SOTS_PDF_CORE;
@@ -125,6 +125,11 @@ test("the setting imports as pages, maps, clues and people, and a second import 
         if (journal.groups) expect(journal.pages.every((/** @type {any} */ p) => p.grouped), key).toBe(true);
       }
       expect(first.journals.chapter2.groups).toBeGreaterThan(8);
+    });
+
+    await test.step("every picture is where the register says, and shows something", async () => {
+      expect(await lostPictures(gm, BOOK.id)).toEqual([]);
+      expect(await barePictures(gm, BOOK.id)).toEqual([]);
     });
 
     await test.step("each map is a scene, every pin on a page", () => {

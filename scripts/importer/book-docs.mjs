@@ -12,6 +12,7 @@ const t = words("Import");
 
 /** @typedef {import("./keep.mjs").Keeper} Keeper */
 /** @typedef {import("./book-pages.mjs").Art} Art */
+/** @typedef {import("./book-pages.mjs").Register} Register */
 /** @typedef {import("./book-pages.mjs").Source} Source */
 /** @typedef {import("./book-pages.mjs").Writing} Writing */
 
@@ -38,6 +39,35 @@ export async function foeFolder(reg) {
 export function figureOf(art, key, actor) {
   const figure = art.find((a) => a.foe === key || a.hero === key);
   return figure && !String(actor?.img ?? "").includes("/portraits/") ? { img: figure.path } : {};
+}
+
+/**
+ * The picture the book shows a thing with, as its item wears it.
+ * @param {Art[]} art
+ * @param {string} key the thing's row
+ * @returns {{img?: string}}
+ */
+export function pictured(art, key) {
+  const picture = art.find((a) => a.use === "item" && a.of === key);
+  return picture ? { img: picture.path } : {};
+}
+
+/**
+ * The pictures that go with a journal, as pages of it, each with the page of the book it is on.
+ * @param {Register} reg
+ * @param {Art[]} art
+ */
+export const picturePages = (reg, art) => art.map(({ key, page, path, caption }) => ({ page, data: { name: caption || t("PictureOn", { page: String(page - (reg.book.folio ?? 0)) }), type: "image", src: path, flags: { [MODULE_ID]: { page: `picture.${key}` } } } }));
+
+/**
+ * Heads a journal with its title ribbon from the book, unless the GM picked another header since.
+ * @param {any} journal
+ * @param {Art[]} art
+ * @param {string} key the journal's own; a ribbon that names none is the only one its book has
+ */
+export async function headWith(journal, art, key) {
+  const ribbon = art.find((a) => a.use === "ribbon" && !a.spare && (a.of ?? key) === key);
+  if (ribbon && !journal.getFlag(MODULE_ID, "ribbon")) await journal.setFlag(MODULE_ID, "ribbon", ribbon.path);
 }
 
 /**
@@ -174,7 +204,7 @@ export async function itemPack(reg, alone, label, ownership = GM_ONLY) {
  * One imported before is written again in place.
  * @param {Writing} job
  * @param {{id: string, label: string, alone?: string, ownership?: object}} where id: the folder's key; label: its name; alone: a compendium of their own, by this name and the label, with no folder in it; ownership: who may see one of their own, the GM only unless it says
- * @param {{name: string, type: string, page: number, system: any, role?: import("../sheet/layout.mjs").Role, ranks?: import("../rules/ranks-math.mjs").Row[], key?: string, id?: string}[]} list key: what a later import knows it by, where its name is not that; id: the one a new item gets
+ * @param {{name: string, type: string, page: number, system: any, img?: string, role?: import("../sheet/layout.mjs").Role, ranks?: import("../rules/ranks-math.mjs").Row[], key?: string, id?: string}[]} list img: its picture from the book; key: what a later import knows it by, where its name is not that; id: the one a new item gets
  */
 export async function putItems(job, { id: categoryId, label, alone = "", ownership = GM_ONLY }, list) {
   const { reg, keeper } = job;
@@ -187,9 +217,9 @@ export async function putItems(job, { id: categoryId, label, alone = "", ownersh
   for (const e of list) {
     const id = `${reg.book.id}.${categoryId}.${e.key ?? keyOf(e.name)}`;
     const old = had.get(id);
-    const fields = [...itemFields(e.name, e.system), ...(e.ranks ? fieldsOf({ [`flags.${MODULE_ID}.ranks`]: e.ranks }) : [])];
+    const fields = [...itemFields(e.name, e.system), ...(e.img ? fieldsOf({ img: e.img }) : []), ...(e.ranks ? fieldsOf({ [`flags.${MODULE_ID}.ranks`]: e.ranks }) : [])];
     if (old) entries.push({ doc: old, fields });
-    else create.push({ fields, ...(e.id ? { _id: e.id } : {}), name: e.name, system: e.system, type: e.type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page }, ...(e.role ? { role: e.role } : {}), ...(e.ranks ? { ranks: e.ranks } : {}) } } });
+    else create.push({ fields, ...(e.id ? { _id: e.id } : {}), name: e.name, ...(e.img ? { img: e.img } : {}), system: e.system, type: e.type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page }, ...(e.role ? { role: e.role } : {}), ...(e.ranks ? { ranks: e.ranks } : {}) } } });
   }
   const { Item } = /** @type {any} */ (foundry).documents;
   const made = create.length ? await Item.createDocuments(create.map(({ fields: _, ...data }) => data), { pack: pack.collection, keepId: true }) : [];

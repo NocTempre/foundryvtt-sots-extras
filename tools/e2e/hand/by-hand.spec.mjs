@@ -11,6 +11,7 @@ import { numbered } from "../../../scripts/rules/does-math.mjs";
 import { NEEDS } from "../../../scripts/rules/ranks-math.mjs";
 import { expect, test, toPageOf } from "../fixtures.mjs";
 import { cover, differences, filled, look } from "./look.mjs";
+import { design } from "./design.mjs";
 import { hands } from "./hands.mjs";
 
 /** @typedef {import("./look.mjs").Import} Import */
@@ -185,6 +186,8 @@ test("rules values and tables", async ({ gm }) => {
   await setting("rules");
   const form = gm.locator("#sots-extras-rules");
   const put = async (/** @type {import("@playwright/test").Locator} */ field, /** @type {any} */ value) => {
+    // the window has pages, and a field stands on one of them
+    if (!(await field.isVisible())) await toPageOf(field);
     const tag = await field.evaluate((el) => (el instanceof HTMLInputElement ? el.type : el.localName));
     if (tag === "checkbox") await field.setChecked(Boolean(value));
     else if (tag === "select") {
@@ -198,6 +201,7 @@ test("rules values and tables", async ({ gm }) => {
   for (const [key, value] of Object.entries(all)) if (key !== "tables" && value !== null) await put(form.locator(`[name="${key}"]`), value);
   const typeTable = async (/** @type {import("@playwright/test").Locator} */ win, /** @type {string} */ id, /** @type {any[]} */ rows) => {
     const add = win.locator(`button[data-action=addRow][data-table="${id}"]`);
+    if (await add.count()) await toPageOf(add);
     // a table whose rows are given is typed whole; of any other, the rows that between them fill every column
     const chosen = process.env.HAND === "all" || !(await add.count()) ? rows : cover(/** @type {{row: any, features: string[]}[]} */ (rows.map((/** @type {any} */ row) => ({ row, features: filled(row) })))).map((x) => x.row);
     want.tables[id] = chosen;
@@ -218,7 +222,9 @@ test("rules values and tables", async ({ gm }) => {
   for (const [id, rows] of Object.entries(all.tables)) {
     if (!own.includes(id)) continue;
     await setting("rules");
-    await form.locator(`button[data-action=openTable][data-table="${id}"]`).click();
+    const opens = form.locator(`button[data-action=openTable][data-table="${id}"]`);
+    await toPageOf(opens);
+    await opens.click();
     const sheet = gm.locator(".sots-table-sheet").filter({ visible: true });
     await sheet.locator("[data-action=editTable]").click();
     await form.locator(".window-header [data-action=close]").click();
@@ -376,19 +382,12 @@ test("weapons, and the special abilities foes have", { tag: ["@core.166.7"] }, a
 });
 
 test("Professions", async ({ gm }) => {
-  const { create, open, type } = hands(gm);
-  await prove(gm, /^origin$/u, async (want) => {
+  const { create, open } = hands(gm);
+  await prove(gm, /^origin$/u, async (want, one) => {
     const uuid = await create("items", COPY, want.type);
-    const win = await open(uuid);
-    await win.locator("[name='system.kind']").selectOption(want.system.kind);
-    await expect.poll(async () => (await look(gm, uuid)).system.kind).toBe(want.system.kind);
-    for (const [n, key] of want.system.abilities.entries()) {
-      const list = win.locator("[data-drop=abilities]");
-      await list.locator("select").selectOption(key);
-      await list.locator("[data-action=addKey]").click();
-      await expect.poll(async () => (await look(gm, uuid)).system.abilities.length).toBe(n + 1);
-    }
-    await type(win.locator("[name='system.note']"), want.system.note);
+    // links are dropped in as they stand in the import
+    const system = await gm.evaluate(async (u) => (await /** @type {any} */ (foundry).utils.fromUuid(u)).toObject().system, one.uuid);
+    await design(hands(gm), await open(uuid), system);
     return uuid;
   });
 });

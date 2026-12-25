@@ -5,6 +5,7 @@
  * colour; what it holds is untouched.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { lowerTitle, raiseTitle } from "../bar.mjs";
 import { openWithin } from "../window-size.mjs";
 import { STYLE_HOOK, styleOf } from "./style.mjs";
 
@@ -25,6 +26,8 @@ function dress(/** @type {any} */ app) {
   if (wears) openWithin(app);
   for (const name of LOOK) element.classList.toggle(name, wears);
   element.classList.toggle("is-heroes", wears && isHeroes(entry));
+  if (wears) raiseTitle(app, element);
+  else lowerTitle(element);
 }
 
 /** Dresses each journal as it opens, and the open ones when the style changes. */

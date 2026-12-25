@@ -102,6 +102,11 @@ export class ArtPicker extends RedrawsParts(HandlebarsApplicationMixin(Applicati
     if (slot.kind && open().some((e) => e.use === slot.kind)) this.#kind = slot.kind;
   }
 
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    return { who: `${this.#slot.title}, ${this.#slot.target}` };
+  }
+
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);
@@ -111,7 +116,7 @@ export class ArtPicker extends RedrawsParts(HandlebarsApplicationMixin(Applicati
     const shown = all.filter((e) => (this.#kind === "all" || e.use === this.#kind) && (!this.#book || e.book === this.#book));
     return {
       ...context,
-      slot: { title: this.#slot.title, target: this.#slot.target, note: this.#slot.note },
+      slot: { note: this.#slot.note },
       picked: this.#picked,
       // one kind alone leaves nothing to choose
       kinds: kinds.length < 2 ? [] : [...kinds.map((use) => ({ use, label: game.i18n?.localize(`SOTS-EXTRAS.Picker.Kind.${use}`) ?? use, on: use === this.#kind })), { use: "all", label: t("AllKinds"), on: this.#kind === "all" }],
@@ -367,6 +372,18 @@ export function pickJournalArt(journal) {
     note: t("Note.Journal"),
     use: (path) => journal.setFlag(MODULE_ID, "ribbon", path),
   });
+}
+
+/** The flag that keeps the scene across an actor's title bar. */
+export const SCENE = "scene";
+
+/**
+ * Opens the picker for the scene across an actor's title bar.
+ * @param {any} actor
+ * @param {(path: string) => Promise<unknown>} use
+ */
+export function pickScene(actor, use) {
+  return openPicker({ id: `sots-extras-picker-scene-${actor.id}`, title: t("Slot.Scene"), target: String(actor.name), kind: "handout", current: String(actor.getFlag(MODULE_ID, SCENE) ?? ""), note: t("Note.Scene"), use });
 }
 
 /** The world's pictures, by where each shows, and the kind of picture shown first for it. */

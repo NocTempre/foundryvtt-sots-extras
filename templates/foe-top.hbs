@@ -1,10 +1,9 @@
 {{!-- Who the foe is and what it stands at: in play its points as pips, with Edit pressed their fields in the same places. --}}
-<section class="sots-foe-top {{#unless box}}is-boxless{{/unless}}">
-  {{#if edit}}<button type="button" class="sots-foe-figure" data-action="portrait" aria-label="{{localize 'SOTS-EXTRAS.Foe.Figure'}}"><img src="{{img}}" alt=""></button>
-  {{else}}<span class="sots-foe-figure"><img src="{{img}}" alt=""></span>{{/if}}
+{{!-- On its sheet the title bar has its picture and its name; the fight's card shows them here. --}}
+<section class="sots-foe-top {{#unless box}}is-boxless{{/unless}} {{#if barred}}is-barred{{/if}}">
+  {{#unless barred}}<span class="sots-foe-figure"><img src="{{img}}" alt=""></span>{{/unless}}
   <div class="sots-foe-who">
     {{#if edit}}
-    <input type="text" class="sots-foe-name" name="name" value="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Name'}}">
     <input type="text" class="sots-foe-tagline" name="flags.sots-extras.foe.tagline" value="{{tagline}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.Tagline'}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Tagline'}}">
     {{#if isGM}}
     <div class="sots-foe-forms" role="group" aria-label="{{localize 'SOTS-EXTRAS.Forms.Title'}}">
@@ -19,10 +18,12 @@
     </div>
     {{/if}}
     {{else}}
+    {{#if (or forms.length (not barred))}}
     <div class="sots-foe-head">
-      <h2 class="sots-foe-name">{{name}}</h2>
+      {{#unless barred}}<h2 class="sots-foe-name">{{name}}</h2>{{/unless}}
       {{#if forms.length}}<div class="sots-foe-forms" role="group" aria-label="{{localize 'SOTS-EXTRAS.Forms.Title'}}">{{#each forms}}<button type="button" class="sots-foe-button" data-action="form" data-form="{{id}}" aria-pressed="{{on}}">{{name}}</button>{{/each}}</div>{{/if}}
     </div>
+    {{/if}}
     {{#if tagline}}<p class="sots-foe-tagline">{{tagline}}</p>{{/if}}
     {{/if}}
     {{#if ends}}

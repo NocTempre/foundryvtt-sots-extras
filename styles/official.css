@@ -13,27 +13,6 @@
   gap: var(--sots-extras-space-8);
 }
 
-.sots-extras .sots-official-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--sots-extras-space-4) var(--sots-extras-space-24);
-  font-variant: normal;
-  letter-spacing: normal;
-}
-
-.sots-extras .sots-official-head h2 {
-  margin: 0;
-  border: 0;
-  color: inherit;
-  font: 400 var(--sots-extras-text-22) var(--sots-extras-display);
-}
-
-.sots-extras .sots-official-head span {
-  font-style: italic;
-  font-weight: 400;
-}
-
 .sots-extras .sots-official-columns {
   display: grid;
   flex: 1;

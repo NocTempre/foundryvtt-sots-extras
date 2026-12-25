@@ -91,12 +91,17 @@ class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     };
   }
 
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    return { who: this.#slot.name };
+  }
+
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);
     this.#icons = await allIcons();
-    const { name, color, current, style } = this.#slot;
-    return Object.assign(context, this.#view(), { name, now: iconHtml(current, color, style), sought: this.#sought });
+    const { color, current, style } = this.#slot;
+    return Object.assign(context, this.#view(), { now: iconHtml(current, color, style), sought: this.#sought });
   }
 
   /** @override */

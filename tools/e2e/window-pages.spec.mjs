@@ -122,8 +122,7 @@ test("a name too long for its field is said in full when pointed at", { tag: ["@
     return pc.id;
   }, name);
   try {
-    const field = gm.locator(".sots-hero input[name=name]");
-    await toPageOf(field);
+    const field = gm.locator(".sots-hero .sots-bar-name");
     await field.hover();
     await expect(gm.locator("#tooltip")).toHaveText(name);
   } finally {

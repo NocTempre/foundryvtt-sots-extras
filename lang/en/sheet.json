@@ -359,7 +359,6 @@
       "Adversary": "Adversary",
       "Name": "Name",
       "Tagline": "How the book sums them up",
-      "Figure": "Figure: click to change",
       "Specials": "Specials",
       "NewSpecial": "New special",
       "SpecialName": "Special",
@@ -653,6 +652,7 @@
         "Portrait": "Portrait",
         "Item": "Picture",
         "Journal": "Journal header",
+        "Scene": "Scene in the title bar",
         "Backdrop": "Backdrop behind sheets",
         "Spirit": "Spirit world on the scene screen",
         "Logo": "Wordmark on hero sheets",
@@ -661,6 +661,7 @@
       "Note": {
         "Portrait": "Chat cards show the portrait too.",
         "Journal": "Heads the journal for everyone who opens it.",
+        "Scene": "Shows across the top of the window for everyone who opens it.",
         "Backdrop": "Shows behind every sheet, under the night wash.",
         "Spirit": "Shows in the spirit world where the scene has no picture of its own.",
         "Logo": "Heads every hero sheet in place of the typed name.",

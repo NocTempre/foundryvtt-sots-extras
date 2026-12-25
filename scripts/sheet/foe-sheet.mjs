@@ -143,6 +143,7 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     const actor = /** @type {any} */ (this.document);
     const foe = actor.getFlag(MODULE_ID, FOE) ?? {};
     return Object.assign(context, foeCard(actor, { editable: this.isEditable, edit: this.editing, notesOpen: this.#notes }), {
+      barred: true,
       editing: this.editing,
       build: this.editing && game.user?.isGM ? this.#build(foe) : null,
       notes: actor.system.notes ?? "",
@@ -484,6 +485,12 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     const value = el.type === "number" ? int(el.value) : el.value;
     if (poolField) await this.#changePool(entryOf(el), poolField, value);
     else await /** @type {any} */ (this.document).items.get(entryOf(el))?.update(itemField === "cost" ? costFrom(el.value) : { [itemField === "name" ? "name" : `system.${itemField}`]: value });
+  }
+
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    const { name, img } = /** @type {any} */ (this.document);
+    return { name, img, typed: this.editing, pick: this.editing ? "portrait" : "" };
   }
 
   /** @type {Map<string, number>} how many rows each list had when last drawn */

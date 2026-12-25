@@ -27,6 +27,15 @@
   grid-template-columns: 6.5rem minmax(0, 1fr);
 }
 
+/* on its sheet: its picture and its name stand in the title bar */
+.sots-extras .sots-foe-card .sots-foe-top.is-barred {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.sots-extras .sots-foe-card .sots-foe-top.is-barred.is-boxless {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .sots-extras .sots-foe-card .sots-foe-figure {
   display: block;
   width: 6.5rem;
@@ -122,7 +131,6 @@
   font: italic 400 var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
 }
 
-.sots-extras .sots-foe-card input.sots-foe-name,
 .sots-extras .sots-foe-card input.sots-foe-tagline {
   height: auto;
   padding: 0 var(--sots-extras-space-4);

@@ -4,6 +4,7 @@
  * whose it is) in the title bar, so nothing is said twice. How the frame looks
  * is styles/frame.css, with the values the Style window keeps.
  */
+import { drawBar } from "./bar.mjs";
 import { closestTo } from "./find.mjs";
 import { itemColor, itemIcon } from "./sheet/ability-groups.mjs";
 import { iconUrl } from "./sheet/icons.mjs";
@@ -153,18 +154,19 @@ export function dropHint() {
   if (tooltip?.element && !tooltip.element.isConnected) tooltip.deactivate();
 }
 
-/** The fields that show their words in full while pointed at. */
+/** The fields, and the names in a title bar, that show their words in full while pointed at. */
 const cut = new WeakSet();
 
 /** Says in full what a field is too narrow to show. */
 function sayCut(/** @type {PointerEvent} */ event) {
-  const field = closestTo(event.target, ".sots-extras :is(input[type=text], select)");
-  if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement)) return;
+  const field = /** @type {HTMLElement|null} */ (closestTo(event.target, ".sots-extras :is(input[type=text], select, .sots-bar-name)"));
+  if (!field) return;
   if (cut.has(field)) delete field.dataset.tooltipText;
   else if (field.dataset.tooltip !== undefined || field.dataset.tooltipText) return;
   if (field.scrollWidth <= field.clientWidth) return;
   cut.add(field);
-  field.dataset.tooltipText = field instanceof HTMLSelectElement ? [...field.selectedOptions].map((o) => o.text).join(", ") : field.value;
+  if (field instanceof HTMLSelectElement) field.dataset.tooltipText = [...field.selectedOptions].map((o) => o.text).join(", ");
+  else field.dataset.tooltipText = field instanceof HTMLInputElement ? field.value : field.textContent;
 }
 
 /**
@@ -201,6 +203,7 @@ export function registerFrame() {
     const element = /** @type {HTMLElement} */ (app.element);
     // in a browser window of its own the document's is another one
     element.addEventListener("keydown", keepSpace);
+    drawBar(app, element);
     holdHeight(app, element, options?.position?.height);
     holdLeast(app, element);
     if (app instanceof foundry.applications.api.DialogV2) raiseHead(element);

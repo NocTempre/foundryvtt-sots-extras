@@ -36,6 +36,12 @@ export class ClueSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
 
   static TABS = { primary: { initial: "says", tabs: ["says", "finds", "leads"].map((id) => ({ id, label: `SOTS-EXTRAS.Clue.Page.${id}` })) } };
 
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    const { name, system } = /** @type {any} */ (this.document);
+    return { name, typed: this.isEditable, who: system.scene ? t("InScene", { n: system.scene }) : "" };
+  }
+
   /** A world clue's "Give to…", for the GM: a copy on each hero chosen (found.mjs). */
   /** @override */
   _getHeaderControls() {

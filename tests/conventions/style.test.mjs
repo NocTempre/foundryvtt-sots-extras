@@ -184,3 +184,9 @@ void test("in a window only a list its template marks as endless scrolls, never 
   assert.deepEqual(scrolls.filter((name) => !pages.has(name)), [], "mark the list data-endless in its template, or split the page");
   assert.ok(filesIn("templates", ".hbs").some((f) => read(f).includes("data-endless")), "the marks were read");
 });
+
+void test("no page has a name field of its own: a window's name is typed in its title bar", () => {
+  // these two make something new, which has no window yet
+  const makes = ["templates/clue-manager-groups.hbs", "templates/lines-into.hbs"];
+  assert.deepEqual(filesIn("templates", ".hbs").filter((f) => read(f).includes('name="name"')), makes, "say the name in the window's `bar` (scripts/bar.mjs)");
+});

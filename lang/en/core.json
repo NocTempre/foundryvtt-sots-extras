@@ -27,7 +27,9 @@
       "Edit": "Edit",
       "Leave": "Close without saving?",
       "Unseen": "Hidden",
-      "LeaveSure": "What you changed in this window is not saved yet. Close it and lose the changes?"
+      "LeaveSure": "What you changed in this window is not saved yet. Close it and lose the changes?",
+      "Name": "Name",
+      "Picture": "Change the picture"
     },
     "Divider": {
       "Tip": "Drag to resize. Arrow keys move it; double-click resets."

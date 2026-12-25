@@ -16,6 +16,6 @@ export function notWhole(el) {
   const cut = boxes.filter((at) => !at.closest("[data-endless]") && getComputedStyle(at).textOverflow !== "ellipsis" && at.scrollHeight > at.clientHeight + 2);
   const nested = lists.filter((at) => at.parentElement?.closest("[data-endless]") && at.scrollHeight > at.clientHeight + 2);
   const tabs = all.find((at) => at.matches(".sots-tabs:not(.is-side)"))?.getBoundingClientRect();
-  const over = tabs ? all.filter((at) => at.matches("button, input, select, textarea, p, small") && at.getBoundingClientRect().bottom <= tabs.top && !at.closest(".sots-tracks, .sots-statbox, .sots-party-shape, .sots-clue-band")) : [];
+  const over = tabs ? all.filter((at) => at.matches("button, input, select, textarea, p, small") && at.getBoundingClientRect().bottom <= tabs.top && !at.closest(".sots-tracks, .sots-statbox")) : [];
   return [...cut.map((at) => `${says(at)} hides ${at.scrollHeight - at.clientHeight}`), ...nested.map((at) => `${says(at)} scrolls in another list`), ...over.map((at) => `${says(at)} stands over the tabs`)];
 }

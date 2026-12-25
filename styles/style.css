@@ -204,7 +204,7 @@
   grid-template-columns: 7.75rem minmax(0, 1fr) var(--sots-extras-size-tap);
   align-items: center;
   gap: 0 var(--sots-extras-space-8);
-  min-height: 2.125rem;
+  min-height: 2rem;
   line-height: 1.1;
 }
 

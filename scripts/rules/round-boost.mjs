@@ -6,7 +6,9 @@
  */
 import { attacked, kindOf, nowOf, putOn } from "./effects.mjs";
 import { pierceTags } from "./fight-math.mjs";
+import { rulesValues } from "./rules.mjs";
 import { withWorn } from "./worn.mjs";
+import { MODULE_ID } from "../sheet/pack.mjs";
 import { int } from "../numbers.mjs";
 
 const inFight = () => Boolean(game.combat?.started);
@@ -27,8 +29,8 @@ export async function readyForRound(actor) {
   if (ready) await putOn(actor, ready);
 }
 
-/** Whether every hit on an actor is halved now. */
-export const halvedNow = (/** @type {any} */ actor) => nowOf(actor).half === true;
+/** Whether every hit on a track of an actor is halved now. */
+export const halvedNow = (/** @type {any} */ actor, /** @type {"health"|"morale"} */ track) => nowOf(actor).half === true || nowOf(actor)[track === "health" ? "halfHealth" : "halfMorale"] === true;
 
 /** Whether nothing takes Health from an actor now. */
 export const untouchedNow = (/** @type {any} */ actor) => nowOf(actor).untouched === true;
@@ -61,6 +63,21 @@ export function piercing(actor, route) {
   return tags.length || route?.drain.length ? { drain: [...(route?.drain ?? [])], tags } : undefined;
 }
 
+/** How many of an actor's things are marked as iconic gear. */
+export const iconicOf = (/** @type {any} */ actor) => /** @type {any[]} */ (actor?.items?.contents ?? []).filter((i) => i.getFlag?.(MODULE_ID, "iconic")).length;
+
+/** The Grit iconic gear gives a hero who has enough of it (core p. 42 and 75). */
+export function iconicGrit(/** @type {any} */ actor) {
+  if (actor?.type !== "pc") return 0;
+  const { buildGear, buildGrit } = rulesValues();
+  return int(buildGear) > 0 && iconicOf(actor) >= int(buildGear) ? int(buildGrit) : 0;
+}
+
+/** A stat with what is worn (worn.mjs) and, for Grit, the gear that makes the hero who they are: the best counts. */
+export function wornNow(/** @type {any} */ actor, /** @type {string} */ key, /** @type {{ability?: string, tags?: string[]}} */ attack = {}) {
+  return Math.max(withWorn(actor, key, attack), key === "grit" ? iconicGrit(actor) : 0);
+}
+
 /**
  * A stat as it stands: the sheet's value with what is worn and what is in effect.
  * @param {any} actor
@@ -69,7 +86,7 @@ export function piercing(actor, route) {
  * @returns {number}
  */
 export function statNow(actor, key, attack) {
-  const [base, now] = [withWorn(actor, key, attack), int(nowOf(actor)[key])];
+  const [base, now] = [wornNow(actor, key, attack), int(nowOf(actor)[key])];
   if (key !== "armor" && key !== "grit") return base + now;
   // a ward stands against sorcery alone
   return Math.max(base, now, attack?.ability === "sorcery" ? int(nowOf(actor).ward) : 0);

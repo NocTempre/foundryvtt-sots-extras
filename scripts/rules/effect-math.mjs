@@ -49,7 +49,7 @@ const STATS = /** @type {Record<string, string[]>} */ ({
   move: ["move"],
   bond: ["bond"],
 });
-const YES = ["hidden", "strangled", "talks", "solidAll", "badLuck", "half", "ready", "berserk", "possessed", "freeTrack", "spared", "untouched", "turnsArmor", "turnsGrit", "linger", "apart", "healsLess", "healsNone"];
+const YES = ["hidden", "strangled", "talks", "solidAll", "badLuck", "half", "halfHealth", "halfMorale", "ready", "berserk", "possessed", "freeTrack", "spared", "untouched", "turnsArmor", "turnsGrit", "linger", "apart", "healsLess", "healsNone"];
 
 /** Whether an effect of this kind is for one General ability, whose key it names. */
 export const onAbility = (/** @type {string} */ stat) => ["twice", "harderFor", "boost"].includes(stat);

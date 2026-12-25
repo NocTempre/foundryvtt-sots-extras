@@ -56,9 +56,10 @@ export function raised(c, test, n) {
 }
 
 /**
- * Who goes first: the lowest rank, then foes; one with no rank listed before them all.
- * @template {{rank: number|null, foe: boolean}} T
+ * Who goes first: whoever bolts, then the lowest rank, then foes (core p. 59); one with no rank listed before the ranked.
+ * @template {{uuid: string, rank: number|null, foe: boolean}} T
  * @param {T[]} rows
+ * @param {string} [bolts] the uuid of who acts first, whatever their rank
  * @returns {T[]}
  */
-export const inOrder = (rows) => [...rows].sort((x, y) => (x.rank ?? -1) - (y.rank ?? -1) || Number(y.foe) - Number(x.foe));
+export const inOrder = (rows, bolts = "") => [...rows].sort((x, y) => Number(y.uuid === bolts) - Number(x.uuid === bolts) || (x.rank ?? -1) - (y.rank ?? -1) || Number(y.foe) - Number(x.foe));

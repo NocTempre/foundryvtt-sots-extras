@@ -181,7 +181,7 @@ export function registerAskTest() {
     const call = /** @type {Call|undefined} */ (message?.getFlag(MODULE_ID, FLAG));
     const at = int(button.dataset.sotsAsked);
     const item = call && call.done?.[at] === undefined ? sync(call.targets[at]?.item ?? "") : null;
-    if (item?.parent?.isOwner) void followTest(item, call?.n ?? 0, { kind: FLAG, card: message.id, at }, { words: call?.words });
+    if (item?.parent?.isOwner) void followTest(item, call?.n ?? 0, { kind: FLAG, card: message.id, at }, { words: call?.words, answered: () => message.getFlag(MODULE_ID, FLAG)?.done?.[at] !== undefined });
   });
   onCard(draw);
   // a best thing in life used on a test that had counted

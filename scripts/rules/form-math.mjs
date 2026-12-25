@@ -23,6 +23,15 @@ const lost = (was, next) => (was.value > (was.min ?? 0) ? was.max - was.value : 
 export const carried = (was, next) => ({ ...next, value: was ? Math.max(next.min ?? 0, next.max - lost(was, next)) : next.value });
 
 /**
+ * Whether a foe has died in the form it leaves: out of Health, and not brought down by its Morale. What rises then starts whole.
+ * @param {Partial<Record<string, Track>>} was its tracks
+ */
+export function died({ health, morale }) {
+  const out = (/** @type {Track|undefined} */ r) => Boolean(r && r.max > 0 && r.value <= Math.min(0, r.min ?? 0));
+  return out(health) && !out(morale);
+}
+
+/**
  * The pools of the form it takes, each with what the same pool of the other has paid.
  * @template {{id: string, value: number, max: number}} P
  * @param {P[]} was

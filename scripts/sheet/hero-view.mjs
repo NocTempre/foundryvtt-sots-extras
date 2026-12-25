@@ -12,8 +12,8 @@ import { otherTalent } from "../rules/option-play.mjs";
 import { effectChoices } from "../rules/effect-form.mjs";
 import { inEffect } from "../rules/in-effect.mjs";
 import { givenBy, nameOf, ranksNow } from "../rules/ranks.mjs";
-import { statNow } from "../rules/round-boost.mjs";
-import { isWorn, rollsOf, spheresLent, usesOf, wearable, withWorn } from "../rules/worn.mjs";
+import { iconicGrit, iconicOf, statNow, wornNow } from "../rules/round-boost.mjs";
+import { isWorn, rollsOf, spheresLent, usesOf, wearable } from "../rules/worn.mjs";
 
 import { glyphsOf } from "../rules/curses.mjs";
 import { namesView } from "../rules/names.mjs";
@@ -349,7 +349,7 @@ function statShown(app, stat) {
   const n = statNow(actor, stat);
   if (n === int(actor.system.stats?.[stat])) return { now: "", worn: "" };
   if (app.editing !== "character") return { now: String(n), worn: "" };
-  const geared = withWorn(actor, stat);
+  const geared = wornNow(actor, stat);
   return { now: "", worn: n === geared ? t("WithGear", { n: geared }) : (game.i18n?.format("SOTS-EXTRAS.InEffect.Now", { n: String(n) }) ?? "") };
 }
 
@@ -462,6 +462,13 @@ function sorceryHurts(actor) {
   if (!item) return null;
   const picked = pickedTracks(item);
   return { id: item.id, free: freeNow(actor), tracks: TRACKS.map(({ key, name }) => ({ key, name, on: picked.length === 1 && picked[0] === key })) };
+}
+
+/** How much of a hero's gear is iconic, and the Grit it gives once it is enough; "" for none. */
+function iconicSays(/** @type {any} */ actor) {
+  const [n, grit] = [iconicOf(actor), iconicGrit(actor)];
+  if (!n) return "";
+  return game.i18n?.format(`SOTS-EXTRAS.Homes.${grit ? "IconicGrit" : "IconicCount"}`, { n: String(n), grit: String(grit) }) ?? "";
 }
 
 /** @param {any} a an Allegiance's line */
@@ -577,7 +584,7 @@ export async function heroContext(app) {
     // the colours the sheet marks things with, from the rules' palette and the ability groups
     colors: { general: groupColor("General") },
     gear: gear.map((/** @type {any} */ i) => gearRow(actor, i)),
-    iconicCount: gear.filter((/** @type {any} */ i) => i.getFlag(MODULE_ID, "iconic")).length,
+    iconic: iconicSays(actor),
     afflictions: ailing(actor, tracks),
     glyphs: glyphsOf(actor),
     names: namesView(actor),

@@ -33,23 +33,13 @@ const t = words("Pursuit");
 const board = words("Board");
 /** Whether this seat is the GM's. */
 export const gm = () => Boolean(game.user?.isGM);
-/** The leads and losses a contest's pick lists offer: the GM's to change where they stand. */
-const LEAD = { short: 10, usual: 15, long: 20 };
-const LOSS = { close: 3, far: 5 };
-const LEADS = Object.values(LEAD);
-const LOSSES = Object.values(LOSS);
-/** The lead a side is to reach, until the GM says another. */
-export const USUAL_LEAD = LEAD.usual;
+/** How far the track is drawn at least. */
+const DRAWN = 10;
 /** The steps between the lines of the track, and how long it is before the wider ones. */
 const STEPS = { fine: 5, middling: 10, wide: 20 };
 const LONG = { middling: 30, wide: 60 };
-const entries = (/** @type {number[]} */ list) => list.map((n) => ({ id: String(n), name: t("ByN"), n }));
-/** What the pick list of the winning lead offers, or the losing one's. */
-export const offers = (/** @type {string} */ key) => entries(key === "goal" ? LEADS : LOSSES);
-const pickOf = (/** @type {number} */ n, /** @type {number[]} */ list) => {
-  if (!n) return "";
-  return list.includes(n) ? String(n) : { id: "custom", name: "", n };
-};
+/** A lead or a loss is Off or the GM's own number: a book that names one says it in its scene. */
+const pickOf = (/** @type {number} */ n) => (n ? { id: "custom", name: "", n } : "");
 /** @type {Turn} */
 export const NOTHING = { spend: 0, point: "", special: "" };
 
@@ -161,7 +151,7 @@ export function everyOf(/** @type {Row[]} */ rows, /** @type {boolean} */ may) {
 
 /** How far the lines go. */
 function topOf(/** @type {Contest} */ c) {
-  return Math.max(LEADS[0], c.goal, ...c.rows.filter((r) => !r.ride && !r.out).map(leadBy));
+  return Math.max(DRAWN, c.goal, ...c.rows.filter((r) => !r.ride && !r.out).map(leadBy));
 }
 
 /** The numbers along the lines. */
@@ -212,7 +202,7 @@ function winsOf(/** @type {Contest} */ c, /** @type {"a"|"b"} */ side) {
   const { wins, at, beaten = "" } = c.wins[side];
   const others = c.rows.filter((r) => r.side !== side && (!("in" in r) || r.in));
   const foe = wins === "empty" ? others.find((r) => r.id === beaten) : undefined;
-  return { side, wins, at, lead: wins === "lead", empty: wins === "empty", beaten: foe?.id ?? "", beats: { "": t("Wins.nobody"), ...Object.fromEntries(others.map((r) => [r.id, r.name])) }, may: gm() && !c.over, ways: { "": t("Wins.usual"), "empty": t("Wins.empty"), "lead": t("Wins.lead") }, says: wins ? `${t(`Wins.${wins}`)}${wins === "lead" ? ` ${at}` : ""}${foe ? ` ${t("Wins.andBeaten", { name: foe.name })}` : ""}` : "" };
+  return { side, wins, at: at || "", lead: wins === "lead", empty: wins === "empty", beaten: foe?.id ?? "", beats: { "": t("Wins.nobody"), ...Object.fromEntries(others.map((r) => [r.id, r.name])) }, may: gm() && !c.over, ways: { "": t("Wins.usual"), "empty": t("Wins.empty"), "lead": t("Wins.lead") }, says: wins ? `${t(`Wins.${wins}`)}${wins === "lead" && at ? ` ${at}` : ""}${foe ? ` ${t("Wins.andBeaten", { name: foe.name })}` : ""}` : "" };
 }
 
 /** Between two pools: who is ahead, and the tests that bring points back. */
@@ -221,7 +211,7 @@ export function betweenOf(/** @type {Contest} */ c) {
   const names = Object.fromEntries(/** @type {const} */ (["b", "a"]).map((s) => [s, poolHolder(c, s)?.name ?? t(`Side.${s}`)]));
   const side = sideLead(c, "a") >= 0 ? "a" : "b";
   const n = sideLead(c, side);
-  const top = Math.max(LEADS[0], n, ...Object.values(c.wins).filter((w) => w.wins === "lead").map((w) => w.at));
+  const top = Math.max(DRAWN, n, ...Object.values(c.wins).filter((w) => w.wins === "lead").map((w) => w.at));
   const r = poolHolder(c, side);
   return {
     at: n / top, says: n ? t("AheadBy", { name: names[side], n }) : t("Even"), color: (r && sideColor(r, actorOf(r))) || paletteColor("ally"),
@@ -381,8 +371,8 @@ export function setupOf(/** @type {Look} */ look, /** @type {Draft} */ d) {
   return {
     race, every: everyOf(inside.rows, true), only: t("Boost"), drag: t(race ? "DragRace" : "DragChase"), lists: race ? [{ side: "a", title: t("Racers"), units: a }] : [{ side: "b", title: t("Side.b"), units: b, wins: winsOf(d, "b") }, { side: "a", title: t("Side.a"), units: a, wins: winsOf(d, "a"), bolts: { "": game.i18n?.localize("SOTS-EXTRAS.Pick.Off"), ...Object.fromEntries(inside.rows.filter((/** @type {Row} */ r) => r.side === "a").map((/** @type {Row} */ r) => [r.id, r.name])) } }],
     bolt: d.bolt, rounds: d.rounds, act: d.act, where: d.where, wheres: { "test": t(race ? "Where.race" : "Where.chase"), "act": t("Where.act"), "": t("Where.none") },
-    goal: race ? pickField({ label: t("WinsAt"), name: "goal", entries: entries(LEADS), value: pickOf(d.goal, LEADS) }) : "",
-    trail: race ? "" : pickField({ label: t("LosesAt"), name: "trail", entries: entries(LOSSES), value: pickOf(d.trail, LOSSES) }),
+    goal: race ? pickField({ label: t("WinsAt"), name: "goal", entries: [], value: pickOf(d.goal) }) : "",
+    trail: race ? "" : pickField({ label: t("LosesAt"), name: "trail", entries: [], value: pickOf(d.trail) }),
     rest: d.rows.filter((r) => !r.in).map((r) => ({ id: r.id, name: r.name, img: actorOf(r)?.img, side: sideColor(r, actorOf(r)), picked: r.id === look.picked })),
     picked: picked ? { id: picked.id, name: picked.name, sides: (race ? ["a"] : ["b", "a"]).filter((s) => !picked.in || picked.side !== s).map((s) => ({ side: s, says: t(race ? "Enter" : `Put.${s}`) })), inside: picked.in, mates: !picked.in ? [] : inOrder(inside).filter((x) => x.id !== leadOf(inside, picked.id) && x.side === picked.side).map((x) => ({ id: x.id, says: t("GoesWith", { names: nameList(crewOf(inside, x.id)) }) })), crewed: picked.in && crewOf(inside, picked.id).length > 1 } : null,
     ready: race ? a.length > 1 : a.length > 0 && b.length > 0,

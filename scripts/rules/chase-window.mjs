@@ -21,7 +21,7 @@ import { selectedActors } from "./field.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
-import { NOTHING, gm, offers, playOf, setupOf, USUAL_LEAD } from "./chase-draw.mjs";
+import { NOTHING, gm, playOf, setupOf } from "./chase-draw.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -303,7 +303,7 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
         if (what === "back") return { ...c, back: { ...c.back, [name]: ["of", "to"].includes(name) ? value : n } };
         return what === "made"
           ? { ...c, made: { ...c.made, [c.back.of]: n } }
-          : { ...c, wins: { ...c.wins, [what]: { ...c.wins[what], ...(name === "wins" ? { wins: value, at: c.wins[what].at || USUAL_LEAD } : { [name]: name === "beaten" ? value : n }) } } };
+          : { ...c, wins: { ...c.wins, [what]: { ...c.wins[what], [name]: ["wins", "beaten"].includes(name) ? value : n } } };
       };
       const next = withTyped();
       return this.draft ? next : settle(next);
@@ -342,7 +342,7 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     } else if (/^(?:goal|trail)/u.test(name)) {
       const [key] = name.split(".", 1);
       const got = Object.fromEntries([.../** @type {NodeListOf<HTMLInputElement|HTMLSelectElement>} */ (this.element.querySelectorAll(`[name^="${key}"]`))].map((x) => [x.name, x.value]));
-      const pick = readPick(got, key, offers(key));
+      const pick = readPick(got, key, []);
       // a custom number is typed next
       if (name === key && pick?.id === "custom") return;
       Object.assign(d, { [key]: Math.max(0, pick?.n ?? 0) });

@@ -275,6 +275,7 @@ test("a battle runs between two pools, with a lead and points that come back", {
     // it takes two things: their pool empty, and they themselves beaten
     await app.locator("select[name=beaten][data-pools=a]").selectOption({ label: "Made-up raiders" });
     await app.locator("select[data-pools=b]").selectOption("lead");
+    await expect(app.locator("input[data-pools=b][name=at]")).toHaveValue("");
     await app.locator("input[data-pools=b][name=at]").fill("15");
     await app.locator("input[data-pools=b][name=at]").press("Tab");
     await app.screenshot({ path: `${SHOTS}/battle-setup.png` });

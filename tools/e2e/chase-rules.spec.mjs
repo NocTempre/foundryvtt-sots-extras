@@ -156,7 +156,11 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     for (const name of ["Runner", "Ada"]) await line(name).locator("select[name=key]").selectOption("burglary");
     await line("Bo").locator("[data-action=pick]").click();
     await app.getByRole("button", { name: "Leave out" }).click();
-    await app.locator("select[name=trail]").selectOption("3");
+    // how much is the GM's to say: the list offers no number of a book's
+    await expect(app.locator("select[name=trail] option")).toHaveText(["Off", "Custom"]);
+    await app.locator("select[name=trail]").selectOption("custom");
+    await app.locator("input[name='trail.n']").fill("3");
+    await app.locator("input[name='trail.n']").press("Tab");
     await app.locator("[data-action=begin]").click();
     await expect.poll(async () => (await kept()).trail).toBe(3);
     await ease(30);

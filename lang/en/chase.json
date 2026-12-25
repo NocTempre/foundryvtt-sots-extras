@@ -3,7 +3,6 @@
     "Pursuit": {
       "Chase": "Chase",
       "Race": "Race",
-      "ByN": "By",
       "OneAtATime": "End the one under way first: one chase or race runs at a time.",
       "Side": {
         "a": "Runners",

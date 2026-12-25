@@ -109,7 +109,7 @@
       "First": "{names} won the chase, so goes first.",
       "FirstOf": "{names} won the chase, so one of them goes first.",
       "FirstUsual": "Nobody won the chase, so the usual order holds.",
-      "RangeFrom": "The book gives no ranges here. These are a proposal, measured from {name}.",
+      "RangeFrom": "Pick how far each is from {name}. What you leave open is set in the fight's Ranges step.",
       "SetFight": "Set up the fight",
       "Rounds": "Rounds",
       "WinsAt": "Wins at once with a lead of",

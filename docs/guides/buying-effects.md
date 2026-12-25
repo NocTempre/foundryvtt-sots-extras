@@ -14,14 +14,14 @@ ability offers under **What it buys**.
 
 The number and how long it lasts are filled in from the
 [rules values](rules-values.md), and you can change both here. The effect
-stands under **In effect** on that hero's sheet and ends by itself. The GM can
+stands under **In effect** on the sheet's **General** tab and ends by itself. The GM can
 press **Undo** on the card, which brings the point back too.
 
 ## Buy one of your own
 
 1. Open the **Actors** sidebar tab. Press **Example hero**.
 2. Right-click **Charm**. Tick **Custom**. Type `Example omen` under **Name**. Pick **Armor** under **Changes**. Type `2` under **How much**.
-3. Press **Spend**. You see **Example omen**.
+3. Press **Spend**. Open the **General** tab. You see **Example omen**.
 
 ## Change what a point buys
 

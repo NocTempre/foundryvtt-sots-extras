@@ -27,7 +27,7 @@
 
 .sots-extras.sots-dashboard .sots-board-switches p {
   flex: none;
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-dashboard .sots-board-bar input {
@@ -110,7 +110,7 @@
   color: var(--sots-extras-ink);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-18);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
   line-height: 1.25;
 }
 

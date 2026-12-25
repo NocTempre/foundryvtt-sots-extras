@@ -127,7 +127,7 @@
 }
 
 .sots-extras.sots-ask-card em[data-passed] {
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 /* the Difficulties one roll is held to, on the board, the card that asks and the roll's own: each under the one before */

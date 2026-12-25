@@ -1,0 +1,1 @@
+The style "Foundry default" is now plain all through: only points, coins and the Health and Morale circles have a colour, links and whose turn it is take Foundry's own yellow, and text, headings, tabs and buttons have the font, size and weight of Foundry's own windows. A copy of it you saved as your own stays as you saved it.

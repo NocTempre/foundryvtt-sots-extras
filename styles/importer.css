@@ -278,7 +278,7 @@
 .sots-extras.sots-importer .sots-importer-rows > .is-head {
   min-height: 0;
   border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-paper-deep);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-importer .sots-importer-rows > li > [data-action] {
@@ -296,7 +296,7 @@
   border: 0;
   background: none;
   color: var(--sots-extras-ink);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 /* a source's state: a dashed ring waits, half is under way, full is done, a cross failed */
@@ -516,7 +516,7 @@
 }
 
 .sots-extras.sots-importer .sots-importer-page figcaption {
-  --sots-extras-link: color-mix(in oklab, var(--sots-extras-c-link) 40%, white);
+  --sots-extras-link: color-mix(in oklab, var(--sots-extras-c-link) 40%, var(--sots-extras-c-paper));
   --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-c-link) 30%, white);
 
   padding: var(--sots-extras-space-3) var(--sots-extras-space-8);

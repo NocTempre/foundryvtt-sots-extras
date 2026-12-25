@@ -32,11 +32,11 @@
   align-items: end;
   justify-content: space-between;
   margin: var(--sots-extras-space-6) 0 0;
-  border-bottom: var(--sots-extras-size-line) solid var(--sots-extras-dot);
+  border-bottom: var(--sots-extras-size-line) solid var(--sots-extras-said);
   color: var(--sots-extras-c-ink);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-16);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-design h4 small,
@@ -88,7 +88,7 @@
   color: var(--sots-extras-c-ink);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-15);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-design h4 button,
@@ -296,7 +296,7 @@
   align-items: center;
   justify-content: flex-end;
   padding: var(--sots-extras-space-8) var(--sots-extras-space-12) 0;
-  border-top: var(--sots-extras-shape-frame) var(--sots-extras-dot);
+  border-top: var(--sots-extras-shape-frame) var(--sots-extras-said);
 }
 
 .sots-extras.sots-design .sots-design-foot label {
@@ -308,8 +308,8 @@
 
 .sots-extras.sots-design .sots-design-drag {
   padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
-  border: var(--sots-extras-size-line) solid var(--sots-extras-dot);
-  font-weight: 700;
+  border: var(--sots-extras-size-line) solid var(--sots-extras-said);
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 /* narrowed, the three stand under one another and scroll as one page */
@@ -344,7 +344,7 @@
 }
 
 .sots-extras.sots-give .sots-give-way:has(:checked) {
-  border-color: var(--sots-extras-dot);
+  border-color: var(--sots-extras-said);
   background: var(--sots-extras-c-field);
 }
 
@@ -365,7 +365,7 @@
   width: auto;
   padding: 0;
   color: var(--sots-extras-ink);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-give .sots-give-ranks [data-left] {
@@ -388,5 +388,5 @@
 }
 
 .sots-extras.sots-give .sots-give-row .sots-extras-icon {
-  color: var(--sots-extras-dot);
+  color: var(--sots-extras-said);
 }

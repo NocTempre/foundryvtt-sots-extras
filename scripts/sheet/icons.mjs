@@ -38,7 +38,9 @@ function wearIcons() {
 }
 
 /** The disc under an icon, and which of the page's two colours for words the icon takes on it. */
-function discStyle(/** @type {string} */ color, style = styleOf()) {
+function discStyle(/** @type {string} */ mark, style = styleOf()) {
+  // where only tokens have colours, on the grey of a field
+  const color = style.tint === "tokens" ? String(style.field) : mark;
   const [light, dark] = [String(style.cream), String(style[darkOf(style)])];
   return `--sots-extras-disc: ${color}; --sots-extras-on: var(--sots-extras-c-${standsOn(color, light, dark) === light ? "cream" : darkOf(style)}); `;
 }

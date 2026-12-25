@@ -21,7 +21,7 @@
   padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
   background: var(--sots-extras-head);
   color: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
   text-align: center;
 }
 
@@ -31,7 +31,7 @@
 
 .sots-extras.sots-reference .sots-reference-names th {
   background: var(--sots-extras-head-soft);
-  text-transform: uppercase;
+  text-transform: var(--sots-extras-shape-upper);
   font-size: var(--sots-extras-text-14);
 }
 
@@ -61,7 +61,7 @@
   color: var(--sots-extras-head);
   font-family: inherit;
   font-size: var(--sots-extras-text-18);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-reference ul {
@@ -101,7 +101,7 @@
 /* a tool on the web: a link in the page's own ink, for the link colour is a book's page */
 .sots-extras.sots-reference .sots-reference-web {
   color: inherit;
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
   text-decoration: underline;
   text-underline-offset: 0.15em;
   text-shadow: none;
@@ -157,7 +157,7 @@
 .sots-extras.sots-page-link {
   --sots-extras-link-seed: var(--sots-extras-c-link);
 
-  color: var(--sots-extras-link, light-dark(var(--sots-extras-link-seed), color-mix(in oklab, var(--sots-extras-link-seed) 40%, white)));
+  color: var(--sots-extras-link, light-dark(var(--sots-extras-link-seed), color-mix(in oklab, var(--sots-extras-link-seed) 40%, var(--sots-extras-c-paper))));
   text-decoration: underline;
   text-underline-offset: 0.15em;
   text-shadow: none;

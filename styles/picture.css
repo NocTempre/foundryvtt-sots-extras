@@ -16,7 +16,7 @@
   border: 2px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
   background: color-mix(in srgb, var(--sots-extras-focus, var(--sots-extras-c-focus)) 20%, transparent);
   color: var(--sots-extras-c-white);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   pointer-events: none;
 }
 

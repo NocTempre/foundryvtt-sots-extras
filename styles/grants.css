@@ -12,7 +12,7 @@
 
 .sots-extras.sots-grants .sots-grant-top > label {
   color: var(--sots-extras-ink);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-grants .sots-grant-top > select {
@@ -82,7 +82,7 @@
 }
 
 .sots-extras.sots-grants .sots-grant-all {
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-grants .sots-grant-who label:has(:disabled) {

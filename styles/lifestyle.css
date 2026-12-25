@@ -26,7 +26,7 @@
 }
 
 .sots-extras .sots-life button.sots-life-level {
-  --sots-extras-token: var(--sots-extras-c-wealth);
+  --sots-extras-token: var(--sots-extras-pip-wealth);
 
   display: flex;
   flex-direction: column;
@@ -136,7 +136,7 @@
 
 /* what the life costs stays under the levels, paid or not */
 .sots-extras .sots-life-cost {
-  --sots-extras-ring: var(--sots-extras-c-lifestyle);
+  --sots-extras-ring: var(--sots-extras-pip-lifestyle);
 }
 
 /* the points of a pile in a row as they are on a board */
@@ -184,7 +184,7 @@
   border-radius: 0;
   background: none;
   color: var(--sots-extras-ink);
-  font: 600 var(--sots-extras-text-16)/1 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-16)/1 var(--sots-extras-serif);
   text-align: center;
   justify-content: center;
 }

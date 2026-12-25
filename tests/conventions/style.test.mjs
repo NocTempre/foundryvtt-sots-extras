@@ -24,15 +24,15 @@ void test("what the Style window sets starts with the same value there and in th
 });
 
 void test("every shared value a style or script names is there, and every one but a palette row's is used", () => {
-  const named = new Set([...styles, VALUES, ...filesIn("scripts", ".mjs")].flatMap((f) => [...read(f).matchAll(/var\(--sots-extras-(?<name>(?:c|space|corner|text|size|shape)-[\w-]+)/gu)].map(({ groups }) => groups?.name)));
+  const named = new Set([...styles, VALUES, ...filesIn("scripts", ".mjs")].flatMap((f) => [...read(f).matchAll(/var\(--sots-extras-(?<name>(?:c|pip|space|corner|text|weight|size|shape)-[\w-]+)/gu)].map(({ groups }) => groups?.name)));
   assert.deepEqual([...named].filter((name) => !values.has(name)), [], "no value");
-  const ofRows = new Set(rows.map(({ name }) => name));
+  const ofRows = new Set(rows.flatMap(({ name }) => [name, name.replace("c-", "pip-")]));
   assert.deepEqual([...values.keys()].filter((name) => !ofRows.has(String(name)) && !named.has(name)), [], "never used");
 });
 
 void test("the guide's site takes its colours, letters and sizes from the module", () => {
   const site = ["site/src/styles/site.css", "site/src/content/docs/index.mdx", "site/src/pages/gallery.astro"];
-  assert.deepEqual(site.flatMap((f) => [...read(f).matchAll(/var\(--sots-extras-(?<name>(?:c|space|corner|text|size|shape)-[\w-]+)/gu)].map(({ groups }) => String(groups?.name))).filter((name) => !values.has(name)), [], `not in ${VALUES}`);
+  assert.deepEqual(site.flatMap((f) => [...read(f).matchAll(/var\(--sots-extras-(?<name>(?:c|pip|space|corner|text|weight|size|shape)-[\w-]+)/gu)].map(({ groups }) => String(groups?.name))).filter((name) => !values.has(name)), [], `not in ${VALUES}`);
   assert.deepEqual(site.filter((f) => /garamond|uncial|font-family: (?!var\()/iu.test(read(f))), [], "take the letters from --sots-extras-serif and --sots-extras-display");
   // a picture's file can't name a value, so its colours are held to be some
   const colours = new Set(values.values());

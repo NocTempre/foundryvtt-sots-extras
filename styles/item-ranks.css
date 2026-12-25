@@ -18,7 +18,7 @@
   color: var(--sots-extras-ink);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-15);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-ranks .sots-ranks-row {
@@ -111,7 +111,7 @@
   background: none;
   color: var(--sots-extras-ink);
   font-family: inherit;
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 /* GUMSHOE's window lays its title bar and its fields over the whole frame: the list's title shares the bar's line, and the fields start below the list */
@@ -131,7 +131,7 @@
 
 /* a rank an item lends, which has no point of its own */
 .sots-extras .sots-pip.is-lent {
-  border: 0.1875rem solid var(--sots-extras-c-temporary);
+  border: 0.1875rem solid var(--sots-extras-pip-temporary);
 }
 
 .sots-extras .sots-as {

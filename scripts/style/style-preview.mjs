@@ -8,7 +8,7 @@ import { iconHtml } from "../sheet/icons.mjs";
 import { pipsHtml } from "../sheet/pips.mjs";
 import { faceVars } from "../fonts.mjs";
 import { esc, words } from "../text.mjs";
-import { faceFor, frameVars, isColor, styleVars, wholeStyle } from "./style-math.mjs";
+import { faceFor, frameVars, markVars, styleVars, wholeStyle } from "./style-math.mjs";
 
 /** @typedef {import("./style-draft.mjs").Draft} Draft */
 /** @typedef {{key: string, name: string, abilities: {key: string, name: string}[]}} Group an ability group: its key in the draft, its name, and what is in it */
@@ -36,7 +36,7 @@ function track(draft, key, name) {
     const at = n === SHOWN[key];
     return `<span class="sots-tpip ${at ? "current" : ""}" ${band ? `data-band="${band}"` : ""}>${n}</span>`;
   });
-  return `<div class="sots-track" data-shades="${key}" style="--sots-extras-dot: var(--sots-extras-c-${key})"><span class="sots-label">${iconHtml(draft[`icon-${key}`], draft[key], wholeStyle(draft))}${esc(name)}</span><div class="sots-pips">${pips.join("")}</div></div>`;
+  return `<div class="sots-track" data-shades="${key}" style="--sots-extras-dot: var(--sots-extras-pip-${key})"><span class="sots-label">${iconHtml(draft[`icon-${key}`], draft[key], wholeStyle(draft))}${esc(name)}</span><div class="sots-pips">${pips.join("")}</div></div>`;
 }
 
 /**
@@ -62,9 +62,8 @@ function groupBox(draft, group) {
 export function previewVars(draft, marks) {
   const url = (/** @type {string|number|undefined} */ path) => (path ? `url("${foundry.utils.getRoute(String(path))}")` : "none");
   return {
-    ...Object.fromEntries(marks.filter((key) => isColor(draft[key])).map((key) => [`--sots-extras-c-${key}`, String(draft[key])])),
     ...styleVars(wholeStyle(draft)),
-    ...frameVars(Object.fromEntries(marks.map((key) => [key, String(draft[key])])), wholeStyle(draft)),
+    ...markVars(Object.fromEntries(marks.map((key) => [key, String(draft[key])])), wholeStyle(draft)),
     "--sots-extras-art-logo": url(draft["art-logo"]),
     "--sots-extras-art-paper": url(draft.pictures === "plain" ? "" : draft["art-paper"]),
   };

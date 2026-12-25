@@ -220,9 +220,19 @@ test("a style is an object: the plain one is worn from the socket, a table is dr
     await expect(app.locator("[data-picture=paper] img")).toHaveCount(1);
     await expect(app.locator("[data-pane=pictures]")).toContainText("These belong to the world");
     await app.locator("[data-tab=colours]").click();
-    // what carries a rule keeps its hue, lighter where the dark asks for it
-    expect(await onPage(player, "c-health")).toBe("#da594f");
-    expect(await onPage(player, "c-wealth")).toBe("#c4ad2f");
+    // only a token keeps its colour, lighter where the dark asks for it; the accents are Foundry's yellow
+    for (const [token, color] of [["health", "#da594f"], ["wealth", "#c4ad2f"]]) {
+      expect(await onPage(player, `pip-${token}`)).toBe(color);
+      expect(await onPage(player, `c-${token}`)).toBe("#efe6d8");
+    }
+    expect([await onPage(player, "c-link"), await onPage(player, "c-turn")]).toEqual(["#ee9b3a", "#ee9b3a"]);
+    // and the letters are Foundry's in size, weight and case
+    const letters = (/** @type {string} */ of) => player.locator(`.sots-hero:not(.sots-foe) ${of}`).first().evaluate((el) => {
+      const { fontFamily, fontSize, fontWeight, fontVariantCaps, textTransform, letterSpacing } = getComputedStyle(el);
+      return [fontFamily.startsWith("Signika"), fontSize, fontWeight, fontVariantCaps, textTransform, letterSpacing];
+    });
+    expect(await letters(".sots-tabs a")).toEqual([true, "14px", "400", "normal", "none", "normal"]);
+    expect(await letters(".window-header :is(.sots-bar-name, .title, .window-title)")).toEqual([true, "13px", "400", "normal", "none", "normal"]);
     await player.locator(".sots-hero:not(.sots-foe)").screenshot({ path: `${SHOTS}/style-plain-hero.png` });
 
     // changed, it is a table of the GM's own; the shipped one is as it was

@@ -754,32 +754,19 @@
   font-weight: 700;
 }
 
-.sots-extras .sots-chase-rule > .sots-gender {
+.sots-extras .sots-chase-rule .sots-gender {
   flex: none;
   margin-top: var(--sots-extras-space-3);
 }
 
-.sots-extras .sots-chase-rule > .sots-gender .sots-gender-mark {
+.sots-extras .sots-chase-rule .sots-gender .sots-gender-mark {
   padding: 0 var(--sots-extras-space-5);
   line-height: 1.375rem;
 }
 
-.sots-extras .sots-chase-rule > .sots-gender:disabled {
-  border-color: color-mix(in srgb, var(--sots-extras-ink) 40%, transparent);
-}
-
-.sots-extras .sots-chase-rule > .sots-gender:disabled input {
-  cursor: default;
-}
-
-.sots-extras .sots-chase-rule > .sots-gender:disabled .sots-gender-mark {
-  background: transparent;
-  color: var(--sots-extras-c-quiet);
-}
-
-.sots-extras .sots-chase-rule > .sots-gender:disabled input:checked + .sots-gender-mark {
-  background: var(--sots-extras-paper-deep);
-  color: var(--sots-extras-text);
+.sots-extras .sots-chase-rule > .sots-lock {
+  flex: none;
+  flex-wrap: nowrap;
 }
 
 .sots-extras .sots-pursuit-body button.sots-chase-out {

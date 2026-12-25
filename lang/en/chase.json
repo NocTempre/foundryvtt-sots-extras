@@ -29,11 +29,7 @@
       "Join": {
         "and": "and",
         "or": "or",
-        "label": "How it joins the line above",
-        "beside": "Always and: it holds beside every other rule",
-        "rounds": "Always or: it ends the chase by itself",
-        "either": "Always or: either side can also win this way",
-        "first": "Locked: no other way to win stands above it"
+        "label": "How it joins the line above"
       },
       "Rule": {
         "lead": {

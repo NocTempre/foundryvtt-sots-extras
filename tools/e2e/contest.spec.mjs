@@ -5,7 +5,7 @@
  * and a foe who fails. All it made is deleted.
  */
 import fs from "node:fs";
-import { away, begin, goes, light, listOf, names, openBoard, pen, put, rowOf, toTab, typed } from "./chase-board.mjs";
+import { away, begin, goes, kept, light, listOf, names, openBoard, pen, put, rowOf, toTab, typed } from "./chase-board.mjs";
 import { expect, test } from "./fixtures.mjs";
 import { undoLine } from "./undo-line.mjs";
 
@@ -218,8 +218,22 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     await expect(theirs.locator(".sots-pursuit-sheet h3")).toHaveText(`They win: ${LEAD}.`);
     await expect(rowOf(theirs, FOE)).toContainText(/out · failed by \d/u);
     await expect(gms.locator(".sots-pursuit-loser, [data-action=fight], [data-what]")).toHaveCount(0);
-    // the pen was for one under way
+    // the pen was for one under way, and says so; the GM's right click takes it up again all the same
+    const lock = gms.locator(".window-header .sots-lock");
     await expect(gms.locator(".window-header [data-action=editBoard]")).toBeDisabled();
+    await expect(lock).toContainText("it is over");
+    await lock.click({ button: "right" });
+    await expect(lock).toContainText("by hand");
+    await gms.screenshot({ path: "aia-tmp/shots/contest/over-by-hand.png" });
+    await pen(gms, true);
+    await expect(lock).toHaveCount(0);
+    await put(gms, FOE, "a");
+    await pen(gms, false);
+    expect((await kept(gm)).over).toBeNull();
+    // left as it was once more, it ends by the same again
+    await pen(gms, true);
+    await put(gms, FOE, "");
+    await gms.locator(".window-header [data-action=editBoard]").click();
     await away(gms);
     await expect(theirs).toHaveCount(0);
   } finally {

@@ -29,7 +29,13 @@
         "otherKind": "another kind",
         "stays": "all stay",
         "noImport": "not imported",
-        "each": "each hero has their own"
+        "each": "each hero has their own",
+        "rounds": "ends it alone",
+        "either": "either side can",
+        "first": "nothing above it",
+        "beside": "always holds",
+        "setUp": "until it starts",
+        "over": "it is over"
       }
     }
   }

@@ -8,7 +8,7 @@
     {{#with usual}}<p class="sots-chase-rule"><span {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{says}}</span></p>{{/with}}
     {{#each rules}}
     <div class="sots-chase-rule {{#if ties}}is-tied{{/if}}" data-rule="{{rule}}" data-on="{{on}}" {{#if may}}draggable="true"{{/if}}>
-      {{#if may}}<fieldset class="sots-gender" {{#if join.locked}}disabled{{/if}} aria-label="{{join.label}}" {{#if join.why}}data-tooltip-text="{{join.why}}"{{/if}}>{{#each join.list}}<label><input type="radio" name="{{../join.name}}" value="{{k}}" aria-label="{{says}}" {{checked on}}><span class="sots-gender-mark">{{says}}</span></label>{{/each}}</fieldset>{{else if join.word}}<b>{{join.word}}</b>{{/if}}
+      {{#if may}}{{#sotsLock join.why open=join.hand fixed=join.fixed}}<fieldset class="sots-gender" aria-label="{{join.label}}">{{#each join.list}}<label><input type="radio" name="{{../join.name}}" value="{{k}}" aria-label="{{says}}" {{checked on}}><span class="sots-gender-mark">{{says}}</span></label>{{/each}}</fieldset>{{/sotsLock}}{{else if join.word}}<b>{{join.word}}</b>{{/if}}
       <span class="sots-chase-says" {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{#if lead}}{{lead}} {{/if}}
         {{~#each parts~}}
         {{~#if text}}{{text}}{{/if~}}

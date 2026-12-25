@@ -31,6 +31,7 @@ import { int } from "../numbers.mjs";
 /** @typedef {{held: string, full: string, turn: Turn & {mod: boolean, other: string}, says: string[], beat: string, edit: boolean}} Look whose name or which rule is picked up; the list of abilities that is open in full; what this seat means to spend; what to say of the beat it came from; the name of the beat it is kept for, "" for a chase that will start; whether it is being set up or edited, not played */
 
 const t = words("Pursuit");
+const whyLocked = words("Lock.Why");
 /** Whether this seat is the GM's. */
 export const gm = () => Boolean(game.user?.isGM);
 /** What a rule may have to say, as its sentence names it. */
@@ -294,11 +295,11 @@ function rulesIn(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {
     return t(both ? "Win.either" : "Win.first");
   };
   return [...wins, ...rest].map((x) => {
-    const { join, why } = joinOf(c.rules, x, both);
+    const { join, why, hand } = joinOf(c.rules, x, both);
     return {
-      rule: x.rule, on: x.on, may, lead: lead(x), parts: partsOfRule(look, c, x, may), tip: [x.rule === "foe" ? t("Rule.foe.tip") : "", toldIn(c, x.rule)].filter(Boolean).join(". "),
-      ties: Boolean(RULES[x.rule].win) && join === "and" && !why, out: t("TakeOut", { name: t(`Rule.${x.rule}.Name`) }),
-      join: { name: `${zone}.${x.rule}.join`, locked: Boolean(why), word: !may && !why && RULES[x.rule].win ? t(`Join.${join}`) : "", why: why ? t(`Join.${why}`) : "", label: why ? t(`Join.${why}`) : t("Join.label"), list: ["and", "or"].map((k) => ({ k, says: t(`Join.${k}`), on: join === k })) },
+      rule: x.rule, on: x.on, may, lead: hand && join === "and" && lead(x) ? t("Win.when") : lead(x), parts: partsOfRule(look, c, x, may), tip: [x.rule === "foe" ? t("Rule.foe.tip") : "", toldIn(c, x.rule)].filter(Boolean).join(". "),
+      ties: Boolean(RULES[x.rule].win) && join === "and" && (!why || hand), out: t("TakeOut", { name: t(`Rule.${x.rule}.Name`) }),
+      join: { name: `${zone}.${x.rule}.join`, why: why ? whyLocked(why) : "", hand, fixed: why === "beside", word: !may && (hand || (!why && RULES[x.rule].win)) ? t(`Join.${join}`) : "", label: t("Join.label"), list: ["and", "or"].map((k) => ({ k, says: t(`Join.${k}`), on: join === k })) },
     };
   });
 }

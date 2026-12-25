@@ -11,7 +11,7 @@
 /** @typedef {"lead"|"pool"|"foe"|"rounds"|"fail"|"beat"|"key"|"diff"|"act"|"back"|"link"|"sail"|"bolt"} RuleId */
 /** @typedef {"n"|"tests"|"times"|"key"|"of"} Field */
 /** @typedef {{n: number|null, tests: number|null, times: number|null, key: string, of: "test"|"act"}} Values n, tests and times: null while nobody has said; key: an ability's; of: whether another action raises the chase test or that action */
-/** @typedef {Values & {rule: RuleId, on: Zone, join: ""|"and"|"or", since: number, was: Partial<Values>|null}} Rule join: how a way to win joins the line above it, "" for the usual way; since: the round it came in; was: what the beat it was filled in from says */
+/** @typedef {Values & {rule: RuleId, on: Zone, join: ""|"and"|"or", hand: boolean, since: number, was: Partial<Values>|null}} Rule join: how a way to win joins the line above it, "" for the usual way; hand: the GM picks that though it is locked; since: the round it came in; was: what the beat it was filled in from says */
 
 /**
  * Every rule, in the order the boxes and the bucket list them.
@@ -56,7 +56,7 @@ export const valuesFrom = (x) => ({ n: numberOr(x?.n), tests: numberOr(x?.tests)
  * @returns {Rule[]}
  */
 export const rulesFrom = (list) => /** @type {any[]} */ (Array.isArray(list) ? list : []).filter((x) => x?.rule in RULES && mayStand(x.rule, x.on)).map((x) => ({
-  rule: x.rule, on: x.on, ...valuesFrom(x), join: ["and", "or"].includes(x.join) ? x.join : "", since: numberOr(x.since) ?? 1, was: x.was ?? null,
+  rule: x.rule, on: x.on, ...valuesFrom(x), join: ["and", "or"].includes(x.join) ? x.join : "", hand: Boolean(x.hand), since: numberOr(x.since) ?? 1, was: x.was ?? null,
 }));
 
 /** Whether a rule may stand in a box. */
@@ -84,7 +84,7 @@ export function moved(rules, { rule, from, to }, { fresh, round = 1 }) {
   if (from && !had) return rules;
   // in Everyone it holds for both sides, so neither has one of its own beside it
   const left = rules.filter((x) => x.rule !== rule || (x.on !== from && x.on !== to && to !== "all"));
-  return to ? [...left, .../** @type {Rule[]} */ ([{ ...(had ?? { rule, ...valuesFrom(fresh), join: "", since: round, was: null }), on: to }])] : left;
+  return to ? [...left, .../** @type {Rule[]} */ ([{ ...(had ?? { rule, ...valuesFrom(fresh), join: "", hand: false, since: round, was: null }), on: to }])] : left;
 }
 
 /**
@@ -101,13 +101,27 @@ export const winsIn = (/** @type {Rule[]} */ rules, /** @type {string} */ zone) 
 /**
  * How a rule joins the line above it, and whether that is the GM's to pick. Only a
  * way to win with another above it has a choice: a round limit ends the chase
- * whatever else is there, and every other rule holds beside all the rest.
+ * whatever else is there, and every other rule holds beside all the rest. What
+ * bears on who wins the GM may pick by hand even so.
  * @param {Rule[]} rules
  * @param {Rule} rule
  * @param {boolean} both whether each side has someone, so that a box starts with the usual way to win
- * @returns {{join: "and"|"or", why: ""|"rounds"|"either"|"first"|"beside"}} why: why it is locked
+ * @returns {{join: "and"|"or", why: ""|"rounds"|"either"|"first"|"beside", hand: boolean}} why: why it is locked; hand: the GM picked it all the same
  */
 export function joinOf(rules, rule, both) {
+  const { join, why } = usualJoin(rules, rule, both);
+  const hand = Boolean(why) && why !== "beside" && rule.hand;
+  return { join: hand && rule.join ? rule.join : join, why, hand };
+}
+
+/**
+ * The same, as it is without the GM's hand in it.
+ * @param {Rule[]} rules
+ * @param {Rule} rule
+ * @param {boolean} both
+ * @returns {{join: "and"|"or", why: ""|"rounds"|"either"|"first"|"beside"}}
+ */
+function usualJoin(rules, rule, both) {
   if (rule.rule === "rounds") return { join: "or", why: "rounds" };
   if (!RULES[rule.rule].win) return { join: "and", why: "beside" };
   const nth = winsIn(rules, rule.on).findIndex((x) => x.rule === rule.rule);
@@ -115,6 +129,12 @@ export function joinOf(rules, rule, both) {
   if (nth === 0 && !(both && rule.on !== "all")) return { join: "and", why: "first" };
   return { join: rule.join || (nth === 0 ? "or" : "and"), why: "" };
 }
+
+/** Whether a round limit ends it by itself; by hand it may be only a part of the ways to win above it. */
+export const endsAlone = (/** @type {Rule[]} */ rules, /** @type {boolean} */ both) => {
+  const limit = ruleIn(rules, "rounds", "all");
+  return Boolean(limit && joinOf(rules, limit, both).join === "or");
+};
 
 /**
  * The ways a side wins: any of them, with all that is in it.
@@ -126,10 +146,11 @@ export function joinOf(rules, rule, both) {
 export function waysOf(rules, side, both) {
   /** @type {(Rule|null)[][]} */
   const ways = both ? [[null]] : [];
+  const limit = endsAlone(rules, both) ? null : ruleIn(rules, "rounds", "all");
   for (const zone of [side, "all"]) {
-    for (const x of winsIn(rules, zone)) {
-      const { join, why } = joinOf(rules, x, both);
-      if (join === "and" && !why && ways.length) ways.at(-1)?.push(x);
+    for (const x of [...winsIn(rules, zone), ...(zone === "all" && limit ? [limit] : [])]) {
+      const { join, why, hand } = joinOf(rules, x, both);
+      if (join === "and" && (!why || hand) && ways.length) ways.at(-1)?.push(x);
       else ways.push([x]);
     }
   }
@@ -157,7 +178,7 @@ export function missingOf(rules, rows, kind = "chase") {
     const marked = (x.on === "all" ? SIDES : [otherSide(x.on)]).some((side) => on(side).some((r) => r.skull));
     if (!marked) return { key: "skull", box: x.on, tab: "who" };
   }
-  if (ruleIn(rules, "rounds", "all")) return null;
+  if (endsAlone(rules, both)) return null;
   for (const side of SIDES) {
     // nobody of the other side is ever out where nothing puts them out
     const drops = both && (ruleFor(rules, "fail", otherSide(side)) ?? ruleFor(rules, "beat", otherSide(side)));

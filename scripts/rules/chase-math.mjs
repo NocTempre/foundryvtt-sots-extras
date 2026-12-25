@@ -8,7 +8,7 @@
  * vehicle tests for itself and for all aboard, who pay nothing.
  * Pure, so the unit tests check it without Foundry.
  */
-import { SIDES, otherSide, ruleFor, ruleIn, ruleSet, rulesFrom, waysOf } from "./chase-rules.mjs";
+import { SIDES, endsAlone, joinOf, otherSide, ruleFor, ruleIn, ruleSet, rulesFrom, waysOf } from "./chase-rules.mjs";
 import { int } from "../numbers.mjs";
 
 /** @typedef {import("./chase-rules.mjs").Side} Side */
@@ -206,25 +206,27 @@ const isDown = (/** @type {Row} */ r) => r.skull && Boolean(r.out);
  * @param {Contest} c
  * @param {Side} side
  * @param {Rule|null} rule null: nobody is left on the other side
+ * @param {boolean} rounded a round has just ended
  */
-function isMet(c, side, rule) {
+function isMet(c, side, rule, rounded) {
   const other = otherSide(side);
   if (!rule) return !c.rows.some((r) => isIn(r) && r.side === other);
   if (rule.rule === "lead") return Boolean(rule.n) && bestLead(c, side) >= Number(rule.n);
+  if (rule.rule === "rounds") return c.round >= (lastRound(c) ?? Infinity) + (rounded ? 0 : 1);
   if (rule.rule === "pool") return c.dry.includes(other);
   const marked = c.rows.filter((r) => r.side === other && r.skull);
   return marked.length > 0 && marked.filter(isDown).length >= Math.min(rule.n ?? marked.length, marked.length);
 }
 
-/** The side that has won, or null. */
-const sideWon = (/** @type {Contest} */ c) => SIDES.find((side) => left(c, side).length && waysOf(c.rules, side, c.both).some((way) => way.every((x) => isMet(c, side, x)))) ?? null;
+/** The side that has won, or null; rounded: a round has just ended. */
+const sideWon = (/** @type {Contest} */ c, /** @type {boolean} */ rounded) => SIDES.find((side) => left(c, side).length && waysOf(c.rules, side, c.both).some((way) => way.every((x) => isMet(c, side, x, rounded)))) ?? null;
 
 /** Whose points are gone though they have not lost, as someone marked among them still stands; or null. */
 export function stillStands(/** @type {Contest} */ c) {
   if (c.over) return null;
   for (const side of SIDES) {
     if (!left(c, side).length) continue;
-    const way = waysOf(c.rules, side, c.both).find((w) => w.some((x) => x?.rule === "pool" && isMet(c, side, x)) && w.some((x) => x?.rule === "foe" && !isMet(c, side, x)));
+    const way = waysOf(c.rules, side, c.both).find((w) => w.some((x) => x?.rule === "pool" && isMet(c, side, x, false)) && w.some((x) => x?.rule === "foe" && !isMet(c, side, x, false)));
     if (way) return { side: otherSide(side), who: c.rows.filter((r) => r.side === otherSide(side) && r.skull && isIn(r)) };
   }
   return null;
@@ -246,13 +248,13 @@ export function winners(c, rounded = false) {
   const units = inOrder(c);
   const all = (/** @type {Row[]} */ list) => list.flatMap((r) => allOf(c, r.id).map((x) => x.id));
   if (!units.length) return [];
-  const side = sideWon(c);
+  const side = sideWon(c, rounded);
   if (side) {
     const mine = units.filter((r) => r.side === side);
     // with one side alone each is against the others: the lead is whose it is
     return all(c.both ? mine : mine.filter((r) => leadBy(c, r) === bestLead(c, side)));
   }
-  if (!rounded || c.round < (lastRound(c) ?? Infinity)) return null;
+  if (!rounded || !endsAlone(c.rules, c.both) || c.round < (lastRound(c) ?? Infinity)) return null;
   const most = Math.max(...units.map((r) => leadBy(c, r)));
   return all(units.filter((r) => leadBy(c, r) === most));
 }
@@ -579,7 +581,7 @@ export function givesBack(/** @type {Contest} */ c, /** @type {Contest} */ next,
 }
 
 /** Whether several tied for the best lead at the end of the last round. */
-export const isTie = (/** @type {Contest} */ c) => Boolean(c.over && lastRound(c) && !sideWon(c) && !c.fight && new Set(c.over.map((id) => leadOf(c, id))).size > 1);
+export const isTie = (/** @type {Contest} */ c) => Boolean(c.over && lastRound(c) && !sideWon(c, true) && !c.fight && new Set(c.over.map((id) => leadOf(c, id))).size > 1);
 
 /** A chase that ended in a tie runs one round more, for everyone still in it. */
 export const oneMore = (/** @type {Contest} */ c) => begin(each({ ...c, over: null, begun: false, round: c.round + 1, rules: c.rules.map((x) => (x.rule === "rounds" ? { ...x, n: c.round + 2 - x.since } : x)), used: {}, said: [] }, () => true, () => ({ done: false })));
@@ -625,3 +627,6 @@ export function typedIn(c, at, field, typed) {
   if (!has || (c.round && (value === null || (typeof value === "number" && value < least)))) return c;
   return ruled(c, ruleSet(c.rules, at, { [field]: value }));
 }
+
+/** The GM takes a locked "and" or "or" in hand, as it stands, or gives it back. */
+export const byHand = (/** @type {Contest} */ c, /** @type {{rule: string, on: string}} */ at, /** @type {boolean} */ hand) => ruled(c, c.rules.map((x) => (x.rule === at.rule && x.on === at.on ? { ...x, hand, join: hand ? joinOf(c.rules, x, bothSides(c)).join : "" } : x)));

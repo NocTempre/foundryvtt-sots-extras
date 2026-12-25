@@ -44,7 +44,7 @@ has left and whose turn it is. Nothing ends until you press it again. To make a 
 anew, press **Undo** on its roll, then set back with the pen what it changed. At the end,
 **Set up the fight** starts the scene's fight with whoever chose to fight. A total lead
 that wins shows as a bar (SotS p. 61). **Open the chase** on a beat fills the board in,
-and a value typed over keeps a way back.
+and a value typed over keeps a way back. Right click what is locked to change it anyway.
 
 ## End a chase early
 

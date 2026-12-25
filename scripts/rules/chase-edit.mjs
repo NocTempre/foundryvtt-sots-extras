@@ -6,12 +6,13 @@
  * Pure, so the unit tests check it without Foundry.
  */
 import { counts, inOrder, isIn, isShort, lastRound, leadBy, rowOf, settle } from "./chase-math.mjs";
+import { endsAlone } from "./chase-rules.mjs";
 
 /** @typedef {import("./chase-math.mjs").Contest} Contest */
 /** @typedef {import("./chase-math.mjs").Why} Why */
 
-/** The pen goes on: only while it runs. */
-export const opened = (/** @type {Contest} */ c) => (!c.round || c.over || c.open ? c : { ...c, open: true, led: counts(c) });
+/** The pen goes on, once it runs; one that was over is under way again until the pen goes off. */
+export const opened = (/** @type {Contest} */ c) => (!c.round || c.open ? c : { ...c, over: null, fight: /** @type {const} */ (""), open: true, led: counts(c) });
 
 /**
  * The pen goes off; in a contest only once each side has someone.
@@ -35,7 +36,7 @@ export function upSet(/** @type {Contest} */ c, /** @type {string} */ id) {
 
 /** Another round, no later than the last there is; every lead stays what it was. */
 export function roundSet(/** @type {Contest} */ c, /** @type {number} */ typed) {
-  const round = Math.min(Math.max(1, typed), lastRound(c) ?? Infinity);
+  const round = Math.min(Math.max(1, typed), (endsAlone(c.rules, c.both) ? lastRound(c) : null) ?? Infinity);
   if (round >= c.from) return { ...c, round };
   return { ...c, round, from: round, rows: c.rows.map((r) => ({ ...r, hist: Object.keys(r.hist).length ? { [round]: leadBy(c, r) } : r.hist })) };
 }

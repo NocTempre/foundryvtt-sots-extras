@@ -81,3 +81,28 @@ void test("a clue keeps whom it is for and what finding it does, and a name lose
   const clue = clueOf("Enemies -Bakers' Guild: Warm bread costs 1 d6.", { finders: [at("name", [1, 2])], text: at("text", [3, -1]), meant: ["hero2"], costs: { morale: at("name", [6, 7]) } });
   assert.deepEqual([clue.allegiances, clue.meant, clue.costs], [["Bakers' Guild"], ["hero2"], { health: "", morale: "1d6" }]);
 });
+
+void test("a list in a beat that is no clue is the beat's note, and a beat of nothing else is kept", { tags: ["@antagonist.adv-lf-core.3", "@antagonist.adv-lf-core.9", "@antagonist.adv-lf-core.14"] }, () => {
+  const [scene] = read([
+    SCENE,
+    [2, "Prizes", { is: "beat" }], [0, "Two warm loaves.", undefined, true], [0, "One cold loaf.", undefined, true],
+    [2, "Oven", { is: "beat" }], [0, "It is hot."], [0, "Charm: He blinks.", { is: "clue", finders: [at("name", 0)], text: at("text", [1, -1]) }, true], [0, "He may run.", undefined, true],
+    [3, "A sidebar", { is: "skip" }], [0, "Not the beat's.", undefined, true],
+  ]);
+  assert.deepEqual(scene.sections.map(({ title, note, clues }) => [title, note, clues.length]), [
+    ["Prizes", "\u2022 Two warm loaves.\n\n\u2022 One cold loaf.", 0],
+    ["Oven", "It is hot.\n\n\u2022 He may run.", 1],
+  ]);
+});
+
+void test("a clue may be named by its beat and its place in that beat's list", { tags: ["@antagonist.adv-lf-core.1"] }, () => {
+  const rows = /** @type {Row[]} */ ([
+    { key: "s1", is: "scene", page: 1, x: 50, y: 0, n: 1 },
+    { key: "b1", is: "beat", page: 1, x: 50, y: 20 },
+    { key: "c1", is: "clue", page: 1, under: "b1", nth: 2, finders: [at("name", 0)], text: at("text", [2, -1]) },
+    { key: "c2", is: "clue", page: 1, under: "b1", nth: 9, finders: [at("name", 0)], text: at("text", [2, -1]) },
+  ]);
+  const blocks = [[1, "Part 1"], [2, "Oven"], [0, "One."], [0, "Two."], [0, "It runs on."], [0, "Charm says he means it."]].map(([level, text], i) => ({ level: Number(level), text: String(text), page: 1, x: 50, y: i * 20, ...([3, 5].includes(i) ? { bullet: "\u2022" } : {}) }));
+  const [scene] = typedScenes(blocks, rows, (_row, own) => (op) => runOp(op, [], undefined, own), ABILITIES);
+  assert.deepEqual(scene.sections.map((x) => [x.note, x.clues.map((c) => [c.id, c.abilities, c.text])]), [["One.\n\n\u2022 Two.\n\nIt runs on.", [["c1", ["charm"], "he means it."]]]]);
+});

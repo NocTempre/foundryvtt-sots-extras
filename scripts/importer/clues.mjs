@@ -19,6 +19,8 @@ import { joined, stands } from "./register.mjs";
  * @property {number} page the page it starts on
  * @property {number} x where on it
  * @property {number} y and how far down
+ * @property {string} [under] in place of a spot, for a clue: the beat in whose list it stands
+ * @property {number} [nth] and its place in that list, from 1
  * @property {string} [id] what an older release stamped it
  * @property {number} [n] a scene's number
  * @property {Op} [kind] a scene's type, as printed
@@ -200,6 +202,28 @@ function addFoe(/** @type {Reading} */ scene, /** @type {string} */ title, /** @
   else scene.fights.push({ title, foes: [foe] });
 }
 
+/**
+ * The row each heading or paragraph is: the one that stands there, or the one
+ * that counts it in its beat's list.
+ * @template {Block} T
+ * @param {T[]} blocks
+ * @param {Row[]} rows
+ * @returns {Map<T, Row>}
+ */
+export function rowsAt(blocks, rows) {
+  const at = new Map();
+  const list = { beat: "", nth: 0 };
+  const isAt = (/** @type {T} */ b) => (/** @type {Row} */ r) => (r.under ? Boolean(b.bullet) && r.under === list.beat && r.nth === list.nth : stands(b, r));
+  for (const b of blocks) {
+    if (b.bullet) list.nth++;
+    const row = rows.find(isAt(b));
+    if (!row) continue;
+    at.set(b, row);
+    if (row.is === "scene" || row.is === "beat") Object.assign(list, { beat: row.key, nth: 0 });
+  }
+  return at;
+}
+
 /** The rows after which prose is not the beat's note, a sidebar's or a stat block's, and those after which it is again. */
 const ASIDE = /** @type {Partial<Record<string, boolean>>} */ ({ scene: false, beat: false, foe: true, skip: true });
 
@@ -242,11 +266,12 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
         break;
       default:
         if (row?.is === "foe" && row.foe) addFoe(scene, beat.title, row.foe);
-        else if (!b.level && !b.bullet && !aside) beat.note = beat.note ? `${beat.note}\n\n${b.text}` : b.text;
+        else if (!b.level && !aside) beat.note = [beat.note, b.bullet ? `\u2022 ${b.text}` : b.text].filter(Boolean).join("\n\n");
     }
   };
+  const rowOf = rowsAt(blocks, rows);
   for (const b of blocks) {
-    const row = rows.find((r) => stands(b, r));
+    const row = rowOf.get(b);
     if (row?.is === "end") open = false;
     if (row?.is === "scene") {
       scenes.push(sceneAt(row, b, readerOf(row, b.text), numbers));

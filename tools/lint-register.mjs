@@ -338,6 +338,7 @@ const linksOk = (where, row, rows, known) => {
   names([...(row.ins ?? []), ...(row.outs ?? [])], ["scene"]);
   names(row.to ?? [], ["scene", "beat"]);
   names(row.after ? [row.after] : [], ["clue"]);
+  names(row.under ? [row.under] : [], ["beat"]);
   for (const k of [...(row.foes ?? []), ...(row.foe ? [row.foe] : [])]) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
   for (const k of row.meant ?? []) if (!known.hero(k)) problems.push(`${where}: ${k} is no hero`);
   for (const k of row.tables ?? []) if (!known.table(k)) problems.push(`${where}: ${k} is no table to roll on`);
@@ -357,6 +358,13 @@ const findersOk = (/** @type {string} */ where, /** @type {any} */ row) => {
     if (op.op === "pick") knownOk(where, [op.key]);
   }
 };
+/** The fields that say where a row stands: a spot, or a clue's place in its beat's list. */
+const spotOf = (/** @type {string} */ where, /** @type {any} */ row) => {
+  if (online) return ["block"];
+  if (!row.under) return ["page", "x", "y"];
+  if (row.is !== "clue" || !(row.nth > 0)) problems.push(`${where}: only a clue stands in a beat's list, from its first line on`);
+  return ["page", "under", "nth"];
+};
 /**
  * A scene, a beat, a clue or what stands between them.
  * @param {string} where
@@ -370,7 +378,7 @@ const tellingOk = (where, row, rows, known) => {
     void problems.push(`${where}: a row is ${Object.keys(TELLINGS).join(", ")}, not ${row.is}`);
     return;
   }
-  only(where, row, ["key", "is", ...(online ? ["block"] : ["page", "x", "y"]), ...holds[0]], holds[1]);
+  only(where, row, ["key", "is", ...spotOf(where, row), ...holds[0]], holds[1]);
   linksOk(where, row, rows, known);
   for (const op of (row.grid ?? []).flat()) opOk(`${where} grid`, op, TEXT);
   for (const [i, ask] of (row.asks ?? []).entries()) askOk(`${where} ask ${i + 1}`, ask);
@@ -500,7 +508,7 @@ const mapOk = (where, map, e, entryOf) => {
 const partsOk = (where, e, entryOf) => {
   if (e.rewards) only(`${where} rewards`, e.rewards, ["page", "rows"]);
   for (const row of e.rewards?.rows ?? []) {
-    only(`${where} reward`, row, ["kind", "n"], ["name", "when"]);
+    only(`${where} reward`, row, ["kind", "n"], ["name", "when", "one"]);
     if (!REWARDS.includes(row.kind)) problems.push(`${where}: no reward of the kind ${row.kind}`);
     opOk(`${where} reward`, row.n, ["number"]);
     for (const op of [row.name, row.when]) if (op) opOk(`${where} reward`, op, TEXT);

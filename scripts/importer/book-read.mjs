@@ -4,7 +4,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { ABILITIES } from "../sheet/abilities.mjs";
 import { chaptersOf, flowOf } from "./adventure.mjs";
-import { typedScenes } from "./clues.mjs";
+import { rowsAt, typedScenes } from "./clues.mjs";
 import { foeFields } from "./foe.mjs";
 import { foeAt } from "./foes.mjs";
 import { awayFrom, tablesFrom } from "./parts.mjs";
@@ -206,7 +206,10 @@ export async function readTables(/** @type {Reading} */ job, /** @type {Entry} *
 }
 
 /** The keys of an adventure's rows nothing stands at. */
-export const unread = (/** @type {Entry} */ entry, /** @type {import("./adventure.mjs").Block[]} */ blocks) => (entry.rows ?? []).filter((r) => !blocks.some((b) => stands(b, r))).map((r) => String(r.key));
+export const unread = (/** @type {Entry} */ entry, /** @type {import("./adventure.mjs").Block[]} */ blocks) => {
+  const found = new Set([...rowsAt(blocks, /** @type {import("./clues.mjs").Row[]} */ (entry.rows ?? [])).values()].map((r) => r.key));
+  return (entry.rows ?? []).filter((r) => !found.has(String(r.key))).map((r) => String(r.key));
+};
 
 /**
  * An adventure's text without what stands apart from it: the stat blocks, and what its entry sets apart, such as a map or a table to roll on.

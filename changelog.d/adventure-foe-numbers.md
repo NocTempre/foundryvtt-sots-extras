@@ -1,0 +1,1 @@
+- Losing Face's door guard has his Health Threshold behind his shield to switch to, the core adventure's last monster has Health and Morale for each hero, and the special that persuades goes by its name and says what the heroes may choose.

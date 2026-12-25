@@ -1,0 +1,1 @@
+- Losing Face: the lead that says whether the bargain in Scene 4 is meant is a clue of its step.

@@ -12,7 +12,7 @@ import { opened } from "./foes.mjs";
 /** @typedef {(op: Op) => any} Read */
 /** @typedef {{key: string, page: number, name: Op, rows: {from: number, to?: number, text: Op}[]}} TableRow a table to roll on, and what each number brings */
 /** @typedef {{key: string, page: number, of: string, name: Op, at: Op}} AwayRow a foe another book prints: of: its stamp where that book is imported; at: the page this book says it is on */
-/** @typedef {{kind: string, n: Op, name?: Op, when?: Op}} RewardRow */
+/** @typedef {{kind: string, n: Op, name?: Op, when?: Op, one?: boolean}} RewardRow one: the heroes share it, and the GM says who holds it */
 /** @typedef {{key: string, name: Op, n?: Op, x: number, y: number}} RoomRow x, y: where its number stands on the page */
 /** @typedef {{a: string, b: string, needs?: string[]}} WayRow needs: the clues that open it, by their rows' keys */
 /** @typedef {{art: string, scenes: string[], rooms: RoomRow[], ways: WayRow[]}} MapRow art: the entry its picture is; scenes: those played on it */
@@ -45,11 +45,11 @@ export const awayFrom = (rows, read, shortOf) => rows.map(({ key, page, of, name
 
 /**
  * What an adventure gives at its end, as its journal keeps it. What has no
- * condition printed goes to every hero.
+ * condition printed goes to every hero, and what they share to nobody yet.
  * @param {RewardRow[]} rows
  * @param {Read} read
  */
-export const rewardsFrom = (rows, read) => rows.map(({ kind, n, name, when }) => ({ kind, all: true, n: Number(read(n) ?? 0), ...(name ? { name: said(read, name) } : {}), when: said(read, when) }));
+export const rewardsFrom = (rows, read) => rows.map(({ kind, n, name, when, one }) => ({ kind, all: !one, ...(one ? { who: [] } : {}), n: Number(read(n) ?? 0), ...(name ? { name: said(read, name) } : {}), when: said(read, when) }));
 
 /** @typedef {{kind: import("../rules/group-ask-math.mjs").Ask["kind"], name?: Op, keys: Op[], difficulty?: Op, damage?: Op, track?: "health"|"morale", leaves?: import("../rules/group-ask-math.mjs").Ask["leaves"], ends?: {key: Op, n: Op}, need?: Op, most?: Op, or?: {key: Op, n: Op}}} AskRow keys: picks of the sheet's abilities; ends: the test that ends what a failure leaves; or: the ability that pays at a worse rate, and how many of it count as one */
 

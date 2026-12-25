@@ -22,6 +22,10 @@ void test("a reward keeps what it is for, and one with no condition goes to ever
   ]);
 });
 
+void test("a reward the heroes share goes to nobody until the GM says who holds it", { tags: ["@antagonist.adv-lf-core.4", "@antagonist.adv-lf-core.17"] }, () => {
+  assert.deepEqual(rewardsFrom([/** @type {any} */ ({ kind: "wealth", n: at(6), one: true })], read), [{ kind: "wealth", all: false, who: [], n: 6, when: "" }]);
+});
+
 void test("a map's rooms stand in percent of the cut picture, and a way needs only clues the world has", () => {
   const map = { art: "art1", scenes: ["scene1"], rooms: [{ key: "room1", name: at("Oven"), n: at("1."), x: 150, y: 100 }, { key: "room2", name: at("Cellar"), x: 200, y: 300 }], ways: [{ a: "room1", b: "room2", needs: ["clue1", "clue2"] }] };
   const rooms = roomsOn(map, { x0: 100, y0: 100, x1: 200, y1: 300 }, read, { holds: ["page"], clue: (key) => (key === "clue1" ? "Item.c1" : undefined) });

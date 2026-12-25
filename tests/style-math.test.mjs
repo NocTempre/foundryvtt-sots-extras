@@ -23,6 +23,9 @@ void test("the corner of a box is cut, round or square", () => {
 
 void test("only the values asked for are set, and space scales with the gap", () => {
   assert.deepEqual(styleVars({ ...START, paper: "#ffffff" }, ["paper"]), { "--sots-extras-c-paper": "#ffffff", "--sots-extras-size-pale": "0.3", "--sots-extras-shape-scheme": "light" });
+  // on dark paper no colour needs a dark line, and the browser's own fields go dark
+  const dark = styleVars({ ...START, paper: "#0b0a13", text: "#efe6d8" }, ["paper"]);
+  assert.deepEqual([dark["--sots-extras-size-pale"], dark["--sots-extras-shape-scheme"]], ["1", "dark"]);
   const wide = styleVars({ ...START, gap: 16 }, ["gap"]);
   assert.equal(wide["--sots-extras-space-8"], "1rem");
   assert.equal(wide["--sots-extras-space-4"], "0.5rem");

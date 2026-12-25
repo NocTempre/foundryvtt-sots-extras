@@ -185,8 +185,10 @@ export function styleVars(style, keys = Object.keys(START)) {
   const asked = new Set(keys.map((key) => SIZED[key] ?? key));
   const colors = Object.keys(PAGE_COLORS).filter((key) => asked.has(key)).map((key) => [`c-${key}`, String(style[key])]);
   const shapes = Object.entries(SHAPED).filter(([key]) => asked.has(key)).flatMap(([, make]) => Object.entries(make(style)));
-  const pale = asked.has("paper") ? [["size-pale", String(Math.floor(((brightness(String(style.paper)) + GLARE) / OUTLINED - GLARE) * PALE_STEPS) / PALE_STEPS)]] : [];
   const isDark = darkOf(style) === "paper";
+  // on dark paper no colour is too pale
+  const most = isDark ? 1 : Math.floor(((brightness(String(style.paper)) + GLARE) / OUTLINED - GLARE) * PALE_STEPS) / PALE_STEPS;
+  const pale = asked.has("paper") ? [["size-pale", String(most)]] : [];
   // words styles/values.css makes darker than their mark to read on light paper are the mark itself on dark
   const scheme = asked.has("paper") ? [["shape-scheme", isDark ? "dark" : "light"], ...(isDark ? DEEPENED : [])] : [];
   return Object.fromEntries([...colors, ...shapes, ...pale, ...scheme].map(([name, value]) => [`--sots-extras-${name}`, value]));

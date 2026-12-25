@@ -488,7 +488,8 @@
           "bonus": "Attack bonus, if one number",
           "defenses": "Health, Morale, Armor and Grit",
           "attack": "Attacks",
-          "specials": "Specials"
+          "specials": "Specials",
+          "img": "Picture"
         },
         "howToPlay": {
           "Title": "How to play",

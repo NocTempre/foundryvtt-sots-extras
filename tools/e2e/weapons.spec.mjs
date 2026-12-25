@@ -8,10 +8,11 @@ import { expect, test, toPageOf, toTab } from "./fixtures.mjs";
 
 const HERO = "sots-extras weapons hero";
 const WEAPON = "sots-extras rapier";
+const PICTURE = "icons/svg/sword.svg";
 
 test("an attack item dropped on Warfare is the hero's weapon, and its modifier is offered", { tag: ["@core.68.8", "@core.132.8"] }, async ({ gm }) => {
   try {
-    const uuid = await gm.evaluate(async ([hero, weapon]) => {
+    const uuid = await gm.evaluate(async ([hero, weapon, img]) => {
       const g = /** @type {any} */ (game);
       const F = /** @type {any} */ (foundry);
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero)) await a.delete();
@@ -24,10 +25,10 @@ test("an attack item dropped on Warfare is the hero's weapon, and its modifier i
       }
       // ranked, so the core book's loss for an ability with no ranks does not count against the weapon
       await pc.items.getName("Warfare").update({ "system.rating": 1, "system.pool": 1 });
-      const item = await F.documents.Item.create({ name: weapon, type: "sots-extras.ability", system: { kind: "attack", ability: "", damage: { modifier: 2, fixed: 0 }, tracks: ["health"] } });
+      const item = await F.documents.Item.create({ name: weapon, img, type: "sots-extras.ability", system: { kind: "attack", ability: "", damage: { modifier: 2, fixed: 0 }, tracks: ["health"] } });
       await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 980 } });
       return item.uuid;
-    }, /** @type {const} */ ([HERO, WEAPON]));
+    }, /** @type {const} */ ([HERO, WEAPON, PICTURE]));
     const hero = gm.locator(".sots-hero:not(.sots-foe)");
     await toTab(hero, "general");
     const row = hero.locator(".sots-grow-row", { hasText: "Warfare" });
@@ -50,6 +51,8 @@ test("an attack item dropped on Warfare is the hero's weapon, and its modifier i
     // the weapon's sheet edits its modifier, and the row follows
     await row.locator(".sots-weapon").click();
     const sheet = gm.locator(".sots-ability-sheet");
+    // its picture stands on its sheet
+    await expect(sheet.locator("[data-action=picture] img")).toHaveAttribute("src", PICTURE);
     await toPageOf(sheet.locator("[name='system.damage.modifier']"));
     await sheet.locator("[name='system.damage.modifier']").fill("3");
     await sheet.locator("[name='system.damage.modifier']").press("Tab");

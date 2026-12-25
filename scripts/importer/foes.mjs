@@ -111,7 +111,8 @@ export function foeAt(row, read, nameOf = () => "") {
     specials,
     alertness: Number(get(fields.alertness, "alertness") ?? 0),
     stealth: Number(get(fields.stealth, "stealth") ?? 0),
-    refresh: /** @type {number|null} */ (get(fields.refresh, "refresh")),
+    // a block that prints none is no miss
+    refresh: "refresh" in fields ? /** @type {number|null} */ (get(fields.refresh, "refresh")) : undefined,
     notes: (row.notes ?? []).map((n) => n.map((op) => line(op, "notes")).filter(Boolean).join(" ")).filter(Boolean),
     misses: [...new Set(misses)],
   };

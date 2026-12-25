@@ -52,3 +52,10 @@ void test("a place with nothing on it is a miss, and is left unwritten", () => {
   assert.ok(!("system.resources.health.max" in update));
   assert.equal(update["flags.sots-extras.foe.none.morale"], true);
 });
+
+void test("a block that prints no Refresh tokens misses none", () => {
+  const fields = Object.fromEntries(Object.entries(ROW.fields).filter(([key]) => key !== "refresh"));
+  const { update, misses } = foeFields(foeAt({ ...ROW, fields }, read));
+  assert.ok(!misses.includes("refresh"));
+  assert.ok(!("flags.sots-extras.foe.refresh" in update));
+});

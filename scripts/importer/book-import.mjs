@@ -18,7 +18,8 @@ import { heroPlan } from "./hero.mjs";
 import { folderFor } from "../adventure/scenes.mjs";
 import { fieldsOf, Keeper } from "./keep.mjs";
 import { steadyIds } from "./keep-math.mjs";
-import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
+import { mapOf, pinsOn, writeMap } from "./map-scene.mjs";
+import { addToLibrary, library, setSheetArt, SHEET_ART, sheetArt, upload } from "../sheet/art.mjs";
 import { bookWord, changedRules, setBookRules, setTable } from "../rules/rules.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
 import { stateRows } from "../rules/effects.mjs";
@@ -48,12 +49,12 @@ const t = words("Import");
 const TICKS = Object.fromEntries(Object.entries(TABLES).map(([id, table]) => [id, columnsOf(table).filter((c) => c.type === "boolean").map((c) => c.key)]));
 
 /** The order kinds are written in: what a later kind links to is there first. */
-const ORDER = ["rules", "art", "abilities", "allegiances", "ability", "professions", "equipment", "weapons", "specials", "chapter", "foes", "standins", "tables", "hero", "npc", "readaloud", "adventure", "start"];
+const ORDER = ["art", "rules", "abilities", "allegiances", "ability", "professions", "equipment", "weapons", "specials", "chapter", "foes", "standins", "tables", "hero", "npc", "readaloud", "adventure", "start"];
 
 /**
  * The book's Allegiances, one journal entry each in the Allegiances
- * compendium, written again in place on a second import, with its picture on a
- * page after its text.
+ * compendium, written again in place on a second import, with one of its
+ * people and its own picture on pages after its text.
  * @param {import("./book-pages.mjs").Writing} job
  * @param {string} key
  * @param {{name: string, html: string, row?: {key: string}}[]} list
@@ -64,21 +65,22 @@ export async function writeFactions({ reg, keeper, art = [] }, key, list) {
   const docs = await pack.getDocuments();
   /** @type {import("./keep.mjs").Entry[]} */
   const entries = [];
-  /** @type {{doc: any, src: string}[]} */
+  /** @type {{doc: any, pages: any[]}[]} */
   const pictures = [];
   for (const { name, html, row } of list) {
     const id = `${reg.book.id}.${allegianceKey(name)}`;
     const page = { name, type: "text", text: { content: html } };
     const old = docs.find((/** @type {any} */ d) => d.getFlag(MODULE_ID, "import")?.id === id);
     const doc = old ?? (await foundry.documents.JournalEntry.create(/** @type {any} */ ({ ...steadyIds([id], (_id) => pack.index.has(_id))[0], name, pages: [page], flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }), { pack: pack.collection, keepId: true }));
-    const { img } = pictured(art, row?.key ?? "");
-    if (img) pictures.push({ doc, src: img });
+    // the first picture is the one the Party sheet shows
+    const shown = [["member", t("Member", { name }), art.find((a) => row && a.faction === row.key)?.path], ["picture", name, pictured(art, row?.key ?? "").img]].filter(([, , src]) => src);
+    if (shown.length) pictures.push({ doc, pages: shown.map(([is, title, src]) => ({ name: title, type: "image", src, flags: { [MODULE_ID]: { page: is } } })) });
     const _id = doc.pages.contents.find((/** @type {any} */ p) => p.type === "text")?.id;
     // one the GM emptied of its page has nothing to bring up to date
     entries.push({ doc, made: !old, fields: [...fieldsOf({ name }), ...(_id ? [{ key: "text.content", change: { pages: [{ _id, name, text: { content: html } }] }, read: (/** @type {any} */ s) => s.pages.find((/** @type {any} */ p) => p._id === _id)?.text?.content }] : [])] });
   }
   await keeper.keep(entries);
-  for (const { doc, src } of pictures) await writePages(doc, [{ name: doc.name, type: "image", src, flags: { [MODULE_ID]: { page: "picture" } } }], (p) => p.flags?.[MODULE_ID]?.page, keeper);
+  for (const { doc, pages } of pictures) await writePages(doc, pages, (p) => p.flags?.[MODULE_ID]?.page, keeper);
   // the GM's own list of factions gets the new ones; without one, every Allegiance is on it
   const fresh = entries.filter((e) => e.made).map(({ doc }) => ({ name: doc.name, uuid: doc.uuid }));
   if (fresh.length && "factions" in storedTables()) await setTable("factions", withFactions(getTable("factions"), fresh, `Compendium.${pack.collection}.`));
@@ -105,6 +107,7 @@ async function writeRules(job, key, entry) {
     if (got === null) misses.push(field);
     else values[field] = got;
   }
+  for (const { cell, path } of job.art) if (cell) values[cell] = path;
   const said = splitFields(values, TICKS);
   const pages = printedPages(reg.book, entry.fields ?? {});
   if (entry.effects) {
@@ -233,7 +236,7 @@ const USES = ["cover", "handout", "logo", "paper", "foe", "hero", "ribbon", "map
  * A picture taken, for what is written after it.
  * @type {(key: string, entry: Entry, path: string, caption: string) => import("./book-pages.mjs").Art}
  */
-const artOf = (key, { use, page, foe, npc, hero, of, spare }, path, caption) => ({ key, use: String(use), page, path, foe, npc, hero, of, spare, caption });
+const artOf = (key, { use, page, foe, npc, hero, of, faction, cell, map, cut, spare }, path, caption) => ({ key, use: String(use), page, path, foe, npc, hero, of, faction, cell, ...(map && cut ? { map: { ...map, width: cut.x1 - cut.x0, height: cut.y1 - cut.y0 } } : {}), spare, caption });
 
 /**
  * The book's pictures that belong to no chapter or thing the import writes, as
@@ -242,7 +245,7 @@ const artOf = (key, { use, page, foe, npc, hero, of, spare }, path, caption) => 
  * @returns {Promise<Result[]>}
  */
 async function writeGallery(job) {
-  const pictures = job.art.filter((a) => a.use === "picture" && !a.of && !a.spare);
+  const pictures = job.art.filter((a) => a.use === "picture" && !a.of && !a.faction && !a.cell && !a.spare);
   if (!pictures.length) return [];
   const name = t("Gallery", { book: job.reg.book.label });
   const journal = await writeJournal(job, "gallery", name, picturePages(job.reg, pictures).map((p) => p.data), { flag: "page" });
@@ -257,6 +260,7 @@ async function writeGallery(job) {
  * @param {Job} job
  * @param {string} key
  * @param {Entry} entry
+ * @returns {Promise<Result|Result[]>}
  */
 async function writeArt(job, key, entry) {
   const { reg, art } = job;
@@ -268,10 +272,26 @@ async function writeArt(job, key, entry) {
   // a picture's text, read off its page, goes with it on the stage
   const caption = await captionOf(job, entry);
   art.push(artOf(key, entry, path, caption));
-  if (!entry.spare && (use === "logo" || use === "paper") && !sheetArt()[use]) await setSheetArt({ ...sheetArt(), [use]: path });
+  const on = entry.look ?? use;
+  if (!entry.spare && SHEET_ART.some((x) => x === on) && !sheetArt()[on]) await setSheetArt({ ...sheetArt(), [on]: path });
   // the theme reads its backdrop at start: it shows after the next reload
   if (use === "cover" && !game.settings?.get(MODULE_ID, "themeArt")) await game.settings?.set(MODULE_ID, "themeArt", path);
-  return { name: t("Art", { use: t(`Use.${use}`) }), misses: [] };
+  return entry.map?.as ? writeTwin(job, key) : { name: t("Art", { use: t(`Use.${use}`) }), misses: [] };
+}
+
+/**
+ * A map with a PDF of its own as a scene, with the pins of the book's map it
+ * is drawn like; it gets them with that book where the world has it not yet.
+ * @param {Job} job
+ * @param {string} key
+ * @returns {Promise<Result[]>}
+ */
+async function writeTwin({ reg, art, keeper }, key) {
+  const { path = "", map } = art.find((a) => a.key === key) ?? {};
+  const like = mapOf(String(map?.as));
+  const { id, label: name } = reg.book;
+  const scene = await writeMap({ id: `${id}.${key}`, book: id, name, src: path, width: Number(map?.width), height: Number(map?.height), as: String(map?.as) }, like?.journal, pinsOn(like), keeper);
+  return [{ name, uuid: scene.uuid, misses: [] }, ...(like ? [] : [{ name: t("PinsWait"), misses: [], note: true }])];
 }
 
 /**

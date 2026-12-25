@@ -202,7 +202,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       heroes: heroes.map((h) => ({ id: h.id, name: h.name, img: h.img })),
       groups: heroes.length ? groups.filter((g) => g.rows.length) : [],
       shapes: this.editing,
-      factions: factionsContext(heroes, this.editing),
+      factions: await factionsContext(heroes, this.editing),
       pools: plays ? poolsContext(heroes, this.#idle, this.editing) : null,
       sanctum: optionOn("sanctum") ? { ...sanctumContext(this.document, heroes, this.editing, this.#sanctum), editable: this.isEditable } : null,
     });

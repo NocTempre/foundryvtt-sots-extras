@@ -81,12 +81,14 @@ const DIR = "register";
 const MAX = 60;
 const TOP = ["schema", "pdfjs", "book", "entries"];
 const TOP_OPTIONAL = ["layouts"];
-const BOOK = ["id", "label", "short", "folio", "pages", "probe"];
+const BOOK = ["id", "label", "short", "folio", "pages"];
 const PROBE = ["page", "box", "text"];
 const LAYOUT = ["at", "fields"];
 const AT = ["x", "y"];
 /** The equipment categories, by a name that may be none of them. */
 const CATEGORY = /** @type {Partial<Record<string, {fields: Partial<Record<string, {type?: string}>>}>>} */ (CATEGORIES);
+/** How tall a book's page is, in points. */
+const PAGE_HEIGHT = 792;
 const BOX = ["x0", "y0", "x1", "y1"];
 /** What each op may hold besides its place. */
 const OPS = /** @type {Partial<Record<string, string[]>>} */ ({ text: ["word", "whole", "split"], name: ["word", "split"], number: ["word", "signed", "split"], flag: ["word"], pick: ["word", "key"], bullets: [], dots: [], rings: ["of"], ring: ["of"], mark: ["text"] });
@@ -655,15 +657,31 @@ const shownOk = (/** @type {Pick<Entry, "at"|"e"|"reg">} */ { at, e, reg }) => {
   if (e.use === "item" && row && (e.page < row.from || e.page > Math.max(row.from, row.to))) problems.push(`${at}: p. ${e.page} is not where ${e.of} is told of`);
   if (e.use === "item" ? !row : e.of && !["chapter", "adventure"].includes(reg.entries[e.of]?.kind)) problems.push(`${at}: the book has no ${e.of}`);
 };
+/** A picture that is a map: of a place, with the pins of the chapter's places on it, or drawn like another book's. */
+const drawnOk = (/** @type {Pick<Entry, "at"|"e"|"reg">} */ { at, e, reg }) => {
+  only(`${at} map`, e.map, e.map.as ? ["as"] : ["place", "pins"]);
+  const keys = new Set((reg.entries[e.of]?.rows ?? []).map((/** @type {any} */ r) => r.key));
+  for (const key of e.map.as ? [] : [e.map.place, ...Object.keys(e.map.pins)]) if (!keys.has(key)) problems.push(`${at}: ${e.of} has no place ${key}`);
+  for (const [, x, y] of Object.values(e.map.pins ?? {}).flat()) if (x < 0 || y < 0 || x > e.cut.x1 - e.cut.x0 || y > e.cut.y1 - e.cut.y0) problems.push(`${at}: a pin at ${x}, ${y} is off the map`);
+};
+/** Where a picture goes: whose portrait it is, the Allegiance, the table's cell and the Style window's picture. */
+const homeOk = (/** @type {Pick<Entry, "at"|"e"|"reg"|"rowsOf">} */ { at, e, reg, rowsOf }) => {
+  if (e.foe && !rowsOf("foes").some((r) => r.key === e.foe)) problems.push(`${at}: foe ${e.foe} is no foe's row`);
+  if (e.look && e.look !== "spirit") problems.push(`${at}: the Style window has no picture ${e.look}`);
+  const [table, row, column] = String(e.cell ?? "").split(".");
+  if (e.cell && !(Number(row) >= 0 && TABLE_COLUMNS.get(table)?.columns.some((c) => c.key === column && c.type === "image"))) problems.push(`${at}: ${e.cell} is no picture's cell`);
+  if (e.faction && !rowsOf("allegiances").some((r) => r.key === e.faction)) problems.push(`${at}: no Allegiance ${e.faction}`);
+  if (e.npc && reg.entries[e.npc]?.kind !== "npc") problems.push(`${at}: npc ${e.npc} is not an npc entry`);
+  if (e.hero && reg.entries[e.hero]?.kind !== "hero") problems.push(`${at}: hero ${e.hero} is not a hero entry`);
+};
 /** A picture: stored art is named by its size, drawn art by the part of the page cut out. */
 const artOk = (/** @type {Entry} */ { at, e, reg, rowsOf }) => {
-  only(at, e, e.cut ? ["kind", "page", "use", "cut"] : ["kind", "page", "width", "height", "use"], ["foe", "npc", "hero", "of", "spare", "caption", ...(e.cut ? ["drawn", "spread"] : ["crop"])]);
+  only(at, e, e.cut ? ["kind", "page", "use", "cut"] : ["kind", "page", "width", "height", "use"], ["foe", "npc", "hero", "of", "faction", "cell", "look", "spare", "caption", ...(e.cut ? ["drawn", "spread", "map"] : ["crop"])]);
+  if (e.map) drawnOk({ at, e, reg });
   shownOk({ at, e, reg });
   if (e.use === "map" && !e.cut) problems.push(`${at}: a map is cut from its page, for its rooms' places`);
   if (e.cut) only(`${at} cut`, e.cut, BOX);
-  if (e.foe && !rowsOf("foes").some((r) => r.key === e.foe)) problems.push(`${at}: foe ${e.foe} is no foe's row`);
-  if (e.npc && reg.entries[e.npc]?.kind !== "npc") problems.push(`${at}: npc ${e.npc} is not an npc entry`);
-  if (e.hero && reg.entries[e.hero]?.kind !== "hero") problems.push(`${at}: hero ${e.hero} is not a hero entry`);
+  homeOk({ at, e, reg, rowsOf });
   if (e.caption) only(`${at} caption`, e.caption, BOX);
   if (e.crop) only(`${at} crop`, e.crop, BOX);
 };
@@ -681,6 +699,13 @@ const adventureOk = (/** @type {Entry} */ { at, where, e, reg, rowsOf }) => {
     table: (k) => rowsOf("tables").some((f) => f.key === k),
   };
   for (const row of e.rows ?? []) tellingOk(`${where} ${row.key}`, row, e.rows, known);
+  // one spot gives one row its text: the second finds nothing, and the adventure is left out
+  const spots = new Map();
+  for (const row of e.rows ?? []) {
+    const spot = `${row.page} ${row.x} ${row.y}`;
+    if (spots.has(spot)) problems.push(`${where} ${row.key}: stands where ${spots.get(spot)} does`);
+    spots.set(spot, row.key);
+  }
   partsOk(at, e, (k) => reg.entries[k]);
 };
 /** A chapter kept as the GM's journal, its plot hooks as clues. */
@@ -692,7 +717,11 @@ const chapterOk = (/** @type {Entry} */ { at, e }) => {
   only(`${at} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit", "asides", "notes", "labels"]);
   for (const spot of e.flow.labels ?? []) only(`${at} label`, spot, ["page", "x", "y"]);
   for (const box of e.flow.asides ?? []) only(`${at} aside`, box, ["page", ...BOX]);
-  for (const box of e.pictures ?? []) only(`${at} picture`, box, ["page", ...BOX], ["spread"]);
+  for (const box of e.pictures ?? []) {
+    only(`${at} picture`, box, ["page", ...BOX], ["spread"]);
+    // the page's edges hold its running head and number: a picture that fills it is stored art
+    if (box.y0 <= 0 && box.y1 >= PAGE_HEIGHT) problems.push(`${at} picture on ${box.page}: the whole page, not a picture on it`);
+  }
 };
 /** Foes another book prints: this one's name for each, and where it says they are. */
 const standinsOk = (/** @type {Entry} */ { at, where, e }) => {
@@ -818,9 +847,11 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
     keys.add(row.key);
   }
   if (reg.schema !== SCHEMA) problems.push(`${where}: schema ${reg.schema}`);
-  only(`${where} book`, reg.book, BOOK);
-  only(`${where} probe`, reg.book?.probe, PROBE);
-  only(`${where} probe box`, reg.book?.probe?.box, BOX);
+  only(`${where} book`, reg.book, [...BOOK, reg.book?.print ? "print" : "probe"]);
+  if (!reg.book?.print) {
+    only(`${where} probe`, reg.book?.probe, PROBE);
+    only(`${where} probe box`, reg.book?.probe?.box, BOX);
+  }
   for (const [key, entry] of Object.entries(reg.entries ?? {})) {
     if (!/^[a-z]+\d+$/u.test(key)) problems.push(`${where}: entry key ${key} is not neutral`);
     const e = /** @type {any} */ (entry);

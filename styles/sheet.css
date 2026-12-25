@@ -2048,12 +2048,10 @@
 /* imported journals: the adventure's ribbon on top, handouts on the city's umber */
 .sots-extras-journal .sots-journal-ribbon {
   display: block;
-  width: 100%;
+  max-width: 100%;
   max-height: 10rem;
-  margin-bottom: var(--sots-extras-space-6);
+  margin: 0 auto var(--sots-extras-space-6);
   border: 0;
-  background: var(--sots-extras-c-ribbon);
-  object-fit: contain;
 }
 
 .sots-extras-journal .sots-journal-pick {
@@ -2826,6 +2824,33 @@
 
 .sots-extras.sots-clue.sots-ability-sheet .sots-special-costs label > span {
   color: var(--sots-extras-ink);
+}
+
+/* an item's picture, whole, beside its kind */
+.sots-extras.sots-ability-sheet .sots-item-kind {
+  display: flex;
+  gap: var(--sots-extras-space-8);
+  align-items: center;
+}
+
+.sots-extras.sots-ability-sheet .sots-item-kind > label {
+  flex: 1;
+}
+
+.sots-extras.sots-ability-sheet .sots-item-picture {
+  flex: none;
+  width: 6rem;
+  height: 6rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.sots-extras.sots-ability-sheet .sots-item-figure {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
 }
 
 .sots-extras.sots-ability-sheet .sots-special-hint {

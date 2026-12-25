@@ -53,6 +53,7 @@ const cellOf = (column, value, name, label) => ({
   boolean: column.type === "boolean",
   color: column.type === "color",
   url: column.type === "url",
+  image: column.type === "image",
   choices: picksOf(column, value),
 });
 

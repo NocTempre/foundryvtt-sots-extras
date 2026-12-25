@@ -237,7 +237,7 @@ test("a foe turns to its other form and back, and its wounds go with it", { tag:
   }
 });
 
-test("a battle runs between two pools, with a lead and points that come back", { tag: ["@pbos.159.29"] }, async ({ gm }) => {
+test("a battle runs between two pools, with a lead and points that come back", { tag: ["@pbos.159.29", "@antagonist.adv-pbos-b.5"] }, async ({ gm }) => {
   const ids = await gm.evaluate(async (name) => {
     const F = /** @type {any} */ (foundry);
     const g = /** @type {any} */ (game);

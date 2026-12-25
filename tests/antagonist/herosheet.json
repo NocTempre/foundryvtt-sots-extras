@@ -100,7 +100,7 @@
     "case": "Grit from five pieces of character-defining gear is not given, not taken back, or tramples a number typed by hand.",
     "state": "flaw",
     "test": "tools/e2e/antagonist-book-rules.spec.mjs",
-    "failed": "Never seen to fail: its test has not run on the build before the fix, where the five pieces of gear were looked at only while a hero was made (SotS p. 42, 75)."
+    "failed": "Never seen to fail: on the build before the fix the test stopped before it came to this, at the check for party.3; there the five pieces of gear were looked at only while a hero was made (SotS p. 42, 75)."
   },
   {
     "n": 15,

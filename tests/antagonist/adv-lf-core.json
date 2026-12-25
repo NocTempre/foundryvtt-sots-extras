@@ -1,0 +1,153 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Losing Face: the lead that tells whether a villain means a promise is missing, because its scene claims it has no clues.",
+    "state": "flaw",
+    "test": "tests/adventure-registers.test.mjs",
+    "failed": "undefined !== 3"
+  },
+  {
+    "n": 2,
+    "kind": "misread",
+    "case": "Losing Face: after the last big scene the panel says no scene follows, so the GM never reaches the rewards.",
+    "state": "declined",
+    "reason": "The book prints no lead-out there (register/lf.json scene4); the panel says what the book says, and the next scene stands in the scene list."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Losing Face: the rewards are not among the steps, so the GM can end the evening without seeing any.",
+    "state": "flaw",
+    "test": "tests/clue-import.test.mjs",
+    "failed": "expected a beat 'Prizes' with its list as the note, received ['Oven'] alone (one test for cases 3, 9, 14; it stops at this, its first check)"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Losing Face: rewards that replace each other or belong to the group are handed out as separate and for each hero.",
+    "state": "flaw",
+    "test": "tests/adventure-registers.test.mjs",
+    "failed": "expected ['wealth', 'favor', 'grudge', 'enemy', 'favor one'], received [] (one test for cases 3, 4, 17; it stops at this, its first check)"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Losing Face: the players' screen names a disguised foe the moment a confrontation starts.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-adv-lf-core.spec.mjs",
+    "failed": "the name on the player's card: expected \"A made-up singer\", received \"sots-extras antagonist finale unmasked\""
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Losing Face: a follow-up anyone can get is given away before the lead it hangs from is found.",
+    "state": "holds",
+    "tried": "scripts/dashboard/clue-state.mjs gives such a clue only from those that are open; register/lf.json clue15 waits for clue14."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Losing Face: a core clue that needs two abilities is treated as needing either.",
+    "state": "holds",
+    "tried": "tests/dashboard-clues.test.mjs, and register/lf.json clue32 is marked as needing both."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Losing Face: a guard's shield stance changes only one of its two numbers.",
+    "state": "flaw",
+    "test": "tests/adventure-registers.test.mjs",
+    "failed": "Cannot read properties of undefined (reading 'hitThreshold'): the old register has no second Health Threshold"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Losing Face: a foe's opening command deals damage to everyone instead of giving each hero the choice.",
+    "state": "flaw",
+    "test": "tests/clue-import.test.mjs",
+    "failed": "expected the beat's list in its note, received the note without it (one test for cases 3, 9, 14; it stops at this, its first check)"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Both adventures: foes whose pools depend on the number of heroes keep the number from the import.",
+    "state": "flaw",
+    "test": "tests/adventure-registers.test.mjs",
+    "failed": "Cannot read properties of undefined (reading 'boxes'): the old register has no number for each hero"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "A Corpse Astray: a persuader's card offers only damage, and hides that a hero may believe them instead.",
+    "state": "flaw",
+    "test": "tests/adventure-registers.test.mjs",
+    "failed": "null !== 'Hum'"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "A Corpse Astray: one terrible sight costs Morale twice, once from each room it is seen from.",
+    "state": "holds",
+    "tried": "Read in register/core.json: nothing takes this loss by itself; the two rooms' notes say it, and who is spared."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "A Corpse Astray: a player learns of a hidden way in from the map or the steps before anyone finds it.",
+    "state": "holds",
+    "tried": "tools/e2e/scene-names.spec.mjs; this adventure has no map with rooms, and players see no step until the GM shows it."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "A Corpse Astray: text that the page layout splits lands under the wrong scene, or is dropped.",
+    "state": "flaw",
+    "test": "tests/clue-import.test.mjs",
+    "failed": "expected a beat's list kept as its note, received it dropped (one test for cases 3, 9, 14; it stops at this, its first check)"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "A Corpse Astray: foes printed twice under one name with other numbers overwrite each other or cannot be told apart.",
+    "state": "declined",
+    "reason": "The book prints two stat blocks under one name: each scene brings its own (register/core.json foe88, foe92)."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "A Corpse Astray: a monster heals by itself where the book says it does not, or its Grit blocks what it should not.",
+    "state": "holds",
+    "tried": "tests/foe-alt.test.mjs for the other Grit, which the GM switches; register/core.json foe94 heals only by hand."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "A Corpse Astray: rewards for the whole group are paid to every hero, and two outcomes are confused.",
+    "state": "flaw",
+    "test": "tests/adventure-registers.test.mjs",
+    "failed": "expected ['wealth', 'favor', 'grudge', 'enemy', 'favor one'], received [] (one test for cases 3, 4, 17; it stops at this, its first check)"
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "A Corpse Astray: the leaders stand in the fight from round one, so a new GM runs everyone at once instead of waves first.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-book-rules.spec.mjs",
+    "failed": "expected [true, true], received [false, false]"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "Importing an adventure again wipes the GM's edits, or doubles everything.",
+    "state": "holds",
+    "tried": "tests/keep.test.mjs and tools/e2e/importer.spec.mjs: what the GM changed is kept and listed."
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "At 1366 by 768 chat cards and long names cover what the GM needs in the middle of a scene.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-stage.spec.mjs at 1366 by 768: a full row of people, a long name and every button reached by the keys."
+  }
+]

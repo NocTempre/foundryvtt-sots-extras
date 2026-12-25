@@ -40,7 +40,7 @@
     "case": "The penalties for being Surprised do not end with round 1, or are only half applied during it.",
     "state": "flaw",
     "test": "tools/e2e/antagonist-book-rules.spec.mjs",
-    "failed": "Never seen to fail: its test has not run on the build before the fix, where the cover that Surprise costs stayed for the fight (SotS p. 77)."
+    "failed": "expected [0, 0], received [0, -1]"
   },
   {
     "n": 7,
@@ -135,7 +135,7 @@
     "case": "An empty pool is punished as if the hero had no training, or a hero with no training is not punished.",
     "state": "flaw",
     "test": "tools/e2e/antagonist-book-rules.spec.mjs",
-    "failed": "Never seen to fail: its test has not run on the build before the fix, where a Sorcery attack without a rank of Corruption gave a warning and rolled (SotS p. 70)."
+    "failed": "the notification \"no rank in Corruption\": expected 1, received 0"
   },
   {
     "n": 20,

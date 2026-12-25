@@ -135,7 +135,10 @@ async function holdsNoBook(where) {
     const drawn = seen.flatMap((el) => (el instanceof HTMLImageElement && el.currentSrc ? [el.currentSrc] : []));
     const typed = seen.flatMap((el) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? [el.value] : []));
     const urls = styled.flatMap((s) => [...s.matchAll(/url\("(?<url>[^"]+)"\)/gu)].map((m) => m[1]));
-    return { text: [/** @type {HTMLElement} */ (root).innerText, ...typed].join("\n"), images: [...drawn, ...urls].map((u) => new URL(u, location.href).pathname) };
+    // a closed list shows only what is chosen in it, but its text holds every choice
+    const lists = /** @type {HTMLSelectElement[]} */ ([...root.querySelectorAll("select:not([multiple], [size])")]);
+    const shown = lists.reduce((said, el) => said.replace(el.innerText, () => [...el.selectedOptions].map((o) => o.text).join()), /** @type {HTMLElement} */ (root).innerText);
+    return { text: [shown, ...typed].join("\n"), images: [...drawn, ...urls].map((u) => new URL(u, location.href).pathname) };
   });
   expect(images.filter((i) => !OWN.test(i)), "images in the picture from outside Foundry, the system and the module").toEqual([]);
   const known = JSON.parse(fs.readFileSync(path.join(ROOT, "tools", "book-names.json"), "utf8"));

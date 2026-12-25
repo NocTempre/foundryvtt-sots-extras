@@ -1,0 +1,14 @@
+<footer class="sots-importer-foot">
+  {{#if choosing}}
+  <button type="button" class="sots-importer-back" data-action="shelf">{{localize "SOTS-EXTRAS.Import.Back"}}</button>
+  <button type="button" class="sots-importer-go" data-action="read" {{#unless kept}}disabled{{/unless}}>{{readLabel}}</button>
+  {{else if step.[2]}}
+  <button type="button" class="sots-importer-back" data-action="shelf">{{localize "SOTS-EXTRAS.Import.Back"}}</button>
+  <button type="button" class="sots-importer-go" data-action="review" {{#if busy}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.ReviewIt"}}</button>
+  {{else if step.[3]}}
+  <button type="button" class="sots-importer-back" data-action="shelf">{{localize "SOTS-EXTRAS.Import.Back"}}</button>
+  <button type="button" class="sots-importer-go" data-action="import" {{#unless kept}}disabled{{/unless}}>{{localize "SOTS-EXTRAS.Import.Write" n=kept}}</button>
+  {{else}}
+  <button type="button" class="sots-importer-back" data-action="shelf" {{#if busy}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.ToShelf"}}</button>
+  {{/if}}
+</footer>

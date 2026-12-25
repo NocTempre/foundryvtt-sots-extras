@@ -24,6 +24,7 @@
       "NoCast": "No foes are printed in this scene.",
       "Heroes": "Heroes here",
       "Clues": "Clues",
+      "ForTable": "Table",
       "Section": "{name} ({found} of {total} found)",
       "Opening": "Opening",
       "BeatNoteEdit": "Edit the beat note",
@@ -205,7 +206,7 @@
       "SeeSkills": "Skills needed",
       "SeeCore": "Core",
       "WhoLooks": "Who is looking?",
-      "HasFound": "({n} found)",
+      "HasFound": "{name} looks: a clue marked found goes to them. Found so far: {n}",
       "StillOpen": "Still open from earlier scenes ({count})"
     },
     "Board": {

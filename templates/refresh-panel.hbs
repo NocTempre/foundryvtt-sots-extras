@@ -1,47 +1,14 @@
 <div class="sots-refresh-body">
 {{#if ended}}
-<section class="is-asking">
-  <h3>{{localize "SOTS-EXTRAS.Refresh.Ended" n=unused}}</h3>
-  <div class="sots-refresh-row">
-    <button type="button" class="is-main" data-action="endScene">{{localize "SOTS-EXTRAS.Refresh.Discard" n=unused}}</button>
-    <button type="button" data-action="endScene" data-keep="true">{{localize "SOTS-EXTRAS.Refresh.Keep"}}</button>
-  </div>
-</section>
+<div data-application-part="ended"></div>
 {{/if}}
-<section>
-  <div class="sots-refresh-row">
-    <button type="button" data-action="step" data-step="-1" aria-label="{{localize 'SOTS-EXTRAS.Refresh.Fewer'}}" {{#unless value}}disabled{{/unless}}>−</button>
-    <i class="sots-coin" {{#if color}}style="--sots-extras-coin: {{color}}"{{/if}} aria-hidden="true"></i>
-    <input type="number" min="0" step="1" data-field="value" value="{{value}}" aria-label="{{localize 'SOTS-EXTRAS.Refresh.OnStack'}}">
-    <button type="button" data-action="step" data-step="1" aria-label="{{localize 'SOTS-EXTRAS.Refresh.More'}}">+</button>
-    <span>{{localize "SOTS-EXTRAS.Refresh.OnStack"}}</span>
-  </div>
-  {{#unless rate}}<p class="hint">{{localize "SOTS-EXTRAS.Refresh.NoRate"}}</p>{{/unless}}
-</section>
+<div data-application-part="value"></div>
 {{#if held}}
-<section>
-  <h3>{{localize "SOTS-EXTRAS.Refresh.HeldNow" n=held}}</h3>
-  <button type="button" data-action="release">{{localize "SOTS-EXTRAS.Refresh.Release"}}</button>
-</section>
+<div data-application-part="held"></div>
 {{/if}}
-<section>
-  <h3>{{localize "SOTS-EXTRAS.Refresh.SolvedTitle"}}</h3>
-  <div class="sots-refresh-row">
-    {{#each sizes}}<button type="button" data-action="solve" data-n="{{n}}" data-tooltip="{{label}}" aria-label="{{label}}: {{n}}">{{n}}</button>{{/each}}
-    <input type="number" min="1" step="1" value="1" name="solved" aria-label="{{localize 'SOTS-EXTRAS.Refresh.Other'}}">
-    <button type="button" data-action="solve">{{localize "SOTS-EXTRAS.Refresh.Add"}}</button>
-  </div>
-</section>
+<div data-application-part="solved"></div>
 {{#if heroes}}
-<section>
-  <h3>{{localize "SOTS-EXTRAS.Refresh.QuietTitle"}}</h3>
-  <div class="sots-refresh-row">{{#each heroes}}<button type="button" data-action="hero" data-id="{{id}}" aria-pressed="{{on}}">{{name}}</button>{{/each}}</div>
-  <div class="sots-refresh-row">
-    {{#each rates}}<button type="button" data-action="each" data-n="{{n}}" aria-pressed="{{on}}">{{localize "SOTS-EXTRAS.Refresh.Each" n=n}}</button>{{/each}}
-    <input type="number" min="1" step="1" data-field="each" value="{{perHero}}" aria-label="{{localize 'SOTS-EXTRAS.Refresh.EachOther'}}">
-    <button type="button" class="is-main" data-action="quiet" {{#unless quiet}}disabled{{/unless}}>{{localize "SOTS-EXTRAS.Refresh.AddN" n=quiet}}</button>
-  </div>
-</section>
+<div data-application-part="quiet"></div>
 {{/if}}
-<label class="sots-refresh-name"><span>{{localize "SOTS-EXTRAS.Sheet.PoolName"}}</span><input type="text" data-field="name" value="{{name}}" placeholder="{{localize 'SOTS-EXTRAS.Refresh.Title'}}"></label>
+<div data-application-part="name"></div>
 </div>

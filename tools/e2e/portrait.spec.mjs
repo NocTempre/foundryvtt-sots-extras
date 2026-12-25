@@ -6,7 +6,7 @@
  * upload. The same picker sets an imported journal's header. Shots of the picker
  * and the cropping go to aia-tmp/shots/session. What it made is deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
 
 const SHOTS = "aia-tmp/shots/session";
@@ -27,6 +27,7 @@ test("a player cuts their hero's portrait from an imported picture", async ({ gm
     // a player may not upload: the GM's client saves the cut
     expect(await player.evaluate(() => /** @type {any} */ (game).user.can("FILES_UPLOAD"))).toBe(false);
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render(true), heroId);
+    await toPageOf(player.locator(".sots-portrait-img"));
     await player.locator(".sots-portrait-img").click();
     const picker = player.locator(`#sots-extras-picker-${heroId}`);
     await expect(picker.locator(".sots-picker-grid button").first()).toBeVisible();

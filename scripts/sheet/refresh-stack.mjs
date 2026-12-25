@@ -15,6 +15,7 @@ import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
 import { closestTo } from "../find.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "./parts.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const ID = "sots-extras-refresh";
@@ -103,7 +104,7 @@ export function placeStack() {
   el.style.bottom = `${window.innerHeight - Math.min(window.innerHeight, ...over(right, onBox ? [...low, "chat-message"] : low)) + ABOVE}px`;
 }
 
-class RefreshPanel extends HandlebarsApplicationMixin(ApplicationV2) {
+class RefreshPanel extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: PANEL,
     classes: ["sots-extras", "sots-frame", "sots-refresh-panel"],
@@ -112,7 +113,7 @@ class RefreshPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: { step: RefreshPanel.#onStep, solve: RefreshPanel.#onSolve, hero: RefreshPanel.#onHero, each: RefreshPanel.#onEach, quiet: RefreshPanel.#onQuiet, release: () => release(), endScene: RefreshPanel.#onEndScene },
   });
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/refresh-panel.hbs` } };
+  static PARTS = partsOf("refresh-panel", ["ended", "value", "held", "solved", "quiet", "name"]);
 
   /** Heroes left out of the scene without a fight, by id. */
   /** @type {Set<string>} */
@@ -151,9 +152,10 @@ class RefreshPanel extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** @override */
-  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
-    await super._onRender(context, options);
-    for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (this.element.querySelectorAll("input[data-field]"))) {
+  _attachPartListeners(/** @type {string} */ id, /** @type {HTMLElement} */ part, /** @type {any} */ options) {
+    super._attachPartListeners(id, part, options);
+    // the name is all of its part
+    for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("input[data-field]"))) {
       el.addEventListener("change", () => {
         if (el.dataset.field === "each") {
           this.#each = whole(el.value);

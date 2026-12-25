@@ -7,6 +7,11 @@
   "SOTS-EXTRAS": {
     "Clue": {
       "Sheet": "Clue",
+      "Page": {
+        "says": "What it says",
+        "finds": "Who finds it",
+        "leads": "Where it leads"
+      },
       "Name": "Clue name",
       "InScene": "Scene {n}",
       "Text": "The clue: what asking about it teaches",

@@ -241,6 +241,7 @@ function cluesView(/** @type {Table} */ f) {
   return {
     showSkills: f.showSkills,
     showCore: f.showCore,
+    drawerPages: [{ id: "clues", group: "drawer", label: "SOTS-EXTRAS.Dashboard.Clues" }, { id: "table", group: "drawer", label: "SOTS-EXTRAS.Dashboard.ForTable" }],
     holdFree: Boolean(journal.getFlag(MODULE_ID, "holdFree")),
     scene: {
       id: scene.scene,

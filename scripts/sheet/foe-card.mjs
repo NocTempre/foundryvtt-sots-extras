@@ -293,7 +293,8 @@ export async function setTrack(actor, key, n) {
  */
 export const changePools = (actor, change) => inTurn(actor, () => actor.setFlag(MODULE_ID, FOE, { pools: change(actor.getFlag(MODULE_ID, FOE)?.pools) }));
 
-const entry = (/** @type {HTMLElement} */ target) => target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+/** The id of the row a control is in. */
+export const entryOf = (/** @type {HTMLElement} */ target) => target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
 
 /**
  * What the card's buttons do in play, by their action.
@@ -301,22 +302,22 @@ const entry = (/** @type {HTMLElement} */ target) => target.closest("[data-entry
  */
 const PLAY = {
   attack: (actor, target) => {
-    const a = attackOf(actor.items.get(entry(target)));
+    const a = attackOf(actor.items.get(entryOf(target)));
     return a && rollFoeAttack({ actor, ...a });
   },
   damage: (actor, target) => {
-    const a = attackOf(actor.items.get(entry(target)));
+    const a = attackOf(actor.items.get(entryOf(target)));
     return a && rollDamage({ actor, name: a.name, ability: a.ability, modifier: a.modifier + damageNow(actor, a.ability), fixed: a.fixed, tracks: a.tracks, dodgeable: a.dodgeable, route: a.route });
   },
-  special: (actor, target) => useSpecial(actor, entry(target)),
-  uses: (actor, target) => clickUses(actor.items.get(entry(target)), int(target.dataset.n)),
-  openItem: (actor, target) => actor.items.get(entry(target))?.sheet?.render(true),
+  special: (actor, target) => useSpecial(actor, entryOf(target)),
+  uses: (actor, target) => clickUses(actor.items.get(entryOf(target)), int(target.dataset.n)),
+  openItem: (actor, target) => actor.items.get(entryOf(target))?.sheet?.render(true),
   // the last pip there takes its point back, as on the hero's sheet
   track: (actor, target) => {
     const key = target.closest("[data-what]")?.getAttribute("data-what") ?? "";
     return setTrack(actor, key, clickValue(int(target.dataset.n), int(actor.system.resources?.[key]?.value)));
   },
-  pool: (actor, target) => changePools(actor, (pools) => update("pools", pools, entry(target), { value: clickValue(int(target.dataset.n), int(read("pools", pools).find((p) => p.id === entry(target))?.value)) })),
+  pool: (actor, target) => changePools(actor, (pools) => update("pools", pools, entryOf(target), { value: clickValue(int(target.dataset.n), int(read("pools", pools).find((p) => p.id === entryOf(target))?.value)) })),
   spend: (actor) => spendFoePoints(actor),
   defeated: (actor) => awardRefresh(actor),
   resetRefresh: (actor) => takeBackRefresh(actor),

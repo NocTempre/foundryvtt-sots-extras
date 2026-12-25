@@ -46,7 +46,7 @@
         "pictures": "Pictures",
         "frames": "Window frames",
         "boxes": "Boxes and banners",
-        "sizes": "Pips and space",
+        "sizes": "Corners, lines, pips and space",
         "fonts": "Lettering to start with"
       },
       "FontsNote": "Each player can still choose their own under Fonts.",

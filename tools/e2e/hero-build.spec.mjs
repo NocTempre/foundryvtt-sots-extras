@@ -6,7 +6,7 @@
  * ranks paid with Advancement points, ranks the GM gives, and a Grudge that is
  * gone once used. Invented numbers; all it made is deleted.
  */
-import { expect, test, toTab } from "./fixtures.mjs";
+import { expect, test, toTab, toPageOf } from "./fixtures.mjs";
 import { openWalk, stepRows } from "./walk.mjs";
 
 const NAME = "sots-extras build check";
@@ -167,6 +167,7 @@ test("ranks are paid with Advancement points or given by the GM, and a Grudge us
     await gm.evaluate((a) => /** @type {any} */ (game).actors.get(a).sheet.render({ force: true, position: { left: 20, top: 10, width: 900, height: 900 } }), id);
     const sheet = gm.locator(".sots-hero");
     const board = gm.locator(".sots-roll-dialog");
+    await toPageOf(sheet.locator(".sots-advance summary"));
     await sheet.locator(".sots-advance summary").click();
     // an Investigative rank for 3, one more with an Ally for 2, and an Ally who is new for 2; an ability the hero lacks at the same 3, and 3 for an Enemy's rank gone
     await sheet.locator("[data-action=spendAdvance]").click();

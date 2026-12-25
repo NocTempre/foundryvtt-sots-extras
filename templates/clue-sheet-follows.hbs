@@ -1,0 +1,14 @@
+<div class="sots-part">
+  <div class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Follows"}}</span>
+    <multi-select name="opens" {{#unless editable}}disabled{{/unless}}>{{selectOptions openerOptions selected=opens valueAttr="value" labelAttr="label"}}</multi-select>
+    <p class="hint">{{localize "SOTS-EXTRAS.Clue.FollowsHint"}}</p>
+  </div>
+  {{#if several}}
+  <div class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Must"}}</span>
+    <multi-select name="system.must" {{#unless editable}}disabled{{/unless}}>{{selectOptions mustOptions selected=system.must valueAttr="value" labelAttr="label"}}</multi-select>
+  </div>
+  <label class="sots-clue-field"><span>{{localize "SOTS-EXTRAS.Clue.Need"}}</span><input type="number" name="system.need" min="0" step="1" placeholder="1" value="{{system.need}}" {{#unless editable}}disabled{{/unless}}></label>
+  {{/if}}
+</div>

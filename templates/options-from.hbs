@@ -1,0 +1,13 @@
+<section data-from="{{from.key}}">
+  <header>
+    <h3>{{from.name}}</h3>
+    {{#if from.link}}<a data-action="readIt" data-from="{{from.key}}">{{from.link}}</a>{{/if}}
+    {{#unless from.imported}}<button type="button" data-action="importIt" data-from="{{from.key}}">{{localize "SOTS-EXTRAS.Options.ImportFirst"}}</button>{{/unless}}
+  </header>
+  {{#each from.rows}}
+  <div class="sots-option {{#if on}}is-on{{/if}}" data-option="{{key}}">
+    <span {{#if more}}data-tooltip="{{more}}"{{/if}}><b>{{name}}</b><small>{{hint}}</small></span>
+    {{#if imported}}<input type="checkbox" role="switch" name="{{key}}" aria-label="{{turn}}" {{#if on}}checked{{/if}}>{{/if}}
+  </div>
+  {{/each}}
+</section>

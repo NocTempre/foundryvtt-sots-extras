@@ -291,6 +291,10 @@ export function registerRefresh() {
   Hooks.on("updateScene", (/** @type {any} */ _scene, /** @type {any} */ changes) => {
     if (changes.active === true && game.users?.activeGM?.isSelf) void sceneBegan();
   });
+  // Foundry puts the table on a new scene at once while it is on none, and tells of no change to it
+  Hooks.on("createScene", (/** @type {any} */ scene) => {
+    if (scene.active && game.users?.activeGM?.isSelf) void sceneBegan();
+  });
   // a chase that is over, or put away, holds nothing back
   Hooks.on("updateSetting", (/** @type {any} */ setting) => {
     if (setting.key === `${MODULE_ID}.contest` && game.users?.activeGM?.isSelf && !chasing()) void release();

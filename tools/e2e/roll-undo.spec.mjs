@@ -103,7 +103,11 @@ test("a roll's points go back where they came from, once", async ({ gm, player }
       await expect.poll(() => pool("Warfare")).toBe(5);
       return latest(gm);
     };
-    const refill = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Warfare").update({ "system.pool": 8 }), ids.actors.hero);
+    const refill = async () => {
+      await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Warfare").update({ "system.pool": 8 }), ids.actors.hero);
+      // the player rolls from their own copy
+      await expect.poll(() => player.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Warfare").system.pool, ids.actors.hero)).toBe(8);
+    };
     const struck = await strike();
     await struck.locator("[data-sots-apply]").first().click();
     await expect(struck).toContainText("Take its damage back to undo the points.");
@@ -166,7 +170,7 @@ test("points that pay for something come back with it, until it has been used", 
     await gm.locator(`#sidebar .chat-message[data-message-id="${id}"]`).getByRole("button", { name: "Undo" }).click();
   };
   const glyph = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.filter((/** @type {any} */ i) => i.system.categoryId === "glyph").map((/** @type {any} */ i) => i.system.fields.lasts), ids.actors.hero);
-  const wards = () => gm.evaluate((id) => Object.values(/** @type {any} */ (game).combats.get(id).getFlag("sots-extras", "wards") ?? {}).map((/** @type {any} */ w) => w.left), ids.combat);
+  const wards = () => gm.evaluate((id) => Object.values(/** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "wards") ?? {}).map((/** @type {any} */ w) => w.left), ids.actors.hero);
   try {
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), { glyphDisarm: 4, wardDivisor: 2, tables: { wards: [{ uses: 2, band: null, most: null }], curse: [{ name: "In the dark", points: -1 }] } });
     await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").glyphDisarm)).toBe(4);
@@ -201,8 +205,8 @@ test("points that pay for something come back with it, until it has been used", 
     const weave = async () => {
       await player.evaluate(async (id) => {
         const { weaveWard } = await import(new URL("/modules/sots-extras/scripts/rules/wards.mjs", location.href).href);
-        void weaveWard(/** @type {any} */ (game).combat.combatants.get(id));
-      }, ids.turns.hero);
+        void weaveWard(/** @type {any} */ (game).actors.get(id));
+      }, ids.actors.hero);
       await go();
       await expect.poll(wards).toEqual([2]);
       await expect.poll(() => pool("Forgotten Lore")).toBe(3);
@@ -214,8 +218,8 @@ test("points that pay for something come back with it, until it has been used", 
     await weave();
     await gm.evaluate(async (id) => {
       const { drawOn } = await import(new URL("/modules/sots-extras/scripts/rules/wards.mjs", location.href).href);
-      await drawOn(Object.keys(/** @type {any} */ (game).combats.get(id).getFlag("sots-extras", "wards"))[0], -1);
-    }, ids.combat);
+      await drawOn(Object.keys(/** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "wards"))[0], -1);
+    }, ids.actors.hero);
     await undo();
     await expect(gm.locator("#notifications")).toContainText("has been used since");
     expect(await pool("Forgotten Lore")).toBe(3);

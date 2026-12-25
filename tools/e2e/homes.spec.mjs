@@ -85,6 +85,7 @@ test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advance
   await expect(sheet.locator(".sots-advance-left")).toHaveText("1");
 
   await sheet.screenshot({ path: "aia-tmp/shots/hero-homes.png" });
+  await toPageOf(sheet.locator(".sots-allegiances"));
   await sheet.locator(".sots-allegiances").screenshot({ path: "aia-tmp/shots/hero-homes-allegiance.png" });
   await gm.evaluate(async ([name, before]) => {
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();

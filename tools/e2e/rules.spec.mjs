@@ -71,8 +71,13 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
       critMargin: 7,
       tables: {
         effects: [],
-        // a table nobody changed in the form stays as it was
-        healthBands: [{}, {}, { name: "Bruised" }, {}],
+        // a table with a sheet of its own: the form leaves it, and it reads whole
+        healthBands: [
+          { name: null, edge: null, penalty: null, does: null },
+          { name: null, edge: null, penalty: null, does: null },
+          { name: "Bruised", edge: null, penalty: null, does: null },
+          { name: null, edge: null, penalty: null, does: null },
+        ],
         ranges: [
           { name: null, distance: null },
           { name: null, distance: null },

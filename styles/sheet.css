@@ -4,28 +4,16 @@
  * group titles in the display face. Colours, fonts and shapes only; the page's
  * paper texture and the title art arrive by import (docs/IP.md).
  */
+.sots-extras.sots-frame,
 .sots-extras.sots-hero,
 .sots-extras.sots-chat,
 .sots-extras.sots-dashboard,
-.sots-extras.sots-clue-manager,
-.sots-extras.sots-rules,
-.sots-extras.sots-reference,
 .sots-extras.sots-mini,
 .sots-extras.sots-refresh-stack,
-.sots-extras.sots-refresh-panel,
 .sots-extras.sots-board,
-.sots-extras.sots-fonts,
-.sots-extras.sots-style,
 .sots-extras.sots-best-menu,
-.sots-extras.sots-party,
 .sots-extras.sots-dressed,
-.sots-extras.sots-ability-sheet,
-.sots-extras.sots-design,
-.sots-extras.sots-options,
-.sots-extras.sots-official,
-.sots-extras.sots-ranks,
-.sots-extras.sots-importer,
-.sots-extras.sots-pursuit {
+.sots-extras.sots-ranks {
   --sots-extras-ink: var(--sots-extras-c-ink);
   --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);
   --sots-extras-changed: var(--sots-extras-c-good);
@@ -791,12 +779,20 @@
 }
 
 .sots-extras .sots-square {
+  position: relative;
   display: inline-block;
   box-sizing: border-box;
   width: 0.75rem;
   height: 0.8125rem;
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
   border-radius: var(--sots-extras-corner-3);
+}
+
+/* it answers a press as far as the least a target may be */
+.sots-extras .sots-square::after {
+  position: absolute;
+  inset: -0.4375rem;
+  content: "";
 }
 
 .sots-extras .sots-square.filled {
@@ -1186,7 +1182,14 @@
   height: 1.25rem;
 }
 
+/* the list's arrow comes with the pointer, over the name, and takes no room from it */
+.sots-extras .sots-entry-name input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  right: 0;
+}
+
 .sots-extras .sots-entry-name {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--sots-extras-space-3);
@@ -1287,13 +1290,13 @@
 .sots-extras .sots-statbox {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto 1.375rem 1.375rem auto;
+  grid-template-rows: auto var(--sots-extras-size-tap) var(--sots-extras-size-tap) auto;
   border: 0;
 }
 
 .sots-extras .sots-statbox input,
 .sots-extras .sots-statbox output {
-  height: 1.375rem;
+  height: var(--sots-extras-size-tap);
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
   text-align: center;
 }
@@ -2149,14 +2152,15 @@
   color: var(--sots-extras-dot, var(--sots-extras-ink));
 }
 
-/* A clue's sheet: the warm page under a night band, the GM's part on wine */
+/* A clue's sheet, the GM's part on wine */
 .sots-extras.sots-clue {
-  background: var(--sots-extras-c-desk);
-  color: var(--sots-extras-c-desk-text);
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
 }
 
 .sots-extras.sots-clue .sots-clue-body {
   display: grid;
+  padding-bottom: var(--sots-extras-space-16); /* clear of the corner that sizes it */
   gap: var(--sots-extras-space-8);
   font-family: var(--sots-extras-serif);
 }
@@ -2191,19 +2195,21 @@
   gap: var(--sots-extras-space-8);
 }
 
-/* fields on the warm page, not the dark theme's inputs */
-.sots-extras.sots-clue .sots-clue-field textarea,
-.sots-extras.sots-clue .sots-clue-field input {
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
-  border-radius: 0;
-  background: var(--sots-extras-c-leaf);
-  color: var(--sots-extras-c-desk-text);
+.sots-extras.sots-clue .sots-clue-body select,
+.sots-extras.sots-clue .sots-clue-field input,
+.sots-extras.sots-clue .sots-clue-field textarea {
+  border-radius: var(--sots-extras-corner-3);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-15);
 }
 
+/* what is picked stands with its label, not at the far end */
+.sots-extras.sots-clue multi-select .tags {
+  justify-content: flex-start;
+}
+
 .sots-extras.sots-clue .sots-clue-field span {
-  color: var(--sots-extras-c-slate);
+  color: var(--sots-extras-ink);
   font-size: var(--sots-extras-text-13);
   font-weight: 700;
 }
@@ -2358,6 +2364,7 @@
 
 .sots-extras .sots-tabs {
   display: flex;
+  justify-content: flex-start;
   gap: var(--sots-extras-space-3);
   border: 0;
 }
@@ -2407,6 +2414,7 @@
 .sots-extras .sots-tabs.is-side {
   flex: none;
   flex-direction: column;
+  align-items: stretch;
   gap: 0;
   overflow-y: auto;
   width: 13rem;
@@ -2797,12 +2805,6 @@
   gap: var(--sots-extras-space-4);
 }
 
-/* an attack's or a special's window: the book's paper, its fields light with a border in the ink */
-.sots-extras.sots-ability-sheet {
-  background: var(--sots-extras-paper);
-  color: var(--sots-extras-text);
-}
-
 .sots-extras.sots-clue.sots-ability-sheet .sots-clue-band {
   background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
@@ -2812,21 +2814,8 @@
   background: var(--sots-extras-c-foe);
 }
 
-.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs label > span,
-.sots-extras.sots-clue.sots-ability-sheet .sots-clue-field > span:first-child {
+.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs label > span {
   color: var(--sots-extras-ink);
-}
-
-.sots-extras.sots-clue.sots-ability-sheet .sots-clue-body select,
-.sots-extras.sots-clue.sots-ability-sheet .sots-clue-field input,
-.sots-extras.sots-clue.sots-ability-sheet .sots-clue-field textarea,
-.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input[type="number"] {
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-3);
-  background: var(--sots-extras-cream);
-  color: var(--sots-extras-text);
-  font-family: var(--sots-extras-serif);
-  font-size: var(--sots-extras-text-15);
 }
 
 .sots-extras.sots-ability-sheet .sots-special-hint {
@@ -2851,6 +2840,9 @@
 }
 
 .sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input[type="number"] {
+  border-radius: var(--sots-extras-corner-3);
+  font-family: var(--sots-extras-serif);
+  font-size: var(--sots-extras-text-15);
   width: 3rem;
   text-align: center;
 }

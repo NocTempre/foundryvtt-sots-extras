@@ -1,0 +1,1 @@
+- The ward window opens on the points typed, and says when no ranges are set. Under two wards, a damage card names whose is used. Clearing the rise for the adventure leaves a line in the chat with the GM's Undo.

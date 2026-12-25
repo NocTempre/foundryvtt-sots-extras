@@ -18,10 +18,6 @@
   --button-hover-text-color: var(--sots-extras-cream);
   --button-hover-border-color: var(--sots-extras-ink);
   --button-hover-background-color: var(--sots-extras-ink);
-  --input-background-color: var(--sots-extras-c-field);
-  --input-text-color: var(--sots-extras-text);
-  --input-border-color: var(--sots-extras-ink);
-  --input-placeholder-color: var(--sots-extras-c-quiet);
 
   color-scheme: light;
 }

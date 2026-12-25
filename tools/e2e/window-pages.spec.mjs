@@ -89,6 +89,19 @@ test.describe("the rules values", () => {
     expect(await stored(gm)).toEqual({ critMargin: 7, cleaveRank: 5 });
   });
 
+  test("saving with a wrong value on a page that is shut opens that page and says so", { tag: ["@antagonist.window-pages.5"] }, async ({ gm }) => {
+    const app = await openRules(gm);
+    const field = app.locator("[name=critMargin]");
+    await toPageOf(field);
+    await field.fill("1.5");
+    await app.locator(".sots-tabs.is-side [data-tab=off]").click();
+    await app.locator(".form-footer button[type=submit]").click();
+    await expect(field).toBeVisible();
+    await expect(field).toBeFocused();
+    await expect(gm.locator("#notifications .warning").first()).toBeVisible();
+    expect((await stored(gm)).critMargin).toBe(9);
+  });
+
   test("a blank value says which page it is on, and that it may stay blank", { tag: ["@antagonist.window-pages.6"] }, async ({ gm }) => {
     const app = await openRules(gm);
     await app.locator(".sots-tabs.is-side [data-tab=off]").click();
@@ -99,6 +112,23 @@ test.describe("the rules values", () => {
     await line.locator("label").click();
     await expect(app.locator("[name=critStep]")).toBeFocused();
   });
+});
+
+test("a name too long for its field is said in full when pointed at", { tag: ["@antagonist.window-pages.17"] }, async ({ gm }) => {
+  const name = "sots-extras A made-up hero whose name is far longer than any box on the sheet has room for";
+  const id = await gm.evaluate(async (said) => {
+    const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name: said, type: "pc" });
+    await pc.sheet.render({ force: true });
+    return pc.id;
+  }, name);
+  try {
+    const field = gm.locator(".sots-hero input[name=name]");
+    await toPageOf(field);
+    await field.hover();
+    await expect(gm.locator("#tooltip")).toHaveText(name);
+  } finally {
+    await gm.evaluate((k) => /** @type {any} */ (game).actors.get(k)?.delete(), id);
+  }
 });
 
 test("the Style window's shapes stand in one column where two would be too narrow", { tag: ["@antagonist.window-pages.18"] }, async ({ gm }) => {

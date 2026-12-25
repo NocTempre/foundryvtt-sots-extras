@@ -66,8 +66,10 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
       await g.settings.set("sots-extras", "sheetMini", {});
       const { sheet } = g.actors.get(id);
       await sheet.render({ force: true, position: { left: 10, top: 10, width: 900 } });
-      // it opens at the height it picks itself
-      sheet.setPosition({ height: 560 });
+      // it opens at the height it picks itself; here it is shorter than its page, whatever that holds
+      const body = sheet.element.querySelector(".sots-tabs-body");
+      const page = body.querySelector(".sots-tab.active");
+      sheet.setPosition({ height: sheet.element.offsetHeight - body.clientHeight + page.scrollHeight - 80 });
     }, ids.hero);
     // the other hero, as the player's world has it: no clue on it
     expect(await player.evaluate((id) => (/** @type {any} */ (game).actors.get(id)?.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue") ?? []).length, ids.other)).toBe(0);

@@ -1,0 +1,1 @@
+- A protective ward lasts until its uses run out or the scene ends, no longer only for the fight. It can be woven outside a fight from the Forgotten Lore window, and its uses show on the sheet of everyone it covers.

@@ -326,6 +326,8 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
   /** @override */
   async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onFirstRender(context, options);
+    // the browser can't point at a field on a page that is shut, and then says nothing: the window checks its fields itself
+    this.element.setAttribute("novalidate", "");
     this.element.addEventListener("input", foundry.utils.debounce(() => {
       if (this.rendered) this.#showUnsaved();
     }, 100));

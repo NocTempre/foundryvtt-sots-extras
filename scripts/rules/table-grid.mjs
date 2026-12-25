@@ -137,11 +137,11 @@ export const EDITS = {
 export const placeOf = (/** @type {HTMLElement} */ target) => ({ row: Number(target.dataset.row), key: String(target.dataset.key), entry: Number(target.dataset.entry) });
 
 /**
- * The first field for a whole number that holds a part of one.
+ * The first number field that holds no number, or a part of a whole one.
  * @param {HTMLFormElement} form
  * @param {string} [name] the one field to look at, by its form name
  */
-export const partNumber = (form, name) => [.../** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("input[type=number][step='1']"))].find((i) => (!name || i.name === name) && (i.validity.badInput || (i.value !== "" && !Number.isInteger(Number(i.value)))));
+export const partNumber = (form, name) => [.../** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("input[type=number]"))].find((i) => (!name || i.name === name) && (i.validity.badInput || (i.step === "1" && i.value !== "" && !Number.isInteger(Number(i.value)))));
 
 /**
  * Whether every whole number typed is one: a part of a number is refused and

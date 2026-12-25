@@ -171,6 +171,11 @@ function whomField(/** @type {any} */ actor, /** @type {any} */ item, /** @type 
 /** Whether a number a row leaves blank is asked for. */
 const isOpen = (/** @type {Does} */ r) => r.n === null && numbered(r.stat) && !["chase", "testRounds"].includes(r.stat);
 
+/** The two halves of a ward, one of which holds at a time (core p. 165). */
+const WARDS = ["halfHealth", "halfMorale"];
+/** Whether a special guards Health or Morale, whichever is picked as it is used. */
+const wards = (/** @type {Does[]} */ rows) => WARDS.every((k) => rows.some((r) => r.stat === k));
+
 /** What a special costs, as its board asks it: how many times over, one of two prices, or any number. */
 function costField(/** @type {any} */ item, /** @type {Does[]} */ rows, /** @type {any} */ pool, /** @type {boolean} */ board) {
   const { cost, orCost, asks } = item.system;
@@ -230,7 +235,8 @@ async function settle(actor, item, rows, pool, board) {
   const row = pickedRow(rows);
   const whom = row ? whomField(actor, item, row) : "";
   if (whom === null) return null;
-  const parts = [...(whom ? [whom] : []), ...costField(item, rows, pool, board), ...numberFields(actor, item, rows, board)];
+  const ward = wards(rows) ? selectField("ward", t("Guard"), WARDS.map((k) => ({ value: k, label: does(k) }))) : "";
+  const parts = [...[whom, ward].filter(Boolean), ...costField(item, rows, pool, board), ...numberFields(actor, item, rows, board)];
   // one the module only shows is told by the GM: here, or on its card
   if (parts.length && (board || !rows.length)) parts.push(toldField());
   const got = parts.length ? await askSpecial(actor, item, parts, pool) : {};
@@ -243,7 +249,7 @@ async function settle(actor, item, rows, pool, board) {
     times,
     whom: (answers.whom ?? ""),
     told: toldOf(answers),
-    rows: rows.map((r, i) => ({ ...r, n: answeredNumber(r, i, answers) })),
+    rows: rows.map((r, i) => ({ ...r, n: answeredNumber(r, i, answers) })).filter((r) => !ward || !WARDS.includes(r.stat) || r.stat === answers.ward),
   };
 }
 

@@ -8,6 +8,9 @@ import { int } from "../numbers.mjs";
 /** The flag of a token that says how many it stands for. */
 export const MANY = "many";
 
+/** The mark of a token whose foe stays hidden as its fight begins, until the GM shows it. */
+export const WAITS = "waits";
+
 /** @typedef {{n: number, perHero?: boolean}} Many perHero: so many for each hero in the fight */
 
 /** The most of one foe a fight brings at once. */

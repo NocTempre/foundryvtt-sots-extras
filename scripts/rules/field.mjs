@@ -228,13 +228,15 @@ export async function setRange(change) {
 
 /**
  * Gives someone cover on a track in place of what they had, below 0 for standing in the open; 0 for neither.
+ * What a surprise leaves open lasts the first round, as the surprise does (core p. 77).
  * @param {any} actor
  * @param {string|undefined} track
  * @param {number} n
  */
 export async function setCover(actor, track, n) {
   const ids = track === "morale" ? ["coverMorale", "exposedMorale"] : ["cover", "exposed"];
-  return swap(actor, ids, n ? kindOf(ids[n < 0 ? 1 : 0], Math.abs(n)) : null);
+  const kind = n ? kindOf(ids[n < 0 ? 1 : 0], Math.abs(n)) : null;
+  return swap(actor, ids, kind && n < 0 && int(nowOf(actor).surprised) ? { ...kind, lasts: "round" } : kind);
 }
 
 /**

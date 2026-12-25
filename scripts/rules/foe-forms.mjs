@@ -11,10 +11,10 @@ import { read } from "../sheet/lists.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
 import { ALT_STATS } from "./foe-alt.mjs";
-import { carried, paidOn } from "./form-math.mjs";
+import { carried, died, paidOn } from "./form-math.mjs";
 import { words } from "../text.mjs";
 
-/** @typedef {{stats: Record<string, number>, tracks: Record<string, import("./form-math.mjs").Track>, pools: any[], alt: Record<string, any>, perHero: Record<string, boolean|undefined>, none: Record<string, boolean|undefined>, items: any[]}} Kept what a form keeps while the foe is in another */
+/** @typedef {{stats: Record<string, number>, tracks: Record<string, import("./form-math.mjs").Track>, pools: any[], alt: Record<string, any>, perHero: Record<string, boolean|undefined>, none: Record<string, boolean|undefined>, items: any[], dead?: boolean}} Kept what a form keeps while the foe is in another; dead: it died in it, so it is as it was if the foe turns back */
 /** @typedef {{id: string, name: string, kept?: Kept}} Form kept: none for the form it is in */
 
 const t = words("Forms");
@@ -60,16 +60,20 @@ export const turnTo = (actor, id = "") => inTurn(actor, async () => {
   const at = forms.findIndex((f) => !f.kept);
   const next = id ? forms.find((f) => f.id === id) : forms[(at + 1) % forms.length];
   if (!next?.kept) return null;
-  const [was, will] = [keptOf(actor), next.kept];
+  const will = next.kept;
+  const was = keptOf(actor);
+  const dead = died(was.tracks);
+  // one that rises from its death in another form is as that form has it, and one put back is as dead as it was
+  const own = dead || will.dead;
   await actor.update({
     ...Object.fromEntries(STATS.map((k) => [`system.stats.${k}`, will.stats[k] ?? 0])),
-    ...Object.fromEntries(Object.entries(will.tracks).map(([k, r]) => [`system.resources.${k}`, carried(was.tracks[k], r)])),
+    ...Object.fromEntries(Object.entries(will.tracks).map(([k, r]) => [`system.resources.${k}`, own ? r : carried(was.tracks[k], r)])),
     ...Object.fromEntries(ALT_STATS.filter((k) => will.alt[k] ?? was.alt[k]).map((k) => [`${FOE}.alt.${k}`, will.alt[k] ? { n: null, when: "", on: false, ...will.alt[k] } : removal()])),
     ...Object.fromEntries(TRACKS.flatMap(({ key }) => [[`${FOE}.perHero.${key}`, will.perHero[key] ?? false], [`${FOE}.none.${key}`, will.none[key] ?? false]])),
     [`${FOE}.pools`]: paidOn(was.pools, will.pools),
     [`${FOE}.forms`]: forms.map((f) => {
       if (f === next) return { id: f.id, name: f.name };
-      return f.kept ? f : { ...f, kept: was };
+      return f.kept ? f : { ...f, kept: dead ? { ...was, dead } : was };
     }),
   });
   await actor.deleteEmbeddedDocuments("Item", was.items.map((i) => i._id));

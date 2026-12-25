@@ -280,7 +280,7 @@ function takenBy(spot, total, by = "") {
   const frailty = worn ? frailtyOf(foundry.documents.ChatMessage.getSpeakerActor(message.speaker), actor, track) : { n: 0, name: "" };
   const ignored = { ...frailty, n: Math.min(worn, frailty.n) };
   const soak = worn - ignored.n;
-  const half = halvedNow(actor) || guarded(actor);
+  const half = halvedNow(actor, track) || guarded(actor);
   const through = damageTaken(total, soak);
   if (track === "health" && untouchedNow(actor)) return { soak: 0, ignored: { n: 0, name: "" }, half: false, untouched: true, more: 0, n: 0 };
   const lessened = () => {
@@ -977,7 +977,7 @@ function sumHtml(/** @type {Spot} */ { card, actor, track }, /** @type {ReturnTy
     other ? t("Other", { name, n: statNow(actor, SOAK[track], about), when: other }) : "",
     soak > 0 ? t("Less", { total, soak, name }) : "",
     ignored.n ? t("Ignores", { by: ignored.name, n: ignored.n, name }) : "",
-    half ? wardSays(halvedNow(actor) ? "Half" : "Guarded") : "",
+    half ? wardSays(halvedNow(actor, track) ? "Half" : "Guarded") : "",
     untouched ? t("Untouched") : "",
   ].filter(Boolean).map((x) => ` <span class="sots-card-sum">${esc(x)}</span>`).join("");
 }

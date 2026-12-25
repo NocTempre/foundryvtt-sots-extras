@@ -109,7 +109,9 @@ async function startContest() {
     t("Start"),
     `${boardHead({ name: t("Start"), category: "General" })
     }<div class="form-group"><label>${esc(t("Ability"))}</label><select name="key">${[...abilities].map(([k, n]) => `<option value="${esc(k)}" ${k === "athletics" ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
-<table class="sots-contest-who"><thead><tr><th>${esc(t("Who"))}</th><th>${esc(t("Side"))}</th><th>${esc(t("Difficulty"))}</th></tr></thead><tbody>${people.map((p, i) => `<tr><td>${esc(p.name)}</td><td><select name="side${i}"><option value="">${esc(t("NotIn"))}</option>${["a", "b"].map((s) => `<option value="${s}" ${p.side === s ? "selected" : ""}>${esc(t(`Sides.${s}`))}</option>`).join("")}</select></td><td><input name="difficulty${i}" type="number" min="1" step="1" value="${base}"></td></tr>`).join("")}</tbody></table>`,
+<table class="sots-contest-who"><thead><tr><th>${esc(t("Who"))}</th><th>${esc(t("Side"))}</th><th>${esc(t("Difficulty"))}</th></tr></thead><tbody>${people.map((p, i) => `<tr><td>${esc(p.name)}</td><td><select name="side${i}"><option value="">${esc(t("NotIn"))}</option>${["a", "b"].map((s) => `<option value="${s}" ${p.side === s ? "selected" : ""}>${esc(t(`Sides.${s}`))}</option>`).join("")}</select></td><td><input name="difficulty${i}" type="number" min="1" step="1" value="${base}"></td></tr>`).join("")}</tbody></table>
+<div class="form-group"><label>${esc(t("First"))}</label><select name="bolts"><option value="">${esc(t("Lowest"))}</option>${people.map((p) => `<option value="${esc(p.uuid)}">${esc(p.name)}</option>`).join("")}</select></div>
+<p class="hint">${esc(t("FirstHint"))}</p>`,
     t("Go"),
     {},
     { cls: "sots-contest-dialog", width: WIDTHS.form },
@@ -122,7 +124,7 @@ async function startContest() {
     const actor = actorOf(p.uuid);
     return [{ id: foundry.utils.randomID(), name: p.name, uuid: p.uuid, side: /** @type {"a"|"b"} */ (side), rank: rankIn(actor, answers.key), foe: actor?.type !== "pc", difficulty: int(answers[`difficulty${i}`]) || base }];
   });
-  const rows = inOrder(all).map(({ id, name, uuid, side, difficulty }) => ({ id, name, uuid, side, difficulty, extra: 0, out: false, done: false, last: null }));
+  const rows = inOrder(all, answers.bolts).map(({ id, name, uuid, side, difficulty }) => ({ id, name, uuid, side, difficulty, extra: 0, out: false, done: false, last: null }));
   if (new Set(rows.map((r) => r.side)).size < 2) {
     void ui.notifications?.warn(t("TwoSides"), { console: false });
     return;

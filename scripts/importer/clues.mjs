@@ -28,6 +28,7 @@ import { joined, stands } from "./register.mjs";
  * @property {string[]} [ins] the scenes before a scene; none where the book does not say
  * @property {string[]} [outs] and after it
  * @property {string[]} [foes] the foes a scene or a beat brings whose stat blocks stand elsewhere
+ * @property {boolean} [waits] whether a foe comes into its fight later
  * @property {Record<string, {n: Op, perHero?: boolean}>} [many] how many of some of them it brings
  * @property {string[]} [tables] the tables to roll on in a scene or beat
  * @property {Op[][]} [grid] a printed table under a beat's heading, a row of cells each
@@ -82,7 +83,7 @@ import { joined, stands } from "./register.mjs";
  * @property {number} from its first page
  * @property {Section[]} sections its beats
  * @property {string} [revelation] what it reveals
- * @property {{title: string, foes: string[], many?: Record<string, import("../rules/muster-math.mjs").Many>}[]} fights the foes whose stat blocks stand in it, by the beat they stand in, with those the beat brings from elsewhere, and the scene's own under its title; each by its row's key
+ * @property {{title: string, foes: string[], many?: Record<string, import("../rules/muster-math.mjs").Many>, waits?: string[]}[]} fights the foes whose stat blocks stand in it, by the beat they stand in, with those the beat brings from elsewhere, and the scene's own under its title; each by its row's key; waits: those who come into it later
  * @property {number[]} ins the scenes before it
  * @property {number[]} outs and after it
  * @property {boolean} leads whether the book says which
@@ -196,10 +197,11 @@ const clueAt = (row, read, abilities, ids) => ({
 });
 
 /** A foe of a beat's fight: one fight for each heading. */
-function addFoe(/** @type {Reading} */ scene, /** @type {string} */ title, /** @type {string} */ foe) {
-  const fight = scene.fights.find((f) => f.title === title);
-  if (fight) fight.foes.push(foe);
-  else scene.fights.push({ title, foes: [foe] });
+function addFoe(/** @type {Reading} */ scene, /** @type {string} */ title, /** @type {string} */ foe, waits = false) {
+  let fight = scene.fights.find((f) => f.title === title);
+  if (!fight) scene.fights.push(fight = { title, foes: [] });
+  fight.foes.push(foe);
+  if (waits) fight.waits = [...(fight.waits ?? []), foe];
 }
 
 /**
@@ -272,7 +274,7 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
       case "skip":
         break;
       default:
-        if (row?.is === "foe" && row.foe) addFoe(scene, beat.title, row.foe);
+        if (row?.is === "foe" && row.foe) addFoe(scene, beat.title, row.foe, row.waits);
         else if (!b.level && !aside) beat.note = [beat.note, b.bullet ? `\u2022 ${b.text}` : b.text].filter(Boolean).join("\n\n");
     }
   };
@@ -330,13 +332,13 @@ export const asksNaming = (sections, foes) => sections.map((s) => (s.asks ? { ..
  */
 export function fightsOf(scene, foes) {
   return scene.fights
-    .map(({ title, foes: keys, many }) => ({
+    .map(({ title, foes: keys, many, waits }) => ({
       key: `s${scene.n}-${hash(title)}`,
       name: title,
       // one with two blocks, such as a person and what they turn into, stands there once
       foes: [...new Set(keys)].flatMap((key) => {
         const foe = foes.get(key);
-        return foe ? { ...foe, many: many?.[key] ?? foe.many } : [];
+        return foe ? { ...foe, many: many?.[key] ?? foe.many, ...(waits?.includes(key) ? { waits: true } : {}) } : [];
       }),
     }))
     .filter((f) => f.foes.length);

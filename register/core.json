@@ -1252,8 +1252,8 @@
     {"key":"clue3","is":"clue","page":353,"x":324,"y":693.1,"id":"s1-wtfyyu","finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
     {"key":"clue4","is":"clue","page":354,"x":54,"y":118,"id":"s1-1rwbalj","finders":[{"op":"name","word":[0,1]}],"note":{"op":"text","word":[2,4]},"text":{"op":"text","word":[5,-1]}},
     {"key":"block1","is":"foe","page":354,"x":310.5,"y":123.9,"foe":"foe85"},
-    {"key":"block2","is":"foe","page":354,"x":310.5,"y":479.4,"foe":"foe86"},
-    {"key":"block3","is":"foe","page":355,"x":76.5,"y":366.9,"foe":"foe87"},
+    {"key":"block2","is":"foe","page":354,"x":310.5,"y":479.4,"foe":"foe86","waits":true},
+    {"key":"block3","is":"foe","page":355,"x":76.5,"y":366.9,"foe":"foe87","waits":true},
     {"key":"beat2","is":"beat","page":355,"x":368.8,"y":123.9},
     {"key":"clue5","is":"clue","page":356,"x":54,"y":524.9,"id":"s1-u672tu","finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
     {"key":"beat3","is":"beat","page":356,"x":338,"y":539.9},
@@ -1863,7 +1863,7 @@
       "text":{"op":"text","box":{"x0":203.8,"y0":507.4,"x1":593.8,"y1":708.4}},
       "cost":{"op":"number","box":{"x0":143.8,"y0":604.9,"x1":203.8,"y1":610.9}}
      },
-     "does":[{"stat":"half","lasts":"round"}]
+     "does":[{"stat":"halfHealth","lasts":"round"},{"stat":"halfMorale","lasts":"round"}]
     }
    ]
   },

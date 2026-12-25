@@ -320,7 +320,7 @@ const TELLINGS = /** @type {Partial<Record<string, [string[], string[]]>>} */ ({
   scene: [["n"], ["kind", "starts", "montage", "ins", "outs", "foes", "many", "tables"]],
   beat: [[], ["montage", "place", "name", "note", "tables", "grid", "either", "asks", "foes", "many"]],
   clue: [["text"], ["id", "finders", "general", "together", "core", "note", "gm", "after", "to", "meant", "costs"]],
-  foe: [["foe"], []],
+  foe: [["foe"], ["waits"]],
   reveal: [[], []],
   skip: [[], []],
   end: [[], []],

@@ -671,7 +671,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
   static async #onAllegiance(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
     const entry = read("allegiances", this.#sheet().allegiances).find((e) => e.id === id);
-    if (!entry) return;
+    if (!entry || !this.#maySpend(entry.side)) return;
     const n = Number(target.dataset.n);
     const change = refill(event) ? { pool: entry.rating } : { pool: Math.min(entry.rating, clickValue(n, entry.pool)) };
     const list = () => /** @type {any} */ (this.document).toObject().flags?.[MODULE_ID]?.sheet?.allegiances;
@@ -680,14 +680,23 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     if (change.pool < entry.pool) await sayFaction(this.document, entry, [{ uuid: String(this.document.uuid), path: `flags.${MODULE_ID}.sheet.allegiances`, was, now: list() }], { secret: Boolean(game.user?.isGM) && entry.side === "against" });
   }
 
+  /** Whether this user may use up a line's points: against the hero they are the GM's (core p. 54), but for whoever is writing the hero. */
+  #maySpend(/** @type {string} */ side) {
+    return Boolean(game.user?.isGM) || side !== "against" || this.editing === "character";
+  }
+
   /**
    * The dashed bubble: a Favor or Grudge gained, or spent; a right-click adds one more.
+   * In play the GM gives them out, and a player spends a Favor (core p. 54, 99).
    * @this {HeroSheet}
    */
   static async #onOwed(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+    const gives = Boolean(game.user?.isGM) || this.editing === "character";
     await this.changeList("allegiances", (now) => {
-      const had = Number(read("allegiances", now).find((e) => e.id === id)?.unranked ?? 0);
+      const line = read("allegiances", now).find((e) => e.id === id);
+      const had = Number(line?.unranked ?? 0);
+      if (!line || !this.#maySpend(line.side) || (!gives && (refill(event) || !had))) return now;
       return update("allegiances", now, id, { unranked: refill(event) || !had ? had + 1 : had - 1 });
     });
   }

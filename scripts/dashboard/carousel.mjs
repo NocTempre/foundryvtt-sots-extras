@@ -38,7 +38,7 @@ import { seesFoe } from "../rules/sees.mjs";
 import { update } from "../sheet/lists.mjs";
 import { takeShown, takeToken } from "../rules/refresh.mjs";
 import { changePools, foeCard, foeField, marksOf, playFoe, thresholdSaid, trackColor } from "../sheet/foe-card.mjs";
-import { withWorn } from "../rules/worn.mjs";
+import { wornNow } from "../rules/round-boost.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
@@ -78,7 +78,7 @@ function cardOf(c, now, turns) {
   // a foe's is its sheet's own card, by the name it goes by here
   if (actor?.type === "npc") return { ...card, foe: { ...foeCard(actor, { editable: Boolean(c.isOwner) }), opens: Boolean(c.isOwner), name: String(c.name), state: card.state } };
   if (!c.isOwner || !actor) return card;
-  const stat = (/** @type {any} */ who, /** @type {string} */ k) => withWorn(who, k);
+  const stat = (/** @type {any} */ who, /** @type {string} */ k) => wornNow(who, k);
   /** @type {any[]} */
   const items = actor.items.contents;
   const tracks = /** @type {const} */ (["health", "morale"]).filter((key) => !lacksTrack(actor, key)).map((key) => {

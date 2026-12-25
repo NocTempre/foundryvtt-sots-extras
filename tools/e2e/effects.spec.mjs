@@ -42,7 +42,7 @@ test("a temporary effect counts while it lasts, and leaves the sheet's own numbe
     const stands = (/** @type {any} */ page) => page.evaluate(async (/** @type {string} */ a) => {
       const { statNow, halvedNow } = await import(new URL("/modules/sots-extras/scripts/rules/round-boost.mjs", location.href).href);
       const actor = /** @type {any} */ (game).actors.get(a);
-      return { armor: statNow(actor, "armor"), grit: statNow(actor, "grit"), health: statNow(actor, "hitThreshold"), morale: statNow(actor, "moraleThreshold"), half: halvedNow(actor), on: actor.effects.size };
+      return { armor: statNow(actor, "armor"), grit: statNow(actor, "grit"), health: statNow(actor, "hitThreshold"), morale: statNow(actor, "moraleThreshold"), half: halvedNow(actor, "health"), on: actor.effects.size };
     }, id);
     const plain = { armor: 1, grit: 0, health: 3, morale: 4, half: false, on: 0 };
     const flip = (/** @type {any} */ page, /** @type {string[]} */ keys) => page.evaluate(async (/** @type {[string, string[]]} */ [a, ks]) => {

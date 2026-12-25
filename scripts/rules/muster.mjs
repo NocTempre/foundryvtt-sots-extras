@@ -13,7 +13,7 @@ import { placesOn } from "../adventure/who.mjs";
 import { heroesHere, isUnseen } from "../party.mjs";
 import { CIRCLES, TRACKS } from "../sheet/layout.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { countFor, MANY } from "./muster-math.mjs";
+import { countFor, MANY, WAITS } from "./muster-math.mjs";
 import { together } from "./initiative.mjs";
 import { isMook } from "./options.mjs";
 import { isFoe } from "./sides.mjs";
@@ -142,11 +142,11 @@ export async function spreadOut(token, n) {
   return [token, ...more];
 }
 
-/** Shows a fight none of whose foes the players can see yet; one with some in sight keeps the others hidden. */
+/** Shows a fight none of whose foes the players can see yet; one with some in sight keeps the others hidden, as does a token set to wait. */
 async function show(/** @type {any} */ combat) {
   const foes = combat.combatants.filter(isFoe);
   if (!isOn(combat) || !foes.length || foes.some((/** @type {any} */ c) => !c.hidden)) return;
-  const others = combat.combatants.filter((/** @type {any} */ c) => !isHero(c));
+  const others = combat.combatants.filter((/** @type {any} */ c) => !isHero(c) && !c.token?.getFlag(MODULE_ID, WAITS));
   for (const scene of new Set(others.map((/** @type {any} */ c) => c.token?.parent).filter(Boolean))) {
     await scene.updateEmbeddedDocuments("Token", others.filter((/** @type {any} */ c) => c.token?.parent === scene).map((/** @type {any} */ c) => ({ _id: c.tokenId, hidden: false })));
   }
@@ -190,7 +190,7 @@ function manyField(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
   const at = `flags.${MODULE_ID}.${MANY}`;
   const field = document.createElement("div");
   field.className = "form-group sots-many";
-  field.innerHTML = `<label for="${app.id}-many">${esc(t("Field"))}</label><div class="form-fields"><input id="${app.id}-many" type="number" name="${at}.n" min="0" max="40" step="1" value="${Number(many.n) || ""}" placeholder="1" data-dtype="Number"><label class="checkbox"><input type="checkbox" name="${at}.perHero" ${many.perHero ? "checked" : ""}> ${esc(t("Each"))}</label></div><p class="hint">${esc(t("Hint"))}</p>`;
+  field.innerHTML = `<label for="${app.id}-many">${esc(t("Field"))}</label><div class="form-fields"><input id="${app.id}-many" type="number" name="${at}.n" min="0" max="40" step="1" value="${Number(many.n) || ""}" placeholder="1" data-dtype="Number"><label class="checkbox"><input type="checkbox" name="${at}.perHero" ${many.perHero ? "checked" : ""}> ${esc(t("Each"))}</label></div><p class="hint">${esc(t("Hint"))}</p><div class="form-fields"><label class="checkbox"><input type="checkbox" name="flags.${MODULE_ID}.${WAITS}" ${token.getFlag(MODULE_ID, WAITS) ? "checked" : ""}> ${esc(t("Waits"))}</label></div>`;
   const name = element.querySelector('[name="name"]')?.closest(".form-group");
   if (name) name.after(field);
   else element.querySelector('.tab[data-tab="identity"]')?.append(field);

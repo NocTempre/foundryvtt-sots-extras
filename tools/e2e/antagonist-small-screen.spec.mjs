@@ -143,6 +143,8 @@ test("twelve rooms, their paths and seven long steps can all be reached", { tag:
     await expect(dash.locator(".sots-screen-beat b")).toHaveText("12. Made-up long hut number 12");
     await stagePen(gm);
     expect.soft(await outOfReach(steps), "the row with the pen on").toEqual([]);
+    const tops = await dash.locator(":is([data-action=beatAdd], [data-action=beatRemove], [data-action=beatMove])").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top)));
+    expect.soft(new Set(tops).size, "the card's four buttons on one line").toBe(1);
     await gm.screenshot({ path: `${SHOTS}/paths-gm.png` });
     await stagePen(gm, false);
     // a player reads the names of the rooms shown to them, and no other

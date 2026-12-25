@@ -8,7 +8,7 @@
     <button type="button" data-action="beatNext" {{#unless beat.next}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatNext"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatNext"}}"><i class="fa-solid fa-chevron-right"></i></button>
   </nav>
   {{/if}}
-  {{#if isGM}}<button type="button" class="sots-stage-pen" data-action="editStage" aria-pressed="{{#if editing}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Screen.Edit"}}" data-tooltip="{{localize "SOTS-EXTRAS.Screen.EditHint"}}"><i class="fa-solid fa-pen" inert></i></button>{{/if}}
+  {{#if isGM}}<button type="button" class="sots-stage-pen" data-action="editStage" aria-pressed="{{#if editing}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Screen.Edit"}}" data-tooltip="{{localize "SOTS-EXTRAS.Screen.EditHint"}}" data-tooltip-direction="UP"><i class="fa-solid fa-pen" inert></i></button>{{/if}}
   </div>
   {{/if}}
   {{#if apart}}<div class="sots-scene-prep" role="status"><span>{{localize "SOTS-EXTRAS.Scene.Prepping" current=currentTitle}}</span></div>{{/if}}

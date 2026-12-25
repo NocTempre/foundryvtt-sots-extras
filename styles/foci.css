@@ -91,6 +91,11 @@
   color: var(--sots-extras-on-fill);
 }
 
+/* the card's own arrows move a part, one row for them all */
+.sots-extras.sots-dashboard .sots-screen-beats .sots-moves {
+  display: none;
+}
+
 .sots-extras.sots-dashboard .sots-beat-fields {
   display: grid;
   flex: 0 0 100%;

@@ -18,7 +18,7 @@
     <select id="sots-beat-montage" data-beat-field="montage">{{#each beat.montages}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select>
   </div>
   <button type="button" data-action="beatAdd"><i class="fa-solid fa-plus" inert></i> {{localize "SOTS-EXTRAS.Foci.AddAfter"}}</button>
-  <button type="button" data-action="beatRemove"><i class="fa-solid fa-trash" inert></i> {{localize "SOTS-EXTRAS.Foci.Remove"}}</button>
+  <button type="button" class="is-small" data-action="beatRemove" aria-label="{{localize "SOTS-EXTRAS.Foci.Remove"}}" data-tooltip><i class="fa-solid fa-trash" inert></i></button>
   <button type="button" class="is-small" data-action="beatMove" data-by="-1" {{#unless beat.earlier}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Foci.Earlier"}}" data-tooltip><i class="fa-solid fa-arrow-left" inert></i></button>
   <button type="button" class="is-small" data-action="beatMove" data-by="1" {{#unless beat.later}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Foci.Later"}}" data-tooltip><i class="fa-solid fa-arrow-right" inert></i></button>
   <textarea class="sots-screen-beat-note" data-beat-field="note" rows="2" placeholder="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteHint"}}">{{beat.note}}</textarea>

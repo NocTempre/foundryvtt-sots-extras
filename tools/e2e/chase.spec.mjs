@@ -106,7 +106,10 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     }, /** @type {const} */ ([LATE, ids.scene]));
     await openBoard(gm);
     // nobody's side is guessed: all of them wait outside, and it says what it waits for
-    await expect(names(chase, "")).toHaveText(["Ada", "Bo", "Cy", "Runner", "Guard", LATE]);
+    await expect(names(chase, "")).toHaveCount(6);
+    // the heroes first, then the scene's foes: Foundry gives tokens made together no order
+    const waiting = (await names(chase, "").allTextContents()).map((x) => x.trim());
+    expect([waiting.slice(0, 3), waiting.slice(3).sort()]).toEqual([["Ada", "Bo", "Cy"], ["Guard", "Runner", LATE]]);
     await expect(chase.locator("[data-action=begin]")).toBeDisabled();
     await expect(chase.locator(".sots-chase-need")).toHaveText("Put someone in");
     for (const rules of ["link", "key", "act", "fail"]) await rule(chase, rules, "all");
@@ -141,7 +144,7 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await expect(give).toHaveValue("1");
     await give.fill("5");
     await give.press("Tab");
-    await expect(rowOf(chase, "Runner").locator(".sots-coin")).toHaveText("6");
+    await expect(rowOf(chase, "Runner").locator(":scope > .sots-coin")).toHaveText("6");
     await look("chase-setup");
     await toTab(chase, "rules");
     await look("chase-rules");
@@ -160,7 +163,7 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await isUp(chase, "Guard");
     // a player sees neither a foe's points nor what could change them
     await expect(rowOf(theirs, "Runner").locator(".sots-coin")).toHaveCount(0);
-    await expect(rowOf(chase, "Runner").locator(".sots-coin")).toHaveText(["5", "6"]);
+    await expect(rowOf(chase, "Runner").locator(":scope > .sots-coin")).toHaveText(["5", "6"]);
     await expect(theirs.locator("[draggable=true], .sots-chase-chip, [data-action=mark]:not([disabled])")).toHaveCount(0);
     await look("chase-first");
     // without one ability for all, the GM may change anyone's before the first roll and a player their own hero's, and the ranks sort again
@@ -183,7 +186,7 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await expect.poll(async () => (await kept(gm)).rows.map((/** @type {any} */ r) => r.key)).toEqual(new Array(5).fill("athletics"));
     expect((await who("Bo")).rank).toBe(3);
     await toTab(chase, "who");
-    await expect(rowOf(chase, "Runner").locator(".sots-coin")).toHaveText(["5", "6"]);
+    await expect(rowOf(chase, "Runner").locator(":scope > .sots-coin")).toHaveText(["5", "6"]);
     await isUp(chase, "Guard");
     await goes(gm, "Guard", 1);
     // no rank listed: before the heroes; its special adds 2 for 3 of its own points

@@ -87,7 +87,7 @@
     <p>{{#each try}}{{#if (and has ../looks.length)}}<button type="button" class="sots-dashboard-chip is-held" data-action="lookWith" data-key="{{key}}" data-tooltip="{{localize "SOTS-EXTRAS.Screen.LookHint"}}">{{name}} {{rating}}</button>{{else}}<span class="sots-dashboard-chip {{#if has}}is-held{{/if}}">{{name}}{{#if rating}} {{rating}}{{/if}}</span>{{/if}}{{/each}}</p>
     {{/if}}
     {{#if looks.length}}
-    <p class="sots-screen-look"><select name="look" aria-label="{{localize "SOTS-EXTRAS.Screen.LookPick"}}">{{#each looks}}<option value="{{key}}">{{name}}</option>{{/each}}</select><button type="button" data-action="lookWith" data-tooltip="{{localize "SOTS-EXTRAS.Screen.LookHint"}}">{{localize "SOTS-EXTRAS.Screen.LookNow"}}</button></p>
+    <p class="sots-screen-look"><select name="look" aria-label="{{localize "SOTS-EXTRAS.Screen.LookPick"}}">{{#each looks}}<option value="{{key}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select><button type="button" data-action="lookWith" data-tooltip="{{localize "SOTS-EXTRAS.Screen.LookHint"}}">{{localize "SOTS-EXTRAS.Screen.LookNow"}}</button></p>
     {{/if}}
     {{#if look.length}}
     <h4>{{localize "SOTS-EXTRAS.Screen.Look"}}</h4>

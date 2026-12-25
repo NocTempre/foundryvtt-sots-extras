@@ -115,6 +115,11 @@ test("a look is answered once and in full, and one hero's clue stays theirs", { 
     // a General ability good enough is there to look with
     const mine = player.locator("#sots-extras-dashboard [data-pane=clues]");
     await mine.locator("select[name=look]").selectOption({ label: "Stealth" });
+    // whatever anyone changes meanwhile, the pick stays
+    await player.evaluate(async () => {
+      await /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").render();
+    });
+    await expect(mine.locator("select[name=look] option:checked")).toHaveText("Stealth");
     await mine.locator(".sots-screen-look [data-action=lookWith]").click();
     await expect(row("creep")).toHaveClass(/is-clue/u);
 

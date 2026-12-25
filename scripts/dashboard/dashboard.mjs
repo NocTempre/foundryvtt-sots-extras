@@ -349,6 +349,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** @type {Record<string, string>} the drawer open in each moment, where this seat picked one */
   #panes = {};
 
+  /** What a player picked to look with, kept as the drawer redraws. */
+  #lookKey = "";
+
   /** @type {"stage"|"map"|"board"|null} a player's own choice of middle, over the GM's */
   #mode = null;
 
@@ -495,7 +498,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       leads: { open: stage.leads?.open.map((x) => ({ ...x, skills: x.skills.join(", ") })) ?? [], known: stage.leads?.known ?? [] },
       try: (stage.tries ?? []).map((x) => ({ key: x.key, name: x.name, rating: rating(x.key), has: rating(x.key) > 0 })),
       // what this player's hero can look with, whether or not a clue is there
-      looks: mine && stage.n && here.includes(mine) ? looksOf(mine) : [],
+      looks: mine && stage.n && here.includes(mine) ? looksOf(mine).map((x) => ({ ...x, on: x.key === this.#lookKey })) : [],
       look: (stage.tries ?? []).filter((x) => x.who).map((x) => ({ name: x.name, who: x.who })),
       cast: castCards(scene, stage.speaker?.uuid, false),
       table: pcs.map((/** @type {any} */ a) => ({ name: a === mine ? s("You", { name: a.name }) : a.name, img: art(a.img), initial: initial(a.name), hint: stage.hints?.[a.id] ?? "", id: a.id, uuid: a.uuid, hidden: isUnseen(scene, a.id), ...tokensOf(a) })),
@@ -551,6 +554,10 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
         void this.#editOpening((list) => list.map((q, i) => (i === Number(field.closest("[data-question]")?.getAttribute("data-question")) ? { ...q, [String(field.dataset.opening)]: field.value } : q)));
       });
     }
+    const pick = /** @type {HTMLSelectElement|null} */ (part.querySelector("select[name=look]"));
+    pick?.addEventListener("change", () => {
+      this.#lookKey = pick.value;
+    });
     const table = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=table]"));
     table?.addEventListener("change", () => {
       void ask({ do: "table", text: table.value });

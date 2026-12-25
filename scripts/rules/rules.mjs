@@ -207,7 +207,7 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
     tag: "form",
     classes: ["sots-extras", "sots-frame", "sots-rules"],
     window: { title: "SOTS-EXTRAS.Rules.Title", resizable: true },
-    position: opensAt("wide", "tall"),
+    position: opensAt("broad", "tall"),
     form: { handler: RulesApp.#onSubmit },
     actions: {
       useBook: RulesApp.#onUseBook,

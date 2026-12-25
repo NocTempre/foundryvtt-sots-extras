@@ -738,7 +738,7 @@
 /* General abilities, Allegiances, Wealth */
 .sots-extras .sots-mid {
   display: grid;
-  grid-template-columns: 56fr 44fr;
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
   gap: var(--sots-extras-space-8);
 }
 
@@ -2974,10 +2974,16 @@
   color: oklch(from var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink))) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
 }
 
-/* a combat row's weapon: a line under the row, opening the weapon's sheet */
+/* a combat row's weapon: a line under its name, clear of the Talent's, opening the weapon's sheet */
 .sots-extras .sots-grow-row .sots-weapon {
-  grid-column: 2 / -1;
+  grid-row: 2;
+  grid-column: 1 / span 3;
   justify-self: start;
+  max-width: 100%;
+  margin-bottom: calc(-1 * var(--sots-extras-space-18));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   width: auto;
   height: auto;
   padding: 0;

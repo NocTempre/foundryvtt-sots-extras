@@ -53,6 +53,11 @@
   min-height: 0;
 }
 
+/* its notes are for reading: room for a paragraph, however few the window opens on */
+.sots-extras.sots-foe .sots-tab .sots-bottom .sots-notes:not(.sots-names) {
+  min-height: 16rem;
+}
+
 /* in play its notes stand in place of what it does, not under it */
 .sots-extras.sots-foe .sots-foe-page:has([data-action="notes"][aria-pressed="true"]) > :is(.sots-foe-does, .sots-foe-now) {
   display: none;
@@ -164,10 +169,6 @@
   grid-template-rows: minmax(var(--sots-extras-size-list), 1fr);
   grid-template-columns: repeat(2, minmax(0, 1fr));
   height: 100%;
-}
-
-.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-tab.is-inventory .sots-bottom {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-tab.is-journal.active {

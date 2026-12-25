@@ -60,6 +60,7 @@
 .sots-extras.sots-hero.is-editing-character [data-action="removeAbility"],
 .sots-extras.sots-hero.is-editing-character .sots-row > .sots-handle,
 .sots-extras.sots-hero.is-editing-character .sots-grow-row > .sots-handle,
+.sots-extras.sots-hero.is-editing-character .sots-grow-row .sots-plan,
 .sots-extras.sots-hero.is-playing .sots-xy > input,
 .sots-extras.sots-hero.is-playing .sots-xy > span:not(.sots-plan),
 .sots-extras.sots-hero.is-editing-sheet .sots-xy > input,

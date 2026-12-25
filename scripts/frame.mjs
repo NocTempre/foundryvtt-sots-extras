@@ -76,8 +76,8 @@ const PROBE = 320;
 /** How long a page may take to turn or unfold before its window is measured again, in milliseconds. */
 const SETTLES = 50;
 
-/** What scrolls in a window though its page should stand whole: any scroller but a list with no natural end, which the templates mark. */
-const strained = (/** @type {HTMLElement} */ element) => [...element.querySelectorAll("*")].filter((el) => !el.closest("[data-endless], prose-mirror") && !el.matches("textarea, select, input") && ["auto", "scroll"].includes(getComputedStyle(el).overflowY));
+/** What hides part of a window's page: its whole content, or any scroller but a list with no natural end, which the templates mark. */
+const strained = (/** @type {HTMLElement} */ element) => [...element.querySelectorAll("*")].filter((el) => !el.closest("[data-endless], prose-mirror") && !el.matches("textarea, select, input") && (el.matches(".window-content") || ["auto", "scroll"].includes(getComputedStyle(el).overflowY)));
 
 /**
  * How tall a window must be for the page it shows to stand whole, its endless
@@ -106,10 +106,15 @@ function holdPage(/** @type {any} */ app) {
   if (app.position.height !== "auto" && app.position.height < height) app.setPosition({ height });
 }
 
+/** The windows whose least size is kept. */
+const held = new WeakSet();
+
 /** Tells the frame's style how small a window's user may make it, and tells it again as its page turns, unfolds or gets another width. */
 function holdLeast(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
   const { width } = LEAST.find(({ of }) => element.matches(of)) ?? { width: WIDTHS.slim };
   element.style.setProperty("--sots-extras-least-width", `${Math.min(scaled(width), Number(app.position.width) || Infinity)}px`);
+  // Foundry gives a window its width after its first draw, and a page is as tall as its width lets it be
+  if (!held.has(element) && Number.isFinite(app.position.width)) element.style.width = `${app.position.width}px`;
   holdPage(app);
   if (held.has(element)) return;
   held.add(element);
@@ -124,9 +129,6 @@ function holdLeast(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
   element.addEventListener("click", again);
   element.addEventListener("toggle", again, { capture: true });
 }
-
-/** The windows whose least size is kept. */
-const held = new WeakSet();
 
 /** Gives a window a colour of its own, and the icon that goes with it. */
 function colour(/** @type {HTMLElement} */ element, /** @type {string} */ color, icon = "") {

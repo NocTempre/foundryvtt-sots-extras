@@ -107,11 +107,11 @@ export async function tickOnly(app, articles) {
 }
 
 /**
- * Waits for the report of an import that went through.
+ * Waits for the report of an import that went through: the core book took up to 690 s on a busy machine.
  * @param {import("@playwright/test").Locator} app
  */
 export async function finished(app) {
-  await expect(app.locator(".sots-importer-progress [role=status]")).toHaveText(/^Import finished: /u, { timeout: 600_000 });
+  await expect(app.locator(".sots-importer-progress [role=status]")).toHaveText(/^Import finished: /u, { timeout: 1_500_000 });
   await expect(app.locator(".sots-importer-source[data-state=failed]")).toHaveCount(0);
 }
 

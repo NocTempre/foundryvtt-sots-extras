@@ -34,7 +34,7 @@ The core book's setting comes as journals, a page a place, and its two maps as s
 ## Bring in an online article
 
 1. Open the **Compendium Packs** sidebar tab. Press **Import books**.
-2. Press **Import** on **Critical Hits**. You see **Import finished**.
+2. Open the **Articles** tab. Press **Import** on **Critical Hits**. You see **Import finished**.
 
 ## Bring it in again
 
@@ -62,6 +62,6 @@ A book can be taken out with what it brought: scenes, journals, clues, foes and 
 2. Press **Take this book out** on **Losing Face**.
 3. Press **Take these out**.
 
-What is ticked is deleted for good. Importing the book again makes it anew. Online articles go the same way: press **Take these articles out** on their site.
+What is ticked is deleted for good. Importing the book again makes it anew. Online articles go the same way: press **Take these articles out** on the **Articles** tab.
 
 Everything the importer fills in can also be typed by hand; start with [rules values](rules-values.md).

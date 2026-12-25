@@ -115,6 +115,7 @@ async function typeSpecial(win, s, type) {
  */
 async function typeRanks(win, rows, type) {
   for (const [i, row] of rows.entries()) {
+    await toPageOf(win.locator("[data-ranks-add]"));
     await win.locator("[data-ranks-add]").click();
     const cell = (/** @type {string} */ key) => win.locator(`[data-ranks-row="${i}"] [data-ranks-field="${key}"]`);
     await type(cell("kind"), row.kind);

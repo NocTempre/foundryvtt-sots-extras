@@ -1,0 +1,148 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "On a player's screen the page references of the quick references are plain text, so a player cannot open the page.",
+    "state": "holds",
+    "tried": "scripts/importer/page-links.mjs: plain text for whoever has no PDF to open, a link for a player who has; tools/e2e/page-links.spec.mjs"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Opened together on the smallest screen, the panels cover each other's close button and page link.",
+    "state": "declined",
+    "reason": "The book is silent, and the owner ruled on it (2026-12-24): a second quick reference opens beside the first where there is room (tools/e2e/antagonist-look.spec.mjs)."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "The Corruption reference cannot be edited, though the others can.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-look.spec.mjs",
+    "failed": "click on #sots-extras-reference-corruption [data-action=editValues]: no such button (one test for cases 3, 7; it stops at this, its first check)"
+  },
+  {
+    "n": 4,
+    "kind": "misread",
+    "case": "Nothing on the Difficulty table says that a row can be clicked, so the GM takes it for a printed table and never finds the ask, or clicks to read and sends one by accident.",
+    "state": "holds",
+    "tried": "styles/ask-test.css, templates/reference.hbs (pointer, tooltip, button), scripts/rules/ask-test.mjs asks first; tools/e2e/ask-test.spec.mjs"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Asking for a test from the table gives every player the exact Difficulty without the GM choosing to.",
+    "state": "holds",
+    "tried": "scripts/rules/ask-test.mjs: words are the start, the number a switch; the board says what players read"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "A test asked of all heroes uses the clicked number for everyone and forgets the wounded ones, or adds their penalty twice.",
+    "state": "holds",
+    "tried": "each hero rolls by followTest with their own bands' rise; tools/e2e/bands.spec.mjs"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "The Health and Morale references leave out effects of the third band, so a table that plays from the panel plays it wrong.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-look.spec.mjs",
+    "failed": "click on #sots-extras-reference-corruption [data-action=editValues]: no such button (one test for cases 3, 7; it stops at this, its first check)"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "The button that puts the book's rows back wipes the GM's own rows at one click, or empties the table when no book was imported.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-look.spec.mjs",
+    "failed": "click on .sots-roll-dialog button[data-action=no] after \"useBook\": no question asked (one test for cases 8, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "The original colours fail the window's own rule that two meanings must be clearly apart.",
+    "state": "declined",
+    "reason": "docs/guides/style-guide.md: the darker shades of Health and Morale stay out of the distance rule; the other pairs are held apart by tests/conventions/style.test.mjs"
+  },
+  {
+    "n": 10,
+    "kind": "misread",
+    "case": "The warning that two colours are too close stands beside a fully lit save button, so the GM cannot tell whether saving is refused, allowed, or has mended it.",
+    "state": "holds",
+    "tried": "scripts/style/style-app.mjs #foot names both fields; the row keeps its sign after saving and on reopening; a lit Save saves"
+  },
+  {
+    "n": 11,
+    "kind": "misread",
+    "case": "The button that restores the original look can be read as undoing the unsaved changes; the GM presses it and the whole world's saved look is lost.",
+    "state": "holds",
+    "tried": "scripts/style/style-app.mjs #onRestoreAll changes the draft alone; the tooltip names its reach; tools/e2e/style.spec.mjs"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Closing Style with unsaved changes loses them silently, or leaves the preview's look on the GM's own screen.",
+    "state": "holds",
+    "tried": "scripts/sheet/leaving.mjs asks; the draft shows in the preview alone; tools/e2e/style.spec.mjs"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "A half-typed or wrong colour value is saved and turns text or buttons invisible for everyone.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-look.spec.mjs",
+    "failed": ".sots-style-preview [data-shades=health] .sots-tpip \"0\": expected not to have the attribute, received have attribute (one test for cases 13, 15; it stops at this, its first check)"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "A player's choice of one font everywhere loses to the GM's font for a kind of window, while the player's list still says it is the same as everywhere.",
+    "state": "holds",
+    "tried": "scripts/style/style-math.mjs faceFor; tests/style-math.test.mjs"
+  },
+  {
+    "n": 15,
+    "kind": "misread",
+    "case": "In the example track 0 is shaded like the negative numbers, so a newcomer takes a hero at 0 for hurt and adds a penalty.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-look.spec.mjs",
+    "failed": ".sots-style-preview [data-shades=health] .sots-tpip \"0\": expected not to have the attribute, received have attribute (one test for cases 13, 15; it stops at this, its first check)"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "Odd values in the grid break the table or the ask that starts from it.",
+    "state": "holds",
+    "tried": "scripts/rules/table-sheet.mjs: a row with no number asks for nothing; tests/table-grid.test.mjs; wholeNumbers refuses a range"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "The examples that explain each Difficulty are stored but cannot be read in the panel, so the bare level names do not help anyone choose one.",
+    "state": "holds",
+    "tried": "scripts/rules/tables/difficulty.mjs shows every column; tools/e2e/ask-test.spec.mjs reads the example"
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "A reference open on a player's screen goes on showing old values after the GM edits it, or the GM loses typing when a second GM edits the same table.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-look.spec.mjs",
+    "failed": "click on .sots-roll-dialog button[data-action=no] after \"useBook\": no question asked (one test for cases 8, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "A page link does nothing, or opens the wrong page, when the PDF is missing, was moved, or starts its count at the cover.",
+    "state": "holds",
+    "tried": "scripts/importer/page-links.mjs, scripts/importer/shelf.mjs held; tools/e2e/page-links.spec.mjs"
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "Without a mouse the references and the Style window cannot be used fully.",
+    "state": "declined",
+    "reason": "The book is silent, and the owner ruled on it (2026-12-24): every list is reordered by buttons and by arrow keys too (tools/e2e/move-rows.spec.mjs)."
+  }
+]

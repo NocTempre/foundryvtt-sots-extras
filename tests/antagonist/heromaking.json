@@ -1,0 +1,152 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "The one bonus Investigative point for keeping all profession abilities in one type is not given, or is not taken back when a second type is added.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-heromaking.spec.mjs",
+    "failed": "[data-line=investigative]: expected to contain \"for 3 players and 1 for keeping to one Profession\", received \"6 / 7 Investigative for 3 players\" (one test for cases 1, 2; it stops at this, its first check)"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Leftover Investigative points or the bonus point put into an Ally are called too many Allies, or are not taken from the Investigative budget.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-heromaking.spec.mjs",
+    "failed": "[data-line=investigative]: expected to contain \"for 3 players and 1 for keeping to one Profession\", received \"6 / 7 Investigative for 3 players\" (one test for cases 1, 2; it stops at this, its first check)"
+  },
+  {
+    "n": 3,
+    "kind": "misread",
+    "case": "Thresholds still at 0 get neither a tick nor a word, and the closing warning leaves them out, so a person finishes a hero with Thresholds of 0.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-heromaking.spec.mjs",
+    "failed": "tr[data-step=\"5\"] .sots-walk-mark [data-state]: expected \"fill\", element(s) not found (one test for cases 3, 8; it stops at this, its first check)"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Thresholds do not follow when Health or Morale is changed after step 7, or a Threshold typed by hand is silently overwritten.",
+    "state": "holds",
+    "tried": "scripts/sheet/threshold.mjs follows the rank wherever it is changed and keeps one typed by hand; tools/e2e/threshold.spec.mjs and tools/e2e/hero-walk.spec.mjs."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "The cap on the highest General ability, twice the next highest, is not checked, or the step gets a tick because the total is right.",
+    "state": "holds",
+    "tried": "build.mjs generalLine, tests/build.test.mjs and tools/e2e/hero-build.spec.mjs: '(highest at most n)' and no tick, also with every point spent on one. It does not name the ability, which is the highest one."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Sorcery can be bought with no rank of Corruption and nothing says so, and step 8 shows a tick as if the magic were settled.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-heromaking.spec.mjs",
+    "failed": "tr[data-step=\"6\"] .sots-walk-mark [data-state]: expected \"unmet\", received \"done\" (one test for cases 6, 7; it stops at this, its first check)"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Lowering or resetting Corruption after step 8 leaves Spheres and a target behind that no step warns about or can remove.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-heromaking.spec.mjs",
+    "failed": "tr[data-step=\"6\"] .sots-walk-mark [data-state]: expected \"unmet\", received \"done\" (one test for cases 6, 7; it stops at this, its first check)"
+  },
+  {
+    "n": 8,
+    "kind": "misread",
+    "case": "Done with something missing tells the person to finish the steps first, so they believe the hero cannot be finished with points saved, though the book allows it.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-heromaking.spec.mjs",
+    "failed": "tr[data-step=\"5\"] .sots-walk-mark [data-state]: expected \"fill\", element(s) not found (one test for cases 3, 8; it stops at this, its first check)"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Running the window on a hero already in play refills spent pools or wipes Wealth and Repute when steps are only looked at.",
+    "state": "holds",
+    "tried": "Going through the steps writes nothing: only a changed box does (hero-fields.mjs writeField), and a rank raised moves its own pool by as much. Done adds a line to the hero's journal."
+  },
+  {
+    "n": 10,
+    "kind": "misread",
+    "case": "Reset this step does not say what it goes back to, and a person who filled in a template expects the template's values but loses them at one press.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-heromaking.spec.mjs",
+    "failed": "[data-action=resetStep]: expected /template/u, received \"\" (one test for cases 10, 14, 15, 17; it stops at this, its first check)"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "A player may not create characters, or sees other people's heroes in the list, so asking which hero to make leads to an error or to somebody else's hero.",
+    "state": "holds",
+    "tried": "own-heroes.mjs heroes() lists own heroes alone, mayMake() hides 'A new hero', and with none the window says to ask the GM (hero-walk.hbs, NoHero). Read in the code; no live test has a player without the right."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "The number of players sets the Investigative points, but a change to it halfway, or one of its edges, is not followed or cannot be made.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-heromaking.spec.mjs; the open window follows the GM's rules value."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "A player in the window and the GM on the sheet change the same hero at once, and one of them loses a value or the field being typed in.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-heromaking.spec.mjs; it passed on the build before the fixes too."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Health and Morale outside the minimum, or odd numbers typed anywhere, are stored or ticked because the total happens to fit.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-heromaking.spec.mjs",
+    "failed": "[data-action=resetStep]: expected /template/u, received \"\" (one test for cases 10, 14, 15, 17; it stops at this, its first check)"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "The reason in a step's warning is cut off at the edge of the window, so the person sees a red sign and not what to do.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-heromaking.spec.mjs",
+    "failed": "[data-action=resetStep]: expected /template/u, received \"\" (one test for cases 10, 14, 15, 17; it stops at this, its first check)"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "On the smallest screen step 3 is taller than the window, and the Languages, the later steps or the bottom button cannot be reached.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-heromaking.spec.mjs at 1366 by 768; it passed on the build before the fixes too."
+  },
+  {
+    "n": 17,
+    "kind": "misread",
+    "case": "Step 12 is ticked with the placeholder name and the default picture, so a person thinks the hero has been named and finishes with one called like every other.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-heromaking.spec.mjs",
+    "failed": "[data-action=resetStep]: expected /template/u, received \"\" (one test for cases 10, 14, 15, 17; it stops at this, its first check)"
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "Gear stops at five, or Grit is given or ticked for a hero whose five pieces are not there.",
+    "state": "declined",
+    "reason": "SotS p. 11 step 10 gives the point of Grit outright, and step 9 says how many pieces are missing. Six and more are welcome and a blank line is always there (tests/hero-steps.test.mjs, hero-fields.mjs blanks). The order is changed on the sheet."
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "The hero is deleted, or the window is closed right after Begin, and what remains is a dead window or a row of empty heroes.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-heromaking.spec.mjs; it passed on the build before the fixes too."
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "The budgets are fixed to the standard hero, so a Fledgling or Sovereign Hero is judged by the wrong numbers.",
+    "state": "holds",
+    "tried": "The heroTiers table has each kind's points, least Health and Morale and Enemies, and each hero names its own in step 3; tests/build.test.mjs, tools/e2e/options.spec.mjs, tools/e2e/threshold.spec.mjs."
+  }
+]

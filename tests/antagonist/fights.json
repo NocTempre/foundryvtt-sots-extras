@@ -1,0 +1,148 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "The card offers more extra targets than the roll earned, and keeps offering them after the allowance is used up.",
+    "state": "holds",
+    "tried": "scripts/sheet/damage-math.mjs floors (total - threshold) / step; scripts/sheet/cards.mjs moreFoes and spareOf take off the foes already struck. tests/damage.test.mjs, tools/e2e/strong-hits.spec.mjs."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "One attack gets both the Critical Hit's extra die and extra targets.",
+    "state": "holds",
+    "tried": "tools/e2e/strong-hits.spec.mjs: an extra strike gives up the critical, and once a critical is dealt moreFoes (cards.mjs) offers nobody."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "The Difficulty can be changed on the card after the die is known, turning a miss into a hit.",
+    "state": "holds",
+    "tried": "The Difficulty list is the GUMSHOE system's own control. The module's hit line goes by the Thresholds kept on the card (cards.mjs thresholdOf, stampThresholds), and how.mjs adds a Changed row. Read from the code, not run."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A player sees a foe's Threshold, Armor and Grit.",
+    "state": "holds",
+    "tried": "tools/e2e/unseen.spec.mjs and sees.spec.mjs; the pictures came from specs that show every number (fight-stage.mjs sets foeSeen to all)."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "One Stealth roll marks every foe Surprised although their Alertness differs.",
+    "state": "holds",
+    "tried": "scripts/dashboard/opening.mjs rolledIn weighs each foe against its own Alertness; tools/e2e/opening.spec.mjs. The button names only the hardest foe's Difficulty."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "The penalties for being Surprised do not end with round 1, or are only half applied during it.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-book-rules.spec.mjs",
+    "failed": "Never seen to fail: its test has not run on the build before the fix, where the cover that Surprise costs stayed for the fight (SotS p. 77)."
+  },
+  {
+    "n": 7,
+    "kind": "misread",
+    "case": "On the Surprise step the GM picks the side that sneaks, when the button means the side that is caught out.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-fights.spec.mjs",
+    "failed": "endShows: expected true, received false (one test for cases 7, 20; it stops at this, its first check)"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "When the heroes are ambushed, a Vigilance point does not cleanly take away that one hero's Surprise.",
+    "state": "holds",
+    "tried": "tools/e2e/opening.spec.mjs: the point takes away one hero's surprise, or lowers the Difficulty where the foes are well hidden."
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Full Cover or a raised shield protects the hero but does not hinder the hero's own attacks, or goes on hindering after it is lowered.",
+    "state": "holds",
+    "tried": "tools/e2e/range-cover.spec.mjs and field.spec.mjs."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "The order of turns breaks when the one who should choose, or was chosen, is defeated or arrives late.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-fights.spec.mjs",
+    "failed": "the turn card names one combatant where another was expected (one test for cases 10, 11; it stops at this, its first check)"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Two people press different next names on the same turn card and the turn jumps twice.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-fights.spec.mjs",
+    "failed": "the turn card names one combatant where another was expected (one test for cases 10, 11; it stops at this, its first check)"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "The reach and the +2 shown on the map follow the ability, not the weapon, so a crossbow, a thrown knife and a sword come out alike.",
+    "state": "holds",
+    "tried": "scripts/rules/field.mjs rangeAt goes by the weapon's own ranges; tools/e2e/range-cover.spec.mjs."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Closing to Point-Blank on a foe with a ready crossbow passes without the foe's free attack, or that attack uses up the foe's turn.",
+    "state": "holds",
+    "tried": "tools/e2e/range-maps.spec.mjs reads the line about a shot ready; a foe's attack from its card costs no turn."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "A turn's move goes farther than one range, or moving one coin leaves the other maps wrong.",
+    "state": "holds",
+    "tried": "tools/e2e/range-maps.spec.mjs and tests/range-math.test.mjs."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "The one hit by a Maneuver does not get the choice, or cannot spend to soften it before choosing.",
+    "state": "holds",
+    "tried": "tools/e2e/strong-hits.spec.mjs; cards.mjs chooseManeuver refuses a second choice."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "Undoing a struck Mook leaves the Refresh token, the defeat or the spent points behind, or a player can undo.",
+    "state": "holds",
+    "tried": "tools/e2e/injury.spec.mjs, refresh.spec.mjs, roll-undo.spec.mjs; undo.mjs keeps Undo to the GM. A foe stood up again was missing from the turn card: that is case 10."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "A teamwork attack cannot be made, or its bonus die goes to the wrong ally, foe or round.",
+    "state": "holds",
+    "tried": "tools/e2e/strong-hits.spec.mjs; aidLasts (scripts/rules/fight-math.mjs) has a unit test."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "The guaranteed minimum from spent points climbs past 6 or leaks into critical dice and extra targets.",
+    "state": "holds",
+    "tried": "scripts/sheet/damage-math.mjs caps the minimum at the die and leaves critical dice alone; tests/damage.test.mjs. Extra Warfare foes take the weapon's modifier by the Talent's own text (core p. 42)."
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "An empty pool is punished as if the hero had no training, or a hero with no training is not punished.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-book-rules.spec.mjs",
+    "failed": "Never seen to fail: its test has not run on the build before the fix, where a Sorcery attack without a rank of Corruption gave a warning and rolled (SotS p. 70)."
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "With several foes of one kind the shortened names under the coins are the same, so the wrong one is moved or struck.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-fights.spec.mjs",
+    "failed": "endShows: expected true, received false (one test for cases 7, 20; it stops at this, its first check)"
+  }
+]

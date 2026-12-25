@@ -1,0 +1,152 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Undoing a foe's boost after some of the boosted points were already spent gives back the full price, or leaves the foe with fewer than zero points.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-contests.spec.mjs",
+    "failed": "the row has the ring: expected 0, received 2 (one test for cases 1, 3, 4, 14; it stops at this, its first check)"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "A diversion that succeeds after the other side has already tested this round is lost at the turn of the round, or stays on for good.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: 'what hinders those who have tested already waits for their next test, and for that one alone' (added)"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "The side's one Investigative point per round can be spent twice, by two players at the same moment or by a second pursuer later in the round.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-contests.spec.mjs",
+    "failed": "the row has the ring: expected 0, received 2 (one test for cases 1, 3, 4, 14; it stops at this, its first check)"
+  },
+  {
+    "n": 4,
+    "kind": "misread",
+    "case": "The words '1 point to spend' at the head of the pursuers are read as the number of Athletics points the side may use this round.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-contests.spec.mjs",
+    "failed": "the row has the ring: expected 0, received 2 (one test for cases 1, 3, 4, 14; it stops at this, its first check)"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "In a linked group, the member with an empty pool does not raise the Difficulty by 2, or the group is given no way to leave that member behind.",
+    "state": "holds",
+    "tried": "tools/e2e/chase-rules.spec.mjs (cannot pay, left behind), tests/chase-math.test.mjs; abandoned as a runner is caught: scripts/rules/chase.mjs whyLeft"
+  },
+  {
+    "n": 6,
+    "kind": "misread",
+    "case": "The card for going along on a test charges a different Difficulty for a member who cannot pay than the book does, and the total does not show what it is made of.",
+    "state": "holds",
+    "tried": "tools/e2e/contest.spec.mjs: rolled against 6 with one who cannot pay. The amount is the rule's own value (the +3 in the picture is made up), and the card's top line is the Difficulty before the answers, each answer saying what it adds: scripts/rules/assist.mjs content and sum"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "A pursuer who fails has no clear place on the screen: gone without a trace, or listed under Caught as if a prisoner.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs (behind, then over with the runner as winner); drawn under 'Fell behind, back afterward', not Caught: scripts/rules/chase-draw.mjs outsOf; the runners go first: scripts/rules/chase-fight.mjs plan"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "After the chase the question of who starts the fight offers the losers, and the same message comes twice.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-contests.spec.mjs",
+    "failed": "the encounters begun: expected [2], received [2, 2]"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Two caught runners can only choose together, although one may surrender while the other fights.",
+    "state": "flaw",
+    "test": "tests/chase-math.test.mjs",
+    "failed": "SyntaxError: chase-math.mjs does not provide an export named 'chose': the old build kept one answer for all who were caught"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Equal ranks are put in the wrong order, or in an order that changes on each redraw.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs (foe first on a tie or with no rank; the GM lets one go now and that holds). The order comes from the one stored contest on every seat, so a reload changes nothing. Of tied heroes the one listed first goes, and the GM sets it with Goes now."
+  },
+  {
+    "n": 11,
+    "kind": "misread",
+    "case": "The list is sorted by rank but the bolter acts first from the middle of it, so people take the top row for the one to act.",
+    "state": "holds",
+    "tried": "The owner asked for lowest rank on top with a band on who is acting; the mark's tooltip says 'Bolted, so tests first each round', and tests/chase-math.test.mjs has the bolter first"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "The chance to change ability at the start of a round is gone before a player can use it, or a change by the GM wipes the players' own choices.",
+    "state": "declined",
+    "reason": "The owner's ruling: abilities change at the start of a round, which the guide gives as until its first roll. That a player's choice and the GM's do not wipe each other is in tools/e2e/chase.spec.mjs."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Choosing one ability for everyone goes wrong for those who do not have it.",
+    "state": "holds",
+    "tried": "tools/e2e/chase.spec.mjs (everyone's ability, a boost stays with its own and comes back with it) and tests/chase-math.test.mjs; someone who lacks the ability keeps their own and the head reads 'Different ones': scripts/rules/chase.mjs switchTo"
+  },
+  {
+    "n": 14,
+    "kind": "misread",
+    "case": "Points typed in by hand for a hero wear the same foe-coloured ring as Malus points, so a player thinks a foe gave or can take them, or that they last the scene.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-contests.spec.mjs",
+    "failed": "the row has the ring: expected 0, received 2 (one test for cases 1, 3, 4, 14; it stops at this, its first check)"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "A race with failures ends wrongly: a racer who is out wins on an old lead, or nobody is left and the race hangs.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: 'a racer who failed wins nothing by an old lead, and a race with nobody left is over' (added); the last one left races on"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "The race's lead line fails at its limits: a long lead, a success by nothing, or a number of rounds changed halfway.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-contests.spec.mjs",
+    "failed": "the rounds field: expected \"4\", received \"2\""
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "In a contest of two sides the start window lets a contest begin that cannot work, and never says who acts first.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-contests.spec.mjs",
+    "failed": "the order: expected Stranger, Ada, Guard, received Guard, Stranger, Ada (one test for cases 17, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "In the contest window the column This round shows a bold number next to a box with another number, and nobody can tell which is the Difficulty that counts.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-contests.spec.mjs",
+    "failed": "the order: expected Stranger, Ada, Guard, received Guard, Stranger, Ada (one test for cases 17, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "The turn is taken twice when GM and player press Roll together, or the chase is stuck when someone in it is deleted or a browser reloads.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-contests.spec.mjs",
+    "failed": "the pool: expected 4, received 2"
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "With many people in it the chase does not fit the smallest screen, and the setup cannot be done without a mouse.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-contests.spec.mjs at 1366 by 768; it passed on the build before the fixes too."
+  }
+]

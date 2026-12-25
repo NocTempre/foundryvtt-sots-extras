@@ -293,8 +293,22 @@ test("promo: a fight, and its range maps", async ({ gm, player, demo }) => {
   await aimAt(player, fight.target);
   const sheet = await sheetOf(player, demo.heroes["The Duelist"], { width: 900, height: 700 });
   await toTab(sheet, "general");
-  await sheet.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click();
-  await expect(gm.locator("#sidebar .chat-message [data-sots-apply]").first()).toBeAttached();
+  // the dice fall high, so that the attack hits and the picture is the same each time
+  await player.evaluate(() => {
+    const D = /** @type {any} */ (globalThis).CONFIG.Dice;
+    D.sotsWas = D.randomUniform;
+    D.randomUniform = () => 0.3;
+  });
+  try {
+    await sheet.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click();
+    await expect(gm.locator("#sidebar .chat-message [data-sots-apply]").first()).toBeAttached();
+  } finally {
+    await player.evaluate(() => {
+      const D = /** @type {any} */ (globalThis).CONFIG.Dice;
+      D.randomUniform = D.sotsWas;
+      delete D.sotsWas;
+    });
+  }
   await tidy(player);
   await gm.evaluate(async ({ combat, foe }) => {
     const { giveTurn } = await import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href);

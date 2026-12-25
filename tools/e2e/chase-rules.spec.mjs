@@ -200,8 +200,12 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     // each way to win says how it joins the one above it, and that is the GM's
     const joins = app.locator("[data-rule=lead][data-on=a] .sots-gender");
     await expect(joins.locator("input:checked")).toHaveValue("or");
-    await expect(joins).not.toHaveAttribute("disabled");
-    await expect(app.locator("[data-rule=fail] .sots-gender")).toHaveAttribute("disabled");
+    await expect(joins.locator("input").first()).toBeEnabled();
+    // what always holds has no other way to be, so there is no way in
+    const held = app.locator("[data-rule=fail] .sots-lock");
+    await expect(held.locator("input").first()).toBeDisabled();
+    await expect(held).toContainText("always holds");
+    await expect(held.locator("[data-lock-key]")).toHaveCount(0);
     await begin(app);
     const bars = [app, player.locator("#sots-extras-chase")].map((x) => x.locator(".sots-pursuit-lead"));
     for (const bar of bars) {
@@ -237,8 +241,21 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     await rule(app, "rounds", "all", { n: 4 });
     await pen(app, false);
     await expect(app.locator(".window-title")).toHaveText("Chase, round 2 of 5");
-    await toTab(app, "who");
     await pen(app, true);
+    // how it joins is locked; the GM picks it by hand, and puts it back
+    const limit = app.locator("[data-rule=rounds] .sots-lock");
+    const joined = async () => (await kept(gm)).rules.filter((/** @type {any} */ x) => x.rule === "rounds").map((/** @type {any} */ x) => [x.hand, x.join])[0];
+    await expect(limit).toContainText("ends it alone");
+    await limit.click({ button: "right" });
+    await expect.poll(joined).toEqual([true, "or"]);
+    await expect(limit).toContainText("by hand");
+    await app.screenshot({ path: "aia-tmp/shots/chase-join-by-hand.png" });
+    await limit.locator("label", { hasText: "and" }).click();
+    await expect.poll(joined).toEqual([true, "and"]);
+    await limit.locator("[data-lock-key]").click();
+    await expect.poll(joined).toEqual([false, ""]);
+    await expect(limit).toContainText("ends it alone");
+    await toTab(app, "who");
     await typed(rowOf(app, "Runner").locator("[name=lead]"), 60);
     await pen(app, false);
     await expect(app.locator(".sots-pursuit-sheet h3")).toContainText("Runner");

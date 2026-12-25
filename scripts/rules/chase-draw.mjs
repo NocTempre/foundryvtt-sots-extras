@@ -6,9 +6,10 @@
 import { groupColor, groupOf } from "../sheet/ability-groups.mjs";
 import { iconHtml } from "../sheet/icons.mjs";
 import { signed } from "../sheet/how-math.mjs";
+import { openTalent } from "../sheet/hero-view.mjs";
 import { heroPenalty } from "./band-watch.mjs";
-import { aboardOf, bestLead, bothSides, crewOf, inOrder, isFresh, isIn, lastRound, leadBy, leadLine, leadOf, leadsCount, leadToWin, mayGo } from "./chase-math.mjs";
-import { MALUS, abilityName, abilityOf, actorOf, flashback, goingCosts, isHero, isListed, nameList, pays, pointsOf, specialsFor, testsWith } from "./chase-people.mjs";
+import { aboardOf, bestLead, bothSides, crewOf, inOrder, isFresh, isIn, isShort, lastRound, leadBy, leadLine, leadOf, leadsCount, leadToWin, mayGo } from "./chase-math.mjs";
+import { MALUS, PREPARED, abilityName, abilityOf, actorOf, flashback, goingCosts, isHero, isListed, nameList, pays, pointsOf, specialsFor, testsWith, wordsFor } from "./chase-people.mjs";
 import { RULES, RULE_IDS, SIDES, ZONES, inBucket, joinOf, mayStand, missingOf, otherSide, ruleFor, ruleIn, winsIn } from "./chase-rules.mjs";
 import { sumOf } from "./chase.mjs";
 import { NOW } from "./effect-math.mjs";
@@ -30,8 +31,11 @@ import { int } from "../numbers.mjs";
 /** @typedef {{held: string, full: string, turn: Turn & {mod: boolean, other: string}, says: string[], beat: string, edit: boolean}} Look whose name or which rule is picked up; the list of abilities that is open in full; what this seat means to spend; what to say of the beat it came from; the name of the beat it is kept for, "" for a chase that will start; whether it is being set up or edited, not played */
 
 const t = words("Pursuit");
+const whyLocked = words("Lock.Why");
 /** Whether this seat is the GM's. */
 export const gm = () => Boolean(game.user?.isGM);
+/** What a rule may have to say, as its sentence names it. */
+const FIELDS = ["n", "tests", "times", "key", "of"];
 /** What a rule picked up from the bucket is held as. */
 export const RULE = "rule:";
 /** The pick that opens the whole list of abilities. */
@@ -83,16 +87,26 @@ function abilityPick({ name, key, label, full, all, points = () => null }) {
 /** Every ability a side may be told to test with. */
 const allAbilities = () => /** @type {Record<string, string>} */ (Object.fromEntries([...getTable("abilityGroups").filter((g) => g.kind === "general").flatMap((g) => /** @type {any[]} */ (g.abilities ?? [])).filter((a) => a.key).map((a) => [a.key, a.name]), [MALUS, t("OwnPool")]]));
 
-/** What someone has that changes a chase test, for the GM who sets it up. */
-function factsOf(/** @type {Row} */ r, /** @type {any} */ actor) {
+/**
+ * What someone has that changes their test: the open Talent of the ability, linked from its sheet, and in full what weighs on them, which in play stands with what they need.
+ * @param {Contest} c
+ * @param {Row} r
+ * @param {any} actor
+ * @param {boolean} full
+ */
+function factsOf(c, r, actor, full) {
+  if (!sees(r)) return [];
   const malus = malusOf(actor);
-  const talent = flashback(actor);
+  const item = abilityOf(actor, r.key);
+  const talent = item ? openTalent(actor, item) : null;
+  const back = r.key === PREPARED && talent ? null : flashback(actor);
   const path = `${NOW}.harderFor.`;
   const harder = effectsOn(actor).flatMap((e) => e.system.changes.filter((/** @type {any} */ x) => x.key.startsWith(path)).map((/** @type {any} */ x) => ({ says: t("HarderWith", { name: String(e.name), ability: abilityName(x.key.slice(path.length), actor), n: signed(int(x.value)) }) })));
-  const rest = [...(isHero(actor) ? heroPenalty(actor) : []), ...fieldPenalty(actor, []).filter((x) => x.key !== "tactics")].map((x) => ({ says: x.text }));
+  const rest = !full ? [] : [...(isHero(actor) ? heroPenalty(actor) : []), ...fieldPenalty(actor, []).filter((x) => x.key !== "tactics")].map((x) => ({ says: x.text }));
   return [
-    ...specialsFor(r).map((s) => ({ says: `${s.name} ${signed(s.n)}`, ...(s.cost ? { coin: coin(s.cost, s.poolId === malus?.id ? poolColor(MALUS) : poolColor(""), s.pool) } : {}) })),
-    ...(talent ? [{ says: t("HasFlashback", { ability: talent.name }), coin: coin(int(talent.system.pool), poolColor(""), talent.name) }] : []),
+    ...(talent ? [{ says: talent.name, talent: true, tip: talent.tip }] : []),
+    ...specialsFor(c, r).map((s) => ({ says: `${s.name} ${signed(s.n)}`, ...(s.cost ? { coin: coin(s.cost, s.poolId === malus?.id ? poolColor(MALUS) : poolColor(""), s.pool) } : {}) })),
+    ...(back ? [{ says: t("HasFlashback", { ability: back.name }), coin: coin(int(back.system.pool), poolColor(""), back.name) }] : []),
     ...harder,
     ...rest,
   ];
@@ -100,7 +114,8 @@ function factsOf(/** @type {Row} */ r, /** @type {any} */ actor) {
 
 /** How they stand in a chase under way: what they need or how it went, and how far ahead they are. */
 function taleOf(/** @type {Contest} */ c, /** @type {Row} */ r, /** @type {boolean} */ tests) {
-  if (r.out) return { says: [t(`Left.${r.out.why}`)], lead: null };
+  const failed = r.last !== null && r.last < 0 ? [t("WentBad", { n: Math.abs(r.last) })] : [];
+  if (r.out) return { says: [t(`Left.${r.out.why}`), ...failed], lead: null };
   if (!tests) {
     if (r.aboard || !r.side) return { says: [], lead: null };
     return { says: [pays(r) ? t("Pays", { n: goingCosts() }) : t("CannotPay", { n: signed(int(rulesValues().piggyback)) })], lead: null };
@@ -126,19 +141,31 @@ function coinsOf(/** @type {Contest} */ c, /** @type {Row} */ r, /** @type {any}
   const kept = malus ? malus.value - int(r.give) : 0;
   const pool = malus && !(own && picks) ? [coin(kept, poolColor(MALUS), t("Has", { ability: malus.name, n: kept }))] : [];
   if (own) return { coins: pool, give: null };
-  // before it starts a foe's own points may be turned into the ability it tests
-  if (malus && !c.round && gm()) return { coins: pool, give: { n: p.all + malusGives(int(r.give), "general"), least: p.all, color: poolColor(r.key), may: kept > 0, says: t("GiveSays", { ability: r.ability, pool: malus.name }), label: t("GiveN", { name: r.name, ability: r.ability }), more: t("GiveOne", { name: r.name, ability: r.ability, pool: malus.name }) } };
+  // before a chase starts a foe's own points may be turned into the ability it tests
+  if (malus && c.kind === "chase" && !c.round && gm()) return { coins: pool, give: { n: p.all + malusGives(int(r.give), "general"), least: p.all, color: poolColor(r.key), may: kept > 0, says: t("GiveSays", { ability: r.ability, pool: malus.name }), label: t("GiveN", { name: r.name, ability: r.ability }), more: t("GiveOne", { name: r.name, ability: r.ability, pool: malus.name }) } };
   return { coins: [...(!picks && (p.all || p.rating) ? [coin(p.all, poolColor(r.key), t("Has", { ability: r.ability, n: p.all }))] : []), ...pool], give: null };
 }
 
 /** The usual way to win stands last among the books' words. */
 const USUAL_WIN = "usual";
+/** After it, what a contest of two sides is. */
+const CONTEST = "contest";
+/** What the books say of a chase that they say of a contest too. */
+const TOLD_TOO = new Set(["diff", "link"]);
+/** Where each stands in the core book. */
+const PAGES = { chase: 59, contest: 58 };
 
 /** What only an adventure prints: its words would give away what is to come. */
 const GMS = new Set(["pool", "foe", "beat", "back"]);
 
 /** What the books say of a rule, where they were imported or the GM typed it. */
-const toldOf = (/** @type {string} */ rule) => (GMS.has(rule) && !gm() ? "" : String(getTable("chaseRules")[[...RULE_IDS, USUAL_WIN].indexOf(rule)]?.text ?? ""));
+const toldOf = (/** @type {string} */ rule) => (GMS.has(rule) && !gm() ? "" : String(getTable("chaseRules")[[...RULE_IDS, USUAL_WIN, CONTEST].indexOf(rule)]?.text ?? ""));
+
+/** The same for a contest: only what holds for it too, and for whoever fails what the books say a contest is. */
+const toldIn = (/** @type {Contest} */ c, /** @type {string} */ rule) => {
+  if (c.kind === "chase" || TOLD_TOO.has(rule)) return toldOf(rule);
+  return rule === "fail" ? toldOf(CONTEST) : "";
+};
 
 /** The marks that count on someone's side, lit or not. */
 const marksOf = (/** @type {Contest} */ c, /** @type {Row} */ r, /** @type {boolean} */ tests) => (r.side && !r.out ? [
@@ -160,15 +187,15 @@ function fillsOf(/** @type {Row} */ r) {
 
 /** What a row is given while the chase is set up or edited; in play it only shows which marks are lit. */
 const editsOf = (/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {Row} */ r, /** @type {boolean} */ tests) => ({
-  facts: look.edit && tests ? factsOf(r, actorOf(r)) : [],
+  facts: tests ? factsOf(c, r, actorOf(r), look.edit) : [],
   own: look.edit && tests && !ruleFor(c.rules, "diff", r.side) ? { n: r.difficulty ?? "", label: t("DifficultyOf", { name: r.name }) } : null,
   marks: [
     ...marksOf(c, r, tests).filter((m) => look.edit || m.on).map((m) => ({ ...m, may: look.edit })),
     ...(look.edit && c.round && tests ? [{ mark: "up", icon: "fa-play", on: c.up === r.id, says: t("Edit.Next", { name: r.name }), may: true }] : []),
   ],
   // on one under way the points stand in fields, not on coins
-  ...(look.edit && c.round ? { coins: [], fills: fillsOf(r) } : {}),
-  whys: look.edit && r.out ? { list: WHYS.filter((x) => x !== "with" || r.out?.why === x).map((x) => ({ k: x, says: t(`Left.${x}`), on: r.out?.why === x })), label: t("Edit.Why", { name: r.name }) } : null,
+  ...(look.edit && c.round ? { coins: [], fills: r.side ? fillsOf(r) : [] } : {}),
+  whys: look.edit && r.out && c.kind === "chase" ? { list: WHYS.filter((x) => x !== "with" || r.out?.why === x).map((x) => ({ k: x, says: t(`Left.${x}`), on: r.out?.why === x })), label: t("Edit.Why", { name: r.name }) } : null,
 });
 
 /**
@@ -190,7 +217,7 @@ function rowOf(look, c, r, how) {
   return {
     id: r.id, name: r.name, how, held: look.held === r.id, up: c.up === r.id, may,
     says: tells.join(" · "), lead, leadMay: look.edit && lead !== null, now: gm() && !look.edit && mayGo(c, r),
-    picks: picks ? abilityPick({ name: "key", key: r.key, label: t("TestsWith", { name: r.name }), full: look.full === `row.${r.id}`, all: testsWith(actor), points }) : null,
+    picks: picks ? abilityPick({ name: "key", key: r.key, label: t("TestsWith", { name: r.name }), full: look.full === `row.${r.id}`, all: testsWith(c, actor), points }) : null,
     ...coinsOf(c, r, actor, picks), ...editsOf(look, c, r, tests),
   };
 }
@@ -218,14 +245,23 @@ function groupsOf(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type 
   });
 }
 
+/** A rule's sentence as the lang file has it, with what it names still in braces. */
+const sentenceOf = (/** @type {Contest} */ c, /** @type {Rule} */ x) => wordsFor(c)(`Rule.${x.rule}.${["pool", "beat"].includes(x.rule) ? x.on : "says"}`, Object.fromEntries([...Object.keys(MARKS), ...FIELDS].map((k) => [k, `{${k}}`])));
+
 /** What a rule was filled in with by a beat, where it says something else now. */
 const wasOf = (/** @type {Rule} */ x, /** @type {"n"|"tests"|"times"|"key"|"of"} */ field) => {
   const was = x.was?.[field];
   return was === undefined || was === null || was === "" || was === x[field] ? null : was;
 };
 
-/** A rule's sentence, with its fields and symbols where the words say they go. */
-function partsOfRule(/** @type {Look} */ look, /** @type {Rule} */ x, /** @type {boolean} */ may) {
+/**
+ * A rule's sentence, with its fields and symbols where the words say they go.
+ * @param {Look} look
+ * @param {Contest} c
+ * @param {Rule} x
+ * @param {boolean} may
+ */
+function partsOfRule(look, c, x, may) {
   const at = `${x.on}.${x.rule}`;
   const said = (/** @type {string|number|null} */ v) => ({ text: String(v ?? "–") });
   const back = (/** @type {"n"|"tests"|"times"|"key"|"of"} */ field, /** @type {string} */ says) => (may && wasOf(x, field) !== null ? { field, says, label: t("PutBack", { was: says }) } : null);
@@ -241,15 +277,12 @@ function partsOfRule(/** @type {Look} */ look, /** @type {Rule} */ x, /** @type 
     of: () => (may ? { of: true, name: `${at}.of`, value: x.of, label: t("Field.act.of"), options: { test: t("Of.test"), act: t("Of.act") }, back: back("of", t(`Of.${wasOf(x, "of") ?? x.of}`)) } : said(t(`Of.${x.of}`))),
   };
   // the words as written: what they name in braces is drawn here, not filled in
-  return String(game.i18n?.localize(`SOTS-EXTRAS.Pursuit.Rule.${x.rule}.${sayFor(x)}`)).split(/(?=\{)|(?<=\})/u).filter(Boolean).map((part) => {
+  return sentenceOf(c, x).split(/(?=\{)|(?<=\})/u).filter(Boolean).map((part) => {
     const id = part.startsWith("{") ? part.slice(1, -1) : "";
     if (id in MARKS) return { sign: markHtml(/** @type {keyof typeof MARKS} */ (id)) };
     return id ? fields[id]() : { text: part };
   });
 }
-
-/** Whether a rule reads differently in each box, or the same in all. */
-const sayFor = (/** @type {Rule} */ x) => (["pool", "beat"].includes(x.rule) ? x.on : "says");
 
 /** The rules in one box, ways to win first in the order they came, each with how it joins the one above. */
 function rulesIn(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {Zone} */ zone, /** @type {boolean} */ both) {
@@ -262,16 +295,16 @@ function rulesIn(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {
     return t(both ? "Win.either" : "Win.first");
   };
   return [...wins, ...rest].map((x) => {
-    const { join, why } = joinOf(c.rules, x, both);
+    const { join, why, hand } = joinOf(c.rules, x, both);
     return {
-      rule: x.rule, on: x.on, may, lead: lead(x), parts: partsOfRule(look, x, may), tip: [x.rule === "foe" ? t("Rule.foe.tip") : "", toldOf(x.rule)].filter(Boolean).join(". "),
-      ties: Boolean(RULES[x.rule].win) && join === "and" && !why, out: t("TakeOut", { name: t(`Rule.${x.rule}.Name`) }),
-      join: { name: `${zone}.${x.rule}.join`, locked: Boolean(why), word: !may && !why && RULES[x.rule].win ? t(`Join.${join}`) : "", why: why ? t(`Join.${why}`) : "", label: why ? t(`Join.${why}`) : t("Join.label"), list: ["and", "or"].map((k) => ({ k, says: t(`Join.${k}`), on: join === k })) },
+      rule: x.rule, on: x.on, may, lead: hand && join === "and" && lead(x) ? t("Win.when") : lead(x), parts: partsOfRule(look, c, x, may), tip: [x.rule === "foe" ? t("Rule.foe.tip") : "", toldIn(c, x.rule)].filter(Boolean).join(". "),
+      ties: Boolean(RULES[x.rule].win) && join === "and" && (!why || hand), out: t("TakeOut", { name: t(`Rule.${x.rule}.Name`) }),
+      join: { name: `${zone}.${x.rule}.join`, why: why ? whyLocked(why) : "", hand, fixed: why === "beside", word: !may && (hand || (!why && RULES[x.rule].win)) ? t(`Join.${join}`) : "", label: t("Join.label"), list: ["and", "or"].map((k) => ({ k, says: t(`Join.${k}`), on: join === k })) },
     };
   });
 }
 
-const zoneName = (/** @type {string} */ zone) => t(zone === "all" ? "Everyone" : `Side.${zone}`);
+const zoneName = (/** @type {Contest} */ c, /** @type {string} */ zone) => wordsFor(c)(zone === "all" ? "Everyone" : `Side.${zone}`);
 
 /** The mark a rule is about, beside its name in the bucket. */
 function signOf(/** @type {string} */ rule) {
@@ -283,11 +316,11 @@ function signOf(/** @type {string} */ rule) {
 function rulesPage(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {boolean} */ both) {
   const may = look.edit;
   const held = look.held.startsWith(RULE) ? look.held.slice(RULE.length) : "";
-  const zones = ZONES.map((zone) => ({ zone, title: zoneName(zone), all: zone === "all", here: may && Boolean(held) && mayStand(/** @type {any} */ (held), zone) && !ruleIn(c.rules, held, zone), usual: both && zone !== "all" ? { says: t(`Usual.${zone}`), tip: toldOf(USUAL_WIN) } : null, rules: rulesIn(look, c, zone, both), may }));
+  const zones = ZONES.map((zone) => ({ zone, title: zoneName(c, zone), page: zone === "all" ? `SotS p. ${c.kind === "contest" ? PAGES.contest : PAGES.chase}` : "", here: may && Boolean(held) && mayStand(/** @type {any} */ (held), zone) && !ruleIn(c.rules, held, zone), usual: both && zone !== "all" ? { says: wordsFor(c)(`Usual.${zone}`), tip: c.kind === "contest" ? "" : toldOf(USUAL_WIN) } : null, rules: rulesIn(look, c, zone, both), may }));
   return {
     // while it is played a box with nothing in it says nothing
     zones: zones.filter((z) => may || z.usual || z.rules.length),
-    bucket: may ? inBucket(c.rules).map((rule) => ({ rule, held: rule === held, says: t(`Rule.${rule}.Name`), sign: signOf(rule), tip: toldOf(rule) })) : null,
+    bucket: may ? inBucket(c.rules, c.kind).map((rule) => ({ rule, held: rule === held, says: t(`Rule.${rule}.Name`), sign: signOf(rule), tip: toldIn(c, rule) })) : null,
   };
 }
 
@@ -305,37 +338,39 @@ function leadBar(/** @type {Contest} */ c) {
     ticks: line.ticks, b: t("Caught"), a: t("GotAway"),
     runs: line.runs.map((run) => {
       const r = inOrder(c).filter((x) => x.side === run.side).find((x) => leadBy(c, x) === bestLead(c, run.side));
-      return { ...run, says: t("LeadOf", { name: r ? nameList(crewOf(c, r.id)) : zoneName(run.side), n: run.n, at: leadToWin(c, run.side) }), color: (r && sideColor(r, actorOf(r))) || paletteColor("hero") };
+      return { ...run, says: t("LeadOf", { name: r ? nameList(crewOf(c, r.id)) : zoneName(c, run.side), n: run.n, at: leadToWin(c, run.side) }), color: (r && sideColor(r, actorOf(r))) || paletteColor("hero") };
     }),
   };
 }
 
 /** What keeps it from starting, and the page to go to for it; null where it may. */
 export function needOf(/** @type {Contest} */ c) {
-  const lacks = missingOf(c.rules, c.rows);
-  return lacks ? { tab: lacks.tab, says: t(`Missing.${lacks.key}`, { box: lacks.box ? zoneName(lacks.box) : "" }) } : null;
+  const lacks = missingOf(c.rules, c.rows, c.kind);
+  return lacks ? { tab: lacks.tab, says: wordsFor(c)(`Missing.${lacks.key}`, { box: lacks.box ? zoneName(c, lacks.box) : "" }) } : null;
 }
 
 /** The window's title: the round it is in, of how many. */
 export const titleOf = (/** @type {Contest|null} */ c) => {
-  if (!c?.round) return t("Chase");
+  if (!c?.round) return wordsFor(c)("Chase");
   const last = lastRound(c);
-  return last ? t("RoundOf", { n: c.round, last }) : t("Round", { n: c.round });
+  return last ? t("RoundOf", { n: c.round, last }) : wordsFor(c)("Round", { n: c.round });
 };
 
 /** What is counted beside the rows: the tests of a side whose points come back after so many, and each point spent this round. */
 const tallyOf = (/** @type {Contest} */ c) => ({
-  made: SIDES.filter((side) => ruleFor(c.rules, "back", side)).map((side) => ({ side, n: c.made[side], label: t("Edit.Made", { side: zoneName(side) }) })),
-  used: Object.entries(c.used).map(([party, name]) => ({ party, says: `${SIDES.some((x) => x === party) ? zoneName(party) : nameList(c.rows.filter((r) => r.id === party))}: ${t("PointUsed", { name })}`, off: t("Edit.Unspent", { name }) })),
+  made: SIDES.filter((side) => ruleFor(c.rules, "back", side)).map((side) => ({ side, n: c.made[side], label: t("Edit.Made", { side: zoneName(c, side) }) })),
+  used: Object.entries(c.used).map(([party, name]) => ({ party, says: `${SIDES.some((x) => x === party) ? zoneName(c, party) : nameList(c.rows.filter((r) => r.id === party))}: ${t("PointUsed", { name })}`, off: t("Edit.Unspent", { name }) })),
 });
 
 /** What stands at the foot of the window. */
 function footOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   if (!gm()) return null;
   if (!c.round) return { need: needOf(c), begins: !look.beat, says: look.beat ? t("SaveToBeat") : t("Start"), title: look.beat, from: look.says };
-  if (look.edit) return { edits: true, round: c.round, last: lastRound(c), ...tallyOf(c) };
-  const goes = !c.over && !c.ask;
-  return { play: true, goes, scatters: goes && c.both && inOrder(c).filter((r) => r.side === "a").length > 1, over: Boolean(c.over) };
+  if (look.edit) return { edits: true, round: c.round, last: lastRound(c), need: isShort(c) ? needOf(c) : null, ...tallyOf(c) };
+  const says = wordsFor(c);
+  // nobody is chased in a contest: none scatters, and no fight is what it ends in
+  const goes = c.kind === "chase" && !c.over && !c.ask;
+  return { play: true, goes, scatters: goes && c.both && inOrder(c).filter((r) => r.side === "a").length > 1, over: Boolean(c.over), end: says(c.over ? "CloseChase" : "EndChase") };
 }
 
 /** Both pages and the foot, while it is set up and while it runs. */
@@ -350,7 +385,7 @@ export function boardOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   return {
     gm: gm(), play: Boolean(c.round), may,
     // a race has one side: the other's box is there to fill, not to play with
-    lists: SIDES.filter((side) => may || c.both || c.rows.some((r) => r.side === side)).map((side) => ({ side, title: zoneName(side), here: Boolean(person) && (at === side ? goesWith : may), groups: groupsOf(look, c, side), heads: heads(side), marks: marks(side) + Number(may && Boolean(c.round)), setup: may, gone: c.both })),
+    lists: SIDES.filter((side) => may || c.both || c.rows.some((r) => r.side === side)).map((side) => ({ side, title: zoneName(c, side), here: Boolean(person) && (at === side ? goesWith : may), groups: groupsOf(look, c, side), heads: heads(side), marks: marks(side) + Number(may && Boolean(c.round)), setup: may, gone: c.both })),
     hereOut: may && Boolean(at),
     rest: c.rows.filter((r) => (may ? !isIn(r) : r.out)).map((r) => ({ ...rowOf(look, c, r, ""), marks: [] })),
     lead: may ? null : leadBar(c), rules: rulesPage(look, c, both), foot: footOf(look, c),

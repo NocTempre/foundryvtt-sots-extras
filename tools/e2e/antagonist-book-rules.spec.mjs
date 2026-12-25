@@ -6,6 +6,7 @@
  * come later into a fight, and one who rises from its death. Made-up names
  * and values; all it made is deleted.
  */
+import { begin, light, openBoard, pen, put } from "./chase-board.mjs";
 import { expect, test, toTab } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
@@ -123,26 +124,24 @@ test("a ward guards Health or Morale, whichever is picked as it is used", { tag:
   }
 });
 
-test("whoever bolts tests first in a contest, and a test rolled on one board is not rolled on another", { tag: ["@antagonist.contests.17", "@antagonist.rolls.12"] }, async ({ gm, player }) => {
+test("the lowest rank tests first in a contest unless the GM says otherwise, and a test rolled on one board is not rolled on another", { tag: ["@antagonist.contests.17", "@antagonist.rolls.12"] }, async ({ gm, player }) => {
   const ids = await stageFight(gm, player, `${NAME} contest`, [{ key: "hero", name: "Ada", type: "pc", own: true, abilities: { Athletics: 6 } }, foe("Runner")]);
   let leave = () => Promise.resolve();
   try {
     leave = await asParty(gm, [ids.actors.hero]);
     await setRules(gm, { chaseTest: 4 });
-    await gm.evaluate(async () => {
-      const { openContest } = await import(new URL("/modules/sots-extras/scripts/rules/contest.mjs", location.href).href);
-      void openContest();
-    });
-    const start = gm.locator(".sots-contest-dialog");
-    await start.locator("tbody tr", { hasText: "Runner" }).locator("select").selectOption("a");
-    await start.locator("tbody tr", { hasNotText: "Runner" }).locator("select").selectOption("b");
-    // no rank would put the foe first
-    await expect(start.locator("[name=bolts]")).toHaveValue("");
-    await start.locator("[name=bolts]").selectOption({ index: 1 });
-    await start.locator("button[data-action=ok]").click();
-    const rows = gm.locator("#sots-extras-contest tbody tr td:first-child b");
-    await expect(rows).toHaveCount(2);
-    await expect(rows.last()).toHaveText("Runner");
+    await openBoard(gm, "contest");
+    const app = gm.locator("#sots-extras-chase");
+    await put(app, "Runner", "a");
+    await put(app, "Ada", "b");
+    const up = app.locator(".sots-chase-who.is-up .sots-chase-name > b");
+    await begin(app);
+    // no rank puts the foe first; nobody bolts in a contest, but the pen says who tests next
+    await expect(up).toHaveText("Runner");
+    await pen(app, true);
+    await light(app, "Ada", "up");
+    await pen(app, false);
+    await expect(up).toHaveText("Ada");
     await gm.evaluate(async () => {
       await /** @type {any} */ (game).settings.set("sots-extras", "contest", null);
       const { openAskTest } = await import(new URL("/modules/sots-extras/scripts/rules/ask-test.mjs", location.href).href);

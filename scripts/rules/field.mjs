@@ -282,6 +282,3 @@ export function askedFor(data, id, userId) {
   const actor = combat?.id === data?.combat ? combat?.combatants.get(id)?.actor : null;
   return user && actor?.testUserPermission(user, "OWNER") ? combat : null;
 }
-
-/** The uuids of the actors whose tokens this user has selected. */
-export const selectedActors = () => new Set((/** @type {any} */ (globalThis).canvas?.tokens?.controlled ?? []).map((/** @type {any} */ x) => x.actor?.uuid));

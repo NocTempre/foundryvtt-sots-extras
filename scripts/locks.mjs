@@ -6,7 +6,8 @@
  *
  * A control is locked whole (`lockHtml`, `{{#sotsLock}}`, `holdControl`), or
  * some lines of a pick list are (`hold` and `settle`): those carry the reason in
- * their own words, since a list has no place beside a line of it. An answer
+ * their own words, since a list has no place beside a line of it. Where another
+ * answer would do nothing it is `fixed`: the reason alone, with no way in. An answer
  * given by hand reaches the form as `forced.<the control's name>`.
  */
 import { closestTo } from "./find.mjs";
@@ -31,10 +32,10 @@ const forcedHtml = (/** @type {string} */ name) => (name ? `<input type="hidden"
  * A control that is locked, or as it is where there is no reason to lock it.
  * @param {string} control its markup; what each field falls back to is its `data-back`, else what it holds as it is unlocked
  * @param {string} why the reason, in a few words; "" for a control that isn't locked
- * @param {{open?: boolean}} [how] open: whether the GM has changed it by hand already
+ * @param {{open?: boolean, fixed?: boolean}} [how] open: whether the GM has changed it by hand already; fixed: nobody can, as another answer would do nothing
  */
-export const lockHtml = (control, why, { open = false } = {}) => (why
-  ? `<span class="sots-lock ${open ? "is-open" : ""}" data-lock="${esc(why)}"><fieldset ${open ? "" : "disabled"}>${control}</fieldset><small>${esc(open ? t("ByHand") : why)}</small>${keyHtml(open)}</span>`
+export const lockHtml = (control, why, { open = false, fixed = false } = {}) => (why
+  ? `<span class="sots-lock ${open ? "is-open" : ""}" data-lock="${esc(why)}" ${fixed ? "data-fixed" : ""}><fieldset ${open ? "" : "disabled"}>${control}</fieldset><small>${esc(open ? t("ByHand") : why)}</small>${fixed ? "" : keyHtml(open)}</span>`
   : control);
 
 /**
@@ -85,20 +86,20 @@ function made(/** @type {string} */ html) {
  * Locks what is already on the page, or frees it. One the GM unlocked stays so while the reason lasts.
  * @param {HTMLElement} el the control, with its label where they are one
  * @param {string} why "" frees it
+ * @param {{fixed?: boolean}} [how] fixed: the GM can't change it either
  */
-export function holdControl(el, why) {
+export function holdControl(el, why, { fixed = false } = {}) {
   const had = /** @type {HTMLElement|null} */ (el.parentElement?.closest("[data-lock]") ?? null);
-  if (!why) {
-    had?.replaceWith(el);
-    return;
-  }
-  if (had) {
+  const kept = why && had?.hasAttribute("data-fixed") === fixed;
+  if (!kept) had?.replaceWith(el);
+  if (!why) return;
+  if (had && kept) {
     had.dataset.lock = why;
     const says = had.querySelector(":scope > small");
     if (says && !isOpen(had)) says.textContent = why;
     return;
   }
-  const [lock] = made(lockHtml("", why));
+  const [lock] = made(lockHtml("", why, { fixed }));
   el.replaceWith(/** @type {Node} */ (lock));
   /** @type {HTMLElement} */ (lock).querySelector("fieldset")?.append(el);
 }
@@ -154,7 +155,7 @@ function turnList(/** @type {HTMLSelectElement} */ list, /** @type {boolean} */ 
 /** What is locked at a place in a window: a control's lock, or the pick list with locked lines. */
 function lockAt(/** @type {EventTarget|null} */ target) {
   const lock = closestTo(target, "[data-lock]");
-  if (lock) return lock;
+  if (lock) return lock.hasAttribute("data-fixed") ? null : lock;
   const list = closestTo(target, "select") ?? closestTo(target, ".sots-lock-after")?.previousElementSibling;
   return list instanceof HTMLSelectElement && list.querySelector("[data-held]") ? list : null;
 }
@@ -189,6 +190,6 @@ document.addEventListener("change", (event) => {
 export function registerLocks() {
   const hbs = /** @type {any} */ (globalThis).Handlebars;
   hbs.registerHelper("sotsLock", /** @this {any} */ function sotsLock(/** @type {string} */ why, /** @type {any} */ options) {
-    return new hbs.SafeString(lockHtml(options.fn(this), why, { open: Boolean(options.hash.open) }));
+    return new hbs.SafeString(lockHtml(options.fn(this), why, { open: Boolean(options.hash.open), fixed: Boolean(options.hash.fixed) }));
   });
 }

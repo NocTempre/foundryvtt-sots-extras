@@ -68,5 +68,6 @@ test("contests: run a race", async ({ gm, player }) => {
 test("contests: run a contest of two sides", async ({ gm, player }) => {
   await walkGuide(gm, "contests", "run-a-contest-of-two-sides");
   await expect.poll(async () => (await contest(gm)).kind).toBe("contest");
-  await expect(player.locator("#sots-extras-contest tbody tr", { hasText: HERO })).toBeVisible();
+  await expect(line(board(player), HERO)).toBeVisible();
+  await expect.poll(async () => (await contest(gm)).rows.find((/** @type {any} */ x) => x.name === FOE)?.last).not.toBeNull();
 });

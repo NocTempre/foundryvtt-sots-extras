@@ -4,11 +4,11 @@ import { expect } from "@playwright/test";
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
 
-/** Opens it as the scene's tool does. */
-export const openBoard = (/** @type {Page} */ page) => page.evaluate(async () => {
+/** Opens it as the scene's tool does, for a chase or a contest of two sides. */
+export const openBoard = (/** @type {Page} */ page, /** @type {"chase"|"contest"} */ kind = "chase") => page.evaluate(async (what) => {
   const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href);
-  await openPursuit();
-});
+  await openPursuit(null, what);
+}, kind);
 
 /** What the world keeps of the one under way. */
 export const kept = (/** @type {Page} */ page) => page.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "contest"));
@@ -61,8 +61,8 @@ export async function putOn(/** @type {Locator} */ app, /** @type {string} */ na
   await expect(rowOf(app, name).locator("[data-action=pick]")).toHaveAttribute("aria-pressed", "false");
 }
 
-/** Lights a mark of someone: others may join them, or go aboard; they bolt, or have to be defeated. */
-export const light = async (/** @type {Locator} */ app, /** @type {string} */ name, /** @type {"link"|"sail"|"bolt"|"skull"} */ mark = "link") => {
+/** Lights a mark of someone: others may join them, or go aboard; they bolt, have to be defeated, or test next. */
+export const light = async (/** @type {Locator} */ app, /** @type {string} */ name, /** @type {"link"|"sail"|"bolt"|"skull"|"up"} */ mark = "link") => {
   const id = await rowOf(app, name).getAttribute("data-row");
   await pressed(app.locator(`[data-action=mark][data-mark=${mark}][data-id="${id}"]`));
 };

@@ -1,9 +1,0 @@
-<div class="sots-part">
-  {{#if editing}}
-  <p class="sots-contest-round sots-contest-set"><select data-field="key" aria-label="{{localize 'SOTS-EXTRAS.Contest.Ability'}}">{{selectOptions abilities selected=key}}</select><label>{{localize "SOTS-EXTRAS.Contest.RoundN"}} <input type="number" data-field="round" min="1" step="1" value="{{round}}"></label></p>
-  {{else}}
-  <p class="sots-contest-round">{{says}}</p>
-  {{/if}}
-  {{#if over}}<p class="sots-contest-over">{{over}}</p>{{/if}}
-  {{#if waits}}<p>{{waits}}</p>{{/if}}
-</div>

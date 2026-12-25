@@ -1,10 +1,11 @@
 /**
  * Working together and contests, with made-up values: a hero asks the others
  * in on a test, one helps and one cannot pay; then a contest on both seats, with
- * a failure a best thing in life mends, a foe who fails, and the GM putting
- * them back in. All it made is deleted.
+ * a failure a best thing in life mends, a turn the GM makes anew with the pen,
+ * and a foe who fails. All it made is deleted.
  */
 import fs from "node:fs";
+import { away, begin, goes, kept, light, listOf, names, openBoard, pen, put, rowOf, toTab, typed } from "./chase-board.mjs";
 import { expect, test } from "./fixtures.mjs";
 import { undoLine } from "./undo-line.mjs";
 
@@ -12,7 +13,7 @@ const NAME = "sots-extras contest check";
 // a test a hero always passes (the die and the points), and one a foe's bare die never does
 const RULES = { piggyback: 3, helpLost: 1, chaseTest: 5, chaseAction: 4 };
 
-test("heroes work together on a test, and a contest runs on both seats", { tag: ["@core.58.9", "@core.58.13", "@core.58.17", "@core.59.3", "@antagonist.contest-pen.7", "@antagonist.contest-pen.9"] }, async ({ gm, player }) => {
+test("heroes work together on a test, and a contest runs on both seats", { tag: ["@core.58.9", "@core.58.13", "@core.58.17", "@core.59.3", "@antagonist.contest-board.15", "@antagonist.contest-board.18"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/contest", { recursive: true });
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
   const ids = await gm.evaluate(async ([name, user, rules]) => {
@@ -116,28 +117,29 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     await expect.poll(() => pool(1)).toBe(6);
 
     // the contest: the leader against the foe, one after the other
-    await gm.evaluate(async () => {
-      const { openContest } = await import(new URL("/modules/sots-extras/scripts/rules/contest.mjs", location.href).href);
-      void openContest();
-    });
-    const start = gm.locator(".sots-contest-dialog");
-    const line = (/** @type {string} */ who) => start.locator("tbody tr", { hasText: who });
-    await expect(line("runner").locator("select")).toHaveValue("a");
-    for (const row of await start.locator("tbody tr").all()) if (!/runner|contest check lead/u.test(await row.innerText())) await row.locator("select").selectOption("");
-    await expect(start.locator("[name=key]")).toHaveValue("athletics");
+    await openBoard(gm, "contest");
+    const [gms, theirs] = [gm, player].map((page) => page.locator("#sots-extras-chase"));
+    const [LEAD, HELPER, FOE] = [`${NAME} lead`, `${NAME} helper`, "runner"];
+    await expect(names(gms, "")).toHaveCount(4);
+    await expect(gms.locator("[data-action=begin]")).toBeDisabled();
+    await put(gms, FOE, "a");
+    await put(gms, LEAD, "b");
+    // each row says what it is tested with, the points there are for it, and the Talent its rank opens
+    await expect(rowOf(gms, LEAD).locator("[name=key]")).toHaveValue("athletics");
+    await expect(rowOf(gms, LEAD).locator(".sots-chase-pick > .sots-coin")).toHaveText(String(await pool(0)));
+    await expect(rowOf(gms, LEAD).locator(".sots-talent")).toHaveCount(1);
+    await toTab(gms, "rules");
+    // it begins with the one rule a contest is, and offers only what a contest has
+    await expect(gms.locator("[data-rule=fail][data-on=all]")).toHaveCount(1);
+    await expect(gms.locator(".sots-chase-chip")).toHaveText([/Test with one ability/u, /One Difficulty/u, /Groups/u]);
     await gm.screenshot({ path: "aia-tmp/shots/contest/start.png" });
-    await start.locator("button[data-action=ok]").click();
-    const [gms, theirs] = [gm, player].map((page) => page.locator("#sots-extras-contest"));
-    await expect(gms.locator("tbody tr")).toHaveCount(2);
-    await expect(theirs.locator("tbody tr")).toHaveCount(2);
-    const row = (/** @type {import("@playwright/test").Locator} */ app, /** @type {string} */ who) => app.locator("tbody tr", { hasText: who });
-    // the foe has no rank, so it goes first; the GM's own number meets it
-    await expect(row(theirs, "lead").locator("[data-action=roll]")).toHaveCount(0);
-    await row(gms, "runner").locator("[data-field=difficulty]").fill("1");
-    await row(gms, "runner").locator("[data-field=difficulty]").press("Tab");
-    await expect(row(theirs, "runner").locator(".sots-contest-this b")).toHaveText("1");
-    await row(gms, "runner").locator("[data-action=roll]").click();
-    await expect(row(theirs, "runner")).toContainText("made it by");
+    await begin(gms);
+    await expect(gms.locator(".window-title")).toHaveText("Contest, round 1");
+    await expect(rowOf(theirs, LEAD).locator(".sots-talent")).toHaveCount(1);
+    // the foe has no rank, so it goes first
+    await expect(theirs.locator("[data-action=roll]")).toHaveCount(0);
+    await goes(gm, FOE, 1);
+    await expect(rowOf(theirs, FOE)).toContainText("made it by");
     // the leader is one short, and out of it only if that stands: a best thing in life keeps them in
     await gm.evaluate(async (id) => {
       const g = /** @type {any} */ (game);
@@ -145,62 +147,53 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
       await g.actors.get(id).setFlag("sots-extras", "sheet", { best: [{ id: "b1", text: "Plum brandy", mark: false }] });
     }, ids.heroes[0]);
     await expect.poll(() => player.evaluate((id) => /** @type {any} */ (game).settings.get("sots-extras", "rules").bestBonus === 1 && /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "sheet")?.best?.length, ids.heroes[0])).toBe(1);
-    await row(theirs, "lead").locator("[data-action=roll]").click({ button: "right" });
-    await player.evaluate(() => /** @type {any} */ (globalThis).Hooks.once("preCreateChatMessage", (/** @type {any} */ m) => {
-      void m.updateSource({ "system.difficulty.base": m.rolls[0].total + 1 });
-    }));
-    await dialog.locator("button[data-action=ok]").click();
-    const short = player.locator("#sidebar .chat-message", { has: player.locator("[data-sots-stands]") });
-    await expect(short).toHaveCount(1);
-    await expect(row(gms, "lead")).not.toContainText("made it by");
-    // and rolling again is no way out
-    await row(theirs, "lead").locator("[data-action=roll]").click({ button: "right" });
-    await expect(player.locator("#notifications")).toContainText("still waits on its card");
-    await expect(dialog).toHaveCount(0);
-    await short.locator("[data-sots-best]").click();
-    await player.locator("#context-menu .context-item", { hasText: "Plum brandy" }).click();
-    await expect(row(gms, "lead")).toContainText("made it by 0");
-    // the pen: a player has none; with it on, nobody rolls, and nothing goes on until it is off
-    const pen = gms.locator(".window-header [data-action=editBoard]");
-    const typed = async (/** @type {import("@playwright/test").Locator} */ field, /** @type {string} */ value) => {
-      await field.fill(value);
-      await field.press("Tab");
+    const roll = theirs.locator(".sots-odds [data-action=roll]");
+    const own = player.locator("dialog.sots-roll-dialog, .application.sots-roll-dialog");
+    /** The player's roll comes out this much over its Difficulty. */
+    const rolls = async (/** @type {number} */ over) => {
+      await roll.click({ button: "right" });
+      await player.evaluate((n) => /** @type {any} */ (globalThis).Hooks.once("preCreateChatMessage", (/** @type {any} */ m) => {
+        void m.updateSource({ "system.difficulty.base": m.rolls[0].total - n });
+      }), over);
+      await own.locator("button[data-action=ok]").click();
     };
     const now = () => gm.evaluate((name) => {
       const c = /** @type {any} */ (game).settings.get("sots-extras", "contest");
-      return [c.round, c.over?.length ?? 0, c.rows.map((/** @type {any} */ r) => [r.name.replace(`${name} `, ""), r.last, r.done])];
+      return [c.round, c.over?.length ?? 0, ...["runner", `${name} lead`].map((x) => c.rows.find((/** @type {any} */ r) => r.name === x)).map((/** @type {any} */ r) => [r.last, r.done, c.up === r.id])];
     }, NAME);
+    const [, , [made]] = await now();
+    await rolls(-1);
+    const short = player.locator("#sidebar .chat-message", { has: player.locator("[data-sots-stands]") });
+    await expect(short).toHaveCount(1);
+    expect(await now()).toEqual([1, 0, [made, true, false], [null, false, true]]);
+    // and rolling again is no way out
+    await roll.click({ button: "right" });
+    await expect(player.locator("#notifications")).toContainText("still waits on its card");
+    await expect(own).toHaveCount(0);
+    await short.locator("[data-sots-best]").click();
+    await player.locator("#context-menu .context-item", { hasText: "Plum brandy" }).click();
+    await expect.poll(now).toEqual([2, 0, [made, false, true], [0, false, false]]);
+    // the pen: a player has none; with it on, nobody rolls, and nothing goes on until it is off
     await expect(theirs.locator(".window-header [data-action=editBoard]")).toHaveCount(0);
-    await expect(row(gms, "lead").locator("input")).toHaveCount(0);
-    const [, , before] = await now();
-    expect(await now()).toEqual([2, 0, [["runner", expect.any(Number), false], ["lead", 0, false]]]);
-    await pen.click();
-    await expect(pen).toHaveAttribute("aria-pressed", "true");
+    await expect(rowOf(gms, LEAD).locator("input")).toHaveCount(0);
+    await pen(gms, true);
     await expect(gms.locator("[data-action=roll]")).toHaveCount(0);
     await expect(theirs).toContainText("The GM is changing the contest");
-    // a failure typed by mistake ends nothing, and is typed over
-    await typed(row(gms, "runner").locator("[data-field=last]"), "-1");
-    await expect(row(theirs, "runner")).toContainText("failed by 1");
-    await expect(theirs.locator(".sots-contest-over")).toHaveCount(0);
-    await typed(row(gms, "runner").locator("[data-field=last]"), String(before[0][1]));
-    // emptied or senseless numbers show what is kept
-    await typed(gms.locator("[data-field=round]"), "0");
-    await expect(gms.locator("[data-field=round]")).toHaveValue("1");
-    await typed(gms.locator("[data-field=round]"), "2");
-    // a side with nobody is no win: the pen stays on
-    await row(gms, "runner").locator("[data-field=side]").selectOption("b");
-    await expect(row(theirs, "runner")).toContainText("the other side");
-    await pen.click();
-    await expect(gm.locator("#notifications")).toContainText("Each side needs someone");
-    await expect(pen).toHaveAttribute("aria-pressed", "true");
-    await expect(gms.locator("[data-action=end]")).toBeDisabled();
-    await row(gms, "runner").locator("[data-field=side]").selectOption("a");
-    await expect(row(theirs, "runner")).toContainText("one side");
+    await expect(rowOf(gms, LEAD).locator(".sots-talent")).toHaveCount(1);
+    // a side with nobody is no win: the pen stays on, and it says what is missing
+    await put(gms, FOE, "b");
+    await gms.locator(".window-header [data-action=editBoard]").click();
+    await expect(gms.locator(".sots-chase-need")).toHaveText("The other side: put someone in");
+    await expect(gms.locator(".window-header [data-action=editBoard]")).toHaveAttribute("aria-pressed", "true");
+    await put(gms, FOE, "a");
+    await expect(gms.locator(".sots-chase-need")).toHaveCount(0);
+    // no number stands by those who test nothing
+    await expect(listOf(gms, "").locator("input")).toHaveCount(0);
     // someone comes in, and leaves again
-    await row(gms, "helper").locator("[data-field=side]").selectOption("b");
-    await expect(row(theirs, "helper")).toHaveCount(1);
-    await row(gms, "helper").locator("[data-field=side]").selectOption("");
-    await expect(row(theirs, "helper")).toHaveCount(0);
+    await put(gms, HELPER, "b");
+    await expect(names(theirs, "b")).toHaveText([LEAD, HELPER]);
+    await put(gms, HELPER, "");
+    await expect(names(theirs, "b")).toHaveText([LEAD]);
     await gms.screenshot({ path: "aia-tmp/shots/contest/pen.png" });
     // the leader's turn is made anew: Undo gives the points back, the pen sets the round and who tests next
     const spent = await gm.evaluate(() => /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.type === "abilityTest")?.id);
@@ -209,30 +202,39 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     });
     const undo = gm.locator(`#sidebar .chat-message[data-message-id="${spent}"]`).getByRole("button", { name: "Undo the points" });
     if (await undo.count()) await undo.click();
-    await typed(gms.locator("[data-field=round]"), "1");
-    await row(gms, "lead").locator("[data-action=up]").click();
-    await pen.click();
-    await expect.poll(now).toEqual([1, 0, [["runner", before[0][1], true], ["lead", null, false]]]);
-    await expect(gms.locator("[data-field=round]")).toHaveCount(0);
-    await row(theirs, "lead").locator("[data-action=roll]").click({ button: "right" });
-    await player.evaluate(() => /** @type {any} */ (globalThis).Hooks.once("preCreateChatMessage", (/** @type {any} */ m) => {
-      void m.updateSource({ "system.difficulty.base": m.rolls[0].total - 2 });
-    }));
-    await dialog.locator("button[data-action=ok]").click();
-    await expect.poll(now).toEqual([2, 0, [["runner", before[0][1], false], ["lead", 2, false]]]);
-    // more trouble than any die can meet: the foe fails, and it is over
-    await row(gms, "runner").locator("[data-field=extra]").fill("19");
-    await row(gms, "runner").locator("[data-field=extra]").press("Tab");
-    await expect(row(theirs, "runner").locator(".sots-contest-this b")).toHaveText("20");
+    await typed(gms.locator("[name=round]"), 1);
+    await light(gms, LEAD, "up");
+    await pen(gms, false);
+    await expect.poll(now).toEqual([1, 0, [made, true, false], [null, false, true]]);
+    await rolls(2);
+    await expect.poll(now).toEqual([2, 0, [made, false, true], [2, false, false]]);
+    // more trouble than any die can meet: the foe fails, and it is over, with nobody to chase or fight
+    await gms.locator("[data-action=modifier]").click();
+    await typed(gms.locator("[name=mod]"), 19);
+    await expect(theirs.locator(".sots-chase-who.is-up")).toContainText("needs 20");
     await theirs.screenshot({ path: "aia-tmp/shots/contest/player.png" });
     await gms.screenshot({ path: "aia-tmp/shots/contest/gm.png" });
-    await row(gms, "runner").locator("[data-action=roll]").click();
-    await expect(theirs.locator(".sots-contest-over")).toContainText("lead");
-    // the GM rules otherwise: it goes on
-    await row(gms, "runner").locator("[data-action=out]").click();
-    await expect(theirs.locator(".sots-contest-over")).toHaveCount(0);
-    await gms.locator("[data-action=end]").click();
-    await expect(gms).toHaveCount(0);
+    await gms.locator(".sots-odds [data-action=roll]").click();
+    await expect(theirs.locator(".sots-pursuit-sheet h3")).toHaveText(`They win: ${LEAD}.`);
+    await expect(rowOf(theirs, FOE)).toContainText(/out · failed by \d/u);
+    await expect(gms.locator(".sots-pursuit-loser, [data-action=fight], [data-what]")).toHaveCount(0);
+    // the pen was for one under way, and says so; the GM's right click takes it up again all the same
+    const lock = gms.locator(".window-header .sots-lock");
+    await expect(gms.locator(".window-header [data-action=editBoard]")).toBeDisabled();
+    await expect(lock).toContainText("it is over");
+    await lock.click({ button: "right" });
+    await expect(lock).toContainText("by hand");
+    await gms.screenshot({ path: "aia-tmp/shots/contest/over-by-hand.png" });
+    await pen(gms, true);
+    await expect(lock).toHaveCount(0);
+    await put(gms, FOE, "a");
+    await pen(gms, false);
+    expect((await kept(gm)).over).toBeNull();
+    // left as it was once more, it ends by the same again
+    await pen(gms, true);
+    await put(gms, FOE, "");
+    await gms.locator(".window-header [data-action=editBoard]").click();
+    await away(gms);
     await expect(theirs).toHaveCount(0);
   } finally {
     await gm.evaluate(async (got) => {

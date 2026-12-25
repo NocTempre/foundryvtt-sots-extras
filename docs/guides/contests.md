@@ -20,7 +20,7 @@ the book is imported, a rule under the pointer shows the book's own words.
 
 With **Groups** on, light the link beside someone and drop others on them: one tests
 for all, and the rest pay (SotS p. 58). **Vehicles** works alike, and nobody aboard
-pays. The coin beside a name is what they have to spend; with a foe's Malus, the
+pays. The coin beside a name is what they have to spend, and an open Talent stands by it; with a foe's Malus, the
 arrow turns it into the ability before the start (SotS p. 158).
 
 ## Play a round
@@ -44,7 +44,7 @@ has left and whose turn it is. Nothing ends until you press it again. To make a 
 anew, press **Undo** on its roll, then set back with the pen what it changed. At the end,
 **Set up the fight** starts the scene's fight with whoever chose to fight. A total lead
 that wins shows as a bar (SotS p. 61). **Open the chase** on a beat fills the board in,
-and a value typed over keeps a way back.
+and a value typed over keeps a way back. Right click what is locked to change it anyway.
 
 ## End a chase early
 
@@ -64,13 +64,12 @@ In a race everyone is on one side, and the highest total lead wins (SotS p. 59).
 
 ## Run a contest of two sides
 
-Two sides test the same ability in turn until one fails.
+Two sides test in turn until one fails (SotS p. 58). It is the Chase's own board.
 
-1. Open the **Stage Manager** scene controls. Press the **Contest of two sides** tool.
-2. Pick **Athletics** under **Tested with**. Press **Start**.
-3. Press **Roll** on **Example foe**.
+1. Open the **Stage Manager** scene controls. Press the **Contest of two sides** tool. Press **Example foe**. Press **The other side**. Press **Example hero**. Press **One side**.
+2. Press **Start**. Press **Roll**.
 
    ![](shots/contest-round.png)
 
-**Drop out** takes someone out of it. The pen opens the start again, with the round, each
-last test and who tests next; nobody rolls until it is off. **End it** puts it away.
+Each row has the ability, the points for it and an open Talent; the pen works as in a chase.
+**End the contest** stops it.

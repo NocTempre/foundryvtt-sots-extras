@@ -1,5 +1,5 @@
 /**
- * Opens the Chase window: for the GM to set one up, from the scene or from
+ * Opens the window of a chase or a contest of two sides: for the GM to set one up, from the scene or from
  * what a beat keeps of its chase, and on every seat once it runs.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
@@ -17,26 +17,27 @@ const shown = () => /** @type {PursuitApp|undefined} */ (/** @type {unknown} */ 
 /**
  * Opens it: on the one under way, or for the GM to set one up.
  * @param {import("./chase-window.mjs").Beat|null} [beat] the beat whose chase it is; one being set up starts anew from it
+ * @param {import("./chase-rules.mjs").Kind} [kind]
  */
-export async function openPursuit(beat = null) {
+export async function openPursuit(beat = null, kind = "chase") {
+  const on = pursuit();
+  if (on && (beat || on.kind !== kind)) {
+    if (gm()) void ui.notifications?.info(t("OneAtATime"));
+    return;
+  }
   let app = shown();
-  if (beat ? !app?.draft : !app?.draft && !pursuit()) {
+  if (!on && (beat || app?.draft?.kind !== kind)) {
     if (!gm()) return;
-    if (pursuit() || busy()) {
-      void ui.notifications?.info(t("OneAtATime"));
-      return;
+    if (!app?.draft) {
+      // the window of one just ended may still be closing, and would take the new one with it
+      await app?.close();
+      app = new PursuitApp();
     }
-    // the window of one just ended may still be closing, and would take the new one with it
-    await app?.close();
-    app = new PursuitApp();
-    app.setUp(beat);
-  } else if (beat) app?.setUp(beat);
+    app.setUp(beat, kind);
+  }
   app ??= new PursuitApp();
   await app.render({ force: true });
 }
-
-/** Whether a contest is under way, which is kept in the same place. */
-const busy = () => Boolean(/** @type {any} */ (game.settings?.get(MODULE_ID, /** @type {any} */ (SETTING)))?.rows);
 
 /** Whether this seat was shown the one under way. */
 let seen = false;

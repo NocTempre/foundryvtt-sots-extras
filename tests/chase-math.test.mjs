@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { allOf, bestLead, chose, contestFrom, counting, crewOf, dropped, ended, givesBack, goesNow, inOrder, isFresh, isTie, leadBy, leadLine, leadSet, litOr, mayGo, oneMore, partsOf, partyOf, placed, raised, ruled, scattered, started, stays, stillStands, tested, tidied, toldApart, typedIn } from "../scripts/rules/chase-math.mjs";
+import { allOf, bestLead, byHand, chose, contestFrom, counting, crewOf, dropped, ended, givesBack, goesNow, inOrder, isFresh, isTie, leadBy, leadLine, leadSet, litOr, mayGo, oneMore, partsOf, partyOf, placed, raised, ruled, scattered, started, stays, stillStands, tested, tidied, toldApart, typedIn } from "../scripts/rules/chase-math.mjs";
 import { closed, madeSet, opened, roundSet, unspent, upSet, whySet } from "../scripts/rules/chase-edit.mjs";
 import { inBucket, joinOf, missingOf, moved, ruleFor, rulesFrom, waysOf } from "../scripts/rules/chase-rules.mjs";
 
@@ -128,7 +128,33 @@ void test("ways to win: each its own, or all of one together", () => {
   assert.deepEqual(ways(rules, false), [["pool", "foe"]]);
   assert.deepEqual(ways(rules.map((x) => (x.rule === "pool" ? { ...x, join: "and" } : { ...x, join: "or" }))), [["nobody", "pool"], ["foe"]]);
   assert.deepEqual(ways(rulesFrom([{ rule: "pool", on: "b" }, all("lead", { n: 5 })])), [["nobody"], ["pool"], ["lead"]]);
-  assert.deepEqual([rules[0], rules[1], rules[2]].map((x) => joinOf(rules, x, true)), [{ join: "or", why: "" }, { join: "and", why: "" }, { join: "or", why: "rounds" }]);
+  assert.deepEqual([rules[0], rules[1], rules[2]].map((x) => joinOf(rules, x, true)), [{ join: "or", why: "", hand: false }, { join: "and", why: "", hand: false }, { join: "or", why: "rounds", hand: false }]);
+});
+
+void test("a locked and or or picked by hand counts, and given back it does not", () => {
+  const rows = [row("p", "b", 1), row("x", "a", 2)];
+  const limit = { rule: "rounds", on: "all" };
+  const usual = start(rows, [{ rule: "lead", on: "b", n: 1, join: "or" }, all("rounds", { n: 2 })]);
+  let c = byHand(usual, limit, true);
+  assert.equal(c.rules[1].join, "or", "it is what it was until another is picked");
+  c = typedIn(c, limit, "join", "and");
+  // the lead alone no longer wins, only once the rounds are over as well
+  const round = (/** @type {any} */ x) => ["p", "x"].reduce((was, id) => tested(was, id, 3), x);
+  assert.deepEqual([round(usual).over, round(c).over, round(round(c)).over], [["p"], null, ["p"]]);
+  assert.deepEqual(round(byHand(c, limit, false)).over, ["p"]);
+  // what holds beside every other rule has no other way to be
+  const beside = rulesFrom([{ rule: "fail", on: "all", join: "or", hand: true }]);
+  assert.deepEqual(joinOf(beside, beside[0], true), { join: "and", why: "beside", hand: false });
+});
+
+void test("what is over goes on again from the pen, and ends again by what still holds", () => {
+  const c = start([row("p", "b", 1), row("x", "a", 2)], [all("fail")]);
+  const over = placed(c, "x", "caught");
+  assert.deepEqual(over.over, ["p"]);
+  const again = opened(over);
+  assert.deepEqual([again.over, again.open], [null, true]);
+  assert.deepEqual(closed(again, []).over, ["p"]);
+  assert.equal(closed(dropped(again, "x", { to: "a" }), []).over, null);
 });
 
 void test("between two fleets, one wins once the other's points are gone and whoever is marked is defeated", () => {
@@ -344,4 +370,33 @@ void test("the tally can be set: tests made, a point not spent, how someone left
   assert.equal(back.ask, null);
   assert.equal(closed(open, []).ask?.what, "stay", "else it is still asked");
   assert.equal(closed(upSet(dropped(open, "r", { to: "a" }), "r"), []).up, "r");
+});
+
+/** A contest of two sides, begun. */
+const contest = (/** @type {any[]} */ ...rows) => started(contestFrom({ kind: "contest", rules: [all("fail")], rows }));
+
+void test("a contest of two sides: in turn by rank, a foe first with none, until whoever fails leaves a side with nobody", () => {
+  let c = contest(row("ada", "b", 3), row("guard", "a", 8, { foe: true }), row("stranger", "a", null));
+  assert.deepEqual(order(c), ["stranger", "ada", "guard"]);
+  c = run(c, ["stranger", 0], ["ada", 2], ["guard", -1]);
+  assert.deepEqual([at(c, "guard").out.why, c.ask, c.over, c.round, c.up], ["out", null, null, 2, "stranger"]);
+  c = run(c, ["stranger", -3]);
+  assert.deepEqual(c.over, ["ada"]);
+  assert.equal(chose(c, "guard", "fight"), c, "nobody was chased, so nobody says what they do now");
+});
+
+void test("a contest needs someone on each side, and offers only the rules it has", () => {
+  assert.deepEqual(missingOf(rulesFrom([all("fail")]), [], "contest")?.key, "someone");
+  const single = contestFrom({ kind: "contest", rules: [all("fail")], rows: [row("ada", "b", 3)] });
+  assert.deepEqual(missingOf(single.rules, single.rows, "contest"), { key: "side", box: "a", tab: "who" });
+  assert.equal(missingOf(single.rules, contestFrom({ rows: [row("ada", "b", 3), row("sly", "a", 1)] }).rows, "contest"), null);
+  assert.deepEqual(inBucket(single.rules, "contest"), ["key", "diff", "link"]);
+});
+
+void test("everyone put on one side is no win in a contest: the pen stays on until the other has someone", () => {
+  const open = opened(contest(row("ada", "b", 3), row("sly", "a", 1)));
+  const gone = dropped(open, "sly", { to: "b" });
+  assert.equal(closed(gone, []), gone);
+  assert.deepEqual([closed(dropped(gone, "sly", { to: "a" }), []).open, closed(dropped(gone, "sly", { to: "a" }), []).over], [false, null]);
+  assert.deepEqual(closed(dropped(open, "sly", { to: "" }), []).over, ["ada"], "taken out is out of it");
 });

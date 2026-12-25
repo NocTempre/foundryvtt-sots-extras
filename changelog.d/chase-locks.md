@@ -1,0 +1,1 @@
+- On the Chase and Contest board a locked "and" or "or" says why beside it, and the GM can right click it to join the rule the other way, which changes how it is won. The pen of a chase or contest that is over can be taken up again the same way.

@@ -57,6 +57,7 @@ import { cleanseScar, enterScar, setScar } from "../rules/scars.mjs";
 import { setQuestions } from "../adventure/title.mjs";
 import { esc, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
+import { paced } from "../soon.mjs";
 
 /** What a key that stands for an ally starts with. */
 const ALLY = "ally:";
@@ -1332,8 +1333,9 @@ export function registerDashboard() {
       void screen()?.lookFor(String(actor.id), String(data.key));
     }
   });
+  const drawAgain = paced(() => foundry.applications.instances.get("sots-extras-dashboard")?.render());
   const rerender = () => {
-    void foundry.applications.instances.get("sots-extras-dashboard")?.render();
+    void drawAgain();
   };
   registerBoard(rerender);
   // the kinds of montage are among the rules

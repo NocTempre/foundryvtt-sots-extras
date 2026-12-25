@@ -104,7 +104,10 @@ export async function setStage(change) {
 }
 
 /** @returns {any[]} the imported adventures: GM journals whose scenes are Scenes */
-export const adventures = () => adventureJournals().filter((/** @type {any} */ j) => scenesOf(j).length);
+export const adventures = () => {
+  const told = new Set((game.scenes?.contents ?? []).map((/** @type {any} */ s) => s.getFlag(MODULE_ID, "adventure")?.journal));
+  return adventureJournals().filter((/** @type {any} */ j) => told.has(j.id));
+};
 
 /** @returns {any} the adventure the screen runs: the one the GM chose, else the world's first */
 export const running = () => {

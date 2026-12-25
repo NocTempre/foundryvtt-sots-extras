@@ -175,6 +175,11 @@
   flex-basis: 6rem;
 }
 
+/* its words whole beside a list's other fields */
+.sots-extras.sots-frame .sots-table .sots-table-list li > select {
+  padding-inline: var(--sots-extras-space-2);
+}
+
 .sots-extras.sots-frame .sots-table-list li > textarea,
 .sots-extras.sots-frame .sots-table-items > .is-text {
   flex: 0 0 100%;

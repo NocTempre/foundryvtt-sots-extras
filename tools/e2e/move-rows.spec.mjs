@@ -40,6 +40,13 @@ test("rows move by their buttons and by the arrow keys on their grip", { tag: ["
     await expect(grip(2)).toBeFocused();
     await rows.nth(2).hover();
     await expect(rows.nth(2).getByRole("button", { name: "Move down" })).toBeDisabled();
+    // they lie over the end of the name, clear of what the row counts
+    const over = await rows.nth(2).evaluate((row) => {
+      const box = (/** @type {string} */ at) => /** @type {Element} */ (row.querySelector(at)).getBoundingClientRect();
+      const moves = box(".sots-moves");
+      return [".sots-xy", ".sots-pips"].filter((at) => box(at).left < moves.right - 1 && box(at).right > moves.left + 1);
+    });
+    expect(over).toEqual([]);
     await hero.screenshot({ path: "aia-tmp/shots/move-rows-hero.png" });
     await rows.nth(2).getByRole("button", { name: "Move up" }).click();
     await expect.poll(() => names("allegiances")).toEqual(["Made-up two", "Made-up one", "Made-up three"]);

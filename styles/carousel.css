@@ -68,6 +68,9 @@
   width: 0.875rem;
   height: 0.875rem;
   border: 0;
+
+  /* Foundry's own marks are white: whoever is up has them on paper */
+  background: var(--sots-extras-night);
 }
 
 .sots-extras.sots-carousel .sots-carousel-turn .sots-carousel-face {

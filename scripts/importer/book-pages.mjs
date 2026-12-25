@@ -99,7 +99,10 @@ export async function runsOf({ pdf, pages }, n) {
  */
 export async function pictureOf({ pdf }, entry, scale) {
   if (entry.cut) return entry.spread ? spreadCut(pdf.doc, entry.page, entry.cut) : pageCut(pdf.doc, entry.page, entry.cut, scale, entry.drawn);
-  return (await pageImages(pdf.doc, entry.page)).find((i) => i.width === entry.width && i.height === entry.height)?.blob(entry.crop);
+  const blob = await (await pageImages(pdf.doc, entry.page)).find((i) => i.width === entry.width && i.height === entry.height)?.blob(entry.crop);
+  // pdf.js keeps a page's pictures unpacked until told: a book's worth is gigabytes
+  (await pdf.doc.getPage(entry.page)).cleanup();
+  return blob;
 }
 
 /** The text printed with an art entry's picture, in one line. */

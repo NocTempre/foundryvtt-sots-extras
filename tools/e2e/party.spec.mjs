@@ -143,3 +143,27 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     }, was);
   }
 });
+
+test("a Party nobody was picked for takes in the players' heroes alone, and leaves the scene its cast", async ({ gm, player }) => {
+  const user = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
+  const { ids, held, left } = await gm.evaluate(async ([names, owner]) => {
+    const { Actor } = /** @type {any} */ (foundry).documents;
+    const g = /** @type {any} */ (game);
+    const { makeParty, partyHeroes } = await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href);
+    const mine = await Actor.create({ name: names[0], type: "pc", ownership: { default: 0, [owner]: 3 } });
+    const nobodys = await Actor.create({ name: names[1], type: "pc", ownership: { default: 0 } });
+    const was = g.settings.get("sots-extras", "party");
+    const made = await makeParty();
+    const members = [...made.system.actorIds];
+    // emptied, it stands for no pick at all: the scene keeps the heroes it had
+    await made.update({ system: { actorIds: [] } });
+    await g.settings.set("sots-extras", "party", made.id);
+    const cast = partyHeroes().map((/** @type {any} */ a) => a.id);
+    await g.settings.set("sots-extras", "party", was);
+    for (const a of [made, mine, nobodys]) await a.delete();
+    return { ids: [mine.id, nobodys.id], held: members, left: cast };
+  }, /** @type {const} */ ([[`${NAME} played`, `${NAME} ready-made`], user]));
+  expect(held).toContain(ids[0]);
+  expect(held).not.toContain(ids[1]);
+  expect(left).toContain(ids[0]);
+});

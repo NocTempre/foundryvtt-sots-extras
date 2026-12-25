@@ -497,7 +497,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
 }
 
 /**
- * Opens the party that plays on one of its tabs; a world without a Party gets one of its heroes.
+ * Opens the party that plays on one of its tabs; a world without a Party gets one, of the heroes who have a player.
  * @param {"factions"|"pools"} tab
  */
 export async function openParty(tab) {

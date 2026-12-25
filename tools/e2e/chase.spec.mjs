@@ -125,7 +125,7 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await chase.locator(".sots-pursuit-caught [data-who]", { hasText: LATE }).click();
     await chase.getByRole("button", { name: "Pursues", exact: true }).click();
     await line(chase, "Cy").locator("[data-action=pick]").click();
-    await chase.getByRole("button", { name: "Goes with Late", exact: true }).click();
+    await chase.getByRole("button", { name: `Goes with ${LATE}`, exact: true }).click();
     await expect(chase.locator(".sots-pursuit-link")).toHaveCount(1);
     await gm.evaluate(async ([name, scene]) => {
       const g = /** @type {any} */ (game);

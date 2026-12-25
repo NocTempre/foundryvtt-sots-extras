@@ -227,7 +227,8 @@ export async function putItems(job, { id: categoryId, label, alone = "", ownersh
     else create.push({ fields, ...(e.id ? { _id: e.id } : {}), name: e.name, ...(e.img ? { img: e.img } : {}), system: e.system, type: e.type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page }, ...(e.role ? { role: e.role } : {}), ...(e.ranks ? { ranks: e.ranks } : {}) } } });
   }
   const { Item } = /** @type {any} */ (foundry).documents;
-  const made = create.length ? await Item.createDocuments(create.map(({ fields: _, ...data }) => data), { pack: pack.collection, keepId: true }) : [];
+  const ids = steadyIds(create.map((c) => c.flags[MODULE_ID].import.id), (id) => pack.index.has(id));
+  const made = create.length ? await Item.createDocuments(create.map(({ fields: _, ...data }, i) => ({ ...ids[i], ...data })), { pack: pack.collection, keepId: true }) : [];
   await keeper.keep([...entries, ...create.map((c, i) => ({ doc: made[i], made: true, fields: c.fields }))]);
   return { name: `${label}: ${list.length}`, pack: pack.collection, misses: [] };
 }

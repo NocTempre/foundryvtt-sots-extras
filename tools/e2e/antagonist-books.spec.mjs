@@ -91,7 +91,7 @@ test("a book that comes in again answers the links made to it, and doubles no fa
       const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/${file}`, location.href).href);
       const { Keeper } = await at("importer/keep.mjs");
       const { writeFactions } = await at("importer/book-import.mjs");
-      const { writeJournal } = await at("importer/book-docs.mjs");
+      const { putItems, writeJournal } = await at("importer/book-docs.mjs");
       const { writeNpc } = await at("importer/book-foes.mjs");
       const { setTable } = await at("rules/rules.mjs");
       const { getTable } = await at("rules/table-store.mjs");
@@ -100,19 +100,22 @@ test("a book that comes in again answers the links made to it, and doubles no fa
       await setTable("factions", [{ name: "The GM's own guild" }]);
       const bringIn = async () => {
         const keeper = new Keeper();
-        await writeFactions(reg, "allegiances", [{ name: "Lamp Wardens", html: "<p>Made up.</p>" }, { name: "Salt Choir", html: "<p>Made up.</p>" }], keeper);
+        await writeFactions({ reg, keeper }, "allegiances", [{ name: "Lamp Wardens", html: "<p>Made up.</p>" }, { name: "Salt Choir", html: "<p>Made up.</p>" }]);
+        const gear = g.packs.get((await putItems({ reg, keeper }, { id: "gear", label: "Gear" }, [{ name: "Brass lamp", type: "equipment", page: 1, system: {} }, { name: "Salt rope", type: "equipment", page: 1, system: {} }])).pack);
         const journal = await writeJournal({ reg, keeper }, "notes", `${name} notes`, [{ name: "One", type: "text", text: { content: "<p>Made up.</p>" }, flags: { "sots-extras": { page: "one" } } }], { flag: "page" });
         const { uuid } = await writeNpc({ reg, keeper, art: [] }, "bellkeeper", { kind: "npc", scene: 1, fields: {} }, { name: `${name} bellkeeper` });
         const pack = g.packs.get(`world.sots-${id}-allegiances`);
         const factions = (await pack.getDocuments()).map((/** @type {any} */ d) => d.uuid).sort();
-        return { factions, page: journal.pages.contents[0].uuid, uuid, table: getTable("factions").map((/** @type {any} */ r) => [r.name, r.uuid ?? ""]) };
+        const items = (await gear.getDocuments()).map((/** @type {any} */ d) => d.uuid).sort();
+        return { factions, items, page: journal.pages.contents[0].uuid, uuid, table: getTable("factions").map((/** @type {any} */ r) => [r.name, r.uuid ?? ""]) };
       };
       const first = await bringIn();
-      await g.packs.get(`world.sots-${id}-allegiances`).deleteCompendium();
+      for (const pack of ["allegiances", "equipment"]) await g.packs.get(`world.sots-${id}-${pack}`).deleteCompendium();
       for (const d of [...g.journal, ...g.actors].filter((x) => x.getFlag("sots-extras", "import")?.book === id)) await d.delete();
       return { first, second: await bringIn() };
     }, /** @type {const} */ ([NAME, MADE]));
     expect(got.first.factions).toHaveLength(2);
+    expect(got.first.items).toHaveLength(2);
     expect(got.first.table).toHaveLength(3);
     expect(got.second).toEqual(got.first);
   } finally {
@@ -133,7 +136,7 @@ test("players who look at a book's things while it is taken out are left with no
       const d = /** @type {any} */ (foundry).documents;
       const flags = (/** @type {string} */ key) => ({ "sots-extras": { import: { id: `${book}.${key}`, book } } });
       const ownership = { default: 0, [user]: 2 };
-      await writeFactions({ book: { id: book, label: name } }, "allegiances", [{ name: "Lamp Wardens", html: "<p>Made up.</p>" }], new Keeper());
+      await writeFactions({ reg: { book: { id: book, label: name } }, keeper: new Keeper() }, "allegiances", [{ name: "Lamp Wardens", html: "<p>Made up.</p>" }]);
       const [faction] = await /** @type {any} */ (game).packs.get(`world.sots-${book}-allegiances`).getDocuments();
       const journal = await d.JournalEntry.create({ name: `${name} handout`, ownership, flags: flags("handout"), pages: [{ name: "Read me", type: "text", text: { content: "<p>Made up.</p>" } }] });
       const scene = await d.Scene.create({ name: `${name} place`, ownership, tokenVision: false, flags: flags("place") });

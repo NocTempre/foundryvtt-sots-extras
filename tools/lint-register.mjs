@@ -598,11 +598,13 @@ const heroOk = (where, row) => {
  */
 const piecesOk = (where, rows, own = []) => {
   for (const piece of rows ?? []) {
-    only(`${where} piece`, piece, ["is", "text"], ["abilities"]);
+    only(`${where} piece`, piece, ["is", "text"], ["abilities", "cost"]);
     if (!["always", "spend", "gear", "ally", "swap"].includes(piece.is)) problems.push(`${where}: no piece of ${piece.is}`);
     if ((piece.is === "swap") !== (piece.abilities?.length === 2)) problems.push(`${where}: a swap, and only a swap, names two abilities`);
     for (const key of piece.abilities ?? []) if (!own.includes(key) && !ABILITIES.some((a) => a.key === key)) problems.push(`${where}: no ability ${key}`);
     opOk(`${where} piece`, piece.text, TEXT);
+    if (piece.cost) opOk(`${where} piece cost`, piece.cost, ["number"]);
+    if (piece.cost && piece.is !== "spend") problems.push(`${where}: only a spend costs points`);
   }
 };
 /**

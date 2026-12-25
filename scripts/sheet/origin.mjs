@@ -45,7 +45,8 @@ export class OriginData extends foundry.abstract.TypeDataModel {
       pieces: new f.ArrayField(new f.SchemaField({
         is: new f.StringField({ choices: [...PIECES], initial: "always", blank: false }),
         text: new f.StringField({ blank: true, initial: "" }),
-        cost: new f.NumberField({ integer: true, min: 0, initial: 1, nullable: false }),
+        // null until someone says it: no book gives a cost to a spend it does not name
+        cost: new f.NumberField({ integer: true, min: 0, initial: null, nullable: true }),
         abilities: links(),
         from: new f.StringField({ blank: true, initial: "" }),
       })),

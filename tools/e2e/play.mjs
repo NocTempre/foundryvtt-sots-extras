@@ -384,7 +384,8 @@ async function turnButtons(gm, page) {
 export async function fight(gm, player, heroName, n, { shots, bands }) {
   await savedFight(gm);
   const picked = await gm.evaluate(async () => {
-    const foes = /** @type {any} */ (game).combat.combatants.filter((/** @type {any} */ x) => x.actor?.type !== "pc");
+    // one who comes later stays hidden from the player as the fight begins
+    const foes = /** @type {any} */ (game).combat.combatants.filter((/** @type {any} */ x) => x.actor?.type !== "pc" && !x.token?.getFlag("sots-extras", "waits"));
     // one who fell in an earlier scene stands here whole again, as the GM sets it
     for (const { actor } of foes) {
       const down = /** @type {any} */ (globalThis).CONFIG.specialStatusEffects.DEFEATED;

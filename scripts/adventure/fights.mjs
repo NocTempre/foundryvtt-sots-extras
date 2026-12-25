@@ -8,13 +8,13 @@
  */
 import { fieldsOf } from "../importer/keep.mjs";
 import { bookIn } from "../importer/scope.mjs";
-import { MANY } from "../rules/muster-math.mjs";
+import { MANY, WAITS } from "../rules/muster-math.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { scenesOf } from "./scenes.mjs";
 import { placesOn, writePeople } from "./who.mjs";
 import { words } from "../text.mjs";
 
-/** @typedef {{key: string, name: string, foes: {uuid: string, name: string, many: import("../rules/muster-math.mjs").Many|null}[]}} Fight name of a foe: as its token has it */
+/** @typedef {{key: string, name: string, foes: {uuid: string, name: string, many: import("../rules/muster-math.mjs").Many|null, waits?: boolean}[]}} Fight name of a foe: as its token has it; waits: it comes into the fight later, when the GM shows it */
 
 const t = words("Muster");
 const stampOf = (/** @type {any} */ doc) => doc.getFlag(MODULE_ID, "import") ?? {};
@@ -49,7 +49,7 @@ export async function writeFights(book, journal, typed, skip, keeper) {
       const at = placesOn(scene, fight.foes.length);
       const data = await Promise.all(fight.foes.map(async (f, i) => {
         const actor = /** @type {any} */ (foundry.utils.fromUuidSync(f.uuid));
-        const flags = { [MODULE_ID]: { import: { id, book: bookIn(book), foe: f.uuid }, ...(f.many ? { [MANY]: { n: f.many.n, perHero: Boolean(f.many.perHero) } } : {}) } };
+        const flags = { [MODULE_ID]: { import: { id, book: bookIn(book), foe: f.uuid }, ...(f.many ? { [MANY]: { n: f.many.n, perHero: Boolean(f.many.perHero) } } : {}), ...(f.waits ? { [WAITS]: true } : {}) } };
         return foundry.utils.mergeObject((await actor.getTokenDocument({ ...at[i], name: f.name, hidden: true, ...(f.many ? { actorLink: false } : {}) })).toObject(), { flags });
       }));
       const tokens = await scene.createEmbeddedDocuments("Token", data);

@@ -134,6 +134,16 @@ async function testWith(item, options) {
   const answer = await askTest(at);
   if ("done" in answer) return answer.done;
   const { got } = answer;
+  // no attack by Sorcery without a rank of Corruption, or something that stands for it (core p. 70)
+  if (at.combat && at.key === "sorcery" && !at.gives && typeof at.rules.unratedDamage === "number") {
+    void ui.notifications?.warn(t("NoSorcery", { name: item.parent.name }), { console: false });
+    return false;
+  }
+  // what asked for the test may have its answer from another window by now
+  if (options.answered?.()) {
+    void ui.notifications?.info(t("Answered"), { console: false });
+    return false;
+  }
   const pick = pickedOn(at, got);
   // the points may have gone while the window was open
   const pool = poolNow(item);

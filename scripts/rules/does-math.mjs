@@ -31,6 +31,8 @@ const KINDS = /** @type {Record<string, {how?: string, lasts?: string[], plain?:
   pierceArmor: { how: "add", lasts: HOLDS },
   pierceGrit: { how: "add", lasts: HOLDS },
   half: { how: "least", lasts: HOLDS, plain: true },
+  halfHealth: { how: "least", lasts: HOLDS, plain: true },
+  halfMorale: { how: "least", lasts: HOLDS, plain: true },
   untouched: { how: "least", lasts: HOLDS, plain: true },
   turnsArmor: { how: "least", lasts: HOLDS, plain: true },
   turnsGrit: { how: "least", lasts: HOLDS, plain: true },

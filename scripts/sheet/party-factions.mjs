@@ -39,6 +39,9 @@ const heroOf = (/** @type {any} */ actor) => ({ allegiances: sheetOf(actor).alle
 /** Whether this seat may spend a hero's points of a kind. */
 const maySpend = (/** @type {any} */ actor, /** @type {Kind} */ kind, /** @type {any} */ user = game.user) => Boolean(user?.isGM || (user && actor.testUserPermission(user, "OWNER") && !isAgainst(kind)));
 
+/** Whether this seat may move a point: a Favor or a Grudge is the GM's to give (core p. 99). */
+const mayStep = (/** @type {any} */ actor, /** @type {Kind} */ kind, /** @type {number} */ step, /** @type {any} */ user = game.user) => maySpend(actor, kind, user) && (step < 0 || !isOneUse(kind) || Boolean(user?.isGM));
+
 /** A faction's page as this seat may open it: none for one that is not shown to it. */
 function pageOf(/** @type {string} */ uuid) {
   const page = uuid && !game.user?.isGM ? /** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false })) : null;
@@ -150,8 +153,8 @@ export async function onStepPoint(/** @type {PointerEvent} */ event, /** @type {
   const { hero = "", entry = "", factionName: name = "" } = target.dataset;
   const kind = /** @type {Kind} */ (target.dataset.kind);
   const actor = /** @type {any} */ (game.actors?.get(hero));
-  if (!actor || !maySpend(actor, kind)) return;
   const step = event.button === 2 ? 1 : -1;
+  if (!actor || !mayStep(actor, kind, step)) return;
   // the GM's client moves it while there is one: of two seats that click at once, neither writes over the other
   const changes = (await (gmHere() ? askGm("point", { hero, kind, entry, step }) : movePoint(actor, kind, entry, step))) ?? [];
   if (step > 0 || !changes.length) return;
@@ -162,6 +165,7 @@ export async function onStepPoint(/** @type {PointerEvent} */ event, /** @type {
 export function registerPartyFactions() {
   onAskGm("point", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const actor = /** @type {any} */ (game.actors?.get(String(data?.hero)));
-    return actor && maySpend(actor, data.kind, game.users?.get(userId)) ? movePoint(actor, data.kind, String(data.entry), data.step === 1 ? 1 : -1) : Promise.resolve([]);
+    const step = data?.step === 1 ? 1 : -1;
+    return actor && mayStep(actor, data.kind, step, game.users?.get(userId)) ? movePoint(actor, data.kind, String(data.entry), step) : Promise.resolve([]);
   });
 }

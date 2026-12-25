@@ -186,3 +186,89 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
     }, was);
   }
 });
+
+test("the row of cards and the question about leftover tokens stay clear of the sidebar as it opens and shuts", async ({ gm }) => {
+  const TALE = "sots-extras wide adventure";
+  const heroes = ["Ada", "Bo", "Cleo", "Dov"].map((n) => `sots-extras wide ${n}`);
+  const folk = ["keeper", "seller", "guard", "pilot", "porter", "mender"].map((n) => `sots-extras wide ${n}`);
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id, open: /** @type {any} */ (ui).sidebar.expanded };
+  });
+  const size = gm.viewportSize();
+  const clean = async () => {
+    for (const name of [...heroes, ...folk]) await clearMade(gm, TALE, name);
+  };
+  let unparty = () => Promise.resolve();
+  try {
+    await clean();
+    await gm.setViewportSize({ width: 1366, height: 768 });
+    const made = await makeAdventure(gm, TALE, [{ n: 1, title: "Made-up quay", clues: [] }]);
+    const ids = await gm.evaluate(async ([party, others, scene]) => {
+      const d = /** @type {any} */ (foundry).documents;
+      const pcs = [];
+      for (const name of party) pcs.push(String((await d.Actor.create({ name, type: "pc" })).id));
+      const tokens = [];
+      for (const name of others) {
+        const actor = await d.Actor.create({ name, type: "npc" });
+        tokens.push((await actor.getTokenDocument({ disposition: 0 })).toObject());
+      }
+      await /** @type {any} */ (game).scenes.get(scene).createEmbeddedDocuments("Token", tokens);
+      return pcs;
+    }, /** @type {const} */ ([heroes, folk, made.scenes[0]]));
+    unparty = await asParty(gm, ids);
+    await gm.evaluate(async (id) => {
+      await /** @type {any} */ (game).scenes.get(id).activate();
+      const { changeRefresh } = await import(new URL("/modules/sots-extras/scripts/sheet/pools.mjs", location.href).href);
+      await changeRefresh(() => ({ value: 3, ended: true }));
+    }, made.scenes[0]);
+    await expect(gm.locator("#sots-extras-dashboard .sots-screen-tile")).toHaveCount(heroes.length + folk.length);
+    await expect(gm.locator("#sots-extras-refresh .sots-refresh-ask")).toBeVisible();
+    /** How far the row's right end is from the sidebar, and what the question lies over. */
+    const lay = () => gm.evaluate(() => {
+      const box = (/** @type {string} */ at) => /** @type {Element} */ (document.querySelector(at)).getBoundingClientRect();
+      const ask = box("#sots-extras-refresh .sots-refresh-ask");
+      const under = [...document.querySelectorAll("button, .sots-screen-tile, #hotbar, #sidebar")].filter((el) => !el.closest(".sots-refresh-ask") && el.checkVisibility()).filter((el) => {
+        const b = el.getBoundingClientRect();
+        return b.width > 0 && b.left < ask.right - 1 && b.right > ask.left + 1 && b.top < ask.bottom - 1 && b.bottom > ask.top + 1;
+      });
+      return { room: Math.round(box("#sidebar").left - box("#sots-extras-dashboard [data-action=castOpen]").right), under: under.map((el) => el.id || el.className) };
+    });
+    /** Opens or shuts the sidebar, and tells how far its edge came once it has stopped sliding. */
+    const slide = (/** @type {boolean} */ to) => gm.evaluate(async (open) => {
+      const part = /** @type {Element} */ (document.querySelector("#sidebar-content"));
+      const edge = () => /** @type {Element} */ (document.querySelector("#sidebar")).getBoundingClientRect().left;
+      const from = edge();
+      /** @type {any} */ (ui).sidebar.toggleExpanded(open);
+      await new Promise((r) => {
+        requestAnimationFrame(() => requestAnimationFrame(r));
+      });
+      await Promise.all(part.getAnimations().map((a) => a.finished));
+      return Math.abs(edge() - from);
+    }, to);
+    await slide(false);
+    for (const open of [true, false]) {
+      // measured on the way, the row would still fit the place the sidebar had
+      expect(await slide(open)).toBeGreaterThan(100);
+      // the row fills the room it has and no more: ten cards need all of it at this size
+      await expect.poll(async () => {
+        const { room, under } = await lay();
+        return { clear: room >= 0, full: room < 40, under };
+      }, { message: `the sidebar ${open ? "open" : "shut"}`, timeout: 3000 }).toEqual({ clear: true, full: true, under: [] });
+      await gm.screenshot({ path: `aia-tmp/shots/cast-bar-sidebar-${open ? "open" : "shut"}.png` });
+    }
+  } finally {
+    if (size) await gm.setViewportSize(size);
+    await gm.evaluate((open) => {
+      /** @type {any} */ (ui).sidebar.toggleExpanded(open);
+    }, was.open);
+    await unparty();
+    await clean();
+    await gm.evaluate(async (w) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "stage", w.stage);
+      await g.settings.set("sots-extras", "dashboard", w.dashboard);
+      if (w.active) await g.scenes.get(w.active)?.activate();
+    }, was);
+  }
+});

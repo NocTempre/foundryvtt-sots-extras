@@ -36,7 +36,7 @@ function track(draft, key, name) {
     const at = n === SHOWN[key];
     return `<span class="sots-tpip ${at ? "current" : ""}" ${band ? `data-band="${band}"` : ""}>${n}</span>`;
   });
-  return `<div class="sots-track" data-shades="${key}" style="--sots-extras-dot: var(--sots-extras-c-${key})"><span class="sots-label">${iconHtml(draft[`icon-${key}`])}${esc(name)}</span><div class="sots-pips">${pips.join("")}</div></div>`;
+  return `<div class="sots-track" data-shades="${key}" style="--sots-extras-dot: var(--sots-extras-c-${key})"><span class="sots-label">${iconHtml(draft[`icon-${key}`], draft[key], wholeStyle(draft))}${esc(name)}</span><div class="sots-pips">${pips.join("")}</div></div>`;
 }
 
 /**
@@ -51,7 +51,7 @@ function groupBox(draft, group) {
     const own = key === "corruption" ? String(draft.corruption) : color;
     return `<div class="sots-style-ability"><span class="sots-name">${esc(name)}</span>${pipsHtml({ rating: 2, pool: 2 - i, color: own, label: name })}</div>`;
   });
-  return `<div class="sots-box" style="--sots-extras-dot: ${esc(color)}"><h3 class="sots-boxtitle">${iconHtml(draft[`icon-${group.key}`])}${esc(group.name)}</h3>${lines.join("")}</div>`;
+  return `<div class="sots-box" style="--sots-extras-dot: ${esc(color)}"><h3 class="sots-boxtitle">${iconHtml(draft[`icon-${group.key}`], color, wholeStyle(draft))}${esc(group.name)}</h3>${lines.join("")}</div>`;
 }
 
 /**
@@ -89,7 +89,7 @@ export function previewHtml(draft, { groups, health, morale }) {
   const hits = DIE.split(" ").map((n) => `<li class="${Number(n) >= SHOWN.needs ? "is-hit" : ""}">${n}</li>`).join("");
   return `
     <div class="sots-extras sots-hero sots-style-window" style="${lettered(draft, "hero")}">
-      ${bar(t("hero"))}
+      ${bar(t("hero"), { icon: String(draft["icon-hero"] ?? "") })}
       <div class="sots-page">
         ${logo}
         <div class="sots-box sots-trackbox">${track(draft, "health", health)}${track(draft, "morale", morale)}</div>

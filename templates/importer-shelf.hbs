@@ -1,21 +1,26 @@
-<ul class="sots-importer-shelf">
-  {{#each books}}
-  <li class="sots-importer-book">
-    <div class="sots-importer-spine">{{#if cover}}<img src="{{cover}}" alt="">{{else}}<span>{{label}}</span>{{/if}}</div>
-    <div class="sots-importer-card">
-      <b>{{label}}</b>
-      {{#if imported}}<small>{{summary}}</small><small class="sots-importer-when">{{localize "SOTS-EXTRAS.Import.When" date=date}}</small>{{else if ready}}<small>{{localize "SOTS-EXTRAS.Import.NotYet"}}</small>{{/if}}
-      {{#if held}}<small class="sots-importer-held">{{localize "SOTS-EXTRAS.Import.Held"}}</small>{{/if}}
-      <div class="sots-importer-ways">
-        {{#if ready}}
-        <button type="button" class="sots-importer-go" data-action="begin" data-book="{{id}}">{{#if imported}}{{localize "SOTS-EXTRAS.Import.Again"}}{{else}}{{localize "SOTS-EXTRAS.Import.Import"}}{{/if}}</button>
-        {{else}}
-        <span class="sots-importer-soon"><button type="button" class="sots-importer-go" disabled>{{localize "SOTS-EXTRAS.Import.Import"}}</button><b>{{localize "SOTS-EXTRAS.Import.Soon"}}</b></span>
-        {{/if}}
-        {{#if (or rules imported)}}<button type="button" class="sots-importer-back" data-action="takeOut" data-book="{{id}}">{{localize "SOTS-EXTRAS.Import.TakeOut"}}</button>{{/if}}
-        {{#if buy}}<a class="sots-importer-buy" href="{{buy}}" target="_blank" rel="noopener" data-tooltip="{{buyTip}}">{{localize "SOTS-EXTRAS.Import.Buy"}}</a>{{/if}}
+<section class="sots-importer-part">
+  <header class="sots-importer-heading">
+    <h2>{{localize "SOTS-EXTRAS.Import.Shelf"}}</h2>
+    <label class="sots-importer-keep" data-tooltip="{{localize 'SOTS-EXTRAS.Import.ServerNote'}}"><input type="checkbox" name="keep" {{checked keeps}}> {{localize "SOTS-EXTRAS.Import.Save"}}</label>
+    <button type="button" data-action="addPdfs" {{#if (or busy running)}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.Pick"}}</button>
+    <input type="file" accept="application/pdf,.pdf" multiple hidden>
+  </header>
+  {{#if status}}<p class="sots-importer-status" role="status">{{status}}</p>{{/if}}
+  <ul class="sots-importer-shelf">
+    {{#each books}}
+    <li class="sots-importer-book" data-book="{{id}}">
+      <div class="sots-importer-spine">{{#if cover}}<img src="{{cover}}" alt="">{{else}}<span>{{label}}</span>{{/if}}</div>
+      <div class="sots-importer-card">
+        <b>{{label}}</b>
+        <small class="sots-importer-held">{{state}}</small>
+        {{#if when}}<small>{{summary}}</small><small class="sots-importer-when">{{when}}</small>{{else}}<small>{{localize "SOTS-EXTRAS.Import.NotYet"}}</small>{{/if}}
+        <div class="sots-importer-ways">
+          {{#if pdf}}<button type="button" data-action="importOne" data-source="{{id}}" {{#if (or @root.busy @root.running)}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.Import"}}</button>{{/if}}
+          {{#if out}}<button type="button" data-action="takeOut" data-source="{{id}}" {{#if @root.running}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.TakeOut"}}</button>{{/if}}
+          {{#if buy}}<a class="sots-importer-buy" href="{{buy}}" target="_blank" rel="noopener" data-tooltip="{{buyTip}}">{{localize "SOTS-EXTRAS.Import.Buy"}}</a>{{/if}}
+        </div>
       </div>
-    </div>
-  </li>
-  {{/each}}
-</ul>
+    </li>
+    {{/each}}
+  </ul>
+</section>

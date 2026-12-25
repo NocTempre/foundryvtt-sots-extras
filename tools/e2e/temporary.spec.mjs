@@ -98,6 +98,9 @@ test("the party shares temporary ranks for one adventure", { tag: ["@core.224.3"
     await sheet.locator(".sots-advance summary").click();
     await sheet.locator("[data-action=spendAdvance]").click();
     const board = player.locator(".sots-roll-dialog");
+    // its icon in the title bar is as light or dark as the title
+    const title = await board.locator(".window-title").evaluate((el) => getComputedStyle(el).color);
+    await expect(board.locator(".window-header .sots-board-head > .sots-extras-icon")).toHaveCSS("background-color", title);
     const more = (/** @type {string} */ name) => board.locator(".sots-rise", { hasText: name }).locator("[data-stack='1']");
     await more("Athletics").click();
     for (let n = 0; n < 2; n++) await more("Raft steering").click();

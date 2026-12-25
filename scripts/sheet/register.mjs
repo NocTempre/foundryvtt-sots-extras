@@ -23,7 +23,7 @@ import { MODULE_ID } from "./pack.mjs";
 import { birthFlags } from "./abilities.mjs";
 import { linkNotes, notePages } from "./notes.mjs";
 import { placeOf } from "./ability-groups.mjs";
-import { PARTY_POOLS } from "./pools.mjs";
+import { POOLS } from "./pools.mjs";
 import { TEMPORARY } from "./temporary.mjs";
 import { registerThresholds } from "./threshold.mjs";
 import { PRESET_ID } from "../gumshoe/preset.mjs";
@@ -45,6 +45,67 @@ const redrawHeroes = () => {
   for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet) void app.render();
 };
 
+function registerSettings() {
+  // the heroes each user keeps shrunk to the mini view, by actor id
+  game.settings?.register(MODULE_ID, MINI, /** @type {any} */ ({
+    scope: "client",
+    config: false,
+    type: Object,
+    default: {},
+    onChange: redrawHeroes,
+  }));
+  // each user's choice of hero sheet: page tabs under a fixed top, or the full printed page
+  game.settings?.register(MODULE_ID, LAYOUT, /** @type {any} */ ({
+    name: "SOTS-EXTRAS.Sheet.Layout.Setting",
+    hint: "SOTS-EXTRAS.Sheet.Layout.Hint",
+    scope: "client",
+    config: true,
+    type: String,
+    choices: { tabbed: "SOTS-EXTRAS.Sheet.Layout.Tabbed", full: "SOTS-EXTRAS.Sheet.Layout.Full" },
+    default: "tabbed",
+    onChange: redrawHeroes,
+  }));
+  // a user's folded ability groups, kept on their own machine; every open hero sheet follows
+  game.settings?.register(MODULE_ID, FOLDED, /** @type {any} */ ({
+    scope: "client",
+    config: false,
+    type: Array,
+    default: [],
+    onChange: redrawHeroes,
+  }));
+}
+
+/** The sheets, and the templates they share. */
+function registerDrawn() {
+  const { DocumentSheetConfig } = foundry.applications.apps;
+  // the system's actor types are not in fvtt-types
+  DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, HeroSheet, { types: /** @type {any} */ (["pc"]), makeDefault: true, label: "SOTS-EXTRAS.Sheet.HeroLabel" });
+  DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, FoeSheet, { types: /** @type {any} */ (["npc"]), makeDefault: true, label: "SOTS-EXTRAS.Sheet.FoeLabel" });
+  DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, PartySheet, { types: /** @type {any} */ (["party"]), makeDefault: true, label: "SOTS-EXTRAS.Party.SheetLabel" });
+  void foundry.applications.handlebars.loadTemplates({
+    sotsTabs: `modules/${MODULE_ID}/templates/tabs.hbs`,
+    sotsGroup: `modules/${MODULE_ID}/templates/hero-group.hbs`,
+    sotsSwords: `modules/${MODULE_ID}/templates/swords.hbs`,
+    sotsPlan: `modules/${MODULE_ID}/templates/plan.hbs`,
+    sotsTower: `modules/${MODULE_ID}/templates/tower.hbs`,
+    sotsTemporary: `modules/${MODULE_ID}/templates/temporary.hbs`,
+    sotsTake: `modules/${MODULE_ID}/templates/take.hbs`,
+    sotsSame: `modules/${MODULE_ID}/templates/same.hbs`,
+    sotsWalkRuns: `modules/${MODULE_ID}/templates/hero-walk-runs.hbs`,
+    sotsWalkGives: `modules/${MODULE_ID}/templates/hero-walk-gives.hbs`,
+    sotsWalkPick: `modules/${MODULE_ID}/templates/hero-walk-pick.hbs`,
+    sotsEntry: `modules/${MODULE_ID}/templates/hero-entry.hbs`,
+    sotsCount: `modules/${MODULE_ID}/templates/hero-count.hbs`,
+    sotsChanges: `modules/${MODULE_ID}/templates/hero-changes.hbs`,
+    sotsEffects: `modules/${MODULE_ID}/templates/effects.hbs`,
+    sotsFoeTop: `modules/${MODULE_ID}/templates/foe-top.hbs`,
+    sotsFoeLive: `modules/${MODULE_ID}/templates/foe-live.hbs`,
+    sotsFoeActs: `modules/${MODULE_ID}/templates/foe-acts.hbs`,
+    sotsFoeFoot: `modules/${MODULE_ID}/templates/foe-foot.hbs`,
+    sotsHeroMini: `modules/${MODULE_ID}/templates/hero-mini.hbs`,
+  });
+}
+
 export function registerSheets() {
   registerThresholds();
   registerArt();
@@ -57,70 +118,8 @@ export function registerSheets() {
   registerFound();
   registerPartySheet();
   Hooks.once("init", () => {
-    // each user's choice of hero sheet: page tabs under a fixed top, or the full printed page
-    // the heroes each user keeps shrunk to the mini view, by actor id
-    game.settings?.register(MODULE_ID, MINI, /** @type {any} */ ({
-      scope: "client",
-      config: false,
-      type: Object,
-      default: {},
-      onChange: redrawHeroes,
-    }));
-    game.settings?.register(MODULE_ID, LAYOUT, /** @type {any} */ ({
-      name: "SOTS-EXTRAS.Sheet.Layout.Setting",
-      hint: "SOTS-EXTRAS.Sheet.Layout.Hint",
-      scope: "client",
-      config: true,
-      type: String,
-      choices: { tabbed: "SOTS-EXTRAS.Sheet.Layout.Tabbed", full: "SOTS-EXTRAS.Sheet.Layout.Full" },
-      default: "tabbed",
-      onChange: redrawHeroes,
-    }));
-    // a user's folded ability groups, kept on their own machine; every open hero sheet follows
-    game.settings?.register(MODULE_ID, FOLDED, /** @type {any} */ ({
-      scope: "client",
-      config: false,
-      type: Array,
-      default: [],
-      onChange: redrawHeroes,
-    }));
-    game.settings?.register(MODULE_ID, PARTY_POOLS, {
-      scope: "world",
-      config: false,
-      type: Array,
-      default: [{ id: "party", name: "", value: 0, max: 0 }],
-      onChange: () => {
-        HeroSheet.showPartyPools();
-        void showMini();
-        followTokens();
-      },
-    });
-    const { DocumentSheetConfig } = foundry.applications.apps;
-    // the system's actor types are not in fvtt-types
-    DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, HeroSheet, { types: /** @type {any} */ (["pc"]), makeDefault: true, label: "SOTS-EXTRAS.Sheet.HeroLabel" });
-    DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, FoeSheet, { types: /** @type {any} */ (["npc"]), makeDefault: true, label: "SOTS-EXTRAS.Sheet.FoeLabel" });
-    DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, PartySheet, { types: /** @type {any} */ (["party"]), makeDefault: true, label: "SOTS-EXTRAS.Party.SheetLabel" });
-    void foundry.applications.handlebars.loadTemplates({
-      sotsTabs: `modules/${MODULE_ID}/templates/tabs.hbs`,
-      sotsGroup: `modules/${MODULE_ID}/templates/hero-group.hbs`,
-      sotsSwords: `modules/${MODULE_ID}/templates/swords.hbs`,
-      sotsPlan: `modules/${MODULE_ID}/templates/plan.hbs`,
-      sotsTemporary: `modules/${MODULE_ID}/templates/temporary.hbs`,
-      sotsTake: `modules/${MODULE_ID}/templates/take.hbs`,
-      sotsSame: `modules/${MODULE_ID}/templates/same.hbs`,
-      sotsWalkRuns: `modules/${MODULE_ID}/templates/hero-walk-runs.hbs`,
-      sotsWalkGives: `modules/${MODULE_ID}/templates/hero-walk-gives.hbs`,
-      sotsWalkPick: `modules/${MODULE_ID}/templates/hero-walk-pick.hbs`,
-      sotsEntry: `modules/${MODULE_ID}/templates/hero-entry.hbs`,
-      sotsCount: `modules/${MODULE_ID}/templates/hero-count.hbs`,
-      sotsChanges: `modules/${MODULE_ID}/templates/hero-changes.hbs`,
-      sotsEffects: `modules/${MODULE_ID}/templates/effects.hbs`,
-      sotsFoeTop: `modules/${MODULE_ID}/templates/foe-top.hbs`,
-      sotsFoeLive: `modules/${MODULE_ID}/templates/foe-live.hbs`,
-      sotsFoeActs: `modules/${MODULE_ID}/templates/foe-acts.hbs`,
-      sotsFoeFoot: `modules/${MODULE_ID}/templates/foe-foot.hbs`,
-      sotsHeroMini: `modules/${MODULE_ID}/templates/hero-mini.hbs`,
-    });
+    registerSettings();
+    registerDrawn();
   });
 
   // The system's schema starts every character with a Health Threshold of 3;
@@ -160,6 +159,21 @@ export function registerSheets() {
       HeroSheet.showJournal(page.parent);
     });
   }
+  // what shows the party's tokens, or offers them, follows the Party that keeps them
+  const pooled = () => {
+    HeroSheet.showPartyPools();
+    void showMini();
+    followTokens();
+  };
+  Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => {
+    if (actor.type === "party" && changes.flags?.[MODULE_ID]?.[POOLS]) pooled();
+  });
+  for (const hook of ["createActor", "deleteActor"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ actor) => {
+      if (actor.type === "party") pooled();
+    });
+  }
+  Hooks.on(/** @type {any} */ ("sotsExtrasParty"), pooled);
   // what a temporary ability's points are good for stands on the party's list
   Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => {
     if (actor.type === "party" && changes.flags?.[MODULE_ID]?.[TEMPORARY]) redrawHeroes();

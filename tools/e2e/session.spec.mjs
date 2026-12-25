@@ -11,6 +11,7 @@ import fs from "node:fs";
 import { expect, test, toTab } from "./fixtures.mjs";
 import { begin, cleanup, importBook, moveTo, pdf } from "./lf.mjs";
 import { savedFight } from "./play.mjs";
+import { poolsBack, poolsNow, setPools, tokensNow } from "./pools.mjs";
 
 const SCENE = "sots-extras session scene";
 // what the session looked like, surface by surface, for review beside the design (local only)
@@ -21,17 +22,18 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
   test.setTimeout(300_000);
   await cleanup(gm);
   const playerId = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
+  const pools = await poolsNow(gm);
   const was = await gm.evaluate((id) => {
     const g = /** @type {any} */ (game);
     const get = (/** @type {string} */ k) => g.settings.get("sots-extras", k);
-    return { dashboard: get("dashboard"), art: get("art"), theme: get("themeArt"), rules: get("rules"), pools: get("partyPools"), scene: g.scenes.active?.id ?? null, character: g.users.get(id).character?.id ?? null, combats: g.combats.map((/** @type {any} */ c) => c.id) };
+    return { dashboard: get("dashboard"), art: get("art"), theme: get("themeArt"), rules: get("rules"), scene: g.scenes.active?.id ?? null, character: g.users.get(id).character?.id ?? null, combats: g.combats.map((/** @type {any} */ c) => c.id) };
   }, playerId);
   try {
     await gm.evaluate(async () => {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "dashboard", {});
-      await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "Tokens", value: 0, max: 0 }]);
     });
+    await setPools(gm, [{ id: "party", value: 0 }]);
     await importBook(gm);
 
     // the player takes a pregen; the GM opens the dashboard on the title scene, and goes on to Scene 1
@@ -131,9 +133,9 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
 
     // the GM marks the foe defeated: its tokens reach the party, and the player takes one
     await gm.evaluate((id) => /** @type {any} */ (game).combats.find((/** @type {any} */ c) => c.combatants.has(id)).combatants.get(id).update({ defeated: true }), foe.combatant);
-    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].value)).toBe(foe.refresh);
+    await expect.poll(() => tokensNow(gm)).toBe(foe.refresh);
     await sheet.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-action=takeToken]").click();
-    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].value)).toBe(foe.refresh - 1);
+    await expect.poll(() => tokensNow(gm)).toBe(foe.refresh - 1);
 
     // the foe's sheet, and the adventure journal on its scene map and first chapter
     await gm.evaluate(async (id) => {
@@ -182,8 +184,8 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
       await set("art", before.art);
       await set("themeArt", before.theme);
       await set("rules", before.rules);
-      await set("partyPools", before.pools);
     }, /** @type {const} */ ([SCENE, was, playerId]));
+    await poolsBack(gm, pools);
     await cleanup(gm);
   }
 });

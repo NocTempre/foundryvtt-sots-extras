@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { APART } from "../../scripts/style/color-math.mjs";
-import { SPACES, START, apart, contrast, styleVars } from "../../scripts/style/style-math.mjs";
+import { OUTLINED, READABLE, SPACES, START, apart, contrast, standsOn, styleVars, twinOf } from "../../scripts/style/style-math.mjs";
 import { groupRows } from "../../scripts/sheet/layout.mjs";
 import { filesIn, read } from "./source.mjs";
 
@@ -83,23 +83,38 @@ const groups = groupRows().map(({ key, color }) => ({ name: key, color }));
 const marks = [...rows.filter(({ name }) => !SHADE.test(name)).map(({ name, color }) => ({ name: name.slice(2), color: String(color) })), ...groups];
 
 void test("no two colours that mean something look alike, as marks or as window frames, to any reader", () => {
-  const all = [...marks, { name: "bar", color: String(START.bar) }];
-  assert.ok(all.length > 27, "the colours were read");
-  const pairs = all.flatMap((one, i) => all.slice(i + 1).map((two) => ({ who: `${one.name} and ${two.name}`, ...apart(one.color, two.color, START) })));
+  assert.ok(marks.length > 27, "the colours were read");
+  const pairs = marks.flatMap((one, i) => marks.slice(i + 1).map((two) => ({ who: `${one.name} and ${two.name}`, ...apart(one.color, two.color, START) })));
   assert.deepEqual(pairs.filter((p) => p.all < APART.all || p.blind < APART.blind), [], `at least ${APART.all} apart, ${APART.blind} for colour-blind readers: move the one the book backs less (docs/guides/style-guide.md)`);
 });
 
-/** What WCAG 2.2, AA asks of an icon and of words. */
-const CLEAR = { icon: 3, words: 4.5 };
-/** Colours that stand on paper with a dark outline of their own. */
-const OUTLINED = new Set(["uses", "temporary", "spirit"]);
-/** Too pale on paper, and known: a list to empty, never to add to. */
-const PALE = { icons: ["wealth", "ancestry", "refresh", "turn", "sentinel"], names: ["social", "sentinel", "sorcerer"] };
+const icons = [
+  ...[...read("scripts/rules/table-store.mjs").matchAll(/^ {2}\["(?<name>\w+)", "#\w+"(?:, "(?<icon>[^"]*)")?/gmu)].map(({ groups: row }) => ({ name: String(row?.name), icon: row?.icon ?? "" })).filter(({ name }) => !SHADE.test(`c-${name}`)),
+  ...groupRows().map(({ key, icon }) => ({ name: key, icon })),
+];
 
-void test("icons and the names of the ability groups stand out from the paper, but for those known", () => {
-  const pale = (/** @type {{name: string, color: string}[]} */ list, /** @type {number} */ least) => list.filter(({ color }) => contrast(color, String(START.paper)) < least).map(({ name }) => name);
-  assert.deepEqual(pale(marks.filter(({ name }) => !OUTLINED.has(name)), CLEAR.icon), PALE.icons);
-  assert.deepEqual(pale(groups, CLEAR.words), PALE.names);
+void test("an icon stands out on its disc, light or dark by what the disc's colour asks, and the disc's line on paper", () => {
+  const [paper, light, dark] = [START.paper, START.cream, START.text].map(String);
+  assert.deepEqual(marks.filter(({ color }) => contrast(color, standsOn(color, light, dark)) < OUTLINED).map(({ name }) => name), []);
+  assert.ok(contrast(dark, paper) >= OUTLINED, "the line round a disc or a pale point");
+});
+
+void test("words on a colour that means something are light or dark by what it asks, and can be read", () => {
+  const keys = new Set(marks.map(({ name }) => name));
+  const set = /background(?:-color)?: var\(--sots-extras-(?:c-)?(?<key>\w+)[,)]/u;
+  const fixed = /[\s{]color: var\(--sots-extras-(?:c-)?(?:cream|white|text|on-night)\)/u;
+  const named = { live: "turn", found: "good", changed: "good", dot: "dot" };
+  const blocks = styles.flatMap((f) => [...read(f).matchAll(/\{[^{}]*\}/gu)].map(([all]) => ({ f, all, on: set.exec(all)?.groups?.key ?? "" })));
+  assert.deepEqual(blocks.filter(({ all, on }) => (keys.has(on) || on in named) && fixed.test(all)).map(({ f, on }) => `${f}: ${on}`), [], "take var(--sots-extras-on-<key>)");
+  const used = new Set(styles.flatMap((f) => [...read(f).matchAll(/var\(--sots-extras-on-(?<key>\w+),/gu)].map(({ groups }) => groups?.key)));
+  const [light, dark] = [START.cream, START.text].map(String);
+  assert.deepEqual(marks.filter(({ name, color }) => used.has(name) && contrast(color, standsOn(color, light, dark)) < READABLE), []);
+});
+
+void test("every colour that means something has an icon, and no two share one", () => {
+  assert.deepEqual(icons.filter(({ icon }) => !icon), []);
+  const all = Object.fromEntries(icons.map(({ name, icon }) => [name, icon]));
+  assert.deepEqual(icons.map(({ name, icon }) => [name, twinOf(name, icon, all)]).filter(([, twin]) => twin), []);
 });
 
 /** The windows of one part, and why. */
@@ -107,6 +122,7 @@ const ONE = new Map([
   ["scripts/importer/foe-window.mjs", "one text to paste, never drawn again while it is open"],
   ["scripts/fonts.mjs", "a short form that is never drawn again while it is open"],
   ["scripts/rules/references.mjs", "one table to read, with nothing to type or scroll"],
+  ["scripts/style/icon-picker.mjs", "draws its own tiles, and is never drawn whole again while it is open"],
 ]);
 
 void test("a window draws again only the parts that changed", () => {
@@ -130,4 +146,9 @@ void test("a window's frame has a place for each of its parts, and no other", ()
 void test("a button that can't be pressed is dimmed by the one value for it", () => {
   const own = filesIn("styles", ".css").flatMap((f) => [...read(f).matchAll(/(?<selector>[^{}]*):disabled[^{}]*\{[^{}]*opacity: 0?\.\d/gu)].map((m) => `${f}: ${String(m.groups?.selector).trim()}`));
   assert.deepEqual(own, [], "opacity: var(--sots-extras-shape-off) (styles/values.css)");
+});
+
+void test("nothing is laid over a portrait: what a scene card or a range map's coin shows beside it has a row of its own", () => {
+  const over = styles.flatMap((f) => [...read(f).matchAll(/^(?<selector>[^{}@]+)\{(?<body>[^{}]*)\}/gmu)].filter(({ groups }) => String(groups?.body).includes("position: absolute") && /\.sots-(?:screen-(?:tile|tools|name|face)|range-(?:coin|unit|extras|group|link))(?![\w-])(?![^,]*::)/u.test(String(groups?.selector).replaceAll(/\/\*[\s\S]*?\*\//gu, ""))).map(({ groups }) => `${f}: ${groups?.selector.trim().split("\n").at(-1)}`));
+  assert.deepEqual(over, []);
 });

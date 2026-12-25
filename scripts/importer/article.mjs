@@ -118,18 +118,45 @@ export function reachOf(row) {
 
 /** @typedef {{title: string, link: string}} Post an article's name and its address */
 
+/** How long a site may take to answer, in milliseconds: one that never does must not hold up the rest. */
+const PATIENCE = 30_000;
+/** What a site answers that was asked too often. */
+const TOO_MANY = 429;
+/** How long to wait before asking a site again that turned a request away, in milliseconds: once, and once more. */
+const SOON = 5000;
+const LATER = 20_000;
+
+/**
+ * Asks a site, and again a little later where it turns the request away: one
+ * asked too often says so in a way the browser only knows as a failure.
+ * @param {string} address
+ * @returns {Promise<Response>}
+ */
+async function ask(address) {
+  for (const wait of [SOON, LATER]) {
+    const answer = await fetch(address, { credentials: "omit", signal: AbortSignal.timeout(PATIENCE) }).catch((/** @type {unknown} */ error) => {
+      if (!(error instanceof TypeError)) throw error;
+      return null;
+    });
+    if (answer && answer.status !== TOO_MANY) return answer;
+    await new Promise((go) => {
+      setTimeout(go, wait);
+    });
+  }
+  return fetch(address, { credentials: "omit", signal: AbortSignal.timeout(PATIENCE) });
+}
+
 /**
  * A site's posts as it has them now, in one request. The three sites run
  * WordPress, which hands any browser its public posts as data.
  * @param {string} host
  * @param {number[]} posts
- * @param {boolean} whole with their text, or only what they are called
  * @returns {Promise<Map<number, Post & {blocks: Block[]}>>} by post; one the site no longer has is not there
  */
-export async function fetchPosts(host, posts, whole) {
+export async function fetchPosts(host, posts) {
   if (!posts.length) return new Map();
-  const answer = await fetch(`https://${host}/wp-json/wp/v2/posts?include=${posts.join(",")}&per_page=${posts.length}&_fields=id,link,title${whole ? ",content" : ""}`, { credentials: "omit" });
+  const answer = await ask(`https://${host}/wp-json/wp/v2/posts?include=${posts.join(",")}&per_page=${posts.length}&_fields=id,link,title,content`);
   if (!answer.ok) throw new Error(`${host}: ${answer.status}`);
-  const list = /** @type {{id: number, link: string, title: {rendered: string}, content?: {rendered: string}}[]} */ (await answer.json());
-  return new Map(list.map(({ id, link, title, content }) => [id, { title: bodyOf(title.rendered).textContent.trim(), link, blocks: content ? blocksOf(/** @type {any} */ (bodyOf(content.rendered))) : [] }]));
+  const list = /** @type {{id: number, link: string, title: {rendered: string}, content: {rendered: string}}[]} */ (await answer.json());
+  return new Map(list.map(({ id, link, title, content }) => [id, { title: bodyOf(title.rendered).textContent.trim(), link, blocks: blocksOf(/** @type {any} */ (bodyOf(content.rendered))) }]));
 }

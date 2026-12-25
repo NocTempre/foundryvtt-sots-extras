@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { aimAt, dragCoin, stageFight, strikeFight } from "./fight-stage.mjs";
+import { onFaces } from "./layout.mjs";
 
 const NAME = "sots-extras range maps check";
 const RULES = { rangeRaise: 2, handRange: 2, swayRange: 2, moveRanges: 1, moveFar: 2, tables: { ranges: [["Nose", 2], ["Room", 10], ["Street", 40], ["Field", 100], ["Horizon", null]].map(([name, distance]) => ({ name, distance })) } };
@@ -51,6 +52,8 @@ test("everyone's range from each hero is seen and moved on the maps", { tag: ["@
     // one foe dropped on another: they stand together, and move together
     await dragCoin(gm, coin(gm, "hero", "two"), coin(gm, "hero", "one"));
     await expect(map(gm, "hero").locator(".sots-range-unit.is-locked .sots-range-coin")).toHaveCount(2);
+    // the crosshairs and the link stand under the coins
+    expect(await onFaces(gm)).toEqual([]);
     await step("hero");
     await expect(map(gm, "hero")).toHaveClass(/is-big/u);
     await dragCoin(player, coin(player, "hero", "one"), map(player, "hero").locator("[data-map-zone][data-n='2']"));

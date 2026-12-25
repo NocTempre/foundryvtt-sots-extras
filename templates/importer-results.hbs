@@ -1,5 +1,0 @@
-<ul class="sots-importer-results">
-  {{#each results}}
-  <li><span class="sots-importer-name">{{#if uuid}}<a class="content-link" data-link data-uuid="{{uuid}}">{{name}}</a>{{else if pack}}<button type="button" class="sots-importer-label" data-action="openPack" data-pack="{{pack}}">{{name}}</button>{{else}}{{name}}{{/if}}</span>{{#if misses}} <span class="sots-importer-misses">{{localize "SOTS-EXTRAS.Import.Missed" fields=misses}}</span>{{/if}}</li>
-  {{/each}}
-</ul>

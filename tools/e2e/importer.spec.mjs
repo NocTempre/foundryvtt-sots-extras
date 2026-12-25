@@ -2,13 +2,13 @@
  * The importer against the user's own Losing Face PDF, named by SOTS_PDF_LF
  * (skipped without it): the window names the book, imports its foes onto foe
  * sheets, its pregens onto hero sheets and its Allegiances into their compendium in a folder of the book's name with every field the register names
- * found, and a second import updates the same actors in place. Round 1 saves the
- * picked PDF to the server, round 2 reads it from there. What it made is deleted
+ * found, and a second import updates the same actors in place, both from the
+ * PDF saved on the server. What it made is deleted
  * after; the PDF on the server stays, as Foundry offers no delete.
  */
 import fs from "node:fs";
 import { expect, test, toTab } from "./fixtures.mjs";
-import { runs } from "./lf.mjs";
+import { importTicked, lookAt, runs } from "./lf.mjs";
 
 const pdf = process.env.SOTS_PDF_LF;
 
@@ -52,37 +52,18 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     let first = null;
     // the server's book folder may hold the PDF from an earlier run: Foundry offers no delete
     const saved = await gm.evaluate(() => /** @type {any} */ (foundry).applications.apps.FilePicker.implementation.browse("data", "sots-extras-books").then((/** @type {any} */ r) => r.files.filter((/** @type {string} */ p) => p.endsWith(".pdf")), () => /** @type {string[]} */ ([])));
-    const wasHeld = saved.some((/** @type {string} */ p) => p.endsWith("/lf.pdf"));
-    // every book stands on the shelf: all four can be imported, and each not saved on the server says where to buy it
+    // every book stands on the shelf, and each whose PDF is nowhere says where to buy it
     await expect(app.locator(".sots-importer-book")).toHaveCount(4);
-    await expect(app.locator(".sots-importer-soon")).toHaveCount(0);
     await expect(app.locator(".sots-importer-book .sots-importer-buy")).toHaveText(Array.from({ length: 4 - saved.length }, () => "Buy here"));
     for (const a of await app.locator(".sots-importer-book .sots-importer-buy").all()) expect(await a.getAttribute("href")).toMatch(/^https:\/\/pelgranepress\.com\//u);
     await gm.screenshot({ path: "aia-tmp/shots/importer-shelf.png" });
+    const lf = app.locator(".sots-importer-book[data-book=lf]");
+    // the PDF added is named, and goes on the server; the second time, nothing is picked
+    await app.locator("input[type=file]").setInputFiles(String(pdf));
+    await expect(app.locator(".sots-importer-status")).toHaveText("Losing Face is on the server.", { timeout: 180_000 });
+    await expect(lf.locator(".sots-importer-held")).toHaveText("PDF on the server");
     for (const round of [1, 2]) {
-      // the shelf, then the book's four steps
-      if (round === 2) await expect(app.locator(".sots-importer-book", { hasText: "Losing Face" }).locator(".sots-importer-held")).toHaveText("PDF saved on the server");
-      await app.locator("[data-action=begin][data-book=lf]").click();
-      await expect(app.locator(".sots-importer-steps .is-on")).toHaveText("1 Choose your PDF");
-      if (round === 1) {
-        await app.locator("input[type=file]").setInputFiles(String(pdf));
-        await expect(app.locator(".sots-importer-status")).toHaveText("This is Losing Face.");
-        // a PDF picked here can be kept on the server, once
-        await expect(app.locator("[data-action=save]")).toHaveCount(wasHeld ? 0 : 1);
-        if (!wasHeld) {
-          await app.locator("[data-action=save]").click();
-          await expect(app.locator(".sots-importer-status")).toHaveText("Saved on the server: next time, read it from there.");
-          await expect(app.locator("[data-action=save]")).toHaveCount(0);
-        }
-      } else {
-        // the second time, nothing is picked: the server gives the PDF back
-        await gm.screenshot({ path: "aia-tmp/shots/session/importer-server.png" });
-        await app.locator("[data-action=fetch]").click();
-        await expect(app.locator(".sots-importer-status")).toHaveText("This is Losing Face.");
-        await expect(app.locator("[data-action=save]")).toHaveCount(0);
-      }
-      await app.locator("[data-action=review]").click();
-      await expect(app.locator(".sots-importer-steps .is-on")).toHaveText("3 Review", { timeout: 120_000 });
+      await lookAt(app, "lf");
       await expect(app.locator(".sots-importer-item.is-low"), `round ${round}: every entry reads in full`).toHaveCount(0);
       // a foe shows against its page, the part read boxed
       await app.locator(".sots-importer-group", { hasText: "Foes" }).locator("xpath=following-sibling::li[1]").locator("[data-action=select]").click();
@@ -102,31 +83,39 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
         await expect(name).toHaveValue(read);
       }
       if (round === 2) {
-        // a handout, the read-aloud and a person left unchecked: the write count drops by three
+        // a handout, the read-aloud and a person left unticked: the count drops by three
         const all = await app.locator(".sots-importer-item").count();
-        await expect(app.locator("[data-action=import]")).toHaveText(`Write ${all} items to this world`);
+        await expect(app.locator(".sots-importer-tally")).toHaveText(`${all} of ${all} ticked`);
         await app.locator(".sots-importer-item", { hasText: /^\s*Handout\b/u }).first().locator("[data-action=toggle]").click();
         const people = app.locator(".sots-importer-group", { hasText: "People" }).locator("xpath=following-sibling::li");
         await people.nth(0).locator("[data-action=toggle]").click();
         await app.locator(".sots-importer-item", { hasText: "Read aloud" }).first().locator("[data-action=toggle]").click();
-        await expect(app.locator("[data-action=import]")).toHaveText(`Write ${all - 3} items to this world`);
+        await expect(app.locator(".sots-importer-tally")).toHaveText(`${all - 3} of ${all} ticked`);
       }
-      await app.locator("[data-action=import]").click();
-      await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/u, { timeout: 120_000 });
-      await expect(app.locator(".sots-importer-misses"), `round ${round}: every field found`).toHaveCount(0);
+      await importTicked(app);
+      await expect(app.locator(".sots-importer-out"), `round ${round}: every field found`).toHaveCount(0);
       if (round === 1) first = await held();
       else expect(await held(), "unchecked entries keep what the world had").toEqual(first);
       if (round === 2) {
         // only what was changed by hand is listed, and the book's word is a click away
-        const own = app.locator(".sots-importer-kept li");
+        const own = app.locator(".sots-importer-own[data-kept]");
         await gm.screenshot({ path: "aia-tmp/shots/session/importer-kept.png" });
         await expect(own).toHaveCount(1);
-        await expect(own).toContainText("yours: Changed by hand");
-        await own.locator("[data-action=take]").click();
-        await expect(own).toContainText("now the book's:");
+        await expect(own).toContainText("Changed by hand");
+        const tagline = () => gm.evaluate((id) => /** @type {any} */ (foundry).utils.fromUuidSync(String(id).split("|")[0]).getFlag("sots-extras", "foe").tagline, keptId);
+        const keptId = await own.getAttribute("data-kept");
+        // the book's word for all of them, and the table's back
+        await app.locator("[data-action=swapAll]").click();
+        await expect(app.locator("[data-action=swapAll]")).toHaveText("Put mine back for all 1");
+        expect(await tagline()).not.toBe("Changed by hand");
+        await app.locator("[data-action=swapAll]").click();
+        await expect(app.locator("[data-action=swapAll]")).toHaveText("Use the book's for all 1");
+        expect(await tagline()).toBe("Changed by hand");
+        await own.locator("[data-action=swap]").click();
+        await expect(own).toContainText("(now used)");
       }
-      await app.locator("[data-action=shelf]").click();
-      await expect(app.locator(".sots-importer-book", { hasText: "Losing Face" }).locator(".sots-importer-when")).toBeVisible();
+      await app.locator("[data-action=tab][data-tab=books]").click();
+      await expect(lf.locator(".sots-importer-when")).toBeVisible();
       if (round === 1) await gm.screenshot({ path: "aia-tmp/shots/session/importer.png" });
       if (round === 1) {
         // play spends a point before the second import, which must keep it spent

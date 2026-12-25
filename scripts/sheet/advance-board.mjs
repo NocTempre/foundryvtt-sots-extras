@@ -8,7 +8,7 @@ import { pipsHtml } from "./pips.mjs";
 import { ask } from "./rolls.mjs";
 import { stackHtml } from "./stack.mjs";
 import { temporaryIcon } from "./temporary.mjs";
-import { paletteColor } from "../rules/table-store.mjs";
+import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { esc, words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
 import { WIDTHS } from "../window-size.mjs";
@@ -119,10 +119,10 @@ function followMoves(part, { cost, abilities }) {
  */
 export async function askRises({ name, left, lines, move }) {
   const row = (/** @type {Line} */ x) =>
-    `<div class="sots-rise" data-rise="${esc(x.key)}" style="--sots-extras-dot: ${esc(x.color || "var(--sots-extras-ink)")}"><span class="sots-rise-name">${x.temporary ? temporaryIcon() : ""}${esc(x.name)}</span><span class="sots-rise-have">${shown(x, 0)}</span>${stackHtml({ name: x.name, value: 0, max: x.temporary ? x.most : Math.min(x.most, Math.floor(left / x.price)), input: `name="n:${esc(x.key)}"`, pile: "data-roll-now" })}${x.temporary ? `<span class="sots-rise-left">${leftOver(x, 0)}</span>` : `<label class="sots-rise-cost">${esc(t("Cost"))}<input type="number" min="0" step="1" value="0" name="c:${esc(x.key)}"></label>`}</div>`;
+    `<div class="sots-rise" data-rise="${esc(x.key)}" style="--sots-extras-dot: ${esc(x.color || "var(--sots-extras-ink)")}"><span class="sots-rise-name">${esc(x.name)}</span><span class="sots-rise-have">${shown(x, 0)}</span>${stackHtml({ name: x.name, value: 0, max: x.temporary ? x.most : Math.min(x.most, Math.floor(left / x.price)), input: `name="n:${esc(x.key)}"`, pile: "data-roll-now" })}${x.temporary ? `<span class="sots-rise-left">${leftOver(x, 0)}</span>` : `<label class="sots-rise-cost">${esc(t("Cost"))}<input type="number" min="0" step="1" value="0" name="c:${esc(x.key)}"></label>`}</div>`;
   const [bought, shared] = [lines.filter((x) => !x.temporary), lines.filter((x) => x.temporary)];
   const headings = [...new Set(bought.map((x) => x.heading))];
-  const content = `${boardHead({ name })}${
+  const content = `${boardHead({ name, color: paletteColor("advance"), icon: paletteIcon("advance") })}${
     bought.length || move ? `<fieldset class="sots-rises"><legend>${esc(t("WithPoints"))}</legend><div class="sots-rise-points">${points(left, 0)}</div><div class="sots-rise-list">${headings.map((h) => `<h4>${esc(h)}</h4>${bought.filter((x) => x.heading === h).map(row).join("")}`).join("")}</div>${move ? `<details class="sots-moves"><summary>${esc(t("Move", { n: move.cost }))}</summary>${moveLine(move.abilities)}<button type="button" class="sots-more" data-sots-move-more><i class="fa-solid fa-plus" inert></i> ${esc(t("Another"))}</button>${stackField({ name: "moveCost", label: t("Cost"), value: 0, color: paletteColor("advance") })}<p class="hint">${esc(t("MoveHint"))}</p></details>` : ""}</fieldset>` : ""
   }${shared.length ? `<fieldset class="sots-rises"><legend>${temporaryIcon()}${esc(t("WithParty"))}</legend>${shared.map(row).join("")}</fieldset>` : ""}`;
   const got = await ask(t("SpendTitle", { name }), content, t("Spend"), {}, {

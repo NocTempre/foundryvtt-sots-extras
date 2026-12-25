@@ -2,9 +2,7 @@
  * What a Lifestyle costs, who pays for it and the Repute it gives. Pure
  * functions over the rules' table and what the hero's sheet holds.
  */
-import { int } from "../numbers.mjs";
-
-const nat = (/** @type {unknown} */ v) => Math.max(0, int(v));
+import { int, whole } from "../numbers.mjs";
 
 /** @typedef {{n: number, name: string, cost: number|null, repute: number}} Level n: its row in the table, from 1; repute: below 0 where it is low */
 /** @typedef {{kind: ""|"high"|"low", most: number, now: number}} Repute */
@@ -23,7 +21,7 @@ export const LOW_KEY = "repute-low";
  */
 export const levelsOf = (rows) =>
   (Array.isArray(rows) ? rows : [])
-    .map((r, i) => ({ n: i + 1, name: String(r?.name ?? "").trim(), cost: Number.isFinite(Number.parseInt(String(r?.cost), 10)) ? nat(r.cost) : null, repute: int(r?.repute) }))
+    .map((r, i) => ({ n: i + 1, name: String(r?.name ?? "").trim(), cost: Number.isFinite(Number.parseInt(String(r?.cost), 10)) ? whole(r.cost) : null, repute: int(r?.repute) }))
     .filter((l) => l.name);
 
 /**
@@ -56,8 +54,8 @@ export function reputeOf(sheet, levels) {
   const own = sheet?.repute;
   if (own && typeof own === "object") {
     const kind = own.kind === "high" || own.kind === "low" ? own.kind : "";
-    const most = kind ? nat(own.most) : 0;
-    return { kind, most, now: Math.min(most, nat(own.now)) };
+    const most = kind ? whole(own.most) : 0;
+    return { kind, most, now: Math.min(most, whole(own.now)) };
   }
   const all = reputeFrom(levels.find((l) => l.n === int(sheet?.lifestyleLevel))?.repute ?? 0);
   const used = Array.isArray(sheet?.lifestyleMarks) ? sheet.lifestyleMarks.slice(0, all.most).filter(Boolean).length : 0;
@@ -71,9 +69,9 @@ export function reputeOf(sheet, levels) {
  * @returns {{free: number, wealth: number}}
  */
 export function prefill(cost, { free, wealth, others = 0 }) {
-  const need = Math.max(0, nat(cost) - nat(others));
-  const given = Math.min(need, nat(free));
-  return { free: given, wealth: Math.min(need - given, nat(wealth)) };
+  const need = Math.max(0, whole(cost) - whole(others));
+  const given = Math.min(need, whole(free));
+  return { free: given, wealth: Math.min(need - given, whole(wealth)) };
 }
 
 /**
@@ -81,7 +79,7 @@ export function prefill(cost, { free, wealth, others = 0 }) {
  * @param {unknown} stored
  * @returns {Paid[]}
  */
-export const paidOf = (stored) => (Array.isArray(stored) ? stored : []).map((p) => ({ by: String(p?.by ?? ""), n: nat(p?.n) })).filter((p) => p.by && p.n);
+export const paidOf = (stored) => (Array.isArray(stored) ? stored : []).map((p) => ({ by: String(p?.by ?? ""), n: whole(p?.n) })).filter((p) => p.by && p.n);
 
 /**
  * Who pays for a test's points where Wealth stands in for some of them: Wealth
@@ -90,10 +88,10 @@ export const paidOf = (stored) => (Array.isArray(stored) ? stored : []).map((p) 
  * @returns {{spend: number, own: number, wealth: number}}
  */
 export function paidWith({ asked, least = 0, pool, wealth, each }) {
-  const spend = Math.max(least, Math.min(nat(pool) + nat(wealth) * nat(each), nat(asked)));
-  const used = nat(each) ? Math.min(nat(wealth), Math.ceil(spend / nat(each))) : 0;
-  return { spend, own: Math.max(0, spend - used * nat(each)), wealth: used };
+  const spend = Math.max(least, Math.min(whole(pool) + whole(wealth) * whole(each), whole(asked)));
+  const used = whole(each) ? Math.min(whole(wealth), Math.ceil(spend / whole(each))) : 0;
+  return { spend, own: Math.max(0, spend - used * whole(each)), wealth: used };
 }
 
 /** @param {{n: number}[]} paid */
-export const sumOf = (paid) => paid.reduce((sum, p) => sum + nat(p.n), 0);
+export const sumOf = (paid) => paid.reduce((sum, p) => sum + whole(p.n), 0);

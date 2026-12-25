@@ -4,8 +4,9 @@
  * a hero to a column, their points as pips. A row nobody covers is shaded.
  * The heroes' sheets hold the numbers: a click opens them.
  * Under it stand the abilities the GM adds for one adventure (temporary.mjs).
- * A second tab has the same grid for the factions (party-factions.mjs), and a
- * third the sanctum, while its optional rule is on (party-sanctum.mjs).
+ * A second tab has the same grid for the factions (party-factions.mjs), a third
+ * the party's pools on the Party that plays (party-pools.mjs), and a fourth the
+ * sanctum, while its optional rule is on (party-sanctum.mjs).
  */
 import { groupColor, groupOf, abilityGroups } from "./ability-groups.mjs";
 import { abilityKey } from "./abilities.mjs";
@@ -16,6 +17,7 @@ import { MODULE_ID } from "./pack.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { pipsHtml } from "./pips.mjs";
 import { addFaction, dropFaction, factionsContext, FACTION_DRAG, moveFaction, onStepPoint } from "./party-factions.mjs";
+import { addPool, movePool, onPools, POOL_DRAG, poolsContext, typePool } from "./party-pools.mjs";
 import { claimSanctum, dropPlace, floorPlan, moveSanctum, putPoints, sanctumContext, setGuest, setHere, stepPoints } from "./party-sanctum.mjs";
 import { optionOn } from "../rules/options.mjs";
 import { askSanctum } from "../rules/sanctum.mjs";
@@ -57,6 +59,9 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       stepPoint: { handler: onStepPoint, buttons: [0, 2] },
       openFaction: PartySheet.#onOpenFaction,
       dropFaction: PartySheet.#onDropFaction,
+      pools: { handler: PartySheet.#onPools, buttons: [0, 2] },
+      addPool: PartySheet.#onAddPool,
+      idleHero: PartySheet.#onIdleHero,
       claimSanctum: PartySheet.#onSanctum,
       putPoints: PartySheet.#onSanctum,
       moveSanctum: PartySheet.#onSanctum,
@@ -73,6 +78,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     top: { template: `modules/${MODULE_ID}/templates/party-top.hbs` },
     sheet: { template: `modules/${MODULE_ID}/templates/party-sheet.hbs`, scrollable: [""] },
     factions: { template: `modules/${MODULE_ID}/templates/party-factions.hbs`, scrollable: [""] },
+    pools: { template: `modules/${MODULE_ID}/templates/party-pools.hbs`, scrollable: [""] },
     sanctum: { template: `modules/${MODULE_ID}/templates/party-sanctum.hbs`, scrollable: [""] },
   };
 
@@ -82,6 +88,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       tabs: [
         { id: "abilities", label: "SOTS-EXTRAS.Party.Tab.abilities" },
         { id: "factions", label: "SOTS-EXTRAS.Party.Tab.factions" },
+        { id: "pools", label: "SOTS-EXTRAS.Party.Tab.pools" },
         { id: "sanctum", label: "SOTS-EXTRAS.Party.Tab.sanctum" },
       ],
     },
@@ -96,8 +103,16 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   /** The temporary ability whose Custom group waits for its name. */
   #custom = "";
 
-  /** The temporary ability just added, until it is drawn. */
+  /** The temporary ability or pool just added, until it is drawn. */
   #added = "";
+
+  /** @type {Set<string>} heroes left out of the scene without a fight, by id */
+  #idle = new Set();
+
+  /** The tabs this Party goes without: the pools are the one's that plays, and the sanctum is an optional rule. */
+  get #without() {
+    return [...(partyActor() === this.document ? [] : ["pools"]), ...(optionOn("sanctum") ? [] : ["sanctum"])];
+  }
 
   get locked() {
     return Boolean(/** @type {any} */ (this.document).getFlag(MODULE_ID, LOCK));
@@ -122,10 +137,10 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   async _preFirstRender(context, options) {
     await super._preFirstRender(context, options);
     const { height } = sizeForFont(this, options, opensAt("page", "full")) ?? { height: this.#height || this.position.height };
-    // opened on its factions it takes their height at once: Foundry sizes a new window after its first _onRender
-    const factions = this.tabGroups.primary === "factions";
-    this.#height = factions ? Number(height) : 0;
-    if (factions) options.position = { ...options.position, height: "auto" };
+    // opened on another tab it takes their height at once: Foundry sizes a new window after its first _onRender
+    const short = this.tabGroups.primary !== "abilities";
+    this.#height = short ? Number(height) : 0;
+    if (short) options.position = { ...options.position, height: "auto" };
   }
 
   /** @override */
@@ -182,25 +197,24 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       groups: heroes.length ? groups.filter((g) => g.rows.length) : [],
       shapes: this.editing,
       factions: factionsContext(heroes, this.editing),
+      pools: plays ? poolsContext(heroes, this.#idle, this.editing) : null,
       sanctum: optionOn("sanctum") ? { ...sanctumContext(this.document, heroes, this.editing), editable: this.isEditable } : null,
     });
   }
 
-  /**
-   * The Sanctum tab is there while its rule is on.
-   * @override
-   */
+  /** @override */
   _configureRenderParts(options) {
     const parts = super._configureRenderParts(options);
-    if (!optionOn("sanctum")) delete parts.sanctum;
+    for (const id of this.#without) Reflect.deleteProperty(parts, id);
     return parts;
   }
 
   /** @override */
   _prepareTabs(group) {
-    if (!optionOn("sanctum") && this.tabGroups[group] === "sanctum") this.tabGroups[group] = "abilities";
+    const without = this.#without;
+    if (without.includes(String(this.tabGroups[group]))) this.tabGroups[group] = "abilities";
     const tabs = super._prepareTabs(group);
-    if (!optionOn("sanctum")) delete tabs.sanctum;
+    for (const id of without) Reflect.deleteProperty(tabs, id);
     return tabs;
   }
 
@@ -210,7 +224,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     this.#fit();
   }
 
-  /** Makes the window as tall as the factions or the sanctum while they are open, and as it was when they are not. */
+  /** Makes the window as tall as what is on any other tab than the abilities while that is open, and as it was when it is not. */
   #fit() {
     const short = this.tabGroups.primary !== "abilities";
     if (short === Boolean(this.#height)) return;
@@ -231,6 +245,10 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       const input = /** @type {HTMLInputElement} */ (event.target);
       if (input.dataset.addFaction) {
         void addFaction(input);
+        return;
+      }
+      if (input.dataset.poolField) {
+        void typePool(input);
         return;
       }
       if (input.dataset.hall === "here") {
@@ -254,22 +272,29 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       else if (input.value.trim()) void this.#changeTemporary(id, { group: input.value.trim() });
     });
     this.element.addEventListener("dragstart", (event) => {
-      const id = closestTo(event.target, ".sots-handle")?.closest("[data-faction]")?.getAttribute("data-faction");
-      if (id) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: FACTION_DRAG, id }));
+      const row = closestTo(event.target, ".sots-handle")?.closest("[data-faction], [data-pool]");
+      const [faction, pool] = [row?.getAttribute("data-faction"), row?.getAttribute("data-pool")];
+      if (faction || pool) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: faction ? FACTION_DRAG : POOL_DRAG, id: faction || pool }));
     });
   }
 
   /**
-   * A faction dragged onto another takes its place in the adventure's list.
+   * A faction dragged onto another takes its place in the adventure's list, and a pool among the party's.
    * @override
    */
   async _onDrop(event) {
     const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
+    const at = (/** @type {string} */ what) => closestTo(event.target, `[data-${what}]`)?.getAttribute(`data-${what}`);
+    if (data?.type === POOL_DRAG) {
+      const pool = at("pool");
+      if (pool && this.editing && game.user?.isGM) await movePool(String(data.id), pool);
+      return;
+    }
     if (data?.type !== FACTION_DRAG) {
       await super._onDrop(event);
       return;
     }
-    const onto = closestTo(event.target, "[data-faction]")?.getAttribute("data-faction");
+    const onto = at("faction");
     if (onto && this.editing) await moveFaction(String(data.id), onto);
   }
 
@@ -296,21 +321,21 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   /** @override */
   async _onRender(context, options) {
     await super._onRender(context, options);
-    if (!optionOn("sanctum")) this.element.querySelector(".sots-party-sanctum")?.remove();
+    for (const id of this.#without) this.element.querySelector(`.sots-party-${id}`)?.remove();
     // Foundry redraws the windows a document lists as its own: the heroes list this one while they are in it
     const heroes = this.#heroes;
     for (const h of this.#followed) if (!heroes.includes(h)) Reflect.deleteProperty(h.apps, this.id);
     for (const h of heroes) h.apps[this.id] = this;
     this.#followed = heroes;
     // whoever may only look at the party may still open what it shows, and spend their own hero's points
-    for (const el of /** @type {NodeListOf<HTMLButtonElement>} */ (this.element.querySelectorAll(".sots-party-page button:not([data-action=moveSanctum])"))) el.disabled = false;
+    for (const el of /** @type {NodeListOf<HTMLButtonElement>} */ (this.element.querySelectorAll(".sots-party-page button:not([data-action=moveSanctum], [data-action=pools], [data-action=addPool])"))) el.disabled = false;
     this.#fit();
     // one just added comes whole into view, its name ready to be typed over
-    const added = this.#added && this.element.querySelector(`[data-temporary="${this.#added}"]`);
+    const added = this.#added && this.element.querySelector(`[data-temporary="${this.#added}"], [data-pool="${this.#added}"]`);
     if (!added) return;
     this.#added = "";
     added.scrollIntoView({ block: "nearest" });
-    /** @type {HTMLInputElement|null} */ (added.querySelector("[data-field=name]"))?.select();
+    /** @type {HTMLInputElement|null} */ (added.querySelector("[data-field=name], [data-pool-field=name]"))?.select();
   }
 
   /** @override */
@@ -373,6 +398,25 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   }
 
   /** @this {PartySheet} */
+  static async #onPools(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
+    await onPools(event, target, this.#heroes.filter((a) => !this.#idle.has(a.id)).length);
+  }
+
+  /** @this {PartySheet} */
+  static async #onAddPool() {
+    if (!this.editing || !game.user?.isGM) return;
+    this.#added = foundry.utils.randomID();
+    await addPool(this.#added);
+  }
+
+  /** @this {PartySheet} */
+  static async #onIdleHero(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const id = String(target.dataset.id);
+    if (!this.#idle.delete(id)) this.#idle.add(id);
+    await this.render();
+  }
+
+  /** @this {PartySheet} */
   static async #onToggleLock() {
     if (!this.isEditable) return;
     await /** @type {any} */ (this.document).setFlag(MODULE_ID, LOCK, !this.locked);
@@ -420,13 +464,17 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   }
 }
 
-/** Opens the party that plays on its Factions tab; a world without a Party gets one of its heroes. */
-export async function openFactions() {
+/**
+ * Opens the party that plays on one of its tabs; a world without a Party gets one of its heroes.
+ * @param {"factions"|"pools"} tab
+ */
+export async function openParty(tab) {
   const sheet = (partyActor() ?? (await makeParty()))?.sheet;
   if (!sheet) return;
-  if (sheet.rendered) sheet.changeTab("factions", "primary");
-  else sheet.tabGroups.primary = "factions";
+  if (sheet.rendered) sheet.changeTab(tab, "primary");
+  else sheet.tabGroups.primary = tab;
   await sheet.render({ force: true });
+  if (sheet.minimized) await sheet.maximize();
 }
 
 /** Follows what the sheet shows beside the party and its heroes: the rules' tables, and the running adventure with its clues and its own list. */
@@ -435,6 +483,8 @@ export function registerPartySheet() {
     for (const app of foundry.applications.instances.values()) if (app instanceof PartySheet) void app.render();
   }, SOON);
   onRules(redraw);
+  // another Party plays now
+  Hooks.on(/** @type {any} */ ("sotsExtrasParty"), redraw);
   for (const hook of ["createSetting", "updateSetting"]) {
     Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {
       if (setting.key === `${MODULE_ID}.${STAGE}`) redraw();

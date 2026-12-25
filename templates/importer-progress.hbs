@@ -1,0 +1,24 @@
+<section class="sots-importer-part">
+  {{#with report}}
+  <div class="sots-importer-progress">
+    <b role="status">{{headline}}</b>
+    {{#if running}}
+    <span class="sots-importer-percent">{{percent}}%</span>
+    <button type="button" name="stop" data-action="stop" {{#if stopping}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.Run.Stop"}}</button>
+    <div class="sots-importer-track" role="progressbar" aria-label="{{localize 'SOTS-EXTRAS.Import.Run.Progress'}}" aria-valuenow="{{percent}}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{percent}}%"></i></div>
+    {{else if stopped}}
+    <button type="button" data-action="goOn">{{localize "SOTS-EXTRAS.Import.Run.GoOn"}}</button>
+    {{/if}}
+  </div>
+  <ul class="sots-importer-rows">
+    {{#each sources}}
+    <li class="sots-importer-source" data-source="{{id}}" data-state="{{state}}">
+      <i class="sots-importer-dot"></i>
+      <b>{{label}}</b>
+      <span>{{says}}</span>
+      {{#if again}}<button type="button" data-action="goOn" data-source="{{id}}">{{localize "SOTS-EXTRAS.Import.Run.Again"}}</button>{{/if}}
+    </li>
+    {{/each}}
+  </ul>
+  {{/with}}
+</section>

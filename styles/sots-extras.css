@@ -48,29 +48,3 @@
   outline: none;
   background: color-mix(in srgb, var(--sots-extras-ink, var(--sots-extras-c-ink)) 60%, transparent);
 }
-
-/* The importer's review: its columns and height follow its bars. One step
-   more specific than sheet.css's own rule, which sets the defaults. */
-.sots-extras.sots-importer .sots-importer-body > .sots-importer-review {
-  position: relative;
-  grid-template-columns: var(--sots-extras-import-list, 200px) minmax(0, 1fr) var(--sots-extras-import-lands, 180px);
-  height: var(--sots-extras-import-height, 380px);
-}
-
-/* the bars sit in the gaps either side of the page, and under the review */
-.sots-extras.sots-importer .sots-importer-review > .sots-divider {
-  grid-row: 1 / 2;
-  grid-column: 2 / 3;
-}
-
-.sots-extras.sots-importer .sots-importer-review > .sots-divider-list {
-  left: -8px;
-}
-
-.sots-extras.sots-importer .sots-importer-review > .sots-divider-lands {
-  right: -8px;
-}
-
-.sots-extras.sots-importer .sots-importer-review > .sots-divider-height {
-  grid-column: 1 / -1;
-}

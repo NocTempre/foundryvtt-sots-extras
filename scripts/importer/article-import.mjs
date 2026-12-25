@@ -41,9 +41,6 @@ const t = words("Import");
 /** @typedef {import("./book-review.mjs").ReviewItem} ReviewItem */
 /** @typedef {import("./book-pages.mjs").Source} Source */
 
-/** The lists the articles stand in, in order, each in the colour of what it brings. */
-const SORTS = { folk: "hero", adventure: "ink", ancestry: "ancestry", house: "link", setting: "link" };
-
 /** @returns {Promise<Site[]>} every site the module has places for */
 export async function sites() {
   const get = (/** @type {string} */ path) => foundry.utils.fetchJsonWithTimeout(foundry.utils.getRoute(`modules/${MODULE_ID}/register/web/${path}.json`));
@@ -59,38 +56,23 @@ export const sourceOfSite = (/** @type {Site} */ { site, articles }) => ({
 });
 
 /**
- * A site's articles as they are now. One the site has taken down is left out.
+ * A site's articles as they are now, and those only for reading: all in one
+ * request, as a site turns away those that come close together. One the site
+ * has taken down is left out.
  * @param {Site} site
- * @returns {Promise<Read[]>}
+ * @returns {Promise<{articles: Read[], reading: import("./article.mjs").Post[]}>}
  */
-export async function readArticles({ site, articles }) {
-  const found = await fetchPosts(site.host, Object.values(articles).map((a) => a.post), true);
-  return Object.entries(articles).flatMap(([key, article]) => {
+export async function readSite({ site, articles, reading = [] }) {
+  const found = await fetchPosts(site.host, [...Object.values(articles).map((a) => a.post), ...reading]);
+  const read = Object.entries(articles).flatMap(([key, article]) => {
     const got = found.get(article.post);
     if (!got) return [];
-    const read = articleAt(article, got.blocks, got.title);
+    const values = articleAt(article, got.blocks, got.title);
     const by = article.by ? readerOf(got.blocks, { block: 0 })(article.by) : null;
-    return [{ key, ...got, article, by: String(by ?? site.by ?? site.label), read, story: read && article.adventure ? storyAt(article.adventure, got.blocks, SHEET_ABILITIES) : null }];
+    return [{ key, ...got, article, by: String(by ?? site.by ?? site.label), read: values, story: values && article.adventure ? storyAt(article.adventure, got.blocks, SHEET_ABILITIES) : null }];
   });
+  return { articles: read, reading: reading.flatMap((post) => found.get(post) ?? []) };
 }
-
-/**
- * A site's articles that are only for reading: what they are called and where.
- * @param {Site} site
- */
-export const readingOf = async ({ site, reading = [] }) => [...(await fetchPosts(site.host, reading, false)).values()];
-
-/**
- * The articles to choose from.
- * @param {Read[]} articles
- * @returns {ReviewItem[]}
- */
-export const articleItems = (articles) => Object.entries(SORTS).flatMap(([sort, colour]) => articles.filter((a) => (a.article.sort ?? "folk") === sort).map((a) => ({
-  ...blankItem(a.key, a.title, sort, colour),
-  at: [a.article.ancestry ? t("Web.Ancestry") : "", ...[a.article.rules && "Rules", a.article.extras && "Extras", a.article.journal && "Journal", a.article.adventure && "Adventure"].filter(Boolean).map((what) => t(`Web.${what}`)), ...Object.entries({ Foes: a.article.foes?.length ?? 0, Heroes: a.article.heroes?.length ?? 0 }).filter(([, n]) => n).map(([kind, n]) => t(`Web.${kind}${n === 1 ? "One" : ""}`, { n }))].filter(Boolean).join(", "),
-  tag: a.article.tag ? t(`Web.Tag.${a.article.tag}`) : "",
-  off: a.read ? "" : t("Web.Changed"),
-})));
 
 /**
  * A line of the window's list with nothing to check yet.

@@ -672,7 +672,8 @@
         "ink": "Headings, borders and main buttons",
         "good": "Good news: a die that makes it, a found clue, a raised number",
         "link": "Links to a page of the book",
-        "sanctum": "The party's sanctum"
+        "sanctum": "The party's sanctum",
+        "bar": "Windows about nothing else in this list"
       },
       "BookSays": "Changed. The book: {value}.",
       "TableChanged": "Changed from the book.",

@@ -1,8 +1,0 @@
-<section>
-  <h3>{{localize "SOTS-EXTRAS.Refresh.SolvedTitle"}}</h3>
-  <div class="sots-refresh-row">
-    {{#each sizes}}<button type="button" data-action="solve" data-n="{{n}}" data-tooltip="{{label}}" aria-label="{{label}}: {{n}}">{{n}}</button>{{/each}}
-    <input type="number" min="1" step="1" value="1" name="solved" aria-label="{{localize 'SOTS-EXTRAS.Refresh.Other'}}">
-    <button type="button" data-action="solve">{{localize "SOTS-EXTRAS.Refresh.Add"}}</button>
-  </div>
-</section>

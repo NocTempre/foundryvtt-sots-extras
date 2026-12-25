@@ -9,7 +9,7 @@
 .sots-extras.sots-reference tr[data-action="askTest"]:hover,
 .sots-extras.sots-reference tr[data-action="askTest"]:focus-within {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-reference td:has(> .sots-reference-ask) {
@@ -64,6 +64,7 @@
 
 .sots-extras.sots-ask-card .sots-ask-head {
   --sots-extras-ink: var(--sots-extras-c-ink);
+  --sots-extras-on-fill: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
   --sots-extras-cream: var(--sots-extras-c-cream);
 }
 

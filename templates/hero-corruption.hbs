@@ -1,6 +1,6 @@
 <section {{#unless pages}}hidden{{/unless}}>
   {{#if pages}}
-  <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Sheet.Journal.Page.corruption"}}</h2>
+  <h2 class="sots-banner">{{sotsIcon palette="corruption" bare=true}}{{localize "SOTS-EXTRAS.Sheet.Journal.Page.corruption"}}</h2>
   <div class="sots-box sots-notes sots-list sots-corruption-lines">
     {{#each pages.lines}}
     <div class="sots-entry" data-entry="{{@index}}">

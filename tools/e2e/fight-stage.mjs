@@ -5,6 +5,7 @@
  * all of it and puts the settings back.
  */
 import { expect } from "./fixtures.mjs";
+import { closeParty, poolsBack, poolsNow } from "./pools.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{key: string, name: string, type: "pc"|"npc", own?: boolean, system?: any, flags?: any, abilities?: Record<string, number>, items?: any[]}} Who own: the player's; abilities: each printed name's rating, its pool full */
@@ -14,11 +15,12 @@ import { expect } from "./fixtures.mjs";
  * @param {Page} player
  * @param {string} name every document's
  * @param {Who[]} people
- * @returns {Promise<{scene: string, book: string, combat: string, actors: Record<string, string>, turns: Record<string, string>, tokens: Record<string, string>, was: any}>} ids by key
+ * @returns {Promise<{scene: string, book: string, combat: string, actors: Record<string, string>, turns: Record<string, string>, tokens: Record<string, string>, was: any, pools: any}>} ids by key
  */
 export async function stageFight(gm, player, name, people) {
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
-  const was = await gm.evaluate(() => ({ scene: /** @type {any} */ (game).scenes.active?.id ?? null, settings: Object.fromEntries(["rules", "stage", "dashboard", "foeSeen", "partyPools"].map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)])) }));
+  const pools = await poolsNow(gm);
+  const was = await gm.evaluate(() => ({ scene: /** @type {any} */ (game).scenes.active?.id ?? null, settings: Object.fromEntries(["rules", "stage", "dashboard", "foeSeen"].map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)])) }));
   const ids = await gm.evaluate(async ([name, user, people]) => {
     const F = /** @type {any} */ (foundry);
     const g = /** @type {any} */ (game);
@@ -58,7 +60,7 @@ export async function stageFight(gm, player, name, people) {
     const byKey = (/** @type {any[]} */ docs, /** @type {string} */ k) => Object.fromEntries(/** @type {any[]} */ (people).map((p) => [p.key, of(docs, p.key)[k]]));
     return { scene: scene.id, book: book.id, combat: combat.id, actors, turns: byKey(turns, "id"), tokens: byKey(tokens, "uuid") };
   }, /** @type {const} */ ([name, playerId, people]));
-  const made = { ...ids, was };
+  const made = { ...ids, was, pools };
   try {
     await seeFight(gm, player, ids.scene, people.length);
   } catch (error) {
@@ -107,10 +109,9 @@ async function seeFight(gm, player, scene, turns) {
     await expect(page.locator("#sots-extras-carousel.is-large")).toBeVisible();
     // with tokens left over, the scene's window comes after the scene: they are kept, or it asks again at the next one earned
     if (await page.evaluate(async () => Boolean(/** @type {any} */ (game).user.isGM && (await import(new URL("/modules/sots-extras/scripts/rules/refresh.mjs", location.href).href)).unused()))) {
-      await page.locator("#sots-extras-refresh-panel").waitFor({ timeout: 3000 }).then(() => page.evaluate(async () => {
+      await page.locator(".sots-party").waitFor({ timeout: 3000 }).then(() => page.evaluate(async () => {
         await (await import(new URL("/modules/sots-extras/scripts/rules/refresh.mjs", location.href).href)).endScene(true);
-        await /** @type {any} */ (foundry).applications.instances.get("sots-extras-refresh-panel")?.close();
-      })).catch(() => undefined);
+      })).then(() => closeParty(page)).catch(() => undefined);
     }
     await page.evaluate(() => {
       const ui = /** @type {any} */ (globalThis).ui;
@@ -130,6 +131,7 @@ export async function strikeFight(gm, player, ids) {
   await player.evaluate(() => {
     for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
   });
+  await poolsBack(gm, ids.pools);
   await gm.evaluate(async (got) => {
     const g = /** @type {any} */ (game);
     for (const [k, v] of Object.entries(got.was.settings)) await g.settings.set("sots-extras", k, v);

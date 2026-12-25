@@ -4,6 +4,7 @@
  */
 .sots-extras .sots-foe-card {
   --sots-extras-ink: var(--sots-extras-c-foe);
+  --sots-extras-on-fill: var(--sots-extras-on-foe, var(--sots-extras-c-cream));
   --sots-extras-cream: var(--sots-extras-c-cream);
   --sots-extras-text: var(--sots-extras-c-text);
 
@@ -76,7 +77,7 @@
 
 .sots-extras .sots-foe-card .sots-foe-forms button[aria-pressed="true"] {
   background: var(--sots-extras-c-foe);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-foe, var(--sots-extras-c-cream));
 }
 
 .sots-extras .sots-foe-card .sots-foe-ends {
@@ -347,7 +348,7 @@
 .sots-extras .sots-foe-card .sots-foe-button.is-strong,
 .sots-extras .sots-foe-card .sots-foe-button[aria-pressed="true"] {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras .sots-foe-card .sots-foe-button:hover:not(:disabled) {

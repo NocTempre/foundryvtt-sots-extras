@@ -1,0 +1,149 @@
+[
+ {
+  "n": 1,
+  "kind": "breaks",
+  "case": "An entry not read in full is only a number in the summary, with no name, reason or way to look at it.",
+  "state": "flaw",
+  "test": "tools/e2e/integration/import-all.spec.mjs",
+  "failed": "Two rows of three had an Inspect button that opened another entry: their rows named none"
+ },
+ {
+  "n": 2,
+  "kind": "breaks",
+  "case": "Put mine back overwrites a value the GM typed after using the book's.",
+  "state": "flaw",
+  "test": "tools/e2e/integration/import-all.spec.mjs",
+  "failed": "expected \"typed since\", received \"by hand\""
+ },
+ {
+  "n": 3,
+  "kind": "breaks",
+  "case": "After some rows are switched one by one, the button for all has the wrong number or direction, or undoes the wrong rows.",
+  "state": "holds",
+  "tried": "In the full import of four books and 54 articles, walked by hand on a live world: one of three rows switched, then the button said \"for all 2\" and changed only those two"
+ },
+ {
+  "n": 4,
+  "kind": "breaks",
+  "case": "Try again on one failed site wipes the rest of the report and the old values needed to put things back.",
+  "state": "holds",
+  "tried": "By hand, with a site made to fail once: after Try again the rest of the report stood, and Put mine back restored all three values"
+ },
+ {
+  "n": 5,
+  "kind": "breaks",
+  "case": "A second import lists values the GM took from the book, or put back, as the wrong kind of change.",
+  "state": "holds",
+  "tried": "By hand: values taken from the book were not listed as kept by the next import; integration/keep.spec.mjs covers the rest"
+ },
+ {
+  "n": 6,
+  "kind": "breaks",
+  "case": "Reloading the page halfway leaves an import that looks as if it still runs, or doubles on the next try.",
+  "state": "flaw",
+  "test": "tools/e2e/integration/import-all.spec.mjs",
+  "failed": "The report read \"Another GM is importing now.\" with no Go on, for as long as the window stayed open; and a book whose PDF was gone fell out of the report, which then said it had finished"
+ },
+ {
+  "n": 7,
+  "kind": "breaks",
+  "case": "Closing the window during an import loses the progress or lets a second import start.",
+  "state": "holds",
+  "tried": "In the full import of four books and 54 articles, walked by hand on a live world: closed and opened again, the window showed the progress, and no second import could start"
+ },
+ {
+  "n": 8,
+  "kind": "breaks",
+  "case": "After Stop the report claims it finished, or sources never reached look done or wait for ever.",
+  "state": "holds",
+  "tried": "In the full import of four books and 54 articles, walked by hand on a live world: \"Stopped. What came in stays.\", \"Stopped after 8\" on the source it was on, and \"Not started\" on the rest"
+ },
+ {
+  "n": 9,
+  "kind": "breaks",
+  "case": "Things the GM renamed, moved or deleted come back as doubles or go back to where they were.",
+  "state": "holds",
+  "tried": "By hand: a renamed foe kept its name, a moved one its folder, no doubles; a deleted one comes back, as the import brings what is not there"
+ },
+ {
+  "n": 10,
+  "kind": "breaks",
+  "case": "An optional rule arrives switched on, or a later import switches off one the GM turned on.",
+  "state": "holds",
+  "tried": "By hand: every optional rule came in off, and one switched on stayed on after another import"
+ },
+ {
+  "n": 11,
+  "kind": "breaks",
+  "case": "A value typed over in Inspect is forgotten by the next Import all, or counts as a conflict with the book.",
+  "state": "holds",
+  "tried": "By hand: a name typed over in Inspect was used by the next import and not listed as kept"
+ },
+ {
+  "n": 12,
+  "kind": "breaks",
+  "case": "A site that hangs holds up the whole import, and an article gone from its site is not told of.",
+  "state": "flaw",
+  "test": "tools/e2e/integration/import-all.spec.mjs",
+  "failed": "expected data-state \"failed\", received \"now\" after 90 seconds; and for an article gone from its site, toHaveCount expected 1, received 0"
+ },
+ {
+  "n": 13,
+  "kind": "breaks",
+  "case": "Adding several PDFs at once loses the good ones because of a bad one, or does not say which was refused.",
+  "state": "holds",
+  "tried": "By hand: a good PDF and two wrong files added at once; the good one came in and both others were named"
+ },
+ {
+  "n": 14,
+  "kind": "breaks",
+  "case": "With Keep them on the server unticked, books look ready but cannot be imported after a reload.",
+  "state": "holds",
+  "tried": "By hand: added with the box unticked, then reloaded, the book said it needs its PDF"
+ },
+ {
+  "n": 15,
+  "kind": "misread",
+  "case": "'1 left out' is taken for the failed site or the skipped book, so a missing foe is never noticed.",
+  "state": "flaw",
+  "test": "tools/e2e/integration/import-all.spec.mjs",
+  "failed": "expected /^Import finished: .*, 1 failed$/u, received \"Import finished: 0 brought in, 0 kept as you have them, 0 left out\""
+ },
+ {
+  "n": 16,
+  "kind": "misread",
+  "case": "Use the book's for all is taken to replace everything the GM ever changed.",
+  "state": "holds",
+  "tried": "By hand: the whole world compared before and after; only the listed values and the report had changed"
+ },
+ {
+  "n": 17,
+  "kind": "misread",
+  "case": "A double click on Use the book's for all undoes itself, and the heading still says the values are kept as the GM has them.",
+  "state": "holds",
+  "tried": "A test clicked twice in a row and passed at once; the buttons now also stay off for half a second after a click"
+ },
+ {
+  "n": 18,
+  "kind": "breaks",
+  "case": "With two GMs the import runs twice, or a player can open it.",
+  "state": "flaw",
+  "test": "tools/e2e/integration/import-all.spec.mjs",
+  "failed": "[data-action=importAll] expected disabled, received enabled"
+ },
+ {
+  "n": 19,
+  "kind": "breaks",
+  "case": "At the smallest screen with long texts, buttons or the end of the list cannot be reached.",
+  "state": "flaw",
+  "test": "tools/e2e/integration/import-all.spec.mjs",
+  "failed": "A name of 90 letters was printed over the next two columns of the kept list; every button could be reached"
+ },
+ {
+  "n": 20,
+  "kind": "breaks",
+  "case": "With nothing to do, the import offers a pointless action or claims success.",
+  "state": "holds",
+  "tried": "By hand, with no PDF and the sites failing: \"0 brought in, 0 kept as you have them, 0 left out, 3 failed\", with Try again on each"
+ }
+]

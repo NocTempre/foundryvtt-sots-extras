@@ -15,6 +15,7 @@
 .sots-extras.sots-dressed,
 .sots-extras.sots-ranks {
   --sots-extras-ink: var(--sots-extras-c-ink);
+  --sots-extras-on-fill: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
   --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);
   --sots-extras-changed: var(--sots-extras-c-good);
   --sots-extras-link: var(--sots-extras-c-link);
@@ -33,6 +34,7 @@
 .sots-extras.sots-hero.sots-foe,
 .sots-extras.sots-chat.is-foe {
   --sots-extras-ink: var(--sots-extras-c-foe);
+  --sots-extras-on-fill: var(--sots-extras-on-foe, var(--sots-extras-c-cream));
   --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);
 }
 
@@ -114,17 +116,6 @@
   text-align: right;
 }
 
-.sots-extras .sots-party button {
-  width: 1.125rem;
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  text-align: center;
-}
-
-.sots-extras .sots-party-value {
-  min-width: 2ch;
-  text-align: center;
-}
-
 /* Boxes: a maroon rule with the bottom-right corner cut */
 .sots-extras .sots-box {
   position: relative;
@@ -168,7 +159,7 @@
   padding: var(--sots-extras-space-2) 0;
   border: 0;
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-15);
   font-variant: small-caps;
@@ -339,7 +330,7 @@
 
 .sots-extras .sots-gender input:checked + .sots-gender-mark {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras .sots-gender input:focus-visible + .sots-gender-mark {
@@ -537,6 +528,9 @@
 }
 
 .sots-extras .sots-pip {
+  /* its line: its own colour, or that colour gone dark where it is too pale for paper */
+  --sots-extras-edge: color(from var(--sots-extras-dot, var(--sots-extras-ink)) xyz-d65 calc(x * clamp(0.05, (var(--sots-extras-size-pale) - y) * 10000, 1)) calc(y * clamp(0.05, (var(--sots-extras-size-pale) - y) * 10000, 1)) calc(z * clamp(0.05, (var(--sots-extras-size-pale) - y) * 10000, 1)));
+
   display: inline-block;
   box-sizing: border-box;
   width: var(--sots-extras-pip);
@@ -560,18 +554,18 @@
 
 /* a row's dots take the colour of what they count (--sots-extras-dot, from the rules' palette and the ability groups), the ink where none is set */
 .sots-extras .sots-pip.filled {
-  border-color: var(--sots-extras-dot, var(--sots-extras-ink));
+  border-color: var(--sots-extras-edge);
   background: var(--sots-extras-dot, var(--sots-extras-ink));
 }
 
 .sots-extras .sots-pip.staged {
   border-style: dashed;
-  border-color: var(--sots-extras-dot, var(--sots-extras-ink));
+  border-color: var(--sots-extras-edge);
 }
 
 .sots-extras .sots-pip.spent {
-  border-color: var(--sots-extras-dot, var(--sots-extras-ink));
-  background: radial-gradient(circle, var(--sots-extras-dot, var(--sots-extras-ink-soft)) 0 22%, transparent 26%);
+  border-color: var(--sots-extras-edge);
+  background: radial-gradient(circle, var(--sots-extras-edge) 0 22%, transparent 26%);
 }
 
 /* one use of something: glass, whatever kind of row it stands in */
@@ -851,7 +845,7 @@
 
 .sots-extras button.sots-talent.is-open {
   background: var(--sots-extras-c-talent);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-talent, var(--sots-extras-c-cream));
   clip-path: polygon(0.5rem 0, calc(100% - 0.5rem) 0, 100% 50%, calc(100% - 0.5rem) 100%, 0.5rem 100%, 0 50%);
 }
 
@@ -1041,7 +1035,7 @@
   height: var(--sots-extras-coin-size);
   border-radius: 50%;
   background: var(--sots-extras-coin);
-  color: oklch(from var(--sots-extras-coin) clamp(0.2, (0.62 - l) * 1000, 0.97) 0.01 80deg);
+  color: oklch(from var(--sots-extras-coin) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
   font: 700 calc(var(--sots-extras-coin-size) * 0.6) / 1 var(--sots-extras-serif);
   font-variant-numeric: lining-nums;
   text-shadow: none;
@@ -1219,7 +1213,7 @@
 
 .sots-extras .sots-tag.on {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 /* what the hero's Sorcery hurts, over their Spheres */
@@ -1283,7 +1277,7 @@
 
 .sots-extras .sots-tpip.current {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
   font-weight: 700;
 }
 
@@ -1369,7 +1363,7 @@
   margin: var(--sots-extras-space-4) 0 0;
   padding: 1px 0;
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
   font-size: var(--sots-extras-text-14);
   font-variant: small-caps;
   font-weight: 600;
@@ -1720,488 +1714,6 @@
   white-space: nowrap;
 }
 
-/* The importer: a shelf of books, then four steps on the warm page under a night band */
-.sots-extras.sots-importer {
-  --sots-extras-link: var(--sots-extras-c-link);
-  --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-link) 70%, black);
-
-  background: var(--sots-extras-c-desk);
-  color: var(--sots-extras-c-desk-text);
-}
-
-.sots-extras.sots-importer .sots-importer-file,
-.sots-extras.sots-importer .sots-importer-body {
-  display: grid;
-  gap: var(--sots-extras-space-10);
-  font-family: var(--sots-extras-serif);
-}
-
-.sots-extras.sots-importer .sots-importer-band {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: calc(-1 * var(--sots-extras-space-4)) calc(-1 * var(--sots-extras-space-4)) 0;
-  padding: var(--sots-extras-space-6) var(--sots-extras-space-12);
-  background: var(--sots-extras-c-indigo);
-  color: var(--sots-extras-c-on-night);
-}
-
-.sots-extras.sots-importer .sots-importer-band h2 {
-  margin: 0;
-  border: 0;
-  color: inherit;
-  font-family: var(--sots-extras-display);
-  font-size: var(--sots-extras-text-19);
-}
-
-.sots-extras.sots-importer .sots-importer-shelf {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--sots-extras-space-10);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sots-extras.sots-importer .sots-importer-book {
-  display: flex;
-  flex-direction: column;
-  background: var(--sots-extras-c-leaf);
-}
-
-.sots-extras.sots-importer .sots-importer-spine {
-  display: flex;
-  align-items: flex-end;
-  height: 6.5rem;
-  background: var(--sots-extras-c-indigo);
-  color: var(--sots-extras-c-on-night);
-  font-family: var(--sots-extras-display);
-  font-size: var(--sots-extras-text-15);
-}
-
-.sots-extras.sots-importer .sots-importer-spine img {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  object-fit: cover;
-}
-
-.sots-extras.sots-importer .sots-importer-spine span {
-  padding: var(--sots-extras-space-6);
-}
-
-.sots-extras.sots-importer .sots-importer-card {
-  display: grid;
-  gap: var(--sots-extras-space-2);
-  justify-items: start;
-  padding: var(--sots-extras-space-6);
-}
-
-.sots-extras.sots-importer .sots-importer-card small,
-.sots-extras.sots-importer .sots-importer-lands small {
-  font-size: var(--sots-extras-text-13);
-}
-
-.sots-extras.sots-importer .sots-importer-when {
-  color: var(--sots-extras-c-good);
-}
-
-.sots-extras.sots-importer .sots-importer-go,
-.sots-extras.sots-importer .sots-importer-back {
-  width: auto;
-  height: auto;
-  padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
-  border-radius: 0;
-  font-family: inherit;
-}
-
-.sots-extras.sots-importer .sots-importer-go {
-  border: 0;
-  background: var(--sots-extras-c-good);
-  color: var(--sots-extras-c-on-night);
-}
-
-/* a book's two ways in: import it, or get it from its publisher */
-.sots-extras.sots-importer .sots-importer-ways {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sots-extras-space-6) var(--sots-extras-space-8);
-  align-items: center;
-  margin-top: var(--sots-extras-space-4);
-}
-
-.sots-extras.sots-importer .sots-importer-buy {
-  padding: 1px var(--sots-extras-space-10);
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-good);
-  color: var(--sots-extras-c-good);
-}
-
-.sots-extras.sots-importer .sots-importer-buy:hover {
-  background: var(--sots-extras-c-good);
-  color: var(--sots-extras-c-on-night);
-  text-shadow: none;
-}
-
-/* the stamp lies across the button of a book the importer does not read yet */
-.sots-extras.sots-importer .sots-importer-soon {
-  display: inline-grid;
-  place-items: center;
-}
-
-.sots-extras.sots-importer .sots-importer-soon > * {
-  grid-area: 1 / 1;
-}
-
-.sots-extras.sots-importer .sots-importer-soon button {
-  justify-content: flex-start;
-  width: 10.25rem;
-  background: var(--sots-extras-c-good-dim);
-  color: var(--sots-extras-c-leaf);
-  opacity: 1;
-}
-
-.sots-extras.sots-importer .sots-importer-soon b {
-  padding: 0 var(--sots-extras-space-6);
-  border: 2px solid var(--sots-extras-c-stamp);
-  background: var(--sots-extras-c-leaf);
-  color: var(--sots-extras-c-stamp);
-  font-size: var(--sots-extras-text-12);
-  line-height: 1.3;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  justify-self: end;
-  transform: rotate(-7deg);
-  pointer-events: none;
-}
-
-.sots-extras.sots-importer .sots-importer-back {
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-text);
-  background: none;
-  color: inherit;
-  font-style: italic;
-}
-
-.sots-extras.sots-importer .sots-importer-note {
-  margin: 0;
-  color: var(--sots-extras-c-quiet);
-  font-size: var(--sots-extras-text-13);
-  font-style: italic;
-}
-
-.sots-extras.sots-importer .sots-importer-steps {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--sots-extras-space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sots-extras.sots-importer .sots-importer-steps li {
-  padding: var(--sots-extras-space-3) var(--sots-extras-space-8);
-  background: var(--sots-extras-c-desk-deep);
-  color: var(--sots-extras-c-quiet);
-  font-size: var(--sots-extras-text-13);
-}
-
-.sots-extras.sots-importer .sots-importer-steps .is-done {
-  background: var(--sots-extras-c-slate);
-  color: var(--sots-extras-c-on-night);
-}
-
-.sots-extras.sots-importer .sots-importer-steps .is-on {
-  background: var(--sots-extras-c-good);
-  color: var(--sots-extras-c-on-night);
-}
-
-.sots-extras.sots-importer .sots-importer-pick {
-  display: grid;
-  gap: var(--sots-extras-space-4);
-}
-
-.sots-extras.sots-importer .sots-importer-review {
-  display: grid;
-  grid-template-columns: 12.5rem minmax(0, 1fr) 11.25rem;
-  gap: var(--sots-extras-space-8);
-  height: 23.75rem;
-}
-
-.sots-extras.sots-importer .sots-importer-list {
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  background: var(--sots-extras-c-leaf);
-  list-style: none;
-}
-
-.sots-extras.sots-importer .sots-importer-group {
-  display: flex;
-  gap: var(--sots-extras-space-6);
-  align-items: center;
-  padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
-  background: var(--sots-extras-group);
-  color: var(--sots-extras-c-on-night);
-  font-family: var(--sots-extras-display);
-  font-size: var(--sots-extras-text-14);
-}
-
-.sots-extras.sots-importer .sots-importer-item {
-  display: flex;
-  gap: var(--sots-extras-space-6);
-  align-items: center;
-  padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
-}
-
-.sots-extras.sots-importer .sots-importer-item.is-sub {
-  padding-left: var(--sots-extras-space-20);
-}
-
-.sots-extras.sots-importer .sots-importer-item.is-on {
-  background: var(--sots-extras-c-desk);
-}
-
-.sots-extras.sots-importer .sots-importer-check {
-  flex: none;
-  width: 0.75rem;
-  height: 0.75rem;
-  min-height: 0;
-  padding: 0;
-  border: var(--sots-extras-size-line-strong) solid var(--sots-extras-c-slate);
-  border-radius: 0;
-  background: none;
-}
-
-.sots-extras.sots-importer .sots-importer-check.is-kept {
-  background: var(--sots-extras-c-slate);
-}
-
-.sots-extras.sots-importer .sots-importer-group .sots-importer-check {
-  border-color: var(--sots-extras-c-on-night);
-}
-
-.sots-extras.sots-importer .sots-importer-group .sots-importer-check.is-kept {
-  background: var(--sots-extras-c-on-night);
-}
-
-.sots-extras.sots-importer .sots-importer-item.is-low .sots-importer-check {
-  border-color: var(--sots-extras-c-doubt);
-  background: var(--sots-extras-c-doubt-soft);
-}
-
-.sots-extras.sots-importer .sots-importer-label {
-  display: block;
-  flex: 1;
-  width: auto;
-  height: auto;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font-family: inherit;
-  font-size: var(--sots-extras-text-14);
-  line-height: 1.3;
-  text-align: left;
-}
-
-.sots-extras.sots-importer .sots-importer-page {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  margin: 0;
-  background: var(--sots-extras-c-slate-deep);
-}
-
-/* the whole page fits its column; the box sits in shares of it */
-.sots-extras.sots-importer .sots-importer-sheet {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-}
-
-.sots-extras.sots-importer .sots-importer-paper {
-  position: relative;
-}
-
-.sots-extras.sots-importer .sots-importer-sheet img {
-  display: block;
-  width: 100%;
-  border: 0;
-}
-
-.sots-extras.sots-importer .sots-importer-box {
-  position: absolute;
-  border: 2px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
-}
-
-.sots-extras.sots-importer .sots-importer-page figcaption {
-  --sots-extras-link: color-mix(in oklab, var(--sots-extras-c-link) 40%, white);
-  --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-c-link) 30%, white);
-
-  padding: var(--sots-extras-space-3) var(--sots-extras-space-8);
-  color: var(--sots-extras-c-on-night);
-  font-size: var(--sots-extras-text-13);
-}
-
-.sots-extras.sots-importer .sots-importer-lands {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sots-extras-space-3);
-  overflow-y: auto;
-  padding: var(--sots-extras-space-6);
-  background: var(--sots-extras-c-leaf);
-}
-
-.sots-extras.sots-importer .sots-importer-reading {
-  display: grid;
-  gap: var(--sots-extras-space-2);
-  font-size: var(--sots-extras-text-13);
-}
-
-.sots-extras.sots-importer .sots-importer-reading input,
-.sots-extras.sots-importer .sots-importer-reading textarea,
-.sots-extras.sots-importer .sots-importer-reading select {
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
-  color: var(--sots-extras-text);
-}
-
-.sots-extras.sots-importer .sots-importer-lands img {
-  width: 100%;
-  border: 0;
-}
-
-.sots-extras.sots-importer .sots-importer-foot {
-  display: flex;
-  justify-content: space-between;
-}
-
-.sots-extras.sots-importer .sots-importer-results {
-  margin: 0;
-  padding-left: var(--sots-extras-space-18);
-}
-
-.sots-extras.sots-importer .sots-importer-heading {
-  margin: 0;
-  color: var(--sots-extras-ink);
-}
-
-.sots-extras.sots-importer .sots-importer-results .content-link {
-  border-color: currentcolor;
-  background: none;
-  color: var(--sots-extras-ink);
-}
-
-.sots-extras.sots-importer .sots-importer-misses {
-  opacity: 0.7;
-  font-style: italic;
-}
-
-/* online articles: a card a site, the list to choose from, and an article beside what was read of it */
-.sots-extras.sots-importer .sots-importer-sites {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sots-extras-space-10);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sots-extras.sots-importer .sots-importer-site {
-  align-content: start;
-  background: var(--sots-extras-c-leaf);
-}
-
-.sots-extras.sots-importer .sots-importer-site .sots-importer-ways {
-  align-self: end;
-}
-
-.sots-extras.sots-importer .sots-importer-choose {
-  height: 21rem;
-}
-
-.sots-extras.sots-importer .sots-importer-choose .sots-importer-item {
-  font-size: var(--sots-extras-text-14);
-}
-
-.sots-extras.sots-importer .sots-importer-all {
-  display: flex;
-  gap: var(--sots-extras-space-6);
-  align-items: center;
-  padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
-}
-
-.sots-extras.sots-importer .sots-importer-group span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* some of a list is ticked: half the box */
-.sots-extras.sots-importer .sots-importer-check.is-some {
-  background: linear-gradient(to top left, var(--sots-extras-c-slate) 50%, transparent 50%);
-}
-
-.sots-extras.sots-importer .sots-importer-group .sots-importer-check.is-some {
-  background: linear-gradient(to top left, var(--sots-extras-c-on-night) 50%, transparent 50%);
-}
-
-.sots-extras.sots-importer .sots-importer-item :disabled {
-  opacity: var(--sots-extras-shape-off);
-}
-
-.sots-extras.sots-importer .sots-importer-reading-head {
-  margin-top: var(--sots-extras-space-10);
-  padding-left: var(--sots-extras-space-8);
-  background: var(--sots-extras-c-slate);
-}
-
-.sots-extras.sots-importer .sots-importer-post-link {
-  color: var(--sots-extras-link);
-  text-decoration: underline;
-}
-
-.sots-extras.sots-importer .sots-importer-tag {
-  padding: 0 var(--sots-extras-space-6);
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-quiet);
-  color: var(--sots-extras-c-quiet);
-  font-size: var(--sots-extras-text-13);
-  line-height: 1.3;
-}
-
-.sots-extras.sots-importer .sots-importer-off {
-  color: var(--sots-extras-c-stamp);
-}
-
-.sots-extras.sots-importer .sots-importer-article {
-  flex: 1;
-  overflow-y: auto;
-  min-height: 0;
-  padding: var(--sots-extras-space-12) var(--sots-extras-space-16);
-  background: var(--sots-extras-c-leaf);
-  font-size: var(--sots-extras-text-13);
-  line-height: 1.35;
-}
-
-.sots-extras.sots-importer .sots-importer-line {
-  margin: 0 0 var(--sots-extras-space-5);
-}
-
-.sots-extras.sots-importer .sots-importer-line.is-head {
-  font-family: var(--sots-extras-display);
-  font-size: var(--sots-extras-text-16);
-}
-
-.sots-extras.sots-importer .sots-importer-read {
-  margin: 0 calc(-1 * var(--sots-extras-space-6)) var(--sots-extras-space-5);
-  padding: var(--sots-extras-space-4) var(--sots-extras-space-6);
-  background: color-mix(in srgb, var(--sots-extras-c-doubt-soft) 45%, transparent);
-  outline: 2px solid var(--sots-extras-c-doubt);
-}
-
 .sots-extras .sots-band-card [data-sots-band-test] {
   width: 100%;
 }
@@ -2512,7 +2024,7 @@
   margin-left: auto;
   border: 0;
   background: var(--sots-extras-c-good);
-  color: var(--sots-extras-c-on-night);
+  color: var(--sots-extras-on-good, var(--sots-extras-c-cream));
   font-size: var(--sots-extras-text-16);
 }
 
@@ -2766,7 +2278,7 @@
 .sots-extras.sots-chat-pass .message-header {
   padding: var(--sots-extras-space-3) var(--sots-extras-space-8);
   background: var(--sots-extras-c-foe);
-  color: var(--sots-extras-c-on-night);
+  color: var(--sots-extras-on-foe, var(--sots-extras-c-cream));
 }
 
 .sots-extras.sots-chat-pass .message-header .message-sender {
@@ -2882,7 +2394,7 @@
 
 .sots-extras .sots-tabs a.active {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 /* eight pages or more: groups down the side, the open group's pages across the top */
@@ -3187,9 +2699,6 @@
 
 /* Token buckets: the party's and the hero's own, each a count against its most */
 .sots-extras .sots-bucket-box {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sots-extras-space-4) var(--sots-extras-space-16);
   padding: var(--sots-extras-space-6) var(--sots-extras-space-7) var(--sots-extras-space-12);
 }
 
@@ -3199,11 +2708,6 @@
   gap: var(--sots-extras-space-4);
 }
 
-.sots-extras .sots-bucket-head {
-  color: var(--sots-extras-ink);
-  font-size: var(--sots-extras-text-16);
-}
-
 .sots-extras .sots-bucket {
   display: flex;
   align-items: center;
@@ -3211,7 +2715,6 @@
   color: var(--sots-extras-ink);
 }
 
-.sots-extras.sots-hero .sots-bucket > button[data-action="partyPool"],
 .sots-extras.sots-hero .sots-bucket > button[data-action="bucket"],
 .sots-extras.sots-hero .sots-bucket .sots-refill {
   width: 1.125rem;
@@ -3289,7 +2792,7 @@
 
 .sots-extras.sots-clue.sots-ability-sheet .sots-clue-band {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-ability-sheet:has(.sots-special-costs) .sots-clue-band {
@@ -3408,7 +2911,7 @@
 .sots-extras .sots-tpip.current[data-band] {
   border-color: var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink)));
   background: var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink)));
-  color: var(--sots-extras-cream);
+  color: oklch(from var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink))) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
 }
 
 /* a combat row's weapon: a line under the row, opening the weapon's sheet */

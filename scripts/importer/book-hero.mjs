@@ -1,12 +1,11 @@
 /**
  * Writes a ready-made hero, keeping what the table has changed or spent since.
  */
-import { MODULE_ID, PROFESSIONS } from "../sheet/pack.mjs";
-import { keyOf, sheetAbilities, CIRCLES } from "../sheet/layout.mjs";
+import { MODULE_ID } from "../sheet/pack.mjs";
+import { sheetAbilities, CIRCLES } from "../sheet/layout.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
 import { add, read } from "../sheet/lists.mjs";
-import { giveOrigin, ORIGIN } from "../sheet/origin.mjs";
-import { giveWeapons } from "../sheet/ability-item.mjs";
+import { ORIGIN } from "../sheet/origin.mjs";
 import { fieldsOf, shown } from "./keep.mjs";
 import { abilityName } from "../adventure/clue.mjs";
 import { stamped, allegianceUuid, figureOf } from "./book-docs.mjs";
@@ -20,21 +19,6 @@ const t = words("Import");
 /** @typedef {import("./keep.mjs").Field} Field */
 /** @typedef {import("./hero.mjs").HeroPlan} HeroPlan */
 /** @typedef {{origin: any, ability: any}|null} Kin the imported Ancestry a hero is of, and the ability of its own */
-
-/**
- * The Profession a hero's line names, looked for once, as the hero is written: an imported one, else the sheet's own.
- * @param {string} name
- * @returns {Promise<any>} the item, or null for one only typed
- */
-async function professionNamed(name) {
-  const own = game.packs?.get(`${MODULE_ID}.${PROFESSIONS}`);
-  const imported = /** @type {any[]} */ (game.packs?.contents ?? []).filter((p) => p.collection.startsWith("world.sots-") && p.collection.endsWith("-professions"));
-  for (const pack of /** @type {any[]} */ ([...imported, ...(own ? [own] : [])])) {
-    const hit = [...(await pack.getIndex())].find((/** @type {any} */ e) => keyOf(e.name) === keyOf(name));
-    if (hit) return pack.getDocument(hit._id);
-  }
-  return null;
-}
 
 /**
  * A hero's abilities arrive from the sheet's compendium a moment after the
@@ -124,22 +108,6 @@ async function ratingFields(actor, plan, fresh) {
 const isOccupation = (/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1;
 
 /**
- * Gives a hero the Profession the book names: the imported one, else its name alone.
- * @param {any} actor
- * @param {string} name
- */
-async function giveProfession(actor, name) {
-  const def = await professionNamed(name);
-  if (def) {
-    await giveOrigin(actor, def);
-    return;
-  }
-  const occupation = actor.items.find(isOccupation);
-  if (occupation) await occupation.update({ name });
-  else await actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name, system: { slotIndex: -1 } }]);
-}
-
-/**
  * The ability an Ancestry has of its own, in the box the sheet keeps for it.
  * @param {any} actor
  * @param {{name: string, rating: number}} ancestry
@@ -150,7 +118,8 @@ function ancestryField(actor, { name: people, rating }, kin) {
   const name = t("AncestryAbility", { name: people });
   const isIt = (/** @type {any} */ i) => i.type === "investigativeAbility" && i.flags?.[MODULE_ID]?.imported === "ancestry";
   const have = actor.items.find((/** @type {any} */ i) => isIt(i.toObject()));
-  const make = () => actor.createEmbeddedDocuments("Item", [{ ...(kin ? /** @type {any} */ (game.items)?.fromCompendium(kin.ability) : {}), type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative, ...(kin ? { notes: kin.ability.system.notes } : {}) }, flags: { [MODULE_ID]: { imported: "ancestry", ...(kin ? { source: kin.ability.uuid } : {}) } } }]);
+  /** @type {import("./makers.mjs").Make} */
+  const make = ["items", [{ ...(kin ? /** @type {any} */ (game.items)?.fromCompendium(kin.ability) : {}), type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative, ...(kin ? { notes: kin.ability.system.notes } : {}) }, flags: { [MODULE_ID]: { imported: "ancestry", ...(kin ? { source: kin.ability.uuid } : {}) } } }]];
   return { key: "ancestry", label: name, book: rating, firm: true, read: (s) => s.items.find(isIt)?.system.rating ?? "", ...(have ? { items: [{ "_id": have.id, "system.rating": rating }] } : { make }) };
 }
 
@@ -164,20 +133,19 @@ function ancestryField(actor, { name: people, rating }, kin) {
 function originFields(actor, plan, kin) {
   /** @type {Field[]} */
   const fields = [];
-  if (plan.profession) fields.push({ key: "profession", book: plan.profession, read: (s) => s.items.find(isOccupation)?.name ?? "", make: () => giveProfession(actor, plan.profession) });
-  if (kin) fields.push({ key: "origin", book: String(kin.origin.name), read: (s) => s.items.find((/** @type {any} */ i) => i.type === ORIGIN)?.name ?? "", make: () => giveOrigin(actor, kin.origin, { opens: false }) });
+  if (plan.profession) fields.push({ key: "profession", book: plan.profession, read: (s) => s.items.find(isOccupation)?.name ?? "", make: ["profession", plan.profession] });
+  if (kin) fields.push({ key: "origin", book: String(kin.origin.name), read: (s) => s.items.find((/** @type {any} */ i) => i.type === ORIGIN)?.name ?? "", make: ["origin", String(kin.origin.uuid)] });
   if (plan.ancestry) fields.push(ancestryField(actor, plan.ancestry, kin));
   return fields;
 }
 
 /**
  * A piece of gear, known by the book's words for it: one on the sheet stays as the table has it, one the table took off is offered again.
- * @param {any} actor
  * @param {string} name
  * @param {number} n its place in the book's list
  * @returns {Field}
  */
-function gearField(actor, name, n) {
+function gearField(name, n) {
   const importedAs = (/** @type {any} */ i) => {
     const said = i.flags?.[MODULE_ID]?.imported;
     return said === true ? i.name : said;
@@ -188,7 +156,7 @@ function gearField(actor, name, n) {
     book: name,
     firm: true,
     read: (s) => (s.items.some((/** @type {any} */ i) => i.type === "equipment" && importedAs(i) === name) ? name : ""),
-    make: () => actor.createEmbeddedDocuments("Item", [{ type: "equipment", name, sort: (n + 1) * 1000, system: { categoryId: "general" }, flags: { [MODULE_ID]: { imported: name } } }]),
+    make: ["items", [{ type: "equipment", name, sort: (n + 1) * 1000, system: { categoryId: "general" }, flags: { [MODULE_ID]: { imported: name } } }]],
   };
 }
 
@@ -215,7 +183,7 @@ function weaponField(actor, w) {
       return i ? { name: w.name, modifier: i.system.damage.modifier } : "";
     },
     show: (v) => (v ? `${v.name || abilityName(w.ability)} ${v.modifier < 0 ? "" : "+"}${v.modifier}` : shown("")),
-    ...(have ? { items: [{ "_id": have.id, "system.damage.modifier": w.modifier }] } : { make: () => giveWeapons(actor, [{ ...w, imported: at }]) }),
+    ...(have ? { items: [{ "_id": have.id, "system.damage.modifier": w.modifier }] } : { make: ["weapons", [{ ...w, imported: at }]] }),
   };
 }
 
@@ -236,7 +204,7 @@ export async function putHero({ reg, keeper, art = [] }, key, plan, kin = null) 
     ...(await listFields(reg, actor, plan)),
     ...(await ratingFields(actor, plan, fresh)),
     ...originFields(actor, plan, kin),
-    ...plan.gear.map((name, n) => gearField(actor, name, n)),
+    ...plan.gear.map((name, n) => gearField(name, n)),
     ...plan.weapons.map((w) => weaponField(actor, w)),
   ];
   await keeper.keep([{ doc: actor, fresh, fields }]);

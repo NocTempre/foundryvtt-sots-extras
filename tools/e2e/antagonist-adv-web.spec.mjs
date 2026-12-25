@@ -14,7 +14,7 @@ import { SITE, clearSite, importArticles } from "./site.mjs";
 const scenesOf = (/** @type {Page} */ gm, /** @type {number} */ n) => gm.evaluate((key) => {
   const g = /** @type {any} */ (game);
   const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") === key);
-  return g.modules.get("sots-extras").api.scenesOf(journal).map((/** @type {any} */ s) => ({ n: s.n, outs: s.outs, beats: s.sections.map((/** @type {any} */ x) => ({ note: Boolean(x.note), either: Boolean(x.either), clues: x.clues.map((/** @type {any} */ c) => ({ core: c.core, scenes: c.scenes ?? [], gm: Boolean(c.gm), note: Boolean(c.note) })) })) }));
+  return g.modules.get("sots-extras").api.scenesOf(journal).map((/** @type {any} */ s) => ({ n: s.n, scene: s.scene, outs: s.outs, beats: s.sections.map((/** @type {any} */ x) => ({ note: Boolean(x.note), either: Boolean(x.either), clues: x.clues.map((/** @type {any} */ c) => ({ core: c.core, scenes: c.scenes ?? [], gm: Boolean(c.gm), note: Boolean(c.note) })) })) }));
 }, `${SITE}.adventure${n}`);
 
 /** The foe one of the site's rows made. */
@@ -54,7 +54,11 @@ test("the articles' adventures bring all that is played: answers, foes, endings 
     await test.step("the epilogue and the three ways of an act are steps of their own", async () => {
       const scenes = await scenesOf(gm, 3);
       const [fourth, fifth] = [4, 5].map((n) => scenes.find((/** @type {any} */ s) => s.n === n));
-      expect(fourth.beats.slice(-3).map((/** @type {any} */ b) => [b.note, b.either, b.clues.length])).toEqual([[true, false, 0], [true, true, 0], [true, true, 3]]);
+      expect(fourth.beats.slice(-3).map((/** @type {any} */ b) => [b.note, b.either])).toEqual([[true, false], [true, true], [true, true]]);
+      // the last way's clues are its own, and wait on the scene until the GM picks that way
+      expect(fourth.beats.at(-1).clues).toEqual([]);
+      const kept = await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure").sections.map((/** @type {any} */ x) => x.clues.length), fourth.scene);
+      expect(kept.slice(-3)).toEqual([0, 0, 3]);
       expect(fifth.beats.length).toBe(2);
       // what a point buys is the GM's to tell
       const first = scenes.find((/** @type {any} */ s) => s.n === 1).beats.flatMap((/** @type {any} */ b) => b.clues);

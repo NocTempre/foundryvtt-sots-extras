@@ -18,7 +18,7 @@ test("a token that stands for three is three in a chase, each with a token of th
     const guard = await F.documents.Actor.create({ name: "Lamplighter", type: "npc", system: { resources: { health: { min: -5, value: 6, max: 6 } } } });
     const scene = await F.documents.Scene.create({ name: "sots-extras chase of three", width: 1200, height: 800, tokenVision: false });
     const [token] = await scene.createEmbeddedDocuments("Token", [{ actorId: guard.id, actorLink: true, name: "Lamplighter", x: 100, y: 100, disposition: -1, flags: { "sots-extras": { many: { n: 3 } } } }]);
-    const fight = await F.documents.Combat.create({ scene: scene.id });
+    const fight = await /** @type {any} */ (CONFIG).Combat.documentClass.create({ scene: scene.id });
     await fight.createEmbeddedDocuments("Combatant", [{ actorId: guard.id, tokenId: token.id, sceneId: scene.id }]);
     await scene.activate();
     return { was, scene: scene.id, fight: fight.id, token: token.id, actors: [hero.id, guard.id] };

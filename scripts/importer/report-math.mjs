@@ -4,6 +4,7 @@
  * it. Pure, so the unit tests check it without Foundry.
  */
 import { hash } from "../hash.mjs";
+import { typeless } from "../sheet/art-math.mjs";
 import { print } from "./keep-math.mjs";
 import { isObject } from "./take-out-math.mjs";
 
@@ -13,8 +14,11 @@ import { isObject } from "./take-out-math.mjs";
 /** What says nothing of a document's content. */
 const NOISE = new Set(["_stats"]);
 
-/** A short mark of a value, to tell later whether it still stands. */
-export const mark = (/** @type {unknown} */ v) => hash(print(v));
+/** A short mark of a value, to tell later whether it still stands. A picture whose file has another type now is still that picture. */
+export const mark = (/** @type {unknown} */ v) => hash(typeless(print(v)));
+
+/** Whether a mark is this value's: up to 2026.12.23 a picture's file type was part of it. */
+export const isMarkOf = (/** @type {string|undefined} */ left, /** @type {unknown} */ v) => left === mark(v) || left === hash(print(v));
 
 /**
  * What stood where two versions of some data differ, as deep as they both go.
@@ -34,8 +38,8 @@ export function changesIn(before, after, path = []) {
   });
 }
 
-/** An item's mark, without what Foundry notes of its making. */
-const markOf = (/** @type {Record<string, unknown>} */ item) => mark(Object.entries(item).filter(([key]) => !NOISE.has(key)));
+/** What an item's mark is made of: all of it but what Foundry notes of its making. */
+const wholeItem = (/** @type {Record<string, unknown>} */ item) => Object.entries(item).filter(([key]) => !NOISE.has(key));
 
 /**
  * The way back to what a document was.
@@ -56,7 +60,7 @@ export function wayBack(before, after) {
       const set = other ? changesIn(i, other) : [];
       return set.length ? [{ id, set }] : [];
     }),
-    made: [...byId].filter(([id]) => !ids.has(id)).map(([id, item]) => ({ id, is: markOf(item) })),
+    made: [...byId].filter(([id]) => !ids.has(id)).map(([id, item]) => ({ id, is: mark(wholeItem(item)) })),
     gone: had.filter((i) => !byId.has(String(i._id))),
   };
 }
@@ -72,11 +76,11 @@ const standing = (/** @type {unknown} */ data, /** @type {string[]} */ path) => 
  */
 export function untouched(back, now) {
   const items = new Map((/** @type {{items?: Record<string, unknown>[]}} */ (now).items ?? []).map((i) => [String(i._id), i]));
-  const stands = (/** @type {unknown} */ data) => (/** @type {Was} */ was) => mark(standing(data, was.path)) === was.is;
+  const stands = (/** @type {unknown} */ data) => (/** @type {Was} */ was) => isMarkOf(was.is, standing(data, was.path));
   return {
     set: back.set.filter(stands(now)),
     items: back.items.map((i) => ({ id: i.id, set: i.set.filter(stands(items.get(i.id))) })).filter((i) => items.has(i.id) && i.set.length),
-    made: back.made.filter((i) => markOf(items.get(i.id) ?? {}) === i.is),
+    made: back.made.filter((i) => isMarkOf(i.is, wholeItem(items.get(i.id) ?? {}))),
     gone: back.gone.filter((i) => !items.has(String(i._id))),
   };
 }

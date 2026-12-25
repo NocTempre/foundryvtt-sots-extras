@@ -626,6 +626,8 @@
       "Book": "Book",
       "AllBooks": "All books",
       "Empty": "Nothing imported yet. Import a book to pick its art here.",
+      "Upload": "Upload your own",
+      "NoPicture": "{name} is not a picture this browser can read.",
       "Browse": "Browse files instead",
       "CropHint": "Drag the square onto the face, and size it with the slider.",
       "Square": "The part kept",

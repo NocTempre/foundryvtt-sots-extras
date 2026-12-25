@@ -67,9 +67,9 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       await expect(app.locator(".sots-importer-item.is-low"), `round ${round}: every entry reads in full`).toHaveCount(0);
       // a picture says whose it is
       const labels = await app.locator(".sots-importer-item .sots-importer-label").allTextContents();
-      const [figures, others] = [labels.filter((x) => /^\s*Foe figure\b/u.test(x)), new Set(labels.map((x) => x.trim()))];
+      const [figures, others] = [labels.filter((x) => /^\s*Portrait\b/u.test(x)), new Set(labels.map((x) => x.trim()))];
       expect(figures.length).toBeGreaterThan(0);
-      expect(figures.filter((x) => !others.has(x.replace(/^\s*Foe figure: /u, "").trim())), `round ${round}: whose figure each is`).toEqual([]);
+      expect(figures.filter((x) => !others.has(x.replace(/^\s*Portrait: /u, "").trim())), `round ${round}: whose figure each is`).toEqual([]);
       // a foe shows against its page, the part read boxed
       await app.locator(".sots-importer-group", { hasText: "Foes" }).locator("xpath=following-sibling::li[1]").locator("[data-action=select]").click();
       await expect(app.locator(".sots-importer-sheet img")).toBeVisible();

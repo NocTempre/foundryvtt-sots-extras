@@ -1,0 +1,2 @@
+- A media optimizer may change the type or size of the world's pictures: the module follows each to its new file when the GM opens the world, and the next import knows it. Browse for a picture opens on the world's folder, never a module's or the system's.
+- A world whose books came in with 2026.12.23 still knows its pictures as the book's own, and taking a book out takes what an optimizer changed with it.

@@ -116,6 +116,12 @@ export const tellingItems = (reg, key, scenes) => scenes.flatMap((scene) => {
 /** The order the review leads in: what the GM checks most, the book's people and foes, then its art. */
 const REVIEW = ["foes", "standins", "tables", "hero", "npc", "readaloud", "art", "rules", "abilities", "specials", "allegiances", "chapter", "adventure"];
 
+/** The row of the rules table a picture goes in, such as `dangerLevels.2.img`, in words. */
+function rowOfCell(/** @type {string} */ cell) {
+  const [table, row] = cell.split(".");
+  return t("TableRow", { table: game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.${table}.Title`) ?? table, n: String(Number(row) + 1) });
+}
+
 /** @type {(job: Reading, key: string, entry: Entry) => Promise<Told>} */
 async function tellArt(job, _key, entry) {
   const blob = job.wordsOnly ? null : await pictureOf(job, entry, 1);
@@ -293,6 +299,26 @@ async function tellFoes(job, key, entry, plain) {
 }
 
 /**
+ * A picture says whose it is, or which of its page's: a page may have several.
+ * @param {ReviewItem[]} items
+ * @param {[string, Entry][]} figures
+ * @param {Map<string, string>} names what a picture may show, by its key
+ */
+function tellApart(items, figures, names) {
+  /** @type {Map<string, ReviewItem[]>} */
+  const alike = new Map();
+  for (const [key, e] of figures) {
+    const item = items.find((i) => i.key === key);
+    if (!item) continue;
+    const name = e.cell ? rowOfCell(e.cell) : names.get(String(e.of ?? e.foe ?? e.npc ?? e.hero ?? e.faction));
+    if (name) item.label += `: ${name}`;
+    const row = `${item.label} ${item.page}`;
+    alike.set(row, [...(alike.get(row) ?? []), item]);
+  }
+  for (const same of alike.values()) if (same.length > 1) for (const [i, item] of same.entries()) item.label += `, ${i + 1}`;
+}
+
+/**
  * Reads every entry of a book without writing anything, so the GM can check
  * each against its page first. An entry that misses a value is a low match.
  * @param {Register} reg
@@ -330,11 +356,6 @@ export async function reviewBook(reg, pdf, wordsOnly = false) {
     if (figure) item.thumb = items.find((i) => i.key === figure[0])?.thumb ?? "";
     names.set(item.figure ?? item.key, item.label);
   }
-  // and a picture says whose it is: a page may have several
-  for (const [key, e] of figures) {
-    const item = items.find((i) => i.key === key);
-    const name = names.get(String(e.of ?? e.foe ?? e.npc ?? e.hero));
-    if (item && name) item.label += `: ${name}`;
-  }
+  tellApart(items, figures, names);
   return items;
 }

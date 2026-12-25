@@ -264,6 +264,13 @@
   grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) minmax(0, 1fr) 8.5rem;
 }
 
+.sots-extras.sots-importer .sots-importer-own img {
+  max-width: 100%;
+  height: 4rem;
+  border: 0;
+  object-fit: contain;
+}
+
 .sots-extras.sots-importer .sots-importer-rows > .sots-importer-out {
   grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 8.5rem;
 }

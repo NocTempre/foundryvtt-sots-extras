@@ -115,6 +115,9 @@ function saysOf(/** @type {import("./report.mjs").SourceRow} */ row, /** @type {
   }
 }
 
+/** Where a kept value's picture is, for a value that is one: its path says little of it. */
+const pictureAt = (/** @type {string} */ value) => (foundry.helpers.media.ImageHelper.hasImageExtension(value) ? foundry.utils.getRoute(value) : "");
+
 /** The report as its tab draws it: how far the import is, or what it did. */
 function reportView() {
   const run = running();
@@ -122,7 +125,7 @@ function reportView() {
   const sources = run?.sources ?? said.sources;
   const names = new Map(sources.map((s) => [s.id, s.label]));
   const named = (/** @type {{source: string}} */ row) => names.get(row.source) ?? "";
-  const kept = said.kept.filter((k) => stands(k.uuid)).map((k) => ({ ...k, from: named(k), used: Boolean(k.back) }));
+  const kept = said.kept.filter((k) => stands(k.uuid)).map((k) => ({ ...k, from: named(k), used: Boolean(k.back), yoursSrc: pictureAt(k.yours), bookSrc: pictureAt(k.book) }));
   const mine = kept.filter((k) => !k.used).length;
   const other = !run && elsewhere();
   const stopped = !run && !other && sources.some((s) => s.state === "wait" || s.state === "now");

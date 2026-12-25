@@ -3,7 +3,7 @@
     <input type="text" name="name" value="{{item.name}}" aria-label="{{localize "SOTS-EXTRAS.Foe.SpecialName"}}" {{#unless editable}}disabled{{/unless}}>
   </header>
   <div class="sots-item-kind">
-    <button type="button" class="sots-item-picture" data-action="picture" aria-label="{{localize "SOTS-EXTRAS.Special.Picture"}}" {{#unless editable}}disabled{{/unless}}><img class="sots-item-figure" src="{{item.img}}" alt=""></button>
+    <button type="button" class="sots-item-picture" data-action="picture" aria-label="{{localize "SOTS-EXTRAS.Special.Picture"}}" {{#if editable}}data-tooltip{{/if}} {{#unless editable}}disabled{{/unless}}><img class="sots-item-figure" src="{{item.img}}" alt=""></button>
     <label class="sots-clue-field">
       <span>{{localize "SOTS-EXTRAS.Special.KindLabel"}}</span>
       <select name="system.kind" {{#unless editable}}disabled{{/unless}}>{{selectOptions kinds selected=system.kind}}</select>

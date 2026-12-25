@@ -7,6 +7,7 @@
  * with made-up heroes, deleted after. Shots go to aia-tmp/shots/spirit.
  */
 import { expect, test } from "./fixtures.mjs";
+import { onFaces } from "./layout.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
 const NAME = "sots-extras spirit";
@@ -170,11 +171,10 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     await expect.poll(() => look(player)).toEqual([true, false]);
     await expect(tile(player, "Example one")).not.toHaveClass(/is-over/u);
     await expect(tile(player, "Example one").locator(".sots-screen-effect")).toContainText("Sees the spirit world");
-    // beside an effect the mist stays on the portrait
     await tile(gm, "Example two").getByRole("button", { name: "Take Example two into the spirit world" }).click();
     await expect(tile(player, "Example two")).toHaveClass(/is-over/u);
-    const [face, tab] = [await tile(gm, "Example one").locator(".sots-screen-face").boundingBox(), await tile(gm, "Example one").locator(".sots-screen-cross").boundingBox()];
-    expect((tab?.x ?? 0) + (tab?.width ?? 0)).toBeLessThanOrEqual((face?.x ?? 0) + (face?.width ?? 0) + 1);
+    // beside an effect too, nothing stands on a portrait
+    for (const page of [gm, player]) expect(await onFaces(page)).toEqual([]);
     await shoot("sees");
     await sees();
 

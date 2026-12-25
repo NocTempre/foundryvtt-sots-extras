@@ -6,6 +6,7 @@
  * a hero with something to try. Everything the spec made is deleted after.
  */
 import { expect, test } from "./fixtures.mjs";
+import { onFaces } from "./layout.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
 const NAME = "sots-extras bar adventure";
@@ -56,6 +57,7 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
     // a long name leaves its card the size of the others
     const widths = await bar.locator(".sots-screen-tile").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().width)));
     expect(new Set(widths).size, `card widths ${widths.join(", ")}`).toBe(1);
+    for (const page of [gm, player]) expect(await onFaces(page)).toEqual([]);
     await bar.screenshot({ path: "aia-tmp/shots/cast-bar-sizes.png" });
 
     // gold is for who is on: nobody yet, though Ada has something to try

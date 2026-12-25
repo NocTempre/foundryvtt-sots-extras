@@ -130,3 +130,8 @@ void test("a button that can't be pressed is dimmed by the one value for it", ()
   const own = filesIn("styles", ".css").flatMap((f) => [...read(f).matchAll(/(?<selector>[^{}]*):disabled[^{}]*\{[^{}]*opacity: 0?\.\d/gu)].map((m) => `${f}: ${String(m.groups?.selector).trim()}`));
   assert.deepEqual(own, [], "opacity: var(--sots-extras-shape-off) (styles/values.css)");
 });
+
+void test("nothing is laid over a portrait: what a scene card or a range map's coin shows beside it has a row of its own", () => {
+  const over = styles.flatMap((f) => [...read(f).matchAll(/^(?<selector>[^{}@]+)\{(?<body>[^{}]*)\}/gmu)].filter(({ groups }) => String(groups?.body).includes("position: absolute") && /\.sots-(?:screen-(?:tile|tools|name|face)|range-(?:coin|unit|extras|group|link))(?![\w-])(?![^,]*::)/u.test(String(groups?.selector).replaceAll(/\/\*[\s\S]*?\*\//gu, ""))).map(({ groups }) => `${f}: ${groups?.selector.trim().split("\n").at(-1)}`));
+  assert.deepEqual(over, []);
+});

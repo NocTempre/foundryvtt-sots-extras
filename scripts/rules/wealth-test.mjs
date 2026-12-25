@@ -81,7 +81,7 @@ const paidByWealth = (/** @type {HTMLInputElement} */ spend, /** @type {HTMLInpu
 // what the Wealth gives can be spent on this very test, and is put on its pile
 document.addEventListener("input", (event) => {
   const input = /** @type {HTMLInputElement} */ (event.target);
-  if (input?.name !== "wealth" || !input.closest?.(".sots-roll-dialog")) return;
+  if (input.name !== "wealth" || !input.closest(".sots-roll-dialog")) return;
   const spend = spendOf(input);
   const more = (whole(input.value) - whole(input.dataset.was)) * whole(input.dataset.gives);
   input.dataset.was = String(whole(input.value));
@@ -95,7 +95,7 @@ document.addEventListener("input", (event) => {
 // fewer points on the pile need less Wealth: what is not needed goes back
 document.addEventListener("change", (event) => {
   const spend = /** @type {HTMLInputElement} */ (event.target);
-  if (!spend?.closest?.(".sots-roll-dialog") || !["spend", "n"].includes(spend.name)) return;
+  if (!spend.closest(".sots-roll-dialog") || !["spend", "n"].includes(spend.name)) return;
   const wealth = /** @type {HTMLInputElement|null} */ (spend.form?.querySelector("[name=wealth]") ?? null);
   const gives = whole(wealth?.dataset.gives);
   if (!wealth || !gives) return;

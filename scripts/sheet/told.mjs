@@ -13,6 +13,7 @@ import { getTable, TABLES } from "../rules/table-store.mjs";
 import { addButton, onCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { closestTo, mayHold } from "../find.mjs";
 
 const t = words("Told");
 
@@ -48,7 +49,7 @@ export const toldHtml = (/** @type {string} */ told, page = "") => (told ? `<p c
  */
 export function abilityPage(key) {
   const row = getTable("investigativeList").find((r) => keyOf(String(r.name ?? "")) === key);
-  return row?.page && ABILITIES.some((a) => a.key === key) ? String(TABLES.investigativeList?.page ?? "").replace(/\d+$/u, String(row.page)) : "";
+  return row?.page && ABILITIES.some((a) => a.key === key) ? (mayHold(TABLES, "investigativeList")?.page ?? "").replace(/\d+$/u, String(row.page)) : "";
 }
 
 /** @typedef {{label: string, name: string, value?: number|string, low?: number|null, high?: number|null, what?: string}} Blank low and high: the book's range, a hint; what: what the number is for, as the GM is asked it */
@@ -106,7 +107,7 @@ async function answer(/** @type {any} */ data, /** @type {string} */ userId) {
   const whole = (/** @type {unknown} */ v) => (v === null || v === undefined || v === "" ? null : int(v));
   const [low, high] = [whole(data?.low), whole(data?.high)];
   const { ask } = await import("./rolls.mjs");
-  const who = String(user?.character?.name ?? user?.name ?? "");
+  const who = (user?.character?.name ?? user?.name ?? "");
   const got = await ask(
     t("AskTitle", { name: who }),
     boardHead({ name: String(data?.title ?? ""), who }) + gmBlank({ label: String(data?.what ?? ""), name: "n", value: whole(data?.value) ?? "", low, high }),
@@ -144,7 +145,7 @@ function toGear(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
     let name = String(message.getFlag(MODULE_ID, "told")?.text ?? "");
     if (!name) {
       const { ask } = await import("./rolls.mjs");
-      name = String((await ask(t("ToGear"), `${boardHead({ name: t("ToGear"), who: ability.parent.name })}<div class="form-group"><label>${esc(t("ToGearName"))}</label><input type="text" name="name" autofocus></div>`, t("ToGear")))?.name ?? "").trim();
+      name = ((await ask(t("ToGear"), `${boardHead({ name: t("ToGear"), who: ability.parent.name })}<div class="form-group"><label>${esc(t("ToGearName"))}</label><input type="text" name="name" autofocus></div>`, t("ToGear")))?.name ?? "").trim();
     }
     if (!name) return;
     button.disabled = true;
@@ -179,14 +180,14 @@ export function registerTold() {
   onCard(toGear);
   document.addEventListener("input", (event) => {
     const input = /** @type {HTMLInputElement} */ (event.target);
-    for (const line of /** @type {NodeListOf<HTMLElement>} */ (input?.form?.querySelectorAll("[data-limits]") ?? [])) {
+    for (const line of /** @type {NodeListOf<HTMLElement>} */ (input.form?.querySelectorAll("[data-limits]") ?? [])) {
       const field = (/** @type {string|undefined} */ name) => /** @type {HTMLInputElement|null} */ (name ? (input.form?.elements.namedItem(name) ?? null) : null)?.value.trim();
       line.hidden = !field(line.dataset.limits) || Boolean(field(line.dataset.unless));
     }
-    if (input?.dataset?.low !== undefined || input?.dataset?.high !== undefined) mark(input);
+    if (input.dataset.low !== undefined || input.dataset.high !== undefined) mark(input);
   });
   document.addEventListener("click", (event) => {
-    const button = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-ask-gm]");
+    const button = closestTo(event.target, "[data-sots-ask-gm]");
     if (button instanceof HTMLButtonElement && !button.disabled) void send(button);
   });
 }

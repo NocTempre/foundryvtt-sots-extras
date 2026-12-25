@@ -142,11 +142,11 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     for (const round of [1, 2]) {
       await expect.poll(async () => (await kept()).round).toBe(round);
       for (const [name, difficulty] of /** @type {const} */ ([["Runner", 0], ["Ada", 1]])) {
-        leads[name] = Number(leads[name]) + (await goes(name, difficulty)) - difficulty;
+        leads[name] = leads[name] + (await goes(name, difficulty)) - difficulty;
         await expect(line(name).locator("b[style]"), `${name}, round ${round}`).toHaveText(String(leads[name]));
       }
     }
-    const [runner, ada] = [Number(leads.Runner), Number(leads.Ada)];
+    const [runner, ada] = [leads.Runner, leads.Ada];
     await expect(app.locator(".sots-pursuit-sheet h3")).toContainText(runner === ada ? "tie" : `${runner > ada ? "Runner" : "Ada"} won the race`);
     await app.locator("[data-action=putAway]").click();
     await expect(app).toHaveCount(0);

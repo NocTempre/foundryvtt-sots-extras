@@ -22,6 +22,14 @@ const t = words("Beat");
 export const listOf = (v) => (Array.isArray(v) ? v : Object.entries(v ?? {}).sort(([a], [b]) => Number(a) - Number(b)).map(([, x]) => x));
 
 /**
+ * Those of a beat's marks that are set, as a form or an import stored them.
+ * @template {string} K
+ * @param {Record<K, unknown>} marks
+ * @returns {Partial<Record<K, true>>}
+ */
+const marksOf = (marks) => /** @type {any} */ (Object.fromEntries(Object.entries(marks).filter(([, v]) => isMarked(v)).map(([k]) => [k, true])));
+
+/**
  * The beats a Scene's flag holds, typed.
  * @param {any} flag the scene's adventure flag
  * @returns {Beat[]}
@@ -32,10 +40,7 @@ export const beatsOf = (flag) =>
     title: String(x?.title ?? ""),
     clues: (Array.isArray(x?.clues) ? x.clues : String(x?.clues ?? "").split(",")).map(String).filter(Boolean),
     note: String(x?.note ?? ""),
-    ...(x?.place && x.place !== "false" ? { place: true } : {}),
-    ...(x?.montage && x.montage !== "false" ? { montage: true } : {}),
-    ...(i && isMarked(x?.either) ? { either: true } : {}),
-    ...(isMarked(x?.out) ? { out: true } : {}),
+    ...marksOf({ place: x?.place, montage: x?.montage, either: i > 0 && x?.either, out: x?.out }),
     ...(asksFrom(x?.asks).length ? { asks: asksFrom(x.asks) } : {}),
   })));
 

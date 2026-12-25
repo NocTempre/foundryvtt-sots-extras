@@ -56,7 +56,7 @@ void test("a scene owes its visible core clues, and the wild cards say who can g
   const sections = [{ title: "", clues: [clue({ id: "1", core: true }), clue({ id: "2", core: true, after: "9" }), clue({ id: "3" })] }];
   const owed = coreOwed(sections, {}, HEROES, ["luck"], NAMES);
   assert.deepEqual(owed?.missing.map((c) => c.id), ["1"]);
-  assert.deepEqual(owed?.wild, [{ name: "Ada", via: "Luck" }]);
+  assert.deepEqual(owed.wild, [{ name: "Ada", via: "Luck" }]);
   assert.equal(coreOwed(sections, { 1: {} }, HEROES, ["luck"], NAMES), null);
 });
 

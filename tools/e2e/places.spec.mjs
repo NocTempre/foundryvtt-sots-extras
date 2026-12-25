@@ -87,7 +87,7 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
     await montage.locator("[data-action=montageAdd]").click();
     const who = montage.locator("fieldset").first().locator("select");
     await expect(who).toHaveCount(3);
-    const picked = () => who.evaluateAll((els) => els.map((e) => /** @type {HTMLSelectElement} */ (e).selectedOptions[0].textContent?.split(" ").at(-1)));
+    const picked = () => who.evaluateAll((els) => els.map((e) => /** @type {HTMLSelectElement} */ (e).selectedOptions[0].textContent.split(" ").at(-1)));
     const first = await picked();
     expect(new Set(first).size).toBeGreaterThan(1);
     await who.nth(1).selectOption({ label: "The GM" });

@@ -22,6 +22,13 @@ function agree(fresh, live) {
   return a.length === b.length && a.every((el, i) => b[i].matches(":focus") || (el.type === "checkbox" || el.type === "radio" ? el.checked === b[i].checked : el.value === b[i].value));
 }
 
+/** Gives an element these attributes, and no other it was drawn with. */
+function setAttributes(/** @type {HTMLElement} */ el, /** @type {[string, string][]} */ was, /** @type {[string, string][]} */ now) {
+  const names = new Set(now.map(([name]) => name));
+  for (const [name] of was) if (!names.has(name)) el.removeAttribute(name);
+  for (const [name, value] of now) el.setAttribute(name, value);
+}
+
 /**
  * @template {new (...args: any[]) => any} T
  * @param {T} Base a Handlebars application
@@ -35,7 +42,7 @@ export const RedrawsParts = (Base) =>
       const parts = /** @type {any} */ (this.constructor).PARTS;
       const first = Object.keys(parts)[0];
       const find = (/** @type {HTMLElement} */ root, /** @type {string} */ id) => /** @type {HTMLElement | null} */ (root.querySelector(`[data-application-part="${id}"]`));
-      /** @type {Record<string, HTMLElement>} */
+      /** @type {Partial<Record<string, HTMLElement>>} */
       const next = {};
       for (const [id, fresh] of Object.entries(result)) {
         const now = { inner: `${fresh.localName} ${this.isEditable} ${fresh.innerHTML}`, attributes: [...fresh.attributes].map((a) => /** @type {[string, string]} */ ([a.name, a.value])) };
@@ -47,8 +54,7 @@ export const RedrawsParts = (Base) =>
         if (live && was?.inner === now.inner && (id === first || !next[first]) && agree(fresh, live)) {
           // its own element may have changed, as a drawer folding does: that needs no redraw
           if (JSON.stringify(was.attributes) !== JSON.stringify(now.attributes)) {
-            for (const [name] of was.attributes) if (!fresh.hasAttribute(name)) live.removeAttribute(name);
-            for (const [name, value] of now.attributes) live.setAttribute(name, value);
+            setAttributes(live, was.attributes, now.attributes);
             this.#drawn.set(live, now);
           }
           continue;

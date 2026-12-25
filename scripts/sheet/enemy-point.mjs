@@ -61,10 +61,10 @@ export async function payEnemy(hero, id) {
 export function registerEnemyPoints() {
   document.addEventListener("change", (event) => {
     const pick = /** @type {HTMLSelectElement} */ (event.target);
-    if (pick?.name !== "enemy" || !pick.closest?.(".sots-roll-dialog")) return;
+    if (pick.name !== "enemy" || !pick.closest(".sots-roll-dialog")) return;
     const by = /** @type {HTMLInputElement|null} */ (pick.form?.elements.namedItem("enemyBy") ?? null);
     if (!by) return;
-    by.value = pick.selectedOptions[0]?.dataset.n ?? "";
+    by.value = pick.selectedOptions.item(0)?.dataset.n ?? "";
     by.hidden = !pick.value;
   });
 }

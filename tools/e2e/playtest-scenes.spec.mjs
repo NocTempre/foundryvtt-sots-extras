@@ -101,7 +101,7 @@ test("the scene screen and Foundry's navigation agree on where the table is", as
     await settled(board);
     const unpicked = await gm.evaluate(async () => {
       const g = /** @type {any} */ (game);
-      const { running, sceneInPlay } = await import(new URL("/modules/sots-extras/scripts/dashboard/dashboard.mjs", location.href).href);
+      const { running, sceneInPlay } = await import(new URL("/modules/sots-extras/scripts/dashboard/table-record.mjs", location.href).href);
       const { idOf } = await import(new URL("/modules/sots-extras/scripts/adventure/scenes.mjs", location.href).href);
       const kept = g.settings.get("sots-extras", "dashboard");
       const rest = { ...g.settings.get("sots-extras", "stage") };

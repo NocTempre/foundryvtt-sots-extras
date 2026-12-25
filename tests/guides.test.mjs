@@ -53,7 +53,7 @@ void test("the next walk puts back what a stopped one left emptied", () => {
   const plan = mend(stopped, [{ id: "g1", was: own }, { id: "g2", was: stopped }]);
   assert.deepEqual({ ...stopped.settings, ...plan?.settings }, own.settings);
   assert.deepEqual(plan?.remove, { items: ["i2", "i4"], actors: ["a1"], scenes: ["s2"] });
-  assert.deepEqual(plan?.characters, { u1: "a9" });
-  assert.deepEqual([plan?.scene, plan?.copies], ["s1", ["g1", "g2"]]);
+  assert.deepEqual(plan.characters, { u1: "a9" });
+  assert.deepEqual([plan.scene, plan.copies], ["s1", ["g1", "g2"]]);
   assert.equal(mend(own, []), null);
 });

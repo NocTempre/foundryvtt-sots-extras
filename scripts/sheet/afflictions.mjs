@@ -55,10 +55,18 @@ export function affliction(item) {
   const stage = Math.max(0, Math.min(stages.length, int(flag(item, "stage"))));
   const settled = kind === "poison" ? trimmed(flag(item, "effect")) : "";
   const effect = settled === "minor" || settled === "severe" ? settled : "";
+  const shownFields = () => {
+    if (kind === "poison") return effect ? [effect] : ["onset", "test", "minor", "severe"];
+    return kind === "curse" ? ["effect", "duration", "escape"] : ["moves", "special"];
+  };
   /** the lines under the name, each the field it is and what it says; of a poison that took hold, the effect it has */
-  const lines = (kind === "poison" ? (effect ? [effect] : ["onset", "test", "minor", "severe"]) : kind === "curse" ? ["effect", "duration", "escape"] : ["moves", "special"]).map((field) => ({ field, text: trimmed(fields[field]) })).filter((l) => l.text);
+  const lines = shownFields().map((field) => ({ field, text: trimmed(fields[field]) })).filter((l) => l.text);
   const now = (/** @type {string} */ field) => (kind === "disease" && stage ? atStage(fields[field], stage) : 0);
   const harder = kind === "disease" ? whole(fields.harder) : 0;
+  const whichResist = () => {
+    if (kind === "disease") return resistOf(Number(fields.difficulty) || 0, fields.resist);
+    return kind === "poison" && !effect ? resistOf(fields.test) : null;
+  };
   return {
     id: item.id,
     uuid: item.uuid,
@@ -70,7 +78,7 @@ export function affliction(item) {
     stageText: stage ? stages[stage - 1] : "",
     effect,
     antidotes: kind === "poison" ? whole(fields.antidotes) : 0,
-    resist: kind === "disease" ? resistOf(Number(fields.difficulty) || 0, fields.resist) : kind === "poison" && !effect ? resistOf(fields.test) : null,
+    resist: whichResist(),
     lines,
     /** how often it goes a stage better or worse */
     moves: kind === "disease" ? trimmed(fields.moves) : "",

@@ -56,3 +56,8 @@ specs against the server `tools/e2e/env.mjs` reads from the environment;
 server names and seats never go in the repo. A piece of work runs the live tests
 `npm run live-for` names; the whole live suite runs once a release, on the final
 build.
+
+Work that adds or changes something people see or do also gets an antagonist, a
+fresh agent that sees the ask, the book pages and the windows, never the code or
+the tests. Each real flaw it finds is a failing test before it is a fix
+([docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)).

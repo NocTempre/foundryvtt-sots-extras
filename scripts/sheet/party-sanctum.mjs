@@ -106,7 +106,8 @@ export async function moveSanctum(/** @type {any} */ party) {
   const s = sanctumOf(party);
   if (!s) return;
   const got = await ask(t("Move"), `${boardHead({ name: s.name, who: t("Back", { n: putSoFar(s) }), color: paletteColor("sanctum"), icon: paletteIcon("sanctum") })}${claimFields()}`, t("MoveOk"), { cancel: t("Cancel") });
-  if (got && !got.cancel && got.name.trim()) await askSanctum(party, "claim", { name: got.name.trim(), wealth: whole(got.wealth) });
+  const name = got?.name?.trim();
+  if (got && !got.cancel && name) await askSanctum(party, "claim", { name, wealth: whole(got.wealth) });
 }
 
 /** Takes a room or a person away, once whoever asks is sure. */

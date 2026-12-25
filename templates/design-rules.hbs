@@ -1,0 +1,10 @@
+<aside class="sots-design-rules" style="--sots-extras-dot: {{color}}">
+  <h3>{{localize "SOTS-EXTRAS.Design.Rules"}}</h3>
+  {{#each checks}}
+  <div class="sots-design-check" data-check="{{key}}" data-state="{{state}}">
+    <i class="fa-solid {{icon}}" role="img" aria-label="{{mark}}"></i>
+    <span><b>{{name}}</b><small>{{says}}</small></span>
+  </div>
+  {{/each}}
+  {{#if article}}<button type="button" class="sots-design-read" data-action="readRules">{{article}}</button>{{/if}}
+</aside>

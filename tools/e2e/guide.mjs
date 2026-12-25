@@ -54,7 +54,7 @@ const control = (/** @type {Locator} */ where, /** @type {string} */ text) =>
 
 /** The field under the label `text`, or named so where a table's head is all that shows. */
 const field = (/** @type {Locator} */ where, /** @type {string} */ text) =>
-  where.locator("label").filter({ hasText: exactly(text) }).or(where.locator("label:has(input, select, textarea)").filter({ hasText: text })).filter({ visible: true }).first()
+  where.locator("label").filter({ hasText: exactly(text) }).or(where.locator("label:has(input:not([type=radio], [type=checkbox]), select, textarea)").filter({ hasText: text })).filter({ visible: true }).first()
     .locator("xpath=(descendant::*|following::*)[self::input or self::select or self::textarea][1]")
     .or(where.locator("input, select, textarea").and(where.locator(`[aria-label=${JSON.stringify(text)}]`)));
 
@@ -137,7 +137,7 @@ async function holdsNoBook(where) {
     const urls = styled.flatMap((s) => [...s.matchAll(/url\("(?<url>[^"]+)"\)/gu)].map((m) => m[1]));
     // a closed list shows only what is chosen in it, but its text holds every choice
     const lists = /** @type {HTMLSelectElement[]} */ ([...root.querySelectorAll("select:not([multiple], [size])")]);
-    const shown = lists.reduce((said, el) => said.replace(el.innerText, () => el.selectedOptions[0]?.text ?? ""), /** @type {HTMLElement} */ (root).innerText);
+    const shown = lists.reduce((said, el) => said.replace(el.innerText, () => [...el.selectedOptions].map((o) => o.text).join()), /** @type {HTMLElement} */ (root).innerText);
     return { text: [shown, ...typed].join("\n"), images: [...drawn, ...urls].map((u) => new URL(u, location.href).pathname) };
   });
   expect(images.filter((i) => !OWN.test(i)), "images in the picture from outside Foundry, the system and the module").toEqual([]);

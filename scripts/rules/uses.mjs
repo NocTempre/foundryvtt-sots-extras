@@ -47,7 +47,11 @@ export const giveBack = (item, n = 1) => item.update({ [`flags.${MODULE_ID}`]: {
 export async function sayUse(item, on = "", changes = []) {
   const [u, rolls, favor] = [usesOf(item), rollsOf(item), int(item.system?.fields?.favor) > 0];
   const roll = rolls && (await new foundry.dice.Roll(rolls.formula).evaluate());
-  return postCard(item.parent, `<p>${esc(t(u ? (on ? "UsedOn" : "Used") : "UsedPlain", { name: item.parent.name, item: item.name, on, n: u?.left ?? 0 }))}</p>${roll ? `<p><b>${roll.total} ${esc(rolls.what)}</b></p>` : ""}${favor ? limitNote("Badge") : ""}<p>@UUID[${item.uuid}]{${esc(item.name)}}</p>`, { kind: "special", ...(roll ? { rolls: [roll] } : {}), flags: { ...(favor ? { told: { blank: true } } : {}), ...(changes.length ? { undo: { changes, made: [], tokens: null } } : {}) } });
+  const usedWord = () => {
+    if (u) return on ? "UsedOn" : "Used";
+    return "UsedPlain";
+  };
+  return postCard(item.parent, `<p>${esc(t(usedWord(), { name: item.parent.name, item: item.name, on, n: u?.left ?? 0 }))}</p>${roll ? `<p><b>${roll.total} ${esc(rolls.what)}</b></p>` : ""}${favor ? limitNote("Badge") : ""}<p>@UUID[${item.uuid}]{${esc(item.name)}}</p>`, { kind: "special", ...(roll ? { rolls: [roll] } : {}), flags: { ...(favor ? { told: { blank: true } } : {}), ...(changes.length ? { undo: { changes, made: [], tokens: null } } : {}) } });
 }
 
 /**

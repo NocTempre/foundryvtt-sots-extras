@@ -141,6 +141,47 @@ export async function importBook(gm, book = { id: "lf", label: "Losing Face", fi
   await runs(gm, book.id);
 }
 
+/** A picture is looked at this wide, but for its edge, where torn paper or a frame shows. */
+const LOOKED = { width: 200, edge: 20 };
+/** Two points side by side this far apart are a line or a letter, not the grain of paper. */
+const INK = 25;
+/** The least part of a picture that is drawn on, of 100: bare paper has none, and the faintest figure 7. */
+const DRAWN_ON = 2;
+
+/**
+ * The portraits and handouts a book's import made that show nothing, such as
+ * the bare paper under a letter or behind a sidebar.
+ * @param {import("@playwright/test").Page} gm
+ * @param {string} book
+ * @returns {Promise<string[]>} their files
+ */
+export function barePictures(gm, book) {
+  return gm.evaluate(async ([id, { width, edge }, ink, least]) => {
+    const { game: g } = /** @type {any} */ (globalThis);
+    const files = [...g.actors.map((/** @type {any} */ a) => a.img), ...g.journal.contents.flatMap((/** @type {any} */ j) => j.pages.map((/** @type {any} */ p) => p.src))];
+    const bare = [];
+    for (const src of new Set(files.filter((/** @type {unknown} */ f) => String(f).includes(`/${id}-art`)))) {
+      const picture = await createImageBitmap(await (await fetch(new URL(src, location.origin).href, { cache: "no-store" })).blob());
+      const height = Math.round((width * picture.height) / picture.width);
+      const context = /** @type {OffscreenCanvasRenderingContext2D} */ (new OffscreenCanvas(width, height).getContext("2d"));
+      context.fillStyle = "white";
+      context.fillRect(0, 0, width, height);
+      context.drawImage(picture, 0, 0, width, height);
+      const { data } = context.getImageData(0, 0, width, height);
+      const at = (/** @type {number} */ x, /** @type {number} */ y) => data[(y * width + x) * 4];
+      let [seen, drawn] = [0, 0];
+      for (let y = edge; y < height - edge; y++) {
+        for (let x = edge; x < width - edge; x++) {
+          seen++;
+          if (Math.abs(at(x, y) - at(x + 1, y)) > ink || Math.abs(at(x, y) - at(x, y + 1)) > ink) drawn++;
+        }
+      }
+      if (drawn * 100 < seen * least) bare.push(String(src));
+    }
+    return bare;
+  }, /** @type {const} */ ([book, LOOKED, INK, DRAWN_ON]));
+}
+
 /**
  * Takes a book out as a GM does, from the importer's shelf, nothing of it kept.
  * @param {import("@playwright/test").Page} gm

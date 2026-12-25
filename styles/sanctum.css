@@ -65,23 +65,30 @@
 /* the party's sanctums, the open one filled */
 .sots-extras .sots-party-sanctum .sots-hall-sites {
   display: flex;
-  flex: 1 1 10rem;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   gap: var(--sots-extras-space-6);
   min-width: 0;
 }
 
-.sots-extras .sots-party-sanctum .sots-hall-sites > * {
-  height: auto;
-  padding: var(--sots-extras-space-2) var(--sots-extras-space-12);
+.sots-extras .sots-party-sanctum .sots-hall-site {
+  display: inline-flex;
+  align-items: center;
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
   border-radius: var(--sots-extras-corner-2);
-  background: none;
   color: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-site > :is(button, input) {
+  height: auto;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-12);
+  border: 0;
+  background: none;
+  color: inherit;
   font: 400 var(--sots-extras-text-18)/1.4 var(--sots-extras-display);
 }
 
-.sots-extras .sots-party-sanctum .sots-hall-sites > input {
+.sots-extras .sots-party-sanctum .sots-hall-site > input {
   flex: 0 1 auto;
   field-sizing: content;
   width: auto;
@@ -89,9 +96,18 @@
   max-width: 16rem;
 }
 
-.sots-extras .sots-party-sanctum .sots-hall-sites > .is-open {
+.sots-extras .sots-party-sanctum .sots-hall-site.is-open {
   background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
+}
+
+/* what a name is dragged by to another place in their row */
+.sots-extras .sots-party-sanctum .sots-hall-site > .sots-handle {
+  position: static;
+  padding-left: var(--sots-extras-space-8);
+  transform: none;
+  color: inherit;
+  opacity: 0.6;
 }
 
 .sots-extras .sots-party-sanctum .sots-hall-points,
@@ -129,7 +145,7 @@
 }
 
 .sots-extras .sots-party-sanctum .sots-hall-more:disabled {
-  opacity: 0.5;
+  opacity: var(--sots-extras-shape-off);
   cursor: default;
 }
 

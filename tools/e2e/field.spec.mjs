@@ -106,13 +106,17 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     // a ward of two points: over those near enough, so not the foe on the horizon
     await bar(player).locator(".is-card [data-action=weave]").click();
     const weave = player.locator(".sots-ward-dialog");
+    const uuids = await gm.evaluate(([combat, a, b]) => {
+      const uuid = (/** @type {string} */ id) => String(/** @type {any} */ (game).combats.get(combat).combatants.get(id).actor.uuid);
+      return { a: uuid(a), b: uuid(b) };
+    }, /** @type {const} */ ([ids.combat, ids.a, ids.b]));
     await weave.locator("[name=points]").selectOption("2");
-    await expect(weave.locator(`[name=who][value="${ids.b}"]`)).toBeDisabled();
-    await expect(weave.locator(`[name=who][value="${ids.a}"]`)).toBeChecked();
+    await expect(weave.locator(`[name=who][value="${uuids.b}"]`)).toBeDisabled();
+    await expect(weave.locator(`[name=who][value="${uuids.a}"]`)).toBeChecked();
     await player.screenshot({ path: "aia-tmp/shots/field/weave.png" });
     await weave.locator("button[data-action=ok]").click();
     await expect(bar(player).locator(".is-card output", { hasText: "2" }).last()).toBeVisible();
-    const wards = () => gm.evaluate((id) => Object.values(/** @type {any} */ (game).combats.get(id).getFlag("sots-extras", "wards") ?? {}).map((/** @type {any} */ w) => w.left), ids.combat);
+    const wards = () => gm.evaluate((id) => Object.values(/** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "wards") ?? {}).map((/** @type {any} */ w) => w.left), ids.hero);
     await expect.poll(wards).toEqual([2]);
     // a blow of 7 at the hero's Armor 1: 6, or 3 with the ward
     const blow = async (/** @type {string} */ from, /** @type {string} */ at) => {

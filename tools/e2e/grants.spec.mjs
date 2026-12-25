@@ -4,7 +4,7 @@
  * GM's share of Allies; then the hero spends Advancement points from the sheet. All it made is deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 
 const NAME = "sots-extras grants check";
 const RULES = { restHeals: 3, restClears: 4, restTokens: 2, advancePoints: 5, advanceMomentous: 2, allyLifestyle: "plain", allyGrudge: 1, advanceGeneral: 1, advanceTrack: 2, advanceAlly: 4, advanceEnemy: 90, thresholdRank: 9, thresholdHigh: 6, thresholdLow: 5, tables: { lifestyle: [{ name: "Plain", cost: 2, repute: 0 }, { name: "Grand", cost: 4, repute: 1 }] } };
@@ -239,6 +239,7 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     const sheet = player.locator(".sots-hero");
     const board = player.locator(".sots-roll-dialog");
     const spend = async (/** @type {string} */ name, /** @type {number} */ rank, /** @type {number} */ price) => {
+      await toPageOf(sheet.locator("[data-action=spendAdvance]"));
       await sheet.locator("[data-action=spendAdvance]").click();
       const line = board.locator(".sots-rise", { hasText: name });
       await line.locator("[data-stack='1']").click();
@@ -261,6 +262,7 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await expect(fold.locator(".sots-advance-says")).toHaveText("1 Investigative rank ready");
     await expect(fold.locator(".sots-pip-group.is-full .sots-pip.filled")).toHaveCount(4);
     await expect(fold.locator(".sots-pip-group:not(.is-full) .sots-pip.staged")).toHaveCount(3);
+    await toPageOf(fold);
     await sheet.locator(".sots-ident").screenshot({ path: "aia-tmp/shots/grants/advance-folded.png" });
     await cost(90);
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render(), got.id);

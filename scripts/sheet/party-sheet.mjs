@@ -32,6 +32,7 @@ import { esc } from "../text.mjs";
 import { closestTo } from "../find.mjs";
 import { SOON } from "../soon.mjs";
 import { opensAt, sizeForFont } from "../window-size.mjs";
+import { RedrawsParts } from "./parts.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -39,7 +40,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 const LOCK = "partyLocked";
 
 /** The sheet of the Party actor. */
-export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(ActorSheetV2)), "toggleLock") {
+export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))), "toggleLock") {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-party"],
     position: opensAt("page", "full"),
@@ -67,6 +68,8 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
       floorPlan: { handler: PartySheet.#onSanctum, buttons: [0, 2] },
     },
   });
+
+  static FRAMED = false;
 
   static PARTS = {
     top: { template: `modules/${MODULE_ID}/templates/party-top.hbs` },
@@ -255,9 +258,10 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
       else if (input.value.trim()) void this.#changeTemporary(id, { group: input.value.trim() });
     });
     this.element.addEventListener("dragstart", (event) => {
-      const sanctum = closestTo(event.target, "[draggable][data-sanctum]")?.getAttribute("data-sanctum");
+      const handle = closestTo(event.target, ".sots-handle");
+      const sanctum = handle?.closest("[data-sanctum]")?.getAttribute("data-sanctum");
       if (sanctum) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: SANCTUM_DRAG, id: sanctum }));
-      const id = closestTo(event.target, ".sots-handle")?.closest("[data-faction]")?.getAttribute("data-faction");
+      const id = handle?.closest("[data-faction]")?.getAttribute("data-faction");
       if (id) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: FACTION_DRAG, id }));
     });
   }

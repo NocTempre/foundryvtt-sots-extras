@@ -137,13 +137,20 @@ export const EDITS = {
 export const placeOf = (/** @type {HTMLElement} */ target) => ({ row: Number(target.dataset.row), key: String(target.dataset.key), entry: Number(target.dataset.entry) });
 
 /**
+ * The first number field that holds no number, or a part of a whole one.
+ * @param {HTMLFormElement} form
+ * @param {string} [name] the one field to look at, by its form name
+ */
+export const partNumber = (form, name) => [.../** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("input[type=number]"))].find((i) => (!name || i.name === name) && (i.validity.badInput || (i.step === "1" && i.value !== "" && !Number.isInteger(Number(i.value)))));
+
+/**
  * Whether every whole number typed is one: a part of a number is refused and
  * named, never cut down in silence.
  * @param {HTMLFormElement} form
  * @param {string} [name] the one field to look at, by its form name
  */
 export function wholeNumbers(form, name) {
-  const part = [.../** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("input[type=number][step='1']"))].find((i) => (!name || i.name === name) && (i.validity.badInput || (i.value !== "" && !Number.isInteger(Number(i.value)))));
+  const part = partNumber(form, name);
   if (!part) return true;
   ui.notifications?.warn(t("Whole", { label: part.labels?.[0]?.textContent ?? part.getAttribute("aria-label") ?? part.name }), { console: false });
   part.focus();

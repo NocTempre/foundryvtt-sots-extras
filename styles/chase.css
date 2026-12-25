@@ -64,7 +64,7 @@
 }
 
 .sots-extras .sots-pursuit-body .sots-pursuit-press:disabled {
-  opacity: 0.5;
+  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras .sots-pursuit-body .sots-pursuit-step .sots-pursuit-press {

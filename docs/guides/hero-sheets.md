@@ -64,4 +64,4 @@ their own. Linked, each sheet names the others; no points pass between them.
 3. Press **Copy as a new one**. Pick **Younger** under **Example hero (Copy)**.
 
    ![](shots/same-person.png)
-4. Press **Save**. You see **Example hero (Copy)**.
+4. Press **Save**. Press **Hero**. You see **Example hero (Copy)**.

@@ -206,7 +206,7 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
     await shot(dialog, "12-second");
     await ok.click();
     await expect.poll(() => held()).toEqual({ name: "The Lamp Loft, The Net Shed", points: 5, pools: { Athletics: [1, 1] } });
-    const sites = tab.locator(".sots-hall-sites > *");
+    const sites = tab.locator(".sots-hall-site > :is(button, input)");
     await expect(sites).toHaveCount(2);
     await expect(tab.locator("[data-hall=name]"), "the new one opens").toHaveValue("The Net Shed");
     await expect(tab.locator("[data-hall-entry]")).toHaveCount(0);
@@ -231,7 +231,7 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
     await expect.poll(inIt).toEqual([[], [one]]);
     expect(await hall()).toBe("");
     // a name dragged onto another takes its place
-    await sites.first().dragTo(sites.last());
+    await tab.locator(".sots-hall-site .sots-handle").first().dragTo(sites.last());
     await expect.poll(async () => (await held())?.name).toBe("The Net Shed, The Lamp Loft");
     // the player sees both, and changes neither
     await expect(player.locator(".sots-party .sots-hall-sites button")).toHaveCount(2);

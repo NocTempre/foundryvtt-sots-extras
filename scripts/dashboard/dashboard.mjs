@@ -42,7 +42,7 @@ import { dropBeat, questionsOf, stepBeat, withEndings } from "../adventure/scene
 import { wireRooms } from "../adventure/rooms.mjs";
 import { handoutOf } from "../adventure/handouts.mjs";
 import { wire } from "../adventure/scene-edit.mjs";
-import { RedrawsParts } from "../sheet/parts.mjs";
+import { RedrawsParts, showPages } from "../sheet/parts.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { setEffect } from "../rules/in-effect.mjs";
 import { ranksNow } from "../rules/ranks.mjs";
@@ -198,6 +198,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       }];
     })),
   };
+
+  /** The clue drawer's open page. */
+  tabGroups = /** @type {Record<string, string>} */ ({ drawer: "clues" });
 
   /** @param {any} [options] */
   constructor(options = {}) {
@@ -460,6 +463,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** @override */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    showPages(this);
     this.element.classList.toggle("is-tucked", this.#board);
     const look = lookOf(game.user?.isGM ? game.actors.get(this.#looking) : game.user?.character);
     this.element.classList.toggle("is-spirit", look.seen);

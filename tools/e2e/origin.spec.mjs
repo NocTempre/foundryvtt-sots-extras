@@ -7,7 +7,7 @@
  * Made-up names; all it made is deleted and every switch is put back.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 import { hands } from "./hand/hands.mjs";
 import { openWalk, stepRows } from "./walk.mjs";
 
@@ -301,6 +301,7 @@ test("an origin item stands on the hero sheet once dropped", async ({ gm }) => {
   expect(await colour(sheet.locator(".sots-own .sots-group"))).toBe(ancestry);
   await sheet.screenshot({ path: "aia-tmp/shots/hero-ancestry.png" });
 
+  await toPageOf(sheet.locator(".sots-origin-item"));
   await sheet.locator(".sots-origin-item").hover();
   await sheet.locator("[data-action=removeOrigin]").click();
   await expect(sheet.locator(".sots-origin-item")).toHaveCount(0);

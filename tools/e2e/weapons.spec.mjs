@@ -4,7 +4,7 @@
  * on the ability's damage roll, and opening it edits it. Everything the spec
  * made is deleted after.
  */
-import { expect, test, toTab } from "./fixtures.mjs";
+import { expect, test, toPageOf, toTab } from "./fixtures.mjs";
 
 const HERO = "sots-extras weapons hero";
 const WEAPON = "sots-extras rapier";
@@ -50,6 +50,7 @@ test("an attack item dropped on Warfare is the hero's weapon, and its modifier i
     // the weapon's sheet edits its modifier, and the row follows
     await row.locator(".sots-weapon").click();
     const sheet = gm.locator(".sots-ability-sheet");
+    await toPageOf(sheet.locator("[name='system.damage.modifier']"));
     await sheet.locator("[name='system.damage.modifier']").fill("3");
     await sheet.locator("[name='system.damage.modifier']").press("Tab");
     await expect(row.locator(".sots-weapon")).toHaveText(`${WEAPON} +3`);

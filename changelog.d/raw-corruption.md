@@ -1,0 +1,1 @@
+- Corruption damage keeps growing past the table's last row: one die more for each point.

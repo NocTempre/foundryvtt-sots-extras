@@ -5,7 +5,9 @@
  * importer's list says of each article whether its rule is on, and opens this.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { books, ImporterApp } from "../importer/importer.mjs";
+import { ImporterApp } from "../importer/importer.mjs";
+import { books } from "../importer/book-import.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 import { listOf, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { FROM, journalOf, OPTION_HOOK, optionOn } from "./options.mjs";
@@ -55,7 +57,7 @@ export function rulesOf({ key, article }) {
 }
 
 /** The window, for the GM. */
-class OptionsApp extends HandlebarsApplicationMixin(ApplicationV2) {
+class OptionsApp extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-options"],
@@ -64,7 +66,11 @@ class OptionsApp extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: { importIt: OptionsApp.#onImport, readIt: OptionsApp.#onRead },
   });
 
-  static PARTS = { rules: { template: `modules/${MODULE_ID}/templates/options.hbs`, scrollable: [""] } };
+  /** The rules of one book or article are one part. */
+  static PARTS = {
+    ...partsOf("options", [], { frame: [""] }),
+    ...Object.fromEntries(FROM.map((f) => [f.key, { template: `modules/${MODULE_ID}/templates/options-from.hbs` }])),
+  };
 
   /** @type {string} where the rules looked for come from, marked as it opens */
   from = "";
@@ -88,12 +94,19 @@ class OptionsApp extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     const long = groups.findIndex((g) => g.rows.length === Math.max(...groups.map((x) => x.rows.length)));
     // the longest list stands beside all the others
-    return Object.assign(await super._prepareContext(options), { columns: [groups.filter((_, i) => i !== long), [groups[long]]] });
+    return Object.assign(await super._prepareContext(options), { groups, columns: [groups.filter((_, i) => i !== long), [groups[long]]] });
+  }
+
+  /** @override */
+  async _preparePartContext(/** @type {string} */ part, /** @type {any} */ context, /** @type {any} */ options) {
+    return Object.assign(await super._preparePartContext(part, context, options), { from: context.groups.find((/** @type {any} */ g) => g.key === part) });
   }
 
   /** @override */
   _attachPartListeners(/** @type {string} */ part, /** @type {HTMLElement} */ html, /** @type {any} */ options) {
     super._attachPartListeners(part, html, options);
+    // the frame holds all the others: a change there would be told twice
+    if (part === "frame") return;
     html.addEventListener("change", (event) => {
       const el = /** @type {HTMLInputElement} */ (event.target);
       void game.settings?.set(MODULE_ID, /** @type {any} */ (el.name), /** @type {any} */ (el.checked));

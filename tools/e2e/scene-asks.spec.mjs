@@ -6,7 +6,7 @@
  * is deleted after.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 import { drawer } from "./lf.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
@@ -54,6 +54,7 @@ test("any scene asks the table, and a clue can be one hero's and cost them", { t
     await gm.evaluate((name) => /** @type {any} */ (game).items.getName(`${name} own`).sheet.render({ force: true }), NAME);
     const sheet = gm.locator(".sots-clue");
     const pick = sheet.locator("multi-select[name='system.meant']");
+    await toPageOf(pick);
     await expect(pick.locator("select")).toHaveAccessibleName("Meant for");
     await pick.evaluate((el, id) => {
       /** @type {any} */ (el).value = [id];
@@ -74,6 +75,7 @@ test("any scene asks the table, and a clue can be one hero's and cost them", { t
 
     // questions: added, asked and answered on the scene, and read by the players
     await expect(mine.locator(".sots-screen-asks")).toHaveCount(0);
+    await toPageOf(pane.locator("[data-action=questionAdd]"));
     await pane.locator("[data-action=questionAdd]").click();
     await pane.locator("[data-question='0'] [data-opening=text]").fill("Who built the made-up cellar?");
     await pane.locator("[data-question='0'] [data-opening=text]").press("Tab");
@@ -88,6 +90,7 @@ test("any scene asks the table, and a clue can be one hero's and cost them", { t
     await player.locator("#sots-extras-dashboard .sots-screen-look [data-action=lookWith]").click();
     await expect(row("open")).toHaveClass(/is-clue/u);
     await expect(row("own")).toHaveClass(/is-none/u);
+    await toPageOf(row("own"));
     await row("own").locator("[data-state=clue]").click();
     await expect(row("own").locator(".sots-clue-sub")).toContainText(`Found by ${HEROES[0]}`);
     const hurt = gm.locator("#sidebar #chat .chat-message", { hasText: "Finding" }).last();
@@ -102,6 +105,7 @@ test("any scene asks the table, and a clue can be one hero's and cost them", { t
     await player.screenshot({ path: `${SHOTS}/player.png` });
     await hurt.screenshot({ path: `${SHOTS}/cost.png` });
 
+    await toPageOf(pane.locator("[data-action=questionRemove]"));
     await pane.locator("[data-action=questionRemove]").click();
     await expect(mine.locator(".sots-screen-asks")).toHaveCount(0);
   } finally {

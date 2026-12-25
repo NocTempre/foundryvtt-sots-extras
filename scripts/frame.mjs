@@ -4,6 +4,7 @@
  * whose it is) in the title bar, so nothing is said twice. How the frame looks
  * is styles/frame.css, with the values the Style window keeps.
  */
+import { closestTo } from "./find.mjs";
 import { itemColor } from "./sheet/ability-groups.mjs";
 import { ownFrame } from "./style/style.mjs";
 import { isSized, LEAST, scaled, sizeForFont, TALLEST, WIDTHS } from "./window-size.mjs";
@@ -78,8 +79,24 @@ function raiseHead(/** @type {HTMLElement} */ element) {
   if (head.dataset.about !== undefined) colour(element, head.style.getPropertyValue("--sots-extras-dot").trim());
 }
 
+/** The fields that show their words in full while pointed at. */
+const cut = new WeakSet();
+
+/** Says in full what a field is too narrow to show. */
+function sayCut(/** @type {PointerEvent} */ event) {
+  const field = closestTo(event.target, ".sots-extras :is(input[type=text], select)");
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement)) return;
+  if (cut.has(field)) delete field.dataset.tooltipText;
+  else if (field.dataset.tooltip !== undefined || field.dataset.tooltipText) return;
+  if (field.scrollWidth <= field.clientWidth) return;
+  cut.add(field);
+  field.dataset.tooltipText = field instanceof HTMLSelectElement ? [...field.selectedOptions].map((o) => o.text).join(", ") : field.value;
+}
+
 /** Keeps every window's frame in step with what the window shows. */
 export function registerFrame() {
+  // before Foundry's own tooltip looks at the field
+  document.addEventListener("pointerover", sayCut);
   Hooks.on(/** @type {any} */ ("preRenderApplicationV2"), askFrame);
   Hooks.on(/** @type {any} */ ("renderApplicationV2"), (/** @type {any} */ app) => {
     if (!isOurs(app)) return;

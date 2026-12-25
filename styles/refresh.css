@@ -148,7 +148,7 @@
 }
 
 .sots-extras.sots-refresh-panel .sots-refresh-body button:disabled {
-  opacity: 0.45;
+  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras.sots-refresh-panel .sots-refresh-body button.is-main,

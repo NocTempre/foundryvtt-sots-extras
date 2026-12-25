@@ -3,7 +3,6 @@
  * says and the hero has not, each to tick and change, and nothing is written
  * until the button is pressed.
  */
-import { MODULE_ID } from "./pack.mjs";
 import { ability } from "./abilities.mjs";
 import { abilityOf, groupColor, itemColor } from "./ability-groups.mjs";
 import { applySheet, heroOnSheet, levelOf } from "./official-hero.mjs";
@@ -15,6 +14,7 @@ import { paletteColor } from "../rules/table-store.mjs";
 import { esc, listOf, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "./parts.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -90,7 +90,7 @@ const SHOWS = opensAt("broad", "tall");
 /**
  *
  */
-export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
+export class OfficialRead extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-official"],
     window: { title: "SOTS-EXTRAS.Official.ReadTitle", resizable: true },
@@ -98,7 +98,7 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: { another: OfficialRead.#onAnother, change: OfficialRead.#onChange },
   });
 
-  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/official-read.hbs`, scrollable: [".sots-official-side", ".sots-official-page"] } };
+  static PARTS = partsOf("official-read", ["ask", "page", "how", "rows", "rest", "foot"], { frame: [".sots-official-side"], page: [""] });
 
   /** @type {any} */
   #actor;
@@ -197,6 +197,12 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** @override */
+  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onRender(context, options);
+    this.#tell();
+  }
+
+  /** @override */
   _onClose(/** @type {any} */ options) {
     void super._onClose(options);
     const file = this.#file;
@@ -222,6 +228,11 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
       const pips = line?.querySelector("[data-pips]");
       if (pips && n !== null) pips.innerHTML = points(this.#actor, row, int(typed));
     }
+    this.#tell();
+  }
+
+  /** Says in place how much is ticked. */
+  #tell() {
     const main = /** @type {HTMLButtonElement|null} */ (this.element.querySelector("[data-action=change]"));
     if (main) [main.textContent, main.disabled] = [this.#says(), !this.#ticked().length];
     const counts = this.element.querySelector("[data-ticked]");

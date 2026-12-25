@@ -1,0 +1,11 @@
+<div class="sots-pursuit-body">
+{{#if setup}}
+<div data-application-part="setup"></div>
+{{else if play}}
+<div data-application-part="bar"></div>
+<div data-application-part="track"></div>
+{{#if chase}}{{#if between}}<div data-application-part="between"></div>{{/if}}{{/if}}
+<div data-application-part="foot"></div>
+<div data-application-part="turn"></div>
+{{/if}}
+</div>

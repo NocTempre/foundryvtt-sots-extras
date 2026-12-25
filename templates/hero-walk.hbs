@@ -4,92 +4,14 @@
 {{else}}
 {{#if who}}
 {{#if who.any}}
-<div class="sots-walk-who">
-  <b id="sots-walk-who">{{localize "SOTS-EXTRAS.Walk.Who"}}</b>
-  <select name="who" aria-labelledby="sots-walk-who">{{#each who.rows}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
-  {{#if who.told}}<p class="sots-walk-told">{{who.told}}</p>{{/if}}
-</div>
+<div data-application-part="who"></div>
 <button type="button" class="sots-walk-end is-main" data-action="pickWho">{{localize "SOTS-EXTRAS.Walk.Begin"}}</button>
 {{else}}<p>{{localize "SOTS-EXTRAS.Walk.NoHero"}}</p>{{/if}}
 {{else}}
-<nav class="sots-walk-nav">
-  <button type="button" data-action="toStep" data-to="{{backTo}}" aria-label="{{localize 'SOTS-EXTRAS.Walk.Back'}}" {{#unless back}}disabled{{/unless}}><i class="fa-solid fa-chevron-left"></i></button>
-  <span>{{foot}}</span>
-  <button type="button" data-action="openSheet"><i class="fa-solid fa-user"></i> {{localize "SOTS-EXTRAS.Walk.Sheet"}}</button>
-  <button type="button" class="{{#if next}}{{#unless done}}is-main{{/unless}}{{/if}}" data-action="toStep" data-to="{{nextTo}}" aria-label="{{localize 'SOTS-EXTRAS.Walk.Next'}}" {{#unless next}}disabled{{/unless}}><i class="fa-solid fa-chevron-right"></i></button>
-</nav>
-<div class="sots-walk-steps">
-<table>
-<tbody>
-  <tr class="{{#if zero.here}}is-here{{/if}}" data-step="0">
-    <td class="sots-walk-n">0.</td>
-    <td class="sots-walk-text">
-      {{#if zero.here}}<div>{{localize "SOTS-EXTRAS.Walk.Zero"}}</div>
-      <div class="sots-walk-in">
-        {{#if zero.copied}}<p>{{zero.copied}}</p>
-        {{else}}
-        {{#with zero.ancestry}}
-        <div class="sots-walk-pick"><span>{{localize "SOTS-EXTRAS.Sheet.Ancestry"}}</span>
-          <select name="ancestry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Ancestry'}}" {{#if locked}}disabled{{/if}}>{{> sotsWalkRuns}}</select></div>
-        {{#if gives}}{{> sotsWalkGives}}{{/if}}
-        {{#if design}}<button type="button" class="sots-walk-do" data-action="design" data-kind="ancestry">{{localize "SOTS-EXTRAS.Walk.Design"}}</button>{{/if}}
-        {{/with}}
-        {{#each zero.ways}}{{#if quick}}<h4 class="sots-walk-quick"><span>{{localize "SOTS-EXTRAS.Walk.Quick"}}</span></h4>{{/if}}
-        <div class="sots-walk-way" data-way="{{way}}">
-          <label><input type="radio" name="way" value="{{way}}" {{#if on}}checked{{/if}}> <span><b>{{label}}</b>{{#if hint}} <small>{{hint}}</small>{{/if}}</span></label>
-          {{#if rows}}<div class="sots-walk-from">
-            <select name="start" aria-label="{{list}}"><option value="">{{localize "SOTS-EXTRAS.Walk.None"}}</option>{{#each rows}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
-            <button type="button" class="sots-walk-do" data-action="startWay" {{#unless ../zero.picked}}disabled{{/unless}}>{{../zero.does}}</button>
-            {{#if ../zero.told}}<p class="sots-walk-told">{{../zero.told}}</p>{{/if}}
-          </div>{{/if}}
-        </div>{{/each}}
-        {{#if zero.none}}<p>{{localize "SOTS-EXTRAS.Walk.NoReady"}}</p>{{/if}}
-        {{/if}}
-      </div>
-      {{else}}<button type="button" class="sots-walk-line" data-action="toStep" data-to="0">{{localize "SOTS-EXTRAS.Walk.Zero"}}</button>{{/if}}
-    </td>
-    <td class="sots-walk-mark">{{#if zero.done}}<i class="fa-solid fa-check is-ok" aria-hidden="true"></i>{{/if}}</td>
-  </tr>
-  {{#each steps}}
-  <tr class="{{#if here}}is-here{{/if}}" data-step="{{n}}">
-    <td class="sots-walk-n">{{step}}</td>
-    <td class="sots-walk-text">
-      {{#if here}}<div>{{text}}</div>
-      {{#if under}}<ul>{{#each under}}<li><b>{{step}}</b> {{text}}</li>{{/each}}</ul>{{/if}}
-      {{#if inside}}<div class="sots-walk-in {{#if inside.face}}is-face{{/if}}">
-        {{#if inside.face}}<button type="button" class="sots-walk-face" data-action="portrait"><img src="{{inside.face}}" alt=""><span>{{localize "SOTS-EXTRAS.Walk.Portrait"}}</span></button>{{/if}}
-        {{#if inside.tiers}}<label class="sots-walk-pick"><span>{{localize "SOTS-EXTRAS.Homes.Build.Tier"}}</span>
-          <select name="tier"><option value="">{{localize "SOTS-EXTRAS.Homes.Build.Usual"}}</option>{{#each inside.tiers}}<option value="{{name}}" {{#if picked}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>{{/if}}
-        {{#each inside.picks}}{{> sotsWalkPick}}{{/each}}
-        {{#if inside.gives}}{{> sotsWalkGives gives=inside.gives}}{{/if}}
-        {{#if inside.design}}<button type="button" class="sots-walk-do" data-action="design" data-kind="{{inside.design}}">{{localize "SOTS-EXTRAS.Walk.Design"}}</button>{{/if}}
-        {{#each inside.lines}}<p class="sots-build-line {{#if over}}is-over{{/if}}" data-line="{{key}}"><b>{{have}}</b> / {{of}} {{label}}{{#if says}} <small>{{says}}</small>{{/if}}</p>{{/each}}
-        {{#each inside.fields}}<div class="sots-walk-fields {{#if pair}}is-pair{{/if}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
-          {{#if title}}<h4>{{sotsIcon group=group}} {{title}}</h4>{{/if}}
-          {{#each fields}}<label><span>{{label}}</span>
-            {{#if options}}<select name="{{name}}">{{#each options}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
-            {{else if number}}<input type="number" min="0" step="1" name="{{name}}" value="{{value}}">
-            {{else}}<input type="text" name="{{name}}" value="{{value}}">{{/if}}
-            {{#if tick}}<input type="checkbox" name="{{tick.name}}" {{#if tick.on}}checked{{/if}} aria-label="{{tick.label}}" data-tooltip>{{/if}}</label>{{/each}}
-        </div>{{/each}}
-        {{#each inside.after}}{{> sotsWalkPick}}{{/each}}
-        {{#if inside.note}}<p>{{inside.note}}</p>{{/if}}
-        {{#each inside.fill}}<p>{{localize "SOTS-EXTRAS.Walk.Fixes" label=label now=now book=book}}</p>{{/each}}
-        {{#if inside.fill}}<button type="button" class="sots-walk-do" data-action="fillIn">{{localize "SOTS-EXTRAS.Walk.Fill"}}</button>{{/if}}
-      </div>{{/if}}
-      {{else}}<button type="button" class="sots-walk-line" data-action="toStep" data-to="{{n}}">{{text}}</button>{{/if}}
-    </td>
-    <td class="sots-walk-mark">{{#if mark}}<span data-state="{{mark.state}}" aria-label="{{mark.says}}" data-tooltip="{{mark.says}}">{{#if mark.ok}}<i class="fa-solid fa-check is-ok"></i>{{/if}}{{#if mark.bad}}<i class="fa-solid fa-triangle-exclamation is-bad"></i> {{/if}}{{mark.text}}</span>{{/if}}</td>
-  </tr>
-  {{/each}}
-</tbody>
-</table>
-</div>
-{{#if missing}}<div class="sots-walk-missing" role="alert"><b><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{localize "SOTS-EXTRAS.Walk.Missing"}}</b>
-  {{#each missing}}<button type="button" class="sots-walk-line" data-action="toStep" data-to="{{n}}"><b>{{step}}</b> {{text}}</button>{{/each}}
-</div>{{/if}}
-{{#if (or done last)}}<button type="button" class="sots-walk-end is-main" data-action="endWalk">{{localize "SOTS-EXTRAS.Walk.Done"}}</button>
-{{else if reset}}<button type="button" class="sots-walk-end" data-action="resetStep" {{#unless reset.some}}disabled{{/unless}}>{{localize "SOTS-EXTRAS.Walk.Reset"}}</button>{{/if}}
+<div data-application-part="nav"></div>
+<div data-application-part="steps"></div>
+{{#if missing}}<div data-application-part="missing"></div>{{/if}}
+{{#if (or done last reset)}}<div data-application-part="end"></div>{{/if}}
 {{/if}}
 {{/if}}
 <p class="sots-reference-page">{{page}}</p>

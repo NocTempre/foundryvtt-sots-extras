@@ -1,0 +1,14 @@
+<div class="sots-clue-who">
+  <div class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Abilities"}}</span>
+    <multi-select name="system.abilities" {{#unless editable}}disabled{{/unless}}>{{selectOptions abilityOptions selected=system.abilities valueAttr="value" labelAttr="label"}}</multi-select>
+  </div>
+  <div class="sots-clue-field sots-clue-allies">
+    <span>{{localize "SOTS-EXTRAS.Clue.Allegiances"}}</span>
+    <multi-select name="system.allegiances" {{#unless editable}}disabled{{/unless}}>{{selectOptions allegianceOptions selected=system.allegiances valueAttr="value" labelAttr="label"}}</multi-select>
+    <p class="hint">{{localize "SOTS-EXTRAS.Clue.AllegiancesHint"}}</p>
+    {{#each unlinked}}
+    <p class="sots-clue-unlinked">{{localize "SOTS-EXTRAS.Clue.Unlinked" name=this}}{{#if ../editable}} <button type="button" data-action="unlink" data-name="{{this}}" aria-label="{{localize 'SOTS-EXTRAS.Clue.Dismiss'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</p>
+    {{/each}}
+  </div>
+</div>

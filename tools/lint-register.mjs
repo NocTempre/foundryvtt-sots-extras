@@ -633,7 +633,7 @@ const weaponsOk = (/** @type {Entry} */ { at, where, e }) => {
 };
 /** A picture: stored art is named by its size, drawn art by the part of the page cut out. */
 const artOk = (/** @type {Entry} */ { at, e, reg, rowsOf }) => {
-  only(at, e, e.cut ? ["kind", "page", "use", "cut"] : ["kind", "page", "width", "height", "use"], e.cut ? [] : ["crop", "foe", "npc", "hero", "caption"]);
+  only(at, e, e.cut ? ["kind", "page", "use", "cut"] : ["kind", "page", "width", "height", "use"], e.cut ? ["foe", "npc", "hero"] : ["crop", "foe", "npc", "hero", "caption"]);
   if (e.use === "map" && !e.cut) problems.push(`${at}: a map is cut from its page, for its rooms' places`);
   if (e.cut) only(`${at} cut`, e.cut, BOX);
   if (e.foe && !rowsOf("foes").some((r) => r.key === e.foe)) problems.push(`${at}: foe ${e.foe} is no foe's row`);

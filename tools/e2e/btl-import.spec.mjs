@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { cleanup, importBook } from "./lf.mjs";
+import { barePictures, cleanup, importBook } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const BOOK = { id: "btl", label: "Brought to Light", file: process.env.SOTS_PDF_BTL };
@@ -101,6 +101,10 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
       expect(first.adventures.map((/** @type {any} */ a) => a.foes)).toEqual([[0, 1, 0, 3, 0, 4, 2], [0, 0, 0, 0, 2], [0, 0, 0, 0, 0, 2, 0, 0, 3, 4, 0], [0, 0, 0, 2, 0, 2, 2]]);
       expect(first.adventures.map((/** @type {any} */ a) => [a.shown, a.twice])).toEqual([[0, 0], [0, 0], [0, 0], [0, 0]]);
       expect(first.adventures[0].most).toBe(24);
+    });
+
+    await test.step("every portrait and handout shows something", async () => {
+      expect(await barePictures(gm, BOOK.id)).toEqual([]);
     });
 
     await test.step("the foe with a second shape turns to it and back", async () => {

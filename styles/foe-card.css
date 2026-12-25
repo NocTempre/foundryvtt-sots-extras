@@ -411,7 +411,15 @@
   padding: 0;
 }
 
+/* round at the two ends, straight where the name meets the swords */
+.sots-extras .sots-foe-card .sots-foe-act > .sots-foe-button:has(+ .sots-foe-button) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
 .sots-extras .sots-foe-card .sots-foe-act > .sots-foe-button + .sots-foe-button {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
   border-left-color: color-mix(in srgb, var(--sots-extras-cream) 50%, var(--sots-extras-ink));
 }

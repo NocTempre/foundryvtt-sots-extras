@@ -214,6 +214,7 @@
   max-height: 100%;
   overflow: hidden;
   padding: var(--sots-extras-space-8) var(--sots-extras-space-12);
+  border-radius: var(--sots-extras-size-bend);
   background: var(--sots-extras-paper);
   box-shadow: 0 0.25rem 1rem var(--sots-extras-shadow);
   resize: both;

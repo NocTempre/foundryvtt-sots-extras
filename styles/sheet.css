@@ -1941,8 +1941,8 @@
 }
 
 .sots-extras.sots-picker .sots-picker-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--sots-extras-space-6);
   flex: 1;
   align-content: start;
@@ -1951,9 +1951,14 @@
   list-style: none;
 }
 
+.sots-extras.sots-picker .sots-picker-grid li {
+  max-width: 100%;
+}
+
 .sots-extras.sots-picker .sots-picker-thumb {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: auto;
   padding: 0;
   border: 0;
@@ -1970,12 +1975,21 @@
   outline-color: var(--sots-extras-c-slate);
 }
 
+/* every picture as tall as the next, in its own shape */
 .sots-extras.sots-picker .sots-picker-thumb img {
   display: block;
-  width: 100%;
-  aspect-ratio: 8 / 3;
+  width: auto;
+  max-width: 100%;
+  height: 7.5rem;
   border: 0;
+  object-fit: contain;
+}
+
+/* someone's portrait: a square from the top, where the face is */
+.sots-extras.sots-picker .is-face img {
+  width: 7.5rem;
   object-fit: cover;
+  object-position: top;
 }
 
 .sots-extras.sots-picker .sots-picker-hint {

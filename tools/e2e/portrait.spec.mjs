@@ -37,6 +37,11 @@ test("a player cuts their hero's portrait from an imported picture", async ({ gm
     expect(portraits.length).toBeGreaterThan(0);
     const offered = () => picker.locator(".sots-picker-thumb").evaluateAll((all) => all.map((b) => String(/** @type {HTMLElement} */ (b).dataset.path)).sort());
     expect(await offered()).toEqual(portraits);
+    // each is a square cut from the top, where the face is
+    const face = picker.locator(".sots-picker-grid img").first();
+    await expect(face).toHaveCSS("object-position", "50% 0%");
+    expect(await face.evaluate((el) => el.clientWidth / el.clientHeight)).toBeCloseTo(1, 1);
+    await picker.screenshot({ path: "aia-tmp/shots/whole-pages/player-portraits.png" });
     const handout = library.find((/** @type {any} */ e) => e.use === "handout");
     await gm.evaluate((img) => {
       const g = /** @type {any} */ (game);

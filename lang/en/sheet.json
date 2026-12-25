@@ -622,10 +622,10 @@
       "Placed": "No ranks to attack with, so the GM picks when they go: {names}"
     },
     "Picker": {
-      "Title": "Pick art from what you imported",
+      "Title": "Pick a picture",
       "Book": "Book",
       "AllBooks": "All books",
-      "Empty": "Nothing imported yet. Import a book to pick its art here.",
+      "Empty": "The pictures of an imported book show here. There are none yet.",
       "Upload": "Upload your own",
       "NoPicture": "{name} is not a picture this browser can read.",
       "Browse": "Browse files instead",

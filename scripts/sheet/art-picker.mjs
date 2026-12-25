@@ -20,6 +20,8 @@ import { partsOf, RedrawsParts } from "./parts.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
+/** The kinds that show someone, whose face is at the top. */
+const FACES = ["foe", "hero"];
 /** The side, in pixels, of a saved portrait. */
 const SIDE = 400;
 /** The longest side of a picture of one's own that is kept whole. */
@@ -114,7 +116,7 @@ export class ArtPicker extends RedrawsParts(HandlebarsApplicationMixin(Applicati
       // one kind alone leaves nothing to choose
       kinds: kinds.length < 2 ? [] : [...kinds.map((use) => ({ use, label: game.i18n?.localize(`SOTS-EXTRAS.Picker.Kind.${use}`) ?? use, on: use === this.#kind })), { use: "all", label: t("AllKinds"), on: this.#kind === "all" }],
       books,
-      entries: shown.map((e) => ({ ...e, kind: game.i18n?.localize(`SOTS-EXTRAS.Import.Use.${e.use}`) ?? e.use, on: e.path === this.#chosen })),
+      entries: shown.map((e) => ({ ...e, kind: game.i18n?.localize(`SOTS-EXTRAS.Import.Use.${e.use}`) ?? e.use, face: FACES.includes(e.use), on: e.path === this.#chosen })),
       chosen: Boolean(this.#chosen),
       empty: !all.length,
       mayUpload: Boolean(this.#slot.own),

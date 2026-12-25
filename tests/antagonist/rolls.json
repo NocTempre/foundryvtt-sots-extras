@@ -85,7 +85,7 @@
     "case": "One ask is answered more than once, or by someone it was not meant for.",
     "state": "flaw",
     "test": "tools/e2e/antagonist-book-rules.spec.mjs",
-    "failed": "Never seen to fail: its test has not run on the build before the fix, where a second open board could roll the test again (SotS p. 58)."
+    "failed": "Never seen to fail: on the build before the fix the test stopped before it came to this, at the field for who bolts first; there a second open board could roll the test again (SotS p. 58)."
   },
   {
     "n": 13,
@@ -138,7 +138,7 @@
     "case": "A player spends the points of an Enemy or a Grudge as if they were their own.",
     "state": "flaw",
     "test": "tools/e2e/antagonist-book-rules.spec.mjs",
-    "failed": "Never seen to fail: its test has not run on the build before the fix, where a player could click an Enemy's or a Grudge's points on the hero sheet (SotS p. 54, 55)."
+    "failed": "Never seen to fail: on the build before the fix the test stopped before it came to this, at the check for party.3; there a player could click an Enemy's or a Grudge's points on the hero sheet (SotS p. 54, 55)."
   },
   {
     "n": 20,

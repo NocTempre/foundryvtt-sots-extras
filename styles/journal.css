@@ -61,6 +61,11 @@
   color: var(--sots-extras-on-fill);
 }
 
+/* a printed page in its name is read on that fill too */
+.sots-extras.sots-dressed .toc .page.active > .page-heading .sots-page-link {
+  color: inherit;
+}
+
 .sots-extras.sots-dressed .toc .heading-link {
   color: var(--sots-extras-c-quiet);
 }
@@ -79,9 +84,12 @@
 /* Foundry puts its name on a dark box, which the ink can't be read on */
 .sots-extras.sots-dressed .journal-header .title {
   border-color: transparent;
+  overflow: hidden;
   background: none;
   color: var(--sots-extras-ink);
   font-family: var(--sots-extras-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sots-extras.sots-dressed :is(.journal-page-header, .journal-page-content) :is(h1, h2, h3, h4, h5, h6) {

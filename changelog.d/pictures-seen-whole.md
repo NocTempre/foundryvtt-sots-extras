@@ -1,0 +1,1 @@
+- A weapon's window shows its picture, which can be changed there, and the importer's shelf shows each book's cover instead of a chapter's banner. The banner on an imported journal has no dark bars beside it, the Giant Snake's portrait shows its head, and the Introduction of Pillars Built on Sand shows its picture, not the page it is on.

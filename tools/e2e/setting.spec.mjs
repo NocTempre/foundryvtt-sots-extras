@@ -147,7 +147,7 @@ test("the setting imports as pages, maps, clues and people, and a second import 
         return { banner: gallery?.getFlag("sots-extras", "ribbon") ?? "", part: whole && own ? (await size(own)) / (await size(whole)) : 1 };
       });
       // the snake's head alone, not the captive it is coiled round
-      expect(found.part).toBeLessThan(0.5);
+      expect(found.part).toBeLessThan(0.2);
       expect(found.banner).toBe("");
     });
 

@@ -7881,7 +7881,7 @@
   "art60":{"kind":"art","page":31,"width":2214,"height":3500,"use":"item","of":"trade5"},
   "art61":{"kind":"art","page":32,"width":1334,"height":2158,"use":"item","of":"trade6"},
   "art62":{"kind":"art","page":83,"width":2559,"height":3309,"use":"foe","foe":"foe79"},
-  "art63":{"kind":"art","page":96,"width":1275,"height":1650,"use":"foe","foe":"foe65","crop":{"x0":0,"y0":250,"x1":760,"y1":1200}},
+  "art63":{"kind":"art","page":96,"width":1275,"height":1650,"use":"foe","foe":"foe65","crop":{"x0":250,"y0":660,"x1":712,"y1":1122}},
   "art64":{"kind":"art","page":305,"width":1916,"height":1320,"use":"item","of":"faction1"},
   "art65":{"kind":"art","page":308,"width":1919,"height":1324,"use":"item","of":"faction4"},
   "art66":{"kind":"art","page":310,"width":1916,"height":1213,"use":"item","of":"faction6"},

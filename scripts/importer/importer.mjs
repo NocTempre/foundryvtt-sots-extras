@@ -47,7 +47,7 @@ async function readShelf() {
 /** The picture a book shows once it is imported. */
 function coverOf(/** @type {string} */ id) {
   const art = library().filter((e) => e.book === id);
-  return ["ribbon", "cover", "map"].map((use) => art.find((e) => e.use === use)?.path).find(Boolean) ?? "";
+  return ["cover", "ribbon", "map"].map((use) => art.find((e) => e.use === use)?.path).find(Boolean) ?? "";
 }
 
 /** Where a book's PDF is, in words. */

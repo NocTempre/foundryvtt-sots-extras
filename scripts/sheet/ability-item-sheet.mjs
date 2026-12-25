@@ -15,6 +15,7 @@ import { closestTo } from "../find.mjs";
 import { ABILITY_ITEM, costFrom, sourceOf, useDots, clickUses } from "./ability-item.mjs";
 import { AbilityItemData, KINDS } from "./ability-data.mjs";
 import { words } from "../text.mjs";
+import { onPicture } from "./art-picker.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts, showPages } from "./parts.mjs";
 
@@ -32,7 +33,7 @@ export class AbilityItemSheet extends KeepsTyping(RedrawsParts(HandlebarsApplica
     position: opensAt("note"),
     window: { resizable: true },
     form: { submitOnChange: true },
-    actions: { addDoes: AbilityItemSheet.#onAddDoes, removeDoes: AbilityItemSheet.#onRemoveDoes, uses: AbilityItemSheet.#onUses, openRef: AbilityItemSheet.#onOpenRef, clearRef, openSource: AbilityItemSheet.#onOpenSource },
+    actions: { addDoes: AbilityItemSheet.#onAddDoes, removeDoes: AbilityItemSheet.#onRemoveDoes, uses: AbilityItemSheet.#onUses, openRef: AbilityItemSheet.#onOpenRef, clearRef, openSource: AbilityItemSheet.#onOpenSource, picture: onPicture },
   });
 
   static PARTS = partsOf("ability-item-sheet", ["top", "does", "attack", "note", "ref"]);

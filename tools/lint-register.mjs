@@ -87,6 +87,8 @@ const LAYOUT = ["at", "fields"];
 const AT = ["x", "y"];
 /** The equipment categories, by a name that may be none of them. */
 const CATEGORY = /** @type {Partial<Record<string, {fields: Partial<Record<string, {type?: string}>>}>>} */ (CATEGORIES);
+/** How tall a book's page is, in points. */
+const PAGE_HEIGHT = 792;
 const BOX = ["x0", "y0", "x1", "y1"];
 /** What each op may hold besides its place. */
 const OPS = /** @type {Partial<Record<string, string[]>>} */ ({ text: ["word", "whole", "split"], name: ["word", "split"], number: ["word", "signed", "split"], flag: ["word"], pick: ["word", "key"], bullets: [], dots: [], rings: ["of"], ring: ["of"], mark: ["text"] });
@@ -715,7 +717,11 @@ const chapterOk = (/** @type {Entry} */ { at, e }) => {
   only(`${at} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit", "asides", "notes", "labels"]);
   for (const spot of e.flow.labels ?? []) only(`${at} label`, spot, ["page", "x", "y"]);
   for (const box of e.flow.asides ?? []) only(`${at} aside`, box, ["page", ...BOX]);
-  for (const box of e.pictures ?? []) only(`${at} picture`, box, ["page", ...BOX], ["spread"]);
+  for (const box of e.pictures ?? []) {
+    only(`${at} picture`, box, ["page", ...BOX], ["spread"]);
+    // the page's edges hold its running head and number: a picture that fills it is stored art
+    if (box.y0 <= 0 && box.y1 >= PAGE_HEIGHT) problems.push(`${at} picture on ${box.page}: the whole page, not a picture on it`);
+  }
 };
 /** Foes another book prints: this one's name for each, and where it says they are. */
 const standinsOk = (/** @type {Entry} */ { at, where, e }) => {

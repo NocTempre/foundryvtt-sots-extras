@@ -77,7 +77,6 @@
   --sots-extras-c-stamp: oklab(from var(--sots-extras-c-ink) calc(l + 0.0773) calc(a + 0.0183) calc(b + 0.0076)); /* the stamp on a book to come */
   --sots-extras-c-doubt: oklab(from var(--sots-extras-c-focus) calc(l + 0.1808) calc(a - 0.016) calc(b + 0.0187)); /* a reading to check */
   --sots-extras-c-doubt-soft: oklab(from var(--sots-extras-c-focus) calc(l + 0.3252) calc(a - 0.0528) calc(b - 0.0495)); /* its box */
-  --sots-extras-c-ribbon: oklab(from var(--sots-extras-c-night) calc(l - 0.0268) calc(a - 0.0032) calc(b + 0.0007)); /* behind a journal's header */
   --sots-extras-c-handout: oklab(from var(--sots-extras-c-text) calc(l + 0.0332) calc(a - 0.0003) calc(b - 0.0023)); /* behind a handout */
 
   /* The scene map */

@@ -31,6 +31,7 @@ import { art, castCards, heardAs, initial, leave, place, turnEye, wireBar } from
 import { placeCarousel } from "./carousel.mjs";
 import { DASHBOARD, STAGE, adventures, onScreen, progressOf, running, saveProgress, scenesOf, setStage, stageNow, tableOn } from "./table-record.mjs";
 import { abilityNames, heroes, looksOf, tokensOf } from "./table-heroes.mjs";
+import { dropHint } from "../frame.mjs";
 import { gmMap, playerMap, told, toldBeat, trailOf, viewedOf } from "./screen-map.mjs";
 import { RAIL, beginAdventure, beginScene, curateNavigation, fightNow, leaving, navTools, placeOf, railGroup, screen, syncRail } from "./screen-rail.mjs";
 import { cluesIn, standing } from "./standing.mjs";
@@ -500,6 +501,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** @override */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    dropHint();
     showPages(this);
     this.element.classList.toggle("is-tucked", this.#board);
     const look = lookOf(game.user?.isGM ? game.actors.get(this.#looking) : game.user?.character);
@@ -773,12 +775,12 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     await this.#editBeats((list, at) => withEndings(list.map((b, i) => (i === at ? { ...b, either: !b.either, out: false } : b)), at));
   }
 
-  /** What the beat on show asks of the heroes, and what it is called. */
+  /** What the beat on show asks of the heroes, what the players may see it called, and its own name for the GM. */
   #asksNow() {
     const scene = this.#viewed(this.#adventure());
     const at = Number(this.element.querySelector("[data-pane=clues][data-beat]")?.getAttribute("data-beat") ?? 0);
     const beat = scene?.sections[at];
-    return { asks: beat?.asks ?? [], title: scene ? toldBeat(scene, beat) : "" };
+    return { asks: beat?.asks ?? [], title: scene ? toldBeat(scene, beat) : "", name: beat?.title || scene?.title || "" };
   }
 
   /**

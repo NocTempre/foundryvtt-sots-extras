@@ -118,6 +118,8 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
     await montage.locator("[data-action=montageAdd]").click();
     await expect(montage.locator("fieldset")).toHaveCount(2);
     await montage.locator("[data-action=montageRemove]").first().click();
+    // something was said in it, so the GM is asked first
+    await gm.locator("dialog.sots-roll-dialog [data-action=yes]").click();
     await expect(montage.locator("fieldset")).toHaveCount(1);
     // in a scene of another sort, the beat the GM marks as one has it, and the others do not
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).update({ "flags.sots-extras.adventure": { kind: "Social", montage: "", sections: [{ id: "Gate", title: "Gate", clues: [], note: "" }, { id: "Road", title: "Road", clues: [], note: "" }] } }), ids.trip);

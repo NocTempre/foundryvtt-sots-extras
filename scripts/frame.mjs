@@ -95,6 +95,12 @@ function raiseHead(/** @type {HTMLElement} */ element) {
   if (head.dataset.about !== undefined) colour(element, head.style.getPropertyValue("--sots-extras-dot").trim());
 }
 
+/** Takes the hint off of what a draw took away, which would stay under a pointer that did not move. */
+export function dropHint() {
+  const { tooltip } = /** @type {any} */ (game);
+  if (tooltip?.element && !tooltip.element.isConnected) tooltip.deactivate();
+}
+
 /** The fields that show their words in full while pointed at. */
 const cut = new WeakSet();
 

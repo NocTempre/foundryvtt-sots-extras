@@ -12,7 +12,7 @@ import { groupColor, groupOf, abilityGroups } from "./ability-groups.mjs";
 import { abilityKey } from "./abilities.mjs";
 import { boardHead } from "./board-parts.mjs";
 import { TRACKS } from "./layout.mjs";
-import { holdHeight, WithPen } from "../frame.mjs";
+import { dropHint, holdHeight, WithPen } from "../frame.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { pipsHtml } from "./pips.mjs";
@@ -350,9 +350,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     // whoever may only look at the party may still open what it shows, and spend their own hero's points
     for (const el of /** @type {NodeListOf<HTMLButtonElement>} */ (this.element.querySelectorAll(".sots-party-page button:not([data-action=moveSanctum], [data-action=giveUpSanctum], [data-action=pools], [data-action=addPool])"))) el.disabled = false;
     this.#fit();
-    // the hint of what this draw took away would stay under a pointer that did not move
-    const { tooltip } = /** @type {any} */ (game);
-    if (tooltip?.element && !tooltip.element.isConnected) tooltip.deactivate();
+    dropHint();
     // one just added comes whole into view, its name ready to be typed over
     const added = this.#added && this.element.querySelector(`[data-temporary="${this.#added}"], [data-pool="${this.#added}"]`);
     if (!added) return;

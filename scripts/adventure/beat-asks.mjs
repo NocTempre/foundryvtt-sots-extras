@@ -147,7 +147,7 @@ function withField(/** @type {Ask} */ ask, /** @type {string} */ field, /** @typ
 /**
  * The asks' buttons and fields, wired when the drawer is drawn.
  * @param {HTMLElement} part
- * @param {() => {asks: Ask[], title: string}} read the beat's, as they are now
+ * @param {() => {asks: Ask[], title: string, name: string}} read the beat's, as they are now; title: what the players may see it called; name: its own, for the GM
  * @param {Edit} edit
  */
 export function wireAsks(part, read, edit) {
@@ -161,9 +161,9 @@ export function wireAsks(part, read, edit) {
     if (button.dataset.askDo === "add") void edit((list) => [...list, askFrom({ id: foundry.utils.randomID() })]);
     else if (button.dataset.askDo === "remove") void edit((list) => list.filter((a) => a.id !== id));
     else {
-      const { asks, title } = read();
+      const { asks, title, name } = read();
       const ask = asks.find((a) => a.id === id);
-      if (ask) void (ask.kind === "chase" ? openPursuit("chase", { ask, title }) : postGroupAsk(ask, title));
+      if (ask) void (ask.kind === "chase" ? openPursuit("chase", { ask, title: name }) : postGroupAsk(ask, title));
     }
   });
   root.addEventListener("change", (event) => {

@@ -21,7 +21,7 @@
 }
 
 /* a row is no taller for them, or the rows below would move as a press takes the keys off it, and the press would miss */
-.sots-extras :is(.sots-entry, .sots-row) > .sots-moves {
+.sots-extras :is(.sots-entry, .sots-row, .sots-foe-row, .sots-special) > .sots-moves {
   margin-block: calc(-1 * var(--sots-extras-space-4));
 }
 

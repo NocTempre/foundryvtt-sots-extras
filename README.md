@@ -3,6 +3,8 @@
 An unofficial Foundry VTT module that adds table aids for *Swords of the
 Serpentine* to the official GUMSHOE system (package `investigator`).
 
+![The importer's report: what each book and site brought in](docs/promo/importer.png)
+
 The [user guide](https://noctempre.github.io/foundryvtt-sots-extras/) shows how
 to use it, with pictures.
 

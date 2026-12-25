@@ -21,6 +21,7 @@ import { askTogether, isUp } from "../rules/initiative.mjs";
 import { onNow } from "../rules/effects.mjs";
 import { effectChoices } from "../rules/effect-form.mjs";
 import { inEffect } from "../rules/in-effect.mjs";
+import { optionOn } from "../rules/options.mjs";
 import { malusOf } from "../rules/malus.mjs";
 import { boostsOn } from "../rules/boost.mjs";
 import { groupColor, placeOf } from "./ability-groups.mjs";
@@ -86,7 +87,7 @@ function liveOf(c) {
     up, gm,
     says: say(up ? "FoeCard.UpNow" : "FoeCard.InFight"),
     ...standing(combat, c),
-    wards: wardsOf(combat, c).map((w) => ({ id: w.id, left: w.left, label: say("Ward.Left", { name: w.by }) })),
+    wards: wardsOf(actor).map((w) => ({ id: w.id, left: w.left, label: say("Ward.Left", { name: w.by }) })),
     weave: Boolean(loreOf(actor)),
     wave: comesAgain(actor),
     fights: gm && isFoe(c),
@@ -147,7 +148,7 @@ function defeatOf(actor) {
 function effectsNow(actor, live) {
   const shown = live ? [...(live.cover.length ? COVERS : []), ...(live.surprise ? ["surprised"] : [])].map((id) => `effect.${onNow(actor, id)?.id}`) : [];
   const boosts = boostsOn(actor);
-  return inEffect(actor).filter((e) => !shown.includes(e.key)).map((e) => {
+  return inEffect(actor).filter((e) => !shown.includes(e.key) && !(live && e.key.startsWith("ward."))).map((e) => {
     const boost = boosts.find((b) => `effect.${b.id}` === e.key);
     return boost ? { ...e, pips: pipsHtml({ rating: boost.n, pool: boost.n, color: groupColor(placeOf(boost.key)?.group ?? "General"), ring: paletteColor("foe"), label: `${e.label}: ${boost.n}` }) } : e;
   });
@@ -198,6 +199,9 @@ const poolName = (/** @type {any} */ p) => p.name || say("Sheet.NewPool");
 const poolsOf = (/** @type {any} */ actor, /** @type {any[]} */ pools, /** @type {string|undefined} */ malus) =>
   pools.filter((p) => seesFoe(actor, "rest") || (p.id === malus && seesFoe(actor, "malus"))).map((p) => ({ ...p, label: poolName(p), color: p.id === malus ? paletteColor(FOE) : "", own: p.id === malus, pips: pipsOf(p.value, p.max) }));
 
+/** The GM's mark for the foe the optional rule has the Mooks guard. */
+const villainOf = (/** @type {any} */ foe) => ({ guards: Boolean(game.user?.isGM) && optionOn("mooksGuard"), villain: Boolean(foe.villain) });
+
 /**
  * Everything the card's templates draw (templates/foe-top, -live, -acts, -foot).
  * @param {any} actor
@@ -236,6 +240,7 @@ export function foeCard(actor, { editable, edit = false, notesOpen = false }) {
     stealth: watch("stealth"),
     ...defeatOf(actor),
     seen: seenNow(),
+    ...villainOf(foe),
   };
 }
 
@@ -322,7 +327,7 @@ const PLAY = {
   seen: () => seenNext(),
   form: (actor, target) => turnTo(actor, String(target.dataset.form)),
   ends: (actor, target) => markEnds(actor, String(target.dataset.ends)),
-  weave: (actor) => weaveWard(combatantOf(actor)),
+  weave: (actor) => weaveWard(actor),
 };
 
 /**

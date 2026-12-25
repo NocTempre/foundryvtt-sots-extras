@@ -67,7 +67,9 @@ import { holdForm } from "./lock.mjs";
 import { WithPen } from "../frame.mjs";
 import { boardHead } from "./board-parts.mjs";
 import { onLinkSame, openSame } from "./same-person.mjs";
+import { change as noteChange, tell } from "../rules/undo.mjs";
 import { esc, words } from "../text.mjs";
+import { int } from "../numbers.mjs";
 import { postCard } from "../chat.mjs";
 import { opensAt, scaled, sizeForFont, WIDTHS } from "../window-size.mjs";
 import { dropItem, dropOn, ENTRY_DRAG } from "./hero-drops.mjs";
@@ -394,7 +396,10 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
    */
   static async #onClearLasting(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const actor = /** @type {any} */ (this.document);
-    await actor.setFlag(MODULE_ID, "lasting", { ...actor.getFlag(MODULE_ID, "lasting"), [String(target.dataset.track)]: 0 });
+    const track = target.dataset.track === "morale" ? "morale" : "health";
+    const n = int(actor.getFlag(MODULE_ID, "lasting")?.[track]);
+    const says = words("Band");
+    await tell(actor, `<p>${esc(says("Cleared", { name: actor.name, n, track: says(track) }))}</p>`, { changes: await noteChange(actor, { [`flags.${MODULE_ID}.lasting.${track}`]: 0 }) });
   }
 
   /**

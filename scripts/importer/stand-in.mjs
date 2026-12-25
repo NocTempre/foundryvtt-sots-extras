@@ -8,6 +8,7 @@ import { FOE_NUMBERS } from "../sheet/layout.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { BOOKS_SOLD } from "./books.mjs";
 import { fieldsOf, importOf, markedKeys } from "./keep.mjs";
+import { steadyIds } from "./keep-math.mjs";
 import { stampBook, workedOn } from "./take-out.mjs";
 import { words } from "../text.mjs";
 
@@ -49,7 +50,8 @@ function blankOf(book, { key, name, of, page }) {
 export async function writeStandIns(book, foes, folder = null) {
   const had = new Map(people().map((a) => [importOf(a).id, a]));
   const fresh = foes.filter((f) => !had.has(`${book.id}.${f.key}`));
-  const made = await foundry.documents.Actor.createDocuments(/** @type {any} */ (fresh.map((f) => ({ ...blankOf(book, f), folder }))));
+  const ids = steadyIds(fresh.map((f) => `${book.id}.${f.key}`), (id) => /** @type {any} */ (game).actors.has(id));
+  const made = await foundry.documents.Actor.createDocuments(/** @type {any} */ (fresh.map((f, i) => ({ ...ids[i], ...blankOf(book, f), folder }))), { keepId: true });
   for (const actor of made) had.set(importOf(actor).id, actor);
   return foes.map((f) => had.get(`${book.id}.${f.key}`));
 }

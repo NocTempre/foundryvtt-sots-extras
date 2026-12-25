@@ -13,7 +13,7 @@ const NAME = "sots-extras factions check";
 const [ONE, TWO, GUILD] = [`${NAME} one`, `${NAME} two`, `${NAME} guild`];
 const SHOTS = "aia-tmp/shots/factions";
 
-test("the party's Factions tab shows where every hero stands, and spends from there", { tag: ["@core.54.12", "@core.210.8", "@btl.10.1"] }, async ({ gm, player }) => {
+test("the party's Factions tab shows where every hero stands, and spends from there", { tag: ["@core.54.12", "@core.210.8", "@btl.10.1", "@antagonist.book-art.12"] }, async ({ gm, player }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const user = await player.evaluate(() => /** @type {any} */ (game).user.id);
   const was = await gm.evaluate(() => {
@@ -73,6 +73,16 @@ test("the party's Factions tab shows where every hero stands, and spends from th
     await expect(points("High and low Repute", 0, "low").locator(".sots-pip")).toHaveCount(2);
     await expect(row("Rope makers")).not.toHaveClass(/is-uncovered/u);
     await expect(row("Bell ringers")).toHaveClass(/is-uncovered/u);
+
+    // a faction whose page has a picture shows the first, and the others leave its place blank
+    await expect(tab(gm).locator(".sots-party-face")).toHaveCount(0);
+    // it follows the page, with nothing opened again
+    await gm.evaluate(async (id) => {
+      await (await /** @type {any} */ (foundry).utils.fromUuid(id)).createEmbeddedDocuments("JournalEntryPage", [{ name: "Second", type: "image", src: "icons/svg/book.svg", sort: 2000 }, { name: "First", type: "image", src: "icons/svg/mystery-man.svg", sort: 1000 }]);
+    }, uuid);
+    await expect(row(GUILD).locator(".sots-party-face img")).toHaveAttribute("src", "icons/svg/mystery-man.svg");
+    await expect(row("Rope makers").locator(".sots-party-face")).toBeVisible();
+    await expect(row("Rope makers").locator("img")).toHaveCount(0);
 
     // as tall as its rows, and the Abilities tab as it was
     const sheet = gm.locator(".sots-party");

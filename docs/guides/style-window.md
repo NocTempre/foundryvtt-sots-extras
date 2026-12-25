@@ -1,19 +1,25 @@
 # The Style window
 
-The GM sets the look of everything the module shows in one place, and of
-GUMSHOE's own sheets with it.
+The GM sets the look of the module, and of GUMSHOE's own sheets, in one place.
 
 ## Change the look
 
 1. Open the **Settings** sidebar tab. Press **Game Settings**.
 2. Open the **Swords of the Serpentine: Extras** tab. Press **Open the Style window**.
 3. Type `#1f3d5c` under **Headings and buttons, as a code**.
-4. Open the **Shapes and lettering** tab. Press **Round**. Press **Pointed**.
+4. Open the **Shapes and lettering** tab. Press **Pointed**. Press **Dots**.
 
    ![](shots/style-window.png)
 5. Press **Save for everyone**.
 
-The preview shows each change at once; closing without saving drops it. Press an
-icon to pick another by name. A warning (colours too alike, one icon twice,
-words hard to read) never stops you. The arrow beside a value puts the original
-back, and **Restore the original look** does it for all but your pictures.
+Closing without saving drops the changes. A warning, such as colours too alike,
+never stops you. The arrow beside a value puts the original back.
+
+## Wear another style
+
+1. Open the **Settings** sidebar tab. Press **Game Settings**.
+2. Open the **Swords of the Serpentine: Extras** tab. Press **Open the Style window**.
+3. Press **Foundry default**. Press **Save for everyone**.
+
+Press or drag a style into the socket at the top right. A changed shipped one is
+saved as your own, a **Rollable Table** to copy, export or drop in.

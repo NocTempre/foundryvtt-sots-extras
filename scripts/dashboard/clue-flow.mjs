@@ -4,7 +4,7 @@
  * whether the heroes at the table can get out of the scene. Pure, so the unit
  * tests check it without Foundry.
  */
-import { allLead, halves, openers, opensBy, reachable, there } from "./clue-state.mjs";
+import { allLead, halves, isAdrift, openers, opensBy, reachable, there } from "./clue-state.mjs";
 
 /** @typedef {import("../importer/clues.mjs").Clue} Clue */
 /** @typedef {import("./clue-state.mjs").Hero} Hero */
@@ -34,6 +34,9 @@ export function stateOf(clue, found, led) {
  */
 export const recordFor = (clue, state) => ({ found: state === "clue" || (state === "lead" && allLead(clue)), led: state === "lead" && !allLead(clue) });
 
+/** The fact a clue teaches, as two clues are compared by it: a capital or a space more is no other fact. */
+export const factOf = (/** @type {Clue} */ clue) => (clue.fact ?? "").normalize("NFKC").replaceAll(/\s+/gu, " ").trim().toLowerCase();
+
 /**
  * What is found, with every clue that teaches a fact already learned counted too.
  * @param {Clue[]} clues every clue of the adventure
@@ -41,8 +44,8 @@ export const recordFor = (clue, state) => ({ found: state === "clue" || (state =
  * @returns {Found}
  */
 export function withFacts(clues, found) {
-  const known = new Set(clues.filter((c) => c.fact && c.id in found).map((c) => c.fact));
-  return known.size ? { ...Object.fromEntries(clues.filter((c) => c.fact && known.has(c.fact)).map((c) => [c.id, {}])), ...found } : found;
+  const known = new Set(clues.filter((c) => c.id in found).map(factOf).filter(Boolean));
+  return known.size ? { ...Object.fromEntries(clues.filter((c) => known.has(factOf(c))).map((c) => [c.id, {}])), ...found } : found;
 }
 
 /**
@@ -56,7 +59,7 @@ export function withFacts(clues, found) {
  */
 export function canGet(clue, all, heroes, found, seen = new Set()) {
   if (clue.id in found) return true;
-  if (seen.has(clue.id) || !reachable(clue, heroes)) return false;
+  if (seen.has(clue.id) || isAdrift(clue) || !reachable(clue, heroes)) return false;
   const next = new Set([...seen, clue.id]);
   return opensBy(there(clue, all), (id) => {
     const c = all.get(id);

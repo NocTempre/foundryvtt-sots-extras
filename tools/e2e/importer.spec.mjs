@@ -7,8 +7,8 @@
  * after; the PDF on the server stays, as Foundry offers no delete.
  */
 import fs from "node:fs";
-import { expect, test, toTab } from "./fixtures.mjs";
-import { importTicked, lookAt, runs } from "./lf.mjs";
+import { expect, penOn, test, toTab } from "./fixtures.mjs";
+import { cluesTelling, importTicked, lookAt, runs } from "./lf.mjs";
 
 const pdf = process.env.SOTS_PDF_LF;
 
@@ -53,8 +53,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     // the server's book folder may hold the PDF from an earlier run: Foundry offers no delete
     const saved = await gm.evaluate(() => /** @type {any} */ (foundry).applications.apps.FilePicker.implementation.browse("data", "sots-extras-books").then((/** @type {any} */ r) => r.files.filter((/** @type {string} */ p) => p.endsWith(".pdf")), () => /** @type {string[]} */ ([])));
     // every book stands on the shelf, and each whose PDF is nowhere says where to buy it
-    await expect(app.locator(".sots-importer-book")).toHaveCount(4);
-    await expect(app.locator(".sots-importer-book .sots-importer-buy")).toHaveText(Array.from({ length: 4 - saved.length }, () => "Buy here"));
+    await expect(app.locator(".sots-importer-book")).toHaveCount(6);
+    await expect(app.locator(".sots-importer-book .sots-importer-buy")).toHaveText(Array.from({ length: 6 - saved.length }, () => "Buy here"));
     for (const a of await app.locator(".sots-importer-book .sots-importer-buy").all()) expect(await a.getAttribute("href")).toMatch(/^https:\/\/pelgranepress\.com\//u);
     await gm.screenshot({ path: "aia-tmp/shots/importer-shelf.png" });
     const lf = app.locator(".sots-importer-book[data-book=lf]");
@@ -65,6 +65,11 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     for (const round of [1, 2]) {
       await lookAt(app, "lf");
       await expect(app.locator(".sots-importer-item.is-low"), `round ${round}: every entry reads in full`).toHaveCount(0);
+      // a picture says whose it is
+      const labels = await app.locator(".sots-importer-item .sots-importer-label").allTextContents();
+      const [figures, others] = [labels.filter((x) => /^\s*Portrait\b/u.test(x)), new Set(labels.map((x) => x.trim()))];
+      expect(figures.length).toBeGreaterThan(0);
+      expect(figures.filter((x) => !others.has(x.replace(/^\s*Portrait: /u, "").trim())), `round ${round}: whose figure each is`).toEqual([]);
       // a foe shows against its page, the part read boxed
       await app.locator(".sots-importer-group", { hasText: "Foes" }).locator("xpath=following-sibling::li[1]").locator("[data-action=select]").click();
       await expect(app.locator(".sots-importer-sheet img")).toBeVisible();
@@ -116,6 +121,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       }
       await app.locator("[data-action=tab][data-tab=books]").click();
       await expect(lf.locator(".sots-importer-when")).toBeVisible();
+      // the book's cover, not a chapter's banner
+      await expect(lf.locator(".sots-importer-spine img")).toHaveAttribute("src", /lf-art1\.webp$/u);
       if (round === 1) await gm.screenshot({ path: "aia-tmp/shots/session/importer.png" });
       if (round === 1) {
         // play spends a point before the second import, which must keep it spent
@@ -237,7 +244,10 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       return page.id;
     });
     const journalSheet = gm.locator(".journal-entry.sots-journal");
-    await expect(journalSheet.locator(".sots-journal-ribbon")).toBeVisible();
+    const ribbon = journalSheet.locator(".sots-journal-ribbon");
+    await expect(ribbon).toBeVisible();
+    // in its own shape, so no bars stand beside it
+    await expect.poll(() => ribbon.evaluate((/** @type {HTMLImageElement} */ i) => Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight))).toBeLessThan(0.05);
     await expect(journalSheet.locator(`.journal-entry-page.sots-handout[data-page-id="${handoutId}"] img`)).toBeVisible();
     await gm.screenshot({ path: "aia-tmp/shots/session/journal.png" });
     await gm.evaluate(() => /** @type {any} */ (game).journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") === "lf").sheet.close());
@@ -275,6 +285,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).scenes.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf").every((/** @type {any} */ x) => x.navigation))).toBe(true);
     expect(docs.clues).toBe(adventure.scenes.reduce((n, /** @type {any[]} */ x) => n + x[1], 0));
     expect(docs.named).toBe(true);
+    expect(await cluesTelling(gm), "clues that tell players what is the GM's").toEqual([]);
     expect(docs.own, "clues sit in the clue folders, never among the foe specials").toBe(true);
     // the GM edits a clue on its sheet, and the scene reads it edited
     const clueId = await gm.evaluate(async () => {
@@ -284,6 +295,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       return clue.id;
     });
     const clueSheet = gm.locator(".sots-clue");
+    await penOn(clueSheet);
     await expect(clueSheet.locator("textarea[name='system.gm']")).toBeVisible();
     await clueSheet.locator("textarea[name='system.text']").fill("Edited by the GM for this table.");
     await clueSheet.locator("textarea[name='system.text']").blur();
@@ -332,9 +344,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     expect(adventure.kinds).toBeGreaterThanOrEqual(adventure.scenes.filter((/** @type {any[]} */ x) => x[0] > 0).length - 1);
     expect(adventure.first).toBe("image");
     expect(adventure.handouts).toBe(3);
-    // the dashboard's scenes: every scene with clues has a core one and its page
-    expect(adventure.scenes.length).toBeGreaterThanOrEqual(3);
-    for (const [, clues, core, page] of adventure.scenes.filter((/** @type {any[]} */ x) => x[1])) expect([clues > 0, core, page]).toEqual([true, true, true]);
+    // the dashboard's scenes with clues, each with its page: the first three have the book's core ones, and the fourth's only clue is none
+    expect(adventure.scenes.filter((/** @type {any[]} */ x) => x[1]).map((/** @type {any[]} */ [n, , core, page]) => [n, core, page])).toEqual([[1, true, true], [2, true, true], [3, true, true], [4, false, true]]);
     // the book's pictures reach the sheets and the theme
     const set = await gm.evaluate(() => ({ sheet: /** @type {any} */ (game).settings.get("sots-extras", "art"), theme: /** @type {any} */ (game).settings.get("sots-extras", "themeArt"), logo: getComputedStyle(document.documentElement).getPropertyValue("--sots-extras-art-logo") }));
     expect(set.sheet.logo).toMatch(/lf-art\d\.webp$/u);

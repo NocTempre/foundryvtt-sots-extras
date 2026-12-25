@@ -52,3 +52,8 @@ void test("Wealth, Lifestyle and a Sway modifier land on the sheet, and an empty
   assert.deepEqual(plan.update, { "flags.sots-extras.sheet.wealth": 3, "flags.sots-extras.sheet.lifestyle": "0 Plain" });
   assert.deepEqual(heroPlan({ wealth: null, lifestyle: null }).misses, []);
 });
+
+void test("another ability printed in Corruption's place has its circles, and Corruption none", () => {
+  const plan = heroPlan({ "sorcerer": "Made-up craft", "ability.corruption": 3 });
+  assert.deepEqual([plan.sorcery, plan.ratings], [{ name: "Made-up craft", rating: 3 }, { corruption: 0 }]);
+});

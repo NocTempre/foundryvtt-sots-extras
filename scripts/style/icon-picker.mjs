@@ -48,7 +48,7 @@ const said = (/** @type {string} */ icon) => icon.replaceAll("-", " ");
 class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-icons",
-    classes: ["sots-extras", "sots-frame", "sots-icons"],
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-icons"],
     window: { title: "SOTS-EXTRAS.Style.Icons.Title" },
     position: opensAt("form", "tall"),
     actions: { pick: IconPicker.#onPick, use: IconPicker.#onUse, browse: IconPicker.#onBrowse },
@@ -91,12 +91,17 @@ class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     };
   }
 
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    return { who: this.#slot.name };
+  }
+
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);
     this.#icons = await allIcons();
-    const { name, color, current, style } = this.#slot;
-    return Object.assign(context, this.#view(), { name, now: iconHtml(current, color, style), sought: this.#sought });
+    const { color, current, style } = this.#slot;
+    return Object.assign(context, this.#view(), { now: iconHtml(current, color, style), sought: this.#sought });
   }
 
   /** @override */
@@ -175,7 +180,7 @@ class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
  */
 export async function pickIcon(slot) {
   if (!iconSrc("cog")) {
-    ui.notifications?.warn(t("Icons.Missing"));
+    ui.notifications?.warn(t("Icons.Missing"), { console: false });
     return;
   }
   await foundry.applications.instances.get("sots-extras-icons")?.close();

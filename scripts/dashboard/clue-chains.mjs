@@ -54,6 +54,7 @@ const drawn = { key: "", lines: /** @type {{d: string, tip: string}[]} */ ([]) }
  * @property {import("./clue-state.mjs").Hero[]} table the heroes at the table
  * @property {Record<string, string>} names what each ability and Allegiance is called, by key
  * @property {import("./clue-state.mjs").Found} found what the table has
+ * @property {string} wild who can point the way to a core clue all the same, in a sentence; "" for nobody
  */
 
 /** The clues by the scene they stand in, those in none last. */
@@ -93,7 +94,8 @@ function readChains(at) {
   };
   const why = (/** @type {string} */ id) => {
     const names = stops(id);
-    return names.length ? w("StopsAt", { names: listed(names, "conjunction") }) : w("StopsRound");
+    const stands = (sceneOf.has(id) ? into(id) : [id]).some((k) => all.get(k)?.core) ? at.wild : "";
+    return `${names.length ? w("StopsAt", { names: listed(names, "conjunction") }) : w("StopsRound")} ${stands}`.trim();
   };
   const none = !table.length;
   const mark = (/** @type {string} */ id) => {
@@ -206,7 +208,7 @@ function litBy(/** @type {Chains} */ { links }, /** @type {string} */ picked) {
  */
 export function chainsView({ sel, linking, said, ...at }) {
   const chains = readChains(at);
-  const { map, all, groups, links, sceneOf, clues, nameOf, mark, none } = chains;
+  const { map, all, groups, links, sceneOf, clues, nameOf, can, mark, none } = chains;
   const picked = sel && map.boxes.has(sel) ? sel : "";
   const lit = litBy(chains, picked);
   const card = (/** @type {string} */ id) => ({ id, at: `chain-${id.replaceAll(/\W/gu, "-")}`, name: nameOf(id), on: picked === id, dim: !lit.card(id) && !linking, mark: mark(id), ...(/** @type {any} */ (map.boxes.get(id))) });
@@ -222,7 +224,7 @@ export function chainsView({ sel, linking, said, ...at }) {
     linking,
     none,
     bands: map.bands.map((b, i) => ({ ...b, id: b.n === null ? "loose" : sceneId(b.n), title: b.n === null ? groups[i].title : "" })),
-    lines: links.map((l, i) => ({ ...drawn.lines[i], mark: mark(l.from), must: l.must, dim: !lit.line(l) })),
+    lines: links.map((l, i) => ({ ...drawn.lines[i], mark: mark(can(l.from) ? l.to : l.from), must: l.must, dim: !lit.line(l) })),
     scenes: [...sceneOf.keys()].map(card),
     clues: clues.map(clueCard),
     panel: picked ? panelOf(chains, picked) : null,

@@ -29,8 +29,8 @@ const newScene = (/** @type {Page} */ gm) => gm.evaluate(async (name) => (await 
 /** Whether a chase of the two heroes is on. */
 const chase = (/** @type {Page} */ gm, /** @type {string[]} */ ids, /** @type {boolean} */ on) => gm.evaluate(async ([list, runs]) => {
   const g = /** @type {any} */ (game);
-  const rows = list.map((/** @type {string} */ id, /** @type {number} */ i) => ({ id, name: g.actors.get(id).name, uuid: g.actors.get(id).uuid, side: i ? "b" : "a", difficulty: 4, extra: 0, acts: false, out: false, done: false, lead: 0, last: null }));
-  await g.settings.set("sots-extras", "contest", runs ? { kind: "chase", key: "athletics", ability: "Athletics", rounds: 3, round: 2, rows, over: null } : {});
+  const rows = list.map((/** @type {string} */ id, /** @type {number} */ i) => ({ id, name: g.actors.get(id).name, uuid: g.actors.get(id).uuid, side: i ? "b" : "a", key: "athletics", difficulty: 4 }));
+  await g.settings.set("sots-extras", "contest", runs ? { kind: "chase", both: true, round: 2, up: list[0], rows } : {});
 }, /** @type {const} */ ([ids, on]));
 
 /**
@@ -92,6 +92,11 @@ test("a new scene leaves what a chase holds, and asks of nothing once the tokens
     await expect(gm.locator("#sots-extras-chase")).toBeVisible();
     await open(gm);
     const start = await said();
+    // the GM's own number is typed: none is suggested, and a press without one asks for it
+    const own = tab(gm).locator("input:has(+ [data-do=solve])");
+    await expect(own).toHaveValue("");
+    await tab(gm).locator("[data-do=solve]:not([data-n])").click();
+    await expect(own).toBeFocused();
     // both of the tab's awards wait for the end of the chase
     await tab(gm).locator("[data-do=solve][data-n='3']").click();
     await expect.poll(async () => (await first(gm)).held).toBe(3);
@@ -188,6 +193,7 @@ test("a full tab stays on the smallest screen, and a new pool is ready to name",
     const many = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, name: i === 3 ? "Example stores of lamp oil, rope and biscuit for a long winter at sea" : `Example pool ${i}`, value: i === 5 ? 40 : 2, max: i === 5 ? 40 : 3 }));
     await setPools(gm, [{ id: "party", value: 60 }, ...many]);
     await newScene(gm);
+    await open(gm);
     await expect(tab(gm).locator(".is-asking")).toBeVisible();
     const sheet = gm.locator(".sots-party");
     const inside = async () => {

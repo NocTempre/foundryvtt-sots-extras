@@ -20,6 +20,7 @@ import { sotsTheme, THEME_ID } from "./theme.mjs";
 import { otherGamePacks, PRESET, PRESET_ID, PRESET_VERSION, presetAction } from "./preset.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
 import { STYLE_HOOK, styleOf } from "../style/style.mjs";
+import { saidIn } from "../style/style-math.mjs";
 import { words } from "../text.mjs";
 import { mayHold } from "../find.mjs";
 
@@ -39,7 +40,7 @@ const t = words("Gumshoe");
 /** Hands the system the theme in the world's style. */
 function dress() {
   const style = styleOf();
-  investigator()?.installTheme?.(THEME_ID, sotsTheme({ art: (game.settings?.get(MODULE_ID, ART) ?? ""), color: (key) => String(paletteColor(key) || style[key] || style.text) }));
+  investigator()?.installTheme?.(THEME_ID, sotsTheme({ art: style.pictures === "plain" ? "" : (game.settings?.get(MODULE_ID, ART) ?? ""), color: (key) => saidIn(style, key, paletteColor(key) || String(style[key] ?? style.text)) }));
 }
 
 /** The same once the style changes, with the system's open sheets drawn again in it. */

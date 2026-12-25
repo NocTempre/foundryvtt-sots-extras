@@ -119,9 +119,9 @@ function altsOf(actor, edit) {
   const free = edit ? stats.filter((key) => !alt[key]) : [];
   return {
     alts: stats.filter((key) => alt[key]).map((key) => {
-      const { n = null, when = "", on = false } = alt[key];
+      const { n = null, when = "", on = false, hits = null } = alt[key];
       const name = STAT_NAMES[key];
-      return { key, name, n, when, on, nowLabel: say("Foe.Alt.Now", { name, n: String(n ?? "") }), numberLabel: say("Foe.Alt.Number", { name }) };
+      return { key, name, n, when, on, hits, hitsSaid: hits ? signed(hits) : "", nowLabel: say("Foe.Alt.Now", { name, n: String(n ?? "") }), numberLabel: say("Foe.Alt.Number", { name }) };
     }),
     altChoices: free.length ? Object.fromEntries(free.map((key) => [key, STAT_NAMES[key]])) : null,
   };
@@ -254,6 +254,7 @@ export function foeCard(actor, { editable, edit = false, notesOpen = false }) {
     ...defeatOf(actor),
     seen: seenNow(),
     ...villainOf(foe),
+    vehicle: Boolean(actor.getFlag(MODULE_ID, "vehicle")),
   };
 }
 
@@ -364,8 +365,11 @@ const PLAY = {
  * A button of the card, pressed by someone who plays the foe.
  * @param {any} actor
  * @param {HTMLElement} target
+ * @param {Event} [event]
  */
-export async function playFoe(actor, target) {
+export async function playFoe(actor, target, event) {
+  // the second click of a double one would pay a special again, or end what the first began
+  if (target.dataset.action === "special" && int(/** @type {UIEvent|undefined} */ (event)?.detail) > 1) return;
   // the button may be drawn anew under the pointer, and its hint would stay
   /** @type {any} */ (game).tooltip?.deactivate();
   if (actor?.isOwner) await PLAY[String(target.dataset.action)]?.(actor, target);

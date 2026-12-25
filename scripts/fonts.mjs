@@ -35,11 +35,11 @@ const FACES = {
 const KINDS = {
   hero: ".sots-hero:not(.sots-foe), .sots-official",
   foe: ".sots-foe",
-  scene: ".sots-dashboard, .sots-carousel, .sots-nav-tools",
+  scene: ".sots-dashboard, .sots-carousel, .sots-nav-tools, .sots-reminders",
   clues: ".sots-clue-manager, .sots-clue:not(.sots-ability-sheet), .sots-give, .sots-dashboard [data-pane=\"clues\"], .sots-board",
-  rolls: ".sots-roll-dialog, .sots-contest, .sots-pursuit",
+  rolls: ".sots-roll-dialog, .sots-pursuit",
   cards: ".chat-message",
-  references: ".sots-reference:not(.sots-contest)",
+  references: ".sots-reference",
 };
 
 /** @returns {Partial<Record<string, string>>} the user's choices, by kind; one not made is absent */
@@ -78,7 +78,7 @@ class FontsApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-font-choice",
     tag: "form",
-    classes: ["sots-extras", "sots-frame", "sots-fonts"],
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-fonts"],
     window: { title: "SOTS-EXTRAS.Fonts.Title" },
     position: opensAt("note"),
     form: { handler: FontsApp.#onSubmit, submitOnChange: true, closeOnSubmit: false },

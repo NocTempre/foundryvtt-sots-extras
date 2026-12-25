@@ -22,7 +22,10 @@ void test("the corner of a box is cut, round or square", () => {
 });
 
 void test("only the values asked for are set, and space scales with the gap", () => {
-  assert.deepEqual(styleVars({ ...START, paper: "#ffffff" }, ["paper"]), { "--sots-extras-c-paper": "#ffffff", "--sots-extras-size-pale": "0.3" });
+  assert.deepEqual(styleVars({ ...START, paper: "#ffffff" }, ["paper"]), { "--sots-extras-c-paper": "#ffffff", "--sots-extras-size-pale": "0.3", "--sots-extras-shape-scheme": "light" });
+  // on dark paper no colour needs a dark line, and the browser's own fields go dark
+  const dark = styleVars({ ...START, paper: "#0b0a13", text: "#efe6d8" }, ["paper"]);
+  assert.deepEqual([dark["--sots-extras-size-pale"], dark["--sots-extras-shape-scheme"]], ["1", "dark"]);
   const wide = styleVars({ ...START, gap: 16 }, ["gap"]);
   assert.equal(wide["--sots-extras-space-8"], "1rem");
   assert.equal(wide["--sots-extras-space-4"], "0.5rem");
@@ -48,7 +51,11 @@ void test("a changed colour is warned of when it looks like another or is hard t
   assert.deepEqual(styleWarnings({ ...started, good: "#701448" }, started, START), { good: { near: "foe" } });
   assert.deepEqual(styleWarnings({ ...started, bar: "#711548" }, started, START), { bar: { near: "foe" } });
   assert.deepEqual(styleWarnings(started, started, { ...START, paper: "#40302a" }), { paper: { read: true } });
-  assert.deepEqual(styleWarnings({ ...started, ink: "#e0c8c0" }, started, { ...START, cream: "#f0f0f0" }), { cream: { read: true } });
+  assert.deepEqual(styleWarnings({ ...started, ink: "#e0c8c0" }, started, { ...START, cream: "#f0f0f0" }), { ink: { read: true } });
+  // a band neither the light words nor the dark ones can be read on
+  assert.deepEqual(styleWarnings({ ...started, ink: "#808080" }, started, { ...START, cream: "#d0d0d0", text: "#404040" }).cream, { read: true });
+  // headings in the paper's own colour
+  assert.deepEqual(styleWarnings({ ...started, ink: String(START.paper) }, started, START), { ink: { read: true } });
 });
 
 void test("a frame keeps its colour where a title reads on it, and grows lighter where none does", () => {

@@ -2,8 +2,9 @@
  * Who the party is: the members of a GUMSHOE Party actor, which the GM fills
  * on its sheet or from the heroes' row of the scene screen. With several
  * Parties a module setting says which one plays, else the first does; while
- * the world has none, it is the heroes who have a player, or every hero. A
- * scene notes which of them are not in it, for a party that splits up.
+ * it has nobody in it, or the world has none, it is the heroes who have a
+ * player. With none of those either it is nobody, never every hero a book
+ * brought. A scene notes which of them are not in it, for a party that splits up.
  */
 import { slotted } from "./adventure/who-math.mjs";
 import { MODULE_ID } from "./sheet/pack.mjs";
@@ -16,16 +17,17 @@ export function partyActor() {
   return parties.find((a) => a.id === game.settings?.get(MODULE_ID, PARTY)) ?? parties[0] ?? null;
 }
 
+/** The world's heroes who have a player. */
+export const played = () => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.hasPlayerOwner);
+
 /**
  * The party's heroes, in its order.
  * @returns {any[]}
  */
 export function partyHeroes() {
   const party = partyActor();
-  if (party) return party.system.actorIds.map((/** @type {string} */ id) => game.actors?.get(id)).filter((/** @type {any} */ a) => a?.type === "pc");
-  const pcs = /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc");
-  const played = pcs.filter((a) => a.hasPlayerOwner);
-  return played.length ? played : pcs;
+  if (party?.system.actorIds.length) return party.system.actorIds.map((/** @type {string} */ id) => game.actors?.get(id)).filter((/** @type {any} */ a) => a?.type === "pc");
+  return played();
 }
 
 /** Where a scene keeps the heroes taken out of it, and those in it the players do not see, by id. */
@@ -58,7 +60,7 @@ export const setAway = (/** @type {any} */ scene, /** @type {string} */ id, /** 
 export const setUnseen = (/** @type {any} */ scene, /** @type {string} */ id, /** @type {boolean} */ on) => setOn(scene, UNSEEN, id, on);
 
 /** The party's heroes by id, as it stores them. */
-const idsNow = () => /** @type {string[]} */ (partyActor()?.system.actorIds ?? partyHeroes().map((a) => a.id));
+const idsNow = () => /** @type {string[]} */ (partyActor()?.system.actorIds.length ? partyActor().system.actorIds : partyHeroes().map((a) => a.id));
 
 /**
  * Saves who is in the party, in order; the first such change makes the world's Party.
@@ -72,10 +74,10 @@ async function saveIds(ids) {
 
 /**
  * Makes the world's Party, which every player may look at.
- * @param {string[]} [actorIds] the heroes in it
+ * @param {string[]} [actorIds] the heroes in it: those who have a player, unless told others; never every hero a book brought
  * @returns {Promise<any>}
  */
-export const makeParty = (actorIds = idsNow()) => foundry.documents.Actor.create(/** @type {any} */ ({ name: game.i18n?.localize("SOTS-EXTRAS.Party.Name"), type: "party", ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }, system: { actorIds } }));
+export const makeParty = (actorIds = played().map((a) => String(a.id))) => foundry.documents.Actor.create(/** @type {any} */ ({ name: game.i18n?.localize("SOTS-EXTRAS.Party.Name"), type: "party", ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }, system: { actorIds } }));
 
 /**
  * Brings a hero into the party or takes one out.

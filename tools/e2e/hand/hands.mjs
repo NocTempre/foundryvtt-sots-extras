@@ -3,7 +3,7 @@
  * control on the screen. `evaluate` is used here only to read, to open or
  * close a window, and to drop one document on another.
  */
-import { expect, toPageOf } from "../fixtures.mjs";
+import { expect, penOn, toPageOf } from "../fixtures.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
@@ -37,7 +37,10 @@ export function hands(/** @type {Page} */ gm) {
       sheet.bringToFront?.();
       return sheet.element.id;
     }, uuid);
-    return gm.locator(`[id="${id}"]`);
+    const win = gm.locator(`[id="${id}"]`);
+    // an item's and a journal's window opens to be read, but for one only just made
+    if (await win.locator(".window-header > :is([data-action=editItem], .sots-pen)").count()) await penOn(win);
+    return win;
   };
 
   const ids = (/** @type {string} */ collection) => gm.evaluate((c) => /** @type {any} */ (game)[c].map((/** @type {any} */ d) => d.uuid), collection);

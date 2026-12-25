@@ -31,7 +31,7 @@
   border-radius: 50%;
   background: none;
   color: var(--sots-extras-token);
-  font: 700 var(--sots-extras-text-14)/1 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-14)/1 var(--sots-extras-serif);
 }
 
 .sots-extras .sots-stack button.sots-stack-step:disabled {
@@ -103,7 +103,7 @@
   margin: 0 0 var(--sots-extras-space-6);
   padding: var(--sots-extras-space-4) var(--sots-extras-space-8);
   border-left: 3px solid var(--sots-extras-ink);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-card-undo {
@@ -186,7 +186,7 @@
   width: 1.5rem;
   margin: 0;
   border: var(--sots-extras-size-line-thin) solid color-mix(in srgb, currentcolor 35%, transparent);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   line-height: 1.5rem;
   text-align: center;
   opacity: 0.6;
@@ -196,7 +196,7 @@
   border-color: transparent;
   background: var(--sots-extras-c-good);
   color: var(--sots-extras-on-good, var(--sots-extras-c-cream));
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   opacity: 1;
 }
 
@@ -223,8 +223,8 @@
 .sots-extras.sots-board input[type="text"],
 .sots-extras.sots-board select {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 
@@ -275,16 +275,13 @@
   border-radius: 50%;
   object-fit: cover;
   object-position: top;
-  opacity: 0.55;
+  background: var(--sots-extras-night-soft);
+  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras.sots-board .sots-who input:checked + img {
   border-color: var(--sots-extras-ink);
   opacity: 1;
-}
-
-.sots-extras.sots-board .sots-who input:disabled + img {
-  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras.sots-board .sots-who input:focus-visible + img {
@@ -318,8 +315,8 @@
 .sots-extras.sots-roll-dialog .sots-buys-name {
   display: block;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-8);
-  border: var(--sots-extras-size-line) solid var(--sots-extras-dot, var(--sots-extras-ink));
-  border-radius: var(--sots-extras-corner-3);
+  border: var(--sots-extras-size-line) solid var(--sots-extras-said, var(--sots-extras-ink));
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-text);
 }
 
@@ -328,8 +325,8 @@
 }
 
 .sots-extras.sots-roll-dialog .sots-buys-list input:checked + .sots-buys-name {
-  background: var(--sots-extras-dot, var(--sots-extras-ink));
-  color: oklch(from var(--sots-extras-dot, var(--sots-extras-ink)) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
+  background: var(--sots-extras-said, var(--sots-extras-ink));
+  color: oklch(from var(--sots-extras-said, var(--sots-extras-ink)) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
 }
 
 .sots-extras.sots-roll-dialog .sots-buys-list input:focus-visible + .sots-buys-name {
@@ -395,7 +392,7 @@
   float: left;
   width: 100%;
   padding: 0;
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-roll-dialog .sots-sum-pieces {
@@ -444,14 +441,36 @@
   line-height: 1.25;
 }
 
+/* what a fight changes, a row for each: numbers per Hero, and points a friendly bout gives back */
+.sots-extras.sots-board .sots-per-hero {
+  margin: 0;
+  background: none;
+}
+
+.sots-extras.sots-board .sots-per-hero :is(th, td) {
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-6);
+  text-align: start;
+
+  /* a long name takes a second line, never the window past its edge */
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+
+.sots-extras.sots-board .sots-per-hero input {
+  width: 4rem;
+  text-align: center;
+}
+
 .sots-extras.sots-roll-dialog .sots-sum .form-group > input {
   width: 5rem;
   text-align: center;
 }
 
 .sots-extras.sots-roll-dialog .sots-sum .sots-sum-final input {
+  padding-inline: var(--sots-extras-space-4);
   font-size: var(--sots-extras-text-18);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-roll-dialog .sots-sum .sots-pick .form-fields {
@@ -476,13 +495,13 @@
   display: none;
 }
 
-.sots-extras.sots-roll-dialog .sots-shows {
+.sots-extras.sots-roll-dialog :is(.sots-shows, .sots-board-menu) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sots-extras-space-4) var(--sots-extras-space-16);
 }
 
-.sots-extras.sots-roll-dialog .sots-shows button {
+.sots-extras.sots-roll-dialog :is(.sots-shows, .sots-board-menu) button {
   flex: none;
   width: auto;
   border: 0;
@@ -505,7 +524,7 @@
   gap: var(--sots-extras-space-12);
   padding: var(--sots-extras-space-6) var(--sots-extras-space-12);
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink-soft, currentcolor);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras.sots-roll-dialog .sots-stack-left > span {
@@ -543,7 +562,7 @@
 
 /* the board: the sheet's own page, under a banner in the ability's colour */
 .sots-extras.sots-board .sots-board-head {
-  --sots-extras-board: var(--sots-extras-dot, var(--sots-extras-ink));
+  --sots-extras-board: var(--sots-extras-said, var(--sots-extras-ink));
 
   display: flex;
   align-items: center;
@@ -588,6 +607,7 @@
 
 .sots-extras.sots-board .sots-sum .sots-sum-final input::placeholder {
   color: inherit;
+  font-size: var(--sots-extras-text-15);
   opacity: 0.85;
 }
 
@@ -597,7 +617,7 @@
   color: var(--sots-extras-on-fill);
 }
 
-.sots-extras.sots-board .sots-shows button,
+.sots-extras.sots-board :is(.sots-shows, .sots-board-menu) button,
 .sots-extras.sots-board .sots-roll-levels button,
 .sots-extras.sots-board .sots-roll-switch button {
   color: var(--sots-extras-ink);
@@ -607,7 +627,7 @@
 .sots-extras.sots-board .sots-roll-levels button,
 .sots-extras.sots-board .sots-roll-switch button {
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
 }
 
@@ -646,7 +666,7 @@
   color: var(--sots-extras-ink);
   font-family: var(--sots-extras-serif);
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   font-size: var(--sots-extras-text-17);
 }
@@ -675,8 +695,8 @@
 /* words to write, and the table of who is in a contest, on the same paper */
 .sots-extras.sots-board textarea {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: 0;
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: var(--sots-extras-serif);
 }
@@ -705,12 +725,13 @@
   margin: 0 0 var(--sots-extras-space-8);
   padding: var(--sots-extras-space-4) var(--sots-extras-space-10) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras.sots-advancing .sots-rises legend {
   padding: 0 var(--sots-extras-space-6);
   color: var(--sots-extras-ink);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-advancing .sots-rise-points {
@@ -724,7 +745,6 @@
 }
 
 .sots-extras.sots-advancing .sots-rise-list {
-  overflow-y: auto;
   max-height: 15rem;
   scrollbar-gutter: stable;
 }
@@ -734,7 +754,7 @@
   font-family: var(--sots-extras-serif);
   color: var(--sots-extras-ink);
   font-size: var(--sots-extras-text-14);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-advancing .sots-rise {
@@ -785,7 +805,7 @@
   justify-self: start;
   width: auto;
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
   font-family: var(--sots-extras-serif);
@@ -803,7 +823,7 @@
 
 .sots-extras.sots-board .sots-moves > summary {
   color: var(--sots-extras-ink);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   cursor: pointer;
 }
 
@@ -820,6 +840,7 @@
   flex: none;
   width: auto;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: transparent;
   color: var(--sots-extras-ink);
   white-space: nowrap;
@@ -937,7 +958,7 @@
   width: 0.75rem;
   height: 1.5rem;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: linear-gradient(var(--sots-extras-ink), var(--sots-extras-ink)) center / 0.1875rem 100% no-repeat;
 }
 
@@ -956,7 +977,8 @@
   width: 2.5rem;
   height: 1.5rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   opacity: 1;
   text-align: center;
@@ -978,7 +1000,7 @@
   grid-row: 2;
   grid-template-columns: 1.5rem 1fr 1.5rem;
   align-items: center;
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-board .sots-move-ranks[hidden] {
@@ -1000,7 +1022,7 @@
 
 /* a ghost's own rank: the ordinary pip with the spirit's ring round it, wherever ranks stand; pale, so it has a thin dark edge */
 .sots-extras .sots-pip.is-ghost {
-  --sots-extras-ring: var(--sots-extras-c-spirit);
+  --sots-extras-ring: var(--sots-extras-pip-spirit);
 
   margin: 0 calc(var(--sots-extras-size-pip) / 4);
 }
@@ -1060,7 +1082,7 @@
 
 .sots-extras.sots-board .sots-soul > :last-child {
   grid-column: 4;
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   text-align: right;
 }
 
@@ -1084,11 +1106,10 @@
   border-top: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
 }
 
-/* the lock stands where a slider's bar would */
-.sots-extras.sots-board .sots-soul.is-locked .fa-lock {
-  margin-left: var(--sots-extras-space-4);
-  color: var(--sots-extras-ink);
-  font-size: var(--sots-extras-text-12);
+/* the Investigative ranks are one line, and one for each ability once unlocked */
+.sots-extras.sots-board .sots-lock:not(.is-open) .sots-soul.is-sum ~ .sots-soul,
+.sots-extras.sots-board .sots-lock.is-open .sots-soul.is-sum {
+  display: none;
 }
 
 /* who is the same person, a row each */

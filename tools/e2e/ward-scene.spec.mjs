@@ -5,7 +5,7 @@
  * scene. Made-up values; all it made is deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 
 const SHOTS = "aia-tmp/shots/ward-scene";
@@ -64,10 +64,13 @@ test("a ward lasts for the scene, in a fight or out of one", { tag: ["@core.76.2
     // the uses left are on the sheet: the GM types them over, a player reads them
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true }), hero);
     const line = (/** @type {import("@playwright/test").Page} */ page) => page.locator(".sots-in-effect [data-entry^='ward.']").first();
+    const sheet = ".sots-hero:not(.sots-foe)";
+    await toTab(gm.locator(sheet), "general");
     await line(gm).locator("input").fill("3");
     await line(gm).locator("input").press("Tab");
     await expect.poll(left).toEqual([3]);
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true }), hero);
+    await toTab(player.locator(sheet), "general");
     await expect(line(player)).toContainText(/Ward by .+, uses left: 3/u);
     await expect(line(player).locator("input, button")).toHaveCount(0);
     await gm.locator(".sots-in-effect", { has: gm.locator("[data-entry^='ward.']") }).first().screenshot({ path: `${SHOTS}/sheet.png` });

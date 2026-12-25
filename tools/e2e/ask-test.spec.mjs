@@ -5,7 +5,7 @@
  * compares. Invented rows.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { editReference, expect, test } from "./fixtures.mjs";
 import { asParty, clearMade } from "./made.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -15,7 +15,7 @@ const SCENE = "sots-extras asking scene";
 const NAMES = ["sots-extras asked Ada", "sots-extras asked Bo", "sots-extras asked Cy"];
 const ROWS = [{ n: 2, name: "Breezy" }, { n: 4, name: "Fair", example: "A made-up wall in the rain" }, { n: 7, name: "Grim" }];
 
-test("a reference's row asks some or all of the heroes for a test", async ({ gm, player }) => {
+test("a reference's row asks some or all of the heroes for a test", { tag: "@antagonist.adv-btl.20" }, async ({ gm, player }) => {
   test.setTimeout(240_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
@@ -77,7 +77,7 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     if (!(await entry.isVisible())) await gm.locator("#sidebar #tables .folder", { hasText: "Quick references" }).locator("header").first().click();
     await entry.locator(".entry-name").click();
     await expect(sheet(gm)).toBeVisible();
-    await sheet(gm).locator("[data-action=editTable]").click();
+    await editReference(gm, "difficulty");
     const cell = (/** @type {number} */ r, /** @type {string} */ key) => sheet(gm).locator(`[name="tables.difficulty.${r}.${key}"]`);
     for (const [r, row] of [ROWS[0], ROWS[1]].entries()) {
       await sheet(gm).locator("[data-action=addRow]").click();
@@ -113,7 +113,7 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await expect(sheet(gm).locator("tbody tr")).toHaveCount(4);
     await sheet(gm).locator("[data-action=removeRow][data-row='3']").click();
     await expect(sheet(gm).locator("tbody tr")).toHaveCount(3);
-    await sheet(gm).locator("[data-action=editTable]").click();
+    await editReference(gm, "difficulty", false);
     await expect(sheet(gm).locator("tbody tr")).toHaveText([/2\s*Breezy/u, /4\s*Fair\s*A made-up wall in the rain/u, /7\s*Grim/u]);
     await sheet(gm).screenshot({ path: `${SHOTS}/reference.png` });
 
@@ -122,7 +122,7 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
       await /** @type {any} */ (game).tables.get(t).sheet.render({ force: true });
     }, id);
     await expect(sheet(player).locator("tbody tr")).toHaveCount(3);
-    await expect(sheet(player).locator("[data-action=askTest], [data-action=editTable]")).toHaveCount(0);
+    await expect(sheet(player).locator("[data-action=askTest], input")).toHaveCount(0);
     await player.evaluate((t) => /** @type {any} */ (game).tables.get(t).sheet.close(), id);
 
     // a row opens the board at its Difficulty: whoever has a rank is picked, and one is left out by hand
@@ -146,6 +146,7 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await board.screenshot({ path: `${SHOTS}/board.png` });
     await face(0).click();
     await board.locator("button[data-action=ok]").click();
+    await expect(board).toHaveCount(0);
     await expect(card(gm).locator("li")).toHaveCount(2);
     // the players read words alone; the GM both
     await expect(card(gm).locator(".sots-ask-says")).toContainText("7");
@@ -177,7 +178,34 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await sheet(gm).locator("tbody tr").nth(1).locator(".sots-reference-ask").click();
     await board.locator("[data-switch=number]").click();
     await board.locator("button[data-action=ok]").click();
+    await expect(board).toHaveCount(0);
     await expect(card(player).locator(".sots-ask-says")).toContainText("4");
+
+    // two Difficulties, one roll: the card that asks and the roll both say which it met
+    await sheet(gm).locator("tbody tr").nth(1).locator(".sots-reference-ask").click();
+    await board.locator("[name=difficulty]").fill("0");
+    await expect(board.locator("[name=gives]")).toBeHidden();
+    await board.locator("[data-ask-more]").click();
+    await board.locator("[name=gives]").fill("Made-up lock opens");
+    await board.locator("[name=also]").fill("40");
+    await board.locator("[name=alsoSays]").fill("Made-up needle misses");
+    await expect(board.locator("[data-switch=one]")).toBeHidden();
+    // one under the other, their words whole
+    const [first, second] = await Promise.all(["gives", "alsoSays"].map((n) => board.locator(`[name=${n}]`).evaluate((/** @type {HTMLInputElement} */ el) => ({ x: Math.round(el.getBoundingClientRect().x), over: el.scrollWidth - el.clientWidth }))));
+    expect([second.x - first.x, first.over, second.over]).toEqual([0, 0, 0]);
+    await board.screenshot({ path: `${SHOTS}/two.png` });
+    await board.locator("[data-switch=number]").click();
+    await board.locator("button[data-action=ok]").click();
+    await expect(board).toHaveCount(0);
+    await expect(card(player).locator(".sots-ask-steps li")).toHaveText([/0\s*Made-up lock opens/u, /40\s*Made-up needle misses/u]);
+    await card(player).locator("[data-sots-asked]").first().click();
+    for (const page of [gm, player]) {
+      await expect(page.locator("#sidebar #chat .sots-ask-card ul li", { hasText: "Met 1 of 2" })).toHaveCount(1);
+      const steps = page.locator("#sidebar #chat .chat-message").last().locator(".sots-ask-steps li");
+      await expect(steps.nth(0)).toHaveAttribute("data-passed", "true");
+      await expect(steps.nth(1)).toHaveAttribute("data-passed", "false");
+    }
+    await player.locator("#sidebar #chat").screenshot({ path: `${SHOTS}/two-player.png` });
 
     // one leads for the rest: the hero with the most points left is picked, and the call for help goes out
     await gm.evaluate(async (hero) => {
@@ -190,6 +218,7 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await expect(board.locator("input[name=who]:checked")).toHaveCount(1);
     await expect(face(1).locator("input")).toBeChecked();
     await board.locator("button[data-action=ok]").click();
+    await expect(board).toHaveCount(0);
     await expect(gm.locator("#sidebar #chat .chat-message").last()).toContainText(`${NAMES[1]} leads a test of Athletics`);
     await expect(player.locator("#sidebar #chat .chat-message").last()).not.toContainText("Difficulty 2");
   } finally {

@@ -5,7 +5,7 @@
  * all of it and puts the settings back.
  */
 import { expect } from "./fixtures.mjs";
-import { closeParty, poolsBack, poolsNow } from "./pools.mjs";
+import { poolsBack, poolsNow } from "./pools.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{key: string, name: string, type: "pc"|"npc", own?: boolean, system?: any, flags?: any, abilities?: Record<string, number>, items?: any[]}} Who own: the player's; abilities: each printed name's rating, its pool full */
@@ -107,11 +107,11 @@ async function seeFight(gm, player, scene, turns) {
     await page.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, scene);
     await expect(page.locator("#sots-extras-carousel .sots-carousel-turn")).toHaveCount(turns);
     await expect(page.locator("#sots-extras-carousel.is-large")).toBeVisible();
-    // with tokens left over, the scene's window comes after the scene: they are kept, or it asks again at the next one earned
+    // with tokens left over, the question comes after the scene: they are kept, or it asks again at the next one earned
     if (await page.evaluate(async () => Boolean(/** @type {any} */ (game).user.isGM && (await import(new URL("/modules/sots-extras/scripts/rules/refresh.mjs", location.href).href)).unused()))) {
-      await page.locator(".sots-party").waitFor({ timeout: 3000 }).then(() => page.evaluate(async () => {
+      await page.locator("#sots-extras-refresh .sots-refresh-ask").waitFor({ timeout: 3000 }).then(() => page.evaluate(async () => {
         await (await import(new URL("/modules/sots-extras/scripts/rules/refresh.mjs", location.href).href)).endScene(true);
-      })).then(() => closeParty(page)).catch(() => undefined);
+      })).catch(() => undefined);
     }
     await page.evaluate(() => {
       const ui = /** @type {any} */ (globalThis).ui;
@@ -174,11 +174,24 @@ export async function dragCoin(page, coin, to) {
   const face = coin.locator(".sots-carousel-face");
   await face.hover();
   await page.mouse.down();
-  // a column by its name: whoever stands in it is a place to drop a coin too
-  const onto = to.locator((await to.getAttribute("data-map-coin")) ? ".sots-carousel-face" : "h4");
-  const box = await onto.boundingBox();
-  if (!box) throw new Error("nowhere to drop the coin");
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 6 });
+  // a column by its name, or by a free place in it once a tall map has scrolled the name away: whoever stands in it is a place to drop a coin too
+  const at = await to.evaluate((el) => {
+    const middle = (/** @type {Element} */ x) => {
+      const b = x.getBoundingClientRect();
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
+    if (el.hasAttribute("data-map-coin")) return middle(el.querySelector(".sots-carousel-face") ?? el);
+    const name = el.querySelector("h4");
+    const box = el.getBoundingClientRect();
+    const free = (/** @type {{x: number, y: number}} */ p) => {
+      const on = document.elementFromPoint(p.x, p.y);
+      return Boolean(on && el.contains(on) && !on.closest("[data-map-coin]"));
+    };
+    const places = [...(name ? [middle(name)] : []), ...Array.from({ length: Math.floor(box.height / 10) }, (_, i) => ({ x: box.x + box.width / 2, y: box.y + 10 * i + 5 }))];
+    return places.find(free) ?? null;
+  });
+  if (!at) throw new Error("nowhere to drop the coin");
+  await page.mouse.move(at.x, at.y, { steps: 6 });
   await page.mouse.up();
 }
 

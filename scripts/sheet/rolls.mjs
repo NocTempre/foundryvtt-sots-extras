@@ -51,7 +51,7 @@ import { noTarget } from "./board-says.mjs";
 import { isRolling, whileRolling } from "./rolling.mjs";
 import { spendInvestigative } from "./spend-board.mjs";
 import { otherWays, testBoard, testSavers, testTitle } from "./test-board.mjs";
-import { testFacts } from "./test-facts.mjs";
+import { poolNow, testFacts } from "./test-facts.mjs";
 import { attackMade, dieWay, howMade, meetsNow, payTest, pickedOn } from "./test-pay.mjs";
 
 export { ask } from "./ask.mjs";
@@ -134,8 +134,24 @@ async function testWith(item, options) {
   const answer = await askTest(at);
   if ("done" in answer) return answer.done;
   const { got } = answer;
+  // no attack by Sorcery without a rank of Corruption, or something that stands for it (core p. 70)
+  if (at.combat && at.key === "sorcery" && !at.gives && typeof at.rules.unratedDamage === "number") {
+    void ui.notifications?.warn(t("NoSorcery", { name: item.parent.name }), { console: false });
+    return false;
+  }
+  // what asked for the test may have its answer from another window by now
+  if (options.answered?.()) {
+    void ui.notifications?.info(t("Answered"), { console: false });
+    return false;
+  }
   const pick = pickedOn(at, got);
-  const paying = optionOn("pointsAfter") ? { spend: 0, own: 0, wealth: 0, row: null } : payersOf(item, got.wealth, got.spend, { pool: at.pool, least: at.least });
+  // the points may have gone while the window was open
+  const pool = poolNow(item);
+  const paying = optionOn("pointsAfter") ? { spend: 0, own: 0, wealth: 0, row: null } : payersOf(item, got.wealth, got.spend, { pool, least: at.least });
+  if (paying.own > pool) {
+    void ui.notifications?.warn(t("Fewer", { name: item.name }), { console: false });
+    return false;
+  }
   const fromHall = hallAsked(at.hall, got.sanctum);
   paying.spend += fromHall;
   const paid = await payTest(at, pick, got);

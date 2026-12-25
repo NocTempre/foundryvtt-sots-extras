@@ -17,6 +17,7 @@ import { isCorruption } from "../rules/corruption.mjs";
 import { blindField } from "../rules/blind.mjs";
 import { optionOn } from "../rules/options.mjs";
 import { WAYS } from "../rules/twice.mjs";
+import { lockHtml } from "../locks.mjs";
 import { toLoad } from "../rules/loading.mjs";
 import { aidFor, alliesOf } from "../rules/teamwork.mjs";
 import { readyNow } from "../rules/unrated.mjs";
@@ -33,6 +34,7 @@ import { affects } from "../rules/sorcery-track.mjs";
 
 const t = words("Roll");
 const board = words("Board");
+const locks = words("Lock.Why");
 
 /** @typedef {import("./test-facts.mjs").Facts} Facts */
 
@@ -102,8 +104,8 @@ function unratedNotes({ item, actor, key, combat, rating, rules, loss, gives }) 
 function weaponField(at) {
   const { weapons, held } = at;
   if (weapons.length < 2 && !weapons.some(unloaded)) return "";
-  const says = (/** @type {any} */ w) => (unloaded(w) ? t(toLoad(w) > 1 ? "ToReloadMore" : "ToReload", { name: w.name, n: toLoad(w) }) : w.name);
-  return row(t("Weapon"), `<select name="weapon">${weapons.map((w) => `<option value="${esc(w.id)}" ${w === held ? "selected" : ""} data-damage="${weaponDamage(at, w)}" ${unloaded(w) ? "disabled" : ""}>${esc(says(w))}</option>`).join("")}</select>`);
+  const why = (/** @type {any} */ w) => (unloaded(w) ? `disabled data-held="${esc(locks(toLoad(w) > 1 ? "reloadMore" : "reload", { n: toLoad(w) }))}"` : "");
+  return row(t("Weapon"), `<select name="weapon">${weapons.map((w) => `<option value="${esc(w.id)}" ${w === held ? "selected" : ""} data-damage="${weaponDamage(at, w)}" ${why(w)}>${esc(w.name)}</option>`).join("")}</select>`);
 }
 
 /** @param {Facts} at */
@@ -131,7 +133,7 @@ function trackField({ options, may, first }) {
   const pick = row(t("Hurts"), `<select name="track">${may.all.map((x) => `<option value="${x}" ${x === first ? "selected" : ""} ${shutMark(x)}>${esc(t(`Track.${x}`))}</option>`).join("")}</select>`);
   if (may.price === null) return pick;
   const left = Number(may.corruption.system.pool);
-  return `${pick}<div class="form-group sots-roll-price" data-price="${may.price}" data-left="${left}" hidden><label>${esc(t("FreeTrack", { n: may.price }))}</label><input type="checkbox" name="freeTrack" ${left >= may.price ? "checked" : "disabled"}></div>`;
+  return `${pick}<div class="form-group sots-roll-price" data-price="${may.price}" data-left="${left}" hidden><label>${esc(t("FreeTrack", { n: may.price }))}</label>${lockHtml(`<input type="checkbox" name="freeTrack" ${left >= may.price ? "checked" : ""}>`, left >= may.price ? "" : locks("tooFew", { n: left }))}</div>`;
 }
 
 /**

@@ -32,6 +32,78 @@ export const cardsIn = (page) => page.evaluate(async () => {
   }
 });
 
+/**
+ * Puts the table on the stage, the map or the board: a world may have been
+ * left on any, and a test that needs another than the stage says so itself.
+ * @param {import("@playwright/test").Page} gm
+ * @param {string|undefined} mode none for a world that has never left the stage
+ * @returns {Promise<string|undefined>} where it stood
+ */
+const tableOn = (gm, mode) => gm.evaluate(async (to) => {
+  const { settings } = /** @type {any} */ (game);
+  const { mode: was, ...stage } = settings.get("sots-extras", "stage") ?? {};
+  if ((was ?? "stage") !== (to ?? "stage")) await settings.set("sots-extras", "stage", { ...stage, mode: to });
+  return was;
+}, mode);
+
+/**
+ * Keeps the heroes a test makes at the table, in a Party of the tests' own,
+ * while no hero has a player and the test makes no Party itself: a scene with
+ * no party has nobody in it. The Party follows every hero made or given to a
+ * player before the call that did so comes back.
+ * @param {import("@playwright/test").Page} gm
+ * @returns {Promise<() => Promise<void>>} takes the Party out again
+ */
+async function seated(gm) {
+  await gm.evaluate(async () => {
+    const g = /** @type {any} */ (globalThis);
+    const { Document } = g.foundry.abstract;
+    const { Actor } = g.foundry.documents;
+    const ours = () => g.game.actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "seated"));
+    const clear = async () => {
+      for (const party of ours()) await party.delete();
+    };
+    const sit = async () => {
+      // a hero a book brought is no hero a test made
+      const heroes = g.game.actors.filter((/** @type {any} */ a) => a.type === "pc" && !a.flags["sots-extras"]?.import);
+      const actorIds = heroes.some((/** @type {any} */ a) => a.hasPlayerOwner) ? [] : heroes.map((/** @type {any} */ a) => a.id);
+      const [party] = ours();
+      if (party) await party.update({ system: { actorIds } });
+      else if (actorIds.length && !g.game.actors.some((/** @type {any} */ a) => a.type === "party")) await Actor.create({ name: "sots-extras seated", type: "party", ownership: { default: 2 }, flags: { "sots-extras": { seated: true } }, system: { actorIds } });
+    };
+    const made = Document.createDocuments;
+    const changed = Document.updateDocuments;
+    const inWorld = (/** @type {any} */ kind, /** @type {any} */ operation) => kind.documentName === "Actor" && !operation?.pack && !operation?.parent;
+    const kindOf = (/** @type {any} */ x) => x?.type;
+    Document.createDocuments = async function createDocuments(/** @type {any[]} */ data, /** @type {any} */ operation) {
+      const here = inWorld(this, operation);
+      const others = here && data.some((x) => kindOf(x) === "party" && !x.flags?.["sots-extras"]?.seated);
+      if (others) await clear();
+      const out = await made.call(this, data, operation);
+      if (here && data.some((x) => kindOf(x) === "pc")) await sit();
+      return out;
+    };
+    Document.updateDocuments = async function updateDocuments(/** @type {any[]} */ data, /** @type {any} */ operation) {
+      const out = await changed.call(this, data, operation);
+      if (inWorld(this, operation) && data.some((x) => Object.keys(x).some((k) => k.startsWith("ownership")))) await sit();
+      return out;
+    };
+    g.__sotsStand = async () => {
+      Document.createDocuments = made;
+      Document.updateDocuments = changed;
+      await clear();
+    };
+    await clear();
+    await sit();
+  });
+  return () => gm.evaluate(async () => {
+    const g = /** @type {any} */ (globalThis);
+    if (g.__sotsStand) await g.__sotsStand();
+    // a test that loaded the page anew took that with it, and left the Party
+    else for (const party of g.game.actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "seated"))) await party.delete();
+  });
+}
+
 /** @type {import("@playwright/test").Fixtures<TestSeats, WorkerSeats, import("@playwright/test").PlaywrightTestArgs & import("@playwright/test").PlaywrightTestOptions, import("@playwright/test").PlaywrightWorkerArgs & import("@playwright/test").PlaywrightWorkerOptions>} */
 const fixtures = {
   seats: [async ({ browser }, use) => {
@@ -49,7 +121,11 @@ const fixtures = {
     await drawn(seats);
     const from = seats.gm.problems.length;
     const chat = await seats.gm.page.evaluate(() => /** @type {any} */ (game).messages.map((/** @type {any} */ m) => m.id));
+    const stood = await tableOn(seats.gm.page, "stage");
+    const stand = await seated(seats.gm.page);
     await use(seats.gm.page);
+    await stand();
+    await tableOn(seats.gm.page, stood);
     for (const seat of Object.values(seats)) await cardsIn(seat.page);
     // the system reports a card whose actor is gone on every later load: a test leaves none behind
     await seats.gm.page.evaluate(async (had) => {
@@ -83,6 +159,38 @@ export async function bring(dialog, name) {
   if (key) await dialog.locator(`[data-shows="${key}"]`).click();
   return field;
 }
+
+/**
+ * Turns a window's editing on by the pen in its title bar, where it is off; without a pen there is nothing to turn.
+ * @param {import("@playwright/test").Locator} window
+ */
+export async function penOn(window) {
+  const pen = window.locator(".window-header > [aria-pressed]");
+  await window.waitFor();
+  if (await pen.count() && await pen.getAttribute("aria-pressed") === "false") await pen.click();
+  if (await pen.count()) await expect(pen).toHaveAttribute("aria-pressed", "true");
+}
+
+/**
+ * Turns the Stage Manager's pen on, or off, for the scene shown.
+ * @param {import("@playwright/test").Page} page the GM's
+ */
+export async function stagePen(page, on = true) {
+  const pen = page.locator("#sots-extras-dashboard [data-action=editStage]");
+  await pen.waitFor();
+  if (await pen.getAttribute("aria-pressed") !== String(on)) await pen.click();
+  await expect(pen).toHaveAttribute("aria-pressed", String(on));
+}
+
+/**
+ * Opens a quick reference with its grid out, as the GM's right click on its button does, or to be read again.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id
+ */
+export const editReference = (page, id, on = true) => page.evaluate(async ([table, editing]) => {
+  const { openTable } = await import(new URL("/modules/sots-extras/scripts/rules/references.mjs", location.href).href);
+  await openTable(table, editing);
+}, /** @type {const} */ ([id, on]));
 
 /**
  * Opens the pages of a window that something in it stands on, if they are not.

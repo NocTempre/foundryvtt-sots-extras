@@ -16,7 +16,7 @@
     "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"scripts/**\" \"tests/*.test.mjs\"",
     "static": "npm run static:code && npm run lint:css",
     "static:code": "node tools/static.mjs",
-    "conventions": "npm run validate && npm run lint:register && npm run lint:names && node --test \"tests/conventions/*.test.mjs\"",
+    "conventions": "npm run validate && npm run lint:register && npm run lint:names && npm run lint:prose && node --test \"tests/conventions/*.test.mjs\"",
     "check": "node tools/check.mjs",
     "build:packs": "node tools/build-packs.mjs",
     "integration": "playwright test -c tools/e2e/playwright.config.mjs integration",
@@ -25,7 +25,8 @@
     "coverage:rules": "node tools/coverage.mjs",
     "lint:register": "node tools/lint-register.mjs",
     "register:format": "node tools/register-format.mjs",
-    "lint:names": "node tools/lint-names.mjs"
+    "lint:names": "node tools/lint-names.mjs",
+    "lint:prose": "node tools/lint-prose.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

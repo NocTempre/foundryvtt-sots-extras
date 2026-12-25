@@ -1,0 +1,146 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A player's bar gives away another hero's affliction, or what the GM has not shown of a curse.",
+    "state": "holds",
+    "tried": "tools/e2e/reminders.spec.mjs: a player sees the lines of their own hero alone, without a button. The bar reads a curse's duration, which its sheet shows the player too, and never its escape clause (read in reminder-math.mjs)."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "The bleeding line outlives the bleeding, or goes while the hero still bleeds.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-reminders.spec.mjs: the line goes from both seats when the effect is taken off; tools/e2e/reminders.spec.mjs: it is back when the effect is."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "A test that already waits is asked for again from the bar, so one day moves the disease twice.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-reminders.spec.mjs",
+    "failed": "#notifications .notification with \"is still waiting in the chat\": expected visible, element(s) not found"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A double click takes the Health twice, or an Undo gives back the wrong amount.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-reminders.spec.mjs: a double click is one loss, two losses are two cards, and the last one's Undo gives back its own."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Losing Health past the last state leaves a dead hero bleeding on the bar.",
+    "state": "holds",
+    "tried": "Read in the code, not run: past the last state the GM is asked what became of the hero, and Dead takes the bleeding off (fate.mjs); reminders.mjs leaves out the dead."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "The last line of the open list is cut through its text.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-reminders.spec.mjs: at 1366 by 768 a long curse is read whole, inside the list."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "A poison stays on the bar after it has taken effect.",
+    "state": "holds",
+    "tried": "tools/e2e/reminders.spec.mjs: the line goes once the poison has settled."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "A poison or curse with an empty time shows a bare label.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-reminders.spec.mjs: a curse with a blank duration has no line; tests/reminder-math.test.mjs has the empty one."
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "The half hour can't be changed by the GM.",
+    "state": "holds",
+    "tried": "tools/e2e/injury.spec.mjs: the numbers on the hero's own effect are changed, and the button and the loss follow."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "The bar covers something or is covered as the sidebar, a chat card or a fight takes room.",
+    "state": "holds",
+    "tried": "tools/e2e/reminders.spec.mjs: at 1366 by 768 with the sidebar shut and open, a card posted and a fight on, over the stage and the canvas."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "The open list can't be shut by the keyboard, or loses its place when something changes.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-reminders.spec.mjs",
+    "failed": "[data-reminder=more] aria-expanded after Escape: expected \"false\", received \"true\""
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "A right click on a button does nothing, or opens a board with a number nobody gave.",
+    "state": "holds",
+    "tried": "tools/e2e/reminders.spec.mjs: the loss opens with 1, takes 3, and opens empty where the rules say nothing. Asking for a test only posts its card, whose own button has the board."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "A hero with tokens on several scenes is listed twice, or the wrong copy loses the Health.",
+    "state": "holds",
+    "tried": "Read in the code, not run: reminders.mjs lists each actor once, and a button names its actor by uuid. Only heroes are listed."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Renaming or deleting a hero or an affliction leaves a dead line.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-reminders.spec.mjs: a new name shows and a deleted poison's line goes. A deleted hero was not run; the bar is drawn again on deleteActor."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "A test asked of a hero whose player is away can't be answered.",
+    "state": "holds",
+    "tried": "Read in the code, not run: the card stays in the chat, and its button works for whoever owns the hero, the GM always."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "Diseases that move by the scene or the adventure are missing.",
+    "state": "declined",
+    "reason": "Ben approved \"diseases by the day\": the module asks for the others itself as a scene or an adventure begins, so the bar would say it twice. A cured one has no line (tests/reminder-math.test.mjs)."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Two GMs press the same button at the same moment and one loss is overwritten.",
+    "state": "declined",
+    "reason": "Every Health change in the module has this, not the bar alone; each press posts its card, so the GMs see both. Not run: the tests have one GM's seat."
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "The time beside a button reads as a running clock.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-reminders.spec.mjs",
+    "failed": "#tooltip: expected \"No clock runs: press this once that time has passed in the story.\", received \"\""
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "\"Onset: 2 hours\" beside Ask for the test reads as ask now.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-reminders.spec.mjs",
+    "failed": "#tooltip: expected \"No clock runs: press this once that time has passed in the story.\", received \"\""
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "With the loss button gone from the chat card, the GM thinks the loss is automatic.",
+    "state": "declined",
+    "reason": "Each action has one button, and Ben approved the bar as its place. The card still says how much is lost and how often, and the guide says where the button is."
+  }
+]

@@ -39,19 +39,23 @@ const CHOICES = { tracks: { say: "Tracks", icon: "fa-eye-low-vision" }, all: { s
 
 const say = words("Sees");
 
-/** What the GM's eye on a foe's card shows: the setting as it stands. */
+/** The choice after the setting's own. */
+const nextOf = () => {
+  const keys = Object.keys(CHOICES);
+  return keys[(keys.indexOf(String(/** @type {any} */ (game.settings).get(MODULE_ID, FOE_SEEN))) + 1) % keys.length];
+};
+
+/** What the GM's eye on a foe's card shows: the setting as it stands, and what a click makes it. */
 export function seenNow() {
   if (!game.user?.isGM) return null;
   const now = Object.entries(CHOICES).find(([key]) => key === /** @type {any} */ (game.settings).get(MODULE_ID, FOE_SEEN))?.[1] ?? CHOICES.tracks;
-  return { icon: now.icon, label: `${say("Name")}: ${say(now.say)}` };
+  return { icon: now.icon, word: say(now.say), label: say("Tip", { now: say(now.say), next: say(/** @type {Record<string, {say: string}>} */ (CHOICES)[nextOf()].say) }) };
 }
 
 /** The eye pressed: the setting's next choice, for every foe. */
 export async function seenNext() {
   if (!game.user?.isGM) return;
-  const keys = Object.keys(CHOICES);
-  const at = keys.indexOf(String(/** @type {any} */ (game.settings).get(MODULE_ID, FOE_SEEN)));
-  await /** @type {any} */ (game.settings).set(MODULE_ID, FOE_SEEN, keys[(at + 1) % keys.length]);
+  await /** @type {any} */ (game.settings).set(MODULE_ID, FOE_SEEN, nextOf());
 }
 
 export function registerSees() {

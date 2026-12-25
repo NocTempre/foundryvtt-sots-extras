@@ -602,6 +602,7 @@
     "maneuverEase":{"op":"number","page":88,"box":{"x0":300,"y0":716.3,"x1":580,"y1":724.3}},
     "stabilizeTest":{"op":"number","page":95,"box":{"x0":40,"y0":397.9,"x1":300,"y1":405.9}},
     "bleedLoss":{"op":"number","page":95,"box":{"x0":40,"y0":358.9,"x1":300,"y1":366.9},"word":2},
+    "bleedEvery":{"op":"number","page":95,"box":{"x0":40,"y0":358.9,"x1":300,"y1":366.9},"word":[6,8],"minutes":true},
     "healFull":{"op":"number","page":94,"box":{"x0":300,"y0":358.9,"x1":400,"y1":366.9},"word":0},
     "brokenBonus":{"op":"number","page":99,"box":{"x0":300,"y0":150.9,"x1":580,"y1":158.9},"word":7},
     "waveLow":{"op":"number","page":172,"box":{"x0":300,"y0":684.1,"x1":580,"y1":692.1}},
@@ -609,6 +610,7 @@
     "malusGeneral":{"op":"number","page":174,"box":{"x0":40,"y0":361.9,"x1":300,"y1":369.9}},
     "malusAttack":{"op":"number","page":174,"box":{"x0":300,"y0":196,"x1":580,"y1":204}},
     "malusInvestigative":{"op":"number","page":174,"box":{"x0":40,"y0":413.9,"x1":300,"y1":421.9}},
+    "piggybackCost":{"op":"number","page":74,"box":{"x0":40,"y0":678.9,"x1":300,"y1":686.9},"word":4},
     "piggyback":{"op":"number","page":74,"box":{"x0":300,"y0":124.9,"x1":580,"y1":132.9}},
     "helpLost":{"op":"number","page":74,"box":{"x0":300,"y0":459.5,"x1":580,"y1":467.5},"word":5},
     "chaseAction":{"op":"number","page":75,"box":{"x0":300,"y0":111.9,"x1":580,"y1":119.9}},
@@ -825,8 +827,37 @@
     "poisonMoreHigh":{"op":"number","page":106,"box":{"x0":300,"y0":594.5,"x1":580,"y1":602.5},"word":4},
     "poisonHarder":{"op":"number","page":106,"box":{"x0":300,"y0":620.5,"x1":580,"y1":628.5}},
     "poisonNoHeal":{"op":"number","page":106,"box":{"x0":300,"y0":659.5,"x1":580,"y1":667.5},"word":4},
-    "poisonHealDivisor":{"op":"number","page":106,"box":{"x0":300,"y0":646.5,"x1":580,"y1":654.5}}
+    "poisonHealDivisor":{"op":"number","page":106,"box":{"x0":300,"y0":646.5,"x1":580,"y1":654.5}},
+    "chaseRules.0.text":{"op":"text","page":76,"box":{"x0":40,"y0":496,"x1":300,"y1":568},"word":[4,-1]},
+    "chaseRules.3.text":{"op":"text","page":75,"box":{"x0":300,"y0":689,"x1":580,"y1":720},"word":[0,19]},
+    "chaseRules.4.text":{"op":"text","page":75,"box":{"x0":40,"y0":611,"x1":300,"y1":655},"word":[0,33]},
+    "chaseRules.6.text":{"op":"text","page":75,"box":{"x0":40,"y0":573,"x1":300,"y1":605}},
+    "chaseRules.7.text":{"op":"text","page":75,"box":{"x0":40,"y0":314,"x1":300,"y1":358}},
+    "chaseRules.8.text":{"op":"text","page":75,"boxes":[{"x0":40,"y0":688,"x1":300,"y1":731},{"x0":300,"y0":112,"x1":580,"y1":168}]},
+    "chaseRules.10.text":{"op":"text","page":74,"boxes":[{"x0":40,"y0":627,"x1":300,"y1":722},{"x0":300,"y0":112,"x1":580,"y1":130}]},
+    "chaseRules.12.text":{"op":"text","page":75,"box":{"x0":40,"y0":118,"x1":300,"y1":214}},
+    "chaseRules.13.text":{"op":"text","page":75,"box":{"x0":40,"y0":650,"x1":300,"y1":680},"word":[2,-1]},
+    "chaseRules.14.text":{"op":"text","page":74,"box":{"x0":300,"y0":654,"x1":580,"y1":732}}
    },
+   "montages":[
+    {
+     "key":"montage1",
+     "page":233,
+     "parts":[
+      {"label":{"op":"name","box":{"x0":70,"y0":560,"x1":310,"y1":610},"word":6},"asks":{"op":"text","box":{"x0":70,"y0":560,"x1":310,"y1":610},"word":[4,8]},"who":"playerOrGm"},
+      {"label":{"op":"name","box":{"x0":70,"y0":560,"x1":310,"y1":610},"word":17},"asks":{"op":"text","box":{"x0":70,"y0":560,"x1":310,"y1":610},"word":[15,17]},"who":"playerOrGm"},
+      {"label":{"op":"name","box":{"x0":70,"y0":560,"x1":310,"y1":610},"word":26},"asks":{"op":"text","box":{"x0":70,"y0":560,"x1":310,"y1":610},"word":[23,33]},"who":"nextPlayer"}
+     ]
+    },
+    {
+     "key":"montage2",
+     "page":231,
+     "parts":[
+      {"label":{"op":"name","box":{"x0":88,"y0":313,"x1":310,"y1":362},"word":10},"asks":{"op":"text","box":{"x0":88,"y0":313,"x1":310,"y1":362},"word":[8,15]},"who":"nextPlayer"},
+      {"label":{"op":"name","box":{"x0":88,"y0":313,"x1":310,"y1":362},"word":26},"asks":{"op":"text","box":{"x0":88,"y0":313,"x1":310,"y1":362},"word":[22,26]},"who":"samePlayer"}
+     ]
+    }
+   ],
    "effects":[
     {"key":"effect1","page":67,"name":{"op":"name","box":{"x0":306,"y0":604.6,"x1":600,"y1":612.6},"word":2},"icon":"shield","stat":"armor","how":"least","rule":"spendSoak","lasts":"round","by":"any"},
     {
@@ -1189,6 +1220,61 @@
    "page":345,
    "flow":{"pages":[345,377],"split":297,"top":60,"bottom":770,"headings":[32,14,13],"left":30,"right":580,"omit":[369]},
    "wild":["prophecy","ridiculous-luck"],
+   "rewards":{
+    "page":377,
+    "rows":[
+     {
+      "kind":"wealth",
+      "n":{"op":"number","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":14},
+      "when":{"op":"text","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":[0,12]}
+     },
+     {
+      "kind":"wealth",
+      "n":{"op":"number","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":24},
+      "when":{"op":"text","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":[[17,22],[25,25]]},
+      "one":true
+     },
+     {
+      "kind":"wealth",
+      "n":{"op":"number","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":38},
+      "when":{"op":"text","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":[[26,36],[39,39]]},
+      "one":true
+     },
+     {
+      "kind":"wealth",
+      "n":{"op":"number","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":44},
+      "when":{"op":"text","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":[40,42]}
+     },
+     {
+      "kind":"wealth",
+      "n":{"op":"number","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":54},
+      "when":{"op":"text","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":[51,52]}
+     },
+     {
+      "kind":"grudge",
+      "n":{"op":"number","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":81},
+      "name":{"op":"name","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":80},
+      "when":{"op":"text","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":[74,75]}
+     },
+     {
+      "kind":"wealth",
+      "n":{"op":"number","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":96},
+      "when":{"op":"text","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":[82,94]}
+     },
+     {
+      "kind":"favor",
+      "n":{"op":"number","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":121},
+      "name":{"op":"name","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":120},
+      "when":{"op":"text","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":[105,115]}
+     },
+     {
+      "kind":"grudge",
+      "n":{"op":"number","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":139},
+      "name":{"op":"name","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":[137,138]},
+      "when":{"op":"text","boxes":[{"x0":76,"y0":380,"x1":303,"y1":770},{"x0":328,"y0":150,"x1":590,"y1":395}],"word":[122,132]}
+     }
+    ]
+   },
    "rows":[
     {"key":"scene1","is":"scene","page":353,"x":106,"y":401.6,"n":1,"kind":{"op":"text","box":{"x0":83.5,"y0":472.1,"x1":87.5,"y1":478.1},"word":2},"ins":[],"outs":["scene2"]},
     {"key":"beat1","is":"beat","page":353,"x":116.6,"y":449.1},
@@ -1197,8 +1283,8 @@
     {"key":"clue3","is":"clue","page":353,"x":324,"y":693.1,"id":"s1-wtfyyu","finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
     {"key":"clue4","is":"clue","page":354,"x":54,"y":118,"id":"s1-1rwbalj","finders":[{"op":"name","word":[0,1]}],"note":{"op":"text","word":[2,4]},"text":{"op":"text","word":[5,-1]}},
     {"key":"block1","is":"foe","page":354,"x":310.5,"y":123.9,"foe":"foe85"},
-    {"key":"block2","is":"foe","page":354,"x":310.5,"y":479.4,"foe":"foe86"},
-    {"key":"block3","is":"foe","page":355,"x":76.5,"y":366.9,"foe":"foe87"},
+    {"key":"block2","is":"foe","page":354,"x":310.5,"y":479.4,"foe":"foe86","waits":true},
+    {"key":"block3","is":"foe","page":355,"x":76.5,"y":366.9,"foe":"foe87","waits":true},
     {"key":"beat2","is":"beat","page":355,"x":368.8,"y":123.9},
     {"key":"clue5","is":"clue","page":356,"x":54,"y":524.9,"id":"s1-u672tu","finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
     {"key":"beat3","is":"beat","page":356,"x":338,"y":539.9},
@@ -1219,9 +1305,20 @@
      "text":{"op":"text","word":[5,-1]}
     },
     {"key":"beat4","is":"beat","page":357,"x":371.8,"y":273.5},
-    {"key":"scene2","is":"scene","page":357,"x":126.3,"y":395,"n":2,"kind":{"op":"text","box":{"x0":83.5,"y0":460.9,"x1":87.5,"y1":466.9},"word":2},"ins":["scene1"],"outs":["scene3"],"montage":true},
+    {
+     "key":"scene2",
+     "is":"scene",
+     "page":357,
+     "x":126.3,
+     "y":395,
+     "n":2,
+     "kind":{"op":"text","box":{"x0":83.5,"y0":460.9,"x1":87.5,"y1":466.9},"word":2},
+     "ins":["scene1"],
+     "outs":["scene3"],
+     "montage":"montage1"
+    },
     {"key":"beat5","is":"beat","page":357,"x":116.6,"y":438},
-    {"key":"beat6","is":"beat","page":357,"x":125.7,"y":537.4,"montage":true},
+    {"key":"beat6","is":"beat","page":357,"x":125.7,"y":537.4,"montage":"montage1"},
     {"key":"beat7","is":"beat","page":357,"x":371.8,"y":486.5},
     {"key":"scene3","is":"scene","page":358,"x":80,"y":136.1,"n":3,"kind":{"op":"text","box":{"x0":65.5,"y0":197.6,"x1":69.5,"y1":203.6},"word":2},"ins":["scene2"],"outs":["scene4"]},
     {"key":"beat8","is":"beat","page":358,"x":98.6,"y":174.6},
@@ -1272,10 +1369,21 @@
     {"key":"beat10","is":"beat","page":359,"x":356.4,"y":605.5},
     {"key":"beat11","is":"beat","page":360,"x":111.1,"y":123.9},
     {"key":"beat12","is":"beat","page":360,"x":353.8,"y":123.9},
-    {"key":"scene4","is":"scene","page":360,"x":142.2,"y":443.9,"n":4,"kind":{"op":"text","box":{"x0":65.5,"y0":509.9,"x1":69.5,"y1":515.9},"word":2},"ins":["scene3"],"outs":["scene5"],"montage":true},
+    {
+     "key":"scene4",
+     "is":"scene",
+     "page":360,
+     "x":142.2,
+     "y":443.9,
+     "n":4,
+     "kind":{"op":"text","box":{"x0":65.5,"y0":509.9,"x1":69.5,"y1":515.9},"word":2},
+     "ins":["scene3"],
+     "outs":["scene5"],
+     "montage":"montage1"
+    },
     {"key":"beat13","is":"beat","page":360,"x":98.6,"y":486.9},
     {"key":"beat14","is":"beat","page":360,"x":113.9,"y":629.9},
-    {"key":"beat15","is":"beat","page":360,"x":359.7,"y":556.9,"montage":true},
+    {"key":"beat15","is":"beat","page":360,"x":359.7,"y":556.9,"montage":"montage1"},
     {"key":"scene5","is":"scene","page":361,"x":76.5,"y":367.4,"n":5,"kind":{"op":"text","box":{"x0":83.5,"y0":433.4,"x1":87.5,"y1":439.4},"word":2},"ins":["scene4"],"outs":["scene6","scene7"]},
     {"key":"beat16","is":"beat","page":361,"x":116.6,"y":410.4},
     {"key":"beat17","is":"beat","page":361,"x":92.7,"y":700.4},
@@ -1296,7 +1404,18 @@
     {"key":"skip1","is":"skip","page":364,"x":389,"y":127.1},
     {"key":"clue34","is":"clue","page":365,"x":72,"y":180.9,"id":"s5-17uh50u","finders":[{"op":"name","word":[0,1]},{"op":"name","word":3}],"text":{"op":"text","word":[4,-1]}},
     {"key":"clue35","is":"clue","page":365,"x":72,"y":232.9,"id":"s5-1p9sk1y","finders":[{"op":"name","word":0}],"text":{"op":"text","word":[1,-1]}},
-    {"key":"clue36","is":"clue","page":365,"x":72,"y":336.9,"id":"s5-bf4qub","finders":[{"op":"name","word":[0,1]}],"core":{"op":"flag","word":[2,3]},"text":{"op":"text","word":[4,-1]}},
+    {
+     "key":"clue36",
+     "is":"clue",
+     "page":365,
+     "x":72,
+     "y":336.9,
+     "id":"s5-bf4qub",
+     "finders":[{"op":"name","word":[0,1]}],
+     "core":{"op":"flag","word":[2,3]},
+     "text":{"op":"text","word":[[4,60],[64,-1]]},
+     "gm":[{"op":"text","word":[61,63]}]
+    },
     {"key":"clue37","is":"clue","page":365,"x":72,"y":570.9,"id":"s5-d0qjg6","finders":[{"op":"name","word":0},{"op":"name","word":[2,3]}],"text":{"op":"text","word":[4,-1]}},
     {"key":"clue38","is":"clue","page":365,"x":324,"y":118,"id":"s5-1l0j6f8","finders":[{"op":"name","word":0}],"text":{"op":"text","word":[1,-1]}},
     {"key":"clue39","is":"clue","page":365,"x":324,"y":612,"id":"s5-zigy9j","finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
@@ -1502,7 +1621,8 @@
       "name":{"op":"text","box":{"x0":73.8,"y0":663.3,"x1":143.8,"y1":669.3}},
       "text":{"op":"text","box":{"x0":203.8,"y0":637.3,"x1":593.8,"y1":695.3}},
       "cost":{"op":"number","box":{"x0":143.8,"y0":650.3,"x1":203.8,"y1":656.3},"word":0},
-      "note":{"op":"text","box":{"x0":143.8,"y0":650.3,"x1":203.8,"y1":682.3}}
+      "note":{"op":"text","box":{"x0":143.8,"y0":650.3,"x1":203.8,"y1":682.3}},
+      "orCost":{"op":"number","box":{"x0":143.8,"y0":650.3,"x1":203.8,"y1":656.3},"word":2}
      }
     },
     {
@@ -1512,7 +1632,8 @@
       "name":{"op":"text","box":{"x0":55.8,"y0":163.5,"x1":125.8,"y1":169.5}},
       "text":{"op":"text","box":{"x0":185.8,"y0":144,"x1":575.8,"y1":189}},
       "cost":{"op":"number","box":{"x0":125.8,"y0":163.5,"x1":185.8,"y1":169.5},"word":0},
-      "note":{"op":"text","box":{"x0":125.8,"y0":163.5,"x1":185.8,"y1":169.5}}
+      "note":{"op":"text","box":{"x0":125.8,"y0":163.5,"x1":185.8,"y1":169.5}},
+      "orCost":{"op":"number","box":{"x0":125.8,"y0":163.5,"x1":185.8,"y1":169.5},"word":2}
      },
      "does":[{"stat":"armor","lasts":"always","n":{"op":"number","box":{"x0":185.8,"y0":170,"x1":575.8,"y1":176},"word":3}}]
     },
@@ -1554,7 +1675,8 @@
       "name":{"op":"text","box":{"x0":55.8,"y0":416.6,"x1":125.8,"y1":422.6}},
       "text":{"op":"text","box":{"x0":185.8,"y0":390.6,"x1":575.8,"y1":448.6}},
       "cost":{"op":"number","box":{"x0":125.8,"y0":416.6,"x1":185.8,"y1":422.6},"word":0},
-      "note":{"op":"text","box":{"x0":125.8,"y0":416.6,"x1":185.8,"y1":422.6}}
+      "note":{"op":"text","box":{"x0":125.8,"y0":416.6,"x1":185.8,"y1":422.6}},
+      "orCost":{"op":"number","box":{"x0":125.8,"y0":416.6,"x1":185.8,"y1":422.6},"word":2}
      },
      "does":[{"stat":"untouched","lasts":"always"}]
     },
@@ -1576,7 +1698,8 @@
       "name":{"op":"text","box":{"x0":55.8,"y0":578.9,"x1":125.8,"y1":584.9}},
       "text":{"op":"text","box":{"x0":185.8,"y0":533.4,"x1":575.8,"y1":630.4}},
       "cost":{"op":"number","box":{"x0":125.8,"y0":578.9,"x1":185.8,"y1":584.9},"word":0},
-      "note":{"op":"text","box":{"x0":125.8,"y0":578.9,"x1":185.8,"y1":584.9}}
+      "note":{"op":"text","box":{"x0":125.8,"y0":578.9,"x1":185.8,"y1":584.9}},
+      "orCost":{"op":"number","box":{"x0":125.8,"y0":578.9,"x1":185.8,"y1":584.9},"word":2}
      },
      "does":[{"stat":"stealth","lasts":"removed"},{"stat":"thresholds","lasts":"removed"}]
     },
@@ -1724,7 +1847,8 @@
       "name":{"op":"text","box":{"x0":55.8,"y0":579,"x1":125.8,"y1":585}},
       "text":{"op":"text","box":{"x0":185.8,"y0":546.5,"x1":575.8,"y1":617.5}},
       "cost":{"op":"number","box":{"x0":125.8,"y0":579,"x1":185.8,"y1":585},"word":0},
-      "note":{"op":"text","box":{"x0":125.8,"y0":579,"x1":185.8,"y1":585}}
+      "note":{"op":"text","box":{"x0":125.8,"y0":579,"x1":185.8,"y1":585}},
+      "orCost":{"op":"number","box":{"x0":125.8,"y0":579,"x1":185.8,"y1":585},"word":2}
      },
      "does":[{"stat":"armor","lasts":"always","n":{"op":"number","box":{"x0":185.8,"y0":559.5,"x1":575.8,"y1":565.5},"word":0}}]
     },
@@ -1808,7 +1932,7 @@
       "text":{"op":"text","box":{"x0":203.8,"y0":507.4,"x1":593.8,"y1":708.4}},
       "cost":{"op":"number","box":{"x0":143.8,"y0":604.9,"x1":203.8,"y1":610.9}}
      },
-     "does":[{"stat":"half","lasts":"round"}]
+     "does":[{"stat":"halfHealth","lasts":"round"},{"stat":"halfMorale","lasts":"round"}]
     }
    ]
   },
@@ -7464,9 +7588,9 @@
      "pools":[{"name":{"op":"text","box":{"x0":310,"y0":328.4,"x1":580,"y1":334.4},"word":1},"n":{"op":"number","box":{"x0":310,"y0":328.4,"x1":580,"y1":334.4},"word":2}}],
      "specials":[
       {
-       "name":{"op":"text","box":{"x0":310,"y0":341.4,"x1":580,"y1":347.4},"word":2},
+       "name":{"op":"name","box":{"x0":310,"y0":393.4,"x1":580,"y1":399.4},"word":6},
        "cost":{"op":"number","box":{"x0":310,"y0":354.4,"x1":580,"y1":360.4},"word":2},
-       "note":[{"op":"text","box":{"x0":310,"y0":341.4,"x1":580,"y1":360.4},"word":[3,6]}],
+       "note":[{"op":"text","box":{"x0":310,"y0":393.4,"x1":580,"y1":438.4},"word":[8,26]}],
        "does":[{"stat":"loseMorale","n":{"op":"number","box":{"x0":310,"y0":406.4,"x1":580,"y1":412.4},"word":5}}]
       },
       {
@@ -7483,7 +7607,8 @@
       [{"op":"text","box":{"x0":310,"y0":159.4,"x1":580,"y1":178.4}}],
       [{"op":"text","box":{"x0":310,"y0":185.4,"x1":580,"y1":230.4}}],
       [{"op":"text","box":{"x0":310,"y0":393.4,"x1":580,"y1":438.4}}]
-     ]
+     ],
+     "alt":{"grit":{"n":{"op":"number","box":{"x0":310,"y0":211.4,"x1":580,"y1":217.4},"word":5},"when":{"op":"name","box":{"x0":310,"y0":211.4,"x1":580,"y1":217.4},"word":6}}}
     },
     {
      "key":"foe90",
@@ -7642,10 +7767,12 @@
       "name":{"op":"text","box":{"x0":300,"y0":176.1,"x1":580,"y1":182.1}},
       "tagline":{"op":"text","box":{"x0":300,"y0":198.1,"x1":580,"y1":204.1}},
       "hitThreshold":{"op":"number","box":{"x0":300,"y0":215.6,"x1":580,"y1":221.6},"word":5},
-      "health":{"op":"number","box":{"x0":300,"y0":215.6,"x1":580,"y1":221.6},"word":7},
+      "health":{"op":"number","box":{"x0":300,"y0":215.6,"x1":580,"y1":246.8},"word":14},
+      "healthPerHero":{"op":"flag","box":{"x0":300,"y0":215.6,"x1":580,"y1":246.8},"word":[16,17]},
       "moraleThreshold":{"op":"number","box":{"x0":300,"y0":253.4,"x1":580,"y1":259.4},"word":5},
       "grit":{"op":"number","box":{"x0":300,"y0":253.4,"x1":580,"y1":259.4},"word":7},
-      "morale":{"op":"number","box":{"x0":300,"y0":266,"x1":580,"y1":272},"word":3},
+      "morale":{"op":"number","box":{"x0":300,"y0":253.4,"x1":580,"y1":284.6},"word":19},
+      "moralePerHero":{"op":"flag","box":{"x0":300,"y0":253.4,"x1":580,"y1":284.6},"word":[21,22]},
       "stealth":{"op":"number","signed":true,"box":{"x0":300,"y0":492.8,"x1":580,"y1":498.8},"word":3},
       "refresh":{"op":"number","box":{"x0":300,"y0":581,"x1":580,"y1":587},"word":2}
      },
@@ -7774,22 +7901,22 @@
   "art11":{"kind":"art","page":349,"width":2555,"height":1617,"use":"foe","foe":"foe93","crop":{"x0":600,"y0":290,"x1":1220,"y1":1560}},
   "art12":{"kind":"art","page":349,"width":2555,"height":1617,"use":"foe","foe":"foe89","crop":{"x0":1880,"y0":520,"x1":2555,"y1":1617}},
   "art13":{"kind":"art","page":374,"width":1915,"height":2483,"use":"foe","foe":"foe94"},
-  "art14":{"kind":"art","page":182,"width":986,"height":1479,"use":"foe","foe":"foe2"},
+  "art14":{"kind":"art","page":182,"width":986,"height":1479,"use":"foe","foe":"foe2","faction":"faction1"},
   "art15":{"kind":"art","page":184,"width":1134,"height":1543,"use":"foe","foe":"foe9"},
-  "art16":{"kind":"art","page":186,"width":1149,"height":1512,"use":"foe","foe":"foe14"},
-  "art17":{"kind":"art","page":187,"width":1235,"height":1599,"use":"foe","foe":"foe17"},
-  "art18":{"kind":"art","page":188,"width":1068,"height":1579,"use":"foe","foe":"foe23"},
-  "art19":{"kind":"art","page":189,"width":893,"height":1385,"use":"foe","foe":"foe25"},
-  "art20":{"kind":"art","page":191,"width":935,"height":1450,"use":"foe","foe":"foe32"},
-  "art21":{"kind":"art","page":192,"width":1134,"height":1483,"use":"foe","foe":"foe34"},
+  "art16":{"kind":"art","page":186,"width":1149,"height":1512,"use":"foe","foe":"foe14","faction":"faction2"},
+  "art17":{"kind":"art","page":187,"width":1235,"height":1599,"use":"foe","foe":"foe17","faction":"faction3"},
+  "art18":{"kind":"art","page":188,"width":1068,"height":1579,"use":"foe","foe":"foe23","faction":"faction4"},
+  "art19":{"kind":"art","page":189,"width":893,"height":1385,"use":"foe","foe":"foe25","faction":"faction5"},
+  "art20":{"kind":"art","page":191,"width":935,"height":1450,"use":"foe","foe":"foe32","faction":"faction6"},
+  "art21":{"kind":"art","page":192,"width":1134,"height":1483,"use":"foe","foe":"foe34","faction":"faction7"},
   "art22":{"kind":"art","page":194,"width":1230,"height":1581,"use":"foe","foe":"foe39"},
-  "art23":{"kind":"art","page":195,"width":1250,"height":1604,"use":"foe","foe":"foe43"},
-  "art24":{"kind":"art","page":196,"width":1068,"height":1380,"use":"foe","foe":"foe45"},
-  "art25":{"kind":"art","page":198,"width":1039,"height":1461,"use":"foe","foe":"foe53"},
+  "art23":{"kind":"art","page":195,"width":1250,"height":1604,"use":"foe","foe":"foe43","faction":"faction10"},
+  "art24":{"kind":"art","page":196,"width":1068,"height":1380,"use":"foe","foe":"foe45","faction":"faction11"},
+  "art25":{"kind":"art","page":198,"width":1039,"height":1461,"use":"foe","foe":"foe53","faction":"faction12"},
   "art26":{"kind":"art","page":200,"width":1249,"height":1615,"use":"foe","foe":"foe55"},
   "art27":{"kind":"art","page":201,"width":1148,"height":1480,"use":"foe","foe":"foe57"},
   "art28":{"kind":"art","page":202,"width":1001,"height":1578,"use":"foe","foe":"foe60"},
-  "art29":{"kind":"art","page":203,"width":1187,"height":1566,"use":"foe","foe":"foe61"},
+  "art29":{"kind":"art","page":203,"width":1187,"height":1566,"use":"foe","foe":"foe61","faction":"faction8"},
   "art30":{"kind":"art","page":206,"width":1407,"height":1785,"use":"foe","foe":"foe67"},
   "art31":{"kind":"art","page":208,"width":1175,"height":1519,"use":"foe","foe":"foe71"},
   "art32":{"kind":"art","page":210,"width":1285,"height":1677,"use":"foe","foe":"foe74"},
@@ -7799,6 +7926,193 @@
   "art36":{"kind":"art","page":215,"width":1274,"height":1775,"use":"foe","foe":"foe83"},
   "art37":{"kind":"art","page":216,"width":1440,"height":1996,"use":"foe","foe":"foe84"},
   "art1":{"kind":"art","page":1,"width":2672,"height":3454,"use":"cover"},
+  "art38":{"kind":"art","page":150,"width":552,"height":720,"use":"item","of":"item1"},
+  "art39":{"kind":"art","page":151,"width":763,"height":585,"use":"item","of":"item4"},
+  "art40":{"kind":"art","page":152,"width":552,"height":625,"use":"item","of":"item9"},
+  "art41":{"kind":"art","page":152,"width":1065,"height":1650,"use":"item","of":"item13"},
+  "art42":{"kind":"art","page":153,"width":642,"height":723,"use":"item","of":"item16"},
+  "art43":{"kind":"art","page":154,"width":578,"height":747,"use":"item","of":"item67"},
+  "art44":{"kind":"art","page":159,"width":358,"height":463,"use":"item","of":"item24"},
+  "art45":{"kind":"art","page":159,"width":450,"height":582,"use":"item","of":"item26"},
+  "art46":{"kind":"art","page":160,"width":479,"height":619,"use":"item","of":"item28"},
+  "art47":{"kind":"art","page":163,"width":670,"height":864,"use":"item","of":"item41"},
+  "art48":{"kind":"art","page":163,"width":616,"height":802,"use":"item","of":"item44"},
+  "art49":{"kind":"art","page":164,"width":1275,"height":1650,"use":"item","of":"item45"},
+  "art50":{"kind":"art","page":164,"width":974,"height":741,"use":"item","of":"item46"},
+  "art51":{"kind":"art","page":164,"width":759,"height":985,"use":"item","of":"item48"},
+  "art52":{"kind":"art","page":165,"width":1275,"height":1650,"use":"item","of":"item51"},
+  "art53":{"kind":"art","page":166,"width":526,"height":674,"use":"item","of":"item54"},
+  "art54":{"kind":"art","page":167,"width":941,"height":1598,"use":"item","of":"item58"},
+  "art55":{"kind":"art","page":168,"width":696,"height":900,"use":"item","of":"item65"},
+  "art56":{"kind":"art","page":121,"width":2555,"height":1613,"use":"item","of":"item87"},
+  "art57":{"kind":"art","page":125,"width":1276,"height":1650,"use":"item","of":"item110"},
+  "art58":{"kind":"art","page":29,"width":1326,"height":1793,"use":"foe","of":"trade1"},
+  "art59":{"kind":"art","page":30,"width":1449,"height":2206,"use":"foe","of":"trade3"},
+  "art60":{"kind":"art","page":31,"width":2214,"height":3500,"use":"foe","of":"trade5"},
+  "art61":{"kind":"art","page":32,"width":1334,"height":2158,"use":"foe","of":"trade6"},
+  "art62":{"kind":"art","page":83,"width":2559,"height":3309,"use":"foe","foe":"foe79"},
+  "art63":{"kind":"art","page":96,"width":1275,"height":1650,"use":"foe","foe":"foe65","crop":{"x0":372,"y0":772,"x1":732,"y1":1132}},
+  "art64":{"kind":"art","page":305,"width":1916,"height":1320,"use":"item","of":"faction1"},
+  "art65":{"kind":"art","page":308,"width":1919,"height":1324,"use":"item","of":"faction4"},
+  "art66":{"kind":"art","page":310,"width":1916,"height":1213,"use":"item","of":"faction6"},
+  "art67":{"kind":"art","page":312,"width":1920,"height":2482,"use":"item","of":"faction8"},
+  "art68":{"kind":"art","page":315,"width":1916,"height":1215,"use":"item","of":"faction10"},
+  "art69":{"kind":"art","page":316,"width":1916,"height":1215,"use":"item","of":"faction11"},
+  "art70":{"kind":"art","page":219,"width":1916,"height":2482,"use":"picture","of":"chapter1"},
+  "art71":{"kind":"art","page":225,"width":1916,"height":2482,"use":"picture","of":"chapter1"},
+  "art72":{"kind":"art","page":241,"width":2555,"height":1452,"use":"picture","of":"chapter1"},
+  "art73":{"kind":"art","page":244,"width":2559,"height":3309,"use":"picture","of":"chapter2"},
+  "art74":{"kind":"art","page":247,"width":2559,"height":3309,"use":"picture","of":"chapter2"},
+  "art75":{"kind":"art","page":250,"width":2555,"height":1639,"use":"picture","of":"chapter2"},
+  "art76":{"kind":"art","page":257,"width":1916,"height":1389,"use":"picture","of":"chapter2"},
+  "art77":{"kind":"art","page":272,"width":2555,"height":1631,"use":"picture","of":"chapter2"},
+  "art78":{"kind":"art","page":278,"width":2555,"height":1705,"use":"picture","of":"chapter2"},
+  "art79":{"kind":"art","page":282,"width":2555,"height":1767,"use":"picture","of":"chapter2"},
+  "art80":{"kind":"art","page":288,"width":1916,"height":1232,"use":"picture","of":"chapter2"},
+  "art81":{"kind":"art","page":294,"width":1920,"height":1578,"use":"picture","of":"chapter2"},
+  "art82":{"kind":"art","page":296,"width":1916,"height":1496,"use":"picture","of":"chapter2"},
+  "art83":{"kind":"art","page":298,"width":1916,"height":1311,"use":"picture","of":"chapter2","look":"spirit"},
+  "art84":{"kind":"art","page":332,"width":1917,"height":1213,"use":"picture","of":"chapter3"},
+  "art85":{"kind":"art","page":339,"width":1916,"height":1214,"use":"picture","of":"chapter3"},
+  "art86":{"kind":"art","page":342,"width":2553,"height":1606,"use":"picture","of":"chapter3"},
+  "art87":{"kind":"art","page":141,"width":732,"height":948,"use":"picture","of":"chapter4"},
+  "art88":{"kind":"art","page":145,"width":2553,"height":1617,"use":"picture","of":"chapter4"},
+  "art89":{"kind":"art","page":118,"width":1275,"height":1650,"use":"picture","of":"chapter5"},
+  "art90":{"kind":"art","page":130,"width":2555,"height":1617,"use":"picture","of":"chapter5"},
+  "art91":{"kind":"art","page":134,"width":2555,"height":1575,"use":"picture","of":"chapter5"},
+  "art92":{
+   "kind":"art",
+   "page":260,
+   "use":"picture",
+   "cut":{"x0":55,"y0":435,"x1":539.1,"y1":730.2},
+   "of":"chapter2",
+   "map":{"place":"city24","pins":{"city24":[[0,94,171],[25,230,222]],"city26":[[21,393,106],[22,360,76]],"city30":[[24,296,73]],"city39":[[26,377,219]],"city81":[[38,55,30],[39,13,102]]}}
+  },
+  "art93":{
+   "kind":"art",
+   "page":268,
+   "use":"picture",
+   "cut":{"x0":55,"y0":404.9,"x1":539,"y1":730.1},
+   "of":"chapter2",
+   "map":{
+    "place":"city41",
+    "pins":{
+     "city24":[[20,195,288]],
+     "city26":[[22,47,311]],
+     "city41":[[8,310,148],[12,88,129],[13,132,153]],
+     "city43":[[10,278,233],[16,220,261]],
+     "city45":[[18,261,265]],
+     "city47":[[15,247,246]],
+     "city49":[[7,343,218],[7,320,280],[14,168,214],[17,185,233]],
+     "city51":[[19,304,313]],
+     "city53":[[9,231,103]],
+     "city55":[[11,192,123]],
+     "city59":[[3,399,137],[6,364,95]],
+     "city61":[[1,461,124]],
+     "city63":[[2,438,215]]
+    }
+   }
+  },
+  "art94":{
+   "kind":"art",
+   "page":275,
+   "use":"picture",
+   "cut":{"x0":72,"y0":497.5,"x1":557.5,"y1":733},
+   "of":"chapter2",
+   "map":{"place":"city59","pins":{"city41":[[8,14,121]],"city49":[[7,35,196]],"city59":[[0,356,136],[3,103,125],[5,238,196],[6,75,78]],"city61":[[1,166,122]],"city63":[[2,129,208]]}}
+  },
+  "art95":{
+   "kind":"art",
+   "page":279,
+   "use":"picture",
+   "cut":{"x0":73,"y0":496.3,"x1":557,"y1":730.8},
+   "of":"chapter2",
+   "map":{
+    "place":"city65",
+    "pins":{"city13":[[32,367,35]],"city65":[[0,145,97],[42,291,115],[45,239,195]],"city67":[[43,363,110]],"city69":[[41,217,136]],"city71":[[46,173,133],[46,181,170]],"city73":[[44,403,166]]}
+   }
+  },
+  "art96":{
+   "kind":"art",
+   "page":285,
+   "use":"picture",
+   "cut":{"x0":73,"y0":318.5,"x1":557,"y1":703.4},
+   "of":"chapter2",
+   "map":{
+    "place":"city77",
+    "pins":{
+     "city26":[[22,448,307]],
+     "city29":[[23,380,254]],
+     "city30":[[24,384,304]],
+     "city77":[[0,314,85],[37,133,224]],
+     "city79":[[35,85,119]],
+     "city81":[[38,143,261],[39,101,333]],
+     "city83":[[36,194,182]],
+     "city85":[[33,331,169]],
+     "city97":[[34,64,62]],
+     "city102":[[40,325,41]]
+    }
+   }
+  },
+  "art97":{
+   "kind":"art",
+   "page":290,
+   "use":"picture",
+   "cut":{"x0":55,"y0":349.3,"x1":539,"y1":734.5},
+   "of":"chapter2",
+   "map":{
+    "place":"city87",
+    "pins":{
+     "city13":[[32,76,212]],
+     "city24":[[20,40,30]],
+     "city51":[[19,150,54]],
+     "city67":[[43,72,286]],
+     "city73":[[44,112,342]],
+     "city75":[[0,358,100]],
+     "city87":[[0,430,328],[28,332,232],[31,90,150]],
+     "city92":[[29,250,172],[30,224,196]],
+     "city97":[[27,468,206]]
+    }
+   }
+  },
+  "art98":{"kind":"art","page":264,"use":"picture","cut":{"x0":0,"y0":0,"x1":612,"y1":792},"spread":true,"of":"chapter2"},
+  "art99":{"kind":"art","page":22,"width":2555,"height":3309,"use":"picture"},
+  "art100":{"kind":"art","page":38,"width":733,"height":904,"use":"picture"},
+  "art101":{"kind":"art","page":41,"width":1275,"height":1612,"use":"picture"},
+  "art102":{"kind":"art","page":46,"width":1275,"height":1650,"use":"picture"},
+  "art103":{"kind":"art","page":49,"width":1253,"height":1650,"use":"picture"},
+  "art104":{"kind":"art","page":56,"width":1275,"height":1650,"use":"picture"},
+  "art105":{"kind":"art","page":59,"width":2559,"height":3309,"use":"picture"},
+  "art106":{"kind":"art","page":61,"width":1190,"height":1930,"use":"picture","faction":"faction9"},
+  "art107":{"kind":"art","page":62,"width":1244,"height":1883,"use":"foe","foe":"foe21"},
+  "art108":{"kind":"art","page":77,"width":2559,"height":3309,"use":"picture"},
+  "art109":{"kind":"art","page":89,"width":2555,"height":1575,"use":"picture"},
+  "art110":{"kind":"art","page":92,"width":1275,"height":1650,"use":"picture"},
+  "art111":{"kind":"art","page":106,"width":2553,"height":1617,"use":"picture"},
+  "art112":{"kind":"art","page":108,"width":1275,"height":1650,"use":"picture"},
+  "art113":{"kind":"art","page":161,"width":479,"height":619,"use":"picture"},
+  "art114":{"kind":"art","page":172,"width":2553,"height":1617,"use":"picture","crop":{"x0":0,"y0":0,"x1":530,"y1":1590},"cell":"dangerLevels.0.img"},
+  "art115":{"kind":"art","page":175,"width":1035,"height":1339,"use":"picture"},
+  "art116":{"kind":"art","page":346,"width":914,"height":1181,"use":"handout"},
+  "art117":{"kind":"art","page":351,"use":"plot","cut":{"x0":66,"y0":71.5,"x1":567.6,"y1":740}},
+  "art118":{"kind":"art","page":17,"use":"ribbon","cut":{"x0":0,"y0":57.5,"x1":612,"y1":297},"of":"chapter6"},
+  "art119":{"kind":"art","page":65,"use":"ribbon","cut":{"x0":0,"y0":57.5,"x1":612,"y1":297},"spare":true},
+  "art120":{"kind":"art","page":117,"use":"ribbon","cut":{"x0":0,"y0":57.5,"x1":612,"y1":297},"of":"chapter5"},
+  "art121":{"kind":"art","page":141,"use":"ribbon","cut":{"x0":0,"y0":57.5,"x1":612,"y1":297},"of":"chapter4"},
+  "art122":{"kind":"art","page":217,"use":"ribbon","cut":{"x0":0,"y0":57.5,"x1":612,"y1":297},"of":"chapter1"},
+  "art123":{"kind":"art","page":243,"use":"ribbon","cut":{"x0":0,"y0":57.5,"x1":612,"y1":297},"of":"chapter2"},
+  "art124":{"kind":"art","page":325,"use":"ribbon","cut":{"x0":0,"y0":57.5,"x1":612,"y1":297},"of":"chapter3"},
+  "art125":{"kind":"art","page":345,"use":"ribbon","cut":{"x0":0,"y0":57.5,"x1":612,"y1":297},"of":"adventure1"},
+  "art126":{"kind":"art","page":23,"use":"ribbon","cut":{"x0":0,"y0":57.5,"x1":612,"y1":297},"spare":true},
+  "art127":{"kind":"art","page":147,"use":"ribbon","cut":{"x0":0,"y0":57.5,"x1":612,"y1":297},"spare":true},
+  "art128":{"kind":"art","page":169,"use":"ribbon","cut":{"x0":0,"y0":57.5,"x1":612,"y1":297},"spare":true},
+  "art129":{"kind":"art","page":4,"width":2555,"height":3309,"use":"picture","spare":true},
+  "art130":{"kind":"art","page":5,"width":2588,"height":3376,"use":"logo","crop":{"x0":360,"y0":470,"x1":2320,"y1":2560},"spare":true},
+  "art131":{"kind":"art","page":23,"width":2559,"height":3309,"use":"paper","crop":{"x0":150,"y0":1250,"x1":2400,"y1":3050},"spare":true},
+  "art132":{"kind":"art","page":96,"width":1275,"height":1650,"use":"picture"},
+  "art133":{"kind":"art","page":172,"width":2553,"height":1617,"use":"picture","crop":{"x0":570,"y0":0,"x1":1155,"y1":1590},"cell":"dangerLevels.1.img"},
+  "art134":{"kind":"art","page":172,"width":2553,"height":1617,"use":"picture","crop":{"x0":1195,"y0":0,"x1":1737,"y1":1590},"cell":"dangerLevels.2.img"},
+  "art135":{"kind":"art","page":172,"width":2553,"height":1617,"use":"picture","crop":{"x0":1770,"y0":0,"x1":2518,"y1":1590},"cell":"dangerLevels.3.img"},
   "start1":{
    "kind":"start",
    "page":353,

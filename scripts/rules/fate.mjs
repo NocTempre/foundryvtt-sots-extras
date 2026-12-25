@@ -20,6 +20,7 @@ import { paletteColor } from "./table-store.mjs";
 import { change, tell } from "./undo.mjs";
 import { messageOf, onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
+import { lockHtml } from "../locks.mjs";
 import { int } from "../numbers.mjs";
 import { generalsByName } from "../sheet/abilities.mjs";
 import { mayHold } from "../find.mjs";
@@ -134,18 +135,32 @@ async function writeRanks(actor, ghost, lent) {
 /** What became of a rank, as the pip it shows: the ghost's have the ring, a lost one is faded fill. */
 const SOULS = { ghost: "filled is-ringed is-ghost", spent: "spent is-ringed is-ghost", hollow: "is-lost is-ringed is-ghost", lost: "is-lost", body: "filled" };
 const pips = (/** @type {number} */ n, /** @type {keyof typeof SOULS} */ kind) => `<i class="sots-pip ${SOULS[kind]}"></i>`.repeat(Math.max(0, n));
-const lock = "<i class='fa-solid fa-lock'></i>";
 const legend = (/** @type {Record<string, keyof typeof SOULS>} */ parts) => `<p class="sots-soul-legend">${Object.entries(parts).map(([k, kind]) => `<span class="sots-soul-key">${pips(1, kind)} ${esc(t(k))}</span>`).join("")}</p>`;
 
+/** A slider for how many ranks of an ability stay with the ghost; `there` of them hold a point, all but the hollow ones of Health. */
+function staysLine(/** @type {any} */ item, /** @type {string} */ color, /** @type {number} */ there = int(item.system.rating), /** @type {keyof typeof SOULS} */ rest = "spent") {
+  const life = int(item.system.rating);
+  return `<div class="sots-soul" style="--sots-extras-of: ${Math.max(1, life)}; --sots-extras-dot: ${esc(color)}"><span>${esc(item.name)}</span><span class="sots-split-row"><span data-pips></span><input type="range" name="stays.${esc(item.id)}" min="0" max="${life}" step="1" value="${life}" data-there="${Math.min(life, Math.max(0, there))}" data-rest="${rest}" aria-label="${esc(t("staysOf", { name: item.name }))}"></span><output></output></div>`;
+}
+
 /**
- * Ranks that all stay with the ghost, whatever the players do.
- * @param {string} name
- * @param {number} n
- * @param {string} shown its pips
- * @param {string} [color]
+ * The ranks that all stay with the ghost, whatever the players do, each locked:
+ * the Investigative ones as one line, which opens into one for each ability.
+ * @param {any[]} investigative
+ * @param {any} morale
+ * @param {any} health
  */
-const lockedLine = (name, n, shown, color = "var(--sots-extras-ink)") =>
-  `<div class="sots-soul is-locked" style="--sots-extras-of: ${Math.max(1, n)}; --sots-extras-dot: ${esc(color)}" title="${esc(t("AllStays"))}"><span>${esc(name)}</span><span class="sots-split-row"><span data-pips>${shown}</span>${lock}</span><b>${n} / ${n}</b></div>`;
+function stayingLines(investigative, morale, health) {
+  const sum = (/** @type {"rating"|"pool"} */ field) => investigative.reduce((all, i) => all + Math.max(0, int(i.system[field])), 0);
+  const [all, there] = [sum("rating"), Math.min(sum("rating"), sum("pool"))];
+  const whole = `<div class="sots-soul is-sum" style="--sots-extras-of: ${Math.max(1, all)}; --sots-extras-dot: var(--sots-extras-ink)"><span>${esc(t("Investigative"))}</span><span class="sots-split-row"><span data-pips>${pips(there, "ghost") + pips(all - there, "spent")}</span></span><b>${all} / ${all}</b></div>`;
+  const locked = (/** @type {string} */ html) => lockHtml(html, words("Lock.Why")("stays"));
+  return [
+    ...(investigative.length ? [locked(whole + investigative.map((i) => staysLine(i, itemColor(i), int(i.system.pool))).join(""))] : []),
+    ...(morale ? [locked(staysLine(morale, paletteColor("morale"), int(morale.system.pool)))] : []),
+    ...(health ? [locked(staysLine(health, paletteColor("health"), 0, "hollow"))] : []),
+  ].join("");
+}
 
 /**
  * Parts a dead hero from its body: a slider for each General ability says how
@@ -154,25 +169,18 @@ const lockedLine = (name, n, shown, color = "var(--sots-extras-ink)") =>
  * @param {any} actor
  */
 async function partGhost(actor) {
-  const n = int(ghostRanks());
   const items = generalsByName(actor);
   const having = items.filter((item) => int(item.system.rating) > 0);
+  // a hero with fewer ranks than the rules take gives up all of them
+  const n = Math.min(int(ghostRanks()), having.reduce((all, item) => all + int(item.system.rating), 0));
   const track = (/** @type {string} */ id) => actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === id);
-  const own = (/** @type {number} */ rating, /** @type {number} */ pool) => {
-    const there = Math.min(rating, Math.max(0, pool));
-    return pips(there, "ghost") + pips(rating - there, "spent");
-  };
-  const investigative = [...actor.items].filter((i) => i.type === "investigativeAbility");
-  const sum = (/** @type {"rating"|"pool"} */ field) => investigative.reduce((all, i) => all + Math.max(0, int(i.system[field])), 0);
   const [health, morale] = [track("health"), track("morale")];
-  const rows = having.map((item) => {
-    const life = int(item.system.rating);
-    return `<div class="sots-soul" style="--sots-extras-of: ${life}; --sots-extras-dot: ${esc(itemColor(item))}"><span>${esc(item.name)}</span><span class="sots-split-row"><span data-pips>${pips(life, "ghost")}</span><input type="range" name="stays.${esc(item.id)}" min="0" max="${life}" step="1" value="${life}" aria-label="${esc(t("staysOf", { name: item.name }))}"></span><output></output></div>`;
-  }).join("");
+  const staying = [...[...actor.items].filter((i) => i.type === "investigativeAbility" && int(i.system.rating) > 0), morale, health].filter(Boolean);
+  const rows = having.map((item) => staysLine(item, itemColor(item))).join("");
   const title = t("Ghost");
   const got = await ask(title, `${boardHead({ name: title, who: actor.name, color: "var(--sots-extras-ink)", icon: "icons/svg/mystery-man.svg" })}${legend({ GhostKeeps: "ghost", BodyKeeps: "lost" })}
 <p class="sots-soul-count" aria-live="polite"></p>${rows}
-<div class="sots-soul-locked">${lockedLine(t("Investigative"), sum("rating"), own(sum("rating"), sum("pool")))}${morale ? lockedLine(morale.name, int(morale.system.rating), own(int(morale.system.rating), int(morale.system.pool)), paletteColor("morale")) : ""}${health ? lockedLine(health.name, int(health.system.rating), pips(int(health.system.rating), "hollow"), paletteColor("health")) : ""}</div>`, t("Part"), {}, {
+<div class="sots-soul-locked">${stayingLines(staying.filter((i) => i !== morale && i !== health), morale, health)}</div>`, t("Part"), {}, {
     cls: "sots-ghost-board",
     width: WIDTHS.form,
     follow: (form) => {
@@ -180,9 +188,11 @@ async function partGhost(actor) {
         let gone = 0;
         for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("input[type=range]"))) {
           const [stays, life] = [int(input.value), int(input.max)];
-          gone += life - stays;
+          // those the GM takes by hand are beyond the ranks the rules take
+          if (!input.closest("[data-lock]")) gone += life - stays;
           const shown = input.parentElement?.querySelector("[data-pips]");
-          if (shown) shown.innerHTML = pips(stays, "ghost") + pips(life - stays, "lost");
+          const there = Math.min(stays, int(input.dataset.there));
+          if (shown) shown.innerHTML = pips(there, "ghost") + pips(stays - there, /** @type {keyof typeof SOULS} */ (input.dataset.rest)) + pips(life - stays, "lost");
           const out = input.closest(".sots-soul")?.querySelector("output");
           if (out) out.value = `${stays} / ${life}`;
         }
@@ -203,14 +213,17 @@ async function partGhost(actor) {
     const life = int(item.system.rating);
     return [item.id, { life, given: Math.max(0, life - int(got[`stays.${item.id}`])) }];
   })) };
+  const byHand = staying.map((item) => ({ item, stays: int(got[`stays.${item.id}`] ?? item.system.rating) })).filter(({ item, stays }) => stays < int(item.system.rating));
   const changes = await inTurn(actor, async () => {
     const made = await writeRanks(actor, ghost, {});
+    for (const { item, stays } of byHand) made.push(...(await change(item, { "system.rating": stays, "system.pool": Math.min(int(item.system.pool), stays) })));
     for (const id of [/** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED, "unconscious", "bleeding"]) await mark(actor, id, false);
     return made;
   });
   const spirit = onNow(actor, "aSpirit") ? null : kindOf("aSpirit");
   const made = spirit ? [String((await putOn(actor, spirit)).uuid)] : [];
-  await tell(actor, `<p>${esc(t("GhostDid", { name: actor.name }))}</p>${button("ghost", t("NextBody"))}`, { changes, made, flags: { fate: { actor: actor.uuid } } });
+  const said = byHand.map((x) => x.item.name).join(", ");
+  await tell(actor, `<p>${esc(t("GhostDid", { name: actor.name }))}</p>${said ? `<p>${esc(words("Lock")("How", { what: said }))}</p>` : ""}${button("ghost", t("NextBody"))}`, { changes, made, flags: { fate: { actor: actor.uuid } } });
 }
 
 /**

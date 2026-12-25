@@ -3,7 +3,7 @@
  * from them (tests/antagonist/web-tools.json): a test for each flaw it found
  * on screen, and for what held. Made-up names; all it made is deleted.
  */
-import { expect, test } from "./fixtures.mjs";
+import { editReference, expect, test } from "./fixtures.mjs";
 import { MADE_FOE } from "./made-foe.mjs";
 import { keeperTab, keeperText } from "./made-keeper.mjs";
 import { paste } from "./paste.mjs";
@@ -146,7 +146,7 @@ test("lines go on at the end of a plain table, with what was drawn left drawn, a
   await expect(app).toHaveCount(0);
   expect(await gm.evaluate((name) => {
     const x = /** @type {any} */ (game).tables.getName(name);
-    return [x.formula, x.replacement, ...x.results.contents.map((/** @type {any} */ r) => [r.description, ...r.range, r.drawn])];
+    return [x.formula, x.replacement, ...x.results.contents.toSorted((/** @type {any} */ a, /** @type {any} */ b) => a.range[0] - b.range[0]).map((/** @type {any} */ r) => [r.description, ...r.range, r.drawn])];
   }, `${NAME} plain`)).toEqual(["1d4", false, ["Row 1", 1, 1, true], ["Row 2", 2, 2, false], ["Row 3", 3, 3, false], ["Row 4", 4, 4, false]]);
 });
 
@@ -170,7 +170,7 @@ test("a journal made of lines takes more at its end", { tag: ["@antagonist.web-t
 test("the way to add a tool is in sight on the smallest screen", { tag: ["@antagonist.web-tools.9"] }, async ({ gm }) => {
   await gm.setViewportSize(SMALL);
   const list = await tools(gm);
-  await list.locator("[data-action=editTable]").click();
+  await editReference(gm, "webTools");
   await expect(list.locator("input[type=url]").first()).toBeVisible();
   await shot(gm.locator("body"), "small");
   await expect(list.locator("[data-action=addRow]")).toBeInViewport({ ratio: 1 });
@@ -178,7 +178,7 @@ test("the way to add a tool is in sight on the smallest screen", { tag: ["@antag
 
 test("a tool with no address is only a name, and an address that is no web page is refused", async ({ gm }) => {
   const list = await tools(gm);
-  await list.locator("[data-action=editTable]").click();
+  await editReference(gm, "webTools");
   const address = list.locator("input[type=url]").first();
   for (const bad of ["example.com/tool", "data:text/html,x"]) {
     await address.fill(bad);
@@ -188,14 +188,14 @@ test("a tool with no address is only a name, and an address that is no web page 
   await address.fill("");
   await address.press("Tab");
   await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).tables.find((/** @type {any} */ x) => x.getFlag("sots-extras", "table") === "webTools")?.results.size)).toBe(7);
-  await list.locator("[data-action=editTable]").click();
+  await editReference(gm, "webTools", false);
   await expect(list.locator("tbody tr")).toHaveCount(7);
   await expect(list.locator("a.sots-reference-web")).toHaveCount(6);
 });
 
 test("a tool taken off by mistake is brought back, and what the GM changed stays", { tag: ["@antagonist.web-tools.11"] }, async ({ gm }) => {
   const list = await tools(gm);
-  await list.locator("[data-action=editTable]").click();
+  await editReference(gm, "webTools");
   const names = list.locator("tbody tr td:nth-child(2) input[type=text]");
   await names.nth(1).fill("My own words");
   await names.nth(1).press("Tab");

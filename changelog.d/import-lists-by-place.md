@@ -1,1 +1,0 @@
-- Gear, Spheres, poisons, diseases, weapons, abilities, Allegiances, Professions and the ready-made heroes are read by place too, and the import names any field it could not find.

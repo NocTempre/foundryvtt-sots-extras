@@ -8,14 +8,16 @@
  * Tokens earned in a chase wait until it ends; when a new scene begins, the GM
  * says whether those left are discarded.
  */
+import { isBout } from "./bout.mjs";
 import { groupColor, groupOf } from "../sheet/ability-groups.mjs";
+import { played as heroes } from "../party.mjs";
 import { boardHead, stackField } from "../sheet/board-parts.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { changeRefresh, refreshPool, undoTokens } from "../sheet/pools.mjs";
 import { drawStack, leftHtml, stackHtml } from "../sheet/stack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
-import { chasing } from "./contest.mjs";
+import { chasing } from "./chase.mjs";
 import { namesOf } from "./names.mjs";
 import { given, joined, refilled, released } from "./refresh-math.mjs";
 import { isMook, optionOn } from "./options.mjs";
@@ -33,9 +35,6 @@ const t = words("Refresh");
 const TAKES = {};
 /** Where a hero's own tokens are kept: those their true name gave (names.mjs). */
 const OWN = `flags.${MODULE_ID}.names.tokens`;
-
-/** The world's heroes with a player: those at the table. */
-export const heroes = () => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.hasPlayerOwner);
 
 /**
  * Puts tokens on the party's stack: apart from the others in a chase, until it ends.
@@ -284,9 +283,9 @@ export function registerRefresh() {
 
     return undefined;
   });
-  // the GM marks a foe defeated: its tokens go to the party. An ally who falls gives none, nor a foe who fled
+  // the GM marks a foe defeated: its tokens go to the party. An ally who falls gives none, nor a foe who fled, nor one in a friendly bout
   Hooks.on("updateCombatant", (/** @type {any} */ combatant, /** @type {any} */ changes, /** @type {any} */ _options, /** @type {string} */ userId) => {
-    if (changes?.defeated === true && combatant.getFlag(MODULE_ID, "left") !== "fled" && userId === game.user?.id && isFoe(combatant)) void awardRefresh(combatant.actor);
+    if (changes?.defeated === true && combatant.getFlag(MODULE_ID, "left") !== "fled" && userId === game.user?.id && isFoe(combatant) && !isBout(combatant.parent)) void awardRefresh(combatant.actor);
   });
   Hooks.on("updateScene", (/** @type {any} */ _scene, /** @type {any} */ changes) => {
     if (changes.active === true && game.users?.activeGM?.isSelf) void sceneBegan();

@@ -4,18 +4,17 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { linkHandouts } from "../adventure/handouts.mjs";
 import { chaptersOf } from "./adventure.mjs";
-import { fightsOf } from "./clues.mjs";
+import { asksNaming, fightsOf } from "./clues.mjs";
 import { allegianceKey } from "./allegiance.mjs";
-import { gridFrom, onPage, rewardsFrom, roomsOn } from "./parts.mjs";
+import { gridFrom, onPage, rewardsFrom, unreadRewards, withRooms } from "./parts.mjs";
 import { leftIn, scopeOf } from "./scope.mjs";
 import { factionLink } from "../sheet/factions.mjs";
 import { writeFights } from "../adventure/fights.mjs";
 import { sceneDocs, writeScenes } from "../adventure/scenes.mjs";
 import { writeAsks, writeTitle } from "../adventure/title.mjs";
-import { CLUE } from "../adventure/clue.mjs";
 import { readerOf } from "./book-pages.mjs";
 import { readScenes, unread, adventureText, adventureTitle } from "./book-read.mjs";
-import { importedJournal, writePages, journalFolder, allegiancePackName } from "./book-docs.mjs";
+import { headWith, idIn, importedJournal, writePages, journalFolder, allegiancePackName } from "./book-docs.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");
@@ -121,37 +120,48 @@ async function adventureScenes(reg, scenes, journal, chapterKeys) {
         ...(c.meant ? { meant: c.meant.flatMap((hero) => heroes.get(`${reg.book.id}.${hero}`) ?? []) } : {}),
       })),
     }));
-    return { ...s, sections, kind: s.kind ?? "", montage: Boolean(s.montage), page: page?.id ?? "" };
+    return { ...s, sections, kind: s.kind ?? "", montage: s.montage ?? "", page: page?.id ?? "" };
   });
   return { scenes: typed, misses: [...misses] };
 }
 
 /**
- * The adventure's maps on the Scenes played on them: the picture, its rooms
- * and the ways between them. A Scene that has a picture or rooms keeps them:
- * where the party stands and what the GM drew are on it.
+ * Puts the rooms of an adventure's maps among the beats of the scenes played on them, with the paths between them.
+ * @param {Register} reg
+ * @param {Entry} entry
+ * @param {import("./clues.mjs").TypedScene[]} scenes
+ * @param {import("./parts.mjs").Read} read
+ */
+function placeRooms(reg, entry, scenes, read) {
+  const rows = /** @type {import("./clues.mjs").Row[]} */ (entry.rows ?? []);
+  // a clue goes by the id an older release stamped it with, where it has one
+  const idOf = (/** @type {string} */ key) => rows.find((r) => r.key === key)?.id ?? key;
+  for (const map of (entry.maps ?? []).filter((m) => m.rooms.length)) {
+    const { cut } = /** @type {Partial<Register["entries"]>} */ (reg.entries)[map.art] ?? {};
+    for (const row of cut ? rows.filter((r) => map.scenes.includes(r.key)) : []) {
+      const scene = scenes.find((s) => s.n === Number(row.n));
+      if (!scene) continue;
+      const { sections, ways } = withRooms(/** @type {(import("./clues.mjs").Section & {id: string})[]} */ (scene.sections), map, /** @type {import("./parts.mjs").Box} */ (cut), read, row.key);
+      Object.assign(scene, { sections, ways: ways.map((w) => ({ ...w, needs: w.needs.map(idOf) })) });
+    }
+  }
+}
+
+/**
+ * The adventure's maps on the Scenes played on them, as their pictures. A Scene that has a picture keeps it.
  * @param {Job} job
  * @param {Entry} entry
  * @param {any} journal
+ * @param {Set<string>} left what the review left out
  */
-async function placeMaps(job, entry, journal, { found, left, scope }) {
-  const { reg, art } = job;
-  const clues = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && i.system.book === scope);
-  const clue = (/** @type {string} */ key) => clues.find((i) => i.system.key === key)?.uuid;
+async function placeMaps(job, entry, journal, left) {
   const updates = [];
   for (const map of entry.maps ?? []) {
-    const picture = art.find((a) => a.key === map.art);
-    const { cut } = /** @type {Partial<Register["entries"]>} */ (reg.entries)[map.art] ?? {};
+    const picture = job.art.find((a) => a.key === map.art);
     const numbers = (entry.rows ?? []).filter((r) => map.scenes.includes(r.key)).map((r) => Number(r.n));
-    for (const scene of sceneDocs(journal)) {
-      const { n, page } = scene.getFlag(MODULE_ID, "adventure");
-      if (!picture || !cut || !numbers.includes(Number(n)) || left.has(`scene:${n}`)) continue;
-      const holds = page ? [`${journal.uuid}.JournalEntryPage.${page}`] : [];
-      updates.push({
-        _id: scene.id,
-        ...(scene.getFlag(MODULE_ID, "picture")?.src ? {} : { [`flags.${MODULE_ID}.picture`]: { src: picture.path, spots: [] } }),
-        ...(!map.rooms.length || scene.getFlag(MODULE_ID, "rooms")?.list?.length ? {} : { [`flags.${MODULE_ID}.rooms`]: roomsOn(map, cut, found, { holds, clue }) }),
-      });
+    for (const scene of picture ? sceneDocs(journal) : []) {
+      const n = Number(scene.getFlag(MODULE_ID, "adventure").n);
+      if (numbers.includes(n) && !left.has(`scene:${n}`) && !scene.getFlag(MODULE_ID, "picture")?.src) updates.push({ _id: scene.id, [`flags.${MODULE_ID}.picture`]: { src: picture?.path, spots: [] } });
     }
   }
   if (updates.length) await foundry.documents.Scene.updateDocuments(updates);
@@ -208,16 +218,19 @@ export async function writeAdventure(job, key, entry) {
   });
   const scenes = await readScenes(job, entry, blocks);
   for (const beat of scenes.flatMap((s) => s.sections)) beat.note = [beat.note, ...rolled(beat.tables).map((x) => `@UUID[${x.uuid}]{${x.name}}`)].filter(Boolean).join("\n\n");
+  placeRooms(reg, entry, scenes, found);
   const [first, last] = entry.flow.pages;
   const title = await adventureTitle(job, key);
-  const own = art.filter((a) => a.use !== "handout" || (a.page >= first && a.page <= last));
+  const own = art.filter((a) => !a.spare && (!["handout", "plot"].includes(a.use) || (a.page >= first && a.page <= last)));
   const result = await putAdventure(reg, key, { title, blocks, links, scenes, foes, art: own, lines, wild: entry.wild, misses: unread(entry, blocks) }, skip, keeper);
   const journal = importedJournal(reg, key);
   if (!result.uuid || !journal) return result;
-  await placeMaps(job, entry, journal, { found, left: leftIn(reg, key, skip), scope: scopeOf(reg, key) });
+  await placeMaps(job, entry, journal, leftIn(reg, key, skip));
   // what it gives at its end, unless the GM has changed it since
-  if (entry.rewards && journal.getFlag(MODULE_ID, "rewards") === undefined) await journal.setFlag(MODULE_ID, "rewards", { page: `${reg.book.short ?? reg.book.label} p. ${entry.rewards.page - (reg.book.folio ?? 0)}`, rows: rewardsFrom(entry.rewards.rows, onPage(found, entry.rewards.page)) });
-  return result;
+  if (!entry.rewards) return result;
+  const given = rewardsFrom(entry.rewards.rows, onPage(found, entry.rewards.page));
+  if (unreadRewards(journal.getFlag(MODULE_ID, "rewards")?.rows)) await journal.setFlag(MODULE_ID, "rewards", { page: `${reg.book.short ?? reg.book.label} p. ${entry.rewards.page - (reg.book.folio ?? 0)}`, rows: given });
+  return { ...result, misses: [...result.misses, ...given.flatMap((r, i) => (r.n ? [] : [`rewards ${i + 1}`]))] };
 }
 
 /** What tells one page of an adventure's journal from another. */
@@ -234,6 +247,8 @@ function adventurePages(chapters, art) {
   const wanted = [{ name: t("SceneMap"), type: "text", text: { content: `<p>${t("MapLive")}</p>` }, flags: { [MODULE_ID]: { sceneMap: true, page: "sceneMap" } } }];
   const cover = art.find((a) => a.use === "cover");
   if (cover) wanted.unshift({ name: t("Use.cover"), type: "image", src: cover.path, flags: { [MODULE_ID]: { page: "cover" } } });
+  const plot = art.find((a) => a.use === "plot");
+  if (plot) wanted.push({ name: t("Use.plot"), type: "image", src: plot.path, flags: { [MODULE_ID]: { page: "plot" } } });
   const handouts = art.filter((a) => a.use === "handout");
   /** @type {{key: string, chapter: string}[]} each handout page's key and the key of the chapter page it is shown with */
   const shownWith = [];
@@ -263,7 +278,7 @@ function adventurePages(chapters, art) {
  */
 async function adventureJournal(reg, key, title) {
   const journal = importedJournal(reg, key);
-  if (!journal) return foundry.documents.JournalEntry.create(/** @type {any} */ ({ name: title, folder: (await journalFolder(reg)).id, ownership: { default: 0 }, flags: { [MODULE_ID]: { import: { id: `${reg.book.id}.${key}`, book: reg.book.id } } } }));
+  if (!journal) return foundry.documents.JournalEntry.create(/** @type {any} */ ({ ...idIn(game.journal, `${reg.book.id}.${key}`), name: title, folder: (await journalFolder(reg)).id, ownership: { default: 0 }, flags: { [MODULE_ID]: { import: { id: `${reg.book.id}.${key}`, book: reg.book.id } } } }), { keepId: true });
   // an adventure an earlier import named by its book takes its own title, unless the GM renamed it
   if (journal.name === reg.book.label && title !== reg.book.label) await journal.update({ name: title });
   return journal;
@@ -289,14 +304,13 @@ export async function putAdventure(reg, key, { title, blocks, links, scenes, foe
   if (stale.length) await journal.deleteEmbeddedDocuments("JournalEntryPage", stale);
   // the book's pages by their keys; a page the GM added has none and is left alone
   await writePages(journal, wanted, keyOfPage, keeper);
-  // the adventure's own title ribbon heads its journal, unless the GM picked another header since
-  const ribbon = art.find((a) => a.use === "ribbon");
-  if (ribbon && !journal.getFlag(MODULE_ID, "ribbon")) await journal.setFlag(MODULE_ID, "ribbon", ribbon.path);
+  await headWith(journal, art, key);
   const typed = await adventureScenes(reg, scenes, journal, chapterKeys);
   // the people the book names without stats, and the lines read aloud, by their scene
   const npcs = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id && a.getFlag(MODULE_ID, "npc") && (a.getFlag(MODULE_ID, "npc").adventure ?? key) === key);
   for (const s of typed.scenes) {
     s.fights = fightsOf(s, foes);
+    s.sections = asksNaming(s.sections, foes);
     s.foes = [...new Set(s.fights.flatMap((/** @type {any} */ f) => f.foes.map((/** @type {any} */ x) => x.uuid)))];
     s.cast = npcs.filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "npc").scene === s.n).map((/** @type {any} */ a) => a.uuid);
     s.readaloud = lines.filter((l) => l.scene === s.n).map((l) => ({ key: l.key, text: l.text, speaker: l.speaker, ...(l.kept ? { kept: true } : {}) }));

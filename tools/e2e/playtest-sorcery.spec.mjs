@@ -149,6 +149,28 @@ test("Sorcery hurts Health or Morale, never both", { tag: ["@core.11.15.2", "@co
     }
     expect(await pool()).toBe(2);
 
+    // with no Corruption left the price is locked, with what is left beside it; the GM may take it anyway, and the pool stops at 0
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Corruption").update({ "system.pool": 0 }), ids.actors.hero);
+    await aimAt(gm, ids.tokens.foe);
+    void gm.evaluate(async (id) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: true });
+    }, ids.actors.hero);
+    const board = gm.locator(".sots-roll-dialog");
+    await board.locator("[name=sphere]").selectOption({ label: "Tar" });
+    await board.locator("[name=track]").selectOption("morale");
+    const lock = board.locator(".sots-lock", { has: gm.locator("[name=freeTrack]") });
+    await expect(lock).toContainText("0 left");
+    await expect(lock.locator("[name=freeTrack]")).toBeDisabled();
+    await lock.click({ button: "right", force: true });
+    await expect(lock).toContainText("by hand");
+    await lock.locator("[name=freeTrack]").check();
+    await gm.screenshot({ path: `${SHOTS}/price-by-hand.png` });
+    await board.locator("button[data-action=ok]").click();
+    await expect(board).toHaveCount(0);
+    await expect(gm.locator("#sidebar .chat-message", { hasText: "By hand, though locked: the free choice" }).last()).toBeVisible();
+    expect(await pool()).toBe(0);
+
     // a foe's attack that may hurt either asks which
     await aimAt(gm, ids.tokens.hero);
     void gm.evaluate((uuid) => {

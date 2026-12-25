@@ -1,1 +1,0 @@
-Official character sheets, from a hero sheet's menu. **Save on an official sheet** fills in a copy of the blank sheet from your own PDF, which you add once and stays saved. **Read an official sheet** shows what a filled-in sheet says that the hero does not, and changes what you tick; on a flattened page, a scan or a photo it reads the filled circles.

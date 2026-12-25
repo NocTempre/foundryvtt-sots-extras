@@ -1,1 +1,0 @@
-- The boxes in the import review have the window's own colours, whichever Foundry theme you use.

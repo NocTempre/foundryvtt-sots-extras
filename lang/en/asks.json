@@ -6,7 +6,9 @@
       "Kind": {
         "each": "A test from each hero",
         "sum": "Tests that add up",
-        "points": "Points from everyone"
+        "points": "Points from everyone",
+        "buy": "Points for an effect of their own",
+        "chase": "A chase"
       },
       "With": "With",
       "Pick": "Pick an ability",
@@ -22,6 +24,13 @@
         "stunned": "and stunned until",
         "hurt": "and counts as Hurt until"
       },
+      "Gone": "Gone from the rules values",
+      "Costs": "Costs",
+      "Cost": "Points each of them pays",
+      "Gives": "Gives them",
+      "Against": "against",
+      "AgainstWhom": "The foe it holds against",
+      "PickFoe": "Pick a foe",
       "Ends": "What ends it",
       "EndsAt": "Its Difficulty",
       "Rest": "a rest",
@@ -41,11 +50,14 @@
       "AskHeroes": "Ask the heroes: {what}",
       "PointsOf": "{n} {ability}",
       "Unsaid": "Say first what it is tested or paid with, and the Difficulty: the pen opens its fields.",
+      "NoEffect": "Say first which effect it puts on a hero: the pen opens its fields.",
+      "NoFoe": "Say first which foe that effect holds against: the pen opens its fields.",
       "NoHeroes": "There are no heroes to ask: add them to the party first.",
       "Needed": "{abilities}, Difficulty {n}",
       "Points": "{n} points of {ability}.",
       "PointsMost": "{n} points of {ability}, at most {most} a round.",
       "OrPoints": "{n} of {ability} count as 1.",
+      "Buys": "Any hero may pay {n} {ability} for {what}.",
       "OfPassed": "{n}/{need} passed",
       "OfPaid": "{n}/{need} paid",
       "Met": "Done",
@@ -67,7 +79,11 @@
       "SumPassed": "{ability} {n}: passed",
       "SumFailed": "{ability} {n}: failed",
       "PaidLine": "{n} {ability}, round {round}",
-      "Pays": "{name} pays {n} {ability}: {what}."
+      "Has": "has it already",
+      "Bought": "{n} {ability}: {what}",
+      "Pays": "{name} pays {n} {ability}: {what}.",
+      "SetUpChase": "Set up the chase on its board",
+      "OpenChase": "Open the chase"
     }
   }
 }

@@ -8,7 +8,7 @@ import { iconHtml } from "../sheet/icons.mjs";
 import { pipsHtml } from "../sheet/pips.mjs";
 import { faceVars } from "../fonts.mjs";
 import { esc, words } from "../text.mjs";
-import { faceFor, frameVars, isColor, styleVars, wholeStyle } from "./style-math.mjs";
+import { faceFor, frameVars, markVars, styleVars, wholeStyle } from "./style-math.mjs";
 
 /** @typedef {import("./style-draft.mjs").Draft} Draft */
 /** @typedef {{key: string, name: string, abilities: {key: string, name: string}[]}} Group an ability group: its key in the draft, its name, and what is in it */
@@ -16,7 +16,7 @@ import { faceFor, frameVars, isColor, styleVars, wholeStyle } from "./style-math
 const t = words("Style.Example");
 const DIE = "1 2 3 4 5 6";
 /** What the example's rows show. */
-const SHOWN = { low: -2, high: 9, firstBand: 0, secondBand: -2, health: 7, morale: 5, needs: 3, points: 5, left: 4, difficulty: 4 };
+const SHOWN = { low: -2, high: 9, firstBand: -1, secondBand: -2, health: 7, morale: 5, needs: 3, points: 5, left: 4, difficulty: 4 };
 
 const styled = (/** @type {Record<string, string>} */ vars) => esc(Object.entries(vars).map(([name, value]) => `${name}: ${value}`).join("; "));
 
@@ -36,7 +36,7 @@ function track(draft, key, name) {
     const at = n === SHOWN[key];
     return `<span class="sots-tpip ${at ? "current" : ""}" ${band ? `data-band="${band}"` : ""}>${n}</span>`;
   });
-  return `<div class="sots-track" data-shades="${key}" style="--sots-extras-dot: var(--sots-extras-c-${key})"><span class="sots-label">${iconHtml(draft[`icon-${key}`], draft[key], wholeStyle(draft))}${esc(name)}</span><div class="sots-pips">${pips.join("")}</div></div>`;
+  return `<div class="sots-track" data-shades="${key}" style="--sots-extras-dot: var(--sots-extras-pip-${key})"><span class="sots-label">${iconHtml(draft[`icon-${key}`], draft[key], wholeStyle(draft))}${esc(name)}</span><div class="sots-pips">${pips.join("")}</div></div>`;
 }
 
 /**
@@ -62,11 +62,10 @@ function groupBox(draft, group) {
 export function previewVars(draft, marks) {
   const url = (/** @type {string|number|undefined} */ path) => (path ? `url("${foundry.utils.getRoute(String(path))}")` : "none");
   return {
-    ...Object.fromEntries(marks.filter((key) => isColor(draft[key])).map((key) => [`--sots-extras-c-${key}`, String(draft[key])])),
     ...styleVars(wholeStyle(draft)),
-    ...frameVars(Object.fromEntries(marks.map((key) => [key, String(draft[key])])), wholeStyle(draft)),
+    ...markVars(Object.fromEntries(marks.map((key) => [key, String(draft[key])])), wholeStyle(draft)),
     "--sots-extras-art-logo": url(draft["art-logo"]),
-    "--sots-extras-art-paper": url(draft["art-paper"]),
+    "--sots-extras-art-paper": url(draft.pictures === "plain" ? "" : draft["art-paper"]),
   };
 }
 
@@ -97,7 +96,7 @@ export function previewHtml(draft, { groups, health, morale }) {
         <div class="sots-style-pair">${shown.map((g) => groupBox(draft, g)).join("")}</div>
       </div>
     </div>
-    <div class="sots-extras sots-roll-dialog sots-board sots-style-window" style="${lettered(draft, "rolls")}; ${styled(frameVars({ own: color }, wholeStyle(draft)))}">
+    <div class="sots-extras sots-roll-dialog sots-board sots-loose sots-style-window" style="${lettered(draft, "rolls")}; ${styled(frameVars({ own: color }, wholeStyle(draft)))}">
       ${bar(general?.abilities[0]?.name ?? "", { who: t("hero"), icon: String(draft[`icon-${general?.key}`] ?? "") })}
       <div class="sots-page">
         <div class="sots-odds"><strong>${esc(t("needs"))}</strong><ol>${hits}</ol></div>

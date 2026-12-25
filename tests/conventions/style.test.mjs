@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { APART } from "../../scripts/style/color-math.mjs";
-import { OUTLINED, READABLE, SPACES, START, apart, contrast, standsOn, styleVars, twinOf } from "../../scripts/style/style-math.mjs";
+import { FOUNDRY, OUTLINED, READABLE, SPACES, START, apart, contrast, fitsStyle, isColor, standsOn, styleVars, styleWarnings, twinOf, wholeStyle } from "../../scripts/style/style-math.mjs";
 import { groupRows } from "../../scripts/sheet/layout.mjs";
 import { filesIn, read } from "./source.mjs";
 
@@ -24,15 +24,15 @@ void test("what the Style window sets starts with the same value there and in th
 });
 
 void test("every shared value a style or script names is there, and every one but a palette row's is used", () => {
-  const named = new Set([...styles, VALUES, ...filesIn("scripts", ".mjs")].flatMap((f) => [...read(f).matchAll(/var\(--sots-extras-(?<name>(?:c|space|corner|text|size|shape)-[\w-]+)/gu)].map(({ groups }) => groups?.name)));
+  const named = new Set([...styles, VALUES, ...filesIn("scripts", ".mjs")].flatMap((f) => [...read(f).matchAll(/var\(--sots-extras-(?<name>(?:c|pip|space|corner|text|weight|size|shape)-[\w-]+)/gu)].map(({ groups }) => groups?.name)));
   assert.deepEqual([...named].filter((name) => !values.has(name)), [], "no value");
-  const ofRows = new Set(rows.map(({ name }) => name));
+  const ofRows = new Set(rows.flatMap(({ name }) => [name, name.replace("c-", "pip-")]));
   assert.deepEqual([...values.keys()].filter((name) => !ofRows.has(String(name)) && !named.has(name)), [], "never used");
 });
 
 void test("the guide's site takes its colours, letters and sizes from the module", () => {
   const site = ["site/src/styles/site.css", "site/src/content/docs/index.mdx", "site/src/pages/gallery.astro"];
-  assert.deepEqual(site.flatMap((f) => [...read(f).matchAll(/var\(--sots-extras-(?<name>(?:c|space|corner|text|size|shape)-[\w-]+)/gu)].map(({ groups }) => String(groups?.name))).filter((name) => !values.has(name)), [], `not in ${VALUES}`);
+  assert.deepEqual(site.flatMap((f) => [...read(f).matchAll(/var\(--sots-extras-(?<name>(?:c|pip|space|corner|text|weight|size|shape)-[\w-]+)/gu)].map(({ groups }) => String(groups?.name))).filter((name) => !values.has(name)), [], `not in ${VALUES}`);
   assert.deepEqual(site.filter((f) => /garamond|uncial|font-family: (?!var\()/iu.test(read(f))), [], "take the letters from --sots-extras-serif and --sots-extras-display");
   // a picture's file can't name a value, so its colours are held to be some
   const colours = new Set(values.values());
@@ -43,10 +43,17 @@ void test("a style names a colour without a value of its own beside it", () => {
   assert.deepEqual(styles.filter((f) => /var\(--sots-extras-c-[\w-]+,/u.test(read(f))), []);
 });
 
+void test("where the colour of words on the night is a ground, the words on it are the night's", () => {
+  const bodies = styles.flatMap((f) => [...read(f).matchAll(/(?<names>[^{}]*)\{(?<body>[^{}]*)\}/gu)].map(({ groups }) => ({ said: `${f}: ${groups?.names.trim()}`, body: groups?.body ?? "" })));
+  const turned = bodies.filter(({ body }) => /background: var\(--sots-extras-(?:c-)?on-night\)/u.test(body));
+  assert.ok(turned.length > 0, "the rules were read");
+  assert.deepEqual(turned.filter(({ body }) => !/(?<!-)color: var\(--sots-extras-(?:c-)?night\)/u.test(body)).map(({ said }) => said), [], "a style may make both pale: take the paper, or write in the night's colour");
+});
+
 void test("only styles/frame.css styles a window's frame, and no window overrides how Foundry makes it", () => {
   const frame = /\.sots-extras(?![\w-])[^{},]*\.window-|--sots-extras-(?:banner|on-banner|subject|subject-title):/u;
   assert.deepEqual(styles.filter((f) => f !== "styles/frame.css" && frame.test(read(f))), [], "take what a window looks like to the frame");
-  assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => /\b_renderFrame\(|header-control/u.test(read(f))), [], "a switch goes on the title bar through _getFrameButtons");
+  assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => f !== "scripts/frame.mjs" && /\b_renderFrame\(|header-control/u.test(read(f))), [], "a switch goes on the title bar through _getFrameButtons");
 });
 
 void test("every window has the sheet's ink, paper and lettering", () => {
@@ -73,6 +80,24 @@ void test("one place says how large a window opens, draws its tabs, and gives it
   assert.deepEqual(scripts.filter((f) => f !== "scripts/frame.mjs" && read(f).includes("_getFrameButtons")), [], "the pen comes from WithPen");
 });
 
+/** The windows with a frame and no pen: they hold objects of the game in play, and are worked all the time. */
+const HOLDERS = /** @type {string[]} */ ([]);
+/** What fills the scene, and is no window. */
+const SCREEN = ["CarouselApp", "DashboardApp"];
+/** What draws no window of its own: a style's sheet opens the Style window. */
+const OPENS = ["StyleSheet"];
+
+void test("a window is an object with the shared pen, a holder of objects in play, or has no frame", () => {
+  const windows = filesIn("scripts", ".mjs").flatMap((f) => read(f).split(/^(?=(?:export )?class )/mu).flatMap((body) => {
+    const { name = "", base = "" } = /^(?:export )?class (?<name>\w+) extends (?<base>[^\n]*(?:V2|PasteApp|TableSheet)[^\n]*) \{/u.exec(body)?.groups ?? {};
+    // a base for others opens no window itself
+    return name && name !== "PasteApp" ? [{ name, pen: /With(?:Item)?Pen\(|TableSheet/u.test(base), loose: body.includes('"sots-loose"') }] : [];
+  }));
+  assert.ok(windows.length > 20, "the windows were read");
+  const framed = windows.filter(({ pen, loose }) => !pen && !loose).map(({ name }) => name);
+  assert.deepEqual(framed.toSorted(), [...HOLDERS, ...SCREEN, ...OPENS].toSorted(), 'an object takes the pen from WithPen in scripts/frame.mjs or WithItemPen in scripts/pen.mjs; what is no object takes the class "sots-loose"');
+});
+
 void test("a script takes a colour by its name, but for the tables the GM's own colours start in", () => {
   const homes = new Set(["scripts/rules/table-store.mjs", "scripts/sheet/layout.mjs", "scripts/style/style-math.mjs"]);
   assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => !homes.has(f)).flatMap((f) => [...read(f).matchAll(/["'` ]#[\da-f]{6}\b/gu)].map(([said]) => `${f}: ${said}`)), []);
@@ -95,6 +120,19 @@ void test("no two colours that mean something look alike, as marks or as window 
   assert.ok(marks.length > 27, "the colours were read");
   const pairs = marks.flatMap((one, i) => marks.slice(i + 1).map((two) => ({ who: `${one.name} and ${two.name}`, ...apart(one.color, two.color, START) })));
   assert.deepEqual(pairs.filter((p) => p.all < APART.all || p.blind < APART.blind), [], `at least ${APART.all} apart, ${APART.blind} for colour-blind readers: move the one the book backs less (docs/guides/style-guide.md)`);
+});
+
+void test("the plain style's colours can be read and stand clear of those that mean something, by the Style window's own check", () => {
+  const inGroup = new Set(groups.map(({ name }) => name));
+  const ours = Object.fromEntries([...marks.map(({ name, color }) => [inGroup.has(name) ? `group-${name}` : name, color]), ...rows.filter(({ name }) => SHADE.test(name)).map(({ name, color }) => [name.slice(2), String(color)])]);
+  const strange = Object.entries(FOUNDRY).filter(([key, value]) => !fitsStyle(key, value) && !(key in ours && isColor(value)));
+  assert.deepEqual(strange, []);
+  const plain = { ...ours, ...Object.fromEntries(Object.entries(FOUNDRY).filter(([key]) => key in ours).map(([key, value]) => [key, String(value)])) };
+  // compared with no start, so that every colour is looked at
+  const clear = Object.fromEntries(Object.entries(plain).filter(([key]) => !SHADE.test(`c-${key}`)));
+  assert.deepEqual(styleWarnings(clear, {}, wholeStyle(FOUNDRY)), {});
+  const paper = String(FOUNDRY.paper);
+  assert.deepEqual(Object.entries(plain).filter(([key, color]) => key !== "bar" && contrast(color, paper) < OUTLINED).map(([key]) => key), [], "what marks something can be seen on the paper");
 });
 
 const icons = [
@@ -160,4 +198,33 @@ void test("a button that can't be pressed is dimmed by the one value for it", ()
 void test("nothing is laid over a portrait: what a scene card or a range map's coin shows beside it has a row of its own", () => {
   const over = styles.flatMap((f) => [...read(f).matchAll(/^(?<selector>[^{}@]+)\{(?<body>[^{}]*)\}/gmu)].filter(({ groups }) => String(groups?.body).includes("position: absolute") && /\.sots-(?:screen-(?:tile|tools|name|face)|range-(?:coin|unit|extras|group|link))(?![\w-])(?![^,]*::)/u.test(String(groups?.selector).replaceAll(/\/\*[\s\S]*?\*\//gu, ""))).map(({ groups }) => `${f}: ${groups?.selector.trim().split("\n").at(-1)}`));
   assert.deepEqual(over, []);
+});
+
+void test("in a window only a list its template marks as endless scrolls, never one inside another", () => {
+  // what lies over the scene has a drawer's height, not a page's
+  const overScene = new Set(["styles/dashboard.css", "styles/clue-board.css", "styles/foci.css", "styles/carousel.css", "styles/reminders.css"]);
+  // the pages themselves scroll only on a screen too low for them at the size of lettering picked
+  const pages = new Set([
+    ".sots-extras [data-endless]",
+    ".sots-extras.application > .window-content",
+    ".sots-extras.application.sots-design > .window-content",
+    ".sots-extras.application.sots-roll-dialog > .window-content > .dialog-form > .dialog-content",
+    ".sots-extras .sots-tabs.is-side",
+    ".sots-extras .sots-tabs-body",
+    ".sots-extras.sots-hero.is-full .sots-page",
+    ".sots-extras .sots-party-page",
+    ".sots-extras.sots-style .sots-style-pane",
+    ".sots-extras.sots-importer .sots-importer-body",
+    ".sots-extras.sots-options .sots-options-body",
+    ".sots-extras .sots-scene-links multi-checkbox",
+  ]);
+  const scrolls = styles.filter((f) => !overScene.has(f)).flatMap((f) => [...read(f).replaceAll(/\/\*[\s\S]*?\*\//gu, "").matchAll(/(?<names>[^{}]+)\{(?<body>[^{}]*)\}/gu)].filter(({ groups }) => /overflow(?:-y)?: (?:auto|scroll)/u.test(groups?.body ?? "")).map(({ groups }) => (groups?.names ?? "").trim()));
+  assert.deepEqual(scrolls.filter((name) => !pages.has(name)), [], "mark the list data-endless in its template, or split the page");
+  assert.ok(filesIn("templates", ".hbs").some((f) => read(f).includes("data-endless")), "the marks were read");
+});
+
+void test("no page has a name field of its own: a window's name is typed in its title bar", () => {
+  // these two make something new, which has no window yet
+  const makes = ["templates/clue-manager-groups.hbs", "templates/lines-into.hbs"];
+  assert.deepEqual(filesIn("templates", ".hbs").filter((f) => read(f).includes('name="name"')), makes, "say the name in the window's `bar` (scripts/bar.mjs)");
 });

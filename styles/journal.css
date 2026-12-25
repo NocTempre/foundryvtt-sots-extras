@@ -19,7 +19,7 @@
   --button-hover-border-color: var(--sots-extras-ink);
   --button-hover-background-color: var(--sots-extras-ink);
 
-  color-scheme: light;
+  color-scheme: var(--sots-extras-shape-scheme);
 }
 
 /* The page list */
@@ -44,6 +44,16 @@
   background: color-mix(in srgb, var(--sots-extras-ink) 15%, transparent);
 }
 
+/* a page's own buttons: Foundry's dark interface names their colours on each */
+.sots-extras.sots-dressed .journal-entry-content button {
+  --button-text-color: var(--sots-extras-ink);
+  --button-border-color: var(--sots-extras-ink);
+  --button-background-color: var(--sots-extras-paper);
+  --button-hover-text-color: var(--sots-extras-cream);
+  --button-hover-border-color: var(--sots-extras-ink);
+  --button-hover-background-color: var(--sots-extras-ink);
+}
+
 /* its search, its locks and what folds it: ink on the paper, as in any window */
 .sots-extras.sots-dressed .journal-sidebar :is(search, .action-buttons, .directory-header, header) button {
   background: none;
@@ -61,6 +71,11 @@
   color: var(--sots-extras-on-fill);
 }
 
+/* a printed page in its name is read on that fill too */
+.sots-extras.sots-dressed .toc .page.active > .page-heading .sots-page-link {
+  color: inherit;
+}
+
 .sots-extras.sots-dressed .toc .heading-link {
   color: var(--sots-extras-c-quiet);
 }
@@ -76,12 +91,12 @@
   color: var(--sots-extras-text);
 }
 
-/* Foundry puts its name on a dark box, which the ink can't be read on */
-.sots-extras.sots-dressed .journal-header .title {
-  border-color: transparent;
-  background: none;
-  color: var(--sots-extras-ink);
-  font-family: var(--sots-extras-display);
+/* its name stands in the title bar, and leaves only some air over the page */
+.sots-extras.sots-dressed .journal-header:not(:has(> *)) {
+  height: var(--sots-extras-space-8);
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .sots-extras.sots-dressed :is(.journal-page-header, .journal-page-content) :is(h1, h2, h3, h4, h5, h6) {
@@ -132,5 +147,6 @@
 
 .sots-extras.sots-dressed .journal-page-content a.content-link {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule, var(--sots-extras-ink));
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
 }

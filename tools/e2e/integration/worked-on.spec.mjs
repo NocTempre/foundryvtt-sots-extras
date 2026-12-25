@@ -20,6 +20,7 @@ test("an import's mark outlives new fields and an update, and an edit shows", as
       const flags = { "sots-extras": { import: { id: `${book}.one`, book } } };
       const clue = await F.documents.Item.create({ name, type: "sots-extras.clue", system: { text: "Made-up words.", book, key: "one" }, flags });
       const foe = await F.documents.Actor.create({ name, type: "npc", flags, items: [{ name: `${name} special`, type: "sots-extras.ability", system: { kind: "special", cost: 2 } }] });
+      const origin = await F.documents.Item.create({ name, type: "sots-extras.origin", system: { kind: "profession", note: "Made-up words." }, flags });
       const mark = (/** @type {any} */ d) => d.getFlag("sots-extras", "whole");
       const worked = async () => [...(await workedOn(book))].sort();
       await stampBook(book, new Set());
@@ -35,18 +36,20 @@ test("an import's mark outlives new fields and an update, and an edit shows", as
         markOf(before(foe, { ...foeNow, items: foeNow.items.map((/** @type {any} */ i) => ({ ...i, system: without(i.system, ["together", "uses"]) })) })) === mark(foe),
       ];
 
-      // as 2026.12.23 marked them: every field there was
-      const source = { ...clue.toObject(), system: without(clue.toObject().system, ["costs", "meant", "place"]) };
-      await clue.setFlag("sots-extras", "whole", hash(wholeOf(source)));
+      // as 2026.12.23 marked them: every field there was, and none that came since
+      const old = (/** @type {any} */ doc, /** @type {string[]} */ since) => hash(wholeOf({ ...doc.toObject(), system: without(doc.toObject().system, since) }));
+      await clue.setFlag("sots-extras", "whole", old(clue, ["adrift", "costs", "meant", "place"]));
+      await origin.setFlag("sots-extras", "whole", old(origin, ["pieces", "social", "stands"]));
       await foe.setFlag("sots-extras", "whole", hash(wholeOf(foe.toObject())));
       const updated = await worked();
       await stampBook(book, new Set());
-      const anew = mark(clue) === markOf(clue) && mark(foe) === markOf(foe);
+      const anew = mark(clue) === markOf(clue) && mark(foe) === markOf(foe) && mark(origin) === markOf(origin);
 
       await clue.update({ "system.place": "somewhere" });
       await foe.items.contents[0].update({ "system.cost": 0 });
+      await origin.update({ "system.social": ["somebody"] });
       const edited = await worked();
-      return { fresh, outlives, updated, anew, edited, both: [clue.uuid, foe.uuid].sort() };
+      return { fresh, outlives, updated, anew, edited, both: [clue.uuid, foe.uuid, origin.uuid].sort() };
     }, /** @type {const} */ ([NAME, BOOK]));
     expect(got).toEqual({ fresh: [], outlives: [true, true], updated: [], anew: true, edited: got.both, both: got.both });
   } finally {

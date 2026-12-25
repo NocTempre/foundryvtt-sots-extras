@@ -1,0 +1,148 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "The printed scene name reaches players through chat cards for asks, payments and rolls, though the scene bar hides it.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-stage.spec.mjs",
+    "failed": "expected \"Scene 1\", received \"Made-up murder attic\""
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "A hidden path shows itself by a gap in the room numbers or by a named room with no way in.",
+    "state": "holds",
+    "tried": "ways.mjs known(): players get only rooms shown to them, and no closed way (ways.test, rooms.spec). A gap in the numbers says only that a room was not shown, seen or not; a room behind a closed way is listed only where the GM shows it"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Clicking a hidden person to make them speak shows their name and face to players while the eye still says hidden.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-stage.spec.mjs",
+    "failed": "the aria-label lacks \"every scene\" (one test for cases 3, 13, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A secret spirit that is also hidden with the eye appears to a hero who looks into the spirit world.",
+    "state": "holds",
+    "tried": "who.mjs peopleIn leaves hidden tokens out whatever a hero sees; spirit.mjs isTold by each seat's own hero; spirit.spec.mjs"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Being in the spirit world, or looking into it, outlasts the scene.",
+    "state": "holds",
+    "tried": "effects.mjs moved() ends what lasts the scene; spirit.spec.mjs. A look from outside lasts until ended by its row in the effects table; the book gives it no length"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "The look into the spirit world turns on without the Morale damage the page demands, or skips Grit.",
+    "state": "holds",
+    "tried": "buy.mjs: the GM's number with the book's range as a hint, 9 marked as outside (points-do.spec.mjs); harm.mjs takes Grit off on the card"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Entering the spirit world takes the wrong price for one hero against the whole party, or lets a player enter without the GM.",
+    "state": "holds",
+    "tried": "spirit.spec.mjs: one point, two for the party in all, the GM may refuse, the Undo gives both back; a pool too low cannot pay"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Undoing a payment leaves the shared ask marked done or its round limit used up.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-stage.spec.mjs."
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Two players pay the last missing point at the same moment and both are charged.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-stage.spec.mjs, on two seats."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Taking a hero out with the x carries into other scenes, or puts back a changed card.",
+    "state": "holds",
+    "tried": "party.mjs setAway is kept on the one Scene; cast-bar.spec.mjs"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "A path whose needed clue was deleted, renamed or set back to unfound ends in the wrong state.",
+    "state": "declined",
+    "reason": "The book is silent, and the owner ruled on it (2026-12-24): a deleted clue takes its links with it, and the GM is told of a clue nothing leads to any more (tools/e2e/antagonist-clues.spec.mjs)."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "A full cast pushes cards, the plus or their buttons off a 1366 by 768 screen.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-stage.spec.mjs at 1366 by 768."
+  },
+  {
+    "n": 13,
+    "kind": "misread",
+    "case": "The ghost and the cloud buttons stand side by side; a new GM presses the ghost to send a hero into the spirit world and makes them dead for good.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-stage.spec.mjs",
+    "failed": "the aria-label lacks \"every scene\" (one test for cases 3, 13, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 14,
+    "kind": "misread",
+    "case": "The GM takes the ghost button's lit state as known to everyone when the spirit is secret, or the reverse, and gives the secret away.",
+    "state": "holds",
+    "tried": "a secret spirit has its own colour, ghost and words beside the dashes, the eye fades the face; each step is one write (spirit.mjs haunt, spirit.spec.mjs)"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Montage rounds give one player all three parts, or cannot let the GM set the threat.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-stage.spec.mjs",
+    "failed": "the montage's third turn lacks the second hero (one test for cases 15, 19; it stops at this, its first check)"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "Two people typing in the starting questions or table notes at once erase each other's words.",
+    "state": "holds",
+    "tried": "only the GM types questions and answers (questions.hbs), and text half typed is kept through a redraw (writes.mjs KeepsTyping); one box of table notes keeps the last one saved"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Something other than Foundry's scene bar moves the table to another scene.",
+    "state": "holds",
+    "tried": "nothing on the screen activates a scene; the map has no such click (screen.spec.mjs, playtest-scenes.spec.mjs)"
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "A picture or read-aloud stays on players' screens after its source is gone or the scene changes.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-stage.spec.mjs",
+    "failed": "the aria-label lacks \"every scene\" (one test for cases 3, 13, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "The four bare numbers beside a clickable area of a picture are taken for pixels, or for corners, and the area lands in the wrong place.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-stage.spec.mjs",
+    "failed": "the montage's third turn lacks the second hero (one test for cases 15, 19; it stops at this, its first check)"
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "The step strip counts and the core clue note are read as progress for the players, so the GM moves on too soon or believes players see them.",
+    "state": "holds",
+    "tried": "players' seats get no beats and no counts (dashboard.mjs #playerContext); both switches show their state. The line on the way out is made clearer by the fix of clues 15"
+  }
+]

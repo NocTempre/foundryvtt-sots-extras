@@ -45,7 +45,7 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
     await app.locator("input[name=critMargin]").fill("7");
     await app.locator("input[name=cleaveRank]").fill("");
     await expect(app.locator(".form-footer [role=status]")).toHaveText("3 changes not saved.");
-    await expect(app.locator(".sots-tabs .is-dirty")).toHaveText(["Fights", "Attacks", "Distances and wards"]);
+    await expect(app.locator(".sots-tabs .is-dirty")).toHaveText(["Fights", "Attacks", "Distances"]);
     // a table grows a row at a time, and what is typed survives the redraw
     const fees = app.locator(".sots-table[data-table=fees]");
     await toPageOf(fees);

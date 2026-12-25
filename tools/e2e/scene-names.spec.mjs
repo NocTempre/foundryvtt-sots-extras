@@ -169,7 +169,7 @@ test("a scene made by hand: its printed name is the GM's alone, and its navigati
     await gm.evaluate(async (id) => {
       const { askTurn } = await import(new URL("/modules/sots-extras/scripts/adventure/montage.mjs", location.href).href);
       const scene = /** @type {any} */ (game).scenes.get(id);
-      await scene.setFlag("sots-extras", "montage", [{ who: ["", "", ""], said: ["", "", ""] }]);
+      await scene.setFlag("sots-extras", "montage", [{ parts: [{ label: "Snag", asks: "What is in the way?", who: "playerOrGm" }], who: [""], said: [""] }]);
       await askTurn(scene, 0, 0);
     }, made.scenes[1]);
     await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).messages.contents.at(-1)?.speaker.alias)).toBe("Scene 2");

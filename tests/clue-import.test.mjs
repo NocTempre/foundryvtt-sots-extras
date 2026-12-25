@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { typedScenes } from "../scripts/importer/clues.mjs";
+import { fightsOf, typedScenes } from "../scripts/importer/clues.mjs";
 import { runOp } from "../scripts/importer/register.mjs";
 
 const ABILITIES = [
@@ -55,19 +55,19 @@ void test("a scene has the beats that say something, with their clues, notes and
     [2, "Empty", { is: "beat" }],
     [0, "Loft: Dusty.", { is: "beat", place: true, name: at("name", 0), note: at("text", [1, -1]) }], [0, "And hot."],
     [2, "Reveals?", { is: "beat" }], [0, "The bread is stale.", { is: "reveal" }],
-    [2, "By cart", { is: "beat", key: "b4", montage: true }], [0, "Bumpy."],
+    [2, "By cart", { is: "beat", key: "b4", montage: "montage1" }], [0, "Bumpy."],
     [1, "Part 2: The Mill", { is: "scene", n: 2, key: "s2", kind: at("text", [2, -1]) }], [0, "Flour."],
     [1, "Afterword", { is: "end" }], [0, "Nobody's note."],
   ]);
   assert.deepEqual(bakery.sections.map(({ clues, ...x }) => ({ ...x, clues: clues.length })), [
-    { title: "1.1 Clues", note: "Some prose.", clues: 2 },
-    { title: "Loft", place: true, note: "Dusty.\n\nAnd hot.", clues: 0 },
-    { title: "By cart", montage: true, note: "Bumpy.", clues: 0 },
+    { id: "b1", title: "1.1 Clues", note: "Some prose.", clues: 2 },
+    { id: "row10", title: "Loft", place: true, note: "Dusty.\n\nAnd hot.", clues: 0 },
+    { id: "b4", title: "By cart", montage: "montage1", note: "Bumpy.", clues: 0 },
   ]);
   const [lies, shouts] = bakery.sections[0].clues;
   // an older release's id is kept; a new clue goes by its row's key
   assert.deepEqual([lies.id, shouts.id, shouts.after], ["old-1", "c2", "old-1"]);
-  assert.deepEqual([lies.scenes, lies.beats, shouts.scenes], [[2], ["b3"], undefined]);
+  assert.deepEqual([lies.scenes, lies.beats, shouts.scenes], [[2], ["b4"], undefined]);
   assert.deepEqual([bakery.revelation, bakery.ins, bakery.outs, bakery.leads], ["The bread is stale.", [], [2], true]);
   assert.deepEqual([mill.leads, mill.kind, mill.sections.map((x) => x.note)], [false, "The Mill", ["Flour."]]);
 });
@@ -75,9 +75,41 @@ void test("a scene has the beats that say something, with their clues, notes and
 void test("the foes a beat prints fight together, and a scene's others in a fight of its own", () => {
   const [scene] = read([[1, "Part 1", { is: "scene", n: 1, foes: ["foe9"] }], [2, "Hall", { is: "beat" }], [2, "Ogre", { is: "foe", foe: "foe1" }], [0, "Not the beat's."], [2, "Rats", { is: "foe", foe: "foe2" }]]);
   assert.deepEqual(scene.fights, [{ title: "Hall", foes: ["foe1", "foe2"] }, { title: "Part 1", foes: ["foe9"] }]);
+  // one who comes into it later says so
+  const [deck] = read([[1, "Part 1", { is: "scene", n: 1 }], [2, "Deck", { is: "beat" }], [2, "Ogre", { is: "foe", foe: "foe1" }], [2, "Rats", { is: "foe", foe: "foe2", waits: true }]]);
+  assert.deepEqual(deck.fights, [{ title: "Deck", foes: ["foe1", "foe2"], waits: ["foe2"] }]);
+  assert.deepEqual(fightsOf(deck, new Map(["foe1", "foe2"].map((k) => [k, { uuid: k, name: k, many: null }])))[0].foes.map((f) => Boolean(f.waits)), [false, true]);
+  // a beat's own from elsewhere stand with those it prints, as many as it says
+  const [raid] = read([[1, "Part 1", { is: "scene", n: 1 }], [2, "Gate", { is: "beat", foes: ["foe3", "foe4"], many: { foe3: { n: { op: "number" }, perHero: true } } }], [2, "Ogre", { is: "foe", foe: "foe1" }]]);
+  assert.deepEqual(raid.fights, [{ title: "Gate", foes: ["foe3", "foe4", "foe1"], many: { foe3: { n: 1, perHero: true } } }]);
 });
 
 void test("a clue keeps whom it is for and what finding it does, and a name loses the dash before it", () => {
   const clue = clueOf("Enemies -Bakers' Guild: Warm bread costs 1 d6.", { finders: [at("name", [1, 2])], text: at("text", [3, -1]), meant: ["hero2"], costs: { morale: at("name", [6, 7]) } });
   assert.deepEqual([clue.allegiances, clue.meant, clue.costs], [["Bakers' Guild"], ["hero2"], { health: "", morale: "1d6" }]);
+});
+
+void test("a list in a beat that is no clue is the beat's note, and a beat of nothing else is kept", { tags: ["@antagonist.adv-lf-core.3", "@antagonist.adv-lf-core.9", "@antagonist.adv-lf-core.14"] }, () => {
+  const [scene] = read([
+    SCENE,
+    [2, "Prizes", { is: "beat" }], [0, "Two warm loaves.", undefined, true], [0, "One cold loaf.", undefined, true],
+    [2, "Oven", { is: "beat" }], [0, "It is hot."], [0, "Charm: He blinks.", { is: "clue", finders: [at("name", 0)], text: at("text", [1, -1]) }, true], [0, "He may run.", undefined, true],
+    [3, "A sidebar", { is: "skip" }], [0, "Not the beat's.", undefined, true],
+  ]);
+  assert.deepEqual(scene.sections.map(({ title, note, clues }) => [title, note, clues.length]), [
+    ["Prizes", "\u2022 Two warm loaves.\n\n\u2022 One cold loaf.", 0],
+    ["Oven", "It is hot.\n\n\u2022 He may run.", 1],
+  ]);
+});
+
+void test("a clue may be named by its beat and its place in that beat's list", { tags: ["@antagonist.adv-lf-core.1"] }, () => {
+  const rows = /** @type {Row[]} */ ([
+    { key: "s1", is: "scene", page: 1, x: 50, y: 0, n: 1 },
+    { key: "b1", is: "beat", page: 1, x: 50, y: 20 },
+    { key: "c1", is: "clue", page: 1, under: "b1", nth: 2, finders: [at("name", 0)], text: at("text", [2, -1]) },
+    { key: "c2", is: "clue", page: 1, under: "b1", nth: 9, finders: [at("name", 0)], text: at("text", [2, -1]) },
+  ]);
+  const blocks = [[1, "Part 1"], [2, "Oven"], [0, "One."], [0, "Two."], [0, "It runs on."], [0, "Charm says he means it."]].map(([level, text], i) => ({ level: Number(level), text: String(text), page: 1, x: 50, y: i * 20, ...([3, 5].includes(i) ? { bullet: "\u2022" } : {}) }));
+  const [scene] = typedScenes(blocks, rows, (_row, own) => (op) => runOp(op, [], undefined, own), ABILITIES);
+  assert.deepEqual(scene.sections.map((x) => [x.note, x.clues.map((c) => [c.id, c.abilities, c.text])]), [["One.\n\n\u2022 Two.\n\nIt runs on.", [["c1", ["charm"], "he means it."]]]]);
 });

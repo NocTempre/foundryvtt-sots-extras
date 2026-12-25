@@ -51,6 +51,15 @@ test("a foe's other Threshold and Armor hold when the GM says so, or against the
     await close();
     await row("hitThreshold").locator("[data-alt-field=on]").check();
     await expect.poll(() => player.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.getFlag("sots-extras", "foe").alt.hitThreshold.on, ids.tokens.foe)).toBe(true);
+    // behind it the foe strikes worse, and its window says why
+    await row("hitThreshold").locator("[data-alt-field=hits]").fill("-3");
+    await row("hitThreshold").locator("[data-alt-field=hits]").press("Tab");
+    await expect.poll(() => foe("flags.sots-extras.foe.alt.hitThreshold.hits")).toBe(-3);
+    const on = () => gm.evaluate(async (uuid) => {
+      const { fieldPenalty } = await import(new URL("/modules/sots-extras/scripts/rules/field.mjs", location.href).href);
+      return fieldPenalty(/** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, ["health"], "warfare");
+    }, ids.tokens.foe);
+    expect(await on()).toEqual([{ key: "guard", n: -3, text: "On guard, lid up −3" }]);
     await gm.mouse.move(5, 5);
     await sheet.screenshot({ path: `${SHOTS}/foe-sheet.png` });
     // at the size it opens, nothing runs past the paper

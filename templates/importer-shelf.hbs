@@ -16,7 +16,7 @@
         {{#if when}}<small>{{summary}}</small><small class="sots-importer-when">{{when}}</small>{{else}}<small>{{localize "SOTS-EXTRAS.Import.NotYet"}}</small>{{/if}}
         <div class="sots-importer-ways">
           {{#if pdf}}<button type="button" data-action="importOne" data-source="{{id}}" {{#if (or @root.busy @root.running)}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.Import"}}</button>{{/if}}
-          {{#if out}}<button type="button" data-action="takeOut" data-source="{{id}}" {{#if @root.running}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.TakeOut"}}</button>{{/if}}
+          {{#if out}}<button type="button" data-action="takeOut" data-source="{{id}}" {{#if (or @root.busy @root.running)}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.TakeOut"}}</button>{{/if}}
           {{#if buy}}<a class="sots-importer-buy" href="{{buy}}" target="_blank" rel="noopener" data-tooltip="{{buyTip}}">{{localize "SOTS-EXTRAS.Import.Buy"}}</a>{{/if}}
         </div>
       </div>

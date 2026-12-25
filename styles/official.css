@@ -13,27 +13,6 @@
   gap: var(--sots-extras-space-8);
 }
 
-.sots-extras .sots-official-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--sots-extras-space-4) var(--sots-extras-space-24);
-  font-variant: normal;
-  letter-spacing: normal;
-}
-
-.sots-extras .sots-official-head h2 {
-  margin: 0;
-  border: 0;
-  color: inherit;
-  font: 400 var(--sots-extras-text-22) var(--sots-extras-display);
-}
-
-.sots-extras .sots-official-head span {
-  font-style: italic;
-  font-weight: 400;
-}
-
 .sots-extras .sots-official-columns {
   display: grid;
   flex: 1;
@@ -47,7 +26,6 @@
   align-self: start;
   max-height: 100%;
   margin: 0;
-  overflow: auto;
 }
 
 .sots-extras .sots-official-page img {
@@ -63,15 +41,13 @@
 .sots-extras .sots-official-spot {
   position: absolute;
   border: 2px solid var(--sots-extras-c-focus);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   background: color-mix(in srgb, var(--sots-extras-c-focus) 14%, transparent);
   pointer-events: none;
 }
 
 .sots-extras .sots-official-side {
-  min-height: 0;
   padding-right: var(--sots-extras-space-8);
-  overflow-y: auto;
 }
 
 .sots-extras.sots-official h3 {
@@ -204,7 +180,7 @@
   width: auto;
   padding: var(--sots-extras-space-4) var(--sots-extras-space-14);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
   font: var(--sots-extras-text-14) var(--sots-extras-serif);
@@ -236,7 +212,7 @@
   align-items: center;
   gap: var(--sots-extras-space-8);
   min-height: 2rem;
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras .sots-official-row.sots-official-names {
@@ -284,6 +260,7 @@
 .sots-extras.sots-official .sots-official-body select {
   height: 1.625rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
@@ -336,6 +313,7 @@
   flex: 1;
   padding: var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
   font: var(--sots-extras-text-16) var(--sots-extras-serif);
@@ -360,6 +338,7 @@
 
 .sots-extras.sots-official .sots-official-body textarea {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: inherit;
@@ -369,7 +348,6 @@
   max-height: 22rem;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 

@@ -167,8 +167,14 @@ function followSpend({ item, any, ways, corrupts, wanted, heals }, form) {
  * @param {Partial<Record<string, string>>} got
  * @param {import("../rules/ranks.mjs").Way} way
  */
-async function paySpend({ item, hall, pool, corrupts, buys }, got, way) {
-  const own = Math.max(0, Math.min(pool, int(got.spend)));
+async function paySpend({ item, hall, pool: most, corrupts, buys }, got, way) {
+  const own = Math.max(0, Math.min(most, int(got.spend)));
+  // the points may have gone while the window was open
+  const pool = Math.max(0, int(item.system.pool));
+  if (own > pool) {
+    void ui.notifications?.warn(t("Fewer", { name: item.name }), { console: false });
+    return;
+  }
   const fromHall = hallAsked(hall, got.sanctum);
   const spend = own + fromHall;
   const bought = buys ? await buy(item, got, way) : null;

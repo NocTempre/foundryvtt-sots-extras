@@ -1,80 +1,76 @@
 # Chases, races and contests
 
-In a chase, one side runs and the other pursues. In a race, everyone makes for
-the same place. Each is a tool of its own, and the window of the one under way
-opens on every seat. Put the foes on the scene first: the foes there and the
-party's heroes are who can be in it.
+One board, **Chase**, holds every chase and race of the books, on every seat. The
+party's heroes and the scene's foes can be in it: put the foes there first.
 
 ## Start a chase
 
-1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Pick **Example foe** under **Bolts first**.
+1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **Example foe**. Press **Quarry**. Press **Example hero**. Press **Pursuers**.
 
    ![](shots/chase-setup.png)
-2. Press **Start**. You see **Chase, round 1**.
+2. Open the **Rules** tab. Press **Whoever fails is out**. Press **Everyone**.
+
+   ![](shots/chase-rules.png)
+3. Press **Start**. You see **Chase, round 1**.
 
    ![](shots/chase-first.png)
 
-A lone foe runs and the heroes pursue. Drag a row to the other list to change
-that, or onto another row so that they go together: one of them tests for all,
-and the rest pay a point each. A click on a picture offers the same.
+You can also drag. A rule in **Everyone** holds for both sides, one in a side's box
+for that side alone. **Start** waits, and says for what, until someone can win. Once
+the book is imported, a rule under the pointer shows the book's own words.
 
-**Everyone tests with** sets one ability for all: the one the chase calls for
-(SotS p. 59). Each row has its own ability, its Difficulty, and a boost to that
-ability. A foe can spend its Malus on that boost before it starts (SotS p. 158).
-The boost lasts until the scene ends: it is an effect on the foe's card, where
-you can change it or take it off, and the foe's other tests of that ability
-can spend it, but the Malus stays spent. A boost you give a hero ends with the chase.
-**Bolts first** names who fled, and so tests first every round.
+With **Groups** on, light the link beside someone and drop others on them: one tests
+for all, and the rest pay (SotS p. 58). **Vehicles** works alike, and nobody aboard
+pays. The coin beside a name is what they have to spend, and an open Talent stands by it; with a foe's Malus, the
+arrow turns it into the ability before the start (SotS p. 158).
 
 ## Play a round
 
-The lowest rank goes first, a foe before a hero of the same rank, and the band
-marks whose turn it is. Players press **Roll** for their own heroes, and the GM
-for the foes. A right click on **Roll** opens the board first.
+The lowest rank goes first, a foe before a hero of the same rank. Players press
+**Roll** for their own heroes, and the GM for the foes. A right click on **Roll**
+opens the roll's board first.
 
-1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **Start**.
-2. Press **+ Something else**. Press **Roll**.
+1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **Example foe**. Press **Quarry**. Press **Example hero**. Press **Pursuers**.
+2. Open the **Rules** tab. Press **Whoever fails is out**. Press **Everyone**. Press **Non-chase actions**. Press **Everyone**. Type `2` under **By how much**. Press **Start**.
+3. Press **+ Something else**. Press **Roll**.
 
    ![](shots/chase-round.png)
 
-Until the first roll of a round, abilities may change: a player's own hero's, and
-for the GM anyone's, or everyone's at the head of the track. The ranks sort again
-at once, and a boost stays with the ability it is for.
+**Non-chase actions** makes whatever else someone does on their turn raise a test: a
+test they roll is counted by itself, and **−** and **+** set it by hand. Each side can
+also spend one Investigative point a round. A foe's specials are buttons on its turn.
 
-Whatever else someone does on their turn makes their chase test harder. Another
-test they roll on their turn is counted by itself, and **−** and **+** set it by
-hand. Put points of the ability on the stack before the roll. Each side can also
-spend one Investigative point a round. A foe's specials are buttons on its turn:
-**+ Special** adds one that isn't there yet, with what you type for it.
-
-Whoever fails is out: a runner is caught, a pursuer falls behind. A click on
-anyone's picture lets the GM put them back in, or change their numbers. At the
-end, **Set up the fight** puts everyone in the scene's fight at the ranges you pick.
+The pen in the title bar opens the setup again, with each lead, the round, what someone
+has left and whose turn it is. Nothing ends until you press it again. To make a turn
+anew, press **Undo** on its roll, then set back with the pen what it changed. At the end,
+**Set up the fight** starts the scene's fight with whoever chose to fight. A total lead
+that wins shows as a bar (SotS p. 61). **Open the chase** on a beat fills the board in,
+and a value typed over keeps a way back. Right click what is locked to change it anyway.
 
 ## End a chase early
 
-1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **Start**.
-2. Press **End the chase**. Press **Close the chase**.
+1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **Example foe**. Press **Pursuers**. Press **Example hero**. Press **Pursuers**.
+2. Open the **Rules** tab. Press **Round limit**. Press **Everyone**. Type `3` under **Rounds**. Press **Start**.
+3. Press **End the chase**. Press **Close the chase**.
 
 ## Run a race
 
-Each lead is a line: it grows by what a test beats its Difficulty by, with a dot
-where each round started. After the last round the longest line wins.
+In a race everyone is on one side, and the highest total lead wins (SotS p. 59).
 
-1. Open the **Stage Manager** scene controls. Press the **Race** tool.
-2. Type `2` under **Rounds**. Press **Start**.
+1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **Example foe**. Press **Pursuers**. Press **Example hero**. Press **Pursuers**.
+2. Open the **Rules** tab. Press **Round limit**. Press **Everyone**. Type `2` under **Rounds**. Press **Start**.
 3. Press **Roll**.
 
    ![](shots/race-round.png)
 
 ## Run a contest of two sides
 
-Two sides test the same ability in turn until one fails.
+Two sides test in turn until one fails (SotS p. 58). It is the Chase's own board.
 
-1. Open the **Stage Manager** scene controls. Press the **Contest of two sides** tool.
-2. Pick **Athletics** under **Tested with**. Press **Start**.
-3. Press **Roll** on **Example foe**.
+1. Open the **Stage Manager** scene controls. Press the **Contest of two sides** tool. Press **Example foe**. Press **The other side**. Press **Example hero**. Press **One side**.
+2. Press **Start**. Press **Roll**.
 
    ![](shots/contest-round.png)
 
-**Drop out** takes someone out of it or brings them back. **End it** puts it away.
+Each row has the ability, the points for it and an open Talent; the pen works as in a chase.
+**End the contest** stops it.

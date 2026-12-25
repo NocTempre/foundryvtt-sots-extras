@@ -93,7 +93,7 @@
         }
       },
       "Says": {
-        "days": "Each day gives back {n} Health and Morale; {days} days clear a lasting penalty.",
+        "days": "Each day gives back {n} Health and Morale; {days} days, in one rest or several, clear a lasting penalty.",
         "investigative": "These points usually stay spent until the next adventure.",
         "renew": "Uses, lent points, true names and effects that end with an adventure.",
         "temporary": "Heroes take these ranks on their sheets when they need them.",
@@ -104,10 +104,11 @@
         "sanctum": "{n} for the adventure",
         "sanctumLife": "{n} for {name}: {life}"
       },
-      "InAll": "Wealth in all: {n}.",
+      "InAll": "For each hero. Wealth in all: {n}.",
       "OfWealth": "of {n} Wealth",
       "Did": {
         "count": "{what}: {n}",
+        "each": "{what} each",
         "refill": "{what} refilled",
         "lasting": "Lasting penalties gone",
         "ends": "{what}: over",

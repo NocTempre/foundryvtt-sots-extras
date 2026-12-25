@@ -60,6 +60,7 @@ export function clueOf(item) {
     ...(s.also.length ? { also: [...s.also] } : {}),
     ...(s.must.length ? { must: [...s.must] } : {}),
     ...(s.need === null ? {} : { need: Number(s.need) }),
+    ...(s.adrift ? { adrift: true } : {}),
     ...(s.rank ? { rank: Number(s.rank) } : {}),
     ...(s.meant.length ? { meant: [...s.meant] } : {}),
     ...(s.fact.trim() ? { fact: s.fact.trim() } : {}),

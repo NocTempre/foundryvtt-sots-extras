@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropBeat, endingsAt, isMarked, isTitle, kindOf, kindsOf, links, mergeBeats, mergeQuestions, montageTurns, moveClue, questionsOf, stepBeat, tidy, withClue, withEndings, withoutClue } from "../scripts/adventure/scene-flag.mjs";
+import { dropBeat, endingsAt, isPlace, isTitle, kindOf, kindsOf, links, mergeQuestions, moveClue, movedBeat, questionsOf, stepBeat, tidy, withClue, withEndings, withoutClue } from "../scripts/adventure/scene-flag.mjs";
 
 void test("links: a list of whole numbers, each once, from a form's strings or an old flag's text", () => {
   assert.deepEqual(links([2, "3", "3", "x", 0, -1, 1.5]), [2, 3]);
@@ -52,16 +52,6 @@ void test("withoutClue: the key leaves every section, the sections stay", () => 
   assert.deepEqual(withoutClue([{ title: "A", clues: ["a", "b"] }, { title: "B", clues: ["b"] }], "b"), [{ title: "A", clues: ["a"] }, { title: "B", clues: [] }]);
 });
 
-void test("mergeBeats: the settings' beats keep their clues by id, whatever their title or place; a removed beat's clues go to the kept one before it", () => {
-  const before = [{ id: "a", title: "A", clues: ["1"] }, { id: "b", title: "B", clues: ["2"] }, { id: "c", title: "C", clues: ["3"] }];
-  assert.deepEqual(mergeBeats([{ id: "c", title: "Renamed", clues: [] }, { id: "a", title: "A", clues: [] }], before), [
-    { id: "c", title: "Renamed", clues: ["3"] },
-    { id: "a", title: "A", clues: ["1", "2"] },
-  ]);
-  assert.deepEqual(mergeBeats([{ id: "b", title: "B", clues: [] }], before).map((s) => s.clues), [["2", "1", "3"]]);
-  assert.deepEqual(mergeBeats([{ id: "x", title: "New", clues: [] }], []), [{ id: "x", title: "New", clues: [] }]);
-});
-
 void test("dropBeat: the beat's clues join the one before it, else the next", () => {
   const beats = [{ id: "a", title: "A", clues: ["1"] }, { id: "b", title: "B", clues: ["2"] }];
   assert.deepEqual(dropBeat(beats, 1), [{ id: "a", title: "A", clues: ["1", "2"] }]);
@@ -74,19 +64,18 @@ void test("moveClue: out of every beat and into the one of that id, else the fir
   assert.deepEqual(moveClue(beats, "1", "gone").map((s) => s.clues), [["1"], []]);
 });
 
-void test("stepBeat: places are left together, and come back to at the first", () => {
-  const beats = [{}, { place: true }, { place: true }, {}];
-  assert.deepEqual([0, 1, 2, 3].map((at) => stepBeat(beats, at, 1)), [1, 3, 3, 3]);
-  assert.deepEqual([0, 1, 2, 3].map((at) => stepBeat(beats, at, -1)), [0, 0, 0, 1]);
-  assert.equal(stepBeat([{}, { place: true }], 1, 1), 1);
+void test("stepBeat: one on or back in the list's order, places among the rest", () => {
+  const beats = [{}, {}, {}];
+  assert.deepEqual([0, 1, 2].map((at) => stepBeat(beats, at, 1)), [1, 2, 2]);
+  assert.deepEqual([0, 1, 2].map((at) => stepBeat(beats, at, -1)), [0, 0, 1]);
 });
 
-void test("montageTurns: round the table, on from the last to speak", () => {
-  assert.deepEqual(montageTurns(["a", "b", "c", "d"], []), ["a", "b", "c"]);
-  assert.deepEqual(montageTurns(["a", "b", "c", "d"], [{ who: ["a", "b", "c"] }]), ["d", "a", "b"]);
-  assert.deepEqual(montageTurns(["a", "b"], [{ who: ["a", "b", ""] }]), ["a", "b", "a"]);
-  assert.deepEqual(montageTurns([], []), ["", "", ""]);
-  assert.deepEqual([isMarked(true), isMarked("true"), isMarked("false"), isMarked(undefined)], [true, true, false, false]);
+void test("movedBeat: to its new place, the rest in their order, and nowhere past an end", () => {
+  assert.deepEqual([[0, 2], [2, 0], [0, -1], [2, 3]].map(([from, to]) => movedBeat(["a", "b", "c"], from, to).join("")), ["bca", "cab", "abc", "abc"]);
+});
+
+void test("a place is one marked so, or one with a spot on the picture", () => {
+  assert.deepEqual([{ place: true }, { spot: { x: 0, y: 0 } }, { place: false }, {}].map(isPlace), [true, true, false, false]);
 });
 
 void test("the title scene is scene 0 with its questions, and an import keeps what the table answered", () => {
@@ -109,9 +98,4 @@ void test("endings: one of each choice happens, the first until another is picke
   const picked = withEndings(beats, 2);
   assert.deepEqual([outs(withEndings(beats)), outs(picked), outs(withEndings(picked)), outs(withEndings(picked, 1))], [["c"], ["b"], ["b"], ["c"]]);
   assert.deepEqual([stepBeat(picked, 0, 1), stepBeat(picked, 2, -1)], [2, 0]);
-});
-
-void test("mergeBeats: what a beat asks and which ending it is stay through the settings", () => {
-  const before = [{ id: "a", title: "A", clues: [], asks: [{ id: "ask1" }], either: true, out: true }];
-  assert.deepEqual(mergeBeats([{ id: "a", title: "B", clues: [] }], /** @type {any} */ (before)), [{ ...before[0], title: "B" }]);
 });

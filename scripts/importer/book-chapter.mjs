@@ -4,13 +4,13 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { fieldsOf } from "./keep.mjs";
 import { CLUE, abilityName, clueName } from "../adventure/clue.mjs";
-import { writeMap } from "./map-scene.mjs";
+import { pinMap, pinsOn, writeMap } from "./map-scene.mjs";
 import { pinsOf } from "./setting.mjs";
 import { pageCut, spreadCut } from "./pdf.mjs";
 import { upload } from "../sheet/art.mjs";
 import { esc, words } from "../text.mjs";
 import { readChapter } from "./book-read.mjs";
-import { stamped, writeJournal, itemPack, putItems } from "./book-docs.mjs";
+import { headWith, picturePages, stamped, writeJournal, itemPack, putItems } from "./book-docs.mjs";
 
 const t = words("Import");
 
@@ -75,7 +75,27 @@ async function writeChapterMap(job, key, entry, { chapter, journal }) {
   const notes = pins.filter((p) => p.page).map(({ key: pin, page: opens, text, x, y }) => ({ key: pin, page: opens, text, x, y }));
   const width = (spread ? 2 : 1) * (box.x1 - box.x0);
   const scene = await writeMap({ id: `${reg.book.id}.${key}`, book: reg.book.id, name, src, width, height: box.y1 - box.y0 }, journal, notes, keeper);
-  return [{ name: `${name}: ${notes.length}`, uuid: scene.uuid, misses: pins.filter((p) => !p.page).map((p) => p.key) }];
+  // a map drawn alike, imported from a PDF of its own, has the same pins
+  for (const twin of game.scenes?.filter((/** @type {any} */ s) => s.getFlag(MODULE_ID, "import")?.as === `${reg.book.id}.${key}`) ?? []) await pinMap(twin, pinsOn(scene), keeper);
+  return [{ name: `${name}: ${notes.length}`, uuid: scene.uuid, misses: pins.filter((p) => !p.page).map((p) => p.key) }, ...(await writeParts(job, key, { chapter, journal }))];
+}
+
+/**
+ * The maps of a part of the chapter's map as scenes, each with the pins of the places on it.
+ * @param {Job} job
+ * @param {string} key
+ * @param {{chapter: Chapter, journal: any}} told
+ */
+async function writeParts({ reg, art, keeper }, key, { chapter, journal }) {
+  /** @type {Result[]} */
+  const results = [];
+  for (const { key: picture, path, map } of art.filter((a) => a.map?.pins && a.of === key)) {
+    const name = t("Map", { name: chapter.places.find((p) => p.key === map?.place)?.name ?? chapter.title });
+    const notes = pinsOf(chapter.places.map((p) => ({ ...p, pins: map?.pins?.[p.key] ?? [] }))).map(({ key: pin, place, text, x, y }) => ({ key: pin, page: journal.pages.find((/** @type {any} */ p) => p.getFlag(MODULE_ID, "page") === place), text, x, y })).filter((n) => n.page);
+    const scene = await writeMap({ id: `${reg.book.id}.${picture}`, book: reg.book.id, name, src: path, width: Number(map?.width), height: Number(map?.height) }, journal, notes, keeper);
+    results.push({ name: `${name}: ${notes.length}`, uuid: scene.uuid, misses: [] });
+  }
+  return results;
 }
 
 /**
@@ -144,12 +164,15 @@ export async function writeChapter(job, key, entry) {
     return { page: p.page, data: { name: p.name, type: "text", text: { content: p.html + secretOf(p.key, people, own) }, ...(groups.length ? { category: p.group.key } : {}), flags: { [MODULE_ID]: { page: p.key } } } };
   });
   const { pictures, misses } = await chapterPictures(job, key, entry);
-  for (const picture of pictures) {
-    // a picture follows the text it was printed in
+  for (const picture of [...pictures, ...picturePages(reg, job.art.filter((a) => a.use === "picture" && a.of === key))].sort((a, b) => a.page - b.page)) {
+    // a picture follows the text it was printed in, and is listed with it
     const at = wanted.findIndex((w) => w.page > picture.page);
-    wanted.splice(at === -1 ? wanted.length : at, 0, picture);
+    const place = at === -1 ? wanted.length : at;
+    const { category } = wanted[Math.max(0, place - 1)].data;
+    wanted.splice(place, 0, { ...picture, data: { ...picture.data, ...(category ? { category } : {}) } });
   }
   const journal = await writeJournal(job, key, name, wanted.map(({ data }, i) => ({ ...data, sort: (i + 1) * 1000 })), { flag: "page", groups });
+  await headWith(journal, job.art, key);
   /** @type {Result[]} */
   const results = [{ name, uuid: journal.uuid, misses: [...chapter.misses, ...misses] }, ...[...actors.values()].map((a) => ({ name: String(a.name), uuid: a.uuid, misses: [] }))];
   results.push(...(await writeChapterMap(job, key, entry, { chapter, journal })));

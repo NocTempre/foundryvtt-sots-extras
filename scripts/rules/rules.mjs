@@ -9,7 +9,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { RULE_PAGES, RULES } from "./schema.mjs";
 import { changesOf, pageIn, saidBy } from "./sources.mjs";
 import { isDoc, writeDocs } from "./table-docs.mjs";
-import { asRows, EDITS, gridOf, partNumber, placeOf, wholeNumbers } from "./table-grid.mjs";
+import { asRows, doubledKey, EDITS, gridOf, moveRow, partNumber, placeOf, wholeNumbers, wireRows } from "./table-grid.mjs";
 import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, storedTables, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
 import { closestTo, mayHold } from "../find.mjs";
@@ -137,6 +137,9 @@ export function changedRules() {
   ];
 }
 
+/** A table's rows, each with a key: what names a row by it can find one that was typed without. */
+const keyedRows = (/** @type {string} */ id, /** @type {unknown} */ rows) => rowsOf(id, rows).map((r) => (String(r.key ?? "").trim() ? r : { ...r, key: foundry.utils.randomID() }));
+
 /** What a value does, as the form names it. */
 export const ruleName = (/** @type {string} */ key) => labelOf(key, storedTables());
 
@@ -202,9 +205,9 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-rules",
     tag: "form",
-    classes: ["sots-extras", "sots-frame", "sots-rules"],
-    window: { title: "SOTS-EXTRAS.Rules.Title", resizable: true },
-    position: opensAt("wide", "tall"),
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-rules"],
+    window: { title: "SOTS-EXTRAS.Rules.Title" },
+    position: opensAt("broad", "tall"),
     form: { handler: RulesApp.#onSubmit },
     actions: {
       useBook: RulesApp.#onUseBook,
@@ -258,7 +261,7 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
    */
   static async #onOpenTable(_e, target) {
     const { openTable } = await import("./references.mjs");
-    await openTable(String(target.dataset.table));
+    await openTable(String(target.dataset.table), true);
   }
 
   /**
@@ -278,8 +281,8 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
 
   /** The frame, then a part to each group down the side: a row added to a table draws its group alone. */
   static PARTS = {
-    ...partsOf("rules", ["sheets", "off"]),
-    ...Object.fromEntries(RULE_PAGES.map(({ id }) => [id, { template: `modules/${MODULE_ID}/templates/rules-side.hbs`, scrollable: [""] }])),
+    ...partsOf("rules", ["sheets", "off"], { off: ["ul"] }),
+    ...Object.fromEntries(RULE_PAGES.map(({ id, pages }) => [id, { template: `modules/${MODULE_ID}/templates/rules-side.hbs`, scrollable: ["", ...pages.flatMap(({ tables = [] }) => tables.map((table) => `fieldset[data-table="${table}"]`))] }])),
   };
 
   static TABS = {
@@ -328,6 +331,12 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
     await super._onFirstRender(context, options);
     // the browser can't point at a field on a page that is shut, and then says nothing: the window checks its fields itself
     this.element.setAttribute("novalidate", "");
+    if (game.user?.isGM) {
+      wireRows(this.element, this.id, (of, from, to) => {
+        moveRow(this.#capture().tables[of.split(".", 1)[0] ?? ""] ?? [], of, from, to);
+        void this.render();
+      });
+    }
     this.element.addEventListener("input", foundry.utils.debounce(() => {
       if (this.rendered) this.#showUnsaved();
     }, 100));
@@ -336,6 +345,19 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
       const line = closestTo(event.target, ".sots-rules-off label");
       if (line instanceof HTMLLabelElement) this.#turnTo(line.control);
     });
+  }
+
+  /**
+   * Opens the form on one value.
+   * @param {string} key
+   */
+  static async openOn(key) {
+    const app = /** @type {RulesApp} */ (foundry.applications.instances.get("sots-extras-rules") ?? new RulesApp());
+    await app.render({ force: true });
+    app.bringToFront();
+    const field = /** @type {HTMLElement|null} */ (app.element.querySelector(`[name="${key}"]`));
+    app.#turnTo(field);
+    field?.focus();
   }
 
   /** Opens the pages a field stands on. */
@@ -352,7 +374,8 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
       return;
     }
     for (const f of this.element.querySelectorAll("fieldset")) f.disabled = true;
-    for (const b of this.element.querySelectorAll(".sots-rules-body button")) b.remove();
+    for (const b of this.element.querySelectorAll(".sots-rules-body button, .sots-table-grip > i")) b.remove();
+    for (const grip of /** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll(".sots-table-grip"))) grip.draggable = false;
   }
 
   /** What this GM changed since the window opened: the values, and the tables. */
@@ -399,6 +422,16 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
     if (!wholeNumbers(form)) return;
     // only what this GM changed: another may have saved since the window opened
     const { typed, changed } = this.#changes();
+    const { tables } = this.#capture();
+    // two rows with one key would stand for one effect, or one group
+    for (const id of changed) {
+      const field = form.elements.namedItem(`tables.${id}.${doubledKey(tables[id])}.key`);
+      if (!(field instanceof HTMLInputElement)) continue;
+      this.#turnTo(field);
+      ui.notifications?.warn(t("TwoKeys", { key: field.value.trim() }), { console: false });
+      field.focus();
+      return;
+    }
     /** @type {Record<string, number|string|null>} */
     const values = {};
     for (const { key, text } of RULES.filter((r) => typed.has(r.key))) {
@@ -409,8 +442,7 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
       };
       values[key] = typedValue();
     }
-    const { tables } = this.#capture();
-    await setRules(values, Object.fromEntries([...changed].map((id) => [id, tables[id]])));
+    await setRules(values, Object.fromEntries([...changed].map((id) => [id, mayHold(TABLES, id)?.keyed ? keyedRows(id, tables[id]) : tables[id]])));
     await this.close();
   }
 }

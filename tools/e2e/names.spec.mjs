@@ -14,6 +14,8 @@ const RULES = {
   tables: { curse: [{ name: "In the dark", points: -1 }, { name: "Holds a tooth", points: 2 }] },
 };
 
+const GLYPH = "effect level 0 · to spot it: Burglary or Sorcery, Difficulty 3 · to get past it for a scene: Burglary, Difficulty 6 · to disarm it for good: Burglary, Difficulty 10";
+
 test("a curse, a glyph, and a true name", { tag: ["@core.121.10", "@core.122.6", "@core.122.8", "@core.123.3", "@core.124.5", "@core.124.11"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/names", { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras names check", [
@@ -73,7 +75,7 @@ test("a curse, a glyph, and a true name", { tag: ["@core.121.10", "@core.122.6",
 
     // a glyph of one point, held by nothing
     await spend("glyph");
-    await expect(dialog.locator(".sots-curse-power")).toHaveText("effect level 0 · spot 3 · pass 6 · undo 10");
+    await expect(dialog.locator(".sots-curse-power")).toHaveText(GLYPH);
     await dialog.locator("[name=name]").fill("Hush");
     await dialog.locator("[name=trigger]").fill("A whistle");
     await dialog.locator("button[data-action=ok]").click();
@@ -86,7 +88,7 @@ test("a curse, a glyph, and a true name", { tag: ["@core.121.10", "@core.122.6",
     await open(player, "inventory");
     const sheet = player.locator(".sots-hero").filter({ hasText: /./u }).first();
     const glyphs = sheet.locator("[data-application-part=glyphs]");
-    await expect(glyphs).toContainText("effect level 0 · spot 3 · pass 6 · undo 10");
+    await expect(glyphs).toContainText(GLYPH);
     await expect(glyphs).toContainText("A whistle");
     await player.screenshot({ path: "aia-tmp/shots/names/glyph.png" });
     await expect.poll(() => pool("Corruption")).toBe(1);
@@ -131,6 +133,7 @@ test("a curse, a glyph, and a true name", { tag: ["@core.121.10", "@core.122.6",
     await gm.evaluate((uuid) => {
       void /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.sheet.render({ force: true });
     }, ids.tokens.brute);
+    await gm.locator(".sots-foe nav [data-tab=notes]").click();
     await expect(gm.locator(".sots-foe [name='flags.sots-extras.names.own']")).toHaveValue("Grête Holm");
     await gm.locator(".sots-foe .sots-names").screenshot({ path: "aia-tmp/shots/names/foe.png" });
     await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.sheet.close(), ids.tokens.brute);

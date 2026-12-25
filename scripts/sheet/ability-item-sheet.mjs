@@ -1,6 +1,7 @@
 /**
  * The ability item's own sheet: its name, its kind, and the fields that kind uses.
  */
+import { WithItemPen } from "../pen.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { KeepsTyping, clearRef, inTurn } from "./writes.mjs";
 import { namePickLists } from "./pick-names.mjs";
@@ -15,6 +16,7 @@ import { closestTo } from "../find.mjs";
 import { ABILITY_ITEM, costFrom, sourceOf, useDots, clickUses } from "./ability-item.mjs";
 import { AbilityItemData, KINDS } from "./ability-data.mjs";
 import { words } from "../text.mjs";
+import { onPicture } from "./art-picker.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts, showPages } from "./parts.mjs";
 
@@ -26,13 +28,13 @@ const t = words("Special");
 const ROW_DRAG = "SotsExtrasDoes";
 
 /** An ability item's sheet: its name, kind, the fields its kind uses, and the page that describes it. */
-export class AbilityItemSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2))) {
+export class AbilityItemSheet extends WithItemPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-clue", "sots-ability-sheet"],
     position: opensAt("note"),
     window: { resizable: true },
     form: { submitOnChange: true },
-    actions: { addDoes: AbilityItemSheet.#onAddDoes, removeDoes: AbilityItemSheet.#onRemoveDoes, uses: AbilityItemSheet.#onUses, openRef: AbilityItemSheet.#onOpenRef, clearRef, openSource: AbilityItemSheet.#onOpenSource },
+    actions: { addDoes: AbilityItemSheet.#onAddDoes, removeDoes: AbilityItemSheet.#onRemoveDoes, uses: AbilityItemSheet.#onUses, openRef: AbilityItemSheet.#onOpenRef, clearRef, openSource: AbilityItemSheet.#onOpenSource, picture: onPicture },
   });
 
   static PARTS = partsOf("ability-item-sheet", ["top", "does", "attack", "note", "ref"]);
@@ -44,6 +46,12 @@ export class AbilityItemSheet extends KeepsTyping(RedrawsParts(HandlebarsApplica
   get title() {
     const item = /** @type {any} */ (this.document);
     return `${t(`Kind.${item.system.kind}`)}: ${item.name}`;
+  }
+
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    const { name, img } = /** @type {any} */ (this.document);
+    return { name, img, typed: this.editing, pick: this.editing ? "picture" : "" };
   }
 
   /** @override */
@@ -63,11 +71,15 @@ export class AbilityItemSheet extends KeepsTyping(RedrawsParts(HandlebarsApplica
     return Object.assign(context, {
       item,
       system: item.system,
-      editable: this.isEditable,
+      editable: this.editing,
+      // a use is spent in play, with the pen off too
+      plays: this.isEditable,
       isSpecial: item.system.kind === "special",
       special: item.system.kind === "special" ? this.#special(item) : null,
       isAttack: item.system.kind === "attack",
       kinds: Object.fromEntries(KINDS.map((k) => [k, t(`Kind.${k}`)])),
+      isTalent: item.system.kind === "talent",
+      named: Object.fromEntries(ABILITIES.filter((a) => a.kind !== "track").map((a) => [a.key, a.name])),
       combat: Object.fromEntries(ABILITIES.filter((a) => a.kind === "general").map((a) => [a.key, a.name])),
       bands: Object.fromEntries(getTable("ranges").flatMap((r, i) => (r.name ? [[i + 1, String(r.name)]] : []))),
       tracks: Object.fromEntries(TRACKS.map((tr) => [tr.key, tr.name])),
@@ -102,7 +114,7 @@ export class AbilityItemSheet extends KeepsTyping(RedrawsParts(HandlebarsApplica
    * @param {(rows: import("../rules/does-math.mjs").Does[]) => Partial<import("../rules/does-math.mjs").Does>[]} change
    */
   async #changeDoes(change) {
-    if (this.isEditable) await inTurn(this.document, () => this.document.update(/** @type {any} */ ({ "system.does": change(doesOf(this.document)).map(wholeRow) })));
+    if (this.editing) await inTurn(this.document, () => this.document.update(/** @type {any} */ ({ "system.does": change(doesOf(this.document)).map(wholeRow) })));
   }
 
   /** @this {AbilityItemSheet} */
@@ -136,24 +148,24 @@ export class AbilityItemSheet extends KeepsTyping(RedrawsParts(HandlebarsApplica
     }
     if (usesField) {
       const typed = usesField === "most" ? Math.max(0, int(el.value)) : el.value;
-      if (this.isEditable) await inTurn(this.document, () => this.document.update(/** @type {any} */ ({ "system.uses": { ...allowedOf(this.document), [usesField]: typed } })));
+      if (this.editing) await inTurn(this.document, () => this.document.update(/** @type {any} */ ({ "system.uses": { ...allowedOf(this.document), [usesField]: typed } })));
       return;
     }
     if (cost !== undefined) {
       // whether it is asked for has its own box here, which a cost left blank ticks
       const { "system.cost": n, "system.asks": blank } = costFrom(el.value);
-      if (this.isEditable) await this.document.update(/** @type {any} */ ({ "system.cost": n, ...(blank ? { "system.asks": true } : {}) }));
+      if (this.editing) await this.document.update(/** @type {any} */ ({ "system.cost": n, ...(blank ? { "system.asks": true } : {}) }));
       return;
     }
     if (asks !== undefined) {
-      if (this.isEditable) await this.document.update(/** @type {any} */ ({ "system.asks": /** @type {any} */ (el).checked === true }));
+      if (this.editing) await this.document.update(/** @type {any} */ ({ "system.asks": /** @type {any} */ (el).checked === true }));
       return;
     }
     if (el.dataset.addTag === undefined) {
       await super._onChangeForm(formConfig, event);
       return;
     }
-    if (this.isEditable && el.value) await this.document.update(/** @type {any} */ ({ "system.tags": [.../** @type {any} */ (this.document).system.tags, el.value] }));
+    if (this.editing && el.value) await this.document.update(/** @type {any} */ ({ "system.tags": [.../** @type {any} */ (this.document).system.tags, el.value] }));
   }
 
   /**
@@ -210,7 +222,7 @@ export class AbilityItemSheet extends KeepsTyping(RedrawsParts(HandlebarsApplica
   /** @param {DragEvent} event */
   async #onDropRef(event) {
     const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
-    if (!["JournalEntryPage", "JournalEntry"].includes(data?.type) || !data.uuid || !this.isEditable) return;
+    if (!["JournalEntryPage", "JournalEntry"].includes(data?.type) || !data.uuid || !this.editing) return;
     await this.document.update(/** @type {any} */ ({ "system.ref": data.uuid }));
   }
 

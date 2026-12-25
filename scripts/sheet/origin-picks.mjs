@@ -30,13 +30,14 @@ const byName = (/** @type {Choice} */ a, /** @type {Choice} */ b) => a.name.loca
 /**
  * The origins this player may pick for a new hero, in the order they are listed.
  * @param {"profession"|"ancestry"} kind
+ * @param {boolean} [forced] whether the GM picks an Ancestry by hand, though the optional rule is off
  * @returns {Promise<Choice[]>}
  */
-export async function originChoices(kind) {
+export async function originChoices(kind, forced = false) {
   const packs = /** @type {any[]} */ (game.packs?.contents ?? []).filter((p) => p.documentName === "Item" && p.collection.startsWith("world.") && p.visible);
   const brought = (await Promise.all(packs.map((p) => inPack(p, kind)))).flat().toSorted(byName);
   const own = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.visible && i.type === ORIGIN && i.system.kind === kind).map((i) => ({ name: String(i.name), uuid: String(i.uuid), group: t("Own"), abilities: [...i.system.abilities] })).toSorted(byName);
-  if (kind === "ancestry") return optionOn("ancestries") ? [...own, ...brought] : [];
+  if (kind === "ancestry") return optionOn("ancestries") || forced ? [...own, ...brought] : [];
   const pack = game.packs?.get(`${MODULE_ID}.${PROFESSIONS}`);
   const printed = (pack ? await inPack(pack, kind) : []).map((sheets) => {
     const told = brought.find((x) => x.book === PRINTED && x.abilities.includes(sheets.abilities[0]));

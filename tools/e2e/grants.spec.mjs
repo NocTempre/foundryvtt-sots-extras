@@ -142,7 +142,7 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
       await expect(wealth.locator("[data-g=n]")).toHaveValue("4");
       await wealth.locator("[data-stack='1']").click();
       await wealth.locator("[data-g=n]").fill("6");
-      await expect(wealth.locator(".sots-grant-says")).toHaveText("Wealth in all: 6.");
+      await expect(wealth.locator(".sots-grant-says")).toHaveText("For each hero. Wealth in all: 6.");
       // a Favor with a faction the hero has, a Grudge with one they have not, and a rank that lasts
       await (await more("favor")).locator("[data-g=name]").fill("Rope makers");
       const grudge = await more("grudge");

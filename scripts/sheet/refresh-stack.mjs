@@ -2,16 +2,17 @@
  * The Refresh tokens on every screen: a stack with a token for each one there,
  * beside it those a chase holds back, drawn hollow, and the hero's own.
  * It only shows them; a hero takes one beside an ability (refresh.mjs). The GM
- * clicks it for the Party sheet's Pools tab, with everything that adds tokens or discards them.
+ * clicks it for the Party sheet's Pools tab, with everything that adds tokens
+ * or discards them. When a scene has ended with tokens left, a small question
+ * stands right above the count, for the GM, or beside it, clear of the cast.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { partyActor } from "../party.mjs";
 import { selectedHero } from "./mini-sheet.mjs";
 import { openParty } from "./party-sheet.mjs";
 import { refreshPool } from "./pools.mjs";
 import { tower } from "./tower.mjs";
 import { namesOf } from "../rules/names.mjs";
-import { asking } from "../rules/refresh.mjs";
+import { asking, endScene, unused } from "../rules/refresh.mjs";
 import { onRules, paletteColor } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
@@ -48,6 +49,7 @@ export async function showStack() {
   const own = hero ? namesOf(hero).tokens : 0;
   const html = await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/refresh-stack.hbs`, {
     gm: game.user.isGM,
+    asks: game.user.isGM && asking() ? { n: unused() } : null,
     color: paletteColor("refresh"),
     says: held ? t("SaysHeld", { n, held }) : t("Says", { n }),
     party: tower(n, { label: t("Stack") }),
@@ -62,11 +64,20 @@ export async function showStack() {
   if (!was) {
     document.getElementById("interface")?.append(el);
     el.addEventListener("click", (event) => {
-      if (closestTo(event.target, "button")) void openParty("pools");
+      const end = closestTo(event.target, "[data-end-scene]");
+      if (end) void endScene(end.dataset.endScene === "keep");
+      else if (closestTo(event.target, "button")) void openParty("pools");
     });
   }
   if (focused) el.querySelector("button")?.focus();
   placeStack();
+}
+
+/** Where the room for a small view ends at the right: the chat cards beside the sidebar while there are any, else the sidebar. */
+export function cardsLeft() {
+  const side = document.getElementById("sidebar")?.getBoundingClientRect().left ?? window.innerWidth;
+  const cards = document.getElementById("chat-notifications");
+  return cards?.querySelector(".chat-message") ? Math.min(side, cards.getBoundingClientRect().left) : side;
 }
 
 /** Sits the stack at the right, clear of the sidebar and the chat cards beside it, above the hotbar and the small hero view. */
@@ -87,39 +98,53 @@ export function placeStack() {
   el.style.setProperty("--sots-extras-squeeze", String(onBox && rise > LOW ? LOW / rise : 1));
   el.style.left = `${Math.max(0, right - el.offsetWidth)}px`;
   el.style.bottom = `${window.innerHeight - Math.min(window.innerHeight, ...over(right, onBox ? [...low, "chat-message"] : low)) + ABOVE}px`;
+  placeAsk(el);
+  leaveRoom(el);
 }
 
-let asked = false;
+/** A long fight under the count and its question ends that much sooner, so its last rows can be scrolled clear of them. */
+function leaveRoom(/** @type {HTMLElement} */ el) {
+  const fight = /** @type {HTMLElement|null} */ (document.querySelector("#sots-extras-carousel.is-large"));
+  const box = fight?.getBoundingClientRect();
+  if (!fight || !box?.width) return;
+  const over = [el, ...el.querySelectorAll(".sots-refresh-ask")].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
+  const tops = over.filter((o) => o.left < box.right && o.right > box.left).map((o) => o.top - ABOVE);
+  // the fight grows down to its limit before it scrolls
+  const end = box.top + (Number.parseFloat(fight.style.maxHeight) || box.height);
+  fight.style.setProperty("--sots-extras-under", `${Math.max(0, end - Math.min(end, ...tops))}px`);
+}
 
-/** The tokens changed: the stack and an open Party sheet follow, and a scene that ended opens the sheet's Pools tab for the GM. */
-export function followTokens() {
-  void showStack();
-  const [asks, before] = [asking(), asked];
-  asked = asks;
-  if (!asks || before || !game.users?.activeGM?.isSelf) return;
-  // over a fight it waits as its title bar, clear of the cards and maps; a sheet the GM has open already stays as it is
-  const sheet = /** @type {any} */ (partyActor()?.sheet);
-  const waits = game.combat?.started && !sheet?.rendered;
-  void openParty("pools").then(() => (waits ? sheet?.minimize() : null));
+/** Puts the question right above the count or, where that is over the scene screen's cast, beside the count, else above the cast. */
+function placeAsk(/** @type {HTMLElement} */ el) {
+  const ask = /** @type {HTMLElement|null} */ (el.querySelector(".sots-refresh-ask"));
+  if (!ask) return;
+  ask.style.translate = "";
+  const [at, count] = [ask.getBoundingClientRect(), el.getBoundingClientRect()];
+  const rects = (/** @type {string} */ what) => [...document.querySelectorAll(what)].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
+  const cast = rects(".sots-dashboard :is(.sots-screen-strip, .sots-screen-add)");
+  const taken = [...cast, ...rects("#hotbar, #sots-extras-mini")];
+  const spots = [[0, 0], [count.left - ABOVE - at.right, count.bottom - at.bottom], [0, Math.min(at.bottom, ...cast.map((r) => r.top - ABOVE)) - at.bottom]];
+  const free = spots.find(([x, y]) => taken.every((r) => r.right <= at.left + x || r.left >= at.right + x || r.bottom <= at.top + y || r.top >= at.bottom + y));
+  const [x, y] = free ?? spots[2];
+  ask.style.translate = `${x}px ${y}px`;
 }
 
 export function registerRefreshStack() {
-  Hooks.once("ready", followTokens);
-  // the fight it waited for is over
-  Hooks.on("deleteCombat", () => {
-    const sheet = /** @type {any} */ (partyActor()?.sheet);
-    if (asking() && sheet?.minimized && !game.combat?.started) void openParty("pools");
+  Hooks.once("ready", () => {
+    void showStack();
   });
   Hooks.on("controlToken", () => {
     void showStack();
   });
   Hooks.on("updateActor", (/** @type {any} */ actor) => {
-    if (actor.type === "pc") followTokens();
+    if (actor.type === "pc") void showStack();
   });
   Hooks.on("updateUser", (/** @type {any} */ user) => {
     if (user.isSelf) void showStack();
   });
-  onRules(followTokens);
+  onRules(() => {
+    void showStack();
+  });
   window.addEventListener("resize", placeStack);
   Hooks.on("collapseSidebar", placeStack);
   document.addEventListener("transitionend", (event) => {

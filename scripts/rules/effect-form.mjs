@@ -80,7 +80,7 @@ export function customFields(actor) {
     + ofField(actor)
     + foeField()
     + personField(actor)
-    + row("Effects.Form.By", `${select("how", how, "least")}<input type="number" step="1" name="n" value="1" aria-label="${esc(t("Effects.Form.Number"))}">`)
+    + row("Effects.Form.By", `${select("how", how, "least")}<input type="number" step="1" name="n" required aria-label="${esc(t("Effects.Form.Number"))}">`)
     + row("Effects.Form.Lasts", select("lasts", lasts, "scene"));
 }
 
@@ -145,5 +145,8 @@ export function followStat(form) {
   field("of")?.closest(".form-group")?.toggleAttribute("hidden", !onAbility(stat));
   field("foe")?.closest(".form-group")?.toggleAttribute("hidden", !onFoe(stat) && !(takesFoe(stat) && form.querySelector(".sots-buys")));
   field("person")?.closest(".form-group")?.toggleAttribute("hidden", !onPerson(stat));
-  field("n")?.closest(".form-group")?.toggleAttribute("hidden", !counts(stat));
+  const n = field("n");
+  n?.closest(".form-group")?.toggleAttribute("hidden", !counts(stat));
+  // only where it shows: a hidden one left empty would keep the window from closing
+  if (n) n.required = counts(stat) && (!form.querySelector(".sots-buys") || Boolean(form.querySelector(`[name=boost][value="${CUSTOM}"]:checked`)));
 }

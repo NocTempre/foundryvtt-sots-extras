@@ -10,6 +10,7 @@
 .sots-extras.sots-dashboard,
 .sots-extras.sots-mini,
 .sots-extras.sots-refresh-stack,
+.sots-extras.sots-reminders,
 .sots-extras.sots-board,
 .sots-extras.sots-best-menu,
 .sots-extras.sots-dressed,
@@ -19,7 +20,7 @@
   --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);
   --sots-extras-changed: var(--sots-extras-c-good);
   --sots-extras-link: var(--sots-extras-c-link);
-  --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-link) 70%, black);
+  --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-link) 70%, var(--sots-extras-c-text));
   --sots-extras-talent: var(--sots-extras-c-talent);
   --sots-extras-paper: var(--sots-extras-c-paper);
   --sots-extras-paper-deep: var(--sots-extras-c-paper-deep);
@@ -36,6 +37,12 @@
   --sots-extras-ink: var(--sots-extras-c-foe);
   --sots-extras-on-fill: var(--sots-extras-on-foe, var(--sots-extras-c-cream));
   --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);
+}
+
+/* a mark's colour on what is no token (--sots-extras-dot is the token's) */
+.sots-extras[style*="--sots-extras-dot"],
+.sots-extras [style*="--sots-extras-dot"] {
+  --sots-extras-said: color-mix(in oklab, var(--sots-extras-dot) var(--sots-extras-shape-said), var(--sots-extras-ink, var(--sots-extras-c-ink)));
 }
 
 .sots-extras .sots-page {
@@ -99,6 +106,7 @@
 .sots-extras .sots-toolbar > button {
   padding: var(--sots-extras-space-2) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
 }
 
@@ -142,7 +150,7 @@
 .sots-extras .sots-name,
 .sots-extras .sots-boxtitle {
   color: var(--sots-extras-ink);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras .sots-boxtitle {
@@ -162,9 +170,9 @@
   color: var(--sots-extras-on-fill);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-15);
-  font-variant: small-caps;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-variant: var(--sots-extras-shape-caps);
+  font-weight: var(--sots-extras-weight-half);
+  letter-spacing: calc(0.08em * var(--sots-extras-shape-spread));
   text-align: center;
   clip-path: var(--sots-extras-shape-banner);
 }
@@ -234,7 +242,7 @@
 }
 
 .sots-extras .sots-same .sots-same-name {
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   text-decoration: underline;
 }
 
@@ -250,8 +258,9 @@
   column-gap: var(--sots-extras-space-6);
 }
 
-.sots-extras.sots-ability-sheet label input[type="checkbox"],
+.sots-extras.sots-clue label input[type="checkbox"],
 .sots-extras.sots-foe .sots-foe-ends input[type="checkbox"],
+.sots-extras.sots-foe .sots-foe-foot input[type="checkbox"],
 .sots-extras.sots-design .sots-design-foot input[type="checkbox"],
 .sots-extras.sots-hero .sots-truename input[type="checkbox"],
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"],
@@ -263,18 +272,21 @@
   height: 0.8125rem;
   margin: 0;
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   accent-color: var(--sots-extras-ink);
 }
 
-.sots-extras.sots-ability-sheet label input[type="checkbox"]::before,
+.sots-extras.sots-clue label input[type="checkbox"]::before,
 .sots-extras.sots-foe .sots-foe-ends input[type="checkbox"]::before,
+.sots-extras.sots-foe .sots-foe-foot input[type="checkbox"]::before,
 .sots-extras.sots-design .sots-design-foot input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::before,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::before,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::before,
-.sots-extras.sots-ability-sheet label input[type="checkbox"]::after,
+.sots-extras.sots-clue label input[type="checkbox"]::after,
 .sots-extras.sots-foe .sots-foe-ends input[type="checkbox"]::after,
+.sots-extras.sots-foe .sots-foe-foot input[type="checkbox"]::after,
 .sots-extras.sots-design .sots-design-foot input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::after,
@@ -283,8 +295,9 @@
   content: none;
 }
 
-.sots-extras.sots-ability-sheet label input[type="checkbox"]:checked,
+.sots-extras.sots-clue label input[type="checkbox"]:checked,
 .sots-extras.sots-foe .sots-foe-ends input[type="checkbox"]:checked,
+.sots-extras.sots-foe .sots-foe-foot input[type="checkbox"]:checked,
 .sots-extras.sots-design .sots-design-foot input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]:checked,
@@ -300,6 +313,7 @@
   margin: 0;
   padding: 0;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras .sots-gender label {
@@ -321,7 +335,15 @@
   display: block;
   padding: 0 var(--sots-extras-space-7);
   color: var(--sots-extras-ink);
-  font: 600 var(--sots-extras-text-14)/1.1875rem var(--sots-extras-serif);
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-14)/1.1875rem var(--sots-extras-serif);
+}
+
+.sots-extras .sots-gender label:first-child .sots-gender-mark {
+  border-radius: var(--sots-extras-corner-4) 0 0 var(--sots-extras-corner-4);
+}
+
+.sots-extras .sots-gender label:last-child .sots-gender-mark {
+  border-radius: 0 var(--sots-extras-corner-4) var(--sots-extras-corner-4) 0;
 }
 
 .sots-extras .sots-gender input:hover + .sots-gender-mark {
@@ -398,7 +420,7 @@
   border: var(--sots-extras-size-line) solid var(--sots-extras-text, var(--sots-extras-c-text));
   border-radius: 50%;
   background: var(--sots-extras-c-uses);
-  color: var(--sots-extras-text, var(--sots-extras-c-text));
+  color: var(--sots-extras-on-uses, var(--sots-extras-c-text));
   font-size: var(--sots-extras-text-14);
   line-height: 1;
   vertical-align: middle;
@@ -413,7 +435,7 @@
 /* a use left, as a pip */
 .sots-extras .sots-pip.is-use {
   border: var(--sots-extras-size-line) solid var(--sots-extras-text, var(--sots-extras-c-text));
-  background: var(--sots-extras-c-uses);
+  background: var(--sots-extras-pip-uses);
 }
 
 /* a use spent, whatever shows it: a ring with one stroke through it */
@@ -441,6 +463,7 @@
 /* its menu is Foundry's, on the book's paper over a board and a card alike */
 .sots-extras.sots-best-menu {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-paper);
   color: var(--sots-extras-text);
   font-family: var(--sots-extras-serif);
@@ -571,7 +594,7 @@
 /* one use of something: glass, whatever kind of row it stands in */
 .sots-extras .sots-pip.is-use.filled {
   border-color: var(--sots-extras-text, var(--sots-extras-c-text));
-  background: var(--sots-extras-c-uses);
+  background: var(--sots-extras-pip-uses);
 }
 
 /* how often a special can still be used */
@@ -625,11 +648,11 @@
 }
 
 .sots-extras .sots-pip.talent {
-  border: 2px solid var(--sots-extras-c-talent);
+  border: 2px solid var(--sots-extras-pip-talent);
 }
 
 .sots-extras .sots-pip.talent.filled {
-  background: var(--sots-extras-c-talent);
+  background: var(--sots-extras-pip-talent);
 }
 
 /* Investigative abilities: three columns, two of them stacked */
@@ -668,6 +691,10 @@
   text-align: center;
   cursor: grab;
   opacity: 0;
+}
+
+.sots-extras .sots-line-row > .sots-handle {
+  left: -0.625rem;
 }
 
 .sots-extras .sots-handle:focus-visible,
@@ -721,7 +748,7 @@
   overflow: hidden;
   color: var(--sots-extras-ink);
   font-size: var(--sots-extras-text-17);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -733,7 +760,7 @@
 /* General abilities, Allegiances, Wealth */
 .sots-extras .sots-mid {
   display: grid;
-  grid-template-columns: 56fr 44fr;
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
   gap: var(--sots-extras-space-8);
 }
 
@@ -779,7 +806,7 @@
   width: 0.75rem;
   height: 0.8125rem;
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 /* it answers a press as far as the least a target may be */
@@ -824,7 +851,7 @@
   border-radius: 0;
   background: none;
   color: var(--sots-extras-c-talent);
-  font: 600 var(--sots-extras-text-15)/1.375rem var(--sots-extras-serif);
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-15)/1.375rem var(--sots-extras-serif);
 }
 
 /* the frame alone: the shape in the colour, and the paper a line's width inside it */
@@ -877,13 +904,13 @@
 
 .sots-extras .sots-allegiances {
   flex: 1;
-  padding: var(--sots-extras-space-6) var(--sots-extras-space-7) var(--sots-extras-space-12);
+  padding: var(--sots-extras-space-6) var(--sots-extras-space-12) var(--sots-extras-space-12);
 }
 
 .sots-extras .sots-line-row {
   display: grid;
   position: relative;
-  grid-template-columns: 3.875rem 1fr auto auto;
+  grid-template-columns: 3.875rem minmax(0, 1fr) auto auto auto;
   align-items: center;
   column-gap: var(--sots-extras-space-4);
   min-height: 1.3125rem;
@@ -1036,7 +1063,7 @@
   border-radius: 50%;
   background: var(--sots-extras-coin);
   color: oklch(from var(--sots-extras-coin) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
-  font: 700 calc(var(--sots-extras-coin-size) * 0.6) / 1 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) calc(var(--sots-extras-coin-size) * 0.6) / 1 var(--sots-extras-serif);
   font-variant-numeric: lining-nums;
   text-shadow: none;
 }
@@ -1045,6 +1072,8 @@
 .sots-extras .sots-coin.is-gone {
   border: var(--sots-extras-size-line) dashed var(--sots-extras-coin);
   background: none;
+  color: inherit;
+  text-shadow: inherit;
 }
 
 .sots-extras .sots-coin img {
@@ -1052,6 +1081,14 @@
   height: 60%;
   border: 0;
   object-fit: contain;
+}
+
+/* what the players do not see (templates/unseen.hbs) */
+.sots-extras .sots-unseen {
+  display: block;
+  color: inherit;
+  font: 400 var(--sots-extras-text-12)/1.3 var(--sots-extras-serif);
+  white-space: nowrap;
 }
 
 /* what is in effect, a token each on one line */
@@ -1070,6 +1107,7 @@
   align-items: center;
   padding: 0 var(--sots-extras-space-24) 0 var(--sots-extras-space-4);
   border: var(--sots-extras-size-line-thin) solid color-mix(in srgb, var(--sots-extras-ink) 40%, transparent);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras .sots-effect input[type="number"] {
@@ -1271,6 +1309,11 @@
   letter-spacing: -0.04em;
 }
 
+/* -10 and below: three signs in a circle */
+.sots-extras .sots-tpip[data-n^="-1"]:not([data-n="-1"]) {
+  font-size: var(--sots-extras-text-10);
+}
+
 .sots-extras .sots-tpip.max {
   box-shadow: 0 0 0 1.5px var(--sots-extras-paper), 0 0 0 0.1625rem var(--sots-extras-dot, var(--sots-extras-ink));
 }
@@ -1278,7 +1321,7 @@
 .sots-extras .sots-tpip.current {
   background: var(--sots-extras-ink);
   color: var(--sots-extras-on-fill);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras .sots-statbox {
@@ -1355,7 +1398,7 @@
 
 .sots-extras.sots-chat .message-sender {
   color: var(--sots-extras-ink);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-chat .flavor-text {
@@ -1365,9 +1408,9 @@
   background: var(--sots-extras-ink);
   color: var(--sots-extras-on-fill);
   font-size: var(--sots-extras-text-14);
-  font-variant: small-caps;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-variant: var(--sots-extras-shape-caps);
+  font-weight: var(--sots-extras-weight-half);
+  letter-spacing: calc(0.08em * var(--sots-extras-shape-spread));
   text-align: center;
   clip-path: var(--sots-extras-shape-banner);
 }
@@ -1386,13 +1429,22 @@
   color: var(--sots-extras-ink);
   font-size: var(--sots-extras-text-32);
   font-variant-numeric: lining-nums;
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
   line-height: 1.1;
   box-shadow: none;
 }
 
 .sots-extras.sots-chat .investigator-ability-test select {
   font-family: inherit;
+}
+
+/* a Difficulty that stands reads as a number, not as a list to pick from */
+.sots-extras.sots-chat .investigator-ability-test select:where(:disabled) {
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 1;
+  appearance: none;
 }
 
 /* the header: portrait, name; the band runs full width under it */
@@ -1434,6 +1486,27 @@
   text-align: left;
 }
 
+/* Foundry and the system colour these for a light card; on dark paper they would be lost */
+@container style(--sots-extras-shape-scheme: dark) {
+  /* the time and the bin */
+  .sots-extras.sots-chat .message-header {
+    color: inherit;
+  }
+
+  /* the die itself stays white */
+  .sots-extras.sots-chat .investigator-ability-test .grid-area_terms [style*="rotate"] {
+    color: var(--sots-extras-paper);
+  }
+
+  .sots-extras.sots-chat .investigator-ability-test .grid-area_resolution [class*="level-success"] {
+    color: color-mix(in oklab, var(--sots-extras-c-good) 70%, var(--sots-extras-text));
+  }
+
+  .sots-extras.sots-chat .investigator-ability-test .grid-area_resolution [class*="level-error"] {
+    color: color-mix(in oklab, var(--sots-extras-c-miss) 70%, var(--sots-extras-text));
+  }
+}
+
 .sots-extras.sots-chat .dice-roll .dice-result {
   display: grid;
   grid-template-areas: "total" "formula";
@@ -1468,7 +1541,7 @@
 }
 
 .sots-extras .sots-card-name {
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras .sots-card-target button,
@@ -1477,7 +1550,7 @@
   width: auto;
   padding: 0 var(--sots-extras-space-8);
   border: 0;
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-slate);
   color: var(--sots-extras-c-cream);
   font-family: inherit;
@@ -1507,7 +1580,7 @@
 
 .sots-extras .sots-card-target .is-hit {
   color: var(--sots-extras-c-good);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras .sots-track-note .sots-broken {
@@ -1540,10 +1613,10 @@
   flex: none;
   padding: 0 var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
   font-size: 0.8em;
-  font-variant: small-caps;
+  font-variant: var(--sots-extras-shape-caps);
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -1563,7 +1636,7 @@
 
 .sots-extras .sots-card-target .is-crit {
   color: var(--sots-extras-talent);
-  font-variant: small-caps;
+  font-variant: var(--sots-extras-shape-caps);
 }
 
 .sots-extras .sots-card-bonus,
@@ -1574,12 +1647,12 @@
 
 .sots-extras .sots-card-target .is-miss {
   color: var(--sots-extras-c-miss);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras .sots-card-done::before {
   content: "✓ ";
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 /* Roll dialogs */
@@ -1600,7 +1673,7 @@
   border: 0;
   text-indent: 0;
   color: var(--sots-extras-ink);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras .sots-group .sots-name {
@@ -1719,7 +1792,6 @@
 }
 
 .sots-extras .sots-band-card [data-sots-stable],
-.sots-extras .sots-band-card [data-sots-bleed],
 .sots-extras .sots-band-card [data-sots-broken],
 .sots-extras .sots-band-card [data-sots-ending],
 .sots-extras .sots-band-card [data-sots-weave] {
@@ -1741,6 +1813,12 @@
 .sots-extras .sots-corruption-card [data-sots-curse] {
   width: 100%;
   margin-top: var(--sots-extras-space-4);
+}
+
+/* the way its sorcerer chose, once the card is answered */
+.sots-extras .sots-corruption-card [data-sots-corruption][aria-pressed="true"] {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras .sots-specials {
@@ -1863,25 +1941,6 @@
   font-family: var(--sots-extras-serif);
 }
 
-.sots-extras.sots-picker .sots-picker-band {
-  display: flex;
-  flex: none;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: 0 calc(-1 * var(--sots-extras-space-4));
-  padding: var(--sots-extras-space-6) var(--sots-extras-space-12);
-  background: var(--sots-extras-c-indigo);
-  color: var(--sots-extras-c-on-night);
-}
-
-.sots-extras.sots-picker .sots-picker-band h2 {
-  margin: 0;
-  border: 0;
-  color: inherit;
-  font-family: var(--sots-extras-display);
-  font-size: var(--sots-extras-text-19);
-}
-
 .sots-extras.sots-picker .sots-picker-kinds {
   display: flex;
   flex-wrap: wrap;
@@ -1895,9 +1954,9 @@
   height: auto;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-desk-dim);
-  color: var(--sots-extras-c-slate);
+  color: var(--sots-extras-c-desk-text);
   font-family: inherit;
 }
 
@@ -1912,25 +1971,28 @@
 }
 
 .sots-extras.sots-picker .sots-picker-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--sots-extras-space-6);
   flex: 1;
   align-content: start;
-  min-height: 0;
   margin: 0;
   padding: var(--sots-extras-space-3);
-  overflow-y: auto;
   list-style: none;
+}
+
+.sots-extras.sots-picker .sots-picker-grid li {
+  max-width: 100%;
 }
 
 .sots-extras.sots-picker .sots-picker-thumb {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: auto;
   padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   outline: 0.1875rem solid transparent;
   background: var(--sots-extras-c-desk-text);
 }
@@ -1943,12 +2005,21 @@
   outline-color: var(--sots-extras-c-slate);
 }
 
+/* every picture as tall as the next, in its own shape */
 .sots-extras.sots-picker .sots-picker-thumb img {
   display: block;
-  width: 100%;
-  aspect-ratio: 8 / 3;
+  width: auto;
+  max-width: 100%;
+  height: 7.5rem;
   border: 0;
+  object-fit: contain;
+}
+
+/* someone's portrait: a square from the top, where the face is */
+.sots-extras.sots-picker .is-face img {
+  width: 7.5rem;
   object-fit: cover;
+  object-position: top;
 }
 
 .sots-extras.sots-picker .sots-picker-hint {
@@ -2009,12 +2080,13 @@
   width: auto;
   height: auto;
   padding: var(--sots-extras-space-3) var(--sots-extras-space-12);
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   font-family: inherit;
 }
 
 .sots-extras.sots-picker .sots-picker-back {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-text);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: inherit;
   font-style: italic;
@@ -2031,12 +2103,10 @@
 /* imported journals: the adventure's ribbon on top, handouts on the city's umber */
 .sots-extras-journal .sots-journal-ribbon {
   display: block;
-  width: 100%;
+  max-width: 100%;
   max-height: 10rem;
-  margin-bottom: var(--sots-extras-space-6);
+  margin: 0 auto var(--sots-extras-space-6);
   border: 0;
-  background: var(--sots-extras-c-ribbon);
-  object-fit: contain;
 }
 
 .sots-extras-journal .sots-journal-pick {
@@ -2088,15 +2158,15 @@
 
 /* the shades of a track's bands, a row each in the GM's colour table */
 .sots-extras [data-shades="health"] {
-  --sots-extras-dot-1: var(--sots-extras-c-health1);
-  --sots-extras-dot-2: var(--sots-extras-c-health2);
-  --sots-extras-dot-3: var(--sots-extras-c-health3);
+  --sots-extras-dot-1: var(--sots-extras-pip-health1);
+  --sots-extras-dot-2: var(--sots-extras-pip-health2);
+  --sots-extras-dot-3: var(--sots-extras-pip-health3);
 }
 
 .sots-extras [data-shades="morale"] {
-  --sots-extras-dot-1: var(--sots-extras-c-morale1);
-  --sots-extras-dot-2: var(--sots-extras-c-morale2);
-  --sots-extras-dot-3: var(--sots-extras-c-morale3);
+  --sots-extras-dot-1: var(--sots-extras-pip-morale1);
+  --sots-extras-dot-2: var(--sots-extras-pip-morale2);
+  --sots-extras-dot-3: var(--sots-extras-pip-morale3);
 }
 
 /* the quick views' tracks: a bubble a point, the last one larger with the number; below 0 they stack in the bands' darkening shades */
@@ -2136,7 +2206,7 @@
   width: 1.375rem;
   height: 1.375rem;
   color: var(--sots-extras-cream);
-  font: 700 var(--sots-extras-text-14)/1 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-14)/1 var(--sots-extras-serif);
   letter-spacing: -0.04em;
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -2159,26 +2229,6 @@
   font-family: var(--sots-extras-serif);
 }
 
-.sots-extras.sots-clue .sots-clue-band {
-  display: flex;
-  gap: var(--sots-extras-space-8);
-  align-items: center;
-  margin: calc(-1 * var(--sots-extras-space-4)) calc(-1 * var(--sots-extras-space-4)) 0;
-  padding: var(--sots-extras-space-6) var(--sots-extras-space-10);
-  background: var(--sots-extras-c-indigo);
-  color: var(--sots-extras-c-on-night);
-}
-
-.sots-extras.sots-clue .sots-clue-band input {
-  flex: 1;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-family: inherit;
-  font-size: var(--sots-extras-text-17);
-  font-weight: 700;
-}
-
 .sots-extras.sots-clue .sots-clue-field {
   display: grid;
   gap: var(--sots-extras-space-2);
@@ -2192,7 +2242,7 @@
 .sots-extras.sots-clue .sots-clue-body select,
 .sots-extras.sots-clue .sots-clue-field input,
 .sots-extras.sots-clue .sots-clue-field textarea {
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-15);
 }
@@ -2205,7 +2255,7 @@
 .sots-extras.sots-clue .sots-clue-field span {
   color: var(--sots-extras-ink);
   font-size: var(--sots-extras-text-13);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 /* the page a clue is about: its link in ink, and what takes it off beside it */
@@ -2271,7 +2321,8 @@
 .sots-extras.sots-chat-pass {
   padding: 0;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
-  background: var(--sots-extras-c-on-night);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-paper);
   color: var(--sots-extras-c-desk-text);
 }
 
@@ -2288,7 +2339,7 @@
 }
 
 .sots-extras.sots-chat-pass .message-header .message-metadata {
-  color: var(--sots-extras-c-on-night);
+  color: inherit;
   font-size: var(--sots-extras-text-13);
 }
 
@@ -2316,7 +2367,7 @@
   min-height: 0;
   padding: 1px var(--sots-extras-space-8);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-slate);
   white-space: normal;
   color: var(--sots-extras-c-on-night);
@@ -2378,9 +2429,9 @@
   color: var(--sots-extras-ink);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-16);
-  font-variant: small-caps;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-variant: var(--sots-extras-shape-caps);
+  font-weight: var(--sots-extras-weight-half);
+  letter-spacing: calc(0.04em * var(--sots-extras-shape-spread));
   text-shadow: none;
 }
 
@@ -2389,7 +2440,7 @@
 }
 
 .sots-extras .sots-tabs a:hover {
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
 }
 
 .sots-extras .sots-tabs a.active {
@@ -2423,14 +2474,14 @@
   margin: 0;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-12);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   font-variant: normal;
   letter-spacing: 0;
 }
 
 .sots-extras .sots-tabs.is-side a:hover:not(.active) {
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
 }
 
 .sots-extras .sots-tabs.is-side a.active {
@@ -2458,6 +2509,7 @@
   height: 1.375rem;
   margin-bottom: var(--sots-extras-space-2);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
   text-align: center;
 }
@@ -2542,6 +2594,7 @@
   transform-origin: 0 100%;
   padding: var(--sots-extras-space-8) var(--sots-extras-space-10);
   border: var(--sots-extras-size-line-strong) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-paper);
   color: var(--sots-extras-text);
   font-family: var(--sots-extras-serif);
@@ -2559,23 +2612,17 @@
 
 .sots-extras .sots-mini-head {
   display: grid;
-  grid-template-columns: 4rem 1fr auto;
+  grid-template-columns: 1fr auto auto;
   gap: var(--sots-extras-space-8);
   align-items: start;
 }
 
-.sots-extras .sots-mini-img {
-  width: 4rem;
-  height: 4rem;
-  border: 0;
-  object-fit: cover;
-  object-position: top;
+.sots-extras .sots-mini-head > .sots-statbox {
+  grid-template-columns: 3.5rem 3.5rem;
 }
 
-.sots-extras .sots-mini-heroname {
-  font-family: var(--sots-extras-display);
-  font-size: var(--sots-extras-text-17);
-  line-height: 1.1;
+.sots-extras .sots-mini-head > .sots-mini-toggle {
+  grid-column: -2;
 }
 
 /* a track a line: its name, the band it is in, its steps, then its bubbles */
@@ -2593,7 +2640,7 @@
 }
 
 .sots-extras .sots-mini-name {
-  color: var(--sots-extras-dot, inherit);
+  color: var(--sots-extras-said, inherit);
 }
 
 /* as wide as the longest of the bands' names, so the steps hold still when the band changes */
@@ -2616,8 +2663,9 @@
   width: 1.25rem;
   height: 1.25rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   line-height: 1.125rem;
   text-align: center;
 }
@@ -2686,7 +2734,7 @@
   max-width: 100%;
   padding: 0 var(--sots-extras-space-7);
   font-size: var(--sots-extras-text-14);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   line-height: 1.0625rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2694,6 +2742,7 @@
 
 .sots-extras button.sots-mini-talent {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
 }
 
@@ -2719,6 +2768,7 @@
 .sots-extras.sots-hero .sots-bucket .sots-refill {
   width: 1.125rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   text-align: center;
 }
 
@@ -2751,7 +2801,7 @@
 
 .sots-extras .sots-found-name {
   color: var(--sots-extras-ink);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras .sots-found-text {
@@ -2769,6 +2819,7 @@
 .sots-extras.sots-hero .sots-journal-box .sots-journal-bar > button {
   padding: var(--sots-extras-space-2) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
 }
 
@@ -2788,15 +2839,6 @@
 .sots-extras.sots-give .sots-give-list {
   display: grid;
   gap: var(--sots-extras-space-4);
-}
-
-.sots-extras.sots-clue.sots-ability-sheet .sots-clue-band {
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-on-fill);
-}
-
-.sots-extras.sots-ability-sheet:has(.sots-special-costs) .sots-clue-band {
-  background: var(--sots-extras-c-foe);
 }
 
 .sots-extras.sots-clue.sots-ability-sheet .sots-special-costs label > span {
@@ -2821,11 +2863,11 @@
   gap: var(--sots-extras-space-6);
   align-items: center;
   font-size: var(--sots-extras-text-13);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input[type="number"] {
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-15);
   width: 3rem;
@@ -2838,7 +2880,7 @@
 
 .sots-extras.sots-ability-sheet .sots-does-row {
   display: grid;
-  grid-template-columns: 0.75rem minmax(0, 1fr) 3rem 9rem 1.25rem;
+  grid-template-columns: 0.75rem minmax(0, 1fr) 3rem 9rem auto auto;
   gap: var(--sots-extras-space-6);
   align-items: center;
   padding-bottom: var(--sots-extras-space-4);
@@ -2864,7 +2906,7 @@
   border: 0;
   background: none;
   color: var(--sots-extras-ink);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-ability-sheet .sots-does-add {
@@ -2901,7 +2943,7 @@
 }
 
 .sots-extras .sots-tpip[data-band] {
-  color: var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink)));
+  color: color-mix(in oklab, var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink))) var(--sots-extras-shape-said), var(--sots-extras-ink));
 }
 
 /* filled from the low end up to the pool, each circle in its own band's shade */
@@ -2914,10 +2956,16 @@
   color: oklch(from var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink))) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
 }
 
-/* a combat row's weapon: a line under the row, opening the weapon's sheet */
+/* a combat row's weapon: a line under its name, clear of the Talent's, opening the weapon's sheet */
 .sots-extras .sots-grow-row .sots-weapon {
-  grid-column: 2 / -1;
+  grid-row: 2;
+  grid-column: 1 / span 3;
   justify-self: start;
+  max-width: 100%;
+  margin-bottom: calc(-1 * var(--sots-extras-space-18));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   width: auto;
   height: auto;
   padding: 0;
@@ -2940,7 +2988,7 @@
   margin: var(--sots-extras-space-6) 0;
   padding: var(--sots-extras-space-6) var(--sots-extras-space-8);
   border-left: 3px solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   font-size: var(--sots-extras-text-14);
 }
 
@@ -2957,7 +3005,7 @@
 
 .sots-extras .sots-foe-build dt {
   color: var(--sots-extras-ink);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   text-shadow: none;
 }
 
@@ -2977,10 +3025,11 @@
 .sots-extras .sots-foe-figure-take {
   padding: 0 var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
 }
 
-.sots-extras .sots-statbox input.is-changed {
+.sots-extras .sots-statbox :is(input, output).is-changed {
   color: var(--sots-extras-changed);
   font-weight: 700;
 }

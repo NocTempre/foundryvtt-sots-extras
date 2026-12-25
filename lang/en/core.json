@@ -26,7 +26,10 @@
     "Frame": {
       "Edit": "Edit",
       "Leave": "Close without saving?",
-      "LeaveSure": "What you changed in this window is not saved yet. Close it and lose the changes?"
+      "Unseen": "Hidden",
+      "LeaveSure": "What you changed in this window is not saved yet. Close it and lose the changes?",
+      "Name": "Name",
+      "Picture": "Change the picture"
     },
     "Divider": {
       "Tip": "Drag to resize. Arrow keys move it; double-click resets."
@@ -41,6 +44,7 @@
       "Deleted": "The roll is gone, and its points are back.",
       "Stays": "The roll is gone. Its damage was applied, so its points stay spent.",
       "Used": "What the points paid for has been used since, so they stay spent.",
+      "Since": "What this changed has changed again since. Undo the later change first.",
       "Accept": "Accept",
       "Refuse": "Refuse: point back",
       "Accepted": "The GM accepts.",

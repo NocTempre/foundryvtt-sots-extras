@@ -1,7 +1,7 @@
 <section class="sots-buckets">
   <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Sheet.Tokens.Title"}}</h2>
   <div class="sots-box sots-bucket-box">
-    <div class="sots-bucket-group sots-list" data-list-name="buckets">
+    <div class="sots-bucket-group sots-list" data-list-name="buckets" data-endless>
       {{#each buckets}}
       <div class="sots-bucket" data-entry="{{id}}">
         <input type="text" class="sots-pool-name" data-list="buckets" data-field="name" value="{{name}}" placeholder="{{localize 'SOTS-EXTRAS.Sheet.NewPool'}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.PoolName'}}">

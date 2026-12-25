@@ -6,8 +6,9 @@
  * book holds. Only in a world without the book, and it leaves none.
  */
 import fs from "node:fs";
+import { chaseSays } from "./chase-board.mjs";
 import { expect, test } from "./fixtures.mjs";
-import { barePictures, cleanup, importBook } from "./lf.mjs";
+import { barePictures, cleanup, cluesTelling, importBook, lostPictures } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const BOOK = { id: "btl", label: "Brought to Light", file: process.env.SOTS_PDF_BTL };
@@ -18,6 +19,8 @@ const SHOTS = "aia-tmp/shots/btl-import";
 const held = (/** @type {Page} */ gm) =>
   gm.evaluate(async (id) => {
     const { peopleIn } = await import(new URL("/modules/sots-extras/scripts/adventure/who.mjs", location.href).href);
+    const { opensSorcery } = await import(new URL("/modules/sots-extras/scripts/rules/sorcery-track.mjs", location.href).href);
+    const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
     const g = /** @type {any} */ (game);
     const ours = (/** @type {any} */ d) => d.getFlag("sots-extras", "import")?.book === id;
     const flag = (/** @type {any} */ s) => s.getFlag("sots-extras", "adventure");
@@ -39,6 +42,9 @@ const held = (/** @type {Page} */ gm) =>
         strangers: clues.flatMap((/** @type {any} */ c) => [...(c.system.meant ?? [])]).filter((/** @type {string} */ x) => !heroes.some((/** @type {any} */ h) => h.id === x)).length,
         costs: clues.filter((/** @type {any} */ c) => [c.system.costs?.health, c.system.costs?.morale].some(Boolean)).length,
         asks: scenes.filter((/** @type {any} */ s) => Object.values(flag(s).start ?? {}).length).map((/** @type {any} */ s) => flag(s).n),
+        // what its beats ask of the heroes, and what a failure does
+        tests: scenes.flatMap((/** @type {any} */ s) => Object.values(flag(s).sections ?? {}).flatMap((/** @type {any} */ x) => (x.asks ?? []).filter((/** @type {any} */ a) => a.kind !== "chase").map((/** @type {any} */ a) => [a.kind, ...a.keys, a.difficulty, a.damage, a.leaves]))),
+        chases: scenes.flatMap((/** @type {any} */ s) => Object.values(flag(s).sections ?? {}).flatMap((/** @type {any} */ x) => (x.asks ?? []).filter((/** @type {any} */ a) => a.kind === "chase").map((/** @type {any} */ a) => ({ ...a.chase, people: a.chase.people.map((/** @type {any} */ p) => ({ ...p, from: p.who === "party" ? p.who : (/** @type {any} */ (foundry).utils.fromUuidSync(p.who)?.getFlag("sots-extras", "import")?.id ?? "") })) })))),
         // who stands in each scene: the book's people, and how many of its foes
         cast: scenes.flatMap((/** @type {any} */ s) => peopleIn(s).filter((/** @type {any} */ x) => x.actor.getFlag("sots-extras", "npc"))).length,
         foes: scenes.map((/** @type {any} */ s) => peopleIn(s).filter((/** @type {any} */ x) => !x.actor.getFlag("sots-extras", "npc")).length),
@@ -52,6 +58,8 @@ const held = (/** @type {Page} */ gm) =>
     });
     return {
       adventures,
+      // the effect one of them leaves, beside whatever else the rules values hold
+      effects: getTable("effects").filter((r) => String(r.key).startsWith(`${id}-`)).map((r) => [r.key, Boolean(r.name), r.stat, r.n, r.lasts]),
       foes: actors.filter((/** @type {any} */ a) => a.type === "npc" && !a.getFlag("sots-extras", "npc")).length,
       // named here, printed in the core book; and one with a second shape
       blank: actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "standIn")).length,
@@ -61,6 +69,8 @@ const held = (/** @type {Page} */ gm) =>
       people: actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "npc")).length,
       heroes: heroes.length,
       pictured: heroes.filter((/** @type {any} */ a) => a.img.includes(`${id}-art`)).length,
+      // a hero whose sheet prints another ability in Corruption's place
+      sorcery: heroes.flatMap((/** @type {any} */ a) => a.items.filter((/** @type {any} */ i) => i.getFlag("sots-extras", "imported") === "sorcery").map((/** @type {any} */ i) => [Boolean(i.name) && i.name !== "Corruption", i.system.rating, opensSorcery(i), a.items.getName("Corruption").system.rating])),
       // hits a foe's own Armor and Grit turn back on whoever dealt them
       turners: actors.filter((/** @type {any} */ a) => a.items.some((/** @type {any} */ i) => ["turnsArmor", "turnsGrit"].every((stat) => Object.values(i.system.does ?? {}).some((/** @type {any} */ d) => d.stat === stat)))).length,
       gear: gear.flat().filter((/** @type {any} */ i) => i.type === "equipment").length,
@@ -80,13 +90,14 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
     const first = await held(gm);
     fs.writeFileSync(`${SHOTS}/held.json`, JSON.stringify({ ...first, ids: first.ids.length }, null, 2));
 
-    await test.step("every scene, clue, foe and hero is there", () => {
+    await test.step("every scene, clue, foe and hero is there, and no clue tells players what is the GM's", async () => {
       expect(first.adventures.map((/** @type {any} */ a) => a.scenes)).toEqual([[0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [0, 1, 2, 3, 4, 5, 6]]);
-      expect(first.adventures.map((/** @type {any} */ a) => a.clues)).toEqual([24, 38, 55, 28]);
+      expect(first.adventures.map((/** @type {any} */ a) => a.clues)).toEqual([24, 39, 55, 28]);
       expect(first.adventures.map((/** @type {any} */ a) => a.loose)).toEqual([[], [], [], []]);
+      expect(await cluesTelling(gm)).toEqual([]);
       expect(first.adventures.every((/** @type {any} */ a) => a.hidden && !a.adrift)).toBe(true);
       expect([first.foes, first.people, first.heroes, first.pictured, first.gear, first.turners]).toEqual([30, 4, 24, 24, 2, 2]);
-      expect(first.shapes).toBe(1);
+      expect([first.shapes, first.sorcery]).toEqual([1, [[true, 3, true, 0]]]);
       // with the core book imported, the foe only it prints comes filled in
       expect([first.blank, first.bare]).toEqual(core ? [0, 0] : [1, 1]);
     });
@@ -96,6 +107,16 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
       expect(first.adventures.map((/** @type {any} */ a) => a.asks)).toEqual([[0, 1], [0], [0], [0]]);
     });
 
+    await test.step("a ward to blunder into and to disarm, and a fear that leaves its effect", () => {
+      expect(first.adventures.map((/** @type {any} */ a) => a.tests)).toEqual([[], [["each", "health", 4, "8", ""], ["sum", "burglary", 8, "", ""]], [], [["each", "morale", 4, "4", "btl-effect1"]]]);
+      // the chase the first begins with: each side tests with its own, and what else is done raises that action
+      expect(first.adventures.map((/** @type {any} */ a) => a.chases.map((/** @type {any} */ x) => chaseSays(x)))).toEqual([[{
+        rules: ["fail all", "key b malus", "key a athletics", "diff all 4", "act all 2 act", "bolt a"],
+        people: [["foe2", "b", ""], ["foe2", "b", ""], ["foe2", "b", ""], ["party", "a", "bolt"]],
+      }], [], [], []]);
+      expect(first.effects).toEqual([["btl-effect1", true, "moreMorale", 2, "scene"]]);
+    });
+
     await test.step("everyone stands in their scene, one card each, and the players see none of them yet", () => {
       expect(first.adventures.map((/** @type {any} */ a) => a.cast)).toEqual([0, 0, 4, 0]);
       expect(first.adventures.map((/** @type {any} */ a) => a.foes)).toEqual([[0, 1, 0, 3, 0, 4, 2], [0, 0, 0, 0, 2], [0, 0, 0, 0, 0, 2, 0, 0, 3, 4, 0], [0, 0, 0, 2, 0, 2, 2]]);
@@ -103,7 +124,8 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
       expect(first.adventures[0].most).toBe(24);
     });
 
-    await test.step("every portrait and handout shows something", async () => {
+    await test.step("every picture is where the register says, and shows something", async () => {
+      expect(await lostPictures(gm, BOOK.id)).toEqual([]);
       expect(await barePictures(gm, BOOK.id)).toEqual([]);
     });
 

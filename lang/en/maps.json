@@ -14,7 +14,7 @@
       "OutOfReach": "out of reach",
       "Linked": "{names} stand together. Click to open the link and drag one out.",
       "Unlinked": "The link of {names} is open. Click to link them again.",
-      "Placing": "Say how far away the foes start, then drag anyone who stands somewhere else. Drop one foe on another to link them.",
+      "Placing": "Say how far away the foes start, and drag anyone who stands somewhere else. Drag the heroes to how far they are from each other. Drop one foe on another to link them.",
       "Idle": "{who} is up. Drag a coin nearer or farther, or move it with the left and right arrow keys.",
       "IdleMany": "{who} are up and move together. Drag them nearer or farther, or use the left and right arrow keys.",
       "Placed": "{who} is at {now} from {whom}.",
@@ -62,8 +62,8 @@
       },
       "SideSays": {
         "none": "Could anyone be caught off guard? If the two sides saw or heard each other coming, nobody is.",
-        "heroes": "The foes were hidden. Each hero tests Stealth to notice them in time.",
-        "foes": "The heroes sneak up. One hero tests Stealth for all of them, against each foe's Alertness."
+        "heroes": "The heroes might be caught off guard: the foes were hidden. Each hero tests Stealth to notice them in time.",
+        "foes": "The foes might be caught off guard: the heroes sneak up. One hero tests Stealth for all of them, against each foe's Alertness."
       },
       "Strong": "Well hidden: a Vigilance point makes the roll easier, and no longer avoids it",
       "Lead": "Who leads the way",

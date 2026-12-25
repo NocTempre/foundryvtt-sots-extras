@@ -1,9 +1,9 @@
 /**
  * A line in the chat for what the module changed on someone's sheet, with an
  * Undo. A number goes back by what was added or taken, so what play did to it
- * since stays; any other value goes back only while nobody has changed it
- * since. The GM may undo any line, a player one that changed only what is
- * theirs; the GM's client makes the writes (relay.mjs).
+ * since stays; one that was set, and any other value, goes back only while
+ * nobody has changed it since. The GM may undo any line, a player one that
+ * changed only what is theirs; the GM's client makes the writes (relay.mjs).
  *
  * A roll's own card has one too, for the points the roll took: they go back to
  * what paid them, and the roll stays as it fell. Deleting the roll gives them
@@ -22,11 +22,12 @@ import { gmIds, onCard, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
-/** @typedef {{uuid: string, path: string, was?: unknown, now?: unknown, row?: string, field?: string, boost?: string, chase?: string}} Change one value of one document, before and after; none for a value that was not there; row and field: for a list, the number in one entry of it; boost: in place of a path, the ability whose boost it is (boost.mjs); chase: the row of a hero whose points for that ability alone, given by the GM, it is (chase.mjs) */
+/** @typedef {{uuid: string, path: string, was?: unknown, now?: unknown, row?: string, field?: string, set?: boolean, boost?: string}} Change one value of one document, before and after; none for a value that was not there; row and field: for a list, the number in one entry of it; set: a number typed in place of another, not added to it; boost: in place of a path, the ability whose boost it is (boost.mjs) */
 /** @typedef {{pool: string, n: number, held?: boolean}} Tokens what a party pool gained, or lost below 0; held: earned in a chase */
 /** @typedef {{text?: string, page?: string, blank?: boolean, asks?: boolean, answer?: "yes"|"no"}} Told what the table says a line does: in whose words, the page that allows it, and whether the GM may refuse it, which undoes the line */
 /** @typedef {{on: string, data: Record<string, any>, type?: "Item"}} Ended a temporary effect that was ended, or an item taken off, whole, and the uuid of whose it was */
-/** @typedef {{changes: Change[], made: string[], ended?: Ended[], tokens: Tokens|null, lines?: {on: string, id: string}[], done?: boolean, left?: string[], roll?: boolean, whole?: boolean, needs?: string}} Undo roll: the points a roll took; whole: nothing goes back once any of it has been used; made: documents created, by uuid; lines: what was noted in a hero's journal; left: what had changed since, and stayed; needs: a document without which it can't be put back */
+/** @typedef {{on: string, form: string}} Turned a foe that turned to another form, by uuid, and the id of the one it left */
+/** @typedef {{changes: Change[], made: string[], ended?: Ended[], turned?: Turned, tokens: Tokens|null, lines?: {on: string, id: string}[], done?: boolean, left?: string[], roll?: boolean, whole?: boolean|string[], needs?: string}} Undo roll: the points a roll took; whole: nothing goes back once any of it has been used, or any of these paths alone; made: documents created, by uuid; lines: what was noted in a hero's journal; left: what had changed since, and stayed; needs: a document without which it can't be put back */
 
 const t = words("Undo");
 export const sync = (/** @type {string} */ uuid) => /** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }));
@@ -74,11 +75,11 @@ export async function changeItems(actor, updates) {
  */
 export const rowChange = (doc, path, row, field, { was, now }) => ({ uuid: String(doc.uuid), path, row, field, was, now });
 
-/** @typedef {{changes?: Change[], made?: string[], ended?: Ended[], tokens?: Tokens|null, lines?: {on: string, id: string}[], needs?: string, whole?: boolean}} Did whole: nothing goes back once any of it has been used */
+/** @typedef {{changes?: Change[], made?: string[], ended?: Ended[], turned?: Turned, tokens?: Tokens|null, lines?: {on: string, id: string}[], needs?: string, whole?: boolean|string[]}} Did whole: nothing goes back once any of it has been used, or any of these paths alone */
 
 /** The flags that let a line in the chat be undone; none where it changed nothing. */
-const undoFlag = (/** @type {Did} */ { changes = [], made = [], ended = [], tokens = null, lines = [], needs = "", whole = false }) =>
-  (changes.length || made.length || ended.length || tokens ? { undo: { changes, made, ended, tokens, ...(lines.length ? { lines } : {}), ...(needs ? { needs } : {}), ...(whole ? { whole } : {}) } } : {});
+const undoFlag = (/** @type {Did} */ { changes = [], made = [], ended = [], turned, tokens = null, lines = [], needs = "", whole = false }) =>
+  (changes.length || made.length || ended.length || turned || tokens ? { undo: { changes, made, ended, tokens, ...(turned ? { turned } : {}), ...(lines.length ? { lines } : {}), ...(needs ? { needs } : {}), ...(whole ? { whole } : {}) } } : {});
 
 /** The flags that carry what the table says a line does; none where nobody said or is asked. */
 const toldFlag = (/** @type {Told|null} */ told) => (told?.text || told?.asks || told?.blank ? { told } : {});
@@ -145,16 +146,18 @@ const within = (/** @type {any} */ doc, /** @type {string} */ path, /** @type {n
   return path.endsWith(".used") ? Math.max(0, next) : next;
 };
 
-/** What a line made that has since been used, so it can't be taken back as if it had not: a curse laid from its card. */
-const used = (/** @type {Undo} */ undo) => undo.made.some((uuid) => sync(uuid)?.getFlag?.(MODULE_ID, "curse")?.laid) || undo.changes.some(({ uuid, path, was, now }) => {
+/** What a line made that has since been used, so it can't be taken back as if it had not: a curse laid from its card, or points of a boost. */
+const used = (/** @type {Undo} */ undo) => undo.made.some((uuid) => sync(uuid)?.getFlag?.(MODULE_ID, "curse")?.laid) || undo.changes.some(({ uuid, path, was, now, boost }) => {
+  if (Array.isArray(undo.whole) && !undo.whole.includes(path)) return false;
   const doc = sync(uuid);
+  if (doc && boost) return boostOf(doc, boost) < Number(now) - Number(was);
   return doc && !(typeof was === "number" && typeof now === "number") && print(valueOf(doc, path)) !== print(now);
 });
 
-/** @type {(row: string, key: string, n: number) => Promise<boolean>} gives a hero in a chase or race those points back; false where it is over */
-let chaseGives = () => Promise.resolve(false);
-export const onChaseGives = (/** @type {typeof chaseGives} */ give) => {
-  chaseGives = give;
+/** @type {(turned: Turned) => Promise<unknown>} turns a foe back to the form it left */
+let turnBack = () => Promise.resolve();
+export const onTurnBack = (/** @type {typeof turnBack} */ turn) => {
+  turnBack = turn;
 };
 
 /**
@@ -164,9 +167,9 @@ export const onChaseGives = (/** @type {typeof chaseGives} */ give) => {
  * @param {Record<string, unknown>} update what the document is updated with so far, by path
  * @returns {boolean} whether it could be: false where it has changed since
  */
-function valueBack(doc, { path, was, now }, update) {
+function valueBack(doc, { path, was, now, set }, update) {
   const at = update[path] ?? valueOf(doc, path);
-  if (typeof was === "number" && typeof now === "number" && typeof at === "number") {
+  if (!set && typeof was === "number" && typeof now === "number" && typeof at === "number") {
     // points spent since they came are gone: a pool goes no lower than it can
     const next = at - now + was;
     update[path] = within(doc, path, at, was, path === "system.pool" ? Math.max(Math.min(at, Number(doc.system.min) || 0), next) : next);
@@ -186,11 +189,9 @@ function rowBack(/** @type {any} */ doc, /** @type {Change} */ { path, was, now,
   return true;
 }
 
-/** The same for an ability's boost, written at once: false where it was given in a chase that is over. */
-async function boostBack(/** @type {any} */ doc, /** @type {string} */ boost, /** @type {Change} */ { was, now, chase }) {
-  const n = Number(was) - Number(now);
-  if (chase) return chaseGives(chase, boost, n);
-  await setBoost(doc, boost, boostOf(doc, boost) + n);
+/** The same for an ability's boost, written at once. */
+async function boostBack(/** @type {any} */ doc, /** @type {string} */ boost, /** @type {Change} */ { was, now }) {
+  await setBoost(doc, boost, boostOf(doc, boost) + Number(was) - Number(now));
   return true;
 }
 
@@ -230,6 +231,11 @@ export async function revert(undo) {
   return left;
 }
 
+/** Puts back the effects a line ended and the items it took off. */
+async function resume(/** @type {Ended[]} */ ended = []) {
+  for (const { on, data, type = "ActiveEffect" } of ended) if (sync(on) && !sync(on).getEmbeddedCollection(type).has(data._id)) await sync(on).createEmbeddedDocuments(type, [data], { keepId: true });
+}
+
 /**
  * Puts back what a line changed; runs on the GM's client.
  * @param {any} message
@@ -239,11 +245,15 @@ async function putBack(message, deleted = false) {
   const undo = /** @type {Undo|undefined} */ (message.getFlag(MODULE_ID, "undo"));
   if (!undo || undo.done) return;
   if (undo.whole && used(undo)) {
-    void ui.notifications?.info(t("Used"), { console: false });
+    void ui.notifications?.info(t(Array.isArray(undo.whole) ? "Since" : "Used"), { console: false });
+    // its button works again, for when what used it has been undone
+    void /** @type {any} */ (ui).chat?.updateMessage(message);
     return;
   }
+  // first of all: what else goes back is of the form it left
+  if (undo.turned && sync(undo.turned.on)) await turnBack(undo.turned);
   const left = await revert(undo);
-  for (const { on, data, type = "ActiveEffect" } of undo.ended ?? []) if (sync(on) && !sync(on).getEmbeddedCollection(type).has(data._id)) await sync(on).createEmbeddedDocuments(type, [data], { keepId: true });
+  await resume(undo.ended);
   for (const { on, id } of undo.lines ?? []) if (sync(on) && !left.has(String(sync(on).name))) await ungranted(sync(on), id);
   // tokens go with what they were for: a foe already reset by hand has given its own back
   if (undo.tokens && !left.size) await undoTokens(undo.tokens);
@@ -438,6 +448,9 @@ function drawUndo(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
   if (shown) drawStanding(message, card, undo, told);
 }
 
+/** Whether what a line asks the GM has its answer. */
+const answered = (/** @type {any} */ message) => Boolean(message.getFlag(MODULE_ID, "told")?.answer || message.getFlag(MODULE_ID, "undo")?.done);
+
 export function registerUndo() {
   Hooks.on("preCreateChatMessage", stampPaid);
   // the options of a deletion are shared by all it takes, and Foundry does not say in them that the chat was cleared
@@ -453,6 +466,8 @@ export function registerUndo() {
     const user = game.users?.get(userId);
     if (undo && mayUndo(user) && stands(undo) && !landed(message)) {
       return inTurn(message, async () => {
+        // another GM may have answered first
+        if (data.refused && answered(message)) return;
         if (data.refused) await message.update({ [`flags.${MODULE_ID}.told.answer`]: "no" });
         await putBack(message);
       });
@@ -463,7 +478,7 @@ export function registerUndo() {
   onRelay("answer", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const user = /** @type {any} */ (game.users?.get(userId));
-    if (user?.isGM && message?.getFlag(MODULE_ID, "told")?.asks) return message.update({ [`flags.${MODULE_ID}.told.answer`]: "yes" });
+    if (user?.isGM && message?.getFlag(MODULE_ID, "told")?.asks) return inTurn(message, () => (answered(message) ? undefined : message.update({ [`flags.${MODULE_ID}.told.answer`]: "yes" })));
 
     return undefined;
   });

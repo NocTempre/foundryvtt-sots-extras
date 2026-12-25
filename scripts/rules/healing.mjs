@@ -117,7 +117,7 @@ async function bolster(item, patients, { pool, skill, cost, work }) {
   if (!got) return;
   const rows = lines(got).filter((r) => r.patient && r.points);
   if (total(rows) > pool) {
-    void ui.notifications?.warn(t("TooMany", { n: total(rows), pool }));
+    void ui.notifications?.warn(t("TooMany", { n: total(rows), pool }), { console: false });
     return;
   }
   /** @type {import("./undo.mjs").Change[]} */
@@ -165,8 +165,8 @@ function patientsFor(healer, choking) {
   return all.filter((p, i) => p.uuid && !(choking && p.uuid === healer.uuid) && all.findIndex((o) => o.uuid === p.uuid) === i);
 }
 
-/** The band a patient's track is in. */
-const bandOf = (/** @type {any} */ patient, /** @type {string} */ track) => heroBands(patient).find((b) => b.track === track)?.band;
+/** The band that counts for a patient's track. */
+const bandOf = (/** @type {any} */ patient, /** @type {string} */ track) => heroBands(patient).find((b) => b.track === track)?.band ?? 0;
 
 /**
  * The Investigative ability a point of which heals the badly hurt at the full rate, where one of them is and the healer has it.
@@ -175,7 +175,7 @@ const bandOf = (/** @type {any} */ patient, /** @type {string} */ track) => hero
  * @param {Patient[]} patients
  * @param {number} cost
  */
-const fullPayer = (healer, track, patients, cost) => (cost > 0 && patients.some((p) => bandOf(foundry.utils.fromUuidSync(p.uuid), track) === 2) ? payerOf(healer, FULL[track], cost) : null);
+const fullPayer = (healer, track, patients, cost) => (cost > 0 && patients.some((p) => bandOf(foundry.utils.fromUuidSync(p.uuid), track) >= 2) ? payerOf(healer, FULL[track], cost) : null);
 
 /**
  * Whether the healer's Talent heals the healer at the full rate too: Bind Wounds' alone, unless an optional rule gives it to all.
@@ -199,6 +199,12 @@ function ratesFor({ healer, track, byPoint }) {
   return { ...rules, healOther: trained ? rules.spendHeal : rules.spendHealLow, healSelf: rules.spendHealLow };
 }
 
+/** The words for how a sum came about: at the full rate, at the slower one, or some of each. */
+const worksBy = (/** @type {{divisor: number, full: number}} */ sum) => {
+  if (sum.divisor <= 1) return "Works";
+  return sum.full ? "WorksBoth" : "WorksCut";
+};
+
 /**
  * What the answers come to by the rules.
  * @param {Facts} facts
@@ -210,10 +216,10 @@ function workingFor(facts) {
   return (/** @type {Answers} */ answers) => {
     const patient = /** @type {any} */ (foundry.utils.fromUuidSync(String(answers.patient)));
     const points = Math.max(0, Math.min(pool, int(answers.points)));
-    const full = Boolean(skill && answers.full && bandOf(patient, track) === 2);
-    const band = full || byPoint ? 0 : bandOf(patient, track) ?? 0;
-    const sum = healWorking({ points, self: patient?.uuid === healer.uuid, talent, band }, rates);
-    const says = t(sum.divisor > 1 ? "WorksCut" : "Works", sum);
+    const full = Boolean(skill && answers.full && bandOf(patient, track) >= 2);
+    const band = full || byPoint ? 0 : bandOf(patient, track);
+    const sum = healWorking({ points, self: patient?.uuid === healer.uuid, talent, band, at: trackOf(patient, track).value }, rates);
+    const says = t(worksBy(sum), { ...sum, slow: sum.points - sum.full, track: t(track) });
     // a poison that keeps wounds from closing (core p. 90; rounded down: an inference), by nothing while the value is blank
     const { healsLess, healsNone } = nowOf(patient);
     if (healsNone) return { patient, points, full, sum: { ...sum, n: 0 }, says: `${says}. ${t("PoisonNone")}` };

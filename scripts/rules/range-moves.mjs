@@ -24,8 +24,6 @@ import { int } from "../numbers.mjs";
 const FLAG = "field";
 /** How far off a saved fight's foes start, by its band; 0 leaves it to be said when the fight opens. */
 const STARTS = "startsAt";
-/** Heroes with no range between them yet start in each other's company: the second band, not at arm's reach. */
-const NEAR = 2;
 
 /**
  * The ranges of a fight, whole.
@@ -90,7 +88,7 @@ function after(combat, change) {
     case "meet": return meet(field, around, change);
     case "link": return toggleLink(field, change.id);
     case "along": return takeAlong(field, around, change.id);
-    case "apart": return apart(field, around, change.n, NEAR);
+    case "apart": return apart(field, around, change.n);
     default: return back(field);
   }
 }
@@ -106,7 +104,7 @@ export async function changeRanges(change) {
 
 /** A fight not begun yet takes how far off its foes start, over the tracker. */
 function startsField(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
-  element.querySelector(".sots-fight-range")?.remove();
+  element.querySelector(".sots-fight-range:not(.sots-fight-bout)")?.remove();
   const combat = app.viewed;
   const names = bandNames();
   if (!game.user?.isGM || !combat || combat.started || !names.length) return;
@@ -128,7 +126,7 @@ export function registerRangeMoves() {
   Hooks.on("updateCombat", (/** @type {any} */ combat, /** @type {any} */ change) => {
     const n = Number(combat.getFlag(MODULE_ID, STARTS)) || 0;
     if (!change.flags?.[MODULE_ID]?.begun || !n || !game.users?.activeGM?.isSelf) return;
-    void inTurn(combat, () => combat.setFlag(MODULE_ID, FLAG, apart(rangesOf(combat), aroundOf(combat), n, NEAR)));
+    void inTurn(combat, () => combat.setFlag(MODULE_ID, FLAG, apart(rangesOf(combat), aroundOf(combat), n)));
   });
   onRelay("ranges", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const combat = fight();

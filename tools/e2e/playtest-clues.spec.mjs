@@ -137,7 +137,7 @@ test("free leads are given, a look finds what it reaches, and the GM's list mend
     await expect(line("strict").locator("textarea[name='system.lead']")).toBeFocused();
     await line("strict").locator("[data-action=done]").click();
     // Edit opens every cell at once; what is typed lands on its own clue, with the cursor still in its row after a redraw
-    await manager.locator("[data-action=all]").click();
+    await manager.locator("[data-action=editBoard]").click();
     await expect(manager.locator("[data-action=edit]")).toHaveCount(0);
     await gm.screenshot({ path: "aia-tmp/shots/clues-manager-edit.png" });
     const box = (/** @type {string} */ key, /** @type {string} */ field) => line(key).locator(`textarea[name="system.${field}"]`);
@@ -155,7 +155,7 @@ test("free leads are given, a look finds what it reaches, and the GM's list mend
     await box("hidden", "gm").click();
     await expect.poll(() => held("strict")).toBe("Made-up second note");
     expect(await held("hidden")).toBe("Made-up first note");
-    await manager.locator("[data-action=all]").click();
+    await manager.locator("[data-action=editBoard]").click();
     await expect(line("strict").locator("[data-cell=learn]")).toContainText("Made-up second note");
     // a new clue is written straight into another scene
     await manager.locator("select[name=scene]").selectOption("2");

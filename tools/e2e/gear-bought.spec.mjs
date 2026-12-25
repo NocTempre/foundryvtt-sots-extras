@@ -5,7 +5,7 @@
  * Invented names and numbers; all it made is deleted.
  */
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { expect, penOn, test, toPageOf } from "./fixtures.mjs";
 
 const RULES = {
   attackSpendBonus: 3, generalSpendBonus: 3, handRange: 2, rangeRaise: 2, critMargin: 50,
@@ -50,6 +50,7 @@ test("gear has its price, bought with Wealth or had by Preparedness", { tag: ["@
     await expect(sheet.locator("[name='system.size']")).toHaveValue("Small");
     await expect(sheet.locator("[name='system.price']")).toHaveValue("Difficulty +3");
     await expect(sheet.locator("multi-select[name='system.ranges']")).toContainText("Down the lane");
+    await penOn(sheet);
     await toPageOf(sheet.locator("[name='system.price']"));
     await sheet.locator("[name='system.price']").fill("Wealth 2");
     await sheet.locator("[name='system.price']").press("Tab");

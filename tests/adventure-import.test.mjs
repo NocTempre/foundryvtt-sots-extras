@@ -124,6 +124,9 @@ void test("one-sided links fade, a scene with none is flagged", () => {
   assert.ok(ys[0] < ys[1] && ys[1] < ys[2] && ys[2] === ys[3] && ys[3] < ys[4]);
   assert.equal((svg.match(/stroke-dasharray="6 4"/gu) ?? []).length, 1);
   assert.match(mapSvg(scenes, edgesOf(scenes), { solid: "S & s", faded: "F", dashed: "D" }, "Map"), /S &#38; s<\/text>/u);
+  // the key's lines are the map's own, or nobody can match them
+  const strokes = [...mapSvg(scenes, edgesOf(scenes), { solid: "S", faded: "F", dashed: "D" }).matchAll(/ stroke="(?<ink>[^"]+)" stroke-width="10"/gu)].map((m) => m.groups?.ink);
+  assert.deepEqual([...new Set(strokes)], ["var(--sots-extras-c-map)"]);
 });
 
 void test("a bullet as tall as a heading is still a bullet", () => {

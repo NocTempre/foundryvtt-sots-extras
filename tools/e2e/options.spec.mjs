@@ -178,9 +178,8 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
     await editing("character");
     const made = group.locator(".sots-row").last();
     await made.locator(".sots-name").click({ button: "right" });
-    await gm.locator(".sots-roll-dialog [data-action=toggleControls]").click();
-    await gm.locator("#context-menu li", { hasText: "What it does" }).click();
-    const does = gm.locator("dialog.application", { hasText: "What it does" });
+    await gm.locator(".sots-roll-dialog [data-menu=sotsDoes]").click();
+    const does = gm.locator("dialog.application:has([name=opens])");
     await does.locator("[name=opens]").check();
     await does.locator("button[data-action=ok]").click();
     await made.locator("[data-field=rating]").fill("2");

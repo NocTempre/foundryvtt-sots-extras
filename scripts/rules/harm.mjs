@@ -16,6 +16,7 @@ import { tell } from "./undo.mjs";
 import { addButton, onCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { seenName } from "./sides.mjs";
 
 /** @typedef {import("./harm-math.mjs").Harm} Harm */
 /** @typedef {{formula: string, left: number|null, track: "health"|"morale", bare: boolean, test?: import("./called-test.mjs").Called}} Goes test: what each round asks for in place of damage; left: rounds still to come, null until it is ended; bare: Armor and Grit do nothing against it */
@@ -73,16 +74,17 @@ async function round(actor, effect) {
   if (!goes || (goes.left === null && !goes.formula)) return;
   const left = goes.left === null ? null : goes.left - 1;
   if (goes.formula) {
-    const said = { what: effect.name, name: actor.name };
+    const said = { what: effect.name, name: seenName(actor) };
     await postHarm({
       name: effect.name, formula: goes.formula, on: actor, track: goes.track, bare: goes.bare,
       flavor: left === null ? t("Goes", said) : t(left ? "Left" : "Last", { ...said, n: left }),
-      flags: { harm: { on: actor.uuid, id: effect.id } },
+      // what a point bought is the poison's own; a fire is another source, which that poison makes worse (core p. 90)
+      flags: { harm: { on: actor.uuid, id: effect.id, own: Boolean(effect.getFlag(MODULE_ID, "ability")) } },
     });
   }
   if (goes.test) {
-    const who = { uuid: String(game.combat?.combatants.find((/** @type {any} */ c) => c.actor === actor)?.token?.uuid ?? actor.uuid), name: String(actor.name) };
-    await postCalled(goes.test, [who], { alias: effect.name }, { line: t(left ? "Left" : "Last", { what: effect.name, name: actor.name, n: Number(left) }), flags: { harm: { on: actor.uuid, id: effect.id } } });
+    const who = { uuid: String(game.combat?.combatants.find((/** @type {any} */ c) => c.actor === actor)?.token?.uuid ?? actor.uuid), name: seenName(actor) };
+    await postCalled(goes.test, [who], { alias: effect.name }, { line: t(left ? "Left" : "Last", { what: effect.name, name: seenName(actor), n: Number(left) }), flags: { harm: { on: actor.uuid, id: effect.id } } });
   }
   if (left === 0) await effect.delete();
   else if (left !== null) await effect.setFlag(MODULE_ID, "goes", { ...goes, left });

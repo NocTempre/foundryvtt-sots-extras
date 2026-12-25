@@ -2,13 +2,13 @@
  * Writes a ready-made hero, keeping what the table has changed or spent since.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { sheetAbilities, CIRCLES } from "../sheet/layout.mjs";
+import { sheetAbilities, CIRCLES, roleFrom } from "../sheet/layout.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
 import { add, read } from "../sheet/lists.mjs";
 import { ORIGIN } from "../sheet/origin.mjs";
 import { fieldsOf, shown } from "./keep.mjs";
 import { abilityName } from "../adventure/clue.mjs";
-import { stamped, allegianceUuid, figureOf } from "./book-docs.mjs";
+import { stamped, allegianceUuid, bookAbility, figureOf } from "./book-docs.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");
@@ -124,6 +124,21 @@ function ancestryField(actor, { name: people, rating }, kin) {
 }
 
 /**
+ * The ability that gives a hero Sorcery in Corruption's place: a book's own, once that book is imported, else one of its name that does the same.
+ * @param {any} actor
+ * @param {{name: string, rating: number}} sorcery
+ * @returns {Promise<Field>}
+ */
+async function sorceryField(actor, { name, rating }) {
+  const isIt = (/** @type {any} */ i) => i.type === "investigativeAbility" && i.flags?.[MODULE_ID]?.imported === "sorcery";
+  const have = actor.items.find((/** @type {any} */ i) => isIt(i.toObject()));
+  const own = have ? null : await bookAbility(name);
+  /** @type {import("./makers.mjs").Make} */
+  const make = ["items", [{ ...(own ? /** @type {any} */ (game.items)?.fromCompendium(own) : {}), type: "investigativeAbility", name, system: { categoryId: "Sorcerer", rating, pool: rating, min: 0, max: CIRCLES.investigative, notes: own?.system.notes ?? "" }, flags: { [MODULE_ID]: { imported: "sorcery", role: roleFrom({ opens: true, lives: true }), ...(own ? { source: own.uuid } : {}) } } }]];
+  return { key: "sorcery", label: name, book: rating, firm: true, read: (s) => s.items.find(isIt)?.system.rating ?? "", ...(have ? { items: [{ "_id": have.id, "system.rating": rating }] } : { make }) };
+}
+
+/**
  * The Profession, where the sheet keeps it, and what the hero's Ancestry brings.
  * @param {any} actor
  * @param {HeroPlan} plan
@@ -204,6 +219,7 @@ export async function putHero({ reg, keeper, art = [] }, key, plan, kin = null) 
     ...(await listFields(reg, actor, plan)),
     ...(await ratingFields(actor, plan, fresh)),
     ...originFields(actor, plan, kin),
+    ...(plan.sorcery ? [await sorceryField(actor, plan.sorcery)] : []),
     ...plan.gear.map((name, n) => gearField(name, n)),
     ...plan.weapons.map((w) => weaponField(actor, w)),
   ];

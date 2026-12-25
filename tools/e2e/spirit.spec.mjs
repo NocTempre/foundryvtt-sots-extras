@@ -46,7 +46,7 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     party = await asParty(gm, heroes);
     await gm.evaluate(async ([id, scene]) => {
       const g = /** @type {any} */ (game);
-      await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: id });
+      await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: id, mode: "stage" });
       await g.scenes.get(scene).activate();
     }, /** @type {const} */ ([journal, scenes[0]]));
     for (const page of [gm, player]) await expect(root(page).locator(".sots-screen-tile.is-hero")).toHaveCount(3);
@@ -163,6 +163,23 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     await expect.poll(() => look(gm)).toEqual([true, true]);
     await expect(root(player).locator(".sots-screen-tile.is-over")).toHaveCount(3);
     await shoot("all-in");
+    // a scene with no picture of its own has the Style window's behind it
+    const behind = (/** @type {Page} */ page) => root(page).evaluate((el) => getComputedStyle(el, "::before").backgroundImage);
+    const paint = (/** @type {string} */ src, /** @type {string} */ spirit) => gm.evaluate(async ([id, picture, own]) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "art", { ...g.settings.get("sots-extras", "art"), spirit: own });
+      for (const level of g.scenes.get(id).levels) await level.update({ "background.src": picture });
+    }, /** @type {const} */ ([scenes[0], src, spirit]));
+    const own = await gm.evaluate(() => String(/** @type {any} */ (game).settings.get("sots-extras", "art").spirit ?? ""));
+    try {
+      await paint(PAINTING, "icons/svg/mystery-man.svg");
+      for (const page of [gm, player]) await expect.poll(() => behind(page)).not.toContain("mystery-man");
+      await paint("", "icons/svg/mystery-man.svg");
+      for (const page of [gm, player]) await expect.poll(() => behind(page)).toContain("mystery-man");
+      await shoot("no-picture");
+    } finally {
+      await paint(PAINTING, own);
+    }
     await all("Bring everyone back from the spirit world").click();
     await expect(root(player).locator(".sots-screen-tile.is-over")).toHaveCount(0);
     await expect.poll(async () => [await look(gm), await look(player)]).toEqual([[false, false], [false, false]]);

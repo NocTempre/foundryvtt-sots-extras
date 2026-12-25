@@ -5,14 +5,16 @@
  * hand: a clue given its place, and a page pinned to a map.
  */
 import fs from "node:fs";
-import { expect, test, toPageOf } from "./fixtures.mjs";
-import { cleanup, importBook } from "./lf.mjs";
+import { expect, penOn, test, toPageOf } from "./fixtures.mjs";
+import { barePictures, cleanup, importBook, lostPictures } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const file = process.env.SOTS_PDF_CORE;
 const SHOTS = "aia-tmp/shots/setting";
 const HAND = "sots-extras hand-made place";
 const BOOK = { id: "core", label: "Swords of the Serpentine", file };
+/** The city's map without labels, a PDF of its own; its step is left out without it. */
+const CITY = { id: "citymap", label: "City map without labels", file: process.env.SOTS_PDF_CITYMAP };
 const register = /** @type {{entries: Record<string, any>}} */ (JSON.parse(fs.readFileSync("register/core.json", "utf8")));
 /** What each paragraph of the setting on the rules list lands on. */
 const shows = /** @type {Record<string, string[]>} */ (JSON.parse(fs.readFileSync("tests/coverage/setting.json", "utf8")));
@@ -112,8 +114,17 @@ test("the setting imports as pages, maps, clues and people, and a second import 
   test.skip(had, "the world holds the core book: this takes it out");
   const was = await gm.evaluate(() => /** @type {any} */ (game).scenes.active?.id ?? null);
   const paused = await gm.evaluate(() => Boolean(/** @type {any} */ (game).paused));
+  /** The pages the pins of the map without labels open, null without the map. */
+  const cityPins = () => gm.evaluate((id) => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "import")?.book === id)?.notes.contents.map((/** @type {any} */ n) => n.page?.uuid ?? "").sort() ?? null, CITY.id);
+  // before the book whose pages its pins open
+  const cityFirst = Boolean(CITY.file) && (await cityPins()) === null;
   try {
+    if (cityFirst) {
+      await importBook(gm, CITY);
+      expect(await cityPins(), "no pin that opens nothing").toEqual([]);
+    }
     await importBook(gm, BOOK);
+    if (cityFirst) expect(await cityPins(), "the pins come with the book").toEqual(await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "import")?.id === "core.chapter2").notes.contents.map((/** @type {any} */ n) => n.page.uuid).sort()));
     const first = await made(gm);
 
     await test.step("a page a place, listed in groups, each heading the register lists", () => {
@@ -127,6 +138,30 @@ test("the setting imports as pages, maps, clues and people, and a second import 
       expect(first.journals.chapter2.groups).toBeGreaterThan(8);
     });
 
+    await test.step("every picture is where the register says, and shows something", async () => {
+      expect(await lostPictures(gm, BOOK.id)).toEqual([]);
+      expect(await barePictures(gm, BOOK.id)).toEqual([]);
+    });
+
+    await test.step("a portrait shows its foe, and a journal of pictures wears no chapter's banner", async () => {
+      const found = await gm.evaluate(async () => {
+        const g = /** @type {any} */ (game);
+        const packs = g.packs.filter((/** @type {any} */ p) => p.documentName === "Actor" && p.collection.startsWith("world.sots-core-"));
+        const foes = [...g.actors, ...(await Promise.all(packs.map((/** @type {any} */ p) => p.getDocuments()))).flat()];
+        const gallery = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.id === "core.gallery");
+        const size = async (/** @type {string} */ src) => {
+          const i = await createImageBitmap(await (await fetch(new URL(src, location.origin).href)).blob());
+          return i.width * i.height;
+        };
+        const whole = gallery?.pages.find((/** @type {any} */ p) => p.src.endsWith("-art132.webp"))?.src;
+        const own = foes.find((/** @type {any} */ a) => String(a.img).endsWith("-art63.webp"))?.img;
+        return { banner: gallery?.getFlag("sots-extras", "ribbon") ?? "", part: whole && own ? (await size(own)) / (await size(whole)) : 1 };
+      });
+      // the snake's head alone, not the captive it is coiled round
+      expect(found.part).toBeLessThan(0.2);
+      expect(found.banner).toBe("");
+    });
+
     await test.step("each map is a scene, every pin on a page", () => {
       for (const [key, entry] of chapters.filter(([, e]) => e.map)) {
         const pins = [...entry.rows.flatMap((/** @type {any} */ r) => r.pins ?? []), ...(entry.map.also ?? [])].length;
@@ -134,6 +169,32 @@ test("the setting imports as pages, maps, clues and people, and a second import 
         expect(first.maps[key].pins.every((/** @type {any} */ p) => p.opens), key).toBe(true);
         expect(first.maps[key].src, key).not.toBe("");
       }
+    });
+
+    await test.step("each district's map is a scene, with the pins that fall on it", () => {
+      const parts = Object.entries(register.entries).filter(([, e]) => e.map?.place);
+      expect(parts.length).toBeGreaterThan(0);
+      for (const [key, entry] of parts) {
+        expect(first.maps[key].pins.length, key).toBe(Object.values(entry.map.pins).flat().length);
+        expect(first.maps[key].pins.every((/** @type {any} */ p) => p.opens), key).toBe(true);
+        expect(first.maps[key].src, key).toContain(`-${key}.webp`);
+      }
+    });
+
+    await test.step("each faction, level of danger and the spirit world has its picture", async () => {
+      const seen = await gm.evaluate(async () => {
+        const g = /** @type {any} */ (game);
+        const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+        const factions = await g.packs.get("world.sots-core-allegiances").getDocuments();
+        return {
+          bare: factions.filter((/** @type {any} */ f) => !f.pages.contents.some((/** @type {any} */ p) => p.type === "image" && p.src)).map((/** @type {any} */ f) => f.name),
+          levels: getTable("dangerLevels").map((/** @type {any} */ r) => Boolean(r.img)),
+          spirit: g.settings.get("sots-extras", "art").spirit ?? "",
+        };
+      });
+      expect(seen.bare).toEqual([]);
+      expect(seen.levels).toEqual([true, true, true, true]);
+      expect(seen.spirit).not.toBe("");
     });
 
     await test.step("each hook names its place, and that place's page has it for the GM", () => {
@@ -207,6 +268,7 @@ test("the setting imports as pages, maps, clues and people, and a second import 
     if (paused) await gm.evaluate(() => /** @type {any} */ (game).togglePause(true, { broadcast: true }));
     await settled([gm, player]);
     await cleanup(gm, "core");
+    if (cityFirst) await cleanup(gm, CITY.id);
   }
 });
 
@@ -225,6 +287,7 @@ test("by hand: a clue takes its place from a page dropped on it, and a page drop
   try {
     fs.mkdirSync(SHOTS, { recursive: true });
     const sheet = gm.locator(".sots-clue").filter({ has: gm.locator(".sots-clue-place") });
+    await penOn(sheet);
     await toPageOf(sheet.locator(".sots-clue-place"));
     await dropPage(sheet.locator(".sots-clue-place"), page);
     const place = () => gm.evaluate((id) => /** @type {any} */ (game).items.get(id).system.place, clue);

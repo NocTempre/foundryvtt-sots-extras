@@ -34,8 +34,8 @@ then who is surprised.
    ![](shots/fight-surprise.png)
 4. Press **Start: Example hero goes first**.
 
-A foe dropped on another moves with it until you open their link. If the two
-sides saw each other coming, **Nobody** is surprised.
+The GM or a hero's player drags the heroes apart too. A foe dropped on another
+moves with it until you open their link. With no surprise, pick **Nobody**.
 
 ## Spend a point to go first
 

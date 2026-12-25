@@ -1,6 +1,6 @@
 <footer class="sots-design-foot" style="--sots-extras-dot: {{color}}">
-  {{#if shares}}<label><input type="checkbox" name="open" {{#if open}}checked{{/if}}> {{localize "SOTS-EXTRAS.Design.Open"}}</label>{{/if}}
+  {{#if shares}}<label><input type="checkbox" name="open" {{#if open}}checked{{/if}} {{#unless editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Design.Open"}}</label>{{/if}}
   <span class="sots-design-drag" draggable="true"><i class="fa-solid fa-grip-vertical" inert></i> {{localize "SOTS-EXTRAS.Design.Drag"}}</span>
   {{#if (and copies (not lent))}}<button type="button" data-action="saveCopy">{{localize "SOTS-EXTRAS.Design.SaveCopy"}}</button>{{/if}}
-  {{#if editable}}<button type="submit" class="is-main">{{#if lent}}{{localize "SOTS-EXTRAS.Design.SaveCopy"}}{{else}}{{localize "SOTS-EXTRAS.Design.Save"}}{{/if}}</button>{{/if}}
+  {{#if saves}}<button type="submit" class="is-main">{{#if lent}}{{localize "SOTS-EXTRAS.Design.SaveCopy"}}{{else}}{{localize "SOTS-EXTRAS.Design.Save"}}{{/if}}</button>{{/if}}
 </footer>

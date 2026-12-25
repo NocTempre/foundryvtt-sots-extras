@@ -1,1 +1,0 @@
-Pillars Built on Sand imports: its campaign notes and five adventures, each on its own, with their scenes, clues, people, foes, rewards, tables to roll on, maps with rooms, and pictures as handouts for the GM. Foes only the core book prints wait blank, with a note to import that book for a complete experience.

@@ -3,6 +3,27 @@
  "pdfjs":"6.5.438",
  "book":{"id":"pbos","label":"Pillars Built on Sand","short":"PBoS","folio":1,"pages":178,"probe":{"page":17,"box":{"x0":360,"y0":30,"x1":570,"y1":50},"text":"Pillars Built on Sand"}},
  "entries":{
+  "rules1":{
+   "kind":"rules",
+   "page":172,
+   "fields":{
+    "chaseRules.1.text":{"op":"text","page":161,"box":{"x0":40,"y0":110,"x1":300,"y1":152},"word":[3,-1]},
+    "chaseRules.2.text":{"op":"text","page":161,"box":{"x0":40,"y0":110,"x1":300,"y1":152},"word":[3,-1]},
+    "chaseRules.5.text":{"op":"text","page":57,"box":{"x0":300,"y0":303,"x1":575,"y1":370},"word":[2,-1]},
+    "chaseRules.9.text":{"op":"text","page":161,"box":{"x0":40,"y0":194,"x1":300,"y1":236}}
+   },
+   "effects":[
+    {
+     "key":"pbos-effect1",
+     "page":172,
+     "name":{"op":"name","box":{"x0":40,"y0":543.9,"x1":300,"y1":545.9},"word":5},
+     "icon":"eye",
+     "stat":"opensFoe",
+     "n":{"op":"number","box":{"x0":40,"y0":532.9,"x1":300,"y1":534.9},"word":9},
+     "lasts":"adventure"
+    }
+   ]
+  },
   "foes1":{
    "kind":"foes",
    "page":19,
@@ -269,7 +290,7 @@
        "name":{"op":"name","box":{"x0":300,"y0":630.2,"x1":575,"y1":632.2},"word":6},
        "cost":{"op":"number","box":{"x0":300,"y0":642.2,"x1":575,"y1":644.2},"word":1},
        "note":[{"op":"name","box":{"x0":300,"y0":642.2,"x1":575,"y1":644.2},"word":[2,-1]}],
-       "uses":{"most":{"op":"number","box":{"x0":300,"y0":642.2,"x1":575,"y1":644.2},"word":2},"back":"adventure"}
+       "uses":{"most":{"op":"number","box":{"x0":300,"y0":642.2,"x1":575,"y1":644.2},"word":2},"back":"hand"}
       },
       {"name":{"op":"name","box":{"x0":300,"y0":654.2,"x1":575,"y1":656.2},"word":0},"note":[{"op":"name","box":{"x0":300,"y0":654.2,"x1":575,"y1":656.2},"word":[1,-1]}]}
      ],
@@ -761,7 +782,7 @@
       {
        "name":{"op":"name","box":{"x0":300,"y0":694.7,"x1":575,"y1":696.7},"word":1},
        "cost":{"op":"number","box":{"x0":300,"y0":694.7,"x1":575,"y1":696.7},"word":5},
-       "uses":{"most":{"op":"number","box":{"x0":300,"y0":694.7,"x1":575,"y1":696.7},"word":2},"back":"adventure"}
+       "uses":{"most":{"op":"number","box":{"x0":300,"y0":694.7,"x1":575,"y1":696.7},"word":2},"back":"hand"}
       }
      ]
     }
@@ -808,7 +829,7 @@
        "name":{"op":"name","box":{"x0":40,"y0":684.5,"x1":300,"y1":686.5},"word":[3,4]},
        "cost":{"op":"number","box":{"x0":40,"y0":684.5,"x1":300,"y1":686.5},"word":6},
        "note":[{"op":"name","box":{"x0":40,"y0":684.5,"x1":300,"y1":710.5},"word":[7,-1]}],
-       "uses":{"most":{"op":"number","box":{"x0":40,"y0":684.5,"x1":300,"y1":686.5},"word":7},"back":"adventure"}
+       "uses":{"most":{"op":"number","box":{"x0":40,"y0":684.5,"x1":300,"y1":686.5},"word":7},"back":"hand"}
       }
      ],
      "pools":[{"name":{"op":"text","box":{"x0":40,"y0":648.5,"x1":300,"y1":650.5},"word":1},"n":{"op":"number","box":{"x0":40,"y0":648.5,"x1":300,"y1":650.5},"word":2}}],
@@ -1011,7 +1032,7 @@
        "name":{"op":"name","box":{"x0":40,"y0":694.4,"x1":300,"y1":696.4},"word":2},
        "cost":{"op":"number","box":{"x0":40,"y0":694.4,"x1":300,"y1":696.4},"word":4,"split":true},
        "note":[{"op":"name","box":{"x0":40,"y0":694.4,"x1":300,"y1":708.4},"word":[5,-1],"split":true}],
-       "uses":{"most":{"op":"number","box":{"x0":40,"y0":706.4,"x1":300,"y1":708.4},"word":0},"back":"adventure"}
+       "uses":{"most":{"op":"number","box":{"x0":40,"y0":706.4,"x1":300,"y1":708.4},"word":0},"back":"hand"}
       }
      ],
      "pools":[{"name":{"op":"text","box":{"x0":40,"y0":682.4,"x1":300,"y1":684.4},"word":1},"n":{"op":"number","box":{"x0":40,"y0":682.4,"x1":300,"y1":684.4},"word":2}}]
@@ -1085,7 +1106,6 @@
       "name":{"op":"text","box":{"x0":300,"y0":252.9,"x1":575,"y1":254.9}},
       "tagline":{"op":"text","box":{"x0":300,"y0":273.9,"x1":575,"y1":275.9}},
       "hitThreshold":{"op":"number","box":{"x0":300,"y0":290.4,"x1":575,"y1":292.4},"word":5},
-      "armor":{"op":"number","box":{"x0":300,"y0":290.4,"x1":575,"y1":292.4},"word":7},
       "health":{"op":"number","box":{"x0":300,"y0":302.4,"x1":575,"y1":304.4},"word":3},
       "moraleThreshold":{"op":"number","box":{"x0":300,"y0":314.4,"x1":575,"y1":316.4},"word":5},
       "grit":{"op":"number","box":{"x0":300,"y0":314.4,"x1":575,"y1":316.4},"word":7},
@@ -1093,6 +1113,7 @@
       "moralePerHero":{"op":"flag","box":{"x0":300,"y0":326.4,"x1":575,"y1":328.4},"word":[3,-1]},
       "refresh":{"op":"number","box":{"x0":300,"y0":422.4,"x1":575,"y1":424.4},"word":2}
      },
+     "alt":{"armor":{"n":{"op":"number","box":{"x0":300,"y0":290.4,"x1":575,"y1":292.4},"word":7},"when":{"op":"name","box":{"x0":300,"y0":290.4,"x1":575,"y1":292.4},"word":[8,9]}}},
      "one":true,
      "attacks":[
       {
@@ -1329,7 +1350,7 @@
        "name":{"op":"name","page":120,"box":{"x0":40,"y0":458.9,"x1":300,"y1":460.9},"word":2},
        "cost":{"op":"number","page":120,"box":{"x0":40,"y0":458.9,"x1":300,"y1":460.9},"word":4,"split":true},
        "note":[{"op":"name","page":120,"box":{"x0":40,"y0":458.9,"x1":300,"y1":472.9},"word":[5,9],"split":true}],
-       "uses":{"most":{"op":"number","page":120,"box":{"x0":40,"y0":470.9,"x1":300,"y1":472.9},"word":0},"back":"adventure"}
+       "uses":{"most":{"op":"number","page":120,"box":{"x0":40,"y0":470.9,"x1":300,"y1":472.9},"word":0},"back":"hand"}
       },
       {
        "name":{"op":"name","page":120,"box":{"x0":40,"y0":470.9,"x1":300,"y1":472.9},"word":2},
@@ -1795,7 +1816,7 @@
        "name":{"op":"name","box":{"x0":300,"y0":679.5,"x1":575,"y1":681.5},"word":2},
        "cost":{"op":"number","box":{"x0":300,"y0":679.5,"x1":575,"y1":681.5},"word":4,"split":true},
        "note":[{"op":"name","box":{"x0":300,"y0":679.5,"x1":575,"y1":693.5},"word":[5,10],"split":true}],
-       "uses":{"most":{"op":"number","box":{"x0":300,"y0":679.5,"x1":575,"y1":681.5},"word":5,"split":true},"back":"adventure"}
+       "uses":{"most":{"op":"number","box":{"x0":300,"y0":679.5,"x1":575,"y1":681.5},"word":5,"split":true},"back":"hand"}
       },
       {
        "name":{"op":"name","box":{"x0":300,"y0":691.5,"x1":575,"y1":693.5},"word":[3,4]},
@@ -2198,7 +2219,7 @@
        "name":{"op":"name","box":{"x0":40,"y0":499.9,"x1":300,"y1":501.9},"word":1},
        "cost":{"op":"number","box":{"x0":40,"y0":499.9,"x1":300,"y1":501.9},"word":3,"split":true},
        "note":[{"op":"name","box":{"x0":40,"y0":499.9,"x1":300,"y1":512.9},"word":[4,10],"split":true}],
-       "uses":{"most":{"op":"number","box":{"x0":40,"y0":499.9,"x1":300,"y1":501.9},"word":4,"split":true},"back":"adventure"}
+       "uses":{"most":{"op":"number","box":{"x0":40,"y0":499.9,"x1":300,"y1":501.9},"word":4,"split":true},"back":"hand"}
       },
       {"name":{"op":"name","box":{"x0":40,"y0":510.9,"x1":300,"y1":512.9},"word":2}}
      ],
@@ -2284,6 +2305,26 @@
       {"name":{"op":"name","box":{"x0":100,"y0":535.5,"x1":306,"y1":537.5},"word":3}}
      ],
      "pools":[{"name":{"op":"text","box":{"x0":100,"y0":511.5,"x1":306,"y1":513.5},"word":1},"n":{"op":"number","box":{"x0":100,"y0":511.5,"x1":306,"y1":513.5},"word":2}}]
+    },
+    {
+     "key":"foe59",
+     "page":160,
+     "boxes":[],
+     "fields":{"name":{"op":"name","box":{"x0":300,"y0":726.4,"x1":575,"y1":728.4},"word":[8,9]}},
+     "one":true,
+     "none":["health","morale"],
+     "vehicle":true,
+     "pools":[{"name":{"op":"text","box":{"x0":300,"y0":726.4,"x1":575,"y1":728.4},"word":11},"n":{"op":"number","page":161,"box":{"x0":40,"y0":113.6,"x1":300,"y1":115.6},"word":2}}]
+    },
+    {
+     "key":"foe60",
+     "page":160,
+     "boxes":[],
+     "fields":{"name":{"op":"name","page":159,"box":{"x0":40,"y0":445.6,"x1":300,"y1":447.6},"word":[6,7]}},
+     "one":true,
+     "none":["health","morale"],
+     "vehicle":true,
+     "pools":[{"name":{"op":"text","box":{"x0":300,"y0":726.4,"x1":575,"y1":728.4},"word":4},"n":{"op":"number","box":{"x0":300,"y0":726.4,"x1":575,"y1":728.4},"word":6}}]
     }
    ]
   },
@@ -2364,7 +2405,7 @@
        "name":{"op":"name","box":{"x0":40,"y0":249.2,"x1":300,"y1":251.2},"word":0,"split":true},
        "cost":{"op":"number","box":{"x0":40,"y0":249.2,"x1":300,"y1":251.2},"word":3},
        "note":[{"op":"text","box":{"x0":40,"y0":249.2,"x1":300,"y1":263.2},"word":[4,8]}],
-       "uses":{"most":{"op":"number","box":{"x0":40,"y0":249.2,"x1":300,"y1":251.2},"word":1,"split":true},"back":"adventure"}
+       "uses":{"most":{"op":"number","box":{"x0":40,"y0":249.2,"x1":300,"y1":251.2},"word":1,"split":true},"back":"hand"}
       },
       {"name":{"op":"name","box":{"x0":40,"y0":261.2,"x1":300,"y1":263.2},"word":3},"cost":{"op":"number","box":{"x0":40,"y0":261.2,"x1":300,"y1":263.2},"word":5}}
      ],
@@ -2582,6 +2623,30 @@
    "scene":2,
    "fields":{"name":{"op":"name","box":{"x0":305,"y0":408.5,"x1":612,"y1":410.5},"word":0},"biography":{"op":"text","box":{"x0":305,"y0":408.5,"x1":612,"y1":502.5}}}
   },
+  "npc11":{
+   "kind":"npc",
+   "page":80,
+   "adventure":"adventure3",
+   "scene":2,
+   "fields":{"name":{"op":"name","box":{"x0":322,"y0":198.6,"x1":612,"y1":200.6},"word":[0,1]},"biography":{"op":"text","box":{"x0":322,"y0":198.6,"x1":612,"y1":368.6}}}
+  },
+  "npc12":{
+   "kind":"npc",
+   "page":91,
+   "adventure":"adventure3",
+   "scene":4,
+   "fields":{"name":{"op":"name","box":{"x0":305,"y0":226.7,"x1":612,"y1":228.7},"word":4},"biography":{"op":"text","box":{"x0":305,"y0":226.7,"x1":612,"y1":408.7}}}
+  },
+  "npc13":{
+   "kind":"npc",
+   "page":145,
+   "adventure":"adventure5",
+   "scene":3,
+   "fields":{
+    "name":{"op":"name","box":{"x0":305,"y0":688.7,"x1":612,"y1":690.7},"word":[0,1]},
+    "biography":{"op":"text","boxes":[{"page":145,"x0":305,"y0":688.7,"x1":612,"y1":726.7},{"page":146,"x0":70,"y0":113.9,"x1":320,"y1":415.9}]}
+   }
+  },
   "tables1":{
    "kind":"tables",
    "page":157,
@@ -2693,7 +2758,7 @@
   "art18":{"kind":"art","page":120,"width":650,"height":421,"use":"handout"},
   "art19":{"kind":"art","page":142,"width":758,"height":490,"use":"handout"},
   "art20":{"kind":"art","page":153,"width":1053,"height":682,"use":"handout"},
-  "art21":{"kind":"art","page":137,"use":"foe","foe":"foe35","cut":{"x0":326,"y0":431,"x1":516,"y1":766}},
+  "art21":{"kind":"art","page":137,"use":"foe","foe":"foe35","drawn":true,"cut":{"x0":326,"y0":431,"x1":516,"y1":766}},
   "art22":{"kind":"art","page":24,"use":"map","cut":{"x0":72,"y0":143,"x1":398,"y1":735}},
   "art23":{"kind":"art","page":34,"use":"map","cut":{"x0":101,"y0":150,"x1":527,"y1":705}},
   "art24":{"kind":"art","page":36,"use":"map","cut":{"x0":72,"y0":150,"x1":558,"y1":550}},
@@ -2703,12 +2768,39 @@
   "art28":{"kind":"art","page":129,"use":"map","cut":{"x0":75,"y0":150,"x1":518,"y1":615}},
   "art29":{"kind":"art","page":152,"use":"map","cut":{"x0":72,"y0":150,"x1":425,"y1":730}},
   "art30":{"kind":"art","page":168,"use":"map","cut":{"x0":43,"y0":256,"x1":588,"y1":625}},
+  "art31":{"kind":"art","page":55,"use":"foe","cut":{"x0":286.3,"y0":104.3,"x1":550.3,"y1":619.6},"drawn":true,"foe":"foe11"},
+  "art32":{"kind":"art","page":61,"use":"foe","cut":{"x0":291.7,"y0":373.4,"x1":609.9,"y1":747},"drawn":true,"foe":"foe49"},
+  "art33":{"kind":"art","page":86,"use":"handout","cut":{"x0":74.8,"y0":106.8,"x1":555.9,"y1":733.7},"drawn":true,"foe":"foe17"},
+  "art34":{"kind":"art","page":118,"use":"foe","cut":{"x0":313.8,"y0":297.1,"x1":609.4,"y1":710.1},"drawn":true,"foe":"foe21"},
+  "art35":{"kind":"art","page":162,"use":"handout","cut":{"x0":70.5,"y0":369.8,"x1":316.4,"y1":691.2},"drawn":true,"foe":"foe57"},
+  "art36":{"kind":"art","page":171,"use":"handout","cut":{"x0":51.3,"y0":105.5,"x1":542.9,"y1":735.5},"drawn":true,"foe":"foe48"},
+  "art37":{"kind":"art","page":87,"use":"foe","cut":{"x0":316.9,"y0":118.6,"x1":528.3,"y1":574.3},"drawn":true,"npc":"npc4"},
+  "art38":{"kind":"art","page":123,"use":"foe","cut":{"x0":151.1,"y0":381.9,"x1":441.3,"y1":768.2},"drawn":true,"npc":"npc8"},
+  "art39":{"kind":"art","page":81,"use":"handout","cut":{"x0":307.7,"y0":103.6,"x1":590,"y1":669.6},"drawn":true,"npc":"npc11"},
+  "art40":{"kind":"art","page":92,"use":"handout","cut":{"x0":83.2,"y0":105.8,"x1":292.4,"y1":526.4},"drawn":true,"npc":"npc12"},
+  "art41":{"kind":"art","page":133,"use":"handout","cut":{"x0":73.6,"y0":111.9,"x1":521.1,"y1":726.6},"drawn":true},
+  "art42":{"kind":"art","page":145,"use":"handout","cut":{"x0":304,"y0":76.6,"x1":565.3,"y1":413.2},"drawn":true,"npc":"npc13"},
+  "art43":{"kind":"art","page":150,"use":"handout","cut":{"x0":46.8,"y0":74.5,"x1":601.2,"y1":314.2},"drawn":true},
+  "art44":{"kind":"art","page":169,"use":"handout","cut":{"x0":57.1,"y0":104.6,"x1":536.4,"y1":735.7},"drawn":true},
+  "art45":{"kind":"art","page":12,"width":513,"height":676,"use":"foe","foe":"foe58"},
+  "art46":{"kind":"art","page":128,"width":386,"height":299,"use":"handout"},
+  "art47":{"kind":"art","page":17,"use":"plot","cut":{"x0":69.6,"y0":93.1,"x1":540.2,"y1":701.6}},
+  "art48":{"kind":"art","page":15,"use":"ribbon","cut":{"x0":0,"y0":66,"x1":612,"y1":215.4},"of":"adventure1"},
+  "art49":{"kind":"art","page":43,"use":"plot","cut":{"x0":73.6,"y0":100.2,"x1":543,"y1":700.9}},
+  "art50":{"kind":"art","page":40,"use":"ribbon","cut":{"x0":0,"y0":66,"x1":612,"y1":219.9},"of":"adventure2"},
+  "art51":{"kind":"art","page":76,"use":"plot","cut":{"x0":79.6,"y0":108,"x1":549.7,"y1":708.3}},
+  "art52":{"kind":"art","page":74,"use":"ribbon","cut":{"x0":2,"y0":66,"x1":612,"y1":218},"of":"adventure3"},
+  "art53":{"kind":"art","page":102,"use":"plot","cut":{"x0":79.8,"y0":100,"x1":549.7,"y1":700.1}},
+  "art54":{"kind":"art","page":98,"use":"ribbon","cut":{"x0":0,"y0":66,"x1":612,"y1":217},"of":"adventure4"},
+  "art55":{"kind":"art","page":135,"use":"plot","cut":{"x0":63.4,"y0":100.2,"x1":531.9,"y1":700.7}},
+  "art56":{"kind":"art","page":132,"use":"ribbon","cut":{"x0":0,"y0":66,"x1":612,"y1":220.8},"of":"adventure5"},
+  "art57":{"kind":"art","page":8,"use":"ribbon","cut":{"x0":0,"y0":4.7,"x1":612,"y1":220.2},"of":"chapter1"},
+  "art58":{"kind":"art","page":10,"width":664,"height":868,"use":"picture","of":"chapter1"},
   "chapter1":{
    "kind":"chapter",
    "page":8,
    "title":"campaign",
    "flow":{"pages":[8,14],"split":305,"top":55,"bottom":770,"headings":[32,14,13],"omit":[10]},
-   "pictures":[{"page":10,"x0":0,"y0":0,"x1":612,"y1":792}],
    "boxes":[{"page":9,"x0":300,"y0":262,"x1":590,"y1":424},{"page":13,"x0":30,"y0":105,"x1":303,"y1":278}]
   },
   "start1":{"kind":"start","page":15,"adventure":"adventure1","fields":{"title":{"op":"text","page":22,"box":{"x0":60,"y0":30,"x1":330,"y1":50}}}},
@@ -2753,7 +2845,7 @@
     "page":39,
     "rows":[
      {"kind":"advance","n":{"op":"number","box":{"x0":53,"y0":567.2,"x1":303,"y1":569.2},"word":3}},
-     {"kind":"advance","n":{"op":"number","box":{"x0":53,"y0":567.2,"x1":303,"y1":569.2},"word":7},"when":{"op":"text","box":{"x0":53,"y0":567.2,"x1":303,"y1":605.2},"word":[6,-1]}},
+     {"kind":"advance","n":{"op":"number","box":{"x0":53,"y0":567.2,"x1":303,"y1":569.2},"word":3},"when":{"op":"text","box":{"x0":53,"y0":567.2,"x1":303,"y1":605.2},"word":[9,-1]}},
      {
       "kind":"favor",
       "n":{"op":"number","box":{"x0":71,"y0":689.1,"x1":303,"y1":691.1},"word":8},
@@ -2813,28 +2905,32 @@
        "name":{"op":"name","page":24,"box":{"x0":402,"y0":202.4,"x1":606,"y1":230.2},"word":[1,-1]},
        "n":{"op":"text","page":24,"box":{"x0":402,"y0":202.4,"x1":606,"y1":230.2},"word":0},
        "x":315,
-       "y":224
+       "y":224,
+       "beat":null
       },
       {
        "key":"room2",
        "name":{"op":"name","page":24,"box":{"x0":402,"y0":231.2,"x1":606,"y1":259},"word":[1,-1]},
        "n":{"op":"text","page":24,"box":{"x0":402,"y0":231.2,"x1":606,"y1":259},"word":0},
        "x":140,
-       "y":280
+       "y":280,
+       "beat":"beat11"
       },
       {
        "key":"room3",
        "name":{"op":"name","page":24,"box":{"x0":402,"y0":260,"x1":606,"y1":287.8},"word":[1,-1]},
        "n":{"op":"text","page":24,"box":{"x0":402,"y0":260,"x1":606,"y1":287.8},"word":0},
        "x":290,
-       "y":574
+       "y":574,
+       "beat":"beat9"
       },
       {
        "key":"room4",
        "name":{"op":"name","page":24,"box":{"x0":402,"y0":288.8,"x1":606,"y1":305.2},"word":[1,-1]},
        "n":{"op":"text","page":24,"box":{"x0":402,"y0":288.8,"x1":606,"y1":305.2},"word":0},
        "x":196,
-       "y":447
+       "y":447,
+       "beat":"beat10"
       }
      ],
      "ways":[{"a":"room1","b":"room2"},{"a":"room1","b":"room3"},{"a":"room2","b":"room4"},{"a":"room4","b":"room3"}]
@@ -2849,21 +2945,24 @@
        "name":{"op":"name","page":36,"box":{"x0":89,"y0":562.4,"x1":606,"y1":575.8},"word":[1,-1]},
        "n":{"op":"text","page":36,"box":{"x0":89,"y0":562.4,"x1":606,"y1":575.8},"word":0},
        "x":213,
-       "y":394
+       "y":394,
+       "beat":null
       },
       {
        "key":"room6",
        "name":{"op":"name","page":36,"box":{"x0":89,"y0":576.8,"x1":606,"y1":590.2},"word":[1,-1]},
        "n":{"op":"text","page":36,"box":{"x0":89,"y0":576.8,"x1":606,"y1":590.2},"word":0},
        "x":431,
-       "y":525
+       "y":525,
+       "beat":null
       },
       {
        "key":"room7",
        "name":{"op":"name","page":36,"box":{"x0":89,"y0":591.2,"x1":606,"y1":593.2},"word":[1,-1]},
        "n":{"op":"text","page":36,"box":{"x0":89,"y0":591.2,"x1":606,"y1":593.2},"word":0},
        "x":421,
-       "y":619
+       "y":619,
+       "beat":null
       }
      ],
      "ways":[{"a":"room5","b":"room6"},{"a":"room6","b":"room7"},{"a":"room5","b":"room7"}]
@@ -2896,7 +2995,7 @@
     {"key":"clue8","is":"clue","page":25,"x":306,"y":378.9,"finders":[{"op":"name","word":[2,3]},{"op":"name","word":0}],"text":{"op":"text"}},
     {"key":"beat10","is":"beat","page":25,"x":357,"y":453.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue9","is":"clue","page":25,"x":306,"y":562.4,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
-    {"key":"clue10","is":"clue","page":25,"x":306,"y":586.4,"finders":[{"op":"name","word":6}],"text":{"op":"text"}},
+    {"key":"clue10","is":"clue","page":25,"x":306,"y":586.4,"finders":[{"op":"name","word":6}],"text":{"op":"text","word":[0,17]},"gm":[{"op":"text","word":[18,-1]}]},
     {"key":"clue11","is":"clue","page":25,"x":306,"y":634.4,"finders":[{"op":"name","word":[5,6]},{"op":"name","word":4}],"text":{"op":"text"}},
     {"key":"beat11","is":"beat","page":26,"x":104.3,"y":465.5,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue12","is":"clue","page":26,"x":72,"y":598.4,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text"}},
@@ -2920,19 +3019,62 @@
     {"key":"clue15","is":"clue","page":27,"x":306.7,"y":571.1,"finders":[{"op":"name","word":0}],"text":{"op":"text","word":[3,-1]},"core":{"op":"flag","word":1}},
     {"key":"clue16","is":"clue","page":29,"x":54,"y":114.9,"finders":[{"op":"name","word":0}],"text":{"op":"text","word":[1,-1]}},
     {"key":"clue17","is":"clue","page":29,"x":54,"y":150.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
-    {"key":"beat14","is":"beat","page":29,"x":95.2,"y":381.4,"name":{"op":"text","word":[1,-1]}},
+    {
+     "key":"beat14",
+     "is":"beat",
+     "page":29,
+     "x":95.2,
+     "y":381.4,
+     "name":{"op":"text","word":[1,-1]},
+     "asks":[
+      {
+       "kind":"each",
+       "name":{"op":"name","box":{"x0":40,"y0":496,"x1":300,"y1":614},"word":[22,23]},
+       "keys":[{"op":"pick","box":{"x0":40,"y0":496,"x1":300,"y1":614},"word":18,"key":"stealth"}],
+       "difficulty":{"op":"number","box":{"x0":40,"y0":496,"x1":300,"y1":614},"word":21}
+      },
+      {
+       "kind":"each",
+       "name":{"op":"name","box":{"x0":40,"y0":496,"x1":300,"y1":614},"word":[29,30]},
+       "keys":[{"op":"pick","box":{"x0":40,"y0":496,"x1":300,"y1":614},"word":18,"key":"stealth"}],
+       "difficulty":{"op":"number","box":{"x0":40,"y0":496,"x1":300,"y1":614},"word":28}
+      },
+      {
+       "kind":"each",
+       "name":{"op":"name","box":{"x0":40,"y0":496,"x1":300,"y1":614},"word":[32,33]},
+       "keys":[{"op":"pick","box":{"x0":40,"y0":496,"x1":300,"y1":614},"word":18,"key":"stealth"}],
+       "difficulty":{"op":"number","box":{"x0":40,"y0":496,"x1":300,"y1":614},"word":37}
+      },
+      {
+       "kind":"each",
+       "name":{"op":"name","box":{"x0":40,"y0":712,"x1":300,"y1":735},"word":[1,2]},
+       "keys":[{"op":"pick","box":{"x0":40,"y0":712,"x1":300,"y1":735},"word":8,"key":"stealth"}],
+       "difficulty":{"op":"number","box":{"x0":40,"y0":712,"x1":300,"y1":735},"word":11}
+      }
+     ]
+    },
     {"key":"beat15","is":"beat","page":29,"x":359.8,"y":225.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue18","is":"clue","page":29,"x":306,"y":353.4,"finders":[{"op":"name","word":[2,4]},{"op":"name","word":0}],"text":{"op":"text"}},
     {"key":"clue19","is":"clue","page":29,"x":306,"y":399.4,"finders":[{"op":"name","word":[1,2],"split":true},{"op":"name","word":0,"split":true}],"text":{"op":"text","word":[2,-1]}},
-    {"key":"clue20","is":"clue","page":30,"x":85.5,"y":490.5,"finders":[{"op":"name","word":0}],"text":{"op":"text"},"core":{"op":"flag","word":1}},
-    {"key":"clue21","is":"clue","page":30,"x":324,"y":198.9,"finders":[{"op":"name","word":[2,3]}],"text":{"op":"text"},"core":{"op":"flag","word":0}},
+    {
+     "key":"clue20",
+     "is":"clue",
+     "page":30,
+     "x":85.5,
+     "y":490.5,
+     "finders":[{"op":"name","word":0}],
+     "core":{"op":"flag","word":1},
+     "text":{"op":"text","word":[[0,0],[3,24]]},
+     "gm":[{"op":"text","word":[25,-1]}]
+    },
+    {"key":"clue21","is":"clue","page":30,"x":324,"y":198.9,"finders":[{"op":"name","word":[2,3]}],"core":{"op":"flag","word":0},"text":{"op":"text","word":[2,32]},"gm":[{"op":"text","word":[33,-1]}]},
     {"key":"beat16","is":"beat","page":30,"x":381,"y":297.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat17","is":"beat","page":30,"x":324,"y":457.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue22","is":"clue","page":30,"x":324,"y":532.5,"finders":[{"op":"name","word":0}],"text":{"op":"text","word":[1,-1]}},
     {"key":"clue23","is":"clue","page":30,"x":324,"y":568.5,"finders":[{"op":"name","word":0}],"text":{"op":"text"}},
     {"key":"beat18","is":"beat","page":30,"x":324,"y":607.5,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue24","is":"clue","page":31,"x":67.5,"y":289.4,"finders":[{"op":"name","word":[15,16]},{"op":"name","word":[0,1]}],"text":{"op":"text"}},
-    {"key":"clue25","is":"clue","page":31,"x":67.5,"y":323.9,"finders":[{"op":"name","word":0}],"text":{"op":"text","word":[3,-1]},"core":{"op":"flag","word":1}},
+    {"key":"clue25","is":"clue","page":31,"x":67.5,"y":323.9,"finders":[{"op":"name","word":0}],"core":{"op":"flag","word":1},"text":{"op":"text","word":[3,108]},"gm":[{"op":"text","word":[109,-1]}]},
     {"key":"beat19","is":"beat","page":31,"x":354.4,"y":165.4,"name":{"op":"text","word":[1,-1]}},
     {
      "key":"scene4",
@@ -2980,9 +3122,9 @@
      "kind":{"op":"text","box":{"x0":64,"y0":204.6,"x1":300,"y1":206.6},"word":[2,-1]},
      "ins":["scene5"],
      "outs":["scene7"],
-     "foes":["foe5","foe6","foe1","standin1"]
+     "foes":["foe5","foe6","standin1"]
     },
-    {"key":"beat27","is":"beat","page":38,"x":369.6,"y":117.7},
+    {"key":"beat27","is":"beat","page":38,"x":369.6,"y":117.7,"foes":["foe1"]},
     {"key":"scene7","is":"scene","page":38,"x":179.3,"y":277.9,"n":7,"kind":{"op":"text","box":{"x0":82,"y0":312.4,"x1":300,"y1":314.4},"word":2},"ins":["scene6"],"outs":["scene8"],"foes":["foe1"]},
     {"key":"beat28","is":"beat","page":38,"x":143.2,"y":663.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue29","is":"clue","page":38,"x":72,"y":712.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
@@ -3103,56 +3245,64 @@
        "name":{"op":"name","page":60,"box":{"x0":461,"y0":211.4,"x1":606,"y1":239.2},"word":[1,-1]},
        "n":{"op":"text","page":60,"box":{"x0":461,"y0":211.4,"x1":606,"y1":239.2},"word":0},
        "x":275,
-       "y":389
+       "y":389,
+       "beat":"beat338"
       },
       {
        "key":"room9",
        "name":{"op":"name","page":60,"box":{"x0":461,"y0":240.2,"x1":606,"y1":253.6},"word":[1,-1]},
        "n":{"op":"text","page":60,"box":{"x0":461,"y0":240.2,"x1":606,"y1":253.6},"word":0},
        "x":148,
-       "y":333
+       "y":333,
+       "beat":"beat339"
       },
       {
        "key":"room10",
        "name":{"op":"name","page":60,"box":{"x0":461,"y0":254.6,"x1":606,"y1":268},"word":[1,-1]},
        "n":{"op":"text","page":60,"box":{"x0":461,"y0":254.6,"x1":606,"y1":268},"word":0},
        "x":230,
-       "y":285
+       "y":285,
+       "beat":"beat340"
       },
       {
        "key":"room11",
        "name":{"op":"name","page":60,"box":{"x0":461,"y0":269,"x1":606,"y1":296.8},"word":[1,-1]},
        "n":{"op":"text","page":60,"box":{"x0":461,"y0":269,"x1":606,"y1":296.8},"word":0},
        "x":333,
-       "y":286
+       "y":286,
+       "beat":"beat341"
       },
       {
        "key":"room12",
        "name":{"op":"name","page":60,"box":{"x0":461,"y0":297.8,"x1":606,"y1":325.6},"word":[1,-1]},
        "n":{"op":"text","page":60,"box":{"x0":461,"y0":297.8,"x1":606,"y1":325.6},"word":0},
        "x":153,
-       "y":379
+       "y":379,
+       "beat":"beat342"
       },
       {
        "key":"room13",
        "name":{"op":"name","page":60,"box":{"x0":461,"y0":326.6,"x1":606,"y1":354.4},"word":[1,-1]},
        "n":{"op":"text","page":60,"box":{"x0":461,"y0":326.6,"x1":606,"y1":354.4},"word":0},
        "x":151,
-       "y":442
+       "y":442,
+       "beat":"beat343"
       },
       {
        "key":"room14",
        "name":{"op":"name","page":60,"box":{"x0":461,"y0":355.4,"x1":606,"y1":368.8},"word":[1,-1]},
        "n":{"op":"text","page":60,"box":{"x0":461,"y0":355.4,"x1":606,"y1":368.8},"word":0},
        "x":153,
-       "y":504
+       "y":504,
+       "beat":"beat344"
       },
       {
        "key":"room15",
        "name":{"op":"name","page":60,"box":{"x0":461,"y0":369.8,"x1":606,"y1":386.2},"word":[1,-1]},
        "n":{"op":"text","page":60,"box":{"x0":461,"y0":369.8,"x1":606,"y1":386.2},"word":0},
        "x":410,
-       "y":361
+       "y":361,
+       "beat":"beat345"
       }
      ],
      "ways":[{"a":"room8","b":"room9"},{"a":"room8","b":"room10"},{"a":"room8","b":"room11"},{"a":"room8","b":"room12"},{"a":"room8","b":"room13"},{"a":"room8","b":"room14"},{"a":"room8","b":"room15"}]
@@ -3185,12 +3335,12 @@
     {"key":"clue37","is":"clue","page":50,"x":72,"y":518.1,"finders":[{"op":"name","word":0}],"text":{"op":"text","word":[1,-1]}},
     {"key":"clue38","is":"clue","page":50,"x":72,"y":614.1,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
     {"key":"beat34","is":"beat","page":50,"x":369.8,"y":117.7,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue39","is":"clue","page":50,"x":324,"y":190.7,"text":{"op":"text"},"core":{"op":"flag","word":0},"general":true,"to":["scene12"]},
-    {"key":"clue40","is":"clue","page":50,"x":324,"y":214.7,"text":{"op":"text"},"core":{"op":"flag","word":59},"general":true,"to":["scene11"]},
+    {"key":"clue39","is":"clue","page":50,"x":324,"y":190.7,"core":{"op":"flag","word":0},"general":true,"to":["scene12"],"text":{"op":"text","word":[2,11]},"gm":[{"op":"text","word":[12,-1]}]},
+    {"key":"clue40","is":"clue","page":50,"x":324,"y":214.7,"core":{"op":"flag","word":59},"general":true,"to":["scene11"],"text":{"op":"text","word":[0,58]},"gm":[{"op":"text","word":[59,-1]}]},
     {"key":"beat35","is":"beat","page":50,"x":393.9,"y":349.2,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat36","is":"beat","page":50,"x":399.1,"y":532.6,"name":{"op":"text","word":[1,-1]}},
     {"key":"scene11","is":"scene","page":51,"x":159.7,"y":136.1,"n":3,"kind":{"op":"text","box":{"x0":64,"y0":170.6,"x1":300,"y1":172.6},"word":2},"ins":["scene10"],"outs":["scene13"]},
-    {"key":"clue41","is":"clue","page":51,"x":54,"y":506.6,"text":{"op":"text"},"core":{"op":"flag","word":0},"general":true},
+    {"key":"clue41","is":"clue","page":51,"x":54,"y":506.6,"core":{"op":"flag","word":0},"general":true,"text":{"op":"text","word":[2,-1]}},
     {
      "key":"beat37",
      "is":"beat",
@@ -3243,9 +3393,31 @@
      ]
     },
     {"key":"beat38","is":"beat","page":52,"x":111.3,"y":374,"name":{"op":"text","word":[1,-1]}},
+    {
+     "key":"clue201",
+     "is":"clue",
+     "page":52,
+     "x":72,
+     "y":399.4,
+     "to":["scene13"],
+     "finders":[{"op":"name","word":15}],
+     "core":{"op":"flag","word":[130,131]},
+     "text":{"op":"text","word":[[74,129],[132,148]]},
+     "gm":[{"op":"text","word":[0,73]}]
+    },
     {"key":"beat39","is":"beat","page":52,"x":150.8,"y":677.5,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue42","is":"clue","page":53,"x":54,"y":114.9,"text":{"op":"text"},"core":{"op":"flag","word":0},"general":true},
-    {"key":"clue43","is":"clue","page":53,"x":54,"y":138.4,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"},"to":["scene12"]},
+    {"key":"clue42","is":"clue","page":53,"x":54,"y":114.9,"core":{"op":"flag","word":0},"general":true,"text":{"op":"text","word":[2,13]},"gm":[{"op":"text","word":[14,-1]}]},
+    {
+     "key":"clue43",
+     "is":"clue",
+     "page":53,
+     "x":54,
+     "y":138.4,
+     "finders":[{"op":"name","word":[0,1]}],
+     "to":["scene12"],
+     "text":{"op":"text","word":[[0,23],[29,92]]},
+     "gm":[{"op":"text","word":[24,28]},{"op":"text","word":[93,-1]}]
+    },
     {"key":"aside4","is":"skip","page":53,"x":377.7,"y":201.4},
     {
      "key":"scene12",
@@ -3269,7 +3441,7 @@
     {"key":"heading12","is":"foe","page":54,"x":342,"y":116.7,"foe":"foe12"},
     {"key":"beat42","is":"beat","page":54,"x":392.3,"y":272.2,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue49","is":"clue","page":54,"x":324,"y":542.2,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
-    {"key":"clue50","is":"clue","page":54,"x":324,"y":565.2,"finders":[{"op":"name","word":0}],"text":{"op":"text"}},
+    {"key":"clue50","is":"clue","page":54,"x":324,"y":565.2,"finders":[{"op":"name","word":0}],"text":{"op":"text","word":[[0,13],[21,-1]]},"gm":[{"op":"text","word":[14,20]}]},
     {"key":"clue51","is":"clue","page":54,"x":324,"y":611.2,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
     {"key":"beat43","is":"beat","page":55,"x":86.8,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {
@@ -3285,14 +3457,49 @@
      "foes":["foe9","foe53"]
     },
     {"key":"beat44","is":"beat","page":56,"x":120.7,"y":450.1,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue52","is":"clue","page":56,"x":72,"y":715.1,"text":{"op":"text"},"core":{"op":"flag","word":0},"general":true},
+    {"key":"clue52","is":"clue","page":56,"x":72,"y":715.1,"core":{"op":"flag","word":0},"general":true,"text":{"op":"text","word":[2,16]},"gm":[{"op":"text","word":[17,-1]}]},
+    {
+     "key":"clue202",
+     "is":"clue",
+     "page":56,
+     "x":337.5,
+     "y":264,
+     "to":["beat45"],
+     "finders":[{"op":"name","word":[5,6]},{"op":"name","word":[10,11]}],
+     "core":{"op":"flag","word":[113,114]},
+     "text":{"op":"text","word":[14,112]},
+     "gm":[{"op":"text","word":[113,-1]}]
+    },
     {"key":"beat45","is":"beat","page":56,"x":380.8,"y":434.1,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat46","is":"beat","page":56,"x":324,"y":570.1,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue53","is":"clue","page":56,"x":324,"y":657.1,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
     {"key":"beat47","is":"beat","page":57,"x":54,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat48","is":"beat","page":57,"x":54,"y":339.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat49","is":"beat","page":57,"x":114.9,"y":477.3,"name":{"op":"text","word":[1,-1]}},
-    {"key":"beat50","is":"beat","page":57,"x":306,"y":257.4,"name":{"op":"text","word":[1,-1]}},
+    {
+     "key":"beat50",
+     "is":"beat",
+     "page":57,
+     "x":306,
+     "y":257.4,
+     "name":{"op":"text","word":[1,-1]},
+     "asks":[
+      {
+       "kind":"chase",
+       "keys":[],
+       "chase":{
+        "rules":[
+         {"rule":"beat","on":"b","n":{"op":"number","page":57,"box":{"x0":300,"y0":319.1,"x1":575,"y1":321.1},"word":4}},
+         {"rule":"fail","on":"all"},
+         {"rule":"key","on":"all","key":{"op":"pick","page":57,"box":{"x0":300,"y0":331.1,"x1":575,"y1":333.1},"word":7,"key":"athletics"}},
+         {"rule":"diff","on":"all"},
+         {"rule":"act","on":"all"}
+        ],
+        "people":[{"who":"party","side":"b"},{"who":"foe7","side":"a"}]
+       }
+      }
+     ]
+    },
     {"key":"beat51","is":"beat","page":57,"x":363.3,"y":431,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue54","is":"clue","page":58,"x":72,"y":246.9,"finders":[{"op":"name","word":3}],"text":{"op":"text"}},
     {
@@ -3308,7 +3515,15 @@
      "foes":["foe9","foe49","foe50","foe51","foe52","foe53","foe7"]
     },
     {"key":"beat52","is":"beat","page":59,"x":107.1,"y":285.4,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue55","is":"clue","page":59,"x":67.5,"y":598.4,"finders":[{"op":"name","word":[6,7]},{"op":"name","word":0}],"text":{"op":"text"}},
+    {"key":"beat338","is":"beat","page":59,"x":54,"y":358.4,"place":true,"name":{"op":"name","word":[1,3]},"note":{"op":"text","word":[4,-1]}},
+    {"key":"beat339","is":"beat","page":59,"x":54,"y":394.4,"place":true,"name":{"op":"name","word":[1,2]},"note":{"op":"text","word":[3,-1]}},
+    {"key":"beat340","is":"beat","page":59,"x":54,"y":454.4,"place":true,"name":{"op":"name","word":[1,2]},"note":{"op":"text","word":[3,-1]}},
+    {"key":"beat341","is":"beat","page":59,"x":54,"y":526.4,"place":true,"name":{"op":"name","word":[1,2]},"note":{"op":"text","word":[3,-1]}},
+    {"key":"clue55","is":"clue","page":59,"x":67.5,"y":598.4,"finders":[{"op":"name","word":[6,7]},{"op":"name","word":0}],"text":{"op":"text","word":[0,54]},"gm":[{"op":"text","word":[55,-1]}]},
+    {"key":"beat342","is":"beat","page":59,"x":306,"y":114.9,"place":true,"name":{"op":"name","word":[1,2]},"note":{"op":"text","word":[3,-1]}},
+    {"key":"beat343","is":"beat","page":59,"x":306,"y":186.9,"place":true,"name":{"op":"name","word":[1,3]},"note":{"op":"text","word":[4,-1]}},
+    {"key":"beat344","is":"beat","page":59,"x":306,"y":222.9,"place":true,"name":{"op":"name","word":[1,2]},"note":{"op":"text","word":[3,-1]}},
+    {"key":"beat345","is":"beat","page":59,"x":306,"y":282.9,"place":true,"name":{"op":"name","word":[1,2]},"note":{"op":"text","word":[3,-1]}},
     {"key":"aside5","is":"skip","page":59,"x":362.3,"y":453.4},
     {"key":"beat53","is":"beat","page":61,"x":98.7,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {
@@ -3321,9 +3536,9 @@
      "text":{"op":"text"}
     },
     {"key":"clue57","is":"clue","page":61,"x":54,"y":457.7,"finders":[{"op":"name","word":4},{"op":"name","word":2}],"text":{"op":"text"}},
-    {"key":"clue58","is":"clue","page":61,"x":54,"y":572.7,"finders":[{"op":"name","word":[0,1]},{"op":"name","word":3}],"text":{"op":"text"}},
-    {"key":"clue59","is":"clue","page":61,"x":306,"y":114.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
-    {"key":"clue60","is":"clue","page":61,"x":306,"y":234.9,"finders":[{"op":"name","word":2}],"text":{"op":"text"},"to":["scene17"]},
+    {"key":"clue58","is":"clue","page":61,"x":54,"y":572.7,"finders":[{"op":"name","word":[0,1]},{"op":"name","word":3}],"text":{"op":"text","word":[0,42]},"gm":[{"op":"text","word":[43,-1]}]},
+    {"key":"clue59","is":"clue","page":61,"x":306,"y":114.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[[0,17],[24,-1]]},"gm":[{"op":"text","word":[18,23]}]},
+    {"key":"clue60","is":"clue","page":61,"x":306,"y":234.9,"finders":[{"op":"name","word":2}],"to":["scene17"],"text":{"op":"text","word":[0,41]},"gm":[{"op":"text","word":[42,-1]}]},
     {"key":"beat54","is":"beat","page":62,"x":123,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"aside6","is":"skip","page":62,"x":174.1,"y":289.2},
     {"key":"aside7","is":"skip","page":62,"x":145.6,"y":480.7},
@@ -3331,10 +3546,31 @@
     {"key":"beat56","is":"beat","page":62,"x":377.4,"y":483.5,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue61","is":"clue","page":62,"x":324,"y":604.5,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[7,-1]}},
     {"key":"beat57","is":"beat","page":62,"x":324,"y":655.5,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue62","is":"clue","page":63,"x":54,"y":114.9,"finders":[{"op":"name","word":0}],"text":{"op":"text"},"core":{"op":"flag","word":1},"to":["scene17"]},
+    {
+     "key":"clue62",
+     "is":"clue",
+     "page":63,
+     "x":54,
+     "y":114.9,
+     "finders":[{"op":"name","word":0}],
+     "core":{"op":"flag","word":1},
+     "to":["scene17"],
+     "text":{"op":"text","word":[[0,0],[3,16]]},
+     "gm":[{"op":"text","word":[17,-1]}]
+    },
     {"key":"beat58","is":"beat","page":63,"x":54,"y":225.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue63","is":"clue","page":63,"x":54,"y":367,"finders":[{"op":"name","word":[3,5]},{"op":"name","word":[0,1]}],"text":{"op":"text"}},
-    {"key":"clue64","is":"clue","page":63,"x":54,"y":436,"finders":[{"op":"name","word":[13,15]},{"op":"name","word":[10,11]}],"text":{"op":"text"},"to":["scene17"]},
+    {
+     "key":"clue64",
+     "is":"clue",
+     "page":63,
+     "x":54,
+     "y":436,
+     "finders":[{"op":"name","word":[13,15]},{"op":"name","word":[10,11]}],
+     "to":["scene17"],
+     "text":{"op":"text","word":[0,37]},
+     "gm":[{"op":"text","word":[38,-1]}]
+    },
     {"key":"beat59","is":"beat","page":63,"x":54,"y":505,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue65","is":"clue","page":63,"x":54,"y":568.1,"finders":[{"op":"name","word":0}],"text":{"op":"text"}},
     {"key":"beat60","is":"beat","page":63,"x":306,"y":117.7,"name":{"op":"text","word":[1,-1]}},
@@ -3348,10 +3584,11 @@
      "x":333,
      "y":240.8,
      "finders":[{"op":"name","word":4},{"op":"name","word":13}],
-     "text":{"op":"text"},
      "core":{"op":"flag","word":0},
      "to":["scene17"],
-     "after":"clue68"
+     "after":"clue68",
+     "text":{"op":"text","word":[2,36]},
+     "gm":[{"op":"text","word":[37,-1]}]
     },
     {"key":"clue70","is":"clue","page":63,"x":306,"y":492.8,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
     {"key":"clue71","is":"clue","page":63,"x":306,"y":516.8,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
@@ -3370,7 +3607,7 @@
     {"key":"beat61","is":"beat","page":64,"x":141.4,"y":578.6,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat62","is":"beat","page":64,"x":116.2,"y":690.1,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue72","is":"clue","page":64,"x":324,"y":227.1,"finders":[{"op":"name","word":[0,1]},{"op":"name","word":4},{"op":"name","word":2}],"text":{"op":"text"}},
-    {"key":"clue73","is":"clue","page":64,"x":324,"y":604.6,"text":{"op":"text"},"core":{"op":"flag","word":0},"general":true},
+    {"key":"clue73","is":"clue","page":64,"x":324,"y":604.6,"core":{"op":"flag","word":0},"general":true,"text":{"op":"text","word":[2,-1]}},
     {"key":"beat63","is":"beat","page":64,"x":395.7,"y":667.1,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat64","is":"beat","page":65,"x":54,"y":561.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat65","is":"beat","page":65,"x":306,"y":225.9,"name":{"op":"text","word":[1,-1]}},
@@ -3407,8 +3644,8 @@
     {"key":"clue76","is":"clue","page":68,"x":99,"y":150.9,"finders":[{"op":"name","word":0}],"text":{"op":"text"}},
     {"key":"clue77","is":"clue","page":68,"x":99,"y":174.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
     {"key":"beat69","is":"beat","page":68,"x":120,"y":393.4,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue78","is":"clue","page":68,"x":72,"y":418.4,"finders":[{"op":"name","word":[2,3]}],"text":{"op":"text"},"core":{"op":"flag","word":0}},
-    {"key":"clue79","is":"clue","page":68,"x":99,"y":478.4,"text":{"op":"text"},"core":{"op":"flag","word":0},"general":true,"after":"clue78"},
+    {"key":"clue78","is":"clue","page":68,"x":72,"y":418.4,"finders":[{"op":"name","word":[2,3]}],"core":{"op":"flag","word":0},"text":{"op":"text","word":[2,-1]}},
+    {"key":"clue79","is":"clue","page":68,"x":99,"y":478.4,"core":{"op":"flag","word":0},"general":true,"after":"clue78","text":{"op":"text","word":[2,-1]}},
     {"key":"clue80","is":"clue","page":68,"x":72,"y":574.4,"finders":[{"op":"name","word":[2,3]},{"op":"name","word":0}],"text":{"op":"text"}},
     {"key":"clue81","is":"clue","page":68,"x":72,"y":610.4,"finders":[{"op":"name","word":0}],"text":{"op":"text","word":[1,-1]}},
     {"key":"aside10","is":"skip","page":68,"x":402.2,"y":131.1},
@@ -3433,9 +3670,9 @@
     {"key":"beat72","is":"beat","page":69,"x":306,"y":654.1,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue86","is":"clue","page":70,"x":72,"y":114.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
     {"key":"clue87","is":"clue","page":70,"x":72,"y":150.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
-    {"key":"clue88","is":"clue","page":70,"x":72,"y":222.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
+    {"key":"clue88","is":"clue","page":70,"x":72,"y":222.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[0,69]},"gm":[{"op":"text","word":[70,-1]}]},
     {"key":"beat73","is":"beat","page":70,"x":72,"y":357.9,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue89","is":"clue","page":70,"x":99,"y":613,"finders":[{"op":"name","word":[2,3]},{"op":"name","word":0}],"text":{"op":"text"}},
+    {"key":"clue89","is":"clue","page":70,"x":99,"y":613,"finders":[{"op":"name","word":[2,3]},{"op":"name","word":0}],"text":{"op":"text","word":[[0,12],[16,-1]]},"gm":[{"op":"text","word":[13,15]}]},
     {"key":"aside11","is":"skip","page":70,"x":371.5,"y":201.4},
     {
      "key":"beat74",
@@ -3485,7 +3722,7 @@
      "kind":{"op":"text","box":{"x0":82,"y0":478.1,"x1":300,"y1":480.1},"word":2},
      "ins":["scene19"],
      "outs":["scene21"],
-     "foes":["foe10"]
+     "foes":["foe10","foe7"]
     },
     {"key":"scene21","is":"scene","page":73,"x":174.3,"y":137.2,"n":13,"kind":{"op":"text","box":{"x0":63,"y0":171.7,"x1":300,"y1":173.7},"word":2},"ins":["scene18","scene20"]},
     {"key":"beat78","is":"beat","page":73,"x":95.2,"y":281.2,"name":{"op":"text","word":[1,-1]}}
@@ -3598,84 +3835,96 @@
        "name":{"op":"name","page":90,"box":{"x0":119,"y0":589.8,"x1":337,"y1":603.2},"word":[1,-1]},
        "n":{"op":"text","page":90,"box":{"x0":119,"y0":589.8,"x1":337,"y1":603.2},"word":0},
        "x":212,
-       "y":469
+       "y":469,
+       "beat":null
       },
       {
        "key":"room17",
        "name":{"op":"name","page":90,"box":{"x0":119,"y0":604.2,"x1":337,"y1":617.6},"word":[1,-1]},
        "n":{"op":"text","page":90,"box":{"x0":119,"y0":604.2,"x1":337,"y1":617.6},"word":0},
        "x":334,
-       "y":485
+       "y":485,
+       "beat":null
       },
       {
        "key":"room18",
        "name":{"op":"name","page":90,"box":{"x0":119,"y0":618.6,"x1":337,"y1":632},"word":[1,-1]},
        "n":{"op":"text","page":90,"box":{"x0":119,"y0":618.6,"x1":337,"y1":632},"word":0},
        "x":243,
-       "y":374
+       "y":374,
+       "beat":null
       },
       {
        "key":"room19",
        "name":{"op":"name","page":90,"box":{"x0":119,"y0":633,"x1":337,"y1":646.4},"word":[1,-1]},
        "n":{"op":"text","page":90,"box":{"x0":119,"y0":633,"x1":337,"y1":646.4},"word":0},
        "x":262,
-       "y":319
+       "y":319,
+       "beat":null
       },
       {
        "key":"room20",
        "name":{"op":"name","page":90,"box":{"x0":119,"y0":647.4,"x1":337,"y1":660.8},"word":[1,-1]},
        "n":{"op":"text","page":90,"box":{"x0":119,"y0":647.4,"x1":337,"y1":660.8},"word":0},
        "x":203,
-       "y":276
+       "y":276,
+       "beat":null
       },
       {
        "key":"room21",
        "name":{"op":"name","page":90,"box":{"x0":119,"y0":661.8,"x1":337,"y1":663.8},"word":[1,-1]},
        "n":{"op":"text","page":90,"box":{"x0":119,"y0":661.8,"x1":337,"y1":663.8},"word":0},
        "x":244,
-       "y":442
+       "y":442,
+       "beat":"beat105"
       },
       {
        "key":"room22",
        "name":{"op":"name","page":90,"box":{"x0":338,"y0":589.8,"x1":606,"y1":603.2},"word":[1,-1]},
        "n":{"op":"text","page":90,"box":{"x0":338,"y0":589.8,"x1":606,"y1":603.2},"word":0},
        "x":186,
-       "y":416
+       "y":416,
+       "beat":null
       },
       {
        "key":"room23",
        "name":{"op":"name","page":90,"box":{"x0":338,"y0":604.2,"x1":606,"y1":617.6},"word":[1,-1]},
        "n":{"op":"text","page":90,"box":{"x0":338,"y0":604.2,"x1":606,"y1":617.6},"word":0},
        "x":312,
-       "y":270
+       "y":270,
+       "beat":null
       },
       {
        "key":"room24",
        "name":{"op":"name","page":90,"box":{"x0":338,"y0":618.6,"x1":606,"y1":632},"word":[1,-1]},
        "n":{"op":"text","page":90,"box":{"x0":338,"y0":618.6,"x1":606,"y1":632},"word":0},
        "x":338,
-       "y":328
+       "y":328,
+       "beat":null
       },
       {
        "key":"room25",
        "name":{"op":"name","page":90,"box":{"x0":338,"y0":633,"x1":606,"y1":646.4},"word":[1,-1]},
        "n":{"op":"text","page":90,"box":{"x0":338,"y0":633,"x1":606,"y1":646.4},"word":0},
        "x":478,
-       "y":315
+       "y":315,
+       "beat":null
       },
       {
        "key":"room26",
        "name":{"op":"name","page":90,"box":{"x0":338,"y0":647.4,"x1":606,"y1":660.8},"word":[1,-1]},
        "n":{"op":"text","page":90,"box":{"x0":338,"y0":647.4,"x1":606,"y1":660.8},"word":0},
        "x":445,
-       "y":284
+       "y":284,
+       "beat":null
       },
       {
        "key":"room27",
        "name":{"op":"name","page":90,"box":{"x0":338,"y0":661.8,"x1":606,"y1":663.8},"word":[1,-1]},
        "n":{"op":"text","page":90,"box":{"x0":338,"y0":661.8,"x1":606,"y1":663.8},"word":0},
        "x":534,
-       "y":342
+       "y":342,
+       "beat":null
       }
      ],
      "ways":[
@@ -3738,21 +3987,18 @@
     {"key":"clue104","is":"clue","page":83,"x":54,"y":730.5,"finders":[{"op":"name","word":0}],"text":{"op":"text"}},
     {"key":"clue105","is":"clue","page":83,"x":306,"y":186.9,"finders":[{"op":"name","word":0}],"text":{"op":"text","word":[1,-1]}},
     {"key":"beat93","is":"beat","page":83,"x":362.7,"y":369.4,"name":{"op":"text","word":[1,-1]}},
-    {
-     "key":"scene24",
-     "is":"scene",
-     "page":84,
-     "x":97.4,
-     "y":136.1,
-     "n":3,
-     "kind":{"op":"text","box":{"x0":82,"y0":170.6,"x1":300,"y1":172.6},"word":2},
-     "ins":["scene23"],
-     "outs":["scene25"],
-     "foes":["foe19","standin4","standin5"],
-     "many":{"foe19":{"n":{"op":"number","page":85,"box":{"x0":303,"y0":336.7,"x1":612,"y1":338.7},"word":3},"perHero":true}}
-    },
+    {"key":"scene24","is":"scene","page":84,"x":97.4,"y":136.1,"n":3,"kind":{"op":"text","box":{"x0":82,"y0":170.6,"x1":300,"y1":172.6},"word":2},"ins":["scene23"],"outs":["scene25"]},
     {"key":"beat94","is":"beat","page":84,"x":126.2,"y":236.1,"name":{"op":"text","word":[1,-1]}},
-    {"key":"beat95","is":"beat","page":84,"x":123.2,"y":443.6,"name":{"op":"text","word":[1,-1]}},
+    {
+     "key":"beat95",
+     "is":"beat",
+     "page":84,
+     "x":123.2,
+     "y":443.6,
+     "name":{"op":"text","word":[1,-1]},
+     "foes":["standin4"],
+     "many":{"standin4":{"n":{"op":"number","box":{"x0":0,"y0":715,"x1":315,"y1":735},"word":14},"perHero":true}}
+    },
     {"key":"clue106","is":"clue","page":84,"x":72,"y":660.5,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text"}},
     {"key":"beat96","is":"beat","page":84,"x":405.6,"y":281.1,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat97","is":"beat","page":84,"x":373.3,"y":512.6,"name":{"op":"text","word":[1,-1]}},
@@ -3780,7 +4026,16 @@
     {"key":"clue107","is":"clue","page":85,"x":54,"y":246.9,"finders":[{"op":"name","word":[0,1],"split":true},{"op":"name","word":[2,3],"split":true}],"text":{"op":"text","word":[3,-1]}},
     {"key":"clue108","is":"clue","page":85,"x":54,"y":402.9,"finders":[{"op":"name","word":[3,4]}],"text":{"op":"text"}},
     {"key":"heading16","is":"foe","page":85,"x":72,"y":565.9,"foe":"foe16"},
-    {"key":"beat99","is":"beat","page":85,"x":362.5,"y":117.7,"name":{"op":"text","word":[1,-1]}},
+    {
+     "key":"beat99",
+     "is":"beat",
+     "page":85,
+     "x":362.5,
+     "y":117.7,
+     "name":{"op":"text","word":[1,-1]},
+     "foes":["foe19","standin5"],
+     "many":{"foe19":{"n":{"op":"number","page":85,"box":{"x0":303,"y0":336.7,"x1":612,"y1":338.7},"word":3},"perHero":true}}
+    },
     {"key":"heading17","is":"foe","page":85,"x":324,"y":392.2,"foe":"foe17"},
     {
      "key":"beat100",
@@ -3802,10 +4057,10 @@
     {"key":"beat105","is":"beat","page":89,"x":109.5,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue111","is":"clue","page":89,"x":306,"y":218.4,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
     {"key":"clue112","is":"clue","page":89,"x":306,"y":241.4,"finders":[{"op":"name","word":2}],"text":{"op":"text"}},
-    {"key":"clue113","is":"clue","page":89,"x":306,"y":310.4,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text"}},
+    {"key":"clue113","is":"clue","page":89,"x":306,"y":310.4,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[0,16]},"gm":[{"op":"text","word":[17,-1]}]},
     {"key":"heading18","is":"foe","page":91,"x":72.7,"y":116.7,"foe":"foe18"},
     {"key":"beat106","is":"beat","page":91,"x":54.7,"y":253.2,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue114","is":"clue","page":91,"x":54.7,"y":376.3,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
+    {"key":"clue114","is":"clue","page":91,"x":54.7,"y":376.3,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,20]},"gm":[{"op":"text","word":[21,-1]}]},
     {"key":"clue115","is":"clue","page":91,"x":54.7,"y":424.3,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
     {"key":"aside16","is":"skip","page":91,"x":98.6,"y":618.8},
     {"key":"beat107","is":"beat","page":91,"x":306.7,"y":117.7,"name":{"op":"text","word":[1,-1]}},
@@ -3833,19 +4088,17 @@
     {"key":"beat114","is":"beat","page":93,"x":363.3,"y":341.1,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat115","is":"beat","page":93,"x":374.2,"y":596.6,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat116","is":"beat","page":94,"x":120.4,"y":261.4,"name":{"op":"text","word":[1,-1]}},
-    {"key":"beat117","is":"beat","page":94,"x":380.6,"y":237.4,"name":{"op":"text","word":[1,-1]}},
     {
-     "key":"scene27",
-     "is":"scene",
+     "key":"beat117",
+     "is":"beat",
      "page":94,
-     "x":116.4,
-     "y":437.4,
-     "n":6,
-     "kind":{"op":"text","box":{"x0":82,"y0":471.9,"x1":300,"y1":473.9},"word":2},
-     "ins":["scene26"],
-     "outs":["scene28"],
-     "foes":["foe14"]
+     "x":380.6,
+     "y":237.4,
+     "name":{"op":"text","word":[1,-1]},
+     "foes":["standin4"],
+     "many":{"standin4":{"n":{"op":"number","box":{"x0":315,"y0":294,"x1":612,"y1":326},"word":27},"perHero":true}}
     },
+    {"key":"scene27","is":"scene","page":94,"x":116.4,"y":437.4,"n":6,"kind":{"op":"text","box":{"x0":82,"y0":471.9,"x1":300,"y1":473.9},"word":2},"ins":["scene26"],"outs":["scene28"]},
     {"key":"beat118","is":"beat","page":94,"x":378.2,"y":475.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue117","is":"clue","page":94,"x":324,"y":536.9,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[3,-1]}},
     {
@@ -3859,17 +4112,17 @@
     },
     {"key":"aside19","is":"skip","page":95,"x":103.1,"y":130.9},
     {"key":"beat119","is":"beat","page":95,"x":106.4,"y":257.9,"name":{"op":"text","word":[1,-1]}},
-    {"key":"beat120","is":"beat","page":95,"x":102.5,"y":489.4,"name":{"op":"text","word":[1,-1]}},
+    {"key":"beat120","is":"beat","page":95,"x":102.5,"y":489.4,"name":{"op":"text","word":[1,-1]},"foes":["foe17"]},
     {"key":"heading19","is":"foe","page":95,"x":72,"y":609.9,"foe":"foe19"},
-    {"key":"beat121","is":"beat","page":95,"x":378.6,"y":117.7,"name":{"op":"text","word":[1,-1]}},
+    {"key":"beat121","is":"beat","page":95,"x":378.6,"y":117.7,"name":{"op":"text","word":[1,-1]},"foes":["standin5"]},
     {"key":"beat122","is":"beat","page":95,"x":365.5,"y":296.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat123","is":"beat","page":95,"x":387.7,"y":486.6,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue119","is":"clue","page":95,"x":306,"y":571.6,"finders":[{"op":"name","word":[0,1]},{"op":"name","word":[3,4]}],"text":{"op":"text"}},
+    {"key":"clue119","is":"clue","page":95,"x":306,"y":571.6,"finders":[{"op":"name","word":[0,1]},{"op":"name","word":[3,4]}],"text":{"op":"text","word":[0,14]},"gm":[{"op":"text","word":[15,-1]}]},
     {"key":"clue120","is":"clue","page":95,"x":306,"y":607.6,"finders":[{"op":"name","word":[0,1]},{"op":"name","word":[3,5]}],"text":{"op":"text"}},
     {"key":"clue121","is":"clue","page":95,"x":306,"y":643.6,"finders":[{"op":"name","word":0}],"text":{"op":"text"}},
-    {"key":"clue122","is":"clue","page":96,"x":99,"y":114.9,"finders":[{"op":"name","word":[3,4]},{"op":"name","word":[0,1]}],"text":{"op":"text"}},
+    {"key":"clue122","is":"clue","page":96,"x":99,"y":114.9,"finders":[{"op":"name","word":[3,4]},{"op":"name","word":[0,1]}],"text":{"op":"text","word":[0,7]},"gm":[{"op":"text","word":[8,-1]}]},
     {"key":"clue123","is":"clue","page":96,"x":99,"y":255.9,"finders":[{"op":"name","word":[3,5]},{"op":"name","word":[0,1]}],"text":{"op":"text"}},
-    {"key":"beat124","is":"beat","page":96,"x":136.2,"y":467.4,"name":{"op":"text","word":[1,-1]}},
+    {"key":"beat124","is":"beat","page":96,"x":136.2,"y":467.4,"name":{"op":"text","word":[1,-1]},"foes":["foe14"]},
     {"key":"beat125","is":"beat","page":96,"x":380.3,"y":549.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"scene28","is":"scene","page":97,"x":134.9,"y":136.1,"n":7,"kind":{"op":"text","box":{"x0":64,"y0":170.6,"x1":300,"y1":172.6},"word":2},"ins":["scene27"]},
     {"key":"beat126","is":"beat","page":97,"x":351.6,"y":221.1,"name":{"op":"text","word":[1,-1]}}
@@ -3952,7 +4205,7 @@
     "page":131,
     "rows":[
      {"kind":"advance","n":{"op":"number","box":{"x0":53,"y0":401.6,"x1":303,"y1":403.6},"word":3}},
-     {"kind":"advance","n":{"op":"number","box":{"x0":53,"y0":401.6,"x1":303,"y1":403.6},"word":6},"when":{"op":"text","box":{"x0":53,"y0":401.6,"x1":303,"y1":415.1},"word":[6,-1]}},
+     {"kind":"advance","n":{"op":"number","box":{"x0":53,"y0":401.6,"x1":303,"y1":403.6},"word":3},"when":{"op":"text","box":{"x0":53,"y0":401.6,"x1":303,"y1":415.1},"word":[8,-1]}},
      {
       "kind":"favor",
       "n":{"op":"number","box":{"x0":71,"y0":597.1,"x1":303,"y1":599.1},"word":4},
@@ -4027,56 +4280,64 @@
        "name":{"op":"name","page":116,"box":{"x0":420,"y0":256.4,"x1":606,"y1":269.8},"word":[1,-1]},
        "n":{"op":"text","page":116,"box":{"x0":420,"y0":256.4,"x1":606,"y1":269.8},"word":0},
        "x":395,
-       "y":433
+       "y":433,
+       "beat":null
       },
       {
        "key":"room29",
        "name":{"op":"name","page":116,"box":{"x0":420,"y0":270.8,"x1":606,"y1":284.2},"word":[1,-1]},
        "n":{"op":"text","page":116,"box":{"x0":420,"y0":270.8,"x1":606,"y1":284.2},"word":0},
        "x":354,
-       "y":429
+       "y":429,
+       "beat":null
       },
       {
        "key":"room30",
        "name":{"op":"name","page":116,"box":{"x0":420,"y0":285.2,"x1":606,"y1":313},"word":[1,-1]},
        "n":{"op":"text","page":116,"box":{"x0":420,"y0":285.2,"x1":606,"y1":313},"word":0},
        "x":192,
-       "y":265
+       "y":265,
+       "beat":null
       },
       {
        "key":"room31",
        "name":{"op":"name","page":116,"box":{"x0":420,"y0":314,"x1":606,"y1":341.8},"word":[1,-1]},
        "n":{"op":"text","page":116,"box":{"x0":420,"y0":314,"x1":606,"y1":341.8},"word":0},
        "x":243,
-       "y":649
+       "y":649,
+       "beat":null
       },
       {
        "key":"room32",
        "name":{"op":"name","page":116,"box":{"x0":420,"y0":342.8,"x1":606,"y1":370.6},"word":[1,-1]},
        "n":{"op":"text","page":116,"box":{"x0":420,"y0":342.8,"x1":606,"y1":370.6},"word":0},
        "x":298,
-       "y":321
+       "y":321,
+       "beat":null
       },
       {
        "key":"room33",
        "name":{"op":"name","page":116,"box":{"x0":420,"y0":371.6,"x1":606,"y1":399.4},"word":[1,-1]},
        "n":{"op":"text","page":116,"box":{"x0":420,"y0":371.6,"x1":606,"y1":399.4},"word":0},
        "x":299,
-       "y":465
+       "y":465,
+       "beat":"beat169"
       },
       {
        "key":"room34",
        "name":{"op":"name","page":116,"box":{"x0":420,"y0":400.4,"x1":606,"y1":428.2},"word":[1,-1]},
        "n":{"op":"text","page":116,"box":{"x0":420,"y0":400.4,"x1":606,"y1":428.2},"word":0},
        "x":245,
-       "y":301
+       "y":301,
+       "beat":null
       },
       {
        "key":"room35",
        "name":{"op":"name","page":116,"box":{"x0":420,"y0":429.2,"x1":606,"y1":445.6},"word":[1,-1]},
        "n":{"op":"text","page":116,"box":{"x0":420,"y0":429.2,"x1":606,"y1":445.6},"word":0},
        "x":124,
-       "y":207
+       "y":207,
+       "beat":null
       }
      ],
      "ways":[
@@ -4100,91 +4361,104 @@
        "name":{"op":"name","page":129,"box":{"x0":80,"y0":653.7,"x1":305,"y1":667.1},"word":[1,-1],"split":true},
        "n":{"op":"text","page":129,"box":{"x0":80,"y0":653.7,"x1":305,"y1":667.1},"word":0,"split":true},
        "x":429,
-       "y":212
+       "y":212,
+       "beat":null
       },
       {
        "key":"room37",
        "name":{"op":"name","page":129,"box":{"x0":80,"y0":668.1,"x1":305,"y1":681.5},"word":[1,-1],"split":true},
        "n":{"op":"text","page":129,"box":{"x0":80,"y0":668.1,"x1":305,"y1":681.5},"word":0,"split":true},
        "x":466,
-       "y":364
+       "y":364,
+       "beat":null
       },
       {
        "key":"room38",
        "name":{"op":"name","page":129,"box":{"x0":80,"y0":682.5,"x1":305,"y1":695.9},"word":[1,-1],"split":true},
        "n":{"op":"text","page":129,"box":{"x0":80,"y0":682.5,"x1":305,"y1":695.9},"word":0,"split":true},
        "x":355,
-       "y":466
+       "y":466,
+       "beat":null
       },
       {
        "key":"room39",
        "name":{"op":"name","page":129,"box":{"x0":80,"y0":696.9,"x1":305,"y1":710.3},"word":[1,-1],"split":true},
        "n":{"op":"text","page":129,"box":{"x0":80,"y0":696.9,"x1":305,"y1":710.3},"word":0,"split":true},
        "x":398,
-       "y":364
+       "y":364,
+       "beat":null
       },
       {
        "key":"room40",
        "name":{"op":"name","page":129,"box":{"x0":80,"y0":711.3,"x1":305,"y1":724.7},"word":[1,-1],"split":true},
        "n":{"op":"text","page":129,"box":{"x0":80,"y0":711.3,"x1":305,"y1":724.7},"word":0,"split":true},
        "x":196,
-       "y":253
+       "y":253,
+       "beat":null
       },
       {
        "key":"room41",
        "name":{"op":"name","page":129,"box":{"x0":80,"y0":725.7,"x1":305,"y1":739.1},"word":[1,-1],"split":true},
        "n":{"op":"text","page":129,"box":{"x0":80,"y0":725.7,"x1":305,"y1":739.1},"word":0,"split":true},
        "x":315,
-       "y":349
+       "y":349,
+       "beat":null
       },
       {
        "key":"room42",
        "name":{"op":"name","page":129,"box":{"x0":80,"y0":740.1,"x1":305,"y1":742.1},"word":[1,-1],"split":true},
        "n":{"op":"text","page":129,"box":{"x0":80,"y0":740.1,"x1":305,"y1":742.1},"word":0,"split":true},
        "x":203,
-       "y":328
+       "y":328,
+       "beat":null
       },
       {
        "key":"room43",
        "name":{"op":"name","page":129,"box":{"x0":306,"y0":648.7,"x1":606,"y1":662.1},"word":[1,-1],"split":true},
        "n":{"op":"text","page":129,"box":{"x0":306,"y0":648.7,"x1":606,"y1":662.1},"word":0,"split":true},
        "x":272,
-       "y":227
+       "y":227,
+       "beat":null
       },
       {
        "key":"room44",
        "name":{"op":"name","page":129,"box":{"x0":306,"y0":663.1,"x1":606,"y1":676.5},"word":[1,-1],"split":true},
        "n":{"op":"text","page":129,"box":{"x0":306,"y0":663.1,"x1":606,"y1":676.5},"word":0,"split":true},
        "x":310,
-       "y":282
+       "y":282,
+       "beat":null
       },
       {
        "key":"room45",
        "name":{"op":"name","page":129,"box":{"x0":306,"y0":677.5,"x1":606,"y1":690.9},"word":[1,-1],"split":true},
        "n":{"op":"text","page":129,"box":{"x0":306,"y0":677.5,"x1":606,"y1":690.9},"word":0,"split":true},
        "x":167,
-       "y":358
+       "y":358,
+       "beat":null
       },
       {
        "key":"room46",
        "name":{"op":"name","page":129,"box":{"x0":306,"y0":691.9,"x1":606,"y1":705.3},"word":[1,-1],"split":true},
        "n":{"op":"text","page":129,"box":{"x0":306,"y0":691.9,"x1":606,"y1":705.3},"word":0,"split":true},
        "x":176,
-       "y":459
+       "y":459,
+       "beat":null
       },
       {
        "key":"room47",
        "name":{"op":"name","page":129,"box":{"x0":306,"y0":706.3,"x1":606,"y1":719.7},"word":[1,-1],"split":true},
        "n":{"op":"text","page":129,"box":{"x0":306,"y0":706.3,"x1":606,"y1":719.7},"word":0,"split":true},
        "x":229,
-       "y":364
+       "y":364,
+       "beat":"beat192"
       },
       {
        "key":"room48",
        "name":{"op":"name","page":129,"box":{"x0":306,"y0":720.7,"x1":606,"y1":737.1},"word":[1,-1],"split":true},
        "n":{"op":"text","page":129,"box":{"x0":306,"y0":720.7,"x1":606,"y1":737.1},"word":0,"split":true},
        "x":277,
-       "y":335
+       "y":335,
+       "beat":null
       }
      ],
      "ways":[
@@ -4226,7 +4500,7 @@
     {"key":"clue125","is":"clue","page":105,"x":81,"y":652.5,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[3,-1]}},
     {"key":"aside22","is":"skip","page":106,"x":236.4,"y":130.1},
     {"key":"clue126","is":"clue","page":106,"x":99,"y":679.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
-    {"key":"clue127","is":"clue","page":107,"x":54,"y":114.9,"text":{"op":"text"},"core":{"op":"flag","word":0},"general":true,"to":["scene30"]},
+    {"key":"clue127","is":"clue","page":107,"x":54,"y":114.9,"text":{"op":"text","word":[2,41]},"core":{"op":"flag","word":0},"general":true,"to":["scene30"],"gm":[{"op":"text","word":[42,-1]}]},
     {"key":"beat132","is":"beat","page":107,"x":111.7,"y":225.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat133","is":"beat","page":107,"x":54,"y":325.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"aside23","is":"skip","page":107,"x":330.7,"y":130.9},
@@ -4292,7 +4566,17 @@
       }
      ]
     },
-    {"key":"clue128","is":"clue","page":109,"x":306,"y":670.4,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"},"core":{"op":"flag","word":2}},
+    {
+     "key":"clue128",
+     "is":"clue",
+     "page":109,
+     "x":306,
+     "y":670.4,
+     "finders":[{"op":"name","word":[0,1]}],
+     "text":{"op":"text","word":[12,52]},
+     "core":{"op":"flag","word":2},
+     "gm":[{"op":"text","word":[0,10]}]
+    },
     {"key":"aside27","is":"skip","page":110,"x":127.1,"y":136.2},
     {"key":"heading27","is":"foe","page":110,"x":104.4,"y":276.7,"foe":"foe27"},
     {"key":"clue129","is":"clue","page":110,"x":99,"y":581.5,"finders":[{"op":"name","word":0}],"text":{"op":"text","word":[1,-1]}},
@@ -4312,16 +4596,29 @@
       {"op":"pick","key":"taunt","word":4},
       {"op":"pick","key":"trustworthy","word":4}
      ],
-     "text":{"op":"text"},
+     "text":{"op":"text","word":[[0,1],[12,55]]},
      "core":{"op":"flag","word":10},
-     "to":["scene31"]
+     "to":["scene31"],
+     "gm":[{"op":"text","word":[2,11]},{"op":"text","word":[56,-1]}]
     },
     {"key":"beat139","is":"beat","page":110,"x":363.3,"y":249.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat140","is":"beat","page":110,"x":382.2,"y":492.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue131","is":"clue","page":111,"x":67.5,"y":282.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
     {"key":"clue132","is":"clue","page":111,"x":67.5,"y":294.9,"finders":[{"op":"name","word":[2,3],"split":true},{"op":"name","word":[0,1],"split":true}],"text":{"op":"text","word":[3,-1]}},
     {"key":"beat141","is":"beat","page":111,"x":54,"y":333.9,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue133","is":"clue","page":111,"x":54,"y":457,"finders":[{"op":"name","word":[0,2]},{"op":"name","word":[4,5]}],"text":{"op":"text"}},
+    {
+     "key":"clue203",
+     "is":"clue",
+     "page":111,
+     "x":54,
+     "y":349.5,
+     "to":["scene32"],
+     "general":true,
+     "core":{"op":"flag","word":[66,67]},
+     "text":{"op":"text","word":[[62,65],[68,74]],"split":true},
+     "gm":[{"op":"text","word":[0,60]},{"op":"text","word":[80,-1],"split":true}]
+    },
+    {"key":"clue133","is":"clue","page":111,"x":54,"y":457,"finders":[{"op":"name","word":[0,2]},{"op":"name","word":[4,5]}],"text":{"op":"text","word":[7,17]},"gm":[{"op":"text","word":[18,-1]}]},
     {"key":"aside28","is":"skip","page":111,"x":98.5,"y":513.5},
     {"key":"beat142","is":"beat","page":111,"x":306,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat143","is":"beat","page":111,"x":356.4,"y":255.3,"name":{"op":"text","word":[1,-1]}},
@@ -4345,6 +4642,18 @@
        "track":"morale"
       }
      ]
+    },
+    {
+     "key":"clue204",
+     "is":"clue",
+     "page":111,
+     "x":319.5,
+     "y":664.8,
+     "to":["scene32"],
+     "general":true,
+     "core":{"op":"flag","word":[0,1]},
+     "text":{"op":"text","word":[[2,19],[22,31]]},
+     "gm":[{"op":"text","word":[20,21]},{"op":"text","word":[32,33]}]
     },
     {"key":"aside29","is":"skip","page":112,"x":121.4,"y":126.5},
     {"key":"aside30","is":"skip","page":112,"x":93.9,"y":339},
@@ -4384,17 +4693,38 @@
       {"op":"pick","key":"taunt","word":5},
       {"op":"pick","key":"trustworthy","word":5}
      ],
-     "text":{"op":"text"}
+     "text":{"op":"text","word":[27,-1]},
+     "gm":[{"op":"text","word":[0,26]}]
     },
     {"key":"beat150","is":"beat","page":113,"x":306,"y":434.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat151","is":"beat","page":113,"x":354.5,"y":500.2,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue135","is":"clue","page":113,"x":306,"y":633.2,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
-    {"key":"clue136","is":"clue","page":113,"x":306,"y":657.2,"finders":[{"op":"name","word":[4,5]},{"op":"name","word":[0,1]},{"op":"name","word":[2,3]},{"op":"name","word":7}],"text":{"op":"text"}},
-    {"key":"clue137","is":"clue","page":113,"x":306,"y":693.2,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
+    {"key":"clue135","is":"clue","page":113,"x":306,"y":633.2,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[5,-1]}},
+    {
+     "key":"clue136",
+     "is":"clue",
+     "page":113,
+     "x":306,
+     "y":657.2,
+     "finders":[{"op":"name","word":[4,5]},{"op":"name","word":[0,1]},{"op":"name","word":[2,3]},{"op":"name","word":7}],
+     "text":{"op":"text","word":[9,-1]}
+    },
+    {"key":"clue137","is":"clue","page":113,"x":306,"y":693.2,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[3,-1]}},
     {"key":"aside31","is":"skip","page":114,"x":153,"y":226.9},
+    {
+     "key":"clue205",
+     "is":"clue",
+     "page":114,
+     "x":85.5,
+     "y":252.9,
+     "to":["scene32"],
+     "general":true,
+     "core":{"op":"flag","word":[0,1]},
+     "text":{"op":"text","word":[[2,13],[16,30]]},
+     "gm":[{"op":"text","word":[14,15]},{"op":"text","word":[31,-1]}]
+    },
     {"key":"beat152","is":"beat","page":114,"x":130.5,"y":374.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat153","is":"beat","page":114,"x":324,"y":117.7,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue138","is":"clue","page":114,"x":324,"y":252.8,"finders":[{"op":"name","word":[4,6]},{"op":"name","word":[0,1]}],"text":{"op":"text"},"core":{"op":"flag","word":7}},
+    {"key":"clue138","is":"clue","page":114,"x":324,"y":252.8,"finders":[{"op":"name","word":[4,6]},{"op":"name","word":[0,1]}],"text":{"op":"text","word":[14,-1]},"core":{"op":"flag","word":7}},
     {"key":"clue139","is":"clue","page":114,"x":324,"y":336.8,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
     {"key":"beat154","is":"beat","page":114,"x":324,"y":603.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat155","is":"beat","page":115,"x":116.8,"y":117.7,"name":{"op":"text","word":[1,-1]}},
@@ -4428,7 +4758,18 @@
     {"key":"aside33","is":"skip","page":120,"x":131.9,"y":650.9},
     {"key":"beat168","is":"beat","page":120,"x":372.7,"y":414.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat169","is":"beat","page":121,"x":54,"y":117.7,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue140","is":"clue","page":121,"x":81,"y":168.8,"finders":[{"op":"name","word":[0,1]},{"op":"name","word":5}],"text":{"op":"text"},"core":{"op":"flag","word":2},"to":["scene30"]},
+    {
+     "key":"clue140",
+     "is":"clue",
+     "page":121,
+     "x":81,
+     "y":168.8,
+     "finders":[{"op":"name","word":[0,1]},{"op":"name","word":5}],
+     "text":{"op":"text","word":[10,13]},
+     "core":{"op":"flag","word":2},
+     "to":["scene30"],
+     "gm":[{"op":"text","word":[6,-1]}]
+    },
     {
      "key":"clue141",
      "is":"clue",
@@ -4436,9 +4777,10 @@
      "x":333,
      "y":229.9,
      "finders":[{"op":"name","word":[0,1]},{"op":"name","word":[3,4]}],
-     "text":{"op":"text","word":[5,-1]},
+     "text":{"op":"text","word":[5,39]},
      "core":{"op":"flag","word":41},
-     "to":["scene33"]
+     "to":["scene33"],
+     "gm":[{"op":"text","word":[40,-1]}]
     },
     {"key":"beat170","is":"beat","page":121,"x":306,"y":333.4,"name":{"op":"text","word":[1,-1]}},
     {
@@ -4448,11 +4790,26 @@
      "x":306,
      "y":348,
      "finders":[{"op":"name","word":[15,16]},{"op":"name","word":[12,13]},{"op":"name","word":[0,1]},{"op":"name","word":11}],
-     "text":{"op":"text"}
+     "text":{"op":"text","word":[[3,8],[17,28]]},
+     "gm":[{"op":"text","word":[29,-1]}]
     },
-    {"key":"clue143","is":"clue","page":121,"x":306,"y":394,"finders":[{"op":"name","word":10},{"op":"name","word":12}],"text":{"op":"text"}},
+    {
+     "key":"clue143",
+     "is":"clue",
+     "page":121,
+     "x":306,
+     "y":394,
+     "finders":[{"op":"name","word":10},{"op":"name","word":12}],
+     "text":{"op":"text","box":{"x0":306,"y0":424,"x1":576,"y1":730},"word":[[1,11],[13,48],[54,80],[82,97],[99,143],[158,174]]},
+     "gm":[
+      {"op":"text","word":[0,9]},
+      {"op":"text","box":{"x0":306,"y0":424,"x1":576,"y1":730},"word":[49,53]},
+      {"op":"text","box":{"x0":306,"y0":424,"x1":576,"y1":730},"word":[145,156]},
+      {"op":"text","box":{"x0":306,"y0":424,"x1":576,"y1":730},"word":[176,-1]}
+     ]
+    },
     {"key":"beat171","is":"beat","page":122,"x":137.8,"y":117.7,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue144","is":"clue","page":122,"x":72,"y":418.7,"finders":[{"op":"name","word":[3,5]},{"op":"name","word":[0,1]}],"text":{"op":"text"},"core":{"op":"flag","word":6}},
+    {"key":"clue144","is":"clue","page":122,"x":72,"y":418.7,"finders":[{"op":"name","word":[3,5]},{"op":"name","word":[0,1]}],"text":{"op":"text","word":[9,-1]},"core":{"op":"flag","word":6}},
     {"key":"beat172","is":"beat","page":122,"x":72,"y":625.7,"name":{"op":"text","word":[1,-1]}},
     {
      "key":"clue145",
@@ -4461,9 +4818,10 @@
      "x":337.5,
      "y":114.9,
      "finders":[{"op":"name","word":[0,1]},{"op":"name","word":[23,24]},{"op":"name","word":21}],
-     "text":{"op":"text"},
+     "text":{"op":"text","word":[[7,20],[32,38],[41,42]]},
      "core":{"op":"flag","word":29},
-     "to":["scene34"]
+     "to":["scene34"],
+     "gm":[{"op":"text","word":[0,5]},{"op":"text","word":[21,-1]}]
     },
     {"key":"beat173","is":"beat","page":122,"x":324,"y":189.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat174","is":"beat","page":122,"x":324,"y":304,"name":{"op":"text","word":[1,-1]}},
@@ -4483,10 +4841,28 @@
     },
     {"key":"beat176","is":"beat","page":123,"x":360.5,"y":233.1,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat177","is":"beat","page":123,"x":327.1,"y":340.1,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue146","is":"clue","page":123,"x":329,"y":399,"finders":[{"op":"name","word":[0,2]},{"op":"name","word":[18,20]},{"op":"name","word":[3,4]}],"text":{"op":"text"}},
-    {"key":"clue147","is":"clue","page":123,"x":358,"y":479.5,"finders":[{"op":"name","word":[4,6]},{"op":"name","word":[0,1]}],"text":{"op":"text","word":[12,-1]}},
-    {"key":"clue148","is":"clue","page":123,"x":451,"y":571.5,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[5,-1]}},
-    {"key":"clue149","is":"clue","page":123,"x":409,"y":686.5,"finders":[{"op":"name","word":[10,11]},{"op":"name","word":[0,1]}],"text":{"op":"text"}},
+    {
+     "key":"clue146",
+     "is":"clue",
+     "page":123,
+     "x":329,
+     "y":399,
+     "finders":[{"op":"name","word":[0,2]},{"op":"name","word":[18,20]},{"op":"name","word":[3,4]}],
+     "text":{"op":"text","word":[23,-1]},
+     "gm":[{"op":"text","word":[5,20]}]
+    },
+    {"key":"clue147","is":"clue","page":123,"x":358,"y":479.5,"finders":[{"op":"name","word":[4,6]},{"op":"name","word":[0,1]}],"text":{"op":"text","word":[12,-1]},"gm":[{"op":"text","word":[7,11]}]},
+    {"key":"clue148","is":"clue","page":123,"x":451,"y":571.5,"finders":[{"op":"name","word":[0,4]}],"text":{"op":"text","word":[5,-1]}},
+    {
+     "key":"clue149",
+     "is":"clue",
+     "page":123,
+     "x":409,
+     "y":686.5,
+     "finders":[{"op":"name","word":[10,11]},{"op":"name","word":[0,1]}],
+     "text":{"op":"text","word":[15,-1]},
+     "gm":[{"op":"text","word":[2,11]}]
+    },
     {"key":"beat178","is":"beat","page":124,"x":72,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {
      "key":"clue150",
@@ -4495,13 +4871,23 @@
      "x":72,
      "y":276.8,
      "finders":[{"op":"name","word":[16,20]},{"op":"name","word":[0,1]},{"op":"name","word":[3,4]},{"op":"name","word":13}],
-     "text":{"op":"text"}
+     "text":{"op":"text","word":[23,-1]},
+     "gm":[{"op":"text","word":[5,20]}]
     },
-    {"key":"clue151","is":"clue","page":124,"x":72,"y":336.8,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text"}},
+    {"key":"clue151","is":"clue","page":124,"x":72,"y":336.8,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[5,-1]}},
     {"key":"beat179","is":"beat","page":124,"x":125.3,"y":447.3,"name":{"op":"text","word":[1,-1]}},
     {"key":"aside34","is":"skip","page":124,"x":385.9,"y":220.9},
     {"key":"beat180","is":"beat","page":124,"x":324,"y":436.9,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue152","is":"clue","page":124,"x":324,"y":476,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text"}},
+    {
+     "key":"clue152",
+     "is":"clue",
+     "page":124,
+     "x":324,
+     "y":476,
+     "finders":[{"op":"name","word":[0,2]}],
+     "text":{"op":"text","word":[[7,25],[47,-1]]},
+     "gm":[{"op":"text","word":[0,6]},{"op":"text","word":[26,46]}]
+    },
     {"key":"clue153","is":"clue","page":124,"x":324,"y":536,"finders":[{"op":"name","word":[0,4]}],"text":{"op":"text","word":[5,-1]}},
     {"key":"beat181","is":"beat","page":124,"x":324,"y":654.5,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat182","is":"beat","page":125,"x":54,"y":177.9,"name":{"op":"text","word":[1,-1]}},
@@ -4510,11 +4896,23 @@
     {"key":"beat185","is":"beat","page":126,"x":72,"y":273.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat186","is":"beat","page":126,"x":324,"y":218.4},
     {"key":"clue154","is":"clue","page":126,"x":324,"y":233.5,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[3,-1]}},
-    {"key":"clue155","is":"clue","page":126,"x":324,"y":293.5,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
-    {"key":"clue156","is":"clue","page":126,"x":324,"y":353.5,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
+    {"key":"clue155","is":"clue","page":126,"x":324,"y":293.5,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[18,-1]},"gm":[{"op":"text","word":[2,17]}]},
+    {"key":"clue156","is":"clue","page":126,"x":324,"y":353.5,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[7,-1]}},
     {"key":"clue157","is":"clue","page":126,"x":324,"y":377.5,"finders":[{"op":"name","word":[0,1],"split":true},{"op":"name","word":[2,3],"split":true}],"text":{"op":"text","word":[3,-1]}},
     {"key":"aside35","is":"skip","page":126,"x":395.5,"y":471.5},
     {"key":"beat187","is":"beat","page":127,"x":54,"y":117.7,"name":{"op":"text","word":[1,-1]}},
+    {
+     "key":"clue206",
+     "is":"clue",
+     "page":127,
+     "x":54,
+     "y":133.2,
+     "to":["scene34"],
+     "finders":[{"op":"name","word":16}],
+     "core":{"op":"flag","word":[48,49]},
+     "text":{"op":"text","word":[[46,47],[50,71]]},
+     "gm":[{"op":"text","word":[0,45]}]
+    },
     {"key":"beat188","is":"beat","page":127,"x":54,"y":231.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat189","is":"beat","page":127,"x":362.9,"y":213.4,"name":{"op":"text","word":[1,-1]}},
     {
@@ -4527,7 +4925,7 @@
      "kind":{"op":"text","box":{"x0":64,"y0":336.3,"x1":300,"y1":338.3},"word":2},
      "ins":["scene33"],
      "outs":["scene35"],
-     "foes":["foe21","foe30","standin6"],
+     "foes":["foe20","foe21","standin6"],
      "many":{"standin6":{"n":{"op":"number","page":128,"box":{"x0":303,"y0":448.9,"x1":612,"y1":450.9},"word":7},"perHero":true}}
     },
     {"key":"beat190","is":"beat","page":127,"x":360.2,"y":340.3,"name":{"op":"text","word":[1,-1]}},
@@ -4545,7 +4943,7 @@
     {"key":"beat200","is":"beat","page":128,"x":324,"y":590.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat201","is":"beat","page":128,"x":324,"y":667.5,"name":{"op":"text","word":[1,-1]}},
     {"key":"aside36","is":"skip","page":130,"x":213.7,"y":136.7},
-    {"key":"beat202","is":"beat","page":131,"x":54,"y":188.4,"name":{"op":"text","word":[1,-1]}},
+    {"key":"beat202","is":"beat","page":131,"x":54,"y":188.4,"name":{"op":"text","word":[1,-1]},"foes":["foe30"]},
     {"key":"beat203","is":"beat","page":131,"x":54,"y":253,"name":{"op":"text","word":[1,-1]}},
     {"key":"scene35","is":"scene","page":131,"x":178.7,"y":322.1,"n":7,"kind":{"op":"text","box":{"x0":64,"y0":356.6,"x1":300,"y1":358.6},"word":2},"ins":["scene34"]},
     {"key":"beat204","is":"beat","page":131,"x":306,"y":362.6,"name":{"op":"text","word":[1,-1]}},
@@ -4601,70 +4999,80 @@
        "name":{"op":"name","page":152,"box":{"x0":430,"y0":224.6,"x1":606,"y1":238},"word":[1,-1]},
        "n":{"op":"text","page":152,"box":{"x0":430,"y0":224.6,"x1":606,"y1":238},"word":0},
        "x":323,
-       "y":555
+       "y":555,
+       "beat":null
       },
       {
        "key":"room50",
        "name":{"op":"name","page":152,"box":{"x0":430,"y0":239,"x1":606,"y1":252.4},"word":[1,-1]},
        "n":{"op":"text","page":152,"box":{"x0":430,"y0":239,"x1":606,"y1":252.4},"word":0},
        "x":226,
-       "y":655
+       "y":655,
+       "beat":null
       },
       {
        "key":"room51",
        "name":{"op":"name","page":152,"box":{"x0":430,"y0":253.4,"x1":606,"y1":266.8},"word":[1,-1]},
        "n":{"op":"text","page":152,"box":{"x0":430,"y0":253.4,"x1":606,"y1":266.8},"word":0},
        "x":125,
-       "y":521
+       "y":521,
+       "beat":null
       },
       {
        "key":"room52",
        "name":{"op":"name","page":152,"box":{"x0":430,"y0":267.8,"x1":606,"y1":295.6},"word":[1,-1]},
        "n":{"op":"text","page":152,"box":{"x0":430,"y0":267.8,"x1":606,"y1":295.6},"word":0},
        "x":186,
-       "y":257
+       "y":257,
+       "beat":null
       },
       {
        "key":"room53",
        "name":{"op":"name","page":152,"box":{"x0":430,"y0":296.6,"x1":606,"y1":310},"word":[1,-1]},
        "n":{"op":"text","page":152,"box":{"x0":430,"y0":296.6,"x1":606,"y1":310},"word":0},
        "x":260,
-       "y":206
+       "y":206,
+       "beat":null
       },
       {
        "key":"room54",
        "name":{"op":"name","page":152,"box":{"x0":430,"y0":311,"x1":606,"y1":338.8},"word":[1,-1]},
        "n":{"op":"text","page":152,"box":{"x0":430,"y0":311,"x1":606,"y1":338.8},"word":0},
        "x":344,
-       "y":660
+       "y":660,
+       "beat":null
       },
       {
        "key":"room55",
        "name":{"op":"name","page":152,"box":{"x0":430,"y0":339.8,"x1":606,"y1":367.6},"word":[1,-1]},
        "n":{"op":"text","page":152,"box":{"x0":430,"y0":339.8,"x1":606,"y1":367.6},"word":0},
        "x":265,
-       "y":467
+       "y":467,
+       "beat":null
       },
       {
        "key":"room56",
        "name":{"op":"text","page":152,"box":{"x0":430,"y0":368.6,"x1":606,"y1":396.4},"word":[1,-1]},
        "n":{"op":"text","page":152,"box":{"x0":430,"y0":368.6,"x1":606,"y1":396.4},"word":0},
        "x":206,
-       "y":467
+       "y":467,
+       "beat":null
       },
       {
        "key":"room57",
        "name":{"op":"text","page":152,"box":{"x0":430,"y0":397.4,"x1":606,"y1":439.6},"word":[1,-1]},
        "n":{"op":"text","page":152,"box":{"x0":430,"y0":397.4,"x1":606,"y1":439.6},"word":0},
        "x":264,
-       "y":423
+       "y":423,
+       "beat":"beat263"
       },
       {
        "key":"room58",
        "name":{"op":"name","page":152,"box":{"x0":430,"y0":440.6,"x1":606,"y1":457},"word":[1,-1]},
        "n":{"op":"text","page":152,"box":{"x0":430,"y0":440.6,"x1":606,"y1":457},"word":0},
        "x":137,
-       "y":387
+       "y":387,
+       "beat":null
       }
      ],
      "ways":[
@@ -4688,70 +5096,80 @@
        "name":{"op":"name","page":168,"box":{"x0":259,"y0":197.2,"x1":420,"y1":210.6},"word":[1,-1]},
        "n":{"op":"text","page":168,"box":{"x0":259,"y0":197.2,"x1":420,"y1":210.6},"word":0},
        "x":520,
-       "y":440
+       "y":440,
+       "beat":"beat314"
       },
       {
        "key":"room60",
        "name":{"op":"name","page":168,"box":{"x0":259,"y0":211.6,"x1":420,"y1":225},"word":[1,-1]},
        "n":{"op":"text","page":168,"box":{"x0":259,"y0":211.6,"x1":420,"y1":225},"word":0},
        "x":480,
-       "y":451
+       "y":451,
+       "beat":null
       },
       {
        "key":"room61",
        "name":{"op":"name","page":168,"box":{"x0":259,"y0":226,"x1":420,"y1":239.4},"word":[1,-1]},
        "n":{"op":"text","page":168,"box":{"x0":259,"y0":226,"x1":420,"y1":239.4},"word":0},
        "x":294,
-       "y":320
+       "y":320,
+       "beat":"beat316"
       },
       {
        "key":"room62",
        "name":{"op":"name","page":168,"box":{"x0":259,"y0":240.4,"x1":420,"y1":253.8},"word":[1,-1]},
        "n":{"op":"text","page":168,"box":{"x0":259,"y0":240.4,"x1":420,"y1":253.8},"word":0},
        "x":380,
-       "y":366
+       "y":366,
+       "beat":"beat317"
       },
       {
        "key":"room63",
        "name":{"op":"name","page":168,"box":{"x0":259,"y0":254.8,"x1":420,"y1":256.8},"word":[1,-1]},
        "n":{"op":"text","page":168,"box":{"x0":259,"y0":254.8,"x1":420,"y1":256.8},"word":0},
        "x":256,
-       "y":369
+       "y":369,
+       "beat":null
       },
       {
        "key":"room64",
        "name":{"op":"name","page":168,"box":{"x0":420,"y0":182.8,"x1":606,"y1":196.2},"word":[1,-1]},
        "n":{"op":"text","page":168,"box":{"x0":420,"y0":182.8,"x1":606,"y1":196.2},"word":0},
        "x":186,
-       "y":303
+       "y":303,
+       "beat":"beat318"
       },
       {
        "key":"room65",
        "name":{"op":"name","page":168,"box":{"x0":420,"y0":197.2,"x1":606,"y1":210.6},"word":[1,-1]},
        "n":{"op":"text","page":168,"box":{"x0":420,"y0":197.2,"x1":606,"y1":210.6},"word":0},
        "x":272,
-       "y":577
+       "y":577,
+       "beat":null
       },
       {
        "key":"room66",
        "name":{"op":"name","page":168,"box":{"x0":420,"y0":211.6,"x1":606,"y1":225},"word":[1,-1]},
        "n":{"op":"text","page":168,"box":{"x0":420,"y0":211.6,"x1":606,"y1":225},"word":0},
        "x":323,
-       "y":577
+       "y":577,
+       "beat":null
       },
       {
        "key":"room67",
        "name":{"op":"name","page":168,"box":{"x0":420,"y0":226,"x1":606,"y1":239.4},"word":[1,-1]},
        "n":{"op":"text","page":168,"box":{"x0":420,"y0":226,"x1":606,"y1":239.4},"word":0},
        "x":295,
-       "y":611
+       "y":611,
+       "beat":"beat319"
       },
       {
        "key":"room68",
        "name":{"op":"name","page":168,"box":{"x0":420,"y0":240.4,"x1":606,"y1":242.4},"word":[1,-1]},
        "n":{"op":"text","page":168,"box":{"x0":420,"y0":240.4,"x1":606,"y1":242.4},"word":0},
        "x":295,
-       "y":451
+       "y":451,
+       "beat":"beat315"
       }
      ],
      "ways":[
@@ -4776,7 +5194,7 @@
     {"key":"beat205","is":"beat","page":138,"x":127.2,"y":488.6,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat206","is":"beat","page":138,"x":366.7,"y":440.6,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat207","is":"beat","page":139,"x":54,"y":357.9,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue159","is":"clue","page":139,"x":54,"y":553,"text":{"op":"text"},"core":{"op":"flag","word":[1,2]},"general":true},
+    {"key":"clue159","is":"clue","page":139,"x":54,"y":553,"text":{"op":"text","word":[8,-1]},"core":{"op":"flag","word":[1,2]},"general":true,"gm":[{"op":"text","word":[0,7]}]},
     {"key":"aside38","is":"skip","page":139,"x":380.3,"y":132.5},
     {"key":"beat208","is":"beat","page":139,"x":386.4,"y":268.5},
     {"key":"beat209","is":"beat","page":139,"x":385.6,"y":367.9,"name":{"op":"text","word":[1,-1]}},
@@ -4809,22 +5227,31 @@
     {"key":"clue162","is":"clue","page":140,"x":324,"y":492.1,"finders":[{"op":"name","word":0}],"text":{"op":"text","word":[1,-1]}},
     {"key":"beat215","is":"beat","page":140,"x":341,"y":549.6,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat216","is":"beat","page":141,"x":54,"y":117.7,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue163","is":"clue","page":141,"x":54,"y":216.8,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[3,-1]}},
+    {"key":"clue163","is":"clue","page":141,"x":54,"y":216.8,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[[3,32],[49,-1]]},"gm":[{"op":"text","word":[33,48]}]},
     {"key":"clue164","is":"clue","page":141,"x":54,"y":300.8,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
     {"key":"beat217","is":"beat","page":141,"x":54,"y":339.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue165","is":"clue","page":141,"x":54,"y":414.8,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
     {"key":"beat218","is":"beat","page":141,"x":103.3,"y":465.3,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat219","is":"beat","page":141,"x":54,"y":589.3,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue166","is":"clue","page":141,"x":54,"y":640.4,"finders":[{"op":"name","word":[0,2],"split":true},{"op":"name","word":3,"split":true}],"text":{"op":"text","word":[3,-1]}},
+    {
+     "key":"clue166",
+     "is":"clue",
+     "page":141,
+     "x":54,
+     "y":640.4,
+     "finders":[{"op":"name","word":[0,2],"split":true},{"op":"name","word":3,"split":true}],
+     "text":{"op":"text","word":[3,21]},
+     "gm":[{"op":"text","word":[22,-1]}]
+    },
     {"key":"beat220","is":"beat","page":141,"x":306,"y":237.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat221","is":"beat","page":141,"x":372.3,"y":327.5,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat222","is":"beat","page":141,"x":306,"y":552,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue167","is":"clue","page":141,"x":306,"y":687,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text"}},
+    {"key":"clue167","is":"clue","page":141,"x":306,"y":687,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[5,-1]}},
     {"key":"beat223","is":"beat","page":142,"x":72,"y":495.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat224","is":"beat","page":142,"x":110.8,"y":561.3,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat225","is":"beat","page":142,"x":324,"y":519.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat226","is":"beat","page":143,"x":54,"y":177.9,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue168","is":"clue","page":143,"x":54,"y":229,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text"},"to":["scene40"]},
+    {"key":"clue168","is":"clue","page":143,"x":54,"y":229,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[8,22]},"to":["scene40"],"gm":[{"op":"text","word":[23,-1]}]},
     {"key":"beat227","is":"beat","page":143,"x":80.3,"y":339.5,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat228","is":"beat","page":143,"x":54,"y":511.5,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue169","is":"clue","page":143,"x":67.5,"y":622.5,"finders":[{"op":"name","word":0}],"text":{"op":"text","word":[4,-1]}},
@@ -4857,10 +5284,19 @@
      "page":144,
      "x":324,
      "y":641.9,
-     "finders":[{"op":"name","word":[7,9],"split":true},{"op":"name","word":[4,5],"split":true},{"op":"name","word":[0,1],"split":true},{"op":"name","word":6,"split":true},{"op":"name","word":3,"split":true}],
+     "finders":[{"op":"name","word":[7,11],"split":true},{"op":"name","word":[4,5],"split":true},{"op":"name","word":[0,1],"split":true},{"op":"name","word":6,"split":true},{"op":"name","word":3,"split":true}],
      "text":{"op":"text","word":[8,-1]}
     },
-    {"key":"clue172","is":"clue","page":145,"x":54,"y":174.9,"finders":[{"op":"name","word":[3,4],"split":true},{"op":"name","word":[1,2],"split":true}],"text":{"op":"text","word":[4,-1]}},
+    {
+     "key":"clue172",
+     "is":"clue",
+     "page":145,
+     "x":54,
+     "y":174.9,
+     "finders":[{"op":"name","word":[3,4],"split":true},{"op":"name","word":[1,2],"split":true}],
+     "text":{"op":"text","word":[[4,6],[10,-1]]},
+     "gm":[{"op":"text","word":[7,9]}]
+    },
     {"key":"clue173","is":"clue","page":145,"x":54,"y":210.9,"finders":[{"op":"name","word":1,"split":true},{"op":"name","word":2,"split":true}],"text":{"op":"text","word":[2,-1]}},
     {
      "key":"clue174",
@@ -4869,7 +5305,8 @@
      "x":54,
      "y":234.9,
      "finders":[{"op":"name","word":[0,1],"split":true},{"op":"name","word":2},{"op":"name","word":2,"split":true},{"op":"name","word":4}],
-     "text":{"op":"text","word":[13,-1]}
+     "text":{"op":"text","word":[13,-1]},
+     "gm":[{"op":"text","word":[5,12]}]
     },
     {"key":"clue175","is":"clue","page":145,"x":54,"y":390.9,"finders":[{"op":"name","word":[1,2],"split":true},{"op":"name","word":0,"split":true}],"text":{"op":"text","word":[2,-1]}},
     {
@@ -4908,22 +5345,49 @@
     },
     {"key":"beat240","is":"beat","page":145,"x":306,"y":674.6,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue176","is":"clue","page":146,"x":85.5,"y":198.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
-    {"key":"clue177","is":"clue","page":146,"x":72,"y":534.9,"finders":[{"op":"name","word":0},{"op":"name","word":[7,8]},{"op":"name","word":11}],"text":{"op":"text"}},
+    {
+     "key":"clue177",
+     "is":"clue",
+     "page":146,
+     "x":72,
+     "y":534.9,
+     "finders":[{"op":"name","word":0},{"op":"name","word":[7,8]},{"op":"name","word":11}],
+     "text":{"op":"text","word":[15,-1]},
+     "gm":[{"op":"text","word":[0,11]}]
+    },
     {"key":"beat241","is":"beat","page":146,"x":72,"y":669.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue178","is":"clue","page":146,"x":351,"y":678.9,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[3,-1]}},
-    {"key":"clue179","is":"clue","page":147,"x":54,"y":210.9,"finders":[{"op":"name","word":0}],"text":{"op":"text"}},
-    {"key":"clue180","is":"clue","page":147,"x":54,"y":258.9,"finders":[{"op":"name","word":2}],"text":{"op":"text"}},
-    {"key":"clue181","is":"clue","page":147,"x":54,"y":330.9,"finders":[{"op":"name","word":2}],"text":{"op":"text"}},
+    {"key":"clue179","is":"clue","page":147,"x":54,"y":210.9,"finders":[{"op":"name","word":0}],"text":{"op":"text","word":[6,-1]},"gm":[{"op":"text","word":[0,5]}]},
+    {"key":"clue180","is":"clue","page":147,"x":54,"y":258.9,"finders":[{"op":"name","word":2}],"text":{"op":"text","word":[13,-1]},"gm":[{"op":"text","word":[0,11]}]},
+    {"key":"clue181","is":"clue","page":147,"x":54,"y":330.9,"finders":[{"op":"name","word":2}],"text":{"op":"text","word":[19,79]},"gm":[{"op":"text","word":[0,18]},{"op":"text","word":[80,-1]}]},
     {"key":"beat242","is":"beat","page":147,"x":123.4,"y":477.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat243","is":"beat","page":147,"x":54,"y":637.4,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue182","is":"clue","page":147,"x":306,"y":186.9,"finders":[{"op":"name","word":[7,9]},{"op":"name","word":[11,12]},{"op":"name","word":15}],"text":{"op":"text"}},
-    {"key":"clue183","is":"clue","page":147,"x":306,"y":246.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
-    {"key":"clue184","is":"clue","page":147,"x":306,"y":282.9,"finders":[{"op":"name","word":0}],"text":{"op":"text"}},
-    {"key":"clue185","is":"clue","page":147,"x":306,"y":330.9,"finders":[{"op":"name","word":0},{"op":"name","word":7},{"op":"name","word":[10,12]}],"text":{"op":"text"}},
+    {
+     "key":"clue182",
+     "is":"clue",
+     "page":147,
+     "x":306,
+     "y":186.9,
+     "finders":[{"op":"name","word":[7,9]},{"op":"name","word":[11,12]},{"op":"name","word":15}],
+     "text":{"op":"text","word":[[16,16],[21,24]]},
+     "gm":[{"op":"text","word":[0,-1]}]
+    },
+    {"key":"clue183","is":"clue","page":147,"x":306,"y":246.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[4,-1]}},
+    {"key":"clue184","is":"clue","page":147,"x":306,"y":282.9,"finders":[{"op":"name","word":0}],"text":{"op":"text","word":[3,-1]}},
+    {
+     "key":"clue185",
+     "is":"clue",
+     "page":147,
+     "x":306,
+     "y":330.9,
+     "finders":[{"op":"name","word":0},{"op":"name","word":7},{"op":"name","word":[10,12]}],
+     "text":{"op":"text","word":[45,52]},
+     "gm":[{"op":"text","word":[0,44]},{"op":"text","word":[53,-1]}]
+    },
     {"key":"heading37","is":"foe","page":147,"x":324,"y":517.9,"foe":"foe37"},
     {"key":"beat244","is":"beat","page":148,"x":72,"y":117.7},
     {"key":"beat245","is":"beat","page":148,"x":72,"y":183.8,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue186","is":"clue","page":148,"x":72,"y":258.8,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text"}},
+    {"key":"clue186","is":"clue","page":148,"x":72,"y":258.8,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[5,-1]}},
     {"key":"heading38","is":"foe","page":148,"x":90,"y":409.8,"foe":"foe38"},
     {"key":"beat246","is":"beat","page":148,"x":72,"y":534.3,"name":{"op":"text","word":[1,-1]}},
     {"key":"aside40","is":"skip","page":148,"x":413.2,"y":135.4},
@@ -4931,7 +5395,7 @@
     {"key":"aside41","is":"skip","page":148,"x":374.3,"y":361.5},
     {"key":"heading39","is":"foe","page":148,"x":342,"y":535,"foe":"foe39"},
     {"key":"beat248","is":"beat","page":149,"x":54,"y":117.7,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue187","is":"clue","page":149,"x":54,"y":144.8,"text":{"op":"text","word":[2,-1]},"core":{"op":"flag","word":0},"general":true,"to":["scene39"]},
+    {"key":"clue187","is":"clue","page":149,"x":54,"y":144.8,"text":{"op":"text","word":[2,13]},"core":{"op":"flag","word":0},"general":true,"to":["scene39"],"gm":[{"op":"text","word":[14,-1]}]},
     {"key":"aside42","is":"skip","page":149,"x":369.3,"y":136.8},
     {"key":"beat249","is":"beat","page":149,"x":306,"y":249.3,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat250","is":"beat","page":149,"x":362.7,"y":374.8,"name":{"op":"text","word":[1,-1]}},
@@ -4952,7 +5416,7 @@
     {"key":"beat253","is":"beat","page":150,"x":72,"y":421,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat254","is":"beat","page":150,"x":72,"y":523.1,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat255","is":"beat","page":150,"x":72,"y":673.1,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue188","is":"clue","page":150,"x":351,"y":478,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text"}},
+    {"key":"clue188","is":"clue","page":150,"x":351,"y":478,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[5,-1]}},
     {"key":"beat256","is":"beat","page":150,"x":391.4,"y":576.5,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat257","is":"beat","page":151,"x":54,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"heading40","is":"foe","page":151,"x":72,"y":462.8,"foe":"foe40"},
@@ -4967,7 +5431,16 @@
     {"key":"beat265","is":"beat","page":155,"x":54,"y":333.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"heading42","is":"foe","page":155,"x":72,"y":451.5,"foe":"foe42"},
     {"key":"beat266","is":"beat","page":155,"x":306,"y":117.7,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue189","is":"clue","page":155,"x":306,"y":155.3,"finders":[{"op":"name","word":[3,4]},{"op":"name","word":[0,1]}],"text":{"op":"text"},"core":{"op":"flag","word":8}},
+    {
+     "key":"clue189",
+     "is":"clue",
+     "page":155,
+     "x":306,
+     "y":155.3,
+     "finders":[{"op":"name","word":[3,4]},{"op":"name","word":[0,1]}],
+     "text":{"op":"text","word":[[6,7],[10,-1]]},
+     "core":{"op":"flag","word":8}
+    },
     {"key":"beat267","is":"beat","page":155,"x":363,"y":378.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"aside43","is":"skip","page":155,"x":368,"y":499.7},
     {
@@ -4982,7 +5455,16 @@
      "outs":["scene39","scene41"]
     },
     {"key":"beat268","is":"beat","page":156,"x":126.5,"y":331.1,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue190","is":"clue","page":156,"x":72,"y":416.1,"finders":[{"op":"name","word":[11,15]},{"op":"name","word":[6,8]},{"op":"name","word":4}],"text":{"op":"text"}},
+    {
+     "key":"clue190",
+     "is":"clue",
+     "page":156,
+     "x":72,
+     "y":416.1,
+     "finders":[{"op":"name","word":[11,15]},{"op":"name","word":[6,8]},{"op":"name","word":4}],
+     "text":{"op":"text","word":[[1,1],[16,-1]]},
+     "gm":[{"op":"text","word":[2,15]}]
+    },
     {"key":"beat269","is":"beat","page":156,"x":120.4,"y":526.6,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat270","is":"beat","page":156,"x":358.3,"y":440.1,"name":{"op":"text","word":[1,-1]},"tables":["table1","table2"]},
     {"key":"beat271","is":"beat","page":157,"x":83.6,"y":366.7,"name":{"op":"text","word":[1,-1]}},
@@ -4991,26 +5473,65 @@
     {"key":"heading45","is":"foe","page":157,"x":324,"y":605.9,"foe":"foe45"},
     {"key":"beat272","is":"beat","page":158,"x":72,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat273","is":"beat","page":158,"x":72,"y":382.8,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue191","is":"clue","page":158,"x":72,"y":407.8,"finders":[{"op":"name","word":2},{"op":"name","word":0}],"text":{"op":"text"}},
-    {"key":"clue192","is":"clue","page":158,"x":324,"y":345.9,"text":{"op":"text"},"core":{"op":"flag","word":8},"general":true,"to":["scene41"]},
-    {"key":"clue193","is":"clue","page":158,"x":324,"y":378.9,"text":{"op":"text"},"core":{"op":"flag","word":29},"general":true},
-    {"key":"beat274","is":"beat","page":158,"x":380.9,"y":472.4,"name":{"op":"text","word":[1,-1]}},
+    {"key":"clue191","is":"clue","page":158,"x":72,"y":407.8,"finders":[{"op":"name","word":2},{"op":"name","word":0}],"text":{"op":"text","word":[0,7]},"gm":[{"op":"text","word":[8,-1]}]},
     {
-     "key":"scene41",
-     "is":"scene",
-     "page":159,
-     "x":95.1,
-     "y":136.8,
-     "n":6,
-     "kind":{"op":"text","box":{"x0":64,"y0":171.3,"x1":300,"y1":173.3},"word":2},
-     "ins":["scene40"],
-     "outs":["scene43"],
-     "foes":["foe35","foe54","foe55","foe56","standin11"]
+     "key":"clue207",
+     "is":"clue",
+     "page":158,
+     "x":99,
+     "y":518.2,
+     "to":["scene39"],
+     "general":true,
+     "core":{"op":"flag","word":[46,47],"boxes":[{"x0":90,"y0":514,"x1":315,"y1":554},{"x0":350,"y0":111,"x1":612,"y1":151}]},
+     "text":{"op":"text","word":[1,45],"boxes":[{"x0":90,"y0":514,"x1":315,"y1":554},{"x0":350,"y0":111,"x1":612,"y1":151}]},
+     "gm":[{"op":"text","word":[48,-1],"boxes":[{"x0":90,"y0":514,"x1":315,"y1":554},{"x0":350,"y0":111,"x1":612,"y1":151}]}]
     },
+    {
+     "key":"clue192",
+     "is":"clue",
+     "page":158,
+     "x":324,
+     "y":345.9,
+     "text":{"op":"text","word":[[0,7],[10,21]]},
+     "core":{"op":"flag","word":8},
+     "general":true,
+     "to":["scene41"],
+     "gm":[{"op":"text","word":[22,-1]}]
+    },
+    {"key":"clue193","is":"clue","page":158,"x":324,"y":378.9,"text":{"op":"text","word":[[0,26],[33,-1]]},"core":{"op":"flag","word":29},"general":true,"gm":[{"op":"text","word":[27,32]}]},
+    {"key":"beat274","is":"beat","page":158,"x":380.9,"y":472.4,"name":{"op":"text","word":[1,-1]}},
+    {"key":"scene41","is":"scene","page":159,"x":95.1,"y":136.8,"n":6,"kind":{"op":"text","box":{"x0":64,"y0":171.3,"x1":300,"y1":173.3},"word":2},"ins":["scene40"],"outs":["scene43"]},
     {"key":"beat275","is":"beat","page":159,"x":108.2,"y":353.8,"name":{"op":"text","word":[1,-1]}},
-    {"key":"beat276","is":"beat","page":159,"x":306,"y":209.3,"name":{"op":"text","word":[1,-1]}},
+    {
+     "key":"beat276",
+     "is":"beat",
+     "page":159,
+     "x":306,
+     "y":209.3,
+     "name":{"op":"text","word":[1,-1]},
+     "asks":[
+      {
+       "kind":"buy",
+       "keys":[{"op":"pick","page":159,"box":{"x0":300,"y0":224.3,"x1":575,"y1":226.3},"word":5,"key":"prophecy"}],
+       "need":{"op":"number","page":159,"box":{"x0":300,"y0":236.3,"x1":575,"y1":238.3},"word":6},
+       "leaves":"pbos-effect1",
+       "against":"foe48"
+      }
+     ]
+    },
+    {
+     "key":"clue208",
+     "is":"clue",
+     "page":159,
+     "x":306,
+     "y":224.7,
+     "finders":[{"op":"name","word":5}],
+     "note":{"op":"text","word":[15,17]},
+     "text":{"op":"text","box":{"x0":300,"y0":267,"x1":575,"y1":384},"word":[[0,52],[54,-1]]},
+     "gm":[{"op":"text","word":[0,-1]}]
+    },
     {"key":"beat277","is":"beat","page":159,"x":357.3,"y":463.8,"name":{"op":"text","word":[1,-1]}},
-    {"key":"beat278","is":"beat","page":160,"x":168,"y":117.7,"tables":["table3"]},
+    {"key":"beat278","is":"beat","page":160,"x":168,"y":117.7,"tables":["table3"],"foes":["foe54","foe55","foe56","standin11"],"apart":true},
     {
      "key":"beat279",
      "is":"beat",
@@ -5028,14 +5549,58 @@
      ]
     },
     {"key":"beat280","is":"beat","page":160,"x":324,"y":598.3,"name":{"op":"text","word":[1,-1]}},
-    {"key":"beat281","is":"beat","page":160,"x":324,"y":688.4,"name":{"op":"text","word":[1,-1]}},
+    {
+     "key":"beat281",
+     "is":"beat",
+     "page":160,
+     "x":324,
+     "y":688.4,
+     "name":{"op":"text","word":[1,-1]},
+     "asks":[
+      {
+       "kind":"chase",
+       "keys":[],
+       "chase":{
+        "rules":[
+         {"rule":"pool","on":"b"},
+         {"rule":"foe","on":"b","n":1},
+         {"rule":"lead","on":"a","n":{"op":"number","page":161,"box":{"x0":40,"y0":113.6,"x1":300,"y1":115.6},"word":12}},
+         {"rule":"key","on":"all","key":{"op":"pick","page":160,"box":{"x0":300,"y0":726.4,"x1":575,"y1":728.4},"word":4,"key":"malus"}},
+         {"rule":"diff","on":"all"},
+         {"rule":"act","on":"all"},
+         {
+          "rule":"back",
+          "on":"a",
+          "n":{"op":"number","page":161,"box":{"x0":40,"y0":233.6,"x1":300,"y1":235.6},"word":2},
+          "tests":{"op":"number","page":161,"box":{"x0":40,"y0":209.6,"x1":300,"y1":211.6},"word":4},
+          "times":1
+         },
+         {"rule":"sail","on":"all"}
+        ],
+        "people":[{"who":"foe59","side":"b"},{"who":"party","side":"b","aboard":"foe59"},{"who":"foe60","side":"a"},{"who":"foe1","side":"a","aboard":"foe60","skull":true}]
+       }
+      }
+     ]
+    },
     {"key":"beat282","is":"beat","page":161,"x":113.1,"y":273.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat283","is":"beat","page":161,"x":54,"y":481.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"heading46","is":"foe","page":161,"x":72,"y":615.5,"foe":"foe46"},
-    {"key":"beat284","is":"beat","page":161,"x":306,"y":117.7,"name":{"op":"text","word":[1,-1]}},
+    {"key":"beat284","is":"beat","page":161,"x":306,"y":117.7,"name":{"op":"text","word":[1,-1]},"foes":["foe1","foe35"],"apart":true},
     {"key":"aside44","is":"skip","page":161,"x":365.1,"y":321.3},
     {"key":"aside45","is":"skip","page":161,"x":346.1,"y":583.3},
     {"key":"beat285","is":"beat","page":162,"x":72,"y":117.7,"name":{"op":"text","word":[1,-1]}},
+    {
+     "key":"clue209",
+     "is":"clue",
+     "page":162,
+     "x":72,
+     "y":133.2,
+     "to":["scene43"],
+     "finders":[{"op":"name","word":[67,68]},{"op":"name","word":70}],
+     "core":{"op":"flag","word":[97,98]},
+     "text":{"op":"text","word":[64,82]},
+     "gm":[{"op":"text","word":[0,63]},{"op":"text","word":[83,-1]}]
+    },
     {"key":"beat286","is":"beat","page":162,"x":380.7,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {
      "key":"scene42",
@@ -5056,8 +5621,17 @@
     {"key":"beat287","is":"beat","page":162,"x":379.2,"y":322.3,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat288","is":"beat","page":162,"x":324,"y":422.2,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat289","is":"beat","page":162,"x":324,"y":668.3,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue194","is":"clue","page":163,"x":54,"y":137.9,"finders":[{"op":"name","word":[6,7]},{"op":"name","word":9}],"text":{"op":"text"}},
-    {"key":"clue195","is":"clue","page":163,"x":54,"y":183.9,"finders":[{"op":"name","word":[5,6]},{"op":"name","word":8},{"op":"name","word":[11,13]}],"text":{"op":"text"}},
+    {"key":"clue194","is":"clue","page":163,"x":54,"y":137.9,"finders":[{"op":"name","word":[6,7]},{"op":"name","word":9}],"text":{"op":"text","word":[11,-1]},"gm":[{"op":"text","word":[0,9]}]},
+    {
+     "key":"clue195",
+     "is":"clue",
+     "page":163,
+     "x":54,
+     "y":183.9,
+     "finders":[{"op":"name","word":[5,6]},{"op":"name","word":8},{"op":"name","page":124,"box":{"x0":310,"y0":535,"x1":575,"y1":549},"word":[1,5]}],
+     "text":{"op":"text","word":[16,-1]},
+     "gm":[{"op":"text","word":[0,13]}]
+    },
     {"key":"beat290","is":"beat","page":163,"x":54,"y":245.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat291","is":"beat","page":163,"x":122,"y":529.5,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat292","is":"beat","page":163,"x":306,"y":117.7,"name":{"op":"text","word":[1,-1]}},
@@ -5122,10 +5696,9 @@
     {"key":"beat319","is":"beat","page":167,"x":306,"y":441.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat320","is":"beat","page":167,"x":361.5,"y":651.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat321","is":"beat","page":168,"x":72,"y":649.3,"name":{"op":"text","word":[1,-1]}},
-    {"key":"beat322","is":"beat","page":168,"x":72,"y":649.3,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat323","is":"beat","page":170,"x":72,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat324","is":"beat","page":170,"x":72,"y":195.8,"name":{"op":"text","word":[1,-1]}},
-    {"key":"clue200","is":"clue","page":170,"x":72,"y":342.8,"finders":[{"op":"name","word":[4,5]},{"op":"name","word":[0,2]}],"text":{"op":"text"}},
+    {"key":"clue200","is":"clue","page":170,"x":72,"y":342.8,"finders":[{"op":"name","word":[4,5]},{"op":"name","word":[0,2]}],"text":{"op":"text","word":[8,-1]}},
     {"key":"beat325","is":"beat","page":170,"x":137.1,"y":405.3,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat326","is":"beat","page":170,"x":324,"y":145.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat327","is":"beat","page":170,"x":324,"y":301,"name":{"op":"text","word":[1,-1]}},

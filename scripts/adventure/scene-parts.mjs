@@ -5,6 +5,7 @@
  * flag path it writes; a list control writes a list of scene numbers.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { montageSelect } from "./montage-pick.mjs";
 import { esc, words } from "../text.mjs";
 
 /** Where a control writes in the Scene's flags. */
@@ -42,10 +43,10 @@ export const kindHtml = (kind, kinds, id) => `<div class="form-group">
 export const startsHtml = (starts) => `<div class="form-group"><label>${esc(t("Starts"))}</label><div class="form-fields"><input type="text" name="${FLAG}.starts" value="${esc(starts)}"></div><p class="hint">${esc(t("StartsHint"))}</p></div>`;
 
 /**
- * Whether the whole scene is told round the table, as a montage.
- * @param {boolean} on
+ * The kind of montage the whole scene is told as, or none.
+ * @param {string} now
  */
-export const montageHtml = (on) => `<div class="form-group"><label>${esc(t("Montage"))}</label><div class="form-fields"><input type="checkbox" name="${FLAG}.montage" ${on ? "checked" : ""}></div></div>`;
+export const montageHtml = (now) => `<div class="form-group"><label>${esc(t("Montage"))}</label><div class="form-fields">${montageSelect(`${FLAG}.montage`, now)}</div></div>`;
 
 /**
  * The scenes this one leads to and comes from, each a box to tick.
@@ -62,13 +63,14 @@ export function linksHtml(a, others) {
 }
 
 /**
- * The clues found in the scene, a drop target for more of them.
+ * The clues found in the scene; with the pen on, a drop target for more of them.
  * @param {{uuid: string, name: string, tag?: string}[]} rows
+ * @param {boolean} pen
  */
-export const listHtml = (rows) => `<div class="sots-scene-list" data-sots-drop="clues">
+export const listHtml = (rows, pen) => `<div class="sots-scene-list" ${pen ? 'data-sots-drop="clues"' : ""}>
   <h4>${esc(t("List.clues"))}</h4>
-  <ul>${rows.map((r) => `<li data-uuid="${esc(r.uuid)}"><a data-sots-open="${esc(r.uuid)}">${esc(r.name)}</a>${r.tag ? `<small>${esc(r.tag)}</small>` : ""}<button type="button" data-sots-remove data-uuid="${esc(r.uuid)}" data-tooltip="${esc(t("Remove"))}" aria-label="${esc(t("Remove"))}"><i class="fa-solid fa-xmark"></i></button></li>`).join("")}</ul>
-  <p class="hint">${esc(t("Drop.clues"))}</p>
+  <ul>${rows.map((r) => `<li data-uuid="${esc(r.uuid)}"><a data-sots-open="${esc(r.uuid)}">${esc(r.name)}</a>${r.tag ? `<small>${esc(r.tag)}</small>` : ""}${pen ? `<button type="button" data-sots-remove data-uuid="${esc(r.uuid)}" data-tooltip="${esc(t("Remove"))}" aria-label="${esc(t("Remove"))}"><i class="fa-solid fa-xmark"></i></button>` : ""}</li>`).join("")}</ul>
+  ${pen ? `<p class="hint">${esc(t("Drop.clues"))}</p>` : ""}
 </div>`;
 
 /**

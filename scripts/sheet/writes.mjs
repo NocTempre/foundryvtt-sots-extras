@@ -20,17 +20,17 @@ export function inTurn(on, change) {
   return done;
 }
 
-const ROWS = "[data-entry], [data-gear], [data-pool], [data-item-id], [data-item], [data-attack], [data-question], [data-ask], [data-round], [data-does], [data-temporary]";
+const ROWS = "[data-entry], [data-clue], [data-gear], [data-pool], [data-item-id], [data-item], [data-attack], [data-question], [data-ask], [data-round], [data-does], [data-temporary]";
 
 /**
- * A selector that finds a field again after a redraw: its own attributes,
- * inside the same row.
- * @param {HTMLInputElement | HTMLTextAreaElement} el
+ * A selector that finds a field or a button again after a redraw: its own
+ * attributes but its hint, inside the same row.
+ * @param {HTMLElement} el
  */
 function finder(el) {
   const of = (/** @type {Element} */ e, /** @type {(name: string) => boolean} */ keep) =>
     [...e.attributes].filter((a) => keep(a.name)).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join("");
-  const own = of(el, (name) => name === "name" || name.startsWith("data-"));
+  const own = of(el, (name) => name === "name" || (name.startsWith("data-") && !name.startsWith("data-tooltip")));
   if (!own) return "";
   const row = el.closest(ROWS);
   const at = row && row !== el ? of(row, (name) => ROWS.includes(`[${name}]`)) : "";
@@ -38,11 +38,11 @@ function finder(el) {
 }
 
 /**
- * Where a field stands: what finds it, and which of those it is where its row has no name of its own.
+ * Where a field or a button stands: what finds it, and which of those it is where its row has no name of its own.
  * @param {HTMLElement} root
- * @param {HTMLInputElement | HTMLTextAreaElement} el
+ * @param {HTMLElement} el
  */
-function placeOf(root, el) {
+export function placeOf(root, el) {
   const at = finder(el);
   return at ? { at, nth: [...root.querySelectorAll(at)].indexOf(el) } : null;
 }
@@ -51,7 +51,7 @@ function placeOf(root, el) {
  * @param {HTMLElement} root
  * @param {{at: string, nth: number}} place
  */
-const fieldAt = (root, { at, nth }) => /** @type {HTMLInputElement | undefined} */ (root.querySelectorAll(at)[nth]);
+export const fieldAt = (root, { at, nth }) => /** @type {HTMLInputElement | undefined} */ (root.querySelectorAll(at)[nth]);
 
 /**
  * Whether a field still says what the sheet was drawn with.
@@ -84,7 +84,7 @@ export function saidOnly(document, form, data) {
 }
 
 /** Whether what a sheet shows was deleted; a compendium's own is asked for no lookup, which finds only what is loaded. */
-const isGone = (/** @type {any} */ document) => Boolean(document?.uuid && !document.pack && !foundry.utils.fromUuidSync(document.uuid, { strict: false }));
+export const isGone = (/** @type {any} */ document) => Boolean(document?.uuid && !document.pack && !foundry.utils.fromUuidSync(document.uuid, { strict: false }));
 
 /**
  * A sheet that redraws while someone types puts the text back, with the

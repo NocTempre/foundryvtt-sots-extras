@@ -5,7 +5,7 @@
 import { bringIn } from "../importer/bring-in.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { icons, Toggled, VALUES } from "./reference-group.mjs";
-import { needs, pageOf } from "./rules.mjs";
+import { needs, pageOf, RulesApp } from "./rules.mjs";
 import { isWide, panelId, tableContent } from "./table-sheet.mjs";
 import { getTable, specOf } from "./table-store.mjs";
 import { words } from "../text.mjs";
@@ -31,15 +31,23 @@ function contentOf(id) {
       return read ? [t(`${id}.${part}.${line}`, Object.fromEntries(Object.entries(read).map(([k, n]) => [k, String(n)])))] : [];
     }),
   })).filter((p) => p.says.length);
-  const keys = new Set(Object.values(values).flatMap((lines) => Object.values(lines).flat()));
+  const keys = new Set(keysOf(id));
   return { page: [...new Set([...keys].map(pageOf))].join(", "), ...(parts.length ? { parts } : {}) };
 }
+
+/** The rules values a reference shows, in its order; none for a table's rows. */
+const keysOf = (/** @type {string} */ id) => Object.values(VALUES[id]?.parts ?? {}).flatMap((lines) => Object.values(lines).flat());
+
+/** Whether a reference shows values that are typed in Rules values. */
+export const editsValues = (/** @type {string} */ id) => keysOf(id).length > 0;
+
+/** Opens Rules values at those a reference shows. */
+export const editValues = (/** @type {string} */ id) => RulesApp.openOn(keysOf(id)[0] ?? "");
 
 /** The panel of a quick reference that is no Rollable Table of the world. */
 export class ReferenceApp extends Toggled(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
-    classes: ["sots-extras", "sots-frame", "sots-reference"],
-    window: { resizable: true, minimizable: true },
+    classes: ["sots-extras", "sots-frame", "sots-reference", "sots-loose"],
     position: opensAt("slim"),
     actions: { bringIn },
   });

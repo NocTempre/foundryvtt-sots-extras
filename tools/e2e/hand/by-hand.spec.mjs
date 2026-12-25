@@ -115,6 +115,7 @@ async function typeSpecial(win, s, type) {
  */
 async function typeRanks(win, rows, type) {
   for (const [i, row] of rows.entries()) {
+    await toPageOf(win.locator("[data-ranks-add]"));
     await win.locator("[data-ranks-add]").click();
     const cell = (/** @type {string} */ key) => win.locator(`[data-ranks-row="${i}"] [data-ranks-field="${key}"]`);
     await type(cell("kind"), row.kind);
@@ -194,11 +195,20 @@ test("rules values and tables", async ({ gm }) => {
       // a person leaves the box before it first, which saves what was typed there
       await field.focus();
       await field.selectOption(String(value));
-    } else await field.fill(String(value));
+    } else await (tag === "file-picker" ? field.locator("input") : field).fill(String(value));
   };
   /** @type {any} */
   const want = { ...all, tables: {} };
   for (const [key, value] of Object.entries(all)) if (key !== "tables" && value !== null) await put(form.locator(`[name="${key}"]`), value);
+  /** A list in a cell, typed part by part. */
+  const typeParts = async (/** @type {import("@playwright/test").Locator} */ win, /** @type {string} */ at, /** @type {any[]} */ parts) => {
+    const [table, row, key] = at.split(".");
+    for (const [n, part] of parts.entries()) {
+      const cell = (/** @type {string} */ k) => win.locator(`[name="tables.${at}.${n}.${k}"]`);
+      if (!(await cell(Object.keys(part)[0]).count())) await win.locator(`button[data-action=addEntry][data-table="${table}"][data-row="${row}"][data-key="${key}"]`).click();
+      for (const [k, v] of Object.entries(part)) if (v !== null) await put(cell(k), v);
+    }
+  };
   const typeTable = async (/** @type {import("@playwright/test").Locator} */ win, /** @type {string} */ id, /** @type {any[]} */ rows) => {
     const add = win.locator(`button[data-action=addRow][data-table="${id}"]`);
     if (await add.count()) await toPageOf(add);
@@ -210,7 +220,8 @@ test("rules values and tables", async ({ gm }) => {
       if ((await add.count()) && !(await cell(Object.keys(row)[0]).count())) await add.click();
       await expect(cell(Object.keys(row)[0])).toBeAttached();
       for (const [key, value] of Object.entries(row)) {
-        if (value !== null) await put(cell(key), value);
+        if (Array.isArray(value)) await typeParts(win, `${id}.${r}.${key}`, value);
+        else if (value !== null) await put(cell(key), value);
       }
     }
   };
@@ -226,7 +237,6 @@ test("rules values and tables", async ({ gm }) => {
     await toPageOf(opens);
     await opens.click();
     const sheet = gm.locator(".sots-table-sheet").filter({ visible: true });
-    await sheet.locator("[data-action=editTable]").click();
     await form.locator(".window-header [data-action=close]").click();
     await typeTable(sheet, id, rows);
     await gm.keyboard.press("Tab");
@@ -301,11 +311,9 @@ test("an ability a book adds, made on a hero", async ({ gm }) => {
     await win.locator(".window-header [data-action=editCharacter]").click();
     const uuid = await gm.evaluate(async (u) => (await /** @type {any} */ (foundry).utils.fromUuid(u)).items.contents.at(-1).uuid, hero);
     await row.locator(".sots-name").click({ button: "right" });
-    await gm.locator(".sots-roll-dialog [data-action=toggleControls]").click();
-    await gm.locator("#context-menu li", { hasText: "What it does" }).click();
-    const does = gm.locator("dialog.application", { hasText: "What it does" });
-    await does.locator("[name=opens]").check();
-    await does.locator("[name=lives]").check();
+    await gm.locator(".sots-roll-dialog [data-menu=sotsDoes]").click();
+    const does = gm.locator("dialog.application", { has: gm.locator("[name=opens]") });
+    for (const key of ["corruption", "languages", "opens", "lives", "wracks"]) await does.locator(`[name=${key}]`).setChecked(Boolean(want.own.role?.[key]));
     await does.locator("button[data-action=ok]").click();
     const sheet = await open(uuid);
     // its name is typed over in the window's own title
@@ -429,6 +437,7 @@ test("foes and people", async ({ gm }) => {
         const row = win.locator(`.sots-foe-alt[data-entry="${stat}"]`);
         await type(row.locator("[data-alt-field=n]"), a.n);
         await type(row.locator("[data-alt-field=when]"), a.when);
+        if (a.hits) await type(row.locator("[data-alt-field=hits]"), a.hits);
       }
       for (const [i, p] of (shape.pools ?? []).entries()) {
         await win.locator("[data-action=addPool]").click();
@@ -441,6 +450,7 @@ test("foes and people", async ({ gm }) => {
         const attack = i.system.kind === "attack";
         const rows = win.locator(attack ? ".sots-foe-attack" : ".sots-special");
         const n = await rows.count();
+        await toPageOf(win.locator("[data-add-attack]"));
         if (attack) await win.locator("[data-add-attack]").selectOption(i.system.ability);
         else if (sources[i.name]) await drop(win.locator(".sots-specials"), { type: "Item", uuid: sources[i.name] });
         else await win.locator("[data-action=addSpecial]").click();
@@ -482,6 +492,7 @@ test("foes and people", async ({ gm }) => {
       }
     };
     if (foe.refresh) await type(field("flags.sots-extras.foe.refresh"), foe.refresh);
+    if (want.own.vehicle) await type(field("flags.sots-extras.vehicle"), true);
     if (want.system.notes) await type(field("system.notes"), want.system.notes);
     // what ends it besides its Health and Morale
     for (const [key, value] of Object.entries(foe.ends ?? {})) if (value) await type(field(`flags.sots-extras.foe.ends.${key}`), value);
@@ -495,6 +506,8 @@ test("foes and people", async ({ gm }) => {
     for (const [i, f] of forms.entries()) await type(names.nth(i), f.name);
     const turn = async (/** @type {number} */ i) => {
       const button = win.locator(".sots-foe-form [data-action=form]").nth(i);
+      // what the last form was typed on may be another page
+      await toPageOf(button);
       await button.click();
       await expect(button).toHaveAttribute("aria-pressed", "true");
     };

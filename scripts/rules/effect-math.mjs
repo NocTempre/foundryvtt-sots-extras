@@ -48,8 +48,11 @@ const STATS = /** @type {Record<string, string[]>} */ ({
   opensFoe: ["open"],
   move: ["move"],
   bond: ["bond"],
+  bleeds: ["bleeds"],
 });
-const YES = ["hidden", "strangled", "talks", "solidAll", "badLuck", "half", "ready", "berserk", "possessed", "freeTrack", "spared", "untouched", "turnsArmor", "turnsGrit", "linger", "apart", "healsLess", "healsNone"];
+/** What an effect that takes Health again and again writes the minutes between two losses under. */
+export const EVERY = `${NOW}.bleedEvery`;
+const YES = ["hidden", "strangled", "talks", "solidAll", "badLuck", "half", "halfHealth", "halfMorale", "ready", "berserk", "possessed", "freeTrack", "spared", "untouched", "turnsArmor", "turnsGrit", "linger", "apart", "healsLess", "healsNone"];
 
 /** Whether an effect of this kind is for one General ability, whose key it names. */
 export const onAbility = (/** @type {string} */ stat) => ["twice", "harderFor", "boost"].includes(stat);
@@ -122,10 +125,10 @@ const ABOUT = /** @type {Partial<Record<string, number|boolean>>} */ ({
 
 /**
  * The changes an effect makes; one that is for a single ability names it by its key, one against a single foe by its id.
- * @param {{stat: string, how: string, n: number|null, of?: string, harm?: {more: number, adds: number, lower: string[]}}} effect
+ * @param {{stat: string, how: string, n: number|null, every?: number|null, of?: string, harm?: {more: number, adds: number, lower: string[]}}} effect
  * @returns {{key: string, type: string, value: number|boolean}[]}
  */
-export function changesOf({ stat, how, n, of, harm }) {
+export function changesOf({ stat, how, n, every = null, of, harm }) {
   if (stat === "harm") {
     const { more = 0, adds = 0, lower = [] } = harm ?? {};
     return [...(adds ? [change("harder", "add", adds)] : []), ...(more ? [change("more", "add", more)] : []), ...lower.map((key) => change(`lower.${key}`, "override", true))];
@@ -137,21 +140,21 @@ export function changesOf({ stat, how, n, of, harm }) {
   const keys = mayHold(STATS, stat) ?? [];
   if (["harderFor", "boost"].includes(stat)) return of ? [change(`${stat}.${of}`, "add", n)] : [];
   if (onFoe(stat)) return of ? keys.map((key) => change(`${key}.${of}`, "override", n)) : [];
-  return keys.map((key) => change(key, how === "add" ? "add" : LEAST, n));
+  return [...keys.map((key) => change(key, how === "add" ? "add" : LEAST, n)), ...(every === null ? [] : [{ key: EVERY, type: LEAST, value: every }])];
 }
 
 /**
  * What a row of the table stands for: its key, or its name where it has none, and its number, or the rules value it names.
  * @param {Record<string, any>} row
  * @param {Record<string, any>} rules
- * @returns {{id: string, name: string, icon: string, stat: string, how: string, n: number|null, lasts: string}|null} null while it has no name, or no number it needs
+ * @returns {{id: string, name: string, icon: string, stat: string, how: string, n: number|null, lasts: string, every?: number|null}|null} every: the minutes between two losses, for bleeding alone; null while it has no name, or no number it needs
  */
 export function readyMade(row, rules) {
   const name = String(row.name ?? "").trim();
   const stat = String(row.stat ?? "note");
   const n = row.n ?? rules[row.rule] ?? null;
   if (!name || (counts(stat) && typeof n !== "number")) return null;
-  return settled({ id: String(row.key ?? "").trim() || name, name, icon: String(row.icon ?? ""), stat, how: String(row.how ?? "least"), n: counts(stat) ? n : null, lasts: String(row.lasts ?? "removed") });
+  return settled({ id: String(row.key ?? "").trim() || name, name, icon: String(row.icon ?? ""), stat, how: String(row.how ?? "least"), n: counts(stat) ? n : null, lasts: String(row.lasts ?? "removed"), ...(stat === "bleeds" ? { every: rules.bleedEvery ?? null } : {}) });
 }
 
 /**

@@ -1,0 +1,148 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Armor from worn gear is written into the official sheet as a total and then read back as the hero's own Armor, so the gear counts twice.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-herosheet.spec.mjs: the official sheet has the hero's own Armor, and worn gear is added only as it is read."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "A copy saved with points as they stand now is read back as ranks, so a wounded or tired hero permanently loses ranks.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-herosheet.spec.mjs",
+    "failed": "\"Taunt 6\": undefined (one test for cases 2, 3, 12; it stops at this, its first check)"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Empty boxes and empty circles on the read sheet are ticked as changes and wipe what the hero already has.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-herosheet.spec.mjs",
+    "failed": "\"Taunt 6\": undefined (one test for cases 2, 3, 12; it stops at this, its first check)"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Lowering an ability's 'at most' under the rank the hero already has cuts the rank or hides pips.",
+    "state": "holds",
+    "tried": "The cap only warns and circles run to max(5, rating); tools/e2e/playtest-sheet.spec.mjs"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "A temporary effect gets baked into the permanent value when the number under it is edited, or leaves a wrong number when it ends.",
+    "state": "holds",
+    "tried": "Effects are worked out apart from the hero's own value; tools/e2e/effects.spec.mjs"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "The small view leaves out things needed in a fight: Thresholds, Armor, Grit, effects that are on, Allegiances and rank 0 combat abilities.",
+    "state": "declined",
+    "reason": "The book is silent, and the owner ruled on it (2026-12-24): the small view shows Thresholds, Armor, Grit and effects to the GM (tools/e2e/sheet-tools.spec.mjs)."
+  },
+  {
+    "n": 7,
+    "kind": "misread",
+    "case": "In the small view a Health of -3 is drawn as three filled red pips, the same picture as three points left; the reader thinks the hero is still in good shape and spends or fights on.",
+    "state": "declined",
+    "reason": "The book is silent, and the owner ruled on it (2026-12-24): the number and the darker shade are enough below 0 (docs/guides/style-guide.md)."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "The Threshold does not follow Health or Morale over the line at 10, or it overwrites one typed by hand.",
+    "state": "holds",
+    "tried": "scripts/sheet/threshold.mjs; tools/e2e/threshold.spec.mjs"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "The Talent is tied to points left or to the wrong pip instead of to rank 8.",
+    "state": "holds",
+    "tried": "scripts/sheet/hero-view.mjs talentView goes by rating, not pool; tools/e2e/sheet-tools.spec.mjs"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Two people have the same hero open, one editing the sheet and the other the character, and one's save throws away or overwrites the other's.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-herosheet.spec.mjs on two seats; it passed on the build before the fixes too."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "An ability renamed, moved, added or removed on the hero is matched to the wrong row of circles on the official sheet.",
+    "state": "holds",
+    "tried": "Abilities match by key or name, the rest go to the page after the sheet; tests/sheet-hero.test.mjs"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Values larger than the official sheet has room for are cut off in silence.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-herosheet.spec.mjs",
+    "failed": "\"Taunt 6\": undefined (one test for cases 2, 3, 12; it stops at this, its first check)"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Health or Morale beyond the drawn track, or a 'Low' other than -12, breaks the row.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-herosheet.spec.mjs",
+    "failed": "the bubble \"18\" is not found"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Grit from five pieces of character-defining gear is not given, not taken back, or tramples a number typed by hand.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-book-rules.spec.mjs",
+    "failed": "Never seen to fail: on the build before the fix the test stopped before it came to this, at the check for party.3; there the five pieces of gear were looked at only while a hero was made (SotS p. 42, 75)."
+  },
+  {
+    "n": 15,
+    "kind": "misread",
+    "case": "The shirt and the star on a gear row look like two shades of the same mark; a player takes the faded shirt for 'not owned' or the star for 'worn', and goes into a fight without Armor.",
+    "state": "holds",
+    "tried": "tools/e2e/gear-worn.spec.mjs, and tools/e2e/antagonist-herosheet.spec.mjs for the focus after a press."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "The hero's true name and whom they told can be read by other players, on the sheet or through a saved copy.",
+    "state": "holds",
+    "tried": "scripts/rules/names.mjs namesView is null for anyone but an owner; the saved copy has only the mark, and the journal needs an owner."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Links between actors of one person go stale or one-sided when one is deleted, renamed, or changed from the other's sheet.",
+    "state": "holds",
+    "tried": "scripts/sheet/same-person.mjs reads the links live; tools/e2e/guides/guides.spec.mjs"
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "The dashed minus, circle and plus beside a General ability in the small view are taken for losing and gaining points; a player presses plus to get points back and spends one instead.",
+    "state": "holds",
+    "tried": "The stack is the style guide's shared part, stops at the pool, and nothing is spent without a roll."
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "A Favor or Grudge, which has no rank and is gone once used, is treated like a rank, or cannot be held without one.",
+    "state": "holds",
+    "tried": "tools/e2e/homes.spec.mjs; a refresh leaves unranked points alone."
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "The small view covers the table on a small screen and cannot be worked by keyboard.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-herosheet.spec.mjs",
+    "failed": "expected to be focused, received inactive"
+  }
+]

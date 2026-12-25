@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { unreadable } from "./layout.mjs";
-import { begin, cleanup, drawer, importBook, moveTo, pdf, rail } from "./lf.mjs";
+import { begin, cleanup, drawer, goPart, importBook, moveTo, pdf, rail } from "./lf.mjs";
 import { giveFirst } from "./fight-stage.mjs";
 import { savedFight } from "./play.mjs";
 
@@ -86,7 +86,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // back to every clue: the one revealed carries the hero's name
     await face.click();
     const clue = dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`);
-    await dash.locator(`[data-action=beatTo][data-section="${await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
+    await goPart(gm, Number(await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))));
     await expect(clue.locator(".sots-clue-sub")).toContainText(hero.name);
     await drawer(gm, "handouts");
     const present = dash.locator("[data-action=show]").first();
@@ -187,7 +187,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await gm.mouse.down();
     await gm.mouse.move(pbox.x + pbox.width * 0.5, pbox.y + pbox.height * 0.6);
     await gm.mouse.up();
-    await expect(config.locator(".sots-scene-spot")).toHaveCount(1);
+    await expect(config.locator("li.sots-scene-spot")).toHaveCount(1);
     await expect(config.locator(".sots-scene-picture-boxes span")).toHaveCount(1);
     await gm.screenshot({ path: `${SHOTS}/picture-settings.png` });
     await config.locator("button[type=submit]").last().click();

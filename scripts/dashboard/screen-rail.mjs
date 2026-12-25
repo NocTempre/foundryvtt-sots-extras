@@ -7,9 +7,8 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { idOf } from "../adventure/scenes.mjs";
 import { newAdventure, newScene } from "../adventure/scene-edit.mjs";
 import { partyHeroes } from "../party.mjs";
-import { pursuit } from "../rules/chase.mjs";
+import { contestsOffered, pursuit } from "../rules/chase.mjs";
 import { openPursuit } from "../rules/chase-app.mjs";
-import { contest, contestsOffered, openContest } from "../rules/contest.mjs";
 import { openGrants } from "../rules/grants.mjs";
 import { hazardsOffered, openHazards } from "../rules/hazards.mjs";
 import { esc, words } from "../text.mjs";
@@ -58,8 +57,9 @@ async function pickAdventure(id) {
   const scenes = scenesOf(journal);
   const { scene } = progressOf(idOf(journal));
   const doc = game.scenes?.get((scenes.find((/** @type {any} */ x) => x.n === scene) ?? scenes[0])?.scene);
+  // run first: the adventure may be on this screen already, only to be prepared
+  await screen()?.runAdventure(id);
   if (doc && !doc.isView) await doc.view();
-  else await screen()?.runAdventure(id);
 }
 
 /** A new adventure, run at once on its title scene. */
@@ -116,16 +116,15 @@ export function railGroup(controls) {
     } };
   }
   // the scene's own tools, after its drawers: contests and chases are the GM's to start, and every seat's to look at while one runs
-  for (const [kind, title, icon] of /** @type {const} */ ([["chase", "Chase", "fa-person-running"], ["race", "Race", "fa-flag-checkered"]])) {
-    if (pursuit()?.kind === kind || (gm && contestsOffered())) {
-      tools[kind] = { name: kind, title: `SOTS-EXTRAS.Pursuit.${title}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, button: true, onChange: () => {
-        void openPursuit(kind);
-      } };
-    }
+  const on = pursuit()?.kind;
+  if (on === "chase" || (gm && contestsOffered())) {
+    tools.chase = { name: "chase", title: "SOTS-EXTRAS.Pursuit.Chase", icon: "fa-solid fa-person-running", order: Object.keys(tools).length, button: true, onChange: () => {
+      void openPursuit();
+    } };
   }
-  if (contest() || (gm && contestsOffered())) {
-    tools.contest = { name: "contest", title: "SOTS-EXTRAS.Contest.Title", icon: "fa-solid fa-scale-balanced", order: Object.keys(tools).length, button: true, onChange: () => {
-      void openContest();
+  if (on === "contest" || (gm && contestsOffered())) {
+    tools.contest = { name: "contest", title: "SOTS-EXTRAS.Pursuit.InContest.Tool", icon: "fa-solid fa-scale-balanced", order: Object.keys(tools).length, button: true, onChange: () => {
+      void openPursuit(null, "contest");
     } };
   }
   if (gm) {

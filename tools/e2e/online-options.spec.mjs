@@ -74,7 +74,7 @@ test("the optional rules of the online articles", async ({ gm, player }, info) =
 
     // tokens by what a foe is, for each hero at the table
     await turn("moreTokens", true);
-    const heroes = await gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/rules/refresh.mjs", location.href).href)).heroes().length);
+    const heroes = await gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href)).played().length);
     expect(await worth("mook")).toBe(1);
     expect(await worth("named")).toBe(5 * heroes);
     await turn("moreTokens", false);
@@ -95,8 +95,7 @@ test("the optional rules of the online articles", async ({ gm, player }, info) =
     }, ids.actors.hero);
     const points = (/** @type {number} */ n) => player.evaluate(([id, pool]) => /** @type {any} */ (game).actors.get(id).items.getName("Corruption").update({ "system.pool": pool }), /** @type {const} */ ([ids.actors.hero, n]));
     await player.locator(".sots-hero .sots-row .sots-name", { hasText: "Corruption" }).click({ button: "right" });
-    await player.locator(".sots-roll-dialog [data-action=toggleControls]").click();
-    await player.locator("#context-menu li", { hasText: "What it does" }).click();
+    await player.locator(".sots-roll-dialog [data-menu=sotsDoes]").click();
     const does = player.locator("dialog.application", { hasText: "What it does: " });
     await expect(does.locator("[name=track]")).toBeHidden();
     await does.locator("[name=wracks]").check();

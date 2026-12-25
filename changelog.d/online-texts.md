@@ -1,1 +1,0 @@
-- An online article with ready-made heroes or foes also brings its text as a journal, with its author and a link: the villains' stories and plot seeds, the ghouls, Iceknock, how to build a foe. Three more articles stand among those to read.

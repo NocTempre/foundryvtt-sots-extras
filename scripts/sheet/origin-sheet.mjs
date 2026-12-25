@@ -5,6 +5,7 @@
  * done here is kept in the window until it is saved. One that came by import
  * is saved as a copy, so the example stays as the article has it.
  */
+import { WithItemPen } from "../pen.mjs";
 import { ABILITIES, ability } from "./abilities.mjs";
 import { groupColor, groupOf } from "./ability-groups.mjs";
 import { addLink, dropLink } from "./homes.mjs";
@@ -72,7 +73,7 @@ async function examplesOf(kind) {
  * @param {string} value
  */
 function typedIn(piece, field, value) {
-  if (field === "cost") return { ...piece, cost: whole(value) };
+  if (field === "cost") return { ...piece, cost: value.trim() ? whole(value) : null };
   if (field === "text") return { ...piece, text: value };
   const [gone = "", taken = ""] = piece.abilities;
   return { ...piece, abilities: field === "gone" ? [value, taken] : [gone, value] };
@@ -85,7 +86,7 @@ function saysOf(/** @type {Offer} */ { is, text, abilities }) {
 }
 
 /** The designer's window. */
-export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2))) {
+export class OriginSheet extends WithItemPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-design"],
     position: opensAt("broad", "tall"),
@@ -136,6 +137,12 @@ export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   /** @override */
   get title() {
     return t(`Title.${(this.#draft ?? /** @type {any} */ (this.document).system).kind}`);
+  }
+
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    const { name, kind } = this.#now;
+    return { name, typed: this.editing, who: this.editing ? "" : t(`Kind.${kind}`) };
   }
 
   /** @override */
@@ -190,7 +197,9 @@ export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     return Object.assign(await super._prepareContext(options), {
       draft,
       profession,
-      editable: this.isEditable,
+      editable: this.editing,
+      // what was changed can be saved with the pen off again
+      saves: this.editing || this.#changed,
       lent: this.#lent,
       copies: mayMake() && !doc.parent,
       shares: doc.isOwner && !doc.parent && !this.#lent,
@@ -232,13 +241,13 @@ export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     const swapped = (/** @type {string} */ now, /** @type {string} */ field, /** @type {string} */ label) => ({ field, label: t(label), picks: [...ABILITIES.filter((a) => a.kind === "investigative" && a.key !== now), ...house, ...(now ? [{ key: now, name: linkName(now) }] : [])].map((a) => ({ id: a.key, name: a.name, on: a.key === now })) });
     const pieces = draft.pieces.map((p, at) => ({ ...p, at, spend: p.is === "spend", home: p.from ? linkName(p.from) : "", swaps: p.is === "swap" ? [swapped(p.abilities[0], "gone", "Given"), swapped(p.abilities[1], "taken", "Taken")] : [] }));
     const ref = draft.ref ? /** @type {any} */ (foundry.utils.fromUuidSync(draft.ref)) : null;
-    const sections = PIECES.filter((is) => profession || !["gear", "swap"].includes(is)).map((is) => ({ is, title: t(`Section.${is}`), pieces: pieces.filter((p) => p.is === is), list: { always: "attacks", ally: "factions" }[/** @type {string} */ (is)] ?? "" }));
+    const sections = PIECES.filter((is) => profession || is !== "gear").map((is) => ({ is, title: t(`Section.${is}`), pieces: pieces.filter((p) => p.is === is), list: { always: "attacks", ally: "factions" }[/** @type {string} */ (is)] ?? "" }));
     return {
       kinds: ORIGIN_KINDS.map((k) => ({ id: k, name: t(`Kind.${k}`), on: k === draft.kind })),
       starts: this.#examples.map((x) => ({ id: x.uuid, name: x.name })),
       own: draft.own && { ...draft.own, hint: t("OwnName", { name: draft.name }), group: "Sorcerer" },
       grants: draft.grants.map((g, at) => ({ ...g, at, group: groupAt(g.link), color: groupColor(groupAt(g.link)), picks: picksOf(g.link) })),
-      more: this.isEditable && (want <= 0 || draft.grants.length < want) ? picksOf("") : null,
+      more: this.editing && (want <= 0 || draft.grants.length < want) ? picksOf("") : null,
       suits: linked(draft.social),
       suitable: ABILITIES.filter((a) => a.group === "Social" && !draft.social.includes(a.key)),
       socialColor: groupColor("Social"),
@@ -271,6 +280,14 @@ export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   }
 
   /** @override */
+  async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onFirstRender(context, options);
+    this.element.querySelector(":scope > .window-header")?.addEventListener("change", (/** @type {Event} */ event) => {
+      void this.#onChange(/** @type {HTMLInputElement} */ (event.target));
+    });
+  }
+
+  /** @override */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
     // the frame takes the colour of an Ancestry
@@ -289,7 +306,7 @@ export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
         for (const el of /** @type {NodeListOf<HTMLElement>} */ (html.querySelectorAll("[data-offer]"))) el.hidden = !this.#finds(el.dataset.says ?? "");
       });
     }
-    if (part === "made" && this.isEditable) this.#listenDrops(html);
+    if (part === "made" && this.editing) this.#listenDrops(html);
     if (part === "foot") {
       html.querySelector(".sots-design-drag")?.addEventListener("dragstart", (event) => {
         // one in a compendium cannot be saved where it stands, and would be given without what was changed
@@ -415,7 +432,7 @@ export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   static async #onAddPiece(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const is = /** @type {any} */ (target.dataset.is);
     const at = this.#now.pieces.length;
-    await this.#set({ pieces: [...this.#now.pieces, { is, text: "", cost: 1, abilities: [], from: "" }] });
+    await this.#set({ pieces: [...this.#now.pieces, { is, text: "", cost: null, abilities: [], from: "" }] });
     /** @type {HTMLElement|null} */ (this.element.querySelector(`[name="piece.${at}.text"]`))?.focus();
   }
 
@@ -538,7 +555,7 @@ async function ownAbility(doc, draft, open) {
   const own = /** @type {NonNullable<Draft["own"]>} */ (draft.own);
   const name = own.name || t("OwnName", { name: draft.name || doc.name });
   const now = own.link ? /** @type {any} */ (await foundry.utils.fromUuid(own.link)) : null;
-  const notes = draft.pieces.filter((p) => p.text && ["always", "spend"].includes(p.is)).map((p) => `<p>${p.is === "spend" ? `<strong>${esc(t("Points", { n: p.cost }))}</strong> ` : ""}${esc(p.text)}</p>`).join("");
+  const notes = draft.pieces.filter((p) => p.text && ["always", "spend"].includes(p.is)).map((p) => `<p>${p.is === "spend" && p.cost !== null ? `<strong>${esc(t("Points", { n: p.cost }))}</strong> ` : ""}${esc(p.text)}</p>`).join("");
   const ownership = { default: open ? CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER : CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
   if (now && now.getFlag(MODULE_ID, "designed") === doc.uuid) {
     if (now.isOwner) await now.update({ name, "system.notes": notes, ownership });

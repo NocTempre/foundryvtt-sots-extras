@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { exitsOf, playersView, recordFor, stateOf, withFacts, writtenLeads } from "../scripts/dashboard/clue-flow.mjs";
-import { coreOwed, finders, freeLeads, gapsOf, halves, isOpen, openersFrom, reachable, stuck, tries } from "../scripts/dashboard/clue-state.mjs";
+import { coreOwed, finders, freeLeads, gapsOf, goneWith, halves, isOpen, openersFrom, reachable, stuck, tries } from "../scripts/dashboard/clue-state.mjs";
 
 /** @param {Partial<import("../scripts/importer/clues.mjs").Clue>} c */
 const clue = (c) => ({ id: "x", abilities: [], allegiances: [], general: false, core: false, together: false, text: "", ...c });
@@ -52,6 +52,7 @@ void test("clues that teach one fact are settled together", () => {
   const all = [clue({ id: "1", fact: "who" }), clue({ id: "2", fact: "who" }), clue({ id: "3" })];
   assert.deepEqual(withFacts(all, { 1: { by: "a" } }), { 1: { by: "a" }, 2: {} });
   assert.deepEqual(withFacts(all, { 3: {} }), { 3: {} });
+  assert.deepEqual(withFacts([clue({ id: "1", fact: "The  Face" }), clue({ id: "2", fact: "the face " }), clue({ id: "3" }), clue({ id: "4", fact: " " })], { 1: {}, 4: {} }), { 1: {}, 2: {}, 4: {} });
 });
 
 void test("a clue may ask for a higher rating", () => {
@@ -106,4 +107,16 @@ void test("players read their leads and what they learned, and nothing of an ans
   assert.deepEqual(got, { open: [{ text: "More from The body", skills: [], core: false }, { text: "A scent", skills: ["lore"], core: false }], known: [{ text: "Learned", by: "Ada" }] });
   assert.ok(!JSON.stringify(got).includes("SECRET"));
   assert.deepEqual(playersView(sections, {}, led, { ...show, skills: true, core: true }).open[0], { text: "More from The body", skills: ["charm", "lore"], core: true });
+});
+
+void test("a clue deleted takes its links, and what only it led to is out of reach until something leads there", () => {
+  const all = [clue({ id: "1", scenes: [2, 3], beats: ["x"] }), clue({ id: "2", after: "1", must: ["1"] }), clue({ id: "3", after: "2" }), clue({ id: "4", after: "1", also: ["5"] }), clue({ id: "5", scenes: [3] })];
+  const { leads, changes, lost, scenes } = goneWith("1", all);
+  assert.equal(leads, 5);
+  assert.deepEqual(changes, [{ id: "2", after: "", also: [], must: [], adrift: true }, { id: "4", after: "5", also: [], must: [], adrift: false }]);
+  assert.deepEqual([lost.map((c) => c.id), scenes], [["2", "3"], [2]]);
+  const cut = clue({ id: "2", adrift: true });
+  const next = clue({ id: "3", after: "2" });
+  assert.deepEqual([isOpen(cut, {}), stuck(cut, mapOf([cut, next])), stuck(next, mapOf([cut, next]))], [false, "adrift", undefined]);
+  assert.equal(isOpen({ ...cut, after: "9" }, { 9: {} }), true);
 });

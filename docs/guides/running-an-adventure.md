@@ -1,7 +1,11 @@
 # Running an adventure
 
-An adventure is played from the **Stage Manager**. [Scenes](scenes.md) covers
-moving between scenes, and [Clues](clues.md) what the heroes find in them.
+An adventure is played from the **Stage Manager**. [Scenes](scenes.md) covers moving between scenes, and [Clues](clues.md) what the heroes find in them.
+
+The row over the stage lists every part of the scene, places included. Press one, or its pin on the **Map**, to read it: nobody moves.
+**Go here** or an arrow takes the party there, and shows a place to the players. **Show** lets them see it sooner.
+
+The pen beside the part’s name turns editing on: then you change the parts, their order, questions, type, links and paths, each where you read it.
 
 ## Start the game with questions
 
@@ -46,9 +50,7 @@ Sight turns their own scene grey; the spend window says so, and you can change i
 
 ## Tell a journey as a montage
 
-A scene marked as a montage beside its type goes round the table, and so does a
-beat marked as one in its notes: one names a threat, the next makes it worse,
-and a third tells how the heroes came through.
+With the pen on, a scene picks its kind of montage beside its type, a part in its notes. The kinds are a table in Rules values, filled by an import. **Custom** has parts of its own.
 
 1. Right-click **Example road** in the scene bar. Choose **Activate** in the menu.
 2. Open the **Stage Manager** scene controls. Press the **Notes** tool.

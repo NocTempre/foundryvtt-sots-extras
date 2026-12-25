@@ -1,1 +1,0 @@
-Brought to Light imports: its four adventures, each on its own, with their scenes, clues, people and opening questions; its foes; its 24 ready-made heroes with their portraits, weapons and Wealth; its lantern and its poison; its chase numbers; and its pictures as handouts for the GM.

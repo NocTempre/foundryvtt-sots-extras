@@ -45,8 +45,8 @@ test("the online articles' adventures come in as scenes, clues, foes and people"
     const first = await held(gm);
     const whole = { loose: [], credited: true, hidden: true };
     expect(first.adventures).toEqual([
-      { key: `${SITE}.adventure1`, scenes: [0, 1, 2, 3, 4, 5], clues: 14, fights: 2, people: 2, ...whole },
-      { key: `${SITE}.adventure2`, scenes: [0, 1, 2, 3, 4, 5, 6, 7, 8], clues: 28, fights: 1, people: 3, ...whole },
+      { key: `${SITE}.adventure1`, scenes: [0, 1, 2, 3, 4, 5], clues: 14, fights: 3, people: 2, ...whole },
+      { key: `${SITE}.adventure2`, scenes: [0, 1, 2, 3, 4, 5, 6, 7, 8], clues: 29, fights: 2, people: 3, ...whole },
       { key: `${SITE}.adventure3`, scenes: [0, 1, 2, 3, 4, 5], clues: 19, fights: 0, people: 5, ...whole },
       { key: `${SITE}.adventure4`, scenes: [0, 1], clues: 0, fights: 0, people: 5, ...whole },
     ]);

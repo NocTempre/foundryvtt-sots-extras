@@ -3,8 +3,10 @@
   {{#each questions}}
   <li data-question="{{i}}">
     {{#if @root.isGM}}
+    {{#if @root.editing}}
     <input type="text" class="sots-screen-opening-field" data-opening="text" value="{{text}}" aria-label="{{localize "SOTS-EXTRAS.Opening.Question"}}" placeholder="{{localize "SOTS-EXTRAS.Opening.Question"}}">
     <button type="button" class="sots-screen-question-remove" data-action="questionRemove" data-tooltip="{{localize "SOTS-EXTRAS.Opening.Remove"}}" aria-label="{{localize "SOTS-EXTRAS.Opening.Remove"}}"><i class="fa-solid fa-xmark"></i></button>
+    {{else}}<span class="sots-screen-question">{{text}}</span>{{/if}}
     <textarea class="sots-screen-opening-field" data-opening="answer" rows="1" aria-label="{{localize "SOTS-EXTRAS.Opening.Answer"}}" placeholder="{{localize "SOTS-EXTRAS.Opening.Answer"}}">{{answer}}</textarea>
     {{else}}
     <span class="sots-screen-question">{{text}}</span>

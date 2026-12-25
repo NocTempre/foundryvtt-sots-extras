@@ -4,7 +4,7 @@
  * picture, and the table's drawer opens a clue by the same rule. Everything
  * the spec made is deleted after.
  */
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { expect, penOn, test, toPageOf } from "./fixtures.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
 
 const HERO = "sots-extras chains hero";
@@ -126,6 +126,7 @@ test("clues are linked from the picture, and open at the table by the links' rul
     await expect(manager.locator("tr[data-clue=captain]")).toContainText("Waits:");
     // the clue's own sheet has the same two fields
     await gm.evaluate(() => /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.system.key === "captain").sheet.render({ force: true }));
+    await penOn(gm.locator(".sots-clue"));
     await toPageOf(gm.locator(".sots-clue input[name='system.need']"));
     await gm.locator(".sots-clue input[name='system.need']").fill("2");
     await gm.locator(".sots-clue input[name='system.need']").press("Tab");

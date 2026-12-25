@@ -97,7 +97,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 
 /** What is set while the character is edited, and only read at any other time: the hero's own form, not what play spends and marks. */
 const FORM = [
-  "input[name=name], .sots-origin, .sots-statbox input, [data-action=iconic], [data-action=pickTrack]",
+  ".sots-origin, .sots-statbox input, [data-action=iconic], [data-action=pickTrack]",
   "[data-list=profession], [data-list=ability][data-field=rating], [data-list=ability][data-field=pool], [data-list=ability][data-field=min]",
   "[data-list=gear], [data-list=spheres], [data-list=languages], [data-list=best], [data-list=advances], [data-list=changes], [data-list=allegiances], [data-list=buckets]:not([data-field=value])",
   ...["trueName", "gender", "adjectives", "advanceEarned", "learned"].map((name) => `[name="flags.${MODULE_ID}.sheet.${name}"]`),
@@ -307,8 +307,8 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
 
   /** The frame, then what it holds: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
-    sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body"] },
-    ...Object.fromEntries(["who", "tracks", "effects", "investigative", "general", "side", "buckets", "gear", "spheres", "afflictions", "glyphs", "clues", "description", "corruption", "names", "journal", "lifestyle"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
+    sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body", ".sots-pane", ".sots-pane + .sots-pane", ".is-journal"] },
+    ...Object.fromEntries(["who", "tracks", "effects", "investigative", "general", "side", "buckets", "gear", "spheres", "afflictions", "glyphs", "clues", "description", "corruption", "names", "journal", "lifestyle"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs`, scrollable: ["[data-endless]"] }])),
   };
 
   /** The page tabs under the sheet's fixed top; the full layout shows every page at once. */
@@ -671,7 +671,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
   static async #onAllegiance(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
     const entry = read("allegiances", this.#sheet().allegiances).find((e) => e.id === id);
-    if (!entry) return;
+    if (!entry || !this.#maySpend(entry.side)) return;
     const n = Number(target.dataset.n);
     const change = refill(event) ? { pool: entry.rating } : { pool: Math.min(entry.rating, clickValue(n, entry.pool)) };
     const list = () => /** @type {any} */ (this.document).toObject().flags?.[MODULE_ID]?.sheet?.allegiances;
@@ -680,14 +680,23 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     if (change.pool < entry.pool) await sayFaction(this.document, entry, [{ uuid: String(this.document.uuid), path: `flags.${MODULE_ID}.sheet.allegiances`, was, now: list() }], { secret: Boolean(game.user?.isGM) && entry.side === "against" });
   }
 
+  /** Whether this user may use up a line's points: against the hero they are the GM's (core p. 54), but for whoever is writing the hero. */
+  #maySpend(/** @type {string} */ side) {
+    return Boolean(game.user?.isGM) || side !== "against" || this.editing === "character";
+  }
+
   /**
    * The dashed bubble: a Favor or Grudge gained, or spent; a right-click adds one more.
+   * In play the GM gives them out, and a player spends a Favor (core p. 54, 99).
    * @this {HeroSheet}
    */
   static async #onOwed(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+    const gives = Boolean(game.user?.isGM) || this.editing === "character";
     await this.changeList("allegiances", (now) => {
-      const had = Number(read("allegiances", now).find((e) => e.id === id)?.unranked ?? 0);
+      const line = read("allegiances", now).find((e) => e.id === id);
+      const had = Number(line?.unranked ?? 0);
+      if (!line || !this.#maySpend(line.side) || (!gives && (refill(event) || !had))) return now;
       return update("allegiances", now, id, { unranked: refill(event) || !had ? had + 1 : had - 1 });
     });
   }
@@ -764,10 +773,10 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     await /** @type {any} */ (this.document).items.get(target.closest("[data-origin]")?.getAttribute("data-origin") ?? "")?.sheet?.render(true);
   }
 
-  /** The hero's true name is called on, once an adventure. */
+  /** The hero's true name is called on, or a friend's the hero knows, each once an adventure. */
   /** @this {HeroSheet} */
-  static async #onCallName() {
-    await callName(this.document);
+  static async #onCallName(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await callName(this.document, target.dataset.friend);
   }
 
   /** Takes the origin item off; the typed Profession or Ancestry line stays. */
@@ -1047,6 +1056,11 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
       const handler = { pip: HeroSheet.#onPip, track: HeroSheet.#onTrack, allegiance: HeroSheet.#onAllegiance, owed: HeroSheet.#onOwed, use: HeroSheet.#onUse }[String(target.dataset.action)];
       if (handler && this.isEditable) void handler.call(this, /** @type {PointerEvent} */ (event), target);
     });
+  }
+
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    return { name: this.title, typed: this.editing === "character", img: String(/** @type {any} */ (this.document).img) };
   }
 
   /** @returns {string} */

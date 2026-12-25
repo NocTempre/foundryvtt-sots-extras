@@ -39,7 +39,8 @@ void test("points as they stand come back with the ratings behind them", () => {
     const { hero, now } = fromSheet(off(written));
     assert.equal(now, true);
     assert.deepEqual(hero.ranks.health, { rating: 10, pool: -2 });
-    if (layout.fields["pool.athletics"]) assert.deepEqual(hero.ranks.athletics, { rating: 8, pool: 3 });
+    assert.deepEqual(hero.ranks.athletics, { rating: 8, pool: 3 }, layout.id);
+    assert.deepEqual(differences(HERO, hero, now), [], layout.id);
   }
 });
 
@@ -53,4 +54,23 @@ void test("only what differs is listed, and a blank box takes nothing away", () 
     { key: "gear", was: "A stick (old; Damage +1)", now: undefined },
     { key: "allegiances", was: { name: "Faction 1", side: "for", rating: 2 }, now: { name: "faction 1", side: "for", rating: 3 } },
   ]);
+});
+
+void test("a number past the sheet's circles is named beside them, and read back whole", () => {
+  const [low, high] = [{ rating: 17, pool: -14 }, { rating: 17, pool: 17 }];
+  const ranks = { charm: { rating: 5, pool: 5 }, taunt: { rating: 6, pool: 4 }, warfare: { rating: 16, pool: 16 }, health: low, morale: high };
+  const allegiances = [{ name: "Faction 1", side: /** @type {const} */ ("against"), rating: 7 }, { name: "Faction 2", side: /** @type {const} */ ("for"), rating: 5 }];
+  const big = { ...HERO, ranks, allegiances };
+  for (const layout of layouts) {
+    for (const now of [false, true]) {
+      const written = toSheet(big, layout, now);
+      assert.equal(written.more.over, `Taunt 6\nWarfare 16\nHealth ${now ? -14 : 17}\nMorale 17\nEnemy: Faction 1 7`, layout.id);
+      // what the circles take is all they can say
+      const drawn = { ...written.values, "ability.taunt": 5, "ability.warfare": 15, "health": null, "morale": null, "allegiance1Rating": "5" };
+      const read = fromSheet(off({ ...written, values: drawn }));
+      assert.deepEqual(differences(big, read.hero, read.now), [], `${layout.id} ${now}`);
+      // fewer circles by hand are what the sheet says now
+      assert.equal(fromSheet(off({ ...written, values: { ...drawn, "ability.taunt": 2 } })).hero.ranks.taunt.rating, 2);
+    }
+  }
 });

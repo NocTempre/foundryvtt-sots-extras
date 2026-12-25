@@ -9,7 +9,8 @@
       "Take": "Take this clue back",
       "GiveTo": "Give to…",
       "GiveTitle": "Give: {name}",
-      "GiveHint": "Which heroes find this clue? Those who hold it already are ticked.",
+      "GiveHint": "Which heroes find this clue? Those who hold it already are ticked; unlock and untick one to take it back.",
+      "Taken": "{name}: taken back from {who}.",
       "Give": "Give",
       "Given": "{name}: given to {n}.",
       "NoHeroes": "There are no heroes to give it to."

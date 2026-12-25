@@ -6,13 +6,13 @@
  */
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { WithPen } from "../frame.mjs";
-import { listOf, words } from "../text.mjs";
+import { listOf, minutesSaid, words } from "../text.mjs";
 import { openAskTest } from "./ask-test.mjs";
 import { bandColumns } from "./bands.mjs";
 import { bringIn, mayBring } from "../importer/bring-in.mjs";
 import { bookWord, pageOf, rulesValues, sameRows, setTable } from "./rules.mjs";
 import { changeRows, docOf, rowsIn, tableOf } from "./table-docs.mjs";
-import { EDITS, gridOf, placeOf, putCell, webAddress, wholeNumbers } from "./table-grid.mjs";
+import { EDITS, gridOf, moveRow, placeOf, putCell, webAddress, wholeNumbers, wireRows } from "./table-grid.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { rowsOf, seedOf, TABLES } from "./table-store.mjs";
 import { opensAt, WIDTHS } from "../window-size.mjs";
@@ -25,7 +25,6 @@ import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = words("Reference");
-const DRAG = "SotsExtrasTableRow";
 /** The band past a track's last: out of the fight. */
 const OUT = 3;
 /** More columns than this want a wide panel. */
@@ -54,6 +53,7 @@ function bandLines(track, rows) {
     if (penalty) says.push(t("Band.penalty", { n: String(penalty) }));
     if (band === 2 && v.healDivisor !== undefined) says.push(t("Band.heal", { n: String(v.healDivisor) }));
     if (band === 2 && v[`${track}Lasting`] !== undefined) says.push(t("Band.lasting", { n: String(v[`${track}Lasting`]) }));
+    if (band === 2 && track === "health" && v.bleedLoss) says.push(v.bleedEvery ? t("Band.bleedEvery", { n: String(v.bleedLoss), time: minutesSaid(v.bleedEvery) }) : t("Band.bleed", { n: String(v.bleedLoss) }));
     if (band === OUT) says.push(t("Band.out"));
     const does = String(rows[band]?.does ?? "");
     return { name, range: rangeOf(from, to), says: does ? [does] : says };
@@ -61,7 +61,7 @@ function bandLines(track, rows) {
 }
 
 /**
- * A table as its quick reference shows it. A row with an address is a link to it.
+ * A table as its quick reference shows it. A row with an address is a link to it, and one with a picture has it over its name.
  * @param {TableSpec} spec
  * @param {Row[]} rows
  * @returns {Content} no rows and no bands while it holds none
@@ -76,16 +76,17 @@ export function tableContent(spec, rows) {
   }
   if (!rows.length) return { page, none };
   // a column no row fills is left out: not every book prints it
-  const columns = columnsOf(spec).filter((c) => (spec.reference?.shows?.includes(c.key) ?? true) && rows.some((r) => (r[c.key] ?? "") !== ""));
+  const columns = columnsOf(spec).filter((c) => c.type !== "image" && (spec.reference?.shows?.includes(c.key) ?? true) && rows.some((r) => (r[c.key] ?? "") !== ""));
   // a level of Difficulty asks the heroes for a test of it
   const asks = (/** @type {Row} */ r) => (spec.id === "difficulty" && game.user?.isGM && typeof r.n === "number" ? { asks: r.n } : {});
   const address = columnsOf(spec).find((c) => c.type === "url")?.key ?? "";
+  const picture = columnsOf(spec).find((c) => c.type === "image")?.key ?? "";
   const brings = rows.some((r) => mayBring(r.gives));
   return {
     page,
     brings,
     heads: columns.map((c) => game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.${spec.id}.${c.key}`) ?? c.key),
-    rows: rows.map((r) => ({ ...asks(r), ...(mayBring(r.gives) ? { brings: r.gives } : {}), cells: columns.map((c, i) => ({ ...(i === 0 && r[address] ? { href: r[address] } : {}), text: String(r[c.key] ?? ""), prose: c.type === "text", asks: c.key === "n" && "asks" in asks(r) })) })),
+    rows: rows.map((r) => ({ ...asks(r), ...(mayBring(r.gives) ? { brings: r.gives } : {}), cells: columns.map((c, i) => ({ ...(i === 0 && r[address] ? { href: r[address] } : {}), ...(i === 0 && r[picture] ? { img: r[picture] } : {}), text: String(r[c.key] ?? ""), prose: c.type === "text", asks: c.key === "n" && "asks" in asks(r) })) })),
   };
 }
 
@@ -113,7 +114,7 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     },
   });
 
-  static PARTS = partsOf("table-sheet", ["grid", "read"]);
+  static PARTS = partsOf("table-sheet", ["grid", "read"], { grid: [""] });
 
   /** Whether the GM has the grid out. */
   #editing = false;
@@ -139,6 +140,8 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const id = tableOf(options.document);
     // the world's own table of a reference stands in that reference's window; a copy, or the steps the walk shows, in one of its own
     if (docOf(id) === options.document) all.id = id === "heroSteps" ? `sots-extras-table-${id}` : panelId(id);
+    // that one its button in the scene controls calls, to read or to edit; any other is a sheet with a pen
+    if (all.id === panelId(id)) all.classes = [...all.classes, "sots-loose"];
     const spec = /** @type {TableSpec|undefined} */ (TABLES[id]);
     all.window = { ...all.window, icon: `fa-solid ${spec?.reference?.icon ?? "fa-table-list"}` };
     return all;
@@ -148,8 +151,9 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   _configureRenderOptions(/** @type {any} */ options) {
     super._configureRenderOptions(options);
     if (options.isFirstRender) {
-      this.#editing = false;
-      options.position = { width: this.#width(), height: "auto", ...options.position };
+      this.#editing = Boolean(options.editing && this.mayEdit);
+      // Foundry has filled in where the window stands by now, with the width every table starts from
+      options.position = { ...options.position, width: this.#width(), height: "auto" };
     }
   }
 
@@ -160,6 +164,29 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
 
   get mayEdit() {
     return Boolean(game.user?.isGM && this.isEditable);
+  }
+
+  /** @override */
+  get hasPen() {
+    return this.mayEdit && !this.options.classes.includes("sots-loose");
+  }
+
+  /** Shows it to be read, or with its grid out, whether it is open already or not. */
+  async show(editing = false) {
+    if (!this.rendered) {
+      await this.render(/** @type {any} */ ({ force: true, editing }));
+      return;
+    }
+    this.bringToFront();
+    if (editing !== this.#editing) await this.#turn();
+  }
+
+  /** Puts the grid out, or away. */
+  async #turn() {
+    if (!this.mayEdit) return;
+    this.#editing = !this.#editing;
+    await this.render();
+    this.setPosition({ width: this.#width(), height: "auto" });
   }
 
   /** How wide it stands, for what it shows now. */
@@ -187,27 +214,45 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const { spec } = this;
     const rows = rowsIn(this.document, spec);
     const book = bookWord().tables[spec.id];
-    return Object.assign(context, { editing: true, gone: this.#gone().length ? game.i18n?.format("SOTS-EXTRAS.WebTools.BringBack", { list: listOf(this.#gone().map((r) => String(r[columnsOf(spec)[0].key]))) }) : "", changed: Boolean(book) && docOf(spec.id) === this.document && !sameRows(spec.id, rows, book), grid: { ...gridOf(spec, rows, pageOf(spec.id)), moves: !spec.fixed } });
+    return Object.assign(context, { editing: true, gone: this.#gone().length ? game.i18n?.format("SOTS-EXTRAS.WebTools.BringBack", { list: listOf(this.#gone().map((r) => String(r[columnsOf(spec)[0].key]))) }) : "", changed: Boolean(book) && docOf(spec.id) === this.document && !sameRows(spec.id, rows, book), grid: gridOf(spec, rows, pageOf(spec.id)) });
   }
 
   /** @override */
   async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onFirstRender(context, options);
-    const rowAt = (/** @type {Event} */ event) => /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target).closest("[data-table-row]"))?.dataset.tableRow;
     // a row changes places by its grip
-    this.element.addEventListener("dragstart", (/** @type {DragEvent} */ event) => {
-      if (/** @type {HTMLElement} */ (event.target).closest(".sots-table-grip")) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: DRAG, row: Number(rowAt(event)), table: this.document.uuid }));
+    wireRows(this.element, this.document.uuid, (of, from, to) => {
+      void changeRows(this.document, this.spec, (rows) => {
+        moveRow(rows, of, from, to);
+        return rows;
+      });
     });
-    this.element.addEventListener("dragover", (/** @type {DragEvent} */ event) => {
-      event.preventDefault();
-    });
-    this.element.addEventListener("drop", (/** @type {DragEvent} */ event) => {
-      const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
-      const to = rowAt(event);
-      if (data?.type !== DRAG || data.table !== this.document.uuid || to === undefined) return;
-      event.stopPropagation();
-      void changeRows(this.document, this.spec, (rows) => rows.toSpliced(data.row, 1).toSpliced(Number(to), 0, rows[data.row] ?? {}));
-    });
+  }
+
+  /**
+   * Words half typed go with their row where another GM moved it meanwhile.
+   * @override
+   */
+  _preSyncPartState(/** @type {string} */ partId, /** @type {HTMLElement} */ next, /** @type {HTMLElement} */ prior, /** @type {any} */ state) {
+    super._preSyncPartState(partId, next, prior, state);
+    const field = document.activeElement;
+    const row = field?.closest("[data-table-row]");
+    if (!state.typed || !row || !prior.contains(row)) return;
+    const cells = [...row.querySelectorAll("[name]")];
+    const at = cells.indexOf(/** @type {Element} */ (field));
+    const rows = [...next.querySelectorAll("[data-table-row]")];
+    const drawn = (/** @type {Element} */ el) => el.getAttribute("value") ?? el.querySelector("[selected]")?.getAttribute("value") ?? el.textContent;
+    // a row is known by its other cells: as they were drawn, or as typed since and only now saved
+    const says = cells.map((el) => [drawn(el), /** @type {HTMLInputElement} */ (el).value]);
+    const isIt = (/** @type {Element|undefined} */ tr) => {
+      const now = [...(tr?.querySelectorAll("[name]") ?? [])];
+      return now.length === cells.length && now.every((el, i) => i === at || says[i].includes(drawn(el)));
+    };
+    if (isIt(rows[Number(row.getAttribute("data-table-row"))])) return;
+    const like = rows.filter(isIt);
+    // of rows alike none is known to be it
+    const name = like.length === 1 ? like[0].querySelectorAll("[name]")[at].getAttribute("name") : null;
+    if (name) state.typed = { ...state.typed, at: `[name="${name}"]`, nth: 0 };
   }
 
   /**
@@ -246,7 +291,11 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
 
   /** @this {TableSheet} */
   static async #onUseBook() {
-    if (this.mayEdit) await setTable(this.spec.id, bookWord().tables[this.spec.id] ?? null);
+    if (!this.mayEdit) return;
+    const title = String(game.i18n?.localize("SOTS-EXTRAS.Rules.UseBook"));
+    // it is saved at once, and the GM's own rows are nowhere else
+    const sure = await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title }, content: `<p>${game.i18n?.localize("SOTS-EXTRAS.Rules.UseBookSure")}</p>`, rejectClose: false }));
+    if (sure) await setTable(this.spec.id, bookWord().tables[this.spec.id] ?? null);
   }
 
   /** @this {TableSheet} */
@@ -257,10 +306,7 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
 
   /** @this {TableSheet} */
   static async #onEdit() {
-    if (!this.mayEdit) return;
-    this.#editing = !this.#editing;
-    await this.render();
-    this.setPosition({ width: this.#width(), height: "auto" });
+    await this.#turn();
   }
 
   /**

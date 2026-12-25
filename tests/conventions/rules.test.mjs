@@ -30,7 +30,7 @@ void test("a table's file, named after it, is its declaration, written out, and 
     const [only] = statements;
     assert.ok(statements.length === 1 && ts.isExportAssignment(only) && literal(only.expression), `${file} is more than one literal`);
   }
-  const known = ["id", "page", "columns", "choices", "items", "fixed", "none", "reference", "styled"];
+  const known = ["id", "page", "columns", "choices", "items", "keyed", "fixed", "none", "reference", "styled"];
   assert.deepEqual(Object.values(TABLES).flatMap((spec) => Object.keys(spec).filter((k) => !known.includes(k)).map((k) => `${spec.id}.${k}`)), []);
 });
 
@@ -57,7 +57,7 @@ void test("the schema says what each value is and where it is printed, never the
   assert.equal(KEYS.size, RULES.length, "a key is declared twice");
   assert.deepEqual(RULES.flatMap((r) => Object.keys(r).filter((k) => !["key", "group", "page", "text", "row"].includes(k)).map((k) => `${r.key}.${k}`)), []);
   assert.deepEqual(RULES.filter((r) => !PAGE.test(r.page)).map((r) => r.key), []);
-  assert.deepEqual(Object.values(TABLES).filter((s) => !["palette", "ownValues", "webTools"].includes(s.id) && !PAGE.test(s.page ?? "")).map((s) => s.id), []);
+  assert.deepEqual(Object.values(TABLES).filter((s) => !["palette", "ownValues", "style", "webTools"].includes(s.id) && !PAGE.test(s.page ?? "")).map((s) => s.id), []);
 });
 
 void test("the GM's form has words for every value, table, column and choice", () => {

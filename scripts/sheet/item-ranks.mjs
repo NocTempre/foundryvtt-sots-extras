@@ -2,7 +2,7 @@
  * The list on an item's own window of what it does to ranks and points
  * (rules/ranks-math.mjs): its one home, filled in by an import or by hand. It
  * stands above the fields of GUMSHOE's equipment sheet, whose window the
- * module does not own, and of a weapon's.
+ * module does not own, and on the first page of a weapon's.
  */
 import { MODULE_ID } from "./pack.mjs";
 import { abilityGroups } from "./ability-groups.mjs";
@@ -27,13 +27,16 @@ const rowsOf = (/** @type {any} */ item) => {
   return (Array.isArray(rows) ? rows : []).map(wholeRow);
 };
 
+/** Whether the list may be changed now: where the window has an edit switch, only while it is on. */
+const mayType = (/** @type {any} */ app) => app.editing ?? app.isEditable;
+
 /**
  * Writes an item's list, whole.
  * @param {any} app the item's window
  * @param {(rows: import("../rules/ranks-math.mjs").Row[]) => any[]} change
  */
 async function write(app, change) {
-  if (app.isEditable) await inTurn(app.document, () => app.document.setFlag(MODULE_ID, "ranks", change(rowsOf(app.document)).map(wholeRow)));
+  if (mayType(app)) await inTurn(app.document, () => app.document.setFlag(MODULE_ID, "ranks", change(rowsOf(app.document)).map(wholeRow)));
 }
 
 /**
@@ -79,7 +82,7 @@ function draw(app, element) {
   const item = app.document;
   const old = /** @type {HTMLElement|null} */ (element.querySelector(".sots-ranks"));
   const rows = mayHave(item) ? rowsOf(item) : [];
-  if (!mayHave(item) || (!rows.length && !app.isEditable)) {
+  if (!mayHave(item) || (!rows.length && !mayType(app))) {
     old?.remove();
     return;
   }
@@ -88,11 +91,14 @@ function draw(app, element) {
   const at = /** @type {HTMLElement|null} */ (element.ownerDocument.activeElement);
   const field = at && box.contains(at) ? `[data-ranks-row="${at.closest("[data-ranks-row]")?.getAttribute("data-ranks-row")}"] [data-ranks-field="${at.dataset.ranksField}"]` : "";
   box.className = "sots-extras sots-ranks";
-  box.innerHTML = `<h3>${esc(t("Title"))}</h3>${rows.map((r, i) => rowHtml(r, i, app.isEditable)).join("")}${app.isEditable ? `<button type="button" data-ranks-add><i class="fa-solid fa-plus"></i> ${esc(t("Add"))}</button>` : ""}`;
+  box.innerHTML = `<h3>${esc(t("Title"))}</h3>${rows.map((r, i) => rowHtml(r, i, mayType(app))).join("")}${mayType(app) ? `<button type="button" data-ranks-add><i class="fa-solid fa-plus"></i> ${esc(t("Add"))}</button>` : ""}`;
   if (field) /** @type {HTMLElement|null} */ (box.querySelector(field))?.focus();
   if (old) return;
   listen(app, box);
-  element.querySelector(".window-content")?.before(box);
+  // on the first page of a window with pages, under that page's own fields; else over the window's
+  const page = element.querySelector(".sots-clue-body > .tab");
+  if (page) page.append(box);
+  else element.querySelector(".window-content")?.before(box);
 }
 
 /**

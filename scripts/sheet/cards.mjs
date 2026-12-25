@@ -48,7 +48,7 @@ import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { onCard, onPress } from "../chat.mjs";
 import { esc, listOf, words } from "../text.mjs";
 import { int, FACES } from "../numbers.mjs";
-import { removal } from "./writes.mjs";
+import { inTurn, removal } from "./writes.mjs";
 
 const t = words("Card");
 const teamSays = words("Team");
@@ -253,11 +253,14 @@ const halved = (/** @type {number} */ n) => Math.floor(n / Math.max(1, int(rules
 /** Reads a track from a button or a request. */
 const trackFrom = (/** @type {unknown} */ named) => /** @type {Track} */ (named === "morale" ? "morale" : "health");
 
-/** A poison that makes every loss of Health worse, or any loss but its own; a place that makes every loss of one track worse. */
-function worseBy(/** @type {any} */ message, /** @type {any} */ actor, /** @type {Track} */ track) {
+/** What makes a loss worse for someone now: a poison every loss of Health, or any loss but its own; a place every loss of one track. */
+export function worseNow(/** @type {any} */ actor, /** @type {Track} */ track, own = false) {
   const now = nowOf(actor);
-  return (track === "health" ? int(now.more) : 0) + int(now.moreOn?.[track]) + (message.getFlag(MODULE_ID, "harm") ? 0 : int(now.moreAny));
+  return (track === "health" ? int(now.more) : 0) + int(now.moreOn?.[track]) + (own ? 0 : int(now.moreAny));
 }
+
+/** The same for a card's loss: one that came with an effect says itself how much worse it was before that effect was on. */
+const worseBy = (/** @type {any} */ message, /** @type {any} */ actor, /** @type {Track} */ track) => message.getFlag(MODULE_ID, "worse") ?? worseNow(actor, track, message.getFlag(MODULE_ID, "harm")?.own);
 
 /** The Armor or Grit a hit meets; none where the roller set what the hit does, Armor and Grit already off it. */
 function soakMet(/** @type {Omit<Spot, "at">} */ { card, actor, track }) {
@@ -280,7 +283,7 @@ function takenBy(spot, total, by = "") {
   const frailty = worn ? frailtyOf(foundry.documents.ChatMessage.getSpeakerActor(message.speaker), actor, track) : { n: 0, name: "" };
   const ignored = { ...frailty, n: Math.min(worn, frailty.n) };
   const soak = worn - ignored.n;
-  const half = halvedNow(actor) || guarded(actor);
+  const half = halvedNow(actor, track) || guarded(actor);
   const through = damageTaken(total, soak);
   if (track === "health" && untouchedNow(actor)) return { soak: 0, ignored: { n: 0, name: "" }, half: false, untouched: true, more: 0, n: 0 };
   const lessened = () => {
@@ -392,13 +395,13 @@ async function drain(/** @type {any} */ actor, /** @type {{id: string, n: number
 }
 
 /**
- * Makes the write: here when this user may, or on the GM's client for a player.
+ * Makes the write: here when this user may, or on the GM's client for a player; one at a time for a card, so the same hit asked for twice lands once.
  * @param {any} message
  * @param {string} uuid the target token
  * @param {"health"|"morale"} track
  * @param {string} [ward] the ward it draws on, by its id; on the GM's client
  */
-async function write(message, uuid, track, ward = "") {
+const write = (message, uuid, track, ward = "") => inTurn(message, async () => {
   const spot = spotFor(message, uuid, track);
   if (!spot) return;
   const { card, at, actor } = spot;
@@ -424,7 +427,7 @@ async function write(message, uuid, track, ward = "") {
   // what the track lost, which a floor may have made less than the rest: the undo gives back only that
   const undo = { who: uuid, rest: before - current(actor, track).value, pools: steps, ...(by ? { ward } : {}), ...(paid ? { paid } : {}) };
   await message.setFlag(MODULE_ID, "card", { ...card, applied: { ...card.applied, [key]: taken }, undo: { ...card.undo, [key]: undo }, ...(drained.length ? { drained: { ...card.drained, [key]: drained } } : {}), ...(back ? { back: { ...card.back, [key]: back } } : {}) });
-}
+});
 
 /**
  * Whether someone else may still take a Health hit or a Maneuver for one of a card's targets: nothing of it has landed.
@@ -499,7 +502,7 @@ async function undoApply(message, at, track) {
  * @param {Card} card
  * @param {number} at the target's place on the card
  */
-const cardTotal = (message, card, at) => (card.kind === "attack" ? int((card.own?.[at] ?? card.damage)?.total) + int(aidOf(card, at)) : int(message.rolls?.[0]?.total));
+export const cardTotal = (message, card, at) => (card.kind === "attack" ? int((card.own?.[at] ?? card.damage)?.total) + int(aidOf(card, at)) : int(message.rolls?.[0]?.total));
 
 /**
  * What a target of a maneuver takes if it refuses the effect, before its Armor or Grit.
@@ -977,7 +980,7 @@ function sumHtml(/** @type {Spot} */ { card, actor, track }, /** @type {ReturnTy
     other ? t("Other", { name, n: statNow(actor, SOAK[track], about), when: other }) : "",
     soak > 0 ? t("Less", { total, soak, name }) : "",
     ignored.n ? t("Ignores", { by: ignored.name, n: ignored.n, name }) : "",
-    half ? wardSays(halvedNow(actor) ? "Half" : "Guarded") : "",
+    half ? wardSays(halvedNow(actor, track) ? "Half" : "Guarded") : "",
     untouched ? t("Untouched") : "",
   ].filter(Boolean).map((x) => ` <span class="sots-card-sum">${esc(x)}</span>`).join("");
 }

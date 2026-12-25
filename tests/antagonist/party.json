@@ -1,0 +1,151 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A player spends the Enemy, Grudge or Low Repute points on their own hero, although those points belong to the other side.",
+    "state": "holds",
+    "tried": "tools/e2e/party-factions.spec.mjs: a player has buttons for their own hero's Allies and Favors alone; maySpend in scripts/sheet/party-factions.mjs asks again at the click."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "A new adventure brings spent Favors and Grudges back, or wipes the unspent ones, because they share a row with Allies and Enemies.",
+    "state": "holds",
+    "tried": "scripts/rules/grants.mjs REFILLS.investigative fills each Allegiance's pool alone and never touches `unranked`, which holds Favors and Grudges; used ones are gone from it."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "After the last Favor or Grudge is spent its pip is gone, so a misclick cannot be given back with a right click.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-book-rules.spec.mjs",
+    "failed": "the Favor after a player's right click and one click: expected [2, 0], received [2, 1]"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "In a cell that holds Ally, Favor, Enemy and Grudge together, a click spends the wrong kind.",
+    "state": "holds",
+    "tried": "tests/standings.test.mjs and tools/e2e/party-factions.spec.mjs: each kind is a button of its own, bound to its Allegiance and kind, and none goes past its ranks. The hero sheet reads the same flags."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "The player's list gives away a hidden faction or a GM-only heading.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-party.spec.mjs",
+    "failed": "the pool after two seats spend at once: expected 1, received 2 (one test for cases 5, 13, 18, 19, 20; it stops at this, its first check)"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Setting Allegiances aside in another land loses points, or leaves them spendable, or brings them back refreshed.",
+    "state": "holds",
+    "tried": "tests/lands.test.mjs and tools/e2e/grants.spec.mjs: all are out of reach while away and come back as they were, spent points still spent. The whole list waits, one line's own land is not looked at: the hero places ranks anew there, as the module already rules."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Using the Undo buttons of the away and home grants in the wrong order leaves the hero stuck or doubled.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-party.spec.mjs",
+    "failed": "the notification \"Undo the later change first\": expected visible, element(s) not found"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Two players claim the last ranks of a temporary ability at once and more is handed out than the pool holds.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-party.spec.mjs",
+    "failed": "the sum of ranks: expected 4, received 5 (one test for cases 8, 10; it stops at this, its first check)"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Spending a temporary ability's points returns ranks to the group's pool, or lowering the pool below what is claimed breaks the count.",
+    "state": "holds",
+    "tried": "scripts/sheet/temporary.mjs leftOf counts ratings, never pools, and stops at 0; a lower number of ranks takes none from a hero, whose pips still show them."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Removing a temporary ability, or a hero who claimed from it, leaves orphan ranks or loses the pool's ranks.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-party.spec.mjs",
+    "failed": "the sum of ranks: expected 4, received 5 (one test for cases 8, 10; it stops at this, its first check)"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "A temporary Investigative ability lands in the wrong group, or its group list lacks groups that are in the table.",
+    "state": "holds",
+    "tried": "tools/e2e/temporary.spec.mjs has the list and its order; groupPick in scripts/sheet/temporary.mjs shows a group no hero has any more as Custom with its name, and a new name goes to the heroes' ranks too."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Repute is missing, not last, or shown the same for High and Low.",
+    "state": "declined",
+    "reason": "Repute is the last part always (factionsContext), and the end of an adventure takes it off (grants.mjs, ends lifestyle). High and Low share a row, told apart by the Ally's and Enemy's colours and in words on pointing at them; words in the row itself would be a change of design."
+  },
+  {
+    "n": 13,
+    "kind": "misread",
+    "case": "Someone takes the shaded faction rows for closed, hostile or switched off, since the shaded row in the picture still holds live Enemy and Grudge pips.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-party.spec.mjs",
+    "failed": "the pool after two seats spend at once: expected 1, received 2 (one test for cases 5, 13, 18, 19, 20; it stops at this, its first check)"
+  },
+  {
+    "n": 14,
+    "kind": "misread",
+    "case": "The blue Favor and Grudge pips look like full points of one kind, and the small dotted ring looks like another kind of point instead of a spent one.",
+    "state": "holds",
+    "tried": "Each kind's pips say on pointing at them whose they are, of what kind, how many are left of how many, and that a Favor is used up (SpendOnce, lang/en/party.json); the legend rings Favors and Grudges. Colours are held apart for colour-blind readers by the style guide's rule."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Six heroes with long names and many factions do not fit the smallest screen, or the names and legend scroll away.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-party.spec.mjs at 1366 by 768; it passed on the build before the fixes too."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "A faction that is renamed, deleted or spelled differently splits into two rows or takes the heroes' points with it.",
+    "state": "holds",
+    "tried": "tests/standings.test.mjs: lines with one page or one name, whatever its capitals and spaces, are one row, under the list's name for it; a faction in no list has a row. A name typed by hand gets the list's page (scripts/sheet/hero-typed.mjs). One with no page at all cannot follow a new name, and keeps a row with its points."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "A player can change another hero, or party matters, from the Party sheet.",
+    "state": "holds",
+    "tried": "tools/e2e/party-factions.spec.mjs: no button but on the player's own hero's; what shapes the party is drawn only for who may edit it, and each action asks again (scripts/sheet/party-sheet.mjs)."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "Fast clicks, or a GM and a player clicking the same pips together, lose or double a spend.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-party.spec.mjs",
+    "failed": "the pool after two seats spend at once: expected 1, received 2 (one test for cases 5, 13, 18, 19, 20; it stops at this, its first check)"
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "The number beside a long row of pips is taken for the rank, when it is what is left, and only some rows have one.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-party.spec.mjs",
+    "failed": "the pool after two seats spend at once: expected 1, received 2 (one test for cases 5, 13, 18, 19, 20; it stops at this, its first check)"
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "Taking a hero out leaves a stale tooltip over the table, and an empty party or world shows a broken grid.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-party.spec.mjs",
+    "failed": "the pool after two seats spend at once: expected 1, received 2 (one test for cases 5, 13, 18, 19, 20; it stops at this, its first check)"
+  }
+]

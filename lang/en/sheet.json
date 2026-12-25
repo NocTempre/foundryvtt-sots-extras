@@ -37,7 +37,7 @@
       "AddAbility": "Add an ability",
       "GroupName": "Group name",
       "RemoveAbility": "Take {name} off this hero? Its rating goes with it.",
-      "Reorder": "Drag to reorder",
+      "Reorder": "Drag to reorder, or press the up and down arrows",
       "Ancestry": "Ancestry",
       "Origin": "Profession or Ancestry",
       "Fold": "Fold or open {group}",
@@ -115,7 +115,7 @@
         "Keyless": "Stands for no printed ability. Right-click its name to pick one, or to say what it does in the rules."
       },
       "Does": {
-        "Menu": "What it does",
+        "Menu": "Set what it does",
         "Title": "What it does: {name}",
         "Attacks": "It attacks (crossed swords)",
         "Hurts": "Its attacks hurt",
@@ -214,6 +214,7 @@
       "Roll": "Roll",
       "SpendOk": "Spend",
       "NoPoints": "{name} has no points left to spend.",
+      "Fewer": "{name} has fewer points left than that.",
       "NoTarget": "Nobody is targeted. Target someone, or set the Difficulty to meet.",
       "PlanHint": "+ puts a point on the stack, − takes one back. Click the stack to roll with it, right click to change the roll first.",
       "Dice": "Dice",
@@ -225,8 +226,6 @@
       "None": "None",
       "Point": "Investigative points (+{n} each)",
       "Weapon": "Weapon",
-      "ToReload": "{name} (to reload)",
-      "ToReloadMore": "{name} ({n} actions to reload)",
       "Raised": "Difficulty rises by {n} when rolled ({why}).",
       "Maneuver": "Maneuver (blank: an attack)",
       "FromPool": "Points from",
@@ -261,6 +260,8 @@
       "Unrated": "No ranks in {name}: {n} less damage, and the GM picks when you go",
       "UnratedReady": "No ranks, but the drawbacks are ignored this round",
       "NoCorruption": "No ranks in Corruption, or in an ability that gives Sorcery without it: Sorcery can't be used to attack (SotS p. 70)",
+      "NoSorcery": "{name} has no rank in Corruption, or in anything that gives Sorcery without it, so nothing was rolled.",
+      "Answered": "This test was rolled already, so nothing was rolled.",
       "Curse": "Lay a curse",
       "Glyph": "Draw a glyph",
       "Sphere": "Sphere",
@@ -352,10 +353,10 @@
       "CannotPay": "{pool} cannot pay {n} for {special}.",
       "Floor": "Low",
       "FloorHint": "The lowest this track can fall",
+      "OutHint": "The lowest this track can fall: the foe is out of the fight there",
       "Adversary": "Adversary",
       "Name": "Name",
       "Tagline": "How the book sums them up",
-      "Figure": "Figure: click to change",
       "Specials": "Specials",
       "NewSpecial": "New special",
       "SpecialName": "Special",
@@ -373,6 +374,8 @@
         "Add": "A number it has at times",
         "Now": "{name} {n} holds now",
         "Number": "{name}, at times",
+        "Hits": "Its attacks",
+        "HitsHint": "What its own attacks add to the die while this holds, such as −3 from behind a shield",
         "When": "When",
         "WhenHint": "When it holds, such as: shield up, or Sorcery. Naming an attack's ability or a weapon's tag makes it hold against that by itself."
       },
@@ -387,6 +390,11 @@
         "track": "{name} {n}",
         "threshold": "{name} Threshold {n}",
         "bonus": "{name} +{n}"
+      },
+      "Tab": {
+        "numbers": "Numbers",
+        "acts": "Attacks and specials",
+        "notes": "Notes"
       }
     },
     "Card": {
@@ -491,6 +499,7 @@
       "Inward": "Inward: a Difficulty {n} Health test",
       "Outward": "Outward: allies test Morale at Difficulty {n}, Loss {loss}",
       "Allies": "Allies near {name}: test Morale.",
+      "AlliesTo": "Allies of {name}, as far as {range}: test Morale.",
       "Hidden": "{name} keeps the Corruption in. One small thing about their body changes, which others hardly notice.",
       "Seen": "The Corruption shows on {name}. One thing about their body changes, and anyone who looks can see it.",
       "WriteIt": "Write it on the sheet",
@@ -501,6 +510,7 @@
       "Written": "On the sheet of {name}: {text}",
       "Write": "Write it down",
       "AllyTest": "Roll my Morale test (Difficulty {n}, Loss {loss})",
+      "NotTheirs": "{name} let the Corruption out: only their allies test.",
       "NoHero": "Choose your hero first: assign a character or select its token.",
       "Lost": "{name} fails the test with their allies: {track} loses {n}.",
       "Works": "Inward {base} + {n} × {step} = {inward}. Outward {out} + {n} × {outStep} = {outward}.",
@@ -553,7 +563,8 @@
       "Discarded": "The scene is over. Unused Refresh tokens discarded: {n}.",
       "Ended": "A new scene has begun. Unused tokens: {n}",
       "Discard": "Discard {n}",
-      "Keep": "Keep them",
+      "Keep": "Keep",
+      "Left": "Tokens left from the last scene: {n}",
       "Fewer": "One token fewer",
       "More": "One token more",
       "OnStack": "on the stack",
@@ -588,7 +599,8 @@
       "Restore": "Restore {track} instead",
       "Amount": "{track} restored",
       "Works": "Points {points} × {each} = {n}",
-      "WorksCut": "Points {points} × {each} ÷ {divisor} = {n}",
+      "WorksCut": "Points {points} × {each} ÷ {divisor}, until {track} is back at 0 = {n}",
+      "WorksBoth": "Points {slow} × {each} ÷ {divisor}, until {track} is back at 0, then {full} × {each} = {n}",
       "Typed": "Changed to {n}",
       "PoisonCut": "A poison divides it by {by}: {n}",
       "PoisonNone": "A poison stops all healing"
@@ -607,10 +619,12 @@
       "Placed": "No ranks to attack with, so the GM picks when they go: {names}"
     },
     "Picker": {
-      "Title": "Pick art from what you imported",
+      "Title": "Pick a picture",
       "Book": "Book",
       "AllBooks": "All books",
-      "Empty": "Nothing imported yet. Import a book to pick its art here.",
+      "Empty": "The pictures of an imported book show here. There are none yet.",
+      "Upload": "Upload your own",
+      "NoPicture": "{name} is not a picture this browser can read.",
       "Browse": "Browse files instead",
       "CropHint": "Drag the square onto the face, and size it with the slider.",
       "Square": "The part kept",
@@ -625,19 +639,29 @@
         "logo": "Wordmarks",
         "paper": "Paper",
         "foe": "Portraits",
-        "ribbon": "Banners"
+        "ribbon": "Banners",
+        "hero": "Heroes",
+        "map": "Maps",
+        "item": "Items",
+        "plot": "Plot maps",
+        "picture": "Pictures"
       },
       "Slot": {
         "Portrait": "Portrait",
+        "Item": "Picture",
         "Journal": "Journal header",
+        "Scene": "Scene in the title bar",
         "Backdrop": "Backdrop behind sheets",
+        "Spirit": "Spirit world on the scene screen",
         "Logo": "Wordmark on hero sheets",
         "Paper": "Paper on hero sheets"
       },
       "Note": {
         "Portrait": "Chat cards show the portrait too.",
         "Journal": "Heads the journal for everyone who opens it.",
+        "Scene": "Shows across the top of the window for everyone who opens it.",
         "Backdrop": "Shows behind every sheet, under the night wash.",
+        "Spirit": "Shows in the spirit world where the scene has no picture of its own.",
         "Logo": "Heads every hero sheet in place of the typed name.",
         "Paper": "Lies under every hero sheet."
       }
@@ -664,6 +688,7 @@
         "talent": "{book}: Talents"
       },
       "KindLabel": "Kind",
+      "OtherName": "Another name for",
       "Kind": {
         "special": "Special",
         "attack": "Attack",
@@ -676,6 +701,7 @@
       "Price": "Cost",
       "Ranges": "Made for range",
       "CostNow": "Cost this time",
+      "Guard": "This round it",
       "UseOk": "Use it",
       "AddTag": "Add a tag the module acts on",
       "Tag": {
@@ -728,6 +754,8 @@
         "pierceArmor": "Ignores Armor",
         "pierceGrit": "Ignores Grit",
         "half": "Takes half damage",
+        "halfHealth": "Takes half Health damage",
+        "halfMorale": "Takes half Morale damage",
         "untouched": "No Health damage",
         "turnsArmor": "Armor turns back what it takes",
         "turnsGrit": "Grit turns back what it takes",
@@ -895,12 +923,14 @@
       "Call": "Call on it",
       "Used": "Called on this adventure",
       "Tokens": "My own Refresh tokens",
-      "CallTitle": "True name: {name}",
-      "For": "It gives",
+      "CallTitle": "Call on {name}'s true name",
+      "CallFriend": "Call on the name",
+      "FriendUsed": "called this adventure",
+      "Held": "{name} is possessed.",
       "Gives": {
-        "tokens": "{n} Refresh tokens of my own",
-        "shape": "my true shape back",
-        "mind": "my own mind back"
+        "tokens": "{n} Refresh tokens, for {name} alone",
+        "shape": "End a transformation",
+        "mind": "End a possession"
       },
       "Did": {
         "tokens": "{name} is called by their true name: {n} Refresh tokens of their own.",
@@ -935,9 +965,9 @@
       "Holds": "outlasts the adventure",
       "Tests": {
         "level": "effect level {n}",
-        "spot": "spot {n}",
-        "bypass": "pass {n}",
-        "disarm": "undo {n}"
+        "spot": "to spot it: Burglary or Sorcery, Difficulty {n}",
+        "bypass": "to get past it for a scene: Burglary, Difficulty {n}",
+        "disarm": "to disarm it for good: Burglary, Difficulty {n}"
       }
     },
     "InEffect": {
@@ -991,7 +1021,8 @@
         "name": "True name",
         "others": "The others",
         "harder": "Harder tests",
-        "tactics": "Outplayed"
+        "tactics": "Outplayed",
+        "guard": "On guard"
       }
     },
     "Pick": {
@@ -1134,6 +1165,12 @@
       "raise": "{name}: this Maneuver is harder",
       "die": "{name}: more damage dice",
       "ease": "{name}: the Maneuver is easier to survive"
+    },
+    "Move": {
+      "up": "Move up",
+      "down": "Move down",
+      "left": "Move left",
+      "right": "Move right"
     }
   },
   "TYPES": {

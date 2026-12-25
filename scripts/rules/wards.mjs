@@ -27,10 +27,12 @@ import { rulesValues } from "./rules.mjs";
 import { getTable } from "./table-store.mjs";
 import { onCard, onPress, redrawCards } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
+import { holdControl, isOpen } from "../locks.mjs";
 import { int } from "../numbers.mjs";
 import { abilityOf } from "../sheet/ability-groups.mjs";
 
 const t = words("Ward");
+const locks = words("Lock.Why");
 /** The ability whose points weave a ward. */
 const LORE = "forgotten-lore";
 const FLAG = "wards";
@@ -149,7 +151,7 @@ export async function weaveWard(actor, points = 0) {
   const lore = loreOf(actor);
   if (!lore) return;
   if (!game.user?.isGM && !gmHere()) {
-    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "");
+    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "", { console: false });
     return;
   }
   const offered = weaves().filter((w) => w.points <= int(lore.system.pool));
@@ -168,8 +170,11 @@ export async function weaveWard(actor, points = 0) {
   const got = answers && { points: int(answers.points), who: answers.who };
   if (!got?.who.length || int(lore.system.pool) < got.points) return;
   // the GM's client takes the points as it weaves the ward: one line, one Undo
-  await change({ kind: "weave", by: String(actor.uuid), points: got.points, who: got.who });
+  await change({ kind: "weave", by: String(actor.uuid), points: got.points, who: got.who, ...(game.user?.isGM ? { far: got.who.filter((/** @type {string} */ id) => !inReach(people.find((p) => p.id === id), weaves().find((w) => w.points === got.points))) } : {}) });
 }
+
+/** Whether a ward of these points reaches someone. */
+const inReach = (/** @type {{at: number}|undefined} */ person, /** @type {Weave|undefined} */ weave) => Boolean(person && weave) && (!weave?.band || int(person?.at) <= weave.band);
 
 /**
  * Keeps the dialog's boxes to those the points reach, and to as many as they cover.
@@ -181,9 +186,11 @@ function reach(element) {
   const fit = (/** @type {HTMLInputElement|null} */ last, /** @type {boolean} */ fresh) => {
     const { band, most } = points?.selectedOptions.item(0)?.dataset ?? {};
     for (const box of boxes) {
-      box.disabled = int(band) > 0 && int(box.dataset.at) > int(band);
+      const far = int(band) > 0 && int(box.dataset.at) > int(band);
+      const label = /** @type {HTMLElement} */ (box.closest("label"));
+      holdControl(label, far ? locks("far") : "");
       if (fresh) box.checked = Boolean(box.dataset.ours);
-      if (box.disabled) box.checked = false;
+      if (far && !isOpen(label.closest("[data-lock]"))) box.checked = false;
     }
     // too many for the points: the one just ticked stays, then the first
     const on = boxes.filter((b) => b.checked).sort((a, b) => Number(b === last) - Number(a === last));
@@ -202,7 +209,7 @@ function reach(element) {
 
 /**
  * Weaves a ward or sets the uses one has left, here or on the GM's client.
- * @param {{kind: "weave", by: string, points: number, who: string[]}|{kind: "left", id: string, n: number}} data
+ * @param {{kind: "weave", by: string, points: number, who: string[], far?: string[]}|{kind: "left", id: string, n: number}} data
  */
 export async function change(data) {
   if (game.user?.isGM) await write(data);
@@ -223,14 +230,17 @@ async function write(data) {
   const lore = loreOf(actor);
   if (!weave || !lore || int(lore.system.pool) < weave.points) return;
   const asked = new Set(Array.isArray(data.who) ? data.who.map(String) : []);
-  const over = near(actor).filter((p) => asked.has(p.id) && (!weave.band || p.at <= weave.band)).slice(0, weave.most || undefined);
+  // out of reach, and chosen by the GM's own hand
+  const far = new Set(data.far ?? []);
+  const over = near(actor).filter((p) => asked.has(p.id) && (inReach(p, weave) || far.has(p.id))).slice(0, weave.most || undefined);
+  const byHand = over.filter((p) => far.has(p.id)).map((p) => p.name).join(", ");
   if (!over.length) return;
   const ward = { by: nameNow(actor), left: weave.uses, who: over.map((p) => p.id) };
   const changes = [
     ...(await noteChange(lore, { "system.pool": int(lore.system.pool) - weave.points })),
     ...(await noteChange(actor, { [`flags.${MODULE_ID}.${FLAG}.${foundry.utils.randomID()}`]: ward })),
   ];
-  await tell(actor, `<p>${esc(t("Woven", { name: nameNow(actor), who: over.map((p) => p.name).join(", "), uses: weave.uses }))}</p>${spentHtml(lore, weave.points)}`, { changes, whole: true });
+  await tell(actor, `<p>${esc(t("Woven", { name: nameNow(actor), who: over.map((p) => p.name).join(", "), uses: weave.uses }))}</p>${byHand ? `<p>${esc(words("Lock")("How", { what: byHand }))}</p>` : ""}${spentHtml(lore, weave.points)}`, { changes, whole: true });
 }
 
 /**
@@ -289,6 +299,6 @@ export function registerWards() {
     // a player weaves with their own hero; the uses left are the GM's to set
     const user = game.users?.get(userId);
     if (!user || data?.kind !== "weave" || !sync(String(data.by))?.testUserPermission(user, "OWNER")) return undefined;
-    return write(data);
+    return write({ ...data, far: [] });
   });
 }

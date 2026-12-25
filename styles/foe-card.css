@@ -27,6 +27,15 @@
   grid-template-columns: 6.5rem minmax(0, 1fr);
 }
 
+/* on its sheet: its picture and its name stand in the title bar */
+.sots-extras .sots-foe-card .sots-foe-top.is-barred {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.sots-extras .sots-foe-card .sots-foe-top.is-barred.is-boxless {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .sots-extras .sots-foe-card .sots-foe-figure {
   display: block;
   width: 6.5rem;
@@ -55,7 +64,7 @@
   margin: 0;
   border: 0;
   color: var(--sots-extras-ink);
-  font: 700 var(--sots-extras-text-26)/1.1 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-26)/1.1 var(--sots-extras-serif);
 }
 
 /* the switch between its forms: beside its name in play, their names to type with Edit pressed */
@@ -122,7 +131,6 @@
   font: italic 400 var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
 }
 
-.sots-extras .sots-foe-card input.sots-foe-name,
 .sots-extras .sots-foe-card input.sots-foe-tagline {
   height: auto;
   padding: 0 var(--sots-extras-space-4);
@@ -135,13 +143,14 @@
 
 .sots-extras .sots-foe-card .sots-statbox output,
 .sots-extras .sots-foe-card .sots-statbox input {
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
-  font: 700 var(--sots-extras-text-16)/1.25rem var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-16)/1.25rem var(--sots-extras-serif);
 }
 
 /* a row of points: what it is, its pips ten to a line, and the number to type over */
 .sots-extras .sots-foe-card .sots-foe-row {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--sots-extras-space-4) var(--sots-extras-space-8);
@@ -153,8 +162,8 @@
 .sots-extras .sots-foe-card .sots-foe-row > .sots-pool-name {
   width: 4.5rem;
   overflow: hidden;
-  color: var(--sots-extras-dot, var(--sots-extras-ink));
-  font: 700 var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
+  color: var(--sots-extras-said, var(--sots-extras-ink));
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
   text-align: left;
   text-overflow: ellipsis;
 }
@@ -181,6 +190,15 @@
 .sots-extras .sots-foe-card .sots-foe-pips .sots-bubble {
   width: 0.8125rem;
   height: 0.8125rem;
+}
+
+/* on the sheet, more than five tens stand as two blocks of ten side by side */
+.sots-extras.sots-foe .sots-foe-card .sots-foe-pips:has(> :nth-child(51)) {
+  grid-template-columns: repeat(20, auto);
+}
+
+.sots-extras.sots-foe .sots-foe-card .sots-foe-pips:has(> :nth-child(51)) > :nth-child(20n + 11) {
+  margin-left: var(--sots-extras-space-8);
 }
 
 .sots-extras .sots-foe-card .sots-foe-row > .sots-foe-spend {
@@ -219,7 +237,7 @@
   border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   background: none;
   color: var(--sots-extras-text);
-  font: 700 var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
   text-align: center;
 }
 
@@ -277,7 +295,7 @@
 .sots-extras .sots-foe-card .sots-in-effect > .sots-label {
   width: 4.5rem;
   color: var(--sots-extras-ink);
-  font: 700 var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
 }
 
 /* outside a sheet Foundry's own button would stand over the words */
@@ -305,7 +323,7 @@
 }
 
 .sots-extras .sots-foe-card .sots-foe-live.is-up {
-  background: color-mix(in srgb, var(--sots-extras-c-turn) 40%, white);
+  background: color-mix(in srgb, var(--sots-extras-c-turn) 40%, var(--sots-extras-c-paper));
 }
 
 .sots-extras .sots-foe-card .sots-foe-live select {
@@ -314,14 +332,25 @@
 }
 
 .sots-extras .sots-foe-card .sots-foe-rows {
-  display: grid;
+  display: flex;
   flex: 1;
+  flex-direction: column;
   gap: var(--sots-extras-space-4);
+  align-items: stretch;
   min-width: 0;
+  min-height: 0;
+}
+
+.sots-extras .sots-foe-card .sots-foe-list {
+  display: grid;
+  flex: 0 1 auto;
+  grid-auto-rows: max-content;
+  gap: var(--sots-extras-space-4);
 }
 
 .sots-extras .sots-foe-card .sots-foe-attack,
 .sots-extras .sots-foe-card .sots-foe-rows .sots-special {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--sots-extras-space-4) var(--sots-extras-space-8);
@@ -335,7 +364,7 @@
   width: 8.5rem;
   border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   color: var(--sots-extras-text);
-  font: 700 var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
 }
 
 .sots-extras .sots-foe-card .sots-foe-rows .sots-lined {
@@ -353,10 +382,10 @@
   margin: 0;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-9);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-ink);
-  font: 700 var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
   cursor: pointer;
 }
 
@@ -382,7 +411,15 @@
   padding: 0;
 }
 
+/* round at the two ends, straight where the name meets the swords */
+.sots-extras .sots-foe-card .sots-foe-act > .sots-foe-button:has(+ .sots-foe-button) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
 .sots-extras .sots-foe-card .sots-foe-act > .sots-foe-button + .sots-foe-button {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
   border-left-color: color-mix(in srgb, var(--sots-extras-cream) 50%, var(--sots-extras-ink));
 }
@@ -393,7 +430,7 @@
   place-items: center;
   width: 1.3125rem;
   height: 1.3125rem;
-  font: 700 var(--sots-extras-text-14)/1 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-14)/1 var(--sots-extras-serif);
 }
 
 .sots-extras .sots-foe-card .sots-foe-seen,
@@ -403,6 +440,11 @@
 
 .sots-extras .sots-foe-card .sots-foe-seen + .sots-foe-edit {
   margin-left: 0;
+}
+
+/* in the fight's card the eye stands alone, for want of room: its hint has the word */
+.sots-extras:not(.sots-foe) .sots-foe-card .sots-foe-seen-word {
+  display: none;
 }
 
 .sots-extras .sots-foe-card .sots-foe-defeat .fa-skull {
@@ -480,7 +522,7 @@
   place-items: center;
   width: 1.375rem;
   height: 1.375rem;
-  font: 700 var(--sots-extras-text-14)/1 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-14)/1 var(--sots-extras-serif);
   font-variant-numeric: lining-nums;
 }
 
@@ -497,9 +539,10 @@
 
 .sots-extras.sots-carousel .sots-marks-box output {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-foe);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-c-text);
-  font: 700 var(--sots-extras-text-13)/1.125rem var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-13)/1.125rem var(--sots-extras-serif);
   font-variant-numeric: lining-nums;
   text-align: center;
 }
@@ -523,7 +566,7 @@
   margin: 0;
   padding: var(--sots-extras-space-1) var(--sots-extras-space-4);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-foe);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-c-foe);
 }

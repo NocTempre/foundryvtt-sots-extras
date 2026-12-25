@@ -12,12 +12,11 @@
 
 .sots-extras .sots-walk-steps {
   flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
 }
 
 .sots-extras .sots-walk-pick {
   display: flex;
+  min-width: 0;
   gap: var(--sots-extras-space-6);
   align-items: center;
 }
@@ -26,7 +25,7 @@
   flex: 0 0 auto;
   min-width: 3.5rem;
   color: var(--sots-extras-ink);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-walk select,
@@ -34,7 +33,8 @@
   min-width: 0;
   height: 1.75rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: inherit;
   font-size: inherit;
@@ -65,12 +65,12 @@
 
 .sots-extras.sots-walk .sots-walk-steps .sots-walk-n {
   width: 2rem;
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-walk .sots-walk-steps .sots-walk-mark {
   width: 5rem;
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
   text-align: right;
   white-space: nowrap;
 }
@@ -85,7 +85,7 @@
 
 /* the step under way */
 .sots-extras.sots-walk .sots-walk-steps .is-here td {
-  background: color-mix(in srgb, var(--sots-extras-c-turn) 40%, white);
+  background: color-mix(in srgb, var(--sots-extras-c-turn) 40%, var(--sots-extras-c-paper));
 }
 
 .sots-extras.sots-walk .sots-walk-steps .is-here .sots-walk-n {
@@ -138,7 +138,7 @@
   margin: var(--sots-extras-space-4) 0 0;
   border: 0;
   color: var(--sots-extras-text);
-  font: 600 var(--sots-extras-text-16)/1.25 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-16)/1.25 var(--sots-extras-serif);
 }
 
 .sots-extras .sots-walk-fields label {
@@ -152,7 +152,7 @@
 .sots-extras .sots-walk-fields:not(.is-pair) label > span {
   flex: 0 0 5rem;
   color: var(--sots-extras-ink);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-walk .sots-walk-fields input[type="number"] {
@@ -167,6 +167,11 @@
   align-items: center;
   line-height: 1.25;
   cursor: pointer;
+}
+
+/* a rank over its limit says so on a line below */
+.sots-extras .sots-walk-fields label:has(> .sots-over) {
+  flex-wrap: wrap;
 }
 
 .sots-extras .sots-walk-way b,
@@ -197,6 +202,7 @@
   flex: none;
   padding: var(--sots-extras-space-4) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-health);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras .sots-walk-missing > b {
@@ -230,6 +236,7 @@
   min-height: 1.75rem;
   padding: 0 var(--sots-extras-space-16);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
   justify-self: start;
@@ -267,7 +274,7 @@
   margin: 0;
   border: 0;
   color: var(--sots-extras-ink);
-  font: 700 var(--sots-extras-text-16)/1.25 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-16)/1.25 var(--sots-extras-serif);
 }
 
 .sots-extras.sots-walk .sots-walk-quick::before,
@@ -307,8 +314,8 @@
 }
 
 .sots-extras.sots-walk .sots-walk-gives .is-own {
-  color: var(--sots-extras-dot);
-  font-weight: 700;
+  color: var(--sots-extras-said);
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 /* who the hero is: the portrait, and the name beside it */
@@ -326,9 +333,10 @@
   height: auto;
   padding: var(--sots-extras-space-4);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-ink);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
   line-height: 1.25;
 }
 

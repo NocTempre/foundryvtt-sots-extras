@@ -93,12 +93,15 @@ export function opensBy(clue, has) {
   return must.every(has) && (!left || any.some((id) => has(id) && !--left));
 }
 
+/** Whether nothing leads to a clue since the one that did was deleted: it waits until something does again. */
+export const isAdrift = (/** @type {Clue} */ clue) => Boolean(clue.adrift) && !openers(clue).length;
+
 /**
- * Whether a clue is there to be found: nothing opens it, or enough of those that do are found.
+ * Whether a clue is there to be found: nothing need open it, or enough of those that do are found.
  * @param {Clue} clue
  * @param {Found} found
  */
-export const isOpen = (clue, found) => opensBy(clue, (id) => id in found);
+export const isOpen = (clue, found) => !isAdrift(clue) && opensBy(clue, (id) => id in found);
 
 /**
  * The openers to store for the clues the GM picked: the one that was first
@@ -114,12 +117,14 @@ export function openersFrom(picked, was) {
 
 /**
  * Why a clue could never open, if it could not: every clue that opens it is
- * gone from the adventure, or what it needs leads only back round to itself.
+ * gone from the adventure, what it needs leads only back round to itself, or
+ * nothing leads there since the one that did was deleted.
  * @param {Clue} clue
  * @param {Map<string, Clue>} all the adventure's clues by id
- * @returns {"gone"|"loop"|undefined}
+ * @returns {"gone"|"loop"|"adrift"|undefined}
  */
 export function stuck(clue, all) {
+  if (isAdrift(clue)) return "adrift";
   if (!openers(clue).length) return undefined;
   if (!openers(there(clue, all)).length) return "gone";
   /** @type {(c: Clue, seen: Set<string>) => boolean} */
@@ -128,6 +133,42 @@ export function stuck(clue, all) {
     return Boolean(o) && !seen.has(id) && starts(/** @type {Clue} */ (o), new Set([...seen, id]));
   });
   return starts(clue, new Set([clue.id])) ? undefined : "loop";
+}
+
+/** The clues that can come up at all, by id: from those open at the start, on by what opens what. */
+function comingUp(/** @type {Clue[]} */ clues) {
+  /** @type {Set<string>} */
+  const has = new Set();
+  for (let was = -1; was < has.size;) {
+    was = has.size;
+    for (const c of clues) if (!has.has(c.id) && !isAdrift(c) && opensBy(c, (id) => has.has(id))) has.add(c.id);
+  }
+  return has;
+}
+
+/**
+ * What goes with a clue when it is deleted: its links on the clues it opens,
+ * and with them every clue and scene that nothing leads to any more.
+ * @param {string} key the clue's id
+ * @param {Clue[]} clues every clue of the adventure
+ * @returns {{leads: number, changes: {id: string, after: string, also: string[], must: string[], adrift: boolean}[], lost: Clue[], scenes: number[]}} leads: the links it takes along; lost: nobody could reach these any more; scenes: by number, those only it led to
+ */
+export function goneWith(key, clues) {
+  const gone = clues.find((c) => c.id === key);
+  const rest = clues.filter((c) => c.id !== key);
+  const changes = rest.filter((c) => openers(c).includes(key)).map((c) => {
+    const by = openers(c).filter((id) => id !== key);
+    return { id: c.id, ...openersFrom(by, c), adrift: !by.length };
+  });
+  const left = rest.map((c) => ({ ...c, ...changes.find((x) => x.id === c.id) }));
+  const [before, after] = [comingUp(clues), comingUp(left)];
+  const led = [...new Set(gone?.scenes ?? [])];
+  return {
+    leads: changes.length + led.length + (gone?.beats ?? []).length,
+    changes,
+    lost: rest.filter((c) => before.has(c.id) && !after.has(c.id)),
+    scenes: led.filter((n) => !rest.some((c) => c.scenes?.includes(n))),
+  };
 }
 
 /**
@@ -180,12 +221,15 @@ export const freeLeads = (clues, found, given) => clues.filter((c) => allLead(c)
  * @param {string} key an ability's key, or `ally:` and an Allegiance's uuid
  * @param {Clue[]} clues the clues showing in the beats the table is at
  * @param {Found} found
+ * @param {Clue[]} [owed] the scene's core clues still to find, where the ability is a wild card: the GM may give any one of them for it
  * @returns {{gives: Clue[], asks: Clue[]}}
  */
-export function lookWith(hero, key, clues, found) {
+export function lookWith(hero, key, clues, found, owed = []) {
   const reached = (heroOffers(hero, clues, found, {}).find((o) => o.key === key && key !== "general")?.clues ?? []).map((x) => x.clue);
   const free = (/** @type {Clue} */ c) => !c.note && Boolean(c.text.trim()) && (key.startsWith("ally:") || !c.together || c.abilities.every((k) => holds(hero, k, c)));
-  return { gives: reached.filter(free), asks: reached.filter((c) => !free(c)) };
+  const gives = reached.filter(free);
+  const wild = finds(hero, key) && gives.every((c) => !c.core) ? owed.filter((c) => isFor(c, hero) && !reached.includes(c)) : [];
+  return { gives, asks: [...reached.filter((c) => !free(c)), ...wild] };
 }
 
 /**

@@ -7,11 +7,11 @@ const line = (/** @type {string} */ id, /** @type {string} */ name, more = {}) =
 void test("the adventure's factions stand first, then the world's, then any other a hero has points with", () => {
   const heroes = [
     { allegiances: [line("a", "Rope makers", { uuid: "J.r2", rating: 2, pool: 1, unranked: 1 }), line("b", "The Baker", { side: "for", rating: 1, pool: 0, unranked: 2 }), line("c", "Bakers", { rating: 1, pool: 1 })] },
-    { allegiances: [line("d", "Night market", { unranked: 1 }), line("e", "Nobody yet"), line("f", "", { rating: 1 })] },
+    { allegiances: [line("d", "Lantern stalls", { unranked: 1 }), line("e", "Nobody yet"), line("f", "", { rating: 1 })] },
   ];
   const { adventure, world } = standings(heroes, { adventure: [{ name: "Rope guild", uuid: "J.r2" }], world: [{ name: "Bakers", uuid: "J.b" }, { name: "Rope guild", uuid: "J.r1" }, { name: "Clerks" }] });
   assert.deepEqual(adventure, [{ name: "Rope guild", uuid: "J.r2", none: true, cells: [[{ kind: "enemy", entry: "a", now: 1, most: 2 }, { kind: "grudge", entry: "a", now: 1, most: 1 }], []] }]);
-  assert.deepEqual(world.map((r) => [r.name, r.none]), [["Bakers", false], ["Clerks", true], ["Night market", true]]);
+  assert.deepEqual(world.map((r) => [r.name, r.none]), [["Bakers", false], ["Clerks", true], ["Lantern stalls", true]]);
   assert.deepEqual(world[0]?.cells[0]?.map((p) => p.kind), ["ally", "favor", "enemy"]);
 });
 

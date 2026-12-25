@@ -36,6 +36,8 @@ stack at the foot of the screen opens too. A player takes a token beside a spent
 2. Press **One token more**. Press **One token more**.
 3. Press **Add a pool**. Type `Example lamp oil` under **Pool name**.
 
+   ![](shots/party-pools.png)
+
 A new scene asks whether to discard the tokens left. Those earned in a chase are held until it ends.
 
 ## Add an ability for one adventure

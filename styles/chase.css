@@ -1,13 +1,17 @@
 /*
- * The chase and the race: two windows from the same parts. What a side is
- * drawn in and what says whose turn it is are two colours, both the palette's.
+ * The Chase window: who is on which side, the rules they run by, and the test
+ * of whoever is up. What a side is drawn in and what says whose turn it is are
+ * two colours, both the palette's.
  */
 .sots-extras .sots-pursuit-body {
   --sots-extras-now: var(--sots-extras-c-turn);
   --sots-extras-side: var(--sots-extras-c-hero);
 
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
   gap: var(--sots-extras-space-6);
+  min-height: 0;
 }
 
 .sots-extras .sots-pursuit-body p {
@@ -19,8 +23,14 @@
   font: 400 var(--sots-extras-text-20)/1.2 var(--sots-extras-display);
 }
 
-.sots-extras .sots-pursuit-bar > .sots-pursuit-title {
-  color: inherit;
+.sots-extras button.sots-pursuit-title {
+  width: auto;
+  min-height: var(--sots-extras-space-24);
+  padding: 0 var(--sots-extras-space-8);
+  border: var(--sots-extras-size-line) dashed var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
+  background: none;
+  cursor: pointer;
 }
 
 .sots-extras .sots-pursuit-row {
@@ -45,17 +55,17 @@
   min-height: 1.75rem;
   margin: 0;
   padding: var(--sots-extras-space-1) var(--sots-extras-space-9);
-  border: var(--sots-extras-size-line) solid var(--sots-extras-dot, var(--sots-extras-ink));
-  border-radius: var(--sots-extras-corner-3);
-  background: var(--sots-extras-cream);
-  color: var(--sots-extras-dot, var(--sots-extras-ink));
-  font: 600 var(--sots-extras-text-16)/1.2 var(--sots-extras-serif);
+  border: var(--sots-extras-size-line) solid var(--sots-extras-said, var(--sots-extras-ink));
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-said, var(--sots-extras-ink));
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-16)/1.2 var(--sots-extras-serif);
 }
 
 .sots-extras .sots-pursuit-body .sots-pursuit-press.is-main,
 .sots-extras .sots-pursuit-body .sots-pursuit-press[aria-pressed="true"] {
-  background: var(--sots-extras-dot, var(--sots-extras-ink));
-  color: oklch(from var(--sots-extras-dot, var(--sots-extras-ink)) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
+  background: var(--sots-extras-said, var(--sots-extras-ink));
+  color: oklch(from var(--sots-extras-said, var(--sots-extras-ink)) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
 }
 
 .sots-extras .sots-pursuit-body .sots-pursuit-press.is-main {
@@ -96,8 +106,8 @@
   width: auto;
   height: 1.625rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font: 400 var(--sots-extras-text-16)/1 var(--sots-extras-serif);
 }
@@ -107,68 +117,14 @@
   text-align: center;
 }
 
-.sots-extras .sots-pursuit-bar .sots-pick {
-  display: flex;
-  flex: none;
-  gap: var(--sots-extras-space-5);
-  align-items: center;
-  margin: 0;
-}
-
-.sots-extras .sots-pursuit-bar .sots-pick .form-fields {
-  flex-wrap: nowrap;
-}
-
-.sots-extras .sots-pursuit-bar .sots-pick .sots-pick-own[type="text"] {
-  display: none;
-}
-
 .sots-extras .sots-pursuit-row > .is-end,
 .sots-extras .sots-pursuit-box > .is-end {
   margin-left: auto;
 }
 
-/* one of them in a list */
-.sots-extras .sots-pursuit-unit {
-  position: relative;
-}
-
-.sots-extras .sots-pursuit-unit + .sots-pursuit-unit {
-  border-top: var(--sots-extras-size-line-thin) dashed color-mix(in srgb, var(--sots-extras-ink) 25%, transparent);
-}
-
-.sots-extras .sots-pursuit-who {
-  position: relative;
-  display: grid;
-  grid-template: "face name points ends" auto "face ability points ends" auto / 2.125rem 7.5rem minmax(0, 1fr) auto;
-  column-gap: var(--sots-extras-space-8);
-  align-items: center;
-  min-height: 2.5rem;
-  padding: var(--sots-extras-space-3) var(--sots-extras-space-10);
-}
-
-.sots-extras .sots-pursuit-who.is-picked,
-.sots-extras .sots-pursuit-pair.is-picked {
-  outline: 2px dashed var(--sots-extras-ink);
-  outline-offset: -2px;
-}
-
-.sots-extras .sots-pursuit-body .is-over {
-  box-shadow: inset 0 0 0 3px var(--sots-extras-ink);
-}
-
-.sots-extras .sots-pursuit-who[draggable="true"] {
-  cursor: grab;
-}
-
-.sots-extras .sots-pursuit-unit.is-up {
-  background: color-mix(in srgb, var(--sots-extras-now) 22%, transparent);
-}
-
 .sots-extras .sots-pursuit-face {
   display: block;
   flex: none;
-  grid-area: face;
   overflow: hidden;
   box-sizing: border-box;
   width: 2.125rem;
@@ -182,10 +138,6 @@
   background: var(--sots-extras-paper-deep);
 }
 
-.sots-extras .sots-pursuit-unit.is-done .sots-pursuit-face {
-  opacity: 0.6;
-}
-
 .sots-extras .sots-pursuit-face img {
   display: block;
   width: 100%;
@@ -195,411 +147,15 @@
   object-position: top;
 }
 
-.sots-extras .sots-pursuit-name {
-  grid-area: name;
-  align-self: end;
-  overflow: hidden;
-  line-height: 1.15;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sots-extras .sots-pursuit-ability {
-  display: flex;
-  grid-area: ability;
-  gap: var(--sots-extras-space-4);
-  align-items: center;
-  align-self: start;
-  font-size: var(--sots-extras-text-15);
-  line-height: 1.15;
-}
-
-.sots-extras .sots-pursuit-body select.sots-pursuit-ability {
-  display: block;
-  width: 100%;
-  height: 1.375rem;
-  min-height: 0;
-  padding: 0 var(--sots-extras-space-2) var(--sots-extras-space-2);
-  font-size: var(--sots-extras-text-15);
-}
-
-.sots-extras .sots-pursuit-points {
-  display: grid;
-  grid-area: points;
-  gap: var(--sots-extras-space-2);
-}
-
-.sots-extras .sots-pursuit-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sots-extras-space-2) var(--sots-extras-space-8);
-  align-items: center;
-}
-
-.sots-extras .sots-pursuit-ends {
-  display: flex;
-  grid-area: ends;
-  gap: var(--sots-extras-space-6);
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.sots-extras .sots-pursuit-did {
-  color: var(--sots-extras-changed);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.sots-extras .sots-pursuit-badge {
-  min-width: 1.5rem;
-  padding: 0 var(--sots-extras-space-4);
-  border-radius: var(--sots-extras-corner-11);
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-on-fill);
-  font: 700 var(--sots-extras-text-14)/1.375rem var(--sots-extras-serif);
-  text-align: center;
-}
-
-.sots-extras .sots-pursuit-badge.is-good {
-  background: var(--sots-extras-changed);
-}
-
-/* those who go together, joined between their pictures */
-.sots-extras .sots-pursuit-body button.sots-pursuit-link {
-  position: absolute;
-  left: 1.9375rem;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 1.375rem;
-  min-width: 0;
-  height: 1.375rem;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: 2px solid var(--sots-extras-ink);
-  border-radius: 50%;
-  background: var(--sots-extras-cream);
-  color: var(--sots-extras-ink);
-  font-size: var(--sots-extras-text-11);
-}
-
-.sots-extras .sots-pursuit-body button.sots-pursuit-link.is-locked {
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-on-fill);
-}
-
-/* the chase: two sides on one scale of ranks */
-.sots-extras .sots-pursuit-board {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 2.75rem minmax(0, 1fr);
-  overflow-y: auto;
-  max-height: 20rem;
-  scrollbar-width: thin;
-}
-
-.sots-extras .sots-pursuit-head {
-  display: flex;
-  gap: var(--sots-extras-space-8);
-  align-items: center;
-  justify-content: space-between;
-  min-height: 1.875rem;
-  padding: 0 var(--sots-extras-space-10);
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
-}
-
-.sots-extras .sots-pursuit-head,
-.sots-extras .sots-pursuit-side,
-.sots-extras .sots-pursuit-race,
-.sots-extras .sots-pursuit-list,
-.sots-extras .sots-pursuit-caught,
-.sots-extras .sots-pursuit-say,
 .sots-extras .sots-pursuit-sheet,
 .sots-extras.sots-pursuit-turn {
   color: var(--sots-extras-text);
 }
 
-.sots-extras .sots-pursuit-head.is-a {
-  grid-area: 1 / 3;
-}
-
-.sots-extras .sots-pursuit-head small {
-  font-size: var(--sots-extras-text-15);
-}
-
-.sots-extras .sots-pursuit-head small.is-used {
-  text-decoration: line-through;
-}
-
-.sots-extras .sots-pursuit-head.is-turn,
-.sots-extras .sots-pursuit-head.is-turn .sots-pursuit-title {
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-on-fill);
-}
-
-.sots-extras .sots-pursuit-side {
-  min-height: 2.5rem;
+.sots-extras .sots-pursuit-sheet {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-top: 0;
-  border-bottom-color: color-mix(in srgb, var(--sots-extras-ink) 25%, transparent);
-  background: var(--sots-extras-cream);
-}
-
-.sots-extras .sots-pursuit-side.is-last {
-  border-bottom-color: var(--sots-extras-ink);
-}
-
-.sots-extras .sots-pursuit-rank {
-  display: grid;
-  place-items: center;
-  font: 700 var(--sots-extras-text-19)/1 var(--sots-extras-serif);
-}
-
-.sots-extras .sots-pursuit-rank.is-head {
-  grid-area: 1 / 2;
-  font-size: var(--sots-extras-text-14);
-  font-weight: 400;
-}
-
-.sots-extras .sots-pursuit-rank.is-now {
-  background: var(--sots-extras-now);
-  color: var(--sots-extras-c-text);
-}
-
-.sots-extras .sots-pursuit-board > p {
-  grid-column: 1 / -1;
-  padding: var(--sots-extras-space-8);
-}
-
-/* down over whoever is up */
-.sots-extras .sots-pursuit-band {
-  position: absolute;
-  z-index: 1;
-  right: 0;
-  left: 0;
-  box-sizing: border-box;
-  border: 3px solid var(--sots-extras-now);
-  pointer-events: none;
-}
-
-/* one ability for everyone, at the head of the track */
-.sots-extras .sots-pursuit-every {
-  display: flex;
-  gap: var(--sots-extras-space-8);
-  align-items: center;
-  min-height: 2.125rem;
-  padding: var(--sots-extras-space-3) var(--sots-extras-space-10);
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-bottom: 0;
-  background: var(--sots-extras-cream);
-  color: var(--sots-extras-text);
-}
-
-.sots-extras .sots-pursuit-every select {
-  flex: 1;
-}
-
-/* the race: one list, each lead a line */
-.sots-extras .sots-pursuit-race {
-  position: relative;
-  overflow-y: auto;
-  max-height: 20rem;
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
-  scrollbar-width: thin;
-}
-
-.sots-extras .sots-pursuit-race .sots-pursuit-who {
-  grid-template: "rank face name points track" auto "rank face ability points track" auto / 2.25rem 2.125rem 7.5rem 10.5rem minmax(0, 1fr);
-}
-
-.sots-extras .sots-pursuit-n {
-  grid-area: rank;
-  color: var(--sots-extras-ink);
-  font: 700 var(--sots-extras-text-19)/1 var(--sots-extras-serif);
-  text-align: center;
-}
-
-.sots-extras .sots-pursuit-race .sots-pursuit-ends {
-  position: absolute;
-  top: -0.125rem;
-  left: 4.75rem;
-  z-index: 1;
-}
-
-.sots-extras .sots-pursuit-race .sots-pursuit-ends .sots-pursuit-badge {
-  scale: 0.85;
-}
-
-.sots-extras .sots-pursuit-race button.sots-pursuit-link {
-  left: 4.6875rem;
-}
-
-.sots-extras .sots-pursuit-body button.sots-pursuit-link:disabled {
-  opacity: 1;
-}
-
-.sots-extras .sots-pursuit-race .sots-pursuit-scale {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  min-height: 1.875rem;
-  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
-}
-
-.sots-extras .sots-pursuit-race .sots-pursuit-scale .sots-pursuit-title {
-  grid-area: 1 / 2 / 3 / 4;
-}
-
-.sots-extras .sots-pursuit-scale .sots-pursuit-n {
-  font-size: var(--sots-extras-text-14);
-  font-weight: 400;
-}
-
-.sots-extras .sots-pursuit-scale .is-lead {
-  grid-area: points;
-  font-size: var(--sots-extras-text-15);
-  text-align: right;
-}
-
-.sots-extras .sots-pursuit-track {
-  --sots-extras-spot: calc((100% - 2.5rem) * var(--sots-extras-at));
-
-  position: relative;
-  grid-area: track;
-  align-self: stretch;
-  margin-left: var(--sots-extras-space-10);
-}
-
-.sots-extras .sots-pursuit-track > * {
-  position: absolute;
-  top: 50%;
-  left: calc((100% - 2.5rem) * var(--sots-extras-at));
-}
-
-.sots-extras .sots-pursuit-track small {
-  font-size: var(--sots-extras-text-14);
-  transform: translate(-50%, -50%);
-}
-
-.sots-extras .sots-pursuit-track .is-tick,
-.sots-extras .sots-pursuit-track .is-goal {
-  top: 0;
-  bottom: 0;
-  border-left: var(--sots-extras-size-line-thin) solid color-mix(in srgb, var(--sots-extras-ink) 18%, transparent);
-}
-
-.sots-extras .sots-pursuit-track .is-goal {
-  border-left: 3px double var(--sots-extras-ink);
-}
-
-.sots-extras .sots-pursuit-track .is-line {
-  left: 0;
-  width: calc((100% - 2.5rem) * var(--sots-extras-at));
-  height: 0.5rem;
-  margin-top: calc(-1 * var(--sots-extras-space-4));
   border-radius: var(--sots-extras-corner-4);
-  background: var(--sots-extras-side);
-}
-
-.sots-extras .sots-pursuit-track .is-dot {
-  box-sizing: border-box;
-  width: 0.75rem;
-  height: 0.75rem;
-  margin: calc(-1 * var(--sots-extras-space-6)) 0 0 calc(-1 * var(--sots-extras-space-6));
-  border: 3px solid var(--sots-extras-text);
-  border-radius: 50%;
-  background: var(--sots-extras-cream);
-}
-
-.sots-extras .sots-pursuit-track .is-dot.is-two {
-  box-shadow: 0 0 0 2px var(--sots-extras-cream), 0 0 0 4px var(--sots-extras-text);
-}
-
-.sots-extras .sots-pursuit-track b {
-  margin-left: var(--sots-extras-space-15);
-  color: var(--sots-extras-ink);
-  font: 700 var(--sots-extras-text-20)/1 var(--sots-extras-serif);
-  transform: translateY(-50%);
-}
-
-/* under the lists: who is out of it, and what just happened */
-.sots-extras .sots-pursuit-foot {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
-  gap: var(--sots-extras-space-6);
-}
-
-.sots-extras .sots-pursuit-caught,
-.sots-extras .sots-pursuit-say,
-.sots-extras .sots-pursuit-sheet {
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
-}
-
-.sots-extras .sots-pursuit-caught {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sots-extras-space-2) var(--sots-extras-space-10);
-  align-items: center;
-  min-height: 2.5rem;
-  padding: 0 var(--sots-extras-space-10);
-}
-
-.sots-extras .sots-pursuit-why {
-  color: var(--sots-extras-ink);
-  font-weight: 700;
-}
-
-.sots-extras .sots-pursuit-body button.sots-pursuit-pair {
-  display: flex;
-  gap: var(--sots-extras-space-6);
-  align-items: center;
-  width: auto;
-  height: auto;
-  min-height: 2.25rem;
-  margin: 0;
-  padding: var(--sots-extras-space-1) var(--sots-extras-space-4);
-  border: 0;
-  background: none;
-  color: var(--sots-extras-text);
-  font: 400 var(--sots-extras-text-16)/1.15 var(--sots-extras-serif);
-  text-align: left;
-}
-
-.sots-extras .sots-pursuit-body button.sots-pursuit-pair:disabled {
-  opacity: 1;
-}
-
-.sots-extras .sots-pursuit-faces {
-  display: flex;
-}
-
-.sots-extras .sots-pursuit-faces .sots-pursuit-face + .sots-pursuit-face {
-  margin-left: calc(-1 * var(--sots-extras-space-7));
-}
-
-.sots-extras .sots-pursuit-face.has-bars {
-  position: relative;
-}
-
-.sots-extras .sots-pursuit-face.has-bars::after {
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 6px, var(--sots-extras-text) 6px 8.5px);
-  content: "";
-}
-
-.sots-extras .sots-pursuit-say {
-  align-content: center;
-  padding: var(--sots-extras-space-4) var(--sots-extras-space-12);
-  line-height: 1.25;
-}
-
-.sots-extras .sots-pursuit-sheet {
+  background: var(--sots-extras-c-field);
   padding: var(--sots-extras-space-8) var(--sots-extras-space-12);
 }
 
@@ -610,8 +166,23 @@
   font: 400 var(--sots-extras-text-20)/1.2 var(--sots-extras-display);
 }
 
-.sots-extras .sots-pursuit-sheet p + .sots-pursuit-row {
+.sots-extras .sots-pursuit-sheet :is(p, .sots-pursuit-row) + :is(p, .sots-pursuit-row) {
   margin-top: var(--sots-extras-space-6);
+}
+
+/* the names of those caught in one column, their answers in the next */
+.sots-extras .sots-pursuit-loser > b {
+  width: 9rem;
+  overflow-wrap: anywhere;
+}
+
+.sots-extras .sots-pursuit-sheet[role="status"] {
+  border: 3px solid var(--sots-extras-now);
+}
+
+.sots-extras .sots-pursuit-sheet[role="status"] > p {
+  flex: 1;
+  margin: 0;
 }
 
 /* whoever is up */
@@ -621,6 +192,7 @@
   gap: var(--sots-extras-space-6);
   padding: var(--sots-extras-space-6);
   border: 3px solid var(--sots-extras-now);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-paper);
 }
 
@@ -642,7 +214,7 @@
   align-items: center;
   padding: var(--sots-extras-space-4) var(--sots-extras-space-10);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras .sots-pursuit-box > b {
@@ -669,7 +241,7 @@
   min-width: 1.75rem;
   height: 1.625rem;
   color: inherit;
-  font: 700 var(--sots-extras-text-19)/1 var(--sots-extras-serif);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-19)/1 var(--sots-extras-serif);
 }
 
 .sots-extras .sots-pursuit-sum > i {
@@ -679,7 +251,7 @@
 
 .sots-extras .sots-pursuit-sum .is-meet b {
   min-width: 2.5rem;
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-ink);
   color: var(--sots-extras-on-fill);
 }
@@ -689,145 +261,55 @@
   align-items: center;
 }
 
-/* setting one up */
-.sots-extras .sots-pursuit-lists {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sots-extras-space-8);
-  overflow-y: auto;
-  max-height: 28rem;
-  scrollbar-width: thin;
-}
-
-.sots-extras .sots-pursuit-lists.is-one {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.sots-extras .sots-pursuit-list {
-  min-height: 8rem;
+.sots-extras .sots-pursuit-lead {
+  display: flex;
+  gap: var(--sots-extras-space-16);
+  align-items: end;
+  padding: var(--sots-extras-space-6) var(--sots-extras-space-12);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-text);
 }
 
-.sots-extras .sots-pursuit-list > header {
-  display: flex;
-  justify-content: space-between;
-  min-height: 1.875rem;
-  padding: var(--sots-extras-space-1) var(--sots-extras-space-10);
-  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+.sots-extras .sots-pursuit-lead > div {
+  flex: 1;
+  min-width: 0;
 }
 
-.sots-extras .sots-pursuit-list > p {
-  padding: var(--sots-extras-space-8) var(--sots-extras-space-10);
-}
-
-.sots-extras .sots-pursuit-who.is-setup {
-  grid-template: "face name pick meets" auto "face gives gives gives" auto / 2.125rem 6.25rem minmax(0, 1fr) auto;
-  gap: var(--sots-extras-space-3) var(--sots-extras-space-8);
-  min-height: 4rem;
-}
-
-/* one list has the width for one line each */
-.sots-extras .sots-pursuit-lists.is-one .sots-pursuit-who.is-setup {
-  grid-template: "face name pick gives meets" auto / 2.125rem 6.25rem 11rem minmax(0, 1fr) auto;
-  min-height: 2.5rem;
-}
-
-.sots-extras .sots-pursuit-who.is-setup .sots-pursuit-name {
-  align-self: center;
-}
-
-.sots-extras .sots-pursuit-who.is-setup > select {
-  grid-area: pick;
-  width: 100%;
-}
-
-.sots-extras .sots-pursuit-gives {
-  display: flex;
-  flex-wrap: wrap;
-  grid-area: gives;
-  gap: var(--sots-extras-space-2) var(--sots-extras-space-6);
-  align-items: center;
-}
-
-.sots-extras .sots-pursuit-body .sots-pursuit-gives input[type="number"] {
-  width: 2.25rem;
-}
-
-/* between two pools: how a side wins under its name, and how far one is ahead */
-.sots-extras .sots-pursuit-head:has(.sots-pursuit-wins),
-.sots-extras .sots-pursuit-list > header:has(.sots-pursuit-wins) {
-  flex-wrap: wrap;
-  padding-block: var(--sots-extras-space-4);
-}
-
-.sots-extras .sots-pursuit-wins,
-.sots-extras .sots-pursuit-pool,
 .sots-extras .sots-pursuit-ahead {
   display: flex;
-  gap: var(--sots-extras-space-6);
-  align-items: center;
+  gap: var(--sots-extras-space-16);
+  justify-content: space-around;
 }
 
-/* a pool stands on paper on its side's turn too, and its count is said once */
-.sots-extras .sots-pursuit-head.is-turn .sots-pursuit-pool {
-  padding: 0 var(--sots-extras-space-8);
-  background: var(--sots-extras-cream);
-  color: var(--sots-extras-text);
-}
-
-.sots-extras .sots-pursuit-pool .sots-pip-row > b {
-  display: none;
-}
-
-.sots-extras .sots-pursuit-head .sots-pursuit-wins {
-  flex: 1 0 100%;
-}
-
-.sots-extras .sots-pursuit-body .sots-pursuit-wins > select {
-  width: auto;
-}
-
-.sots-extras .sots-pursuit-body .sots-pursuit-between input:not(.sots-stack-n),
-.sots-extras .sots-pursuit-body .sots-pursuit-wins input:not(.sots-stack-n) {
-  width: 3rem;
-}
-
-.sots-extras .sots-pursuit-between {
-  display: grid;
-  gap: var(--sots-extras-space-6);
-  padding: var(--sots-extras-space-8) var(--sots-extras-space-10);
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
-  color: var(--sots-extras-text);
-}
-
-.sots-extras .sots-pursuit-ahead > b:first-child {
+.sots-extras .sots-pursuit-end {
+  padding-bottom: var(--sots-extras-space-12);
   color: var(--sots-extras-ink);
 }
 
 .sots-extras .sots-pursuit-meter {
   position: relative;
-  flex: 1;
+  display: block;
   height: 1.875rem;
-  margin: 0 var(--sots-extras-space-16);
 }
 
-.sots-extras .sots-pursuit-meter::before,
-.sots-extras .sots-pursuit-meter::after {
+/* the line, and over it how far each has come */
+.sots-extras .sots-pursuit-meter::before {
   position: absolute;
   top: 0.375rem;
   left: 0;
   width: 100%;
-  border-top: var(--sots-extras-size-line-thin) solid color-mix(in srgb, var(--sots-extras-ink) 40%, transparent);
+  border-top: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   content: "";
 }
 
-.sots-extras .sots-pursuit-meter::after {
+.sots-extras .sots-pursuit-meter i {
+  position: absolute;
   top: 0.125rem;
-  width: calc(100% * var(--sots-extras-at));
+  left: calc(100% * var(--sots-extras-at));
+  width: calc(100% * var(--sots-extras-n));
   height: 0.5rem;
-  border: 0;
   border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-side);
 }
@@ -838,4 +320,583 @@
   left: calc(100% * var(--sots-extras-at));
   font-size: var(--sots-extras-text-14);
   transform: translateX(-50%);
+}
+
+/* the two pages lie on each other, so that turning one changes no height; the lists of people alone scroll */
+.sots-extras .sots-chase-pages {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.sots-extras .sots-chase-pages > .tab {
+  display: flex;
+  flex-direction: column;
+  grid-area: 1 / 1;
+  gap: var(--sots-extras-space-6);
+  min-width: 0;
+  min-height: 0;
+}
+
+.sots-extras .sots-chase-pages > .tab:not(.active) {
+  visibility: hidden;
+}
+
+.sots-extras .sots-chase-part {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sots-extras-space-6);
+  min-height: 0;
+}
+
+.sots-extras .sots-chase-part:not(:has(> *)),
+.sots-extras .sots-chase-foot.is-none {
+  display: none;
+}
+
+.sots-extras .sots-chase-part:has(> .sots-chase-lists) {
+  flex: 1;
+}
+
+.sots-extras .sots-chase-lists {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--sots-extras-space-8);
+  min-height: 0;
+}
+
+.sots-extras .sots-chase-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sots-extras .sots-chase-list,
+.sots-extras .sots-chase-rest,
+.sots-extras .sots-chase-said {
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras .sots-chase-list > header {
+  display: flex;
+  flex: none;
+  gap: var(--sots-extras-space-8);
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2rem;
+  padding: var(--sots-extras-space-1) var(--sots-extras-space-10);
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+}
+
+.sots-extras .sots-chase-units {
+  flex: 1;
+  overflow: hidden auto;
+  min-height: 5rem;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
+  scrollbar-width: thin;
+}
+
+.sots-extras .sots-pursuit-body .sots-chase-drop {
+  margin: var(--sots-extras-space-8) 0;
+  padding: var(--sots-extras-space-10);
+  border: var(--sots-extras-size-line) dashed var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
+  text-align: center;
+}
+
+.sots-extras .sots-chase-heads {
+  width: calc(100% - var(--sots-extras-n) * (1.625rem + var(--sots-extras-space-6)));
+  padding: var(--sots-extras-space-3) var(--sots-extras-space-7) 0 0;
+  box-sizing: border-box;
+  font-size: var(--sots-extras-text-14);
+  line-height: 1.1;
+  text-align: right;
+}
+
+/* a box left of the names, as tall as all who go together */
+.sots-extras .sots-chase-band,
+.sots-extras .sots-chase-unit {
+  display: flex;
+  gap: var(--sots-extras-space-3);
+  align-items: stretch;
+}
+
+.sots-extras .sots-chase-band {
+  padding: var(--sots-extras-space-2) 0;
+}
+
+.sots-extras .sots-chase-band > div,
+.sots-extras .sots-chase-unit > div {
+  display: grid;
+  flex: 1;
+  gap: var(--sots-extras-space-4);
+  min-width: 0;
+}
+
+.sots-extras .sots-chase-unit.is-with,
+.sots-extras .sots-chase-who.is-along {
+  margin-left: var(--sots-extras-space-22);
+}
+
+.sots-extras .sots-pursuit-body button.sots-chase-box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.625rem;
+  min-width: 0;
+  height: 1.625rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
+  background: transparent;
+  color: var(--sots-extras-ink);
+  font-size: var(--sots-extras-text-14);
+}
+
+.sots-extras .sots-pursuit-body button.sots-chase-box.is-tall {
+  align-items: flex-start;
+  height: auto;
+  padding-top: var(--sots-extras-space-10);
+  border-color: var(--sots-extras-c-quiet);
+  background: var(--sots-extras-paper-deep);
+  color: var(--sots-extras-c-quiet);
+}
+
+.sots-extras .sots-pursuit-body button.sots-chase-box.is-on {
+  border-color: var(--sots-extras-ink);
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
+}
+
+.sots-extras .sots-pursuit-body button.sots-chase-box:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* one of them, in a frame of their own */
+.sots-extras .sots-chase-who {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 2.25rem;
+  padding: var(--sots-extras-space-3) var(--sots-extras-space-7);
+  border: var(--sots-extras-size-line-thin) solid color-mix(in srgb, var(--sots-extras-ink) 45%, transparent);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-leaf);
+}
+
+.sots-extras .sots-chase-who[draggable="true"],
+.sots-extras .sots-chase-rule[draggable="true"],
+.sots-extras .sots-chase-chip {
+  cursor: grab;
+  user-select: none;
+}
+
+.sots-extras .sots-chase-who.is-up {
+  border-color: var(--sots-extras-now);
+  box-shadow: 0 0 0 2px var(--sots-extras-now);
+}
+
+.sots-extras .sots-chase-who.is-held {
+  border-color: var(--sots-extras-ink);
+  box-shadow: 0 0 0 1px var(--sots-extras-ink);
+  background: var(--sots-extras-paper-deep);
+}
+
+.sots-extras .sots-pursuit-body .is-over {
+  box-shadow: inset 0 0 0 2px var(--sots-extras-ink);
+}
+
+.sots-extras .sots-chase-name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--sots-extras-space-14);
+  align-items: center;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.sots-extras .sots-chase-name [role="button"] {
+  min-height: 1.5rem;
+  cursor: pointer;
+  line-height: 1.5rem;
+}
+
+.sots-extras .sots-chase-who:is(.is-along, .is-with) .sots-chase-name b {
+  font-weight: 400;
+}
+
+.sots-extras .sots-chase-name small {
+  flex-basis: 100%;
+  font-size: var(--sots-extras-text-14);
+}
+
+.sots-extras .sots-pursuit-body .sots-chase-name input[type="number"] {
+  height: 1.5rem;
+}
+
+.sots-extras .sots-chase-facts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-2) var(--sots-extras-space-12);
+  font-size: var(--sots-extras-text-15);
+}
+
+.sots-extras .sots-chase-fact {
+  display: inline-flex;
+  gap: var(--sots-extras-space-5);
+  align-items: center;
+}
+
+/* a Talent as the hero's sheet draws it, in line with the name */
+.sots-extras .sots-chase-fact.sots-talent.is-open {
+  --sots-extras-paper: var(--sots-extras-c-card);
+
+  position: relative;
+  top: auto;
+  left: auto;
+  isolation: isolate;
+  transform: none;
+}
+
+/* points that may be typed on their token */
+.sots-extras .sots-pursuit-body input.sots-chase-fill[type="number"] {
+  flex: none;
+  width: 1.75rem;
+  min-width: 0;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sots-extras-coin);
+  color: oklch(from var(--sots-extras-coin) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-15)/1 var(--sots-extras-serif);
+  appearance: textfield;
+}
+
+.sots-extras .sots-pursuit-body .sots-chase-pages input[type="number"]::-webkit-inner-spin-button {
+  display: none;
+}
+
+/* a list of abilities, each with its symbol: on the closed list the symbol alone stands before the name */
+.sots-extras .sots-chase-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sots-extras .sots-chase-pick > :first-child:not(select) {
+  position: absolute;
+  left: var(--sots-extras-space-6);
+  pointer-events: none;
+}
+
+.sots-extras .sots-chase-pick select {
+  max-width: 11rem;
+  padding-left: 2.125rem;
+}
+
+.sots-extras .sots-chase-pick .sots-coin,
+.sots-extras .sots-chase-who > .sots-coin {
+  --sots-extras-coin-size: 1.375rem;
+}
+
+@supports (appearance: base-select) {
+  .sots-extras .sots-chase-pick select,
+  .sots-extras .sots-chase-pick select::picker(select) {
+    appearance: base-select;
+  }
+
+  .sots-extras .sots-chase-pick > :first-child:not(select) {
+    display: none;
+  }
+
+  .sots-extras .sots-pursuit-body .sots-chase-pick select {
+    display: inline-flex;
+    gap: var(--sots-extras-space-4);
+    align-items: center;
+    padding: 0 var(--sots-extras-space-6);
+  }
+
+  .sots-extras .sots-chase-pick select > button {
+    all: unset;
+    display: inline-flex;
+  }
+
+  .sots-extras .sots-chase-pick selectedcontent,
+  .sots-extras .sots-chase-pick option {
+    display: inline-flex;
+    gap: var(--sots-extras-space-6);
+    align-items: center;
+  }
+
+  .sots-extras .sots-chase-pick select::picker(select) {
+    padding: var(--sots-extras-space-4);
+    border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+    border-radius: var(--sots-extras-corner-4);
+    background: var(--sots-extras-c-field);
+    color: var(--sots-extras-text);
+  }
+
+  .sots-extras .sots-chase-pick option {
+    display: flex;
+    min-height: 1.625rem;
+    padding: var(--sots-extras-space-1) var(--sots-extras-space-8);
+    background: transparent;
+    color: var(--sots-extras-text);
+    font: 400 var(--sots-extras-text-16)/1.2 var(--sots-extras-serif);
+  }
+
+  .sots-extras .sots-chase-pick option:is(:hover, :focus) {
+    background: var(--sots-extras-paper-deep);
+  }
+}
+
+/* who is not in it, and the rules in no box */
+.sots-extras .sots-chase-rest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-4) var(--sots-extras-space-8);
+  align-items: center;
+  min-height: 2.75rem;
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-10);
+}
+
+/* dozens of people leave the sides their room */
+.sots-extras .sots-chase-rest[data-endless] {
+  flex: none;
+  max-height: 9rem;
+}
+
+.sots-extras .sots-chase-rest.is-empty {
+  border: var(--sots-extras-size-line) dashed var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
+}
+
+.sots-extras .sots-chase-rest > .sots-chase-who .sots-chase-name {
+  flex: none;
+  max-width: 14rem;
+}
+
+.sots-extras .sots-chase-rest.is-bucket {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.sots-extras .sots-chase-rest.is-bucket > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-5);
+}
+
+.sots-extras .sots-chase-chip {
+  box-sizing: border-box;
+  min-height: 1.625rem;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-9);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
+  line-height: 1.25rem;
+}
+
+.sots-extras .sots-chase-chip:is(:hover, .is-held) {
+  background: var(--sots-extras-paper-deep);
+}
+
+.sots-extras .sots-chase-chip.is-held {
+  box-shadow: inset 0 0 0 1px var(--sots-extras-ink);
+}
+
+.sots-extras .sots-chase-sign {
+  margin-inline: var(--sots-extras-space-4) var(--sots-extras-space-2);
+  color: var(--sots-extras-ink);
+}
+
+/* a rule may go in here */
+.sots-extras .sots-chase-list.is-open {
+  outline: 2px dashed var(--sots-extras-ink);
+  outline-offset: -5px;
+}
+
+.sots-extras .sots-chase-rules {
+  display: grid;
+  align-content: start;
+  gap: var(--sots-extras-space-2);
+  padding: var(--sots-extras-space-6) var(--sots-extras-space-6) var(--sots-extras-space-6) var(--sots-extras-space-10);
+}
+
+.sots-extras .sots-chase-rule {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: flex-start;
+  min-height: 1.875rem;
+}
+
+.sots-extras .sots-chase-rule > :is(span, .sots-chase-says) {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.875rem;
+}
+
+.sots-extras .sots-chase-rule.is-tied {
+  padding-left: var(--sots-extras-space-20);
+}
+
+.sots-extras .sots-pursuit-body .sots-chase-rule input[type="number"] {
+  width: 2.5rem;
+  appearance: textfield;
+  padding-inline: var(--sots-extras-space-2);
+  margin-inline: var(--sots-extras-space-2);
+}
+
+.sots-extras .sots-pursuit-body .sots-chase-rule :is(input, select).is-changed {
+  border-width: 2px;
+  font-weight: 700;
+}
+
+.sots-extras .sots-chase-rule .sots-gender {
+  flex: none;
+  margin-top: var(--sots-extras-space-3);
+}
+
+.sots-extras .sots-chase-rule .sots-gender .sots-gender-mark {
+  padding: 0 var(--sots-extras-space-5);
+  line-height: 1.375rem;
+}
+
+.sots-extras .sots-chase-rule > .sots-lock {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+.sots-extras .sots-pursuit-body button.sots-chase-out {
+  flex: none;
+  width: 1.5rem;
+  min-width: 0;
+  height: 1.5rem;
+  min-height: 0;
+  margin: var(--sots-extras-space-3) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-pursuit-body button.sots-chase-back {
+  width: auto;
+  min-height: 1.5rem;
+  margin: 0 var(--sots-extras-space-3);
+  padding: 0 var(--sots-extras-space-5);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
+  background: none;
+  color: var(--sots-extras-ink);
+  font: 400 var(--sots-extras-text-14)/1.2 var(--sots-extras-serif);
+}
+
+/* Refresh tokens in a pile, the number typed on the top one */
+.sots-extras .sots-chase-stack {
+  position: relative;
+  display: inline-block;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-inline: var(--sots-extras-space-3) var(--sots-extras-space-12);
+  vertical-align: middle;
+}
+
+.sots-extras .sots-chase-stack .sots-coin {
+  --sots-extras-coin: var(--sots-extras-pip-refresh);
+  --sots-extras-coin-size: 1.75rem;
+
+  position: absolute;
+  top: 0;
+  left: calc(var(--sots-extras-n) * var(--sots-extras-space-3));
+  box-shadow: 0 0 0 1px var(--sots-extras-cream);
+}
+
+.sots-extras .sots-pursuit-body .sots-chase-stack :is(input[type="number"], b) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  min-width: 0;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sots-extras-pip-refresh);
+  color: var(--sots-extras-on-refresh, var(--sots-extras-c-text));
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-15)/1 var(--sots-extras-serif);
+  text-align: center;
+  appearance: textfield;
+}
+
+.sots-extras .sots-pursuit-body .sots-chase-stack input.is-empty {
+  border: var(--sots-extras-size-line) dashed var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
+  background: transparent;
+}
+
+.sots-extras .sots-chase-said {
+  padding: var(--sots-extras-space-3) var(--sots-extras-space-12);
+  line-height: 1.25;
+}
+
+/* what starts it, always in the same place; the corner stays free for the window's own handle */
+.sots-extras .sots-chase-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-8) var(--sots-extras-space-12);
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-18) var(--sots-extras-space-2) 0;
+}
+
+.sots-extras .sots-chase-from {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--sots-extras-space-14);
+  min-width: 0;
+}
+
+.sots-extras .sots-pursuit-body button.sots-chase-need {
+  width: auto;
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: var(--sots-extras-weight-bold) var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
+  text-decoration: underline;
+}
+
+/* on its own page the reason is no way there any more */
+.sots-extras[data-page="who"] .sots-pursuit-body button.sots-chase-need[data-to="who"],
+.sots-extras[data-page="rules"] .sots-pursuit-body button.sots-chase-need[data-to="rules"] {
+  cursor: default;
+  text-decoration: none;
+}
+
+.sots-extras.sots-pursuit-turn > .sots-board-head .sots-coin {
+  --sots-extras-coin: var(--sots-extras-dot);
+  --sots-extras-coin-size: 1.375rem;
+
+  box-shadow: 0 0 0 var(--sots-extras-size-line-strong) var(--sots-extras-cream);
 }

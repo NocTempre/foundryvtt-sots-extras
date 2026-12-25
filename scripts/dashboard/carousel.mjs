@@ -38,8 +38,9 @@ import { seesFoe } from "../rules/sees.mjs";
 import { update } from "../sheet/lists.mjs";
 import { takeShown, takeToken } from "../rules/refresh.mjs";
 import { changePools, foeCard, foeField, marksOf, playFoe, thresholdSaid, trackColor } from "../sheet/foe-card.mjs";
-import { withWorn } from "../rules/worn.mjs";
+import { wornNow } from "../rules/round-boost.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
+import { said } from "../style/style.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
@@ -78,13 +79,13 @@ function cardOf(c, now, turns) {
   // a foe's is its sheet's own card, by the name it goes by here
   if (actor?.type === "npc") return { ...card, foe: { ...foeCard(actor, { editable: Boolean(c.isOwner) }), opens: Boolean(c.isOwner), name: String(c.name), state: card.state } };
   if (!c.isOwner || !actor) return card;
-  const stat = (/** @type {any} */ who, /** @type {string} */ k) => withWorn(who, k);
+  const stat = (/** @type {any} */ who, /** @type {string} */ k) => wornNow(who, k);
   /** @type {any[]} */
   const items = actor.items.contents;
   const tracks = /** @type {const} */ (["health", "morale"]).filter((key) => !lacksTrack(actor, key)).map((key) => {
     const { value, max } = actor.system.resources?.[key] ?? {};
     const label = t(key === "health" ? "Health" : "Morale");
-    return { key, label, color: trackColor(key, int(value)), value: int(value), max: int(max), down: t("Down", { track: label }), up: t("Up1", { track: label }) };
+    return { key, label, color: said(trackColor(key, int(value))), value: int(value), max: int(max), down: t("Down", { track: label }), up: t("Up1", { track: label }) };
   });
   const attacks = items.filter((i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).hurts.length).map((i) => ({ id: i.id, name: i.name, color: itemColor(i), pool: String(int(i.system.pool)), take: takeShown(i), plan: planShown(i, `data-action="act" data-item="${i.id}"`) }));
   const targets = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));
@@ -124,6 +125,8 @@ async function portraitOf(combat, c, i, targets) {
   const ward = wardsOf(c.actor).at(0);
   return {
     ...turn,
+    // the number that tells foes of one kind apart stands outside what a long name loses
+    numbered: /^(?<stem>.*\S)\s+(?<nth>\d+)$/u.exec(String(c.name))?.groups,
     ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null,
     foe: isFoe(c),
     state,
@@ -281,11 +284,11 @@ export class CarouselApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
 
   /**
    * What the foe's card does in play, as on its sheet.
-   * @param {Event} _event
+   * @param {Event} event
    * @param {HTMLElement} target
    */
-  static async #onFoe(_event, target) {
-    await playFoe(CarouselApp.#ours(target)?.actor, target);
+  static async #onFoe(event, target) {
+    await playFoe(CarouselApp.#ours(target)?.actor, target, event);
   }
 
   /**
@@ -416,6 +419,14 @@ export class CarouselApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     }
     this.element.onclick = pass;
     this.element.ondblclick = pass;
+    // a portrait or a coin is a button to the keys too
+    this.element.onkeydown = (event) => {
+      const el = /** @type {HTMLElement} */ (event.target);
+      if (!["Enter", " "].includes(event.key) || !el.matches("[role=button][data-combatant-id]")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) el.click();
+    };
     // a pointer still over the row as the fight ends or the tracker turns to another: it looks only for whom its own fight has
     this.element.onpointerover = (event) => {
       const id = closestTo(event.target, "[data-combatant-id]")?.getAttribute("data-combatant-id");

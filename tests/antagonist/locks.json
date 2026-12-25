@@ -1,0 +1,145 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A player opens a lock with a right click or the keyboard, although only the GM may.",
+    "state": "holds",
+    "tried": "tools/e2e/locks.spec.mjs: on the player's seat the attack shows the reason and no key, and a right click opens nothing; both ways in ask for the GM"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "An override made in an attack stays on for the next attack, or the card does not say what was changed by hand.",
+    "state": "holds",
+    "tried": "tools/e2e/locks.spec.mjs reads the card. The lock is drawn with the window and kept nowhere, and Save changes keeps a roll's numbers alone"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Forcing on a rule without its book breaks a window that expects the book's values, or fills in invented numbers.",
+    "state": "holds",
+    "tried": "tools/e2e/locks.spec.mjs: every rule forced on in a world without a book, then the sheets, a roll on both seats and Rules values"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Importing the book after a rule was forced on leaves the rule marked by hand, switches it off, or overwrites typed numbers.",
+    "state": "holds",
+    "tried": "By reading: the reason is asked for anew each time the window is drawn, so an import frees the switch and leaves it on"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "The round arrow on the ghost rows removes the mark but leaves the lowered ranks in place.",
+    "state": "holds",
+    "tried": "tools/e2e/locks.spec.mjs puts back a ward and a pick list by the same code; each field in a lock goes back to what it held"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "A shared temporary ability counts toward the ranks a ghost loses for good.",
+    "state": "declined",
+    "reason": "The book takes ranks of General abilities and leaves none out, and the window lists the ability by its name for the GM to judge. It was so before the locks"
+  },
+  {
+    "n": 7,
+    "kind": "misread",
+    "case": "Part them looks ready while no General ranks have been chosen, so the GM presses it too early.",
+    "state": "declined",
+    "reason": "The count is what the book asks; the GM may take another number, as every input may be changed. It says how many are missing"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Unticking a hero who has a clue gives no sign that it will be taken away.",
+    "state": "flaw",
+    "test": "tools/e2e/locks.spec.mjs",
+    "failed": "The window spoke of finding alone, and nothing told that a clue was taken back. The test's two lines came with the fix"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Unlocking a clue row without unticking it hands the clue out a second time.",
+    "state": "holds",
+    "tried": "By reading: giveClue leaves out whoever has the clue already"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "With the ward's amount changed after an override, someone chosen by hand is dropped, marked wrongly, or over the number covered.",
+    "state": "flaw",
+    "test": "tools/e2e/locks.spec.mjs",
+    "failed": "Read in the code before the test was run: the one chosen by hand was left out of the ward again as it was written, without a word"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Rolling with more points than the hero has drives the pool below zero or fails without a word.",
+    "state": "holds",
+    "tried": "A stack of points stops at what is left, as a stepper at its end. For the points that are locked, tools/e2e/playtest-sorcery.spec.mjs sees the pool stop at 0"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "A Sphere's own points, once unlocked, are taken from the wrong pool or not at all.",
+    "state": "holds",
+    "tried": "tools/e2e/gear-powers.spec.mjs has the lock; by reading, a point goes to the pool its line names"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Corruption paid to choose the track has no greyed control, reason or override.",
+    "state": "holds",
+    "tried": "tools/e2e/playtest-sorcery.spec.mjs: locked with what is left, opened by the GM, and on the card"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Moving ranks by hand between kinds keeps its override when either ability is changed.",
+    "state": "holds",
+    "tried": "tools/e2e/locks.spec.mjs moves ranks by hand; by reading, each row has its own lists and key, and the mark shows only while a locked line is picked"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Changing the group of a shared ability by hand loses or doubles the ranks heroes hold.",
+    "state": "holds",
+    "tried": "tools/e2e/locks.spec.mjs: the ranks and points stay with the hero under the new group and after it is put back"
+  },
+  {
+    "n": 16,
+    "kind": "misread",
+    "case": "It is not clear what the lock on a shared ability covers, so the GM lowers its ranks below what is taken.",
+    "state": "declined",
+    "reason": "The ranks the party has are the GM's to set at any time, as before; the reason now stands under the group alone, which is what it locks"
+  },
+  {
+    "n": 17,
+    "kind": "misread",
+    "case": "Forcing on a rule looks the same as having its book, and nothing says where its numbers are typed.",
+    "state": "declined",
+    "reason": "It is the user's ruling that a forced rule has blank numbers, and they stand in Rules values with all others. Switching it off locks it again, as the arrow does"
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "An override is made on a state that has changed since the window opened.",
+    "state": "declined",
+    "reason": "A window that asks about a roll shows how things stood as it was opened, locked or not; the pool is read again as the points are paid"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "The lock, the reason and the arrow can't be reached or kept with the keyboard alone.",
+    "state": "flaw",
+    "test": "tools/e2e/locks.spec.mjs",
+    "failed": "Read in the code before the test was run: the key was drawn anew and the keyboard fell back to the top of the window"
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "Long names push the reason and the lock out of the window.",
+    "state": "holds",
+    "tried": "The reason goes to the next line where there is no room; tools/e2e/locks.spec.mjs refuses a reason or key cut off"
+  }
+]

@@ -12,7 +12,12 @@ const around = (/** @type {number} */ heroes, /** @type {number} */ foes, /** @t
   up: "h0", at: "1.0", placing: false, bands: 5, metres: METRES, far: 2, ...over,
 });
 const at = (/** @type {Field} */ f, /** @type {string} */ x, /** @type {string} */ y) => f.ranges[pairKey(x, y)] ?? 0;
-const start = (/** @type {Around} */ w, n = 3) => apart(fieldOf(undefined), w, n, 2);
+/** The foes at one band, the heroes and their ally said to be in the second from each other. */
+function start(/** @type {Around} */ w, n = 3) {
+  const own = w.people.filter((p) => p.side !== "foe").map((p) => p.id);
+  const ranges = Object.fromEntries(own.flatMap((a, i) => own.slice(i + 1).map((b) => [pairKey(a, b), 2])));
+  return apart(fieldOf({ ranges }), w, n);
+}
 
 void test("two are never farther apart than the way round by a third, and may be nearer", () => {
   assert.equal(sumBand(METRES, 1, 1), 2);
@@ -42,6 +47,16 @@ void test("foes start at one range from everyone, and a move takes along only wh
   assert.equal(near.used?.n, 3);
   assert.equal(odd(near, w), null);
   assert.deepEqual(back(near).ranges, far.ranges);
+});
+
+void test("a range between heroes that nobody has said stays unsaid", () => {
+  const w = around(2, 1);
+  const f = apart(fieldOf(undefined), w, 3);
+  assert.deepEqual([at(f, "h0", "h1"), at(f, "h0", "a"), at(f, "h1", "f0")], [0, 0, 3]);
+  assert.equal(odd(f, w), null);
+  // a hero moves all the same, and nobody is taken along by a range that is not there
+  const near = move(f, w, { map: "h0", tok: "f0", n: 1 });
+  assert.deepEqual([at(near, "h0", "f0"), at(near, "h0", "h1"), near.moved?.also], [1, 0, []]);
 });
 
 void test("for one who is not up a drag corrects that range alone", () => {

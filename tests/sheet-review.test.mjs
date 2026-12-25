@@ -43,10 +43,33 @@ void test("two ringed numbers are asked about, also when the first is the hero's
 void test("a picture gives its circles alone, and its rings only as guesses", () => {
   const { rows } = review(HERO, { values: { "ability.charm": 3, "health": 12, "trueName": true }, unsure: {} }, { ...sheet, drawn: true });
   assert.deepEqual(rows.map(({ key, on, doubt }) => ({ key, on, doubt })), [{ key: "said.trueName", on: false, doubt: true }, { key: "ranks.health", on: false, doubt: true }, { key: "ranks.charm", on: true, doubt: false }]);
+  const unclear = review(HERO, { values: { "ability.charm": 3 }, unsure: { "ability.charm": [3, 4] } }, { ...sheet, drawn: true }).rows;
+  assert.deepEqual(unclear.map(({ key, on, choices }) => ({ key, on, choices })), [{ key: "ranks.charm", on: false, choices: [3, 4] }]);
 });
 
 void test("a Lifestyle the rules have no level for is left on the sheet", () => {
   const got = review(HERO, { values: { ...values, lifestyle: "Odd" }, unsure: {} }, { ...sheet, isLevel: () => false });
   assert.deepEqual(keys(got), []);
   assert.ok(got.absent.includes("lifestyle"));
+});
+
+void test("an empty row of circles or an empty mark is shown and not ticked, and the other half of a pair is", () => {
+  const has = { ...HERO, said: { ...HERO.said, trueName: true, spheresHealth: true, frailtyHealth: true } };
+  const ticks = (/** @type {boolean} */ drawn, /** @type {Record<string, any>} */ more = {}) => Object.fromEntries(review(has, { values: { "ability.charm": 0, "ability.command": 1, "trueName": false, "spheresHealth": false, "spheresMorale": true, "frailtyHealth": false, "frailtyMorale": false, ...more }, unsure: {} }, { ...sheet, drawn }).rows.map((r) => [r.key, r.on]));
+  assert.deepEqual(ticks(true), { "said.trueName": false, "said.spheresHealth": false, "said.spheresMorale": false, "said.frailtyHealth": false, "ranks.charm": false, "ranks.command": true });
+  const typed = ticks(false);
+  assert.deepEqual(Object.keys(typed).filter((k) => typed[k]), ["said.spheresHealth", "said.spheresMorale", "ranks.command"]);
+  // the points left go with their rank
+  const now = ticks(false, { "kept.points": "now" });
+  assert.equal(now["pools.charm"], false);
+});
+
+void test("a full row says nothing against a hero with more ranks than it has circles", () => {
+  const has = { ...HERO, ranks: { ...HERO.ranks, charm: { rating: 6, pool: 3 } }, allegiances: [{ name: "Faction 1", side: /** @type {const} */ ("for"), rating: 7 }] };
+  for (const now of [false, true]) {
+    const { values: written, kept } = toSheet(has, layout, now);
+    // the extra page was left off
+    const drawn = { ...written, "ability.charm": 5, "allegiance1Rating": "5", ...Object.fromEntries(Object.entries(kept).map(([k, v]) => [`kept.${k}`, v])) };
+    assert.deepEqual(keys(review(has, { values: drawn, unsure: {} }, sheet)), [], String(now));
+  }
 });

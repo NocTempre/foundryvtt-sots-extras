@@ -18,7 +18,8 @@ import { chainsView, linkUp, openerRule, rowName, turn, unlink } from "./clue-ch
 import { sceneId } from "./chain-math.mjs";
 import { exitsOf, withFacts } from "./clue-flow.mjs";
 import { abilityNames, heroes } from "./table-heroes.mjs";
-import { foundIn, running, scenesOf } from "./table-record.mjs";
+import { atHand, foundIn, scenesOf } from "./table-record.mjs";
+import { WithPen } from "../frame.mjs";
 import { listOf, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
@@ -163,7 +164,7 @@ const WRITES = {
     await scene?.update({ [`flags.${MODULE_ID}.adventure.sections`]: moveClue(beatsOf(scene.getFlag(MODULE_ID, "adventure")), keyOf(item), field.value) });
   },
   home: async (item, field) => {
-    const home = sceneDocs(running()).find((x) => String(x.getFlag(MODULE_ID, "adventure").n) === field.value);
+    const home = sceneDocs(atHand()).find((x) => String(x.getFlag(MODULE_ID, "adventure").n) === field.value);
     if (!home) return;
     await item.update({ "system.scene": Number(field.value) });
     await home.update({ [`flags.${MODULE_ID}.adventure.sections`]: withClue(beatsOf(home.getFlag(MODULE_ID, "adventure")), keyOf(item), "", home.name, () => foundry.utils.randomID()) });
@@ -189,7 +190,7 @@ const WRITES = {
 };
 
 /** The manager's window: the rows, and the Chains. */
-export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
+export class ClueManager extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))), "editBoard") {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-clue-manager"],
@@ -201,7 +202,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
       core: ClueManager.#onCore,
       show: ClueManager.#onShow,
       only: ClueManager.#onOnly,
-      all: ClueManager.#onAll,
+      editBoard: ClueManager.#onAll,
       add: ClueManager.#onAdd,
       split: ClueManager.#onSplit,
       sheet: openClue,
@@ -214,7 +215,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     },
   });
 
-  static PARTS = partsOf("clue-manager", ["head", "chains", "panel", "exits", "groups"], { frame: [""], chains: [".sots-chains"] });
+  static PARTS = partsOf("clue-manager", ["head", "chains", "panel", "exits", "groups"], { frame: [".sots-manage-list"], chains: [".sots-chains"] });
 
   /** The scene listed, by its number, or the clues in none. */
   /** @type {number|"loose"|null} */
@@ -252,6 +253,16 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   /** Every clue may be edited, or play move on, while it is open. */
   #follow = foundry.utils.debounce(() => { if (this.rendered) void this.render(); }, SETTLES);
 
+  /** @override */
+  get mayEdit() {
+    return Boolean(game.user?.isGM);
+  }
+
+  /** Whether the pen is on. */
+  get editing() {
+    return this.#all && !this.#chains;
+  }
+
   /** @param {number|null} n the scene to list */
   async openAt(n) {
     if (n !== null) this.#scene = n;
@@ -263,7 +274,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);
-    const journal = running();
+    const journal = atHand();
     if (!journal) return Object.assign(context, { empty: true });
     const scenes = scenesOf(journal);
     const all = cluesOf(String(journal.getFlag(MODULE_ID, "adventure")));
@@ -275,7 +286,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     for (const c of clues) for (const u of c.allegiances) if (!(u in names)) names[u] = allegianceName(u);
     const at = { journal, scenes, scene, all, clues, loose, table: heroes(), names, beats: scene?.sections ?? [] };
     const picks = [...scenes.map((x) => ({ value: String(x.n), label: x.title, on: x === scene })), ...(loose.length || !scene ? [{ value: LOOSE, label: m("Loose"), on: !scene }] : [])];
-    const shown = this.#chains ? { chains: chainsView({ scenes, loose, all, table: at.table, names, found: withFacts(clues, foundIn(journal)), sel: this.#pick.id, linking: this.#pick.linking, said: this.#pick.said }) } : this.#listed(at);
+    const shown = this.#chains ? { chains: chainsView({ scenes, loose, all, table: at.table, names, found: withFacts(clues, foundIn(journal)), wild: this.#wild(at), sel: this.#pick.id, linking: this.#pick.linking, said: this.#pick.said }) } : this.#listed(at);
     return Object.assign(context, { empty: false, adventure: journal.name, chains: false, scenes: picks }, shown);
   }
 
@@ -297,7 +308,6 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
       loose: !scene,
       summary: m(gaps ? "Gaps" : "Whole", { n: gaps, total: rows.length }),
       only: this.#gapsOnly,
-      all: this.#all,
       canFilter: gaps > 0 || this.#gapsOnly,
       exits: scene ? this.#exits(scene, at) : [],
       heroless: !at.table.length,
@@ -347,14 +357,23 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   }
 
   /**
+   * Who at the table can point the way to any core clue, with one of the adventure's wild cards; "" for nobody.
+   * @param {any} at
+   */
+  #wild({ journal, table, names }) {
+    const wild = /** @type {string[]} */ (journal.getFlag(MODULE_ID, "wild") ?? []);
+    const cards = table.flatMap((/** @type {any} */ h) => wild.filter((k) => finds(h, k)).map((k) => m("WildCard", { hero: h.name, ability: names[k] ?? k })));
+    return cards.length ? m("ExitWild", { cards: listOf(cards) }) : "";
+  }
+
+  /**
    * Each way out of the scene, with whether the heroes at the table can find it and where it stops.
    * @param {any} scene
    * @param {any} at
    */
   #exits(scene, { journal, scenes, all, clues, table, names }) {
     const known = withFacts(clues, foundIn(journal));
-    const wild = /** @type {string[]} */ (journal.getFlag(MODULE_ID, "wild") ?? []);
-    const cards = table.flatMap((/** @type {any} */ h) => wild.filter((k) => finds(h, k)).map((k) => m("WildCard", { hero: h.name, ability: names[k] ?? k })));
+    const wild = this.#wild({ journal, table, names });
     const said = (/** @type {any[]} */ list) => listOf(list.map(rowName));
     return exitsOf(scene.sections, scene.outs, all, table, known).map((x) => {
       const stuck = x.state === "no" || x.state === "part";
@@ -362,7 +381,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
         state: x.state,
         good: x.state === "open" || x.state === "yes",
         title: m(`Exit.${x.state}`, { scene: scenes.find((/** @type {any} */ y) => y.n === x.n)?.title ?? t("SceneN", { n: x.n }) }),
-        text: m(`ExitWhy.${x.state}`, { by: said(x.by), stops: said(x.stops ?? []) }) + (stuck ? ` ${x.core && cards.length ? m("ExitWild", { cards: listOf(cards) }) : m("ExitStand")}` : ""),
+        text: m(`ExitWhy.${x.state}`, { by: said(x.by), stops: said(x.stops ?? []) }) + (stuck ? ` ${(x.core && wild) || m("ExitStand")}` : ""),
       };
     });
   }
@@ -409,7 +428,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
 
   /** The Scene listed. */
   #doc() {
-    const scenes = sceneDocs(running());
+    const scenes = sceneDocs(atHand());
     return this.#scene === LOOSE ? null : (scenes.find((x) => Number(x.getFlag(MODULE_ID, "adventure").n) === this.#scene) ?? scenes[0] ?? null);
   }
 
@@ -469,7 +488,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   /** @this {ClueManager} */
   static async #onShow(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
     const item = clueAt(target);
-    const journal = running();
+    const journal = atHand();
     const field = target.dataset.field === "showCore" ? "showCore" : "showSkills";
     const table = field === "showCore" ? Boolean(journal?.getFlag(MODULE_ID, "showCore")) : journal?.getFlag(MODULE_ID, "hideTries") === false;
     const want = !(item?.system[field] ?? table);
@@ -483,10 +502,11 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     await this.render();
   }
 
-  /** Opens every cell of the list to change, or shows them all as they read. */
+  /** Opens every cell of the list to change, or shows them all as they read; from the Chains it turns to the list. */
   /** @this {ClueManager} */
   static async #onAll() {
-    this.#all = !this.#all;
+    this.#all = !this.editing;
+    this.#chains = false;
     this.#held.clear();
     await ClueManager.#onDone.call(this);
   }
@@ -495,7 +515,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   static async #onAdd(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
     const scene = this.#doc();
     if (!scene) return;
-    const item = await newClue(running(), scene, (target.closest("[data-beat]")?.getAttribute("data-beat") ?? ""));
+    const item = await newClue(atHand(), scene, (target.closest("[data-beat]")?.getAttribute("data-beat") ?? ""));
     this.#cell = { uuid: item.uuid, field: "learn" };
     this.#enter = this.#cell;
     await this.render();
@@ -510,14 +530,14 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     if (!item || !scene || !box) return;
     const [first, rest] = [box.value.slice(0, box.selectionStart).trim(), box.value.slice(box.selectionStart).trim()];
     if (!first || !rest) {
-      void ui.notifications?.warn(m("SplitWhere"));
+      void ui.notifications?.warn(m("SplitWhere"), { console: false });
       return;
     }
     const s = item.system.toObject();
     const key = String(item.system.key || item.id);
     const beat = beatsOf(scene.getFlag(MODULE_ID, "adventure")).find((b) => b.clues.includes(key))?.id ?? "";
     await item.update({ "system.text": first });
-    await newClue(running(), scene, beat, { ...s, key: "", lead: "", gm: "", fact: "", text: rest }, key);
+    await newClue(atHand(), scene, beat, { ...s, key: "", lead: "", gm: "", fact: "", text: rest }, key);
     this.#cell = { uuid: "", field: "" };
     await this.render();
   }
@@ -532,9 +552,9 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     await ClueManager.#onDone.call(this);
   }
 
-  /** Every clue item of the running adventure, by the id its links go by. */
+  /** Every clue item of the adventure on the screen, by the id its links go by. */
   static #items() {
-    const book = String(running()?.getFlag(MODULE_ID, "adventure"));
+    const book = String(atHand()?.getFlag(MODULE_ID, "adventure"));
     return new Map(/** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && String(i.system.book) === book).map((i) => [String(i.system.key || i.id), i]));
   }
 

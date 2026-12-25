@@ -12,7 +12,7 @@ import { ruleValue } from "./rules-fields.mjs";
 import { runOp } from "./register.mjs";
 import { textOf, words } from "../text.mjs";
 import { runsOf, pictureOf } from "./book-pages.mjs";
-import { categoryOf, readSpecials, readFoes, readEffects, readSections, missing, readEquipment, readWeapons, readChapter, readScenes, readAway, readTables, readValues, missesOf, adventureText, adventureTitle, typedFor, unread } from "./book-read.mjs";
+import { categoryOf, readSpecials, readFoes, readEffects, readMontages, readSections, missing, readEquipment, readWeapons, readChapter, readScenes, readAway, readTables, readValues, missesOf, adventureText, adventureTitle, typedFor, unread } from "./book-read.mjs";
 
 const t = words("Import");
 
@@ -22,7 +22,7 @@ const t = words("Import");
 /** @typedef {import("./book-pages.mjs").Reading} Reading */
 /** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean, sub?: boolean, figure?: string, blocks?: [number, number], at?: string, fields?: ReviewField[], judge?: () => string[], heading?: string, article?: string}} ReviewItem heading: what its group is called; article: the one it was read from; figure: the row whose picture it shows; blocks: the first and last block of its article it was read from; at: the printed page, where the label needs one to tell it apart; fields: the readings the GM may type over; judge: what is still missed after they did */
 /** @typedef {{key: string, label: string, kind: import("./readings.mjs").Kind, read: string, said: string, flag: boolean, long: boolean, type: string}} ReviewField read: the book's reading as text; said: the one the import will write */
-/** @typedef {Partial<ReviewItem> & {label: string}} Told what the review says of an entry, over what every item has */
+/** @typedef {Partial<ReviewItem> & {label: string, names?: [string, string][]}} Told what the review says of an entry, over what every item has; names: its rows', by their keys */
 
 /** Each kind of entry's group in the review, in the book's chapter colours. */
 const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
@@ -116,6 +116,12 @@ export const tellingItems = (reg, key, scenes) => scenes.flatMap((scene) => {
 /** The order the review leads in: what the GM checks most, the book's people and foes, then its art. */
 const REVIEW = ["foes", "standins", "tables", "hero", "npc", "readaloud", "art", "rules", "abilities", "specials", "allegiances", "chapter", "adventure"];
 
+/** The row of the rules table a picture goes in, such as `dangerLevels.2.img`, in words. */
+function rowOfCell(/** @type {string} */ cell) {
+  const [table, row] = cell.split(".");
+  return t("TableRow", { table: game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.${table}.Title`) ?? table, n: String(Number(row) + 1) });
+}
+
 /** @type {(job: Reading, key: string, entry: Entry) => Promise<Told>} */
 async function tellArt(job, _key, entry) {
   const blob = job.wordsOnly ? null : await pictureOf(job, entry, 1);
@@ -129,6 +135,7 @@ async function tellEquipment(job, key, entry) {
     label: `${categoryOf(entry)?.name ?? key}: ${found.length}`,
     misses: [...(found.length ? [] : ["entries"]), ...missing(entry, found), ...found.flatMap((e) => e.misses.map((field) => `${e.name}: ${field}`))],
     lines: found.map((e) => e.name),
+    names: found.map((e) => [e.row.key, e.name]),
   };
 }
 
@@ -149,7 +156,7 @@ async function tellWeapons(job, _key, entry) {
  */
 const tellSections = (label) => async (job, _key, entry) => {
   const found = await readSections(job, entry);
-  return { label: label(job, String(found.length)), misses: missing(entry, found), lines: found.map((s) => s.name) };
+  return { label: label(job, String(found.length)), misses: missing(entry, found), lines: found.map((s) => s.name), names: found.map((s) => [s.row.key, s.name]) };
 };
 
 /**
@@ -178,7 +185,8 @@ async function tellRules(job, key, entry) {
     if (got === null && typed[field] === undefined) misses.push(field);
   }
   const effects = await readEffects(job, entry);
-  return { label: t("RulesValues"), page, fields, misses: [...misses, ...effects.misses], lines: effects.rows.map((r) => String(r.name)), judge: () => fields.filter((f) => f.said === "").map((f) => f.key) };
+  const montages = await readMontages(job, entry);
+  return { label: t("RulesValues"), page, fields, misses: [...misses, ...effects.misses, ...montages.misses], lines: [...effects.rows, ...montages.rows].map((r) => String(r.name)), judge: () => fields.filter((f) => f.said === "").map((f) => f.key) };
 }
 
 /** @type {(job: Reading, key: string, entry: Entry) => Promise<Told>} */
@@ -291,6 +299,26 @@ async function tellFoes(job, key, entry, plain) {
 }
 
 /**
+ * A picture says whose it is, or which of its page's: a page may have several.
+ * @param {ReviewItem[]} items
+ * @param {[string, Entry][]} figures
+ * @param {Map<string, string>} names what a picture may show, by its key
+ */
+function tellApart(items, figures, names) {
+  /** @type {Map<string, ReviewItem[]>} */
+  const alike = new Map();
+  for (const [key, e] of figures) {
+    const item = items.find((i) => i.key === key);
+    if (!item) continue;
+    const name = e.cell ? rowOfCell(e.cell) : names.get(String(e.of ?? e.foe ?? e.npc ?? e.hero ?? e.faction));
+    if (name) item.label += `: ${name}`;
+    const row = `${item.label} ${item.page}`;
+    alike.set(row, [...(alike.get(row) ?? []), item]);
+  }
+  for (const same of alike.values()) if (same.length > 1) for (const [i, item] of same.entries()) item.label += `, ${i + 1}`;
+}
+
+/**
  * Reads every entry of a book without writing anything, so the GM can check
  * each against its page first. An entry that misses a value is a low match.
  * @param {Register} reg
@@ -306,15 +334,18 @@ export async function reviewBook(reg, pdf, wordsOnly = false) {
   const items = [];
   /** @type {ReviewItem[]} the adventure's scenes and clues, listed after the rest */
   const sceneItems = [];
+  /** @type {Map<string, string>} what a picture may show, by its key */
+  const names = new Map();
   for (const [key, entry] of Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b))) {
     /** @type {ReviewItem} */
     const plain = { key, ...groupOf(entry.kind), label: key, page: entry.page, box: null, thumb: "", lines: [], misses: [], low: false, fields: [] };
     if (entry.kind === "foes") items.push(...(await tellFoes(job, key, entry, plain)));
     else {
-      const { scenes = [], ...told } = /** @type {Told & {scenes?: ReviewItem[]}} */ (await (TELLS[entry.kind] ?? tellFields)(job, key, entry));
+      const { scenes = [], names: rows = [], ...told } = /** @type {Told & {scenes?: ReviewItem[]}} */ (await (TELLS[entry.kind] ?? tellFields)(job, key, entry));
       const item = { ...plain, ...told };
       items.push({ ...item, low: item.misses.length > 0 });
       sceneItems.push(...scenes);
+      for (const [row, name] of rows) names.set(row, name);
     }
   }
   items.push(...sceneItems);
@@ -323,6 +354,8 @@ export async function reviewBook(reg, pdf, wordsOnly = false) {
   for (const item of items) {
     const figure = figures.find(([, e]) => (item.figure ? e.foe === item.figure : e.npc === item.key || e.hero === item.key));
     if (figure) item.thumb = items.find((i) => i.key === figure[0])?.thumb ?? "";
+    names.set(item.figure ?? item.key, item.label);
   }
+  tellApart(items, figures, names);
   return items;
 }

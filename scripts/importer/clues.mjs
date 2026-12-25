@@ -8,6 +8,7 @@
 import { mayHold } from "../find.mjs";
 import { hash } from "../hash.mjs";
 import { beatAsksFrom, gridFrom } from "./parts.mjs";
+import { PARTY } from "../rules/group-ask-math.mjs";
 import { joined, stands } from "./register.mjs";
 
 /** @typedef {import("./adventure.mjs").Block} Block */
@@ -19,21 +20,25 @@ import { joined, stands } from "./register.mjs";
  * @property {number} page the page it starts on
  * @property {number} x where on it
  * @property {number} y and how far down
+ * @property {string} [under] in place of a spot, for a clue: the beat in whose list it stands
+ * @property {number} [nth] and its place in that list, from 1
  * @property {string} [id] what an older release stamped it
  * @property {number} [n] a scene's number
  * @property {Op} [kind] a scene's type, as printed
  * @property {Op} [starts] what starts a scene no lead goes to
  * @property {string[]} [ins] the scenes before a scene; none where the book does not say
  * @property {string[]} [outs] and after it
- * @property {string[]} [foes] the foes a scene brings whose stat blocks stand elsewhere
+ * @property {string[]} [foes] the foes a scene or a beat brings whose stat blocks stand elsewhere
+ * @property {boolean} [waits] whether a foe comes into its fight later
  * @property {Record<string, {n: Op, perHero?: boolean}>} [many] how many of some of them it brings
+ * @property {boolean} [apart] whether each of them comes alone, such as those of a table to roll on
  * @property {string[]} [tables] the tables to roll on in a scene or beat
  * @property {Op[][]} [grid] a printed table under a beat's heading, a row of cells each
  * @property {import("./parts.mjs").AskRow[]} [asks] what a beat asks of the heroes: tests or points
  * @property {boolean} [either] a beat that happens in place of the one before it, as another ending
  * @property {string} [foe] the stat block's own row
  * @property {boolean} [place] a room or the like, gone to in any order
- * @property {boolean} [montage] a beat or a scene told round the table
+ * @property {string} [montage] the kind of montage a beat or a scene is told as, a key of the montage table
  * @property {Op} [name] a room's name, where its paragraph opens with it
  * @property {Op[]} [finders] who finds a clue: a name matched whole with the world's abilities, groups and Allegiances, or a pick of the sheet's own key
  * @property {boolean} [general] anyone finds it
@@ -62,6 +67,7 @@ import { joined, stands } from "./register.mjs";
  * @property {string[]} [also] other clues that open it too
  * @property {string[]} [must] those of `after` and `also` that are mandatory
  * @property {number} [need] how many of the others open it; 1 while unset
+ * @property {boolean} [adrift] nothing leads to it since the clue that did was deleted, so it waits
  * @property {string} [lead] what the table is told freely, that says there is something to ask about
  * @property {number} [rank] the rating an ability needs to find it; 1 while unset
  * @property {string[]} [meant] the heroes it is for: by their entries' keys as read, by their actors' ids in the world; anyone's while unset
@@ -72,21 +78,22 @@ import { joined, stands } from "./register.mjs";
  * @property {boolean|null} [showSkills] whether players see what finds it; null goes by the table's setting
  * @property {boolean|null} [showCore] whether players see it is core; null goes by the table's setting
  */
-/** @typedef {{title: string, clues: Clue[], note?: string, place?: boolean, montage?: boolean, tables?: string[], either?: boolean, asks?: import("../rules/group-ask-math.mjs").Ask[]}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order; montage: told round the table; either: it happens in place of the beat before it; tables: those to roll on in it */
+/** @typedef {{id?: string, title: string, clues: Clue[], n?: string, spot?: {x: number, y: number}, note?: string, place?: boolean, montage?: string, tables?: string[], either?: boolean, asks?: import("../rules/group-ask-math.mjs").Ask[]}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order; montage: the kind it is told as round the table; either: it happens in place of the beat before it; tables: those to roll on in it */
 /**
  * @typedef {object} TypedScene
  * @property {number} n its number
  * @property {string} title as printed
  * @property {number} from its first page
  * @property {Section[]} sections its beats
+ * @property {{a: string, b: string, note: string, needs: string[]}[]} [ways] the paths between them, each needing clues by their ids
  * @property {string} [revelation] what it reveals
- * @property {{title: string, foes: string[], many?: Record<string, import("../rules/muster-math.mjs").Many>}[]} fights the foes whose stat blocks stand in it, by the beat they stand in, and those it brings from elsewhere under its own title; each by its row's key
+ * @property {{title: string, foes: string[], many?: Record<string, import("../rules/muster-math.mjs").Many>, waits?: string[], apart?: boolean}[]} fights the foes whose stat blocks stand in it, by the beat they stand in, with those the beat brings from elsewhere, and the scene's own under its title; each by its row's key; waits: those who come into it later; apart: each in a fight of its own
  * @property {number[]} ins the scenes before it
  * @property {number[]} outs and after it
  * @property {boolean} leads whether the book says which
  * @property {string} [kind] its type, as printed
  * @property {string} [starts] what starts it, where no lead goes to it
- * @property {boolean} [montage] told round the table
+ * @property {string} [montage] the kind of montage it is told as
  */
 /** @typedef {{key: string, name: string, group?: string}} Ability */
 
@@ -124,7 +131,7 @@ function findersOf(row, read, abilities) {
   return { abilities: [...found], allegiances };
 }
 
-/** @typedef {TypedScene & {row: Row, beats: (Section & {key: string})[]}} Reading a scene as it is read, with its row and its beats' keys */
+/** @typedef {TypedScene & {row: Row, beats: (Omit<Section, "id"> & {key: string})[]}} Reading a scene as it is read, with its row and its beats' keys */
 /** @typedef {(op: Op) => any} Read */
 
 /** What a row's own field says, "" where it has none. */
@@ -150,7 +157,7 @@ const sceneAt = (row, b, read, numbers) => ({
   row, n: Number(row.n), title: b.text, from: b.page ?? 0, sections: [],
   beats: [{ key: row.key, title: b.text, clues: [], ...said({ tables: row.tables }) }],
   fights: [], ins: numbers(row.ins), outs: numbers(row.outs), leads: Boolean(row.ins) || Boolean(row.outs),
-  ...said({ kind: sayOf(row.kind, read), starts: sayOf(row.starts, read), montage: Boolean(row.montage) }),
+  ...said({ kind: sayOf(row.kind, read), starts: sayOf(row.starts, read), montage: row.montage }),
 });
 
 /**
@@ -158,12 +165,12 @@ const sceneAt = (row, b, read, numbers) => ({
  * @param {Row} row
  * @param {Block} b its heading
  * @param {Read} read
- * @returns {Section & {key: string}}
+ * @returns {Omit<Section, "id"> & {key: string}}
  */
 const beatAt = (row, b, read) => ({
   key: row.key, title: row.name ? sayOf(row.name, read) : b.text, clues: [],
   ...said({
-    montage: Boolean(row.montage),
+    montage: row.montage,
     note: [sayOf(row.note, read), row.grid ? gridFrom(row.grid, read).note : ""].filter(Boolean).join("\n\n"),
     place: Boolean(row.place), either: Boolean(row.either),
     tables: row.tables,
@@ -194,10 +201,33 @@ const clueAt = (row, read, abilities, ids) => ({
 });
 
 /** A foe of a beat's fight: one fight for each heading. */
-function addFoe(/** @type {Reading} */ scene, /** @type {string} */ title, /** @type {string} */ foe) {
-  const fight = scene.fights.find((f) => f.title === title);
-  if (fight) fight.foes.push(foe);
-  else scene.fights.push({ title, foes: [foe] });
+function addFoe(/** @type {Reading} */ scene, /** @type {string} */ title, /** @type {string} */ foe, waits = false) {
+  let fight = scene.fights.find((f) => f.title === title);
+  if (!fight) scene.fights.push(fight = { title, foes: [] });
+  fight.foes.push(foe);
+  if (waits) fight.waits = [...(fight.waits ?? []), foe];
+}
+
+/**
+ * The row each heading or paragraph is: the one that stands there, or the one
+ * that counts it in its beat's list.
+ * @template {Block} T
+ * @param {T[]} blocks
+ * @param {Row[]} rows
+ * @returns {Map<T, Row>}
+ */
+export function rowsAt(blocks, rows) {
+  const at = new Map();
+  const list = { beat: "", nth: 0 };
+  const isAt = (/** @type {T} */ b) => (/** @type {Row} */ r) => (r.under ? Boolean(b.bullet) && r.under === list.beat && r.nth === list.nth : stands(b, r));
+  for (const b of blocks) {
+    if (b.bullet) list.nth++;
+    const row = rows.find(isAt(b));
+    if (!row) continue;
+    at.set(b, row);
+    if (row.is === "scene" || row.is === "beat") Object.assign(list, { beat: row.key, nth: 0 });
+  }
+  return at;
 }
 
 /** The rows after which prose is not the beat's note, a sidebar's or a stat block's, and those after which it is again. */
@@ -222,13 +252,20 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
   const ids = new Map(rows.filter((r) => r.is === "clue").map((r) => [r.key, r.id ?? r.key]));
   let open = false;
   let aside = false;
+  /** @returns {{many?: Record<string, import("../rules/muster-math.mjs").Many>}} */
+  const manyOf = (/** @type {Row} */ row) => (row.many ? { many: Object.fromEntries(Object.entries(row.many).map(([key, { n, perHero }]) => [key, { n: Number(readerOf(row, "")(n) ?? 1), perHero: Boolean(perHero) }])) } : {});
+  /** The fight with the foes a scene or a beat brings from elsewhere. */
+  const fightOf = (/** @type {Row} */ row, /** @type {string} */ title) => (row.foes?.length ? [{ title, foes: [...row.foes], ...manyOf(row), ...said({ apart: Boolean(row.apart) }) }] : []);
   /** Reads a block of the scene being read. */
   const inScene = (/** @type {Reading} */ scene, /** @type {Block} */ b, /** @type {Row|undefined} */ row) => {
     const beat = scene.beats[scene.beats.length - 1];
     switch (row?.is) {
-      case "beat":
-        scene.beats.push(beatAt(row, b, readerOf(row, b.text)));
+      case "beat": {
+        const opened = beatAt(row, b, readerOf(row, b.text));
+        scene.beats.push(opened);
+        scene.fights.push(...fightOf(row, opened.title));
         break;
+      }
       case "reveal":
         scene.revelation = scene.revelation ? `${scene.revelation}\n${b.text}` : b.text;
         break;
@@ -241,12 +278,13 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
       case "skip":
         break;
       default:
-        if (row?.is === "foe" && row.foe) addFoe(scene, beat.title, row.foe);
-        else if (!b.level && !b.bullet && !aside) beat.note = beat.note ? `${beat.note}\n\n${b.text}` : b.text;
+        if (row?.is === "foe" && row.foe) addFoe(scene, beat.title, row.foe, row.waits);
+        else if (!b.level && !aside) beat.note = [beat.note, b.bullet ? `\u2022 ${b.text}` : b.text].filter(Boolean).join("\n\n");
     }
   };
+  const rowOf = rowsAt(blocks, rows);
   for (const b of blocks) {
-    const row = rows.find((r) => stands(b, r));
+    const row = rowOf.get(b);
     if (row?.is === "end") open = false;
     if (row?.is === "scene") {
       scenes.push(sceneAt(row, b, readerOf(row, b.text), numbers));
@@ -258,26 +296,35 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
     }
     if (row && (row.is !== "foe" || row.foe)) aside = mayHold(ASIDE, row.is) ?? aside;
   }
-  /** @returns {{many?: Record<string, import("../rules/muster-math.mjs").Many>}} */
-  const manyOf = (/** @type {Row} */ row) => (row.many ? { many: Object.fromEntries(Object.entries(row.many).map(([key, { n, perHero }]) => [key, { n: Number(readerOf(row, "")(n) ?? 1), perHero: Boolean(perHero) }])) } : {});
   return scenes.map(({ row, beats, ...scene }) => {
     const kept = beats.filter((x) => x.clues.length || x.note || x.tables);
     for (const clue of kept.flatMap((x) => x.clues)) {
       const to = told.get(clue.id)?.to ?? [];
-      const at = kept.flatMap((x, i) => (to.includes(x.key) ? [beatId(i)] : []));
+      const at = kept.flatMap((x) => (to.includes(x.key) ? [x.key] : []));
       if (numbers(to).length) clue.scenes = numbers(to);
       if (at.length) clue.beats = at;
     }
-    const fights = row.foes?.length ? [...scene.fights, { title: scene.title, foes: row.foes, ...manyOf(row) }] : scene.fights;
-    return { ...scene, fights, sections: kept.map(({ key: _, ...x }) => x) };
+    // those whose blocks stand under the scene's own heading fight beside those it brings from elsewhere
+    const own = scene.fights.find((f) => f.title === scene.title);
+    const brought = fightOf(row, scene.title).at(0);
+    const fights = brought ? [...scene.fights.filter((f) => f !== own), { ...brought, foes: [...(own?.foes ?? []), ...brought.foes] }] : scene.fights;
+    return { ...scene, fights, sections: kept.map(({ key, ...x }) => ({ id: key, ...x })) };
   });
 }
 
 /**
- * A beat's id as an import gives it: its place among the scene's beats.
- * @param {number} i
+ * A scene's beats, an effect they ask for against a foe and a chase naming the foes themselves.
+ * @template {{asks?: import("../rules/group-ask-math.mjs").Ask[]}} T
+ * @param {T[]} sections
+ * @param {Map<string, {uuid: string}>} foes the world's, by their rows' keys
+ * @returns {T[]}
  */
-export const beatId = (i) => `b${i + 1}`;
+export const asksNaming = (sections, foes) => {
+  const at = (/** @type {string} */ key) => foes.get(key)?.uuid ?? "";
+  // one the import left out is in no chase
+  const named = (/** @type {import("../rules/group-ask-math.mjs").ChaseAsk} */ chase) => ({ ...chase, people: chase.people.flatMap((p) => (p.who === PARTY || at(p.who) ? [{ ...p, who: p.who === PARTY ? PARTY : at(p.who) }] : [])) });
+  return sections.map((s) => (s.asks ? { ...s, asks: s.asks.map((a) => ({ ...a, against: at(a.against), ...(a.chase ? { chase: named(a.chase) } : {}) })) } : s));
+};
 
 /**
  * A scene's fights as the module keeps them: the foes whose stat blocks one
@@ -288,14 +335,14 @@ export const beatId = (i) => `b${i + 1}`;
  */
 export function fightsOf(scene, foes) {
   return scene.fights
-    .map(({ title, foes: keys, many }) => ({
-      key: `s${scene.n}-${hash(title)}`,
-      name: title,
+    .flatMap(({ title, foes: keys, many, waits, apart }) => {
       // one with two blocks, such as a person and what they turn into, stands there once
-      foes: [...new Set(keys)].flatMap((key) => {
+      const all = [...new Set(keys)].flatMap((key) => {
         const foe = foes.get(key);
-        return foe ? { ...foe, many: many?.[key] ?? foe.many } : [];
-      }),
-    }))
+        return foe ? [{ key, foe: { ...foe, many: many?.[key] ?? foe.many, ...(waits?.includes(key) ? { waits: true } : {}) } }] : [];
+      });
+      return apart ? all.map(({ key, foe }) => ({ id: `${title} ${key}`, name: foe.name, foes: [foe] })) : [{ id: title, name: title, foes: all.map((x) => x.foe) }];
+    })
+    .map(({ id, ...fight }) => ({ key: `s${scene.n}-${hash(id)}`, ...fight }))
     .filter((f) => f.foes.length);
 }

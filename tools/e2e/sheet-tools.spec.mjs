@@ -95,14 +95,10 @@ test("an unimported ability says so; groups fold and stay folded, page tabs swit
     await expect(sheet.locator(".sots-group").first()).toHaveClass(/is-folded/u);
     expect(await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "folded").length)).toBe(1);
 
-    // a short window: the Investigative page scrolls under the fixed top, which keeps the tracks
-    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.setPosition({ height: 520 }), ids.actor);
+    // a window made as low as it goes: the Investigative page stands whole under the fixed top, which keeps the tracks
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.setPosition({ height: 1 }), ids.actor);
     const scroller = sheet.locator(".sots-tabs-body");
-    await expect.poll(() => scroller.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeGreaterThan(0);
-    await scroller.evaluate((e) => {
-      e.scrollTo(0, e.scrollHeight);
-    });
-    await expect.poll(() => scroller.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    await expect.poll(() => scroller.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
     await expect(sheet.locator(".sots-tracks")).toBeInViewport();
     // the Inventory page shows Gear, Spheres and the found clues; the abilities hide
     await sheet.locator(".sots-tabs [data-tab=inventory]").click();
@@ -146,6 +142,12 @@ test("an unimported ability says so; groups fold and stay folded, page tabs swit
     const mini = gm.locator("#sots-extras-mini");
     await expect(mini).toBeVisible();
     await expect(mini.locator(".sots-mini-track.is-health .sots-bubble.is-last")).toContainText("6");
+    // the GM also sees the sheet's box of Thresholds, Armor and Grit, and what is in effect
+    await expect(mini.locator(".sots-statbox output")).toHaveCount(4);
+    expect(await mini.locator(".sots-statbox output").allTextContents()).toEqual(await sheet.locator(".sots-statbox").first().locator("output, input").evaluateAll((all) => all.map((x) => (x instanceof HTMLInputElement ? x.value : x.textContent))));
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).createEmbeddedDocuments("ActiveEffect", [{ name: "Made-up daze", img: "icons/svg/daze.svg", statuses: ["stun"] }]), ids.actor);
+    await expect(mini.locator(".sots-in-effect")).toContainText("Made-up daze");
+    await mini.screenshot({ path: `${SHOTS}/mini-gm.png` });
     const bubbles = (/** @type {string} */ track) => mini.locator(`.sots-mini-track.is-${track} .sots-bubble`);
     await mini.locator(".sots-mini-track.is-health [data-step='1']").click();
     await expect(mini.locator(".sots-mini-track.is-health .sots-bubble.is-last")).toContainText("7");

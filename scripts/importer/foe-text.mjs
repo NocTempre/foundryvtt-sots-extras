@@ -204,8 +204,10 @@ export function foeIn(text) {
   const foe = {
     name,
     called: name,
+    guise: "",
     many: null,
     ends: null,
+    vehicle: false,
     page: 0,
     tagline: loose.filter((s) => s.startsWith("\t")).map((s) => s.trim()).join(" "),
     health: health.track,

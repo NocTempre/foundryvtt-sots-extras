@@ -20,8 +20,8 @@
 .sots-extras.sots-reference th {
   padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
   background: var(--sots-extras-head);
-  color: var(--sots-extras-cream);
-  font-weight: 600;
+  color: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
+  font-weight: var(--sots-extras-weight-half);
   text-align: center;
 }
 
@@ -31,7 +31,7 @@
 
 .sots-extras.sots-reference .sots-reference-names th {
   background: var(--sots-extras-head-soft);
-  text-transform: uppercase;
+  text-transform: var(--sots-extras-shape-upper);
   font-size: var(--sots-extras-text-14);
 }
 
@@ -61,7 +61,7 @@
   color: var(--sots-extras-head);
   font-family: inherit;
   font-size: var(--sots-extras-text-18);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-reference ul {
@@ -88,16 +88,20 @@
   text-align: left;
 }
 
-/* what a roll was, under it in a contest */
-.sots-extras.sots-contest td i {
+.sots-extras.sots-reference td img {
   display: block;
-  font-size: var(--sots-extras-text-14);
+  width: 4.5rem;
+  height: 6rem;
+  margin: 0 auto var(--sots-extras-space-2);
+  border: 0;
+  object-fit: cover;
+  object-position: top;
 }
 
 /* a tool on the web: a link in the page's own ink, for the link colour is a book's page */
 .sots-extras.sots-reference .sots-reference-web {
   color: inherit;
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
   text-decoration: underline;
   text-underline-offset: 0.15em;
   text-shadow: none;
@@ -116,62 +120,11 @@
   min-height: 0;
   padding: var(--sots-extras-space-3) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
   font: var(--sots-extras-text-14) var(--sots-extras-serif);
   white-space: nowrap;
-}
-
-/* a contest, chase or race under way */
-.sots-extras.sots-contest .sots-contest-round {
-  margin: 0 0 var(--sots-extras-space-6);
-  font-size: var(--sots-extras-text-18);
-  font-variant: small-caps;
-}
-
-.sots-extras.sots-contest .sots-contest-over {
-  margin: 0 0 var(--sots-extras-space-6);
-  color: var(--sots-extras-ink);
-  font-size: var(--sots-extras-text-18);
-  font-weight: 600;
-}
-
-.sots-extras.sots-contest input[type="number"] {
-  width: 3rem;
-  background: none;
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  color: inherit;
-  text-align: center;
-}
-
-.sots-extras.sots-contest button[data-action] {
-  width: auto;
-  min-height: 1.75rem;
-  background: var(--sots-extras-cream);
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  color: var(--sots-extras-text);
-}
-
-.sots-extras.sots-contest button[data-action="roll"] {
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-on-fill);
-}
-
-.sots-extras.sots-contest .sots-contest-this,
-.sots-extras.sots-contest .sots-contest-do {
-  white-space: nowrap;
-}
-
-.sots-extras.sots-contest tr.is-out td {
-  opacity: 0.55;
-}
-
-.sots-extras.sots-contest tr.is-now td {
-  background: var(--sots-extras-paper-deep);
-}
-
-.sots-extras.sots-contest .sots-contest-end {
-  margin-top: var(--sots-extras-space-8);
 }
 
 .sots-extras .sots-assist-card button {
@@ -205,7 +158,7 @@
 .sots-extras.sots-page-link {
   --sots-extras-link-seed: var(--sots-extras-c-link);
 
-  color: var(--sots-extras-link, light-dark(var(--sots-extras-link-seed), color-mix(in oklab, var(--sots-extras-link-seed) 40%, white)));
+  color: var(--sots-extras-link, light-dark(var(--sots-extras-link-seed), color-mix(in oklab, var(--sots-extras-link-seed) 40%, var(--sots-extras-c-paper))));
   text-decoration: underline;
   text-underline-offset: 0.15em;
   text-shadow: none;

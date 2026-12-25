@@ -6,7 +6,7 @@
  */
 import { textOf } from "../text.mjs";
 
-/** @typedef {{n?: number|null, when?: string, on?: boolean}} Alt on: the GM says it holds now */
+/** @typedef {{n?: number|null, when?: string, on?: boolean, hits?: number|null}} Alt on: the GM says it holds now; hits: what it adds to the foe's own attacks meanwhile, such as −3 from behind a shield */
 
 /** The stats that may have one, in the sheet's order. */
 export const ALT_STATS = /** @type {const} */ (["hitThreshold", "armor", "moraleThreshold", "grit"]);
@@ -33,3 +33,13 @@ export function namesAttack(when, { ability = "", tags = [] }) {
  * @returns {number|null}
  */
 export const altNow = (alt, attack = {}) => (typeof alt?.n === "number" && (alt.on === true || namesAttack(alt.when, attack)) ? alt.n : null);
+
+/**
+ * What the numbers a foe has only at times add to its own attacks, while the GM says they hold.
+ * @param {Partial<Record<string, Alt>>|undefined} alts by stat
+ * @returns {{n: number, when: string}}
+ */
+export function altHits(alts) {
+  const held = Object.values(alts ?? {}).flatMap((a) => (a?.on === true && a.hits ? [{ n: a.hits, when: (a.when ?? "").trim() }] : []));
+  return { n: held.reduce((sum, a) => sum + a.n, 0), when: held.map((a) => a.when).filter(Boolean).join(", ") };
+}

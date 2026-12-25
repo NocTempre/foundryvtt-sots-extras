@@ -107,11 +107,11 @@ export async function tickOnly(app, articles) {
 }
 
 /**
- * Waits for the report of an import that went through.
+ * Waits for the report of an import that went through: the core book took up to 690 s on a busy machine.
  * @param {import("@playwright/test").Locator} app
  */
 export async function finished(app) {
-  await expect(app.locator(".sots-importer-progress [role=status]")).toHaveText(/^Import finished: /u, { timeout: 600_000 });
+  await expect(app.locator(".sots-importer-progress [role=status]")).toHaveText(/^Import finished: /u, { timeout: 1_500_000 });
   await expect(app.locator(".sots-importer-source[data-state=failed]")).toHaveCount(0);
 }
 
@@ -149,18 +149,54 @@ const INK = 25;
 const DRAWN_ON = 2;
 
 /**
- * The portraits and handouts a book's import made that show nothing, such as
+ * Every picture a book's import put somewhere, by its file: on a character, an item, a journal page or a row of a rules table, or over a journal.
+ * @param {import("@playwright/test").Page} gm
+ * @param {string} book
+ * @returns {Promise<string[]>}
+ */
+function placedPictures(gm, book) {
+  return gm.evaluate(async (id) => {
+    const { game: g } = /** @type {any} */ (globalThis);
+    const packs = g.packs.filter((/** @type {any} */ p) => p.collection.startsWith(`world.sots-${id}-`));
+    const docs = [...g.actors, ...g.journal, ...(await Promise.all(packs.map((/** @type {any} */ p) => p.getDocuments()))).flat()];
+    const files = docs.flatMap((/** @type {any} */ d) => [d.img, d.getFlag("sots-extras", "ribbon"), ...(d.pages?.map((/** @type {any} */ p) => p.src) ?? [])]).concat(g.tables.contents.flatMap((/** @type {any} */ x) => x.results.contents.map((/** @type {any} */ y) => y.getFlag("sots-extras", "row")?.img)));
+    return [...new Set(files.filter((/** @type {unknown} */ f) => String(f).includes(`/${id}-art`)).map(String))];
+  }, book);
+}
+
+/**
+ * The world's clues whose words for the players hold what the book tells the GM: a page or scene to turn to, or the mark of a core clue.
+ * @param {import("@playwright/test").Page} gm
+ * @returns {Promise<string[]>} each as its adventure and key
+ */
+export const cluesTelling = (gm) => gm.evaluate(() => /** @type {any} */ (game).items
+  .filter((/** @type {any} */ i) => i.type === "sots-extras.clue" && /\bpp?\.\s?\d|\bcore (?:clue|lead)\b|\bsee (?:scene|page)\b/iu.test(i.system.text))
+  .map((/** @type {any} */ i) => `${i.system.book} ${i.system.key}`));
+
+/**
+ * The pictures the register gives a place that an import did not put anywhere.
+ * @param {import("@playwright/test").Page} gm
+ * @param {string} book
+ * @returns {Promise<string[]>} their keys
+ */
+export async function lostPictures(gm, book) {
+  const placed = await placedPictures(gm, book);
+  const { entries } = JSON.parse(fs.readFileSync(new URL(`../../register/${book}.json`, import.meta.url), "utf8"));
+  // a map lies on its scenes; the sheets' own art and the spare pictures wait in the picker
+  return Object.keys(entries).filter((key) => entries[key].kind === "art" && !entries[key].spare && !["map", "logo", "paper"].includes(entries[key].use) && !placed.some((f) => f.endsWith(`-${key}.webp`)));
+}
+
+/**
+ * The pictures a book's import placed that show nothing, such as
  * the bare paper under a letter or behind a sidebar.
  * @param {import("@playwright/test").Page} gm
  * @param {string} book
  * @returns {Promise<string[]>} their files
  */
-export function barePictures(gm, book) {
-  return gm.evaluate(async ([id, { width, edge }, ink, least]) => {
-    const { game: g } = /** @type {any} */ (globalThis);
-    const files = [...g.actors.map((/** @type {any} */ a) => a.img), ...g.journal.contents.flatMap((/** @type {any} */ j) => j.pages.map((/** @type {any} */ p) => p.src))];
+export async function barePictures(gm, book) {
+  return gm.evaluate(async ([files, { width, edge }, ink, least]) => {
     const bare = [];
-    for (const src of new Set(files.filter((/** @type {unknown} */ f) => String(f).includes(`/${id}-art`)))) {
+    for (const src of files) {
       const picture = await createImageBitmap(await (await fetch(new URL(src, location.origin).href, { cache: "no-store" })).blob());
       const height = Math.round((width * picture.height) / picture.width);
       const context = /** @type {OffscreenCanvasRenderingContext2D} */ (new OffscreenCanvas(width, height).getContext("2d"));
@@ -176,10 +212,10 @@ export function barePictures(gm, book) {
           if (Math.abs(at(x, y) - at(x + 1, y)) > ink || Math.abs(at(x, y) - at(x, y + 1)) > ink) drawn++;
         }
       }
-      if (drawn * 100 < seen * least) bare.push(String(src));
+      if (drawn * 100 < seen * least) bare.push(src);
     }
     return bare;
-  }, /** @type {const} */ ([book, LOOKED, INK, DRAWN_ON]));
+  }, /** @type {const} */ ([await placedPictures(gm, book), LOOKED, INK, DRAWN_ON]));
 }
 
 /**
@@ -190,6 +226,8 @@ export function barePictures(gm, book) {
  */
 export async function takeOut(gm, book, shot) {
   const app = await openImporter(gm);
+  // a site's articles have a page of their own
+  if (book.startsWith("web-")) await app.locator('.sots-tabs [data-tab="articles"]').click();
   const button = app.locator(`[data-action=takeOut][data-source=${book}]`);
   await expect(button).toBeVisible();
   if (shot) await gm.screenshot({ path: shot("take-out.png") });
@@ -319,3 +357,45 @@ export async function drawer(page, pane) {
   if (!(await open.isVisible())) await rail(page, pane);
   await open.waitFor({ state: "visible" });
 }
+
+/**
+ * Takes the party to a part of the open scene by its place in the row, as the GM does: opened to read, then "Go here". The drawer open before is open again.
+ * @param {import("@playwright/test").Page} page the GM's
+ * @param {number|string} at its place in the row, or its id
+ */
+export async function goPart(page, at) {
+  const dash = page.locator("#sots-extras-dashboard");
+  const step = dash.locator(typeof at === "number" ? `.sots-screen-beats [data-table-row="${at}"] button[data-part]` : `.sots-screen-beats button[data-part="${at}"]`);
+  const drawers = dash.locator("[data-pane]:not(.is-folded)");
+  const pane = await drawers.count() ? await drawers.first().getAttribute("data-pane") : "";
+  await step.click();
+  await dash.locator("[data-pane=notes]").waitFor({ state: "visible" });
+  if (await step.getAttribute("aria-current") !== "step") {
+    await expect(step).toHaveAttribute("aria-pressed", "true");
+    await dash.locator("[data-action=beatGo]").click();
+  } else if (await step.evaluate((el) => el.classList.contains("is-out"))) await dash.locator("[data-action=beatGo]").click();
+  await expect(step).toHaveAttribute("aria-current", "step");
+  await expect(step).not.toHaveClass(/is-out/u);
+  if (pane && pane !== "notes") await drawer(page, pane);
+}
+
+/**
+ * The scenes of every imported adventure that have two parts of one name, an article or a map's key aside, but for a way in that the book itself names as the room it leads to: a place told of in the text and drawn on the map is one part. Counted, never named.
+ * @param {import("@playwright/test").Page} gm
+ * @returns {Promise<{scene: string, twice: number}[]>}
+ */
+export const placesTwice = (gm) => gm.evaluate(async () => {
+  const g = /** @type {any} */ (game);
+  const { beatsOf } = await import(new URL("/modules/sots-extras/scripts/adventure/beats.mjs", location.href).href);
+  const plain = (/** @type {string} */ title) => title.toLowerCase().replace(/^[\d.\s]+/u, "").replace(/\b(?:the|a|an)\b/gu, "").replace(/[^\p{L}\d]+/gu, " ").trim();
+  return g.scenes.contents.flatMap((/** @type {any} */ s) => {
+    const a = s.getFlag("sots-extras", "adventure");
+    // the core book has a way of sneaking in (p. 367) named as the room it leads to (p. 372)
+    const wayIn = (/** @type {any} */ b) => a.book === "core" && b.id === "beat23";
+    // a book's heading and its first subheading may have one name: two parts of the text in a row, neither of them a place
+    const parts = a ? beatsOf(a).filter((/** @type {any} */ b) => !wayIn(b)).map((/** @type {any} */ b) => ({ name: plain(b.title), place: Boolean(b.place || b.spot) })) : [];
+    const names = parts.filter((/** @type {any} */ b, /** @type {number} */ i) => b.name && !(i && parts[i - 1].name === b.name && !b.place && !parts[i - 1].place)).map((/** @type {any} */ b) => b.name);
+    const twice = names.length - new Set(names).size;
+    return twice ? [{ scene: `${a.book} ${a.n}`, twice }] : [];
+  });
+});

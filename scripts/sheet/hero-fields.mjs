@@ -14,7 +14,7 @@ import { abilityGroups, groupColor, groupOf } from "./ability-groups.mjs";
 import { isGear } from "./afflictions.mjs";
 import { thresholdFor } from "./foe-build.mjs";
 import { groupAbilities } from "./groups.mjs";
-import { occupation, sorceryOf } from "./hero-build.mjs";
+import { capOf, occupation, sorceryOf } from "./hero-build.mjs";
 import { sheetOf, wealthOf } from "./homes.mjs";
 import { TRACKS } from "./layout.mjs";
 import { add, read, remove, update } from "./lists.mjs";
@@ -25,12 +25,17 @@ import { inTurn } from "./writes.mjs";
 import { esc, words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
 
-/** @typedef {{name: string, label: string, value: string|number, number?: boolean, tick?: {name: string, on: boolean, label: string}, options?: {id: string, name: string, on: boolean}[]}} Field */
+/** @typedef {{name: string, label: string, value: string|number, number?: boolean, tick?: {name: string, on: boolean, label: string}, options?: {id: string, name: string, on: boolean}[], over?: string}} Field */
 /** @typedef {{title?: string, group?: string, color?: string, pair?: boolean, fields: Field[]}} Section */
 
 const t = words("Walk");
 const isTrack = (/** @type {any} */ i) => i.type === "generalAbility" && Boolean(i.system.linkToResource);
-const rank = (/** @type {any} */ i) => ({ name: `rank.${i.id}`, label: String(i.name), value: Number(i.system.rating) || 0, number: true });
+/** An ability's rank, marked where it is past what it may have without the GM's word. */
+const rank = (/** @type {any} */ i) => {
+  const value = Number(i.system.rating) || 0;
+  const cap = i.type === "investigativeAbility" ? capOf(i) : null;
+  return { name: `rank.${i.id}`, label: String(i.name), value, number: true, over: cap !== null && value > cap ? t("Over", { n: cap }) : "" };
+};
 
 /**
  * A hero's lasting abilities of a type, in the sheet's groups.

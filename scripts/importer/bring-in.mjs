@@ -63,8 +63,8 @@ async function writeJournal(journal, name, content) {
 class LinesApp extends RedrawsParts(PasteApp) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: `${MODULE_ID}-lines`,
-    classes: ["sots-extras", "sots-frame", "sots-official", "sots-lines"],
-    window: { title: "SOTS-EXTRAS.WebTools.LinesTitle", icon: "fa-solid fa-table-list", resizable: true },
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-official", "sots-lines"],
+    window: { title: "SOTS-EXTRAS.WebTools.LinesTitle", icon: "fa-solid fa-table-list" },
     position: opensAt("note"),
     actions: { another: LinesApp.#onAnother, add: LinesApp.#onAdd },
   });

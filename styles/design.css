@@ -7,9 +7,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--sots-extras-space-6);
-  min-height: 0;
   padding: var(--sots-extras-space-4) var(--sots-extras-space-12);
-  overflow-y: auto;
+}
+
+.sots-extras.sots-design .sots-design-shelf {
+  min-height: 0;
 }
 
 .sots-extras.sots-design :is(.sots-design-made, .sots-design-shelf) {
@@ -30,11 +32,11 @@
   align-items: end;
   justify-content: space-between;
   margin: var(--sots-extras-space-6) 0 0;
-  border-bottom: var(--sots-extras-size-line) solid var(--sots-extras-dot);
+  border-bottom: var(--sots-extras-size-line) solid var(--sots-extras-said);
   color: var(--sots-extras-c-ink);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-16);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-design h4 small,
@@ -50,6 +52,7 @@
   min-width: 0;
   min-height: 1.75rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-c-text);
   font-family: var(--sots-extras-serif);
@@ -82,11 +85,12 @@
   min-height: 1.5rem;
   padding: 0 var(--sots-extras-space-8);
   border: var(--sots-extras-size-line) solid var(--sots-extras-c-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-c-ink);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-15);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-design h4 button,
@@ -148,19 +152,12 @@
   flex: none;
 }
 
-.sots-extras.sots-design .sots-design-name {
+.sots-extras.sots-design .sots-design-kind {
   display: flex;
   gap: var(--sots-extras-space-8);
 }
 
-.sots-extras.sots-design .sots-design-name input {
-  flex: 1;
-  color: var(--sots-extras-c-ink);
-  font-family: var(--sots-extras-display);
-  font-size: var(--sots-extras-text-20);
-}
-
-.sots-extras.sots-design .sots-design-name select {
+.sots-extras.sots-design .sots-design-kind select {
   flex: 0 1 10rem;
 }
 
@@ -193,6 +190,7 @@
   align-items: center;
   padding-left: var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
 }
 
@@ -263,8 +261,6 @@
 
 .sots-extras.sots-design .sots-design-offers {
   flex: 1;
-  min-height: 0;
-  overflow-y: auto;
 }
 
 .sots-extras.sots-design .sots-design-offer {
@@ -303,7 +299,7 @@
   align-items: center;
   justify-content: flex-end;
   padding: var(--sots-extras-space-8) var(--sots-extras-space-12) 0;
-  border-top: var(--sots-extras-shape-frame) var(--sots-extras-dot);
+  border-top: var(--sots-extras-shape-frame) var(--sots-extras-said);
 }
 
 .sots-extras.sots-design .sots-design-foot label {
@@ -315,8 +311,9 @@
 
 .sots-extras.sots-design .sots-design-drag {
   padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
-  border: var(--sots-extras-size-line) dashed var(--sots-extras-dot);
-  font-weight: 700;
+  border: var(--sots-extras-size-line) solid var(--sots-extras-said);
+  border-radius: var(--sots-extras-corner-4);
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 /* narrowed, the three stand under one another and scroll as one page */
@@ -348,10 +345,11 @@
   margin: var(--sots-extras-space-6) 0;
   padding: var(--sots-extras-space-8) var(--sots-extras-space-12);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras.sots-give .sots-give-way:has(:checked) {
-  border-color: var(--sots-extras-dot);
+  border-color: var(--sots-extras-said);
   background: var(--sots-extras-c-field);
 }
 
@@ -364,7 +362,6 @@
   max-height: 18rem;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   border: 0;
 }
 
@@ -373,7 +370,7 @@
   width: auto;
   padding: 0;
   color: var(--sots-extras-ink);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-give .sots-give-ranks [data-left] {
@@ -396,5 +393,5 @@
 }
 
 .sots-extras.sots-give .sots-give-row .sots-extras-icon {
-  color: var(--sots-extras-dot);
+  color: var(--sots-extras-said);
 }

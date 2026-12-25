@@ -7,7 +7,7 @@
 import { MODULE_ID } from "./pack.mjs";
 import { HeroSheet } from "./hero-sheet.mjs";
 import { smallView } from "./hero-view.mjs";
-import { placeStack } from "./refresh-stack.mjs";
+import { cardsLeft, placeStack } from "./refresh-stack.mjs";
 import { onRules } from "../rules/table-store.mjs";
 import { closestTo } from "../find.mjs";
 
@@ -26,6 +26,26 @@ export function selectedHero() {
 /** the draw asked for last: an earlier one still rendering is dropped */
 let draw = 0;
 
+/** The row a control stands in. */
+const rowOf = (/** @type {Element|null} */ el) => /** @type {HTMLElement|null} */ (el?.closest("[data-item-id]:not(button)") ?? null);
+
+/**
+ * Puts the keyboard back where it was after a redraw: the same button of the same row, or the row's first where that one has gone.
+ * @param {HTMLElement} el the view, not drawn again yet
+ * @returns {() => void} for after it is
+ */
+function keepFocus(el) {
+  const at = document.activeElement;
+  if (!at || !el.contains(at)) return () => undefined;
+  const id = rowOf(at)?.dataset.itemId;
+  const buttons = () => [...el.querySelectorAll("button")].filter((b) => rowOf(b)?.dataset.itemId === id);
+  const n = buttons().findIndex((b) => b === at);
+  return () => {
+    const now = buttons();
+    (now.at(n) ?? now.at(0))?.focus();
+  };
+}
+
 /** Draws the mini sheet for the selected hero, or takes it away. */
 export async function showMini() {
   const mine = ++draw;
@@ -40,7 +60,9 @@ export async function showMini() {
   if (mine !== draw) return;
   const was = document.getElementById(ID);
   const el = was ?? Object.assign(document.createElement("aside"), { id: ID, className: "sots-extras sots-mini" });
+  const refocus = keepFocus(el);
   el.innerHTML = html;
+  refocus();
   if (!was) {
     document.getElementById("interface")?.append(el);
     el.addEventListener("click", act);
@@ -53,14 +75,14 @@ export async function showMini() {
 }
 
 /**
- * Sits the small view just above the hotbar, clear of the sidebar and inside the window; where the room is narrower than
+ * Sits the small view just above the hotbar, clear of the sidebar and the chat cards beside it, and inside the window; where the room is narrower than
  * the view (the sidebar open at Foundry's smallest window), it is drawn smaller to fit.
  * @param {HTMLElement} el
  */
 function place(el) {
   const hotbar = document.getElementById("hotbar")?.getBoundingClientRect();
   if (!hotbar) return;
-  const room = (document.getElementById("sidebar")?.getBoundingClientRect().left ?? window.innerWidth) - GAP;
+  const room = cardsLeft() - GAP;
   const scale = Math.min(1, room / el.offsetWidth);
   el.style.scale = String(scale);
   el.style.left = `${Math.max(0, Math.min(hotbar.left, room - el.offsetWidth * scale))}px`;
@@ -103,6 +125,11 @@ export function registerMiniSheet() {
   Hooks.on("updateItem", (/** @type {any} */ doc) => {
     if (ours(doc)) void showMini();
   });
+  for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect", "createItem", "deleteItem"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ doc) => {
+      if (ours(doc)) void showMini();
+    });
+  }
   Hooks.on("deleteToken", () => {
     void showMini();
   });
@@ -115,6 +142,11 @@ export function registerMiniSheet() {
     if (el) place(el);
   };
   window.addEventListener("resize", again);
+  // the cards that slide in beside a closed sidebar
+  Hooks.once("ready", () => {
+    const cards = document.getElementById("chat-notifications");
+    if (cards) new MutationObserver(again).observe(cards, { childList: true, subtree: true });
+  });
   // the sidebar slides open and shut, and the hotbar with it
   Hooks.on("collapseSidebar", again);
   document.addEventListener("transitionend", (event) => {

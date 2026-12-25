@@ -243,21 +243,22 @@ export function toggleLink(field, id) {
 
 /**
  * Every foe at one band from every hero. Heroes and allies stay as they are to
- * each other, as near as that allows; those with no range between them yet start `near`.
+ * each other, as near as that allows; one not said yet stays unsaid, since no book gives it.
  * @param {Field} field
  * @param {Around} around
  * @param {number} n
- * @param {number} near
  * @returns {Field}
  */
-export function apart(field, around, n, near) {
+export function apart(field, around, n) {
   const next = { ...kept(field), moved: null };
   const heroes = heroesOf(around);
   for (const h of heroes) {
     for (const p of around.people) {
       if (p.id === h) continue;
       const most = around.metres.length ? sumBand(around.metres, n, n) : around.bands;
-      next.ranges[pairKey(h, p.id)] = p.side === "foe" ? n : Math.min(between(field, h, p.id) || near, most);
+      const was = between(field, h, p.id);
+      if (p.side === "foe") next.ranges[pairKey(h, p.id)] = n;
+      else if (was) next.ranges[pairKey(h, p.id)] = Math.min(was, most);
     }
   }
   return next;

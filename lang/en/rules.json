@@ -29,7 +29,9 @@
         "start": "What a new hero starts with",
         "advance": "Advancement points",
         "foes": "Building foes and bringing them in",
-        "sanctum": "Sanctum (optional rule)"
+        "sanctum": "Sanctum (optional rule)",
+        "few": "Ready-made heroes, few players",
+        "origin": "Professions and Ancestries"
       },
       "Side": {
         "fights": "Fights",
@@ -47,11 +49,12 @@
         "attack": "Attacks",
         "damage": "Damage",
         "field": "Range and cover",
-        "ranges": "Distances and wards",
+        "ranges": "Distances",
         "maneuver": "Maneuvers",
         "bands": "Bands and defeat",
         "heal": "Healing and rest",
         "contest": "Contests and chases",
+        "chase": "Chase lists",
         "hazard": "Air and sight",
         "harm": "Falls and fire",
         "poison": "Poison",
@@ -59,7 +62,7 @@
         "names": "Names and glyphs",
         "sources": "Sources",
         "build": "Building",
-        "start": "Starting with",
+        "start": "Start",
         "advance": "Advancement",
         "ready": "Ready-made",
         "languages": "Languages",
@@ -72,7 +75,10 @@
         "refresh": "Refresh tokens",
         "factions": "Factions",
         "fees": "Getting in",
-        "sanctum": "Sanctum"
+        "sanctum": "Sanctum",
+        "montage": "Montages",
+        "wards": "Wards",
+        "special": "Special"
       },
       "Value": {
         "critMargin": "A hit by this much or more is a critical: one extra damage die",
@@ -89,6 +95,7 @@
         "teamDice": "Damage dice a teamwork attack gives the ally",
         "spendDice": "Damage dice added per Investigative point spent on damage",
         "talentRank": "A General ability rated this high gains its Talent",
+        "piggybackCost": "Points each pays to go along on someone else’s test",
         "piggyback": "Each who cannot pay to go along raises the Difficulty by",
         "helpLost": "Of the points an ally helps with, this many do not count",
         "chaseTest": "Difficulty of a contest or chase test",
@@ -150,7 +157,8 @@
         "restTokens": "Refresh tokens for each hero who rests",
         "wealthPoints": "General points a point of Wealth pays for",
         "stabilizeTest": "Difficulty of the test that stops a hero's bleeding",
-        "bleedLoss": "Health a bleeding hero loses every half hour",
+        "bleedLoss": "Health a bleeding hero loses each time",
+        "bleedEvery": "Minutes between a bleeding hero's losses",
         "healFull": "Points that heal one in {band2} at the full rate for a round",
         "brokenBonus": "A possession gains this for each time Morale was broken",
         "ghostRanks": "General ranks a hero gives up to play on as a ghost, and a body lends",
@@ -267,7 +275,7 @@
       },
       "AddRow": "Add a row",
       "RemoveRow": "Remove this row",
-      "MoveRow": "Drag to move this row",
+      "MoveRow": "Drag to move this row, or press the up and down arrows",
       "Sheets": "Each of these is a rollable table of your world, with its own Edit button.",
       "RemoveEntry": "Remove this entry",
       "Table": {
@@ -320,6 +328,7 @@
           "kind": "List",
           "abilities": {
             "Title": "Abilities a new hero gets in it",
+            "Add": "Add an ability",
             "key": "Key",
             "name": "Name"
           }
@@ -375,6 +384,9 @@
         },
         "palette": {
           "Title": "Sheet colours"
+        },
+        "style": {
+          "Title": "Styles"
         },
         "heroTemplates": {
           "Title": "Templates for new heroes",
@@ -471,6 +483,11 @@
           "ability": "Ranks in this ability count",
           "ally": "Ranks in this Ally count"
         },
+        "chaseAbilities": {
+          "Title": "Abilities a chase offers first",
+          "key": "Key",
+          "name": "Name"
+        },
         "sorcerySources": {
           "Title": "How a hero may have learned sorcery",
           "name": "Name"
@@ -488,7 +505,8 @@
           "bonus": "Attack bonus, if one number",
           "defenses": "Health, Morale, Armor and Grit",
           "attack": "Attacks",
-          "specials": "Specials"
+          "specials": "Specials",
+          "img": "Picture"
         },
         "howToPlay": {
           "Title": "How to play",
@@ -520,6 +538,38 @@
           "does": "What it does",
           "url": "Address",
           "gives": "What can be brought in"
+        },
+        "montage": {
+          "Title": "Montages, told round the table",
+          "key": "Key",
+          "name": "Kind",
+          "page": "Page",
+          "parts": {
+            "Title": "Parts of a round, in order",
+            "Add": "Add a part",
+            "label": "Part",
+            "asks": "What it asks",
+            "who": "Who tells it"
+          }
+        },
+        "chaseRules": {
+          "Title": "What the books say of each chase rule, shown on hover",
+          "text": "The book’s words",
+          "Row0": "Total lead",
+          "Row1": "Pool exhausted",
+          "Row2": "Defeat those marked",
+          "Row3": "Round limit",
+          "Row4": "Whoever fails is out",
+          "Row5": "Beaten by enough is out",
+          "Row6": "Test with one ability",
+          "Row7": "One Difficulty",
+          "Row8": "Non-chase actions",
+          "Row9": "Pool refresh",
+          "Row10": "Groups",
+          "Row11": "Vehicles",
+          "Row12": "Bolting",
+          "Row13": "The usual way to win",
+          "Row14": "What a contest of two sides is"
         }
       },
       "Choice": {
@@ -530,6 +580,8 @@
         "moraleThreshold": "Morale Threshold",
         "thresholds": "Both Thresholds",
         "half": "Every hit halved",
+        "halfHealth": "Health hits halved",
+        "halfMorale": "Morale hits halved",
         "ready": "No ranks, no drawbacks",
         "note": "Nothing: a reminder",
         "least": "At least",
@@ -589,6 +641,7 @@
         "surpriseRaise": "Being surprised",
         "hurtRaise": "The first wound",
         "airDazed": "Being Dazed",
+        "bleedLoss": "Bleeding",
         "ward": "Armor and Grit against sorcery",
         "alertness": "Alertness",
         "stealth": "Stealth",
@@ -636,6 +689,7 @@
         "moreMorale": "Morale damage from anything",
         "healsLess": "Healing slowed",
         "healsNone": "No healing",
+        "bleeds": "Health lost again and again",
         "poisonRound": "Poison: damage each round",
         "poisonMoreLow": "Poison: damage added",
         "poisonHarder": "Poison: harder tests",
@@ -644,7 +698,10 @@
         "bondDamage": "Bonded animal's Damage Modifier",
         "hero": "A hero",
         "foe": "A foe for a foe sheet",
-        "lines": "Lines for a table or a journal"
+        "lines": "Lines for a table or a journal",
+        "nextPlayer": "Next player",
+        "samePlayer": "Same player",
+        "playerOrGm": "Player or GM"
       },
       "Palette": {
         "health": "Health",
@@ -679,8 +736,10 @@
       "BookSays": "Changed. The book: {value}.",
       "TableChanged": "Changed from the book.",
       "UseBook": "Use the book's",
+      "UseBookSure": "This puts the book's rows in place of every row here, the ones you typed yourself too. It cannot be undone.",
       "Off": "Turned off because a value is blank: {n}",
       "Whole": "{label}: type a whole number.",
+      "TwoKeys": "Two rows have the key {key}. Give each row its own.",
       "Address": "Type a whole address, starting with https://."
     },
     "Effects": {
@@ -705,6 +764,8 @@
       "spiritSeen": "Sees the spirit world",
       "Least": "At least",
       "From": "{ends}, from {name}",
+      "bleeding": "Bleeding",
+      "Every": "every {time}, {ends}",
       "Form": {
         "Name": "Name",
         "Changes": "Changes",
@@ -765,38 +826,10 @@
       "TrueName": "true name −{n}",
       "Harder": "Harder tests {n}",
       "Tactics": "Outplayed {n}",
+      "Guard": "On guard {n}",
+      "GuardWhen": "On guard, {when} {n}",
       "Dazed": "Dazed {n}",
       "AsHurt": "Counts as Hurt {n}"
-    },
-    "Contest": {
-      "Title": "Contest of two sides",
-      "Start": "Start a contest",
-      "Go": "Start",
-      "Ability": "Tested with",
-      "Who": "Who",
-      "Side": "Side",
-      "Sides": {
-        "a": "one side",
-        "b": "the other side"
-      },
-      "NotIn": "not in it",
-      "Difficulty": "Difficulty",
-      "This": "This round",
-      "Extra": "Added this round",
-      "Last": "Last test",
-      "Roll": "Roll",
-      "DropOut": "Drop out",
-      "BackIn": "Back in",
-      "IsOut": "out",
-      "End": "End it",
-      "Round": "{ability}, round {n}",
-      "Failed": "failed by {n}",
-      "Beat": "made it by {n}",
-      "Won": "It is over. Ahead at the end: {names}.",
-      "NoOne": "It is over, and no one is left in it.",
-      "NoPeople": "There is no one to set against each other: the party and a scene's foes are who can be in it.",
-      "TwoSides": "Pick someone for each side.",
-      "NoAbility": "{name} has no {ability}."
     },
     "AskTest": {
       "Title": "Ask for a test",
@@ -823,7 +856,13 @@
       "Roll": "Roll",
       "Waits": "not rolled yet",
       "Passed": "Passed",
-      "Failed": "Failed"
+      "Failed": "Failed",
+      "More": "Another Difficulty",
+      "Less": "Take this Difficulty out",
+      "Gives": "What it gives",
+      "Met": "Met",
+      "Missed": "Missed",
+      "MetOf": "Met {n} of {all}"
     },
     "Assist": {
       "Asks": "{name} leads a test of {ability} (Difficulty {n}). Who is in on it?",
@@ -906,6 +945,7 @@
       "BlindDoes": "Those checked cannot see until you take them off: each of their tests and attacks asks how much that matters.",
       "Who": "Who is in it",
       "Go": "Go",
+      "Nobody": "Nobody was chosen, so nothing happens.",
       "Flavor": "Damage: {name}",
       "ClimateWhy": "Heat or cold +{n}",
       "DazedWhy": "Dazed +{n}",
@@ -989,7 +1029,7 @@
       "Exposed": "{name} may have caught something.",
       "Escapes": "{name} is none the worse for it.",
       "Caught": "{name} has caught {item}.",
-      "Over": "They are rid of it already."
+      "Over": "They have nothing left to resist."
     },
     "Guard": {
       "Attack": "The attack",
@@ -1006,9 +1046,10 @@
       },
       "Why": "Why they are out of the scene",
       "OutOfScene": "{name} fails the test and is out of the scene. Their player says why.",
-      "Bleeds": "They lose {n} Health every half hour until stabilized.",
+      "Bleeds": "They go on losing {n} Health until stabilized.",
+      "BleedsEvery": "They lose {n} Health every {time} until stabilized.",
       "Stabilize": "Stabilize them (Difficulty {n})",
-      "Bleed": "Half an hour passes: {n} Health lost",
+      "StabilizeOpen": "Stabilize them",
       "Stable": "{name} is stabilized.",
       "NotBleeding": "{name} is not bleeding.",
       "NoHealer": "Choose a hero who can bind wounds: assign a character or select its token.",
@@ -1020,9 +1061,11 @@
       "Times": "Times broken",
       "Possession": "A possession: +{n} for each time {name} was broken",
       "Loss": "Health lost",
+      "Lose": "Lose it",
       "NoActions": "{name} is defeated and can take no action until the scene ends (SotS p. 79).",
       "Pleads": "{name} is defeated. Until the scene ends only an Allegiance or a Social ability may be spent, to plead with the foe (SotS p. 79).",
-      "Bled": "Half an hour passes: {name} loses {n} Health."
+      "Bled": "{name} is still bleeding and loses {n} Health.",
+      "BledEvery": "After {time}, {name} loses {n} Health."
     },
     "Fate": {
       "Title": "What became of them",
@@ -1053,7 +1096,6 @@
       "GhostOwn": "The ghost's own",
       "BodyLends": "The body's",
       "Part": "Part them",
-      "AllStays": "All of it stays with the ghost",
       "staysOf": "Ranks of {name} that stay with the ghost",
       "GoneMore": "General ranks lost for good. Slide {n} more.",
       "GoneAll": "General ranks lost for good.",
@@ -1193,13 +1235,35 @@
         "fury": "berserk: {n} Morale lost"
       }
     },
+    "Bout": {
+      "Field": "Friendly bout",
+      "Over": "The bout is over",
+      "Hero": "Hero",
+      "Spent": "Spent in the bout",
+      "Back": "Gets back",
+      "Left": "{n} of {of} left",
+      "Give": "Give {n} points back",
+      "GiveOne": "Give 1 point back",
+      "Leave": "Leave them spent",
+      "Row": "{name} {ability} +{n}",
+      "Did": "Points from the friendly bout come back: {what}."
+    },
     "Muster": {
       "Field": "How many",
       "Each": "for each hero",
       "Hint": "When the fight begins, this many come, each with a token of its own. Leave it blank for one.",
+      "Waits": "Waits: stays hidden when the fight begins, until you show it",
       "Many": "{name}: {n} come.",
       "PerHero": "{name}: {each} for each hero, {n} in all.",
       "Track": "{name}: {track} {each} for each hero, {n} in all.",
+      "Ask": "Numbers per Hero",
+      "Heroes": "Heroes in this fight: {n}",
+      "Foe": "Foe",
+      "Sheet": "On the sheet",
+      "OnSheet": "{n} per Hero",
+      "Fight": "In this fight",
+      "Use": "Use these",
+      "Leave": "Leave as on the sheet",
       "Shown": "{n}",
       "ShownEach": "{n} for each hero",
       "Unnamed": "Unnamed fight",

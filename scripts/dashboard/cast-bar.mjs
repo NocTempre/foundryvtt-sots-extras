@@ -27,6 +27,23 @@ export const art = (src) => (/^\/?(?:icons\/svg\/|systems\/)/u.test(src ?? "") ?
 /** What a card's cross and eye say. */
 export const cardWords = (/** @type {string} */ name, /** @type {boolean} */ hidden) => ({ leave: t("Leave", { name }), eye: t(hidden ? "Reveal" : "Hide", { name }) });
 
+/** The same for someone who can speak: one hidden speaks as "Hidden", unless the GM gives their name. */
+const speakWords = (/** @type {string} */ name, /** @type {boolean} */ hidden, /** @type {boolean} */ speaking) => ({ ...cardWords(name, hidden), speaking, speak: t(hidden ? "SpeakHidden" : "Speak", { name }) });
+
+/**
+ * Whoever speaks, as this seat reads them: while their eye is shut the players
+ * read "Hidden" and see a shape, unless the GM names them for the line.
+ * @template {{uuid: string, name: string, img: string, named?: boolean}} S
+ * @param {S|null|undefined} speaker
+ * @param {any} scene
+ * @returns {(S & {veiled?: boolean, as?: {hidden: boolean}})|null|undefined} veiled: drawn as a shape; as: what the GM picks between
+ */
+export function heardAs(speaker, scene) {
+  if (!speaker || !peopleIn(scene).find((p) => p.uuid === speaker.uuid)?.hidden) return speaker;
+  if (game.user?.isGM) return { ...speaker, as: { hidden: !speaker.named } };
+  return speaker.named ? speaker : { ...speaker, name: t("Hidden"), img: "", veiled: true };
+}
+
 /**
  * The cards of everyone in a scene but the heroes.
  * @param {any} scene
@@ -34,10 +51,10 @@ export const cardWords = (/** @type {string} */ name, /** @type {boolean} */ hid
  * @param {boolean} gm whether the hidden are shown too
  */
 export const castCards = (scene, speaker, gm) =>
-  peopleIn(scene, gm).map(({ id, uuid, actor, name, hidden, foe, many }) => ({ id, uuid, name, img: art(actor.img), initial: initial(name), hidden, foe, many: many > 1 ? `×${many}` : "", speaking: Boolean(speaker) && speaker === uuid, ...cardWords(name, hidden), ...sideOf(actor) }));
+  peopleIn(scene, gm).map(({ id, uuid, actor, name, hidden, foe, many }) => ({ id, uuid, name, img: art(actor.img), initial: initial(name), hidden, foe, many: many > 1 ? `×${many}` : "", ...speakWords(name, hidden, Boolean(speaker) && speaker === uuid), ...sideOf(actor) }));
 
 /**
- * Whom the plus offers: everyone not in the scene, the adventure's own people and the party's heroes first.
+ * Whom the plus offers: everyone not in the scene, the adventure's own people and the heroes first, the party's before the others.
  * @param {any} scene
  * @param {string[]} own the adventure's people, by uuid
  */
@@ -47,9 +64,10 @@ export function offered(scene, own) {
   const rest = /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type !== "party" && !here.has(a)).toSorted((a, b) => a.name.localeCompare(b.name));
   const groupOf = (/** @type {any} */ a) => {
     if (party.includes(a)) return "party";
-    return own.includes(a.uuid) ? "adventure" : "all";
+    if (own.includes(a.uuid)) return "adventure";
+    return a.type === "pc" ? "heroes" : "all";
   };
-  return ["adventure", "party", "all"]
+  return ["adventure", "party", "heroes", "all"]
     .map((key) => ({ label: t(`Group.${key}`), people: rest.filter((a) => groupOf(a) === key).map((a) => ({ uuid: String(a.uuid), name: String(a.name), img: art(a.img), initial: initial(a.name) })) }))
     .filter((g) => g.people.length);
 }

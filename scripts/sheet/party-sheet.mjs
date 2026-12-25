@@ -12,9 +12,9 @@ import { groupColor, groupOf, abilityGroups } from "./ability-groups.mjs";
 import { abilityKey } from "./abilities.mjs";
 import { boardHead } from "./board-parts.mjs";
 import { TRACKS } from "./layout.mjs";
-import { WithPen } from "../frame.mjs";
+import { dropHint, holdHeight, WithPen } from "../frame.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { pickPortrait } from "./art-picker.mjs";
+import { pickPortrait, pickScene, SCENE } from "./art-picker.mjs";
 import { pipsHtml } from "./pips.mjs";
 import { addFaction, dropFaction, factionsContext, FACTION_DRAG, moveFaction, onStepPoint } from "./party-factions.mjs";
 import { addPool, movePool, onPools, POOL_DRAG, poolsContext, typePool } from "./party-pools.mjs";
@@ -22,7 +22,8 @@ import { claimSanctum, dropPlace, floorPlan, giveUpSanctum, moveSanctum, putPoin
 import { optionOn } from "../rules/options.mjs";
 import { askSanctum } from "../rules/sanctum.mjs";
 import { add, read, remove, update } from "./lists.mjs";
-import { groupPick, leftOf, TEMPORARY, temporaryOf } from "./temporary.mjs";
+import { grantedColors } from "./hero-view.mjs";
+import { followTemporary, groupPick, leftOf, TEMPORARY, temporaryOf } from "./temporary.mjs";
 import { makeParty, partyActor } from "../party.mjs";
 import { CLUE } from "../adventure/clue.mjs";
 import { STAGE } from "../dashboard/table-record.mjs";
@@ -30,11 +31,14 @@ import { CUSTOM } from "../pick-math.mjs";
 import { onRules, paletteColor } from "../rules/table-store.mjs";
 import { inTurn, KeepsTyping } from "./writes.mjs";
 import { whole } from "../numbers.mjs";
-import { esc } from "../text.mjs";
+import { esc, words } from "../text.mjs";
+import { LOCK_EVENT, lockHtml } from "../locks.mjs";
 import { closestTo } from "../find.mjs";
 import { SOON } from "../soon.mjs";
 import { opensAt, sizeForFont } from "../window-size.mjs";
 import { RedrawsParts } from "./parts.mjs";
+
+const locks = words("Lock.Why");
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -53,6 +57,8 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       openAbility: PartySheet.#onOpenAbility,
       dropHero: PartySheet.#onDropHero,
       portrait: PartySheet.#onPortrait,
+      scene: PartySheet.#onScene,
+      dropScene: PartySheet.#onDropScene,
       toggleLock: PartySheet.#onToggleLock,
       addTemporary: PartySheet.#onAddTemporary,
       removeTemporary: PartySheet.#onRemoveTemporary,
@@ -105,6 +111,9 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   /** The temporary ability whose Custom group waits for its name. */
   #custom = "";
 
+  /** @type {Map<string, string>} the locked fields of temporary abilities the GM changes by hand, by id and field, and what each held before */
+  #forced = new Map();
+
   /** The temporary ability or pool just added, until it is drawn. */
   #added = "";
   /** The sanctum this seat has open, by id; none for the first. */
@@ -125,6 +134,40 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   /** @override */
   get title() {
     return this.document.name;
+  }
+
+  /** What its title bar shows (scripts/bar.mjs): a party has no body of its own, so its bar has room for a scene. */
+  get bar() {
+    const { name, img } = /** @type {any} */ (this.document);
+    return { name, img, typed: this.editing, pick: this.editing ? "portrait" : "", scene: this.#scene };
+  }
+
+  /** The picture across its title bar, "" while there is none. */
+  get #scene() {
+    return String(/** @type {any} */ (this.document).getFlag(MODULE_ID, SCENE) ?? "");
+  }
+
+  /** Foundry's menu, with the scene's own rows for whoever may edit the party. */
+  _getHeaderControls() {
+    const row = (/** @type {string} */ action, /** @type {string} */ icon, /** @type {string} */ key) => ({ action, icon, label: `SOTS-EXTRAS.Party.${key}` });
+    const own = [row("scene", "fa-solid fa-panorama", "Scene"), ...(this.#scene ? [row("dropScene", "fa-solid fa-xmark", "DropScene")] : [])];
+    return [...super._getHeaderControls(), ...(this.isEditable ? own : [])];
+  }
+
+  /** @this {PartySheet} */
+  static async #onScene() {
+    if (!this.isEditable) return;
+    await pickScene(this.document, async (path) => {
+      await /** @type {any} */ (this.document).setFlag(MODULE_ID, SCENE, path);
+      void this.render({ window: { controls: true } });
+    });
+  }
+
+  /** @this {PartySheet} */
+  static async #onDropScene() {
+    if (!this.isEditable) return;
+    await /** @type {any} */ (this.document).unsetFlag(MODULE_ID, SCENE);
+    void this.render({ window: { controls: true } });
   }
 
   /** Whether what shapes the party shows: unlocked, for whoever may change it. */
@@ -154,13 +197,14 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const tracks = new Set(TRACKS.map((x) => x.key));
     const seen = new Set();
     const items = heroes.map((h) => /** @type {any[]} */ (h.items.contents).filter((i) => i.type.endsWith("Ability") && !i.system.linkToResource && !temporaryOf(i)));
-    /** One ability's row: the table's by its key, a hero's own by its name. */
+    const colors = heroes.map((h) => grantedColors(h));
+    /** One ability's row: the table's by its key, a hero's own by its name; the dots as on the hero's sheet. */
     const line = (/** @type {string} */ name, /** @type {boolean} */ investigative, /** @type {(item: any) => boolean} */ is) => {
       const cells = items.map((list, n) => {
         const item = list.find(is);
         if (item) seen.add(item);
         const [rating, pool] = [whole(item?.system.rating), whole(item?.system.pool)];
-        return { hero: heroes[n].id, item: item?.id, name: item?.name, by: heroes[n].name, rating, pool, pips: pipsHtml({ rating, pool, label: name }) };
+        return { hero: heroes[n].id, item: item?.id, name: item?.name, by: heroes[n].name, rating, pool, pips: pipsHtml({ rating, pool, color: item && colors[n]?.(item, abilityKey(item, MODULE_ID)), label: name }) };
       });
       return { name, cells, none: investigative && cells.every((c) => !c.rating) };
     };
@@ -190,7 +234,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
         return { hero: h.id, item: item?.id, by: h.name, rating, pool, pips: pipsHtml({ rating, pool, label: e.name }) };
       });
       const taken = cells.some((c) => c.rating);
-      return { ...e, cells, taken, left: leftOf(e), color: groupColor(e.group), pick: groupPick({ group: e.group, field: 'data-field="group"', own: 'data-field="own"', custom: this.#custom === e.id, disabled: taken, label: game.i18n?.localize("SOTS-EXTRAS.Temporary.Group") ?? "" }) };
+      return { ...e, cells, taken, left: leftOf(e), color: groupColor(e.group), pick: lockHtml(groupPick({ group: e.group, field: 'data-field="group"', own: 'data-field="own"', custom: this.#custom === e.id, label: game.i18n?.localize("SOTS-EXTRAS.Temporary.Group") ?? "" }), taken ? locks("ranksTaken") : "", { open: this.#forced.has(`${e.id} group`) }), own: e.each ? locks("each") : "", ranksOpen: this.#forced.has(`${e.id} ranks`) };
     });
     return Object.assign(context, {
       temporary,
@@ -200,7 +244,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       heroes: heroes.map((h) => ({ id: h.id, name: h.name, img: h.img })),
       groups: heroes.length ? groups.filter((g) => g.rows.length) : [],
       shapes: this.editing,
-      factions: factionsContext(heroes, this.editing),
+      factions: await factionsContext(heroes, this.editing),
       pools: plays ? poolsContext(heroes, this.#idle, this.editing) : null,
       sanctum: optionOn("sanctum") ? { ...sanctumContext(this.document, heroes, this.editing, this.#sanctum), editable: this.isEditable } : null,
     });
@@ -235,6 +279,8 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const height = this.#height || "auto";
     this.#height = short ? Number(this.position.height) || this.element.offsetHeight : 0;
     this.setPosition({ height });
+    // a tab opens without a draw, and the next one would cut the window under what it scrolls to
+    holdHeight(this, this.element);
   }
 
   /** @returns {import("./lists.mjs").Temporary[]} */
@@ -275,6 +321,17 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       if (field !== "own") void this.#changeTemporary(id, { [field]: input.value });
       else if (input.value.trim()) void this.#changeTemporary(id, { group: input.value.trim() });
     });
+    this.element.addEventListener(LOCK_EVENT, (/** @type {any} */ event) => {
+      const id = event.target.closest("[data-temporary]")?.dataset.temporary;
+      const entry = /** @type {any} */ (this.#temporary.find((e) => e.id === id));
+      const field = event.target.querySelector("[data-field]")?.dataset.field;
+      if (!entry || !field) return;
+      const key = `${id} ${field}`;
+      const was = this.#forced.get(key);
+      if (event.detail.open) this.#forced.set(key, String(entry[field]));
+      else this.#forced.delete(key);
+      if (!event.detail.open && was !== undefined && was !== String(entry[field])) void this.#changeTemporary(id, { [field]: was });
+    });
     this.element.addEventListener("dragstart", (event) => {
       const handle = closestTo(event.target, ".sots-handle");
       for (const [what, type] of [["faction", FACTION_DRAG], ["pool", POOL_DRAG], ["sanctum", SANCTUM_DRAG]]) {
@@ -309,8 +366,13 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     if (onto && this.editing) await moveFaction(String(data.id), onto);
   }
 
+  /** What heroes have of one, those who left the party too. */
+  #heldOf(/** @type {string} */ id) {
+    return [...new Set([...this.#heroes, .../** @type {any[]} */ (game.actors?.filter((/** @type {any} */ a) => a.type === "pc" && a.isOwner) ?? [])])].flatMap((h) => h.items.filter((/** @type {any} */ i) => temporaryOf(i) === id));
+  }
+
   /**
-   * Changes one of them, and the name of what heroes have of it.
+   * Changes one of them, and what heroes have of it.
    * @param {string} id
    * @param {Record<string, string>} change
    */
@@ -325,8 +387,8 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   async #saveTemporary(id, change) {
     if (!this.isEditable) return;
     await /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, update(TEMPORARY, this.#temporary, id, change));
-    if (!change.name) return;
-    for (const h of this.#heroes) for (const i of h.items.filter((/** @type {any} */ x) => temporaryOf(x) === id)) await i.update({ name: change.name });
+    const now = this.#temporary.find((e) => e.id === id);
+    if (now) for (const i of this.#heldOf(id)) await followTemporary(i, now, change);
   }
 
   /** @override */
@@ -341,6 +403,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     // whoever may only look at the party may still open what it shows, and spend their own hero's points
     for (const el of /** @type {NodeListOf<HTMLButtonElement>} */ (this.element.querySelectorAll(".sots-party-page button:not([data-action=moveSanctum], [data-action=giveUpSanctum], [data-action=pools], [data-action=addPool])"))) el.disabled = false;
     this.#fit();
+    dropHint();
     // one just added comes whole into view, its name ready to be typed over
     const added = this.#added && this.element.querySelector(`[data-temporary="${this.#added}"], [data-pool="${this.#added}"]`);
     if (!added) return;
@@ -458,7 +521,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const id = target.closest("[data-temporary]")?.getAttribute("data-temporary") ?? "";
     const entry = this.#temporary.find((e) => e.id === id);
     if (!this.isEditable || !entry) return;
-    const held = this.#heroes.flatMap((h) => h.items.filter((/** @type {any} */ i) => temporaryOf(i) === id));
+    const held = this.#heldOf(id);
     const say = (/** @type {string} */ key) => esc(game.i18n?.format(`SOTS-EXTRAS.Temporary.${key}`, { name: entry.name }) ?? "");
     if (held.length && !(await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: say("Remove") }, content: `${boardHead({ name: say("Remove"), color: groupColor(entry.group) })}<p>${say("Sure")}</p>`, rejectClose: false })))) return;
     for (const i of held) await i.delete();
@@ -487,7 +550,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
 }
 
 /**
- * Opens the party that plays on one of its tabs; a world without a Party gets one of its heroes.
+ * Opens the party that plays on one of its tabs; a world without a Party gets one, of the heroes who have a player.
  * @param {"factions"|"pools"} tab
  */
 export async function openParty(tab) {
@@ -499,7 +562,7 @@ export async function openParty(tab) {
   if (sheet.minimized) await sheet.maximize();
 }
 
-/** Follows what the sheet shows beside the party and its heroes: the rules' tables, and the running adventure with its clues and its own list. */
+/** Follows what the sheet shows beside the party and its heroes: the rules' tables, and the running adventure with its clues and its own list, and the pages the factions' pictures are on. */
 export function registerPartySheet() {
   const redraw = foundry.utils.debounce(() => {
     for (const app of foundry.applications.instances.values()) if (app instanceof PartySheet) void app.render();
@@ -517,5 +580,5 @@ export function registerPartySheet() {
       if (item.type === CLUE) redraw();
     });
   }
-  for (const hook of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createScene", "updateScene", "deleteScene"]) Hooks.on(/** @type {any} */ (hook), redraw);
+  for (const hook of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage", "createScene", "updateScene", "deleteScene"]) Hooks.on(/** @type {any} */ (hook), redraw);
 }

@@ -23,7 +23,7 @@ test("between adventures: spend Advancement points", async ({ gm, player }) => {
   await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).actors.getName("Example hero").items.getName("Athletics").system.rating)).toBe(7);
 });
 
-test("between adventures: move points between abilities", { tag: ["@core.99.14", "@core.99.15"] }, async ({ gm, player }) => {
+test("between adventures: move points between abilities", { tag: ["@core.99.14", "@core.99.15", "@antagonist.between.2"] }, async ({ gm, player }) => {
   const now = () => gm.evaluate(() => {
     const a = /** @type {any} */ (game).actors.getName("Example hero");
     const of = (/** @type {string} */ n) => {
@@ -40,8 +40,8 @@ test("between adventures: move points between abilities", { tag: ["@core.99.14",
   await expect(player.locator("#sidebar .chat-message").getByRole("button", { name: "Undo" })).toHaveCount(0);
   await gm.locator("#sidebar .chat-message").last().getByRole("button", { name: "Undo" }).click();
   await expect.poll(now).toEqual({ athletics: [6, 2], stealth: [0, 0], spent: [] });
-  // after the points of a second adventure it costs what the rules say
-  await gm.evaluate(() => /** @type {any} */ (game).actors.getName("Example hero").update({ "flags.sots-extras.sheet.advanceEarned": 6 }));
+  // after a second adventure it costs what the rules say
+  await gm.evaluate(() => /** @type {any} */ (game).actors.getName("Example hero").update({ "flags.sots-extras.sheet": { advanceEarned: 6, finished: 2 } }));
   await player.evaluate(() => /** @type {any} */ (game).actors.getName("Example hero").sheet.render({ force: true }));
   await toTab(player.locator(".sots-hero"), "hero");
   await player.locator(".sots-hero .sots-advance summary").click();
@@ -53,6 +53,11 @@ test("between adventures: move points between abilities", { tag: ["@core.99.14",
   // what the GM asks for a row comes on top
   await board.locator(".sots-move-tax [data-stack='1']").click();
   await expect(board.locator("[name=moveCost]")).toHaveValue("2");
+  // the free move goes by the adventures finished, which can be typed over
+  await expect(board.locator("[name=finished]")).toHaveValue("2");
+  await board.locator(".sots-points", { hasText: "Adventures finished" }).locator("[data-stack='-1']").click();
+  await expect(board.locator("[name=moveCost]")).toHaveValue("1");
+  await expect(board.locator(".sots-moves > summary")).toContainText("0 for all of it");
   await board.locator("[data-action=close]").click();
 });
 

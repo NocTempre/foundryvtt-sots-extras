@@ -41,6 +41,7 @@ export const PRESET = {
   newNPCPacks: [],
   useBoost: false,
   hideTestDifficulty: false,
+  // GUMSHOE's own usual Difficulty (its SRD), no book's
   defaultTestDifficulty: 4,
   useMwStyleAbilities: false,
   mwUseAlternativeItemTypes: false,

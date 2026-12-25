@@ -12,7 +12,6 @@
 /* a table wider than the window scrolls inside its own box */
 .sots-extras.sots-rules fieldset.sots-table {
   min-width: 0;
-  overflow-x: auto;
 }
 
 /* Foundry lays a dark bar behind a table's head */
@@ -22,7 +21,7 @@
 
 .sots-extras.sots-frame .sots-table thead th {
   padding: var(--sots-extras-space-2) var(--sots-extras-space-4);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
   text-shadow: none;
 }
 
@@ -30,7 +29,8 @@
 .sots-extras.sots-frame .sots-table td select,
 .sots-extras.sots-frame .sots-table td textarea {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: inherit;
 }
@@ -59,11 +59,6 @@
   list-style: none;
 }
 
-.sots-extras.sots-frame .sots-table-list li {
-  display: flex;
-  gap: var(--sots-extras-space-2);
-}
-
 .sots-extras.sots-frame .sots-rules-book button {
   font: inherit;
 }
@@ -75,6 +70,7 @@
   width: auto;
   flex: none;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
 }
@@ -90,7 +86,6 @@
 /* a table's own sheet scrolls sideways and down inside its window; a grip moves a row */
 .sots-extras.sots-table-sheet .sots-table {
   max-height: 32rem;
-  overflow: auto;
 }
 
 .sots-extras.sots-table-sheet .sots-table .sots-table-grip {
@@ -116,6 +111,11 @@
   background: var(--sots-extras-ink);
 }
 
+/* a list has what its row's own words leave */
+.sots-extras.sots-frame .sots-table td:has(> .sots-table-list) {
+  width: 100%;
+}
+
 /* a number's column is as narrow as its head, and a button's as the button; the words share the rest */
 .sots-extras.sots-table-sheet .sots-table td.sots-table-grip,
 .sots-extras.sots-table-sheet .sots-table td:has(> .sots-table-remove),
@@ -135,4 +135,101 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.sots-extras.sots-frame .sots-table-list li,
+.sots-extras.sots-frame .sots-table-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-2);
+}
+
+.sots-extras.sots-frame .sots-table-list li {
+  margin-bottom: var(--sots-extras-space-6);
+}
+
+.sots-extras.sots-frame .sots-table-list li > .sots-table-grip {
+  flex: none;
+  width: 1rem;
+  padding-top: var(--sots-extras-space-6);
+  border: 0;
+  color: var(--sots-extras-ink);
+  cursor: grab;
+}
+
+/* a list's fields stand on one line, a sentence with the most room, and the heads over them */
+.sots-extras.sots-frame .sots-table-items {
+  padding: 0 calc(3 * var(--sots-extras-size-tap) + var(--sots-extras-space-8)) 0 var(--sots-extras-space-18);
+}
+
+.sots-extras.sots-frame .sots-table .sots-table-list li > input[type="text"],
+.sots-extras.sots-frame .sots-table .sots-table-list li > select,
+.sots-extras.sots-frame .sots-table-items > span {
+  flex: 1 1 6rem;
+  width: auto;
+  min-width: 0;
+}
+
+.sots-extras.sots-frame .sots-table .sots-table-list li > select,
+.sots-extras.sots-frame .sots-table-items > .is-choice {
+  flex: 0 0 8.5rem;
+}
+
+.sots-extras.sots-frame .sots-table-list li > textarea,
+.sots-extras.sots-frame .sots-table-items > .is-text {
+  flex: 3 1 10rem;
+  min-width: 0;
+}
+
+.sots-extras.sots-frame .sots-table-list li > textarea {
+  height: auto;
+  min-height: 2rem;
+  field-sizing: content;
+  resize: none;
+}
+
+.sots-extras.sots-frame .sots-table-list li > .sots-table-remove {
+  width: var(--sots-extras-size-tap);
+  height: var(--sots-extras-size-tap);
+  padding: 0;
+}
+
+/* a row with a list: its own fields on a line of equal shares under their heads, and the list below them with the whole width */
+.sots-extras.sots-frame .sots-table table:has(.sots-table-list) :is(thead, tbody) {
+  display: block;
+}
+
+.sots-extras.sots-frame .sots-table table:has(.sots-table-list) tr {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.sots-extras.sots-frame .sots-table table:has(.sots-table-list) tr > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.sots-extras.sots-frame .sots-table table:has(.sots-table-list) tr > :is(td.sots-table-grip, th:first-child:empty) {
+  flex: 0 0 1.25rem;
+}
+
+.sots-extras.sots-frame .sots-table table:has(.sots-table-list) tr > :is(td:has(> .sots-table-remove), th:last-child:empty) {
+  flex: 0 0 5.5rem;
+  text-align: end;
+}
+
+.sots-extras.sots-frame .sots-table table:has(.sots-table-list) tr > :is(td:has(> .sots-table-list), th:has(> .sots-table-items)) {
+  flex: 0 0 100%;
+  order: 1;
+  padding-left: var(--sots-extras-space-24);
+}
+
+.sots-extras.sots-frame .sots-table table:has(.sots-table-list) td > :is(input[type="text"], select) {
+  width: 100%;
+  min-width: 0;
+}
+
+.sots-extras.sots-frame .sots-table table:has(.sots-table-list) tbody tr {
+  padding: var(--sots-extras-space-6) 0;
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
 }

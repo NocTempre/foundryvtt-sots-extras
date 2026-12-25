@@ -33,7 +33,7 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
         const rate = (/** @type {string} */ ability, /** @type {number} */ rating, /** @type {number} */ pool) => ({ "_id": a.items.getName(ability).id, "system.rating": rating, "system.pool": pool });
         await a.updateEmbeddedDocuments("Item", [rate("Charm", n ? 0 : 3, n ? 0 : 1), rate("Vigilance", n, 0), rate("Athletics", 4 + n, 1)]);
         if (n === 2) {
-          await a.updateEmbeddedDocuments("Item", [rate("Warfare", 12, 11), rate("Sorcery", 10, 10)]);
+          await a.updateEmbeddedDocuments("Item", [rate("Warfare", 12, 11), rate("Sorcery", 10, 10), rate("Corruption", 2, 2), rate("Prophecy", 1, 1)]);
           await a.createEmbeddedDocuments("Item", [{ type: "investigativeAbility", name: "Made-up gills", system: { categoryId: "Made-up folk", rating: 1, pool: 1, min: 0, max: 5 } }]);
         }
         out.push(a.id);
@@ -61,6 +61,9 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
       await expect(cell.locator(".sots-pip")).toHaveCount(4 + n);
       await expect(cell.locator(".sots-pip.filled")).toHaveCount(1);
     }
+    // Corruption's dots in its own colour, as on the hero's sheet
+    const dot = (/** @type {string} */ name) => row(name).locator("td").nth(2).locator(".sots-pip.filled").first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(await dot("Corruption"), "Corruption has a colour of its own").not.toBe(await dot("Prophecy"));
     // a long row keeps to its column, its count beside it
     await expect(row("Warfare").locator("td").nth(2).locator("b")).toHaveText("11");
     expect(await grid.locator("td button").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length), "pips stay in their column").toBe(0);
@@ -139,4 +142,34 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
       await g.settings.set("sots-extras", "dashboard", w.dashboard);
     }, was);
   }
+});
+
+test("a Party nobody was picked for takes in the players' heroes alone, and leaves the scene its cast", async ({ gm, player }) => {
+  const user = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
+  const { ids, held, left, theirs, blank } = await gm.evaluate(async ([names, owner]) => {
+    const { Actor } = /** @type {any} */ (foundry).documents;
+    const g = /** @type {any} */ (game);
+    const { makeParty, partyHeroes } = await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href);
+    const mine = await Actor.create({ name: names[0], type: "pc", ownership: { default: 0, [owner]: 3 } });
+    const nobodys = await Actor.create({ name: names[1], type: "pc", ownership: { default: 0 } });
+    const was = g.settings.get("sots-extras", "party");
+    const made = await makeParty();
+    const members = [...made.system.actorIds];
+    // emptied, it stands for no pick at all: the scene keeps the heroes it had
+    await made.update({ system: { actorIds: [] } });
+    await g.settings.set("sots-extras", "party", made.id);
+    const cast = partyHeroes().map((/** @type {any} */ a) => a.id);
+    // and with no hero of a player's either, nobody is there
+    const theirs = g.actors.filter((/** @type {any} */ a) => a.type === "pc" && a.hasPlayerOwner && a !== mine).length;
+    await mine.update({ ownership: { [owner]: 0 } });
+    const blank = theirs || partyHeroes().length;
+    await g.settings.set("sots-extras", "party", was);
+    for (const a of [made, mine, nobodys]) await a.delete();
+    return { ids: [mine.id, nobodys.id], held: members, left: cast, theirs, blank };
+  }, /** @type {const} */ ([[`${NAME} played`, `${NAME} ready-made`], user]));
+  expect(held).toContain(ids[0]);
+  expect(held).not.toContain(ids[1]);
+  expect(left).toContain(ids[0]);
+  expect(left).not.toContain(ids[1]);
+  expect(blank, "a scene with no party starts blank").toBe(theirs);
 });

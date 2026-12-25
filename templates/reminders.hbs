@@ -1,0 +1,11 @@
+<ul class="sots-reminders-row">
+  {{#each rows}}
+  <li class="sots-reminder" data-key="{{key}}">
+    <i class="fa-solid {{icon}} {{#if bleeds}}is-bleeding{{/if}}" inert></i>
+    <span><button type="button" class="sots-reminder-who" data-reminder="open" data-actor="{{actor}}">{{who}}</button>, {{name}}{{#if time}} <b>{{time}}</b>{{/if}}</span>
+    {{#if does}}<button type="button" class="sots-reminder-do" data-reminder="{{does}}" data-actor="{{actor}}" data-item="{{item}}" data-tooltip="{{localize 'SOTS-EXTRAS.Reminders.Hint'}}" {{#if bleeds}}data-board{{/if}}>{{label}}</button>{{/if}}
+  </li>
+  {{/each}}
+</ul>
+<button type="button" class="sots-reminders-more" data-reminder="more" aria-expanded="{{#if open}}true{{else}}false{{/if}}" aria-controls="sots-extras-reminders-list"><span></span> <i class="fa-solid fa-caret-down" inert></i></button>
+<ul class="sots-reminders-list" id="sots-extras-reminders-list" {{#unless open}}hidden{{/unless}}></ul>

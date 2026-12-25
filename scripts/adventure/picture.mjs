@@ -4,9 +4,11 @@
  * the picture, then tied to one of the scene's clues), and the scene screen's
  * Map shows it: every spot to the GM, a spot to the players once its clue is found.
  */
+import { browseArt } from "../sheet/art.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, abilityName, clueName, clueOf } from "./clue.mjs";
 import { beatsOf, listOf } from "./beats.mjs";
+import { boxIn, spot } from "./ways.mjs";
 import { esc, words } from "../text.mjs";
 
 /** @typedef {{clue: string, x: number, y: number, w: number, h: number}} Spot a box on the picture, in percent of its width and height */
@@ -14,9 +16,6 @@ import { esc, words } from "../text.mjs";
 /** @typedef {Spot & {label: string, found: boolean}} SpotView */
 
 const t = words("Picture");
-
-/** A percentage kept inside the picture. */
-const pct = (/** @type {unknown} */ v) => Math.min(100, Math.max(0, Math.round(Number(v) * 10) / 10 || 0));
 
 /**
  * A Scene's picture as stored, its spots a list.
@@ -26,7 +25,7 @@ const pct = (/** @type {unknown} */ v) => Math.min(100, Math.max(0, Math.round(N
 export function pictureOf(scene) {
   const p = scene?.getFlag?.(MODULE_ID, "picture");
   if (!p?.src) return null;
-  return { src: String(p.src), spots: listOf(/** @type {any} */ (p.spots)).filter((s) => s?.clue).map((s) => ({ clue: String(s.clue), x: pct(s.x), y: pct(s.y), w: pct(s.w), h: pct(s.h) })) };
+  return { src: String(p.src), spots: listOf(/** @type {any} */ (p.spots)).filter((s) => s?.clue).map((s) => ({ clue: String(s.clue), ...boxIn(s) })) };
 }
 
 /**
@@ -60,6 +59,9 @@ export function pictureView(scene, found, gm) {
   return { src: p.src, spots: gm ? spots : spots.filter((s) => s.found) };
 }
 
+/** A spot's numbers, in the order its row has them. */
+const SIDES = /** @type {const} */ (["x", "y", "w", "h"]);
+
 /**
  * One spot's row in the settings: its clue and its box.
  * @param {Spot} s
@@ -68,7 +70,7 @@ export function pictureView(scene, found, gm) {
  */
 const row = (s, i, clues) => {
   const name = (/** @type {string} */ k) => `flags.${MODULE_ID}.picture.spots.${i}.${k}`;
-  const box = ["x", "y", "w", "h"].map((k) => `<input type="number" step="0.1" min="0" max="100" name="${name(k)}" value="${s[/** @type {"x"|"y"|"w"|"h"} */ (k)]}" aria-label="${esc(t(`Box.${k}`))}">`).join("");
+  const box = SIDES.map((k) => `<input type="number" step="0.1" min="0" max="100" name="${name(k)}" value="${s[k]}" aria-label="${esc(t(`Box.${k}`))}">`).join("");
   return `<li class="sots-scene-spot"><select name="${name("clue")}" aria-label="${esc(t("Clue"))}">${[...clues].map(([k, label]) => `<option value="${esc(k)}" ${k === s.clue ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>${box}<button type="button" data-sots-spot="remove" aria-label="${esc(t("Remove"))}"><i class="fa-solid fa-trash"></i></button></li>`;
 };
 
@@ -88,9 +90,11 @@ function pictureFields(app, element) {
   set.innerHTML = `<legend>${esc(t("Legend"))}</legend><p class="hint">${esc(t("Hint"))}</p>
     <div class="form-group"><label>${esc(t("Image"))}</label><div class="form-fields"><input type="text" name="flags.${MODULE_ID}.picture.src" value="${esc(p.src)}"><button type="button" data-sots-spot="browse" aria-label="${esc(t("Browse"))}"><i class="fa-solid fa-file-import"></i></button></div></div>
     <div class="sots-scene-picture-preview" ${p.src ? "" : "hidden"}><img src="${esc(p.src)}" alt=""><div class="sots-scene-picture-boxes"></div></div>
+    <div class="sots-scene-spot sots-scene-spot-heads" aria-hidden="true"><span>${esc(t("Clue"))}</span>${SIDES.map((k) => `<span>${esc(t(`Heads.${k}`))}</span>`).join("")}</div>
     <ol class="sots-scene-spot-list">${p.spots.map((s, i) => row(s, i, clues)).join("")}</ol>
     <input type="hidden" name="flags.${MODULE_ID}.picture.spotsShown" value="1">`;
   const list = /** @type {HTMLElement} */ (set.querySelector("ol"));
+  const heads = /** @type {HTMLElement} */ (set.querySelector(".sots-scene-spot-heads"));
   const src = /** @type {HTMLInputElement} */ (set.querySelector(`input[name="flags.${MODULE_ID}.picture.src"]`));
   const preview = /** @type {HTMLElement} */ (set.querySelector(".sots-scene-picture-preview"));
   const img = /** @type {HTMLImageElement} */ (preview.querySelector("img"));
@@ -100,10 +104,11 @@ function pictureFields(app, element) {
     [...list.children].forEach((li, i) => {
       for (const field of li.querySelectorAll("[name]")) field.setAttribute("name", String(field.getAttribute("name")).replace(/spots\.\d+\./u, `spots.${i}.`));
     });
+    heads.hidden = !list.children.length;
     boxes.innerHTML = [...list.children]
       .map((li, i) => {
-        const v = (/** @type {string} */ k) => pct(/** @type {HTMLInputElement} */ (li.querySelector(`[name$=".${k}"]`)).value);
-        return `<span style="left:${v("x")}%;top:${v("y")}%;width:${v("w")}%;height:${v("h")}%">${i + 1}</span>`;
+        const { x, y, w, h } = boxIn(Object.fromEntries(SIDES.map((k) => [k, /** @type {HTMLInputElement} */ (li.querySelector(`[name$=".${k}"]`)).value])));
+        return `<span style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${i + 1}</span>`;
       })
       .join("");
   };
@@ -118,11 +123,10 @@ function pictureFields(app, element) {
     const button = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target).closest("[data-sots-spot]"));
     if (!button) return;
     if (button.dataset.sotsSpot === "browse") {
-      const FilePicker = /** @type {any} */ (foundry.applications.apps.FilePicker).implementation;
-      void new FilePicker({ type: "image", current: src.value, callback: (/** @type {string} */ path) => {
+      void browseArt(src.value, (path) => {
         src.value = path;
         show();
-      } }).render(true);
+      });
       return;
     }
     button.closest("li")?.remove();
@@ -131,7 +135,7 @@ function pictureFields(app, element) {
   });
   // a drag across the preview draws a new spot, tied to the scene's first clue until another is picked
   preview.addEventListener("pointerdown", (event) => {
-    if (!clues.size) return ui.notifications?.warn(t("NoClues"));
+    if (!clues.size) return ui.notifications?.warn(t("NoClues"), { console: false });
     const r = preview.getBoundingClientRect();
     const at = (/** @type {PointerEvent} */ e) => ({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
     const from = at(event);
@@ -139,7 +143,7 @@ function pictureFields(app, element) {
     const up = (/** @type {PointerEvent} */ e) => {
       preview.removeEventListener("pointerup", up);
       const to = at(e);
-      const s = { clue: [...clues.keys()][0], x: pct(Math.min(from.x, to.x)), y: pct(Math.min(from.y, to.y)), w: pct(Math.abs(to.x - from.x)), h: pct(Math.abs(to.y - from.y)) };
+      const s = { clue: [...clues.keys()][0], x: spot(Math.min(from.x, to.x)), y: spot(Math.min(from.y, to.y)), w: spot(Math.abs(to.x - from.x)), h: spot(Math.abs(to.y - from.y)) };
       if (s.w < 1 || s.h < 1) return;
       list.insertAdjacentHTML("beforeend", row(s, list.children.length, clues));
       redraw();
@@ -164,7 +168,7 @@ function keepSpots(scene, change) {
   const p = change?.flags?.[MODULE_ID]?.picture;
   if (!p || !("spotsShown" in p)) return;
   delete p.spotsShown;
-  p.spots = listOf(p.spots).filter((/** @type {any} */ s) => s?.clue);
+  p.spots = listOf(p.spots).filter((/** @type {any} */ s) => s?.clue).map((/** @type {any} */ s) => ({ ...s, ...boxIn(s) }));
   // a Scene saved without ever having a picture keeps no empty one
   if (!p.src && !p.spots.length && !scene.getFlag(MODULE_ID, "picture")) delete change.flags[MODULE_ID].picture;
 }

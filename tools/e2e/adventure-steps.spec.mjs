@@ -9,11 +9,12 @@
  * and take the books out again.
  */
 import fs from "node:fs";
+import { begin as start, goes, kept, put, rule } from "./chase-board.mjs";
 import { dragCoin, giveFirst } from "./fight-stage.mjs";
 import { expect, test } from "./fixtures.mjs";
 import { cleanup, importBook, moveTo } from "./lf.mjs";
-import { collapse, sidebar } from "./play.mjs";
-import { poolsBack, poolsNow, putAwayAsks, setPools, tokensNow } from "./pools.mjs";
+import { collapse, sidebar, useSums } from "./play.mjs";
+import { poolsBack, poolsNow, setPools, tokensNow } from "./pools.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const PDF = { core: process.env.SOTS_PDF_CORE, lf: process.env.SOTS_PDF_LF };
@@ -38,6 +39,13 @@ const setRules = (/** @type {Page} */ gm, /** @type {Record<string, any>} */ val
 }, /** @type {const} */ ([values, ranges]));
 const pool = (/** @type {Page} */ gm, /** @type {string} */ id, /** @type {string} */ name) => gm.evaluate(([i, n]) => /** @type {any} */ (game).actors.get(i).items.getName(n).system.pool, [id, name]);
 const last = (/** @type {Page} */ page) => page.locator("#sidebar .chat-message").last();
+
+/** What a montage of three players asks first, in the book's words as the import left them in the world. */
+const askedFirst = async (/** @type {Page} */ gm) => {
+  const asks = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").tables?.montage?.find((/** @type {any} */ r) => r.key === "montage1")?.parts[0].asks ?? "");
+  expect(asks, "the import brought the montage's questions").not.toBe("");
+  return asks;
+};
 /** Opens a test's window for a hero, as a click on the ability with the board asked for does. */
 const board = (/** @type {Page} */ page, /** @type {string} */ id, /** @type {string} */ name) =>
   page.evaluate(([i, n]) => { void import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href).then((m) => m.rollTest(/** @type {any} */ (game).actors.get(i).items.getName(n), { board: true })); }, [id, name]);
@@ -60,11 +68,7 @@ async function begin(gm, player, book) {
   await importBook(gm, { id: book, label: LABEL[book], file: String(PDF[book]) });
   const user = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
   const was = await poolsNow(gm);
-  const leave = await putAwayAsks(gm);
-  restore = async () => {
-    await leave();
-    await poolsBack(gm, was);
-  };
+  restore = () => poolsBack(gm, was);
   await setPools(gm, [{ id: "party", value: 0 }]);
   return gm.evaluate(async ([id, key, names, ranks]) => {
     const g = /** @type {any} */ (game);
@@ -139,6 +143,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
       await to(gm, player, 1);
       await sidebar(gm, "combat");
       await gm.locator("#sidebar #combat").getByRole("button", { name: "Start Combat" }).click();
+      await useSums(gm);
       await expect(steps).toBeVisible();
       // three Mooks for each of the two heroes
       await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).combat.combatants.filter((/** @type {any} */ c) => /\(Mooks?\)/u.test(c.name)).length)).toBe(6);
@@ -222,7 +227,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
         await add.click();
         await gm.locator("#sots-extras-dashboard").getByRole("button", { name: "Ask in the chat" }).first().click();
         await sidebar(player, "chat");
-        await expect(last(player)).toContainText("what stands in your way?");
+        await expect(last(player)).toContainText(await askedFirst(gm));
       });
     }
     await test.step("scene 4: one hero leads the Stealth test, the other goes along", async () => {
@@ -324,7 +329,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
         await add.click();
         await dash.getByRole("button", { name: "Ask in the chat" }).first().click();
         await sidebar(player, "chat");
-        await expect(last(player)).toContainText("what stands in your way?");
+        await expect(last(player)).toContainText(await askedFirst(gm));
         await shot(gm, player, `lf-${n}-montage`);
       });
     }
@@ -343,6 +348,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
       expect(leader).toBeGreaterThan(1);
       await sidebar(gm, "combat");
       await gm.locator("#sidebar #combat").getByRole("button", { name: "Start Combat" }).click();
+      await useSums(gm);
       await expect(steps).toBeVisible();
       // the leader's Health goes by the number of heroes, and the GM is told so
       await sidebar(gm, "chat");
@@ -364,25 +370,18 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
       }, [one, two]);
       await press(gm, "Chase");
       const chase = gm.locator("#sots-extras-chase");
-      await expect(chase.locator(".sots-pursuit-who", { hasText: runner })).toHaveCount(1);
-      await chase.locator("[data-action=begin]").click();
-      await expect(chase.locator(".sots-pursuit-board")).toBeVisible();
+      await put(chase, runner, "a");
+      for (const name of [ONE, TWO]) await put(chase, name, "b");
+      await rule(chase, "key", "all", { key: "athletics" });
+      await rule(chase, "fail", "all");
+      await start(chase);
       await shot(gm, player, "lf-4-chase");
-      const kept = () => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "contest"));
       for (let i = 0; i < 12; i++) {
-        const now = await kept();
+        const now = await kept(gm);
         if (now.over || now.ask || !now.up) break;
         // the heroes keep up; the runner does for two rounds, then stumbles
-        const passes = now.rows.find((/** @type {any} */ r) => r.id === now.up).name !== runner || now.round < 3;
-        const start = chase.locator(".sots-pursuit-turn [name=difficulty]");
-        await start.fill(passes ? "1" : "40");
-        await start.press("Tab");
-        await expect.poll(async () => (await kept()).rows.find((/** @type {any} */ r) => r.id === now.up).difficulty).toBe(passes ? 1 : 40);
-        await chase.locator(".sots-odds [data-action=roll]").click();
-        await expect.poll(async () => {
-          const then = await kept();
-          return then.up !== now.up || then.round !== now.round || Boolean(then.ask) || Boolean(then.over);
-        }).toBe(true);
+        const { name } = now.rows.find((/** @type {any} */ r) => r.id === now.up);
+        await goes(gm, name, name !== runner || now.round < 3 ? 1 : 40);
       }
       if (await chase.locator("[data-action=stay]").count()) await chase.locator("[data-action=stay]").first().click();
       await expect(chase.locator(".sots-pursuit-sheet h3")).toContainText("Caught");

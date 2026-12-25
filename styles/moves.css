@@ -1,0 +1,129 @@
+/* what moves a row of a list without a drag: its grip under the arrow keys, and two buttons beside its cross */
+.sots-extras :is(.sots-handle, .sots-table-grip, .sots-design-handle, .sots-does-handle, .sots-ranks-handle):focus-visible {
+  outline: 2px solid var(--sots-extras-focus);
+  opacity: 1;
+}
+
+.sots-extras .sots-moves {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+}
+
+.sots-extras .sots-grow-row > .sots-moves {
+  grid-column: -2 / -1;
+  justify-self: end;
+}
+
+/* where the cross stands on the box's edge, clear of it */
+.sots-extras [data-item-id] > .sots-moves {
+  margin-right: var(--sots-extras-space-4);
+}
+
+/* a row is no taller for them, or the rows below would move as a press takes the keys off it, and the press would miss */
+.sots-extras :is(.sots-entry, .sots-row, .sots-foe-row, .sots-special) > .sots-moves {
+  margin-block: calc(-1 * var(--sots-extras-space-4));
+}
+
+/* over the end of an Allegiance's name, which keeps its room */
+.sots-extras .sots-line-row > .sots-moves {
+  position: absolute;
+  grid-column: 2 / 3;
+  right: 0;
+  background: var(--sots-extras-paper);
+}
+
+/* an ability's row, being set up, gives them the last column */
+.sots-extras .sots-row > .sots-moves {
+  grid-column: -2 / -1;
+}
+
+.sots-extras .sots-row:has(> .sots-moves):is(:hover, :focus-within) > .sots-cap {
+  grid-column: 2 / -2;
+  padding-right: 0;
+}
+
+.sots-extras .sots-moves > button:not(:where(.sots-more)) {
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--sots-extras-text-12);
+}
+
+/* Foundry's buttons each take a line of their own */
+.sots-extras td > .sots-moves ~ .sots-table-remove {
+  display: inline-flex;
+  vertical-align: top;
+}
+
+/* a pool's stand at its cross, and the room before them is theirs alone */
+.sots-extras .sots-moves ~ .sots-party-off {
+  margin-left: 0;
+}
+
+/* beside a narrow name, and on the Party's rows, one stands on the other */
+.sots-extras :is(.sots-party-faction, .sots-pools-row, .sots-line-row, .sots-best-line, .sots-screen-name) > .sots-moves {
+  flex-direction: column;
+}
+
+.sots-extras :is(.sots-party-faction, .sots-pools-row, .sots-line-row, .sots-best-line, .sots-screen-name) > .sots-moves > button {
+  width: 1.25rem;
+  height: 0.6875rem;
+}
+
+.sots-extras .sots-moves > button:disabled {
+  opacity: var(--sots-extras-shape-off);
+}
+
+.sots-extras td:has(> .sots-moves) {
+  white-space: nowrap;
+}
+
+/* on a scene card they lie over the end of its name, to the card's edge, by margins as wide and as high as they are: were the card to grow with them, the row would move as a press takes the keys off it, and the press would miss */
+.sots-extras .sots-screen-name:has(> .sots-moves) {
+  background: inherit;
+}
+
+.sots-extras .sots-screen-name > .sots-moves {
+  position: relative;
+  float: right;
+  margin: 0 calc(-1 * var(--sots-extras-space-5)) calc(-1 * var(--sots-extras-space-20)) calc(-1 * var(--sots-extras-space-20));
+  padding-right: var(--sots-extras-space-5);
+  background: inherit;
+}
+
+.sots-extras .sots-screen-name > .sots-moves > button {
+  height: 0.625rem;
+}
+
+/* the sheets' rows and the scene's cards are narrow: there the buttons come with the pointer or the keys, as the cross does */
+.sots-extras :is([data-entry], [data-item-id]):not(:hover, :focus-within) > .sots-moves,
+.sots-extras :is([data-faction], [data-pool], .sots-screen-tile):not(:hover, :focus-within) .sots-moves {
+  display: none;
+}
+
+/* what wraps in a row keeps their room, or the row would grow and push the rows below from under the pointer */
+.sots-extras .sots-best-line:not(:hover, :focus-within) > .sots-moves {
+  display: inline-flex;
+  visibility: hidden;
+}
+
+/* an Allegiance's are gone while the name they lie over is typed */
+.sots-extras .sots-line-row:has(input:focus) > .sots-moves {
+  display: none;
+}
+
+/* so do the Party's names */
+.sots-extras :is([data-faction], [data-pool]):not(:hover, :focus-within) :is(.sots-party-faction, .sots-pools-row) > .sots-moves {
+  display: inline-flex;
+  visibility: hidden;
+}
+
+.sots-extras.sots-party .sots-party-pools table .sots-moves > button {
+  justify-content: center;
+  width: 1.25rem;
+}

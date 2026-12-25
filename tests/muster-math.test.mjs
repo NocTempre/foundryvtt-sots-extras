@@ -19,4 +19,7 @@ void test("a fight is of the foes the world has, each as many as its row says", 
   const scene = /** @type {any} */ ({ n: 5, fights: [{ title: "Hall", foes: ["foe1", "foe2"] }, { title: "Attic", foes: ["foe3"] }] });
   const got = fightsOf(scene, new Map([["foe1", { uuid: "a", name: "Ogre", many: null }], ["foe2", { uuid: "b", name: "Rats", many: { n: 3 } }]]));
   assert.deepEqual(got.map((f) => [f.name, f.foes]), [["Hall", [{ uuid: "a", name: "Ogre", many: null }, { uuid: "b", name: "Rats", many: { n: 3 } }]]]);
+  // those a table to roll on brings come one at a time, each in a fight with its own name
+  const apart = fightsOf({ ...scene, fights: [{ title: "Table", foes: ["foe1", "foe2"], apart: true }] }, new Map([["foe1", { uuid: "a", name: "Ogre", many: null }], ["foe2", { uuid: "b", name: "Rats", many: null }]]));
+  assert.deepEqual([apart.map((f) => [f.name, f.foes.length]), new Set(apart.map((f) => f.key)).size], [[["Ogre", 1], ["Rats", 1]], 2]);
 });

@@ -38,7 +38,7 @@ const t = words("Roll");
 const how = words("How");
 
 /**
- * @typedef {{difficulty?: number, help?: {bonus: number, raise: number, paid?: import("../rules/undo.mjs").Change[]}, disease?: boolean, resist?: boolean, noticed?: boolean, retry?: import("../rules/retry.mjs").Retry, spell?: {maneuver: string, point: string}, board?: boolean, menu?: any[], missing?: boolean, out?: boolean, typed?: Record<string, string>, on?: On, any?: import("./any-ability.mjs").Any, words?: string}} TestOptions a Difficulty to offer instead, what the others in on it do to the test, whether it resists a disease, or anything that ails, the failed test it tries again, and the spell it casts: its words as the Maneuver, and its Corruption as the point picker names it; board: whether to open the window; menu: what else the window's menu offers; missing: nobody is targeted; out: the hero is defeated; typed: fields filled in as if by hand; on: what else it stands at; any: the window's own choice of ability; words: all a player is told of the Difficulty given, where the GM keeps the number
+ * @typedef {{difficulty?: number, help?: {bonus: number, raise: number, paid?: import("../rules/undo.mjs").Change[]}, disease?: boolean, resist?: boolean, noticed?: boolean, retry?: import("../rules/retry.mjs").Retry, spell?: {maneuver: string, point: string}, board?: boolean, menu?: any[], missing?: boolean, out?: boolean, typed?: Record<string, string>, on?: On, any?: import("./any-ability.mjs").Any, words?: string, pointless?: boolean, answered?: () => boolean}} TestOptions a Difficulty to offer instead, what the others in on it do to the test, whether it resists a disease, or anything that ails, the failed test it tries again, and the spell it casts: its words as the Maneuver, and its Corruption as the point picker names it; board: whether to open the window; menu: what else the window's menu offers; missing: nobody is targeted; out: the hero is defeated; typed: fields filled in as if by hand; on: what else it stands at; any: the window's own choice of ability; words: all a player is told of the Difficulty given, where the GM keeps the number; pointless: whether no Investigative point may go on it, as where a side has spent its one; answered: whether what asked for it has its answer, looked at again as the board is pressed
  */
 
 /** @typedef {{label: string, rows: import("./how-math.mjs").Row[], offers?: Record<string, {label: string, entries: import("../pick-math.mjs").Entry[]}>, says?: string, what?: import("./how-math.mjs").Row}} On what: what the test is for, a line on its card; values of whoever asks for the roll, each with a key of its own: a pick on the board like any other; offers: picks that start off; says: a line of its own on the board */
@@ -52,6 +52,9 @@ export function rankedIn(actor, key) {
   const n = rankOf(actor, key);
   return n ? { name: nameOf(actor, key), uuid: String(abilityOf(actor, key)?.uuid ?? ""), n } : null;
 }
+
+/** The points a test may take from an ability now: a track's down to its least. */
+export const poolNow = (/** @type {any} */ item) => Math.max(0, Number(item.system.pool ?? 0) - (item.system.linkToResource ? Number(item.system.min) || 0 : 0));
 
 /**
  * What a hero's Vigilance takes off the Difficulty of noticing something: its ranks, and what a point bought for the scene.
@@ -157,11 +160,11 @@ function bestOf({ actor, combat, linked, rating }) {
  * The points besides the ability's own that a test may take: Investigative ones, those an item lends, and a sanctum's.
  * @param {Roller} at
  */
-function pointsOf({ item, actor, key, combat, rules }) {
+function pointsOf({ item, actor, key, combat, rules, options }) {
   const items = /** @type {any[]} */ (actor?.items ?? []);
   // the bonuses an attack may take, each offered once its rules value is set
   const pointBonus = combat ? rules.attackSpendBonus : rules.generalSpendBonus;
-  const set = typeof pointBonus === "number";
+  const set = typeof pointBonus === "number" && !options.pointless;
   // an item that opens Spheres answers only to someone Corruption has a hold on
   const corrupted = key === "sorcery" && items.some((i) => isCorruption(i) && Number(i.system.rating) > 0);
   return {
@@ -250,7 +253,7 @@ export function testFacts(item, options) {
   return {
     ...at,
     // what may be spent: a hero strains Health and Morale below 0 on their own tests, down to the track's Min (core pp. 77 and 81)
-    pool: Math.max(0, Number(item.system.pool ?? 0) - (at.linked ? Number(item.system.min) || 0 : 0)),
+    pool: poolNow(item),
     ...armed,
     // the hero's bands raise every General test but Health's and Morale's own; the dialog says by how much
     bands: at.linked ? [] : heroPenalty(actor),

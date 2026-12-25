@@ -1,0 +1,152 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Pillars Built on Sand, adventure 5: the panel says a battle has nothing to find, so the core clue that leads on is lost.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected [], received seven core clues of the running text with no row, [adventure2 beat38] to [adventure5 beat285]"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Adventure 5: the last fight lacks its most powerful foe, and the special rules are nowhere to be seen.",
+    "state": "holds",
+    "tried": "Read in register/pbos.json: the foe waits in the fight of its own beat, beat330, with its other Grit and its rules in the notes."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Adventure 4: found clues reach the players with the book's instructions to the GM still in them.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected [], received ['clue127', 'clue128', 'clue130', 'clue133', 'clue138', 'clue140', 'clue141', 'clue142', 'clue144', 'clue145', 'clue155']"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Adventure 4: the player's room map names rooms and draws paths the heroes have not discovered.",
+    "state": "holds",
+    "tried": "tests/ways.test.mjs and tools/e2e/rooms.spec.mjs: players know shown rooms and open ways only."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Adventure 5: emptying a pool is announced as victory although the leader is still standing.",
+    "state": "flaw",
+    "test": "tools/e2e/adventure-tools.spec.mjs",
+    "failed": "Never seen to fail: its test has not run on the build before the fix, where a battle was won by the pool alone (PBoS p. 159)."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Adventure 5: the points that come back after so many tests come one test early, again and again, or never.",
+    "state": "holds",
+    "tried": "tools/e2e/adventure-tools.spec.mjs: they come back once, at the test the GM types."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Adventure 5 imported alone lacks foes whose numbers stand elsewhere in the book.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected { beat278: ['foe54', 'foe55', 'foe56', 'standin11'], beat283: ['foe46'], beat284: ['foe1', 'foe35'] }, received { beat283: ['foe46'], scene41: ['foe35', 'foe54', 'foe55', 'foe56', 'standin11'] } (one test for cases 7, 13; it stops at this, its first check)"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Adventure 4: the last fight brings in an optional foe and leaves out a leader.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected { beat202: ['foe30'], scene34: ['foe20', 'foe21', 'standin6'] }, received { beat191: ['foe31'], scene34: ['foe21', 'foe30', 'standin6'] }"
+  },
+  {
+    "n": 9,
+    "kind": "misread",
+    "case": "A foe known only from the core book stands in the fight with 0 Health and 0 Threshold, and the GM takes it for beaten.",
+    "state": "holds",
+    "tried": "tools/e2e/unfilled.spec.mjs: numbers nobody filled in read \"?\", and such a foe is not defeated."
+  },
+  {
+    "n": 10,
+    "kind": "misread",
+    "case": "A step says all clues are found while the panel shows a core one as open, so the GM moves on without it.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-clues.spec.mjs, cases 12, 15 and 16: the drawer says of core clues apart whether one is found and whether it says where to."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Adventure 5: points spent in a friendly bout are not given back, or too many are.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-book-rules.spec.mjs",
+    "failed": "check on \"#combat .sots-fight-bout input\": no such box"
+  },
+  {
+    "n": 12,
+    "kind": "misread",
+    "case": "Adventure 5: the room numbers in the text and on the map do not mean the same places.",
+    "state": "declined",
+    "reason": "The book numbers two places differently in its text and its map key; the map follows the key, and the GM can rename and move rooms."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Adventure 5: starting a fight throws every result of a random table at the heroes at once.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected each foe of the table in a fight apart, received { scene41: ['foe35', 'foe54', 'foe55', 'foe56', 'standin11'] } (one test for cases 7, 13; it stops at this, its first check)"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Adventure 4: a charm that lasts one round protects its foe for the whole fight.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected [false, true], received [true, false]"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Adventure 4: the map to one house turns up twice.",
+    "state": "declined",
+    "reason": "The book prints it in both places, as two ways to the same scene; each is a clue of its own."
+  },
+  {
+    "n": 16,
+    "kind": "misread",
+    "case": "Adventure 4: a card strikes a stunned hero out, so the table thinks the hero is out for good.",
+    "state": "holds",
+    "tried": "tools/e2e/beat-asks.spec.mjs: the card says \"stunned\", and its button names the test that ends it."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Adventure 5: moving on to the last scene leaves a fight running, with cards still passing turns.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-small-screen.spec.mjs: the fight waits on its own Scene with its numbers, and does not follow the table."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "Adventure 4: rewards that depend on what happened are all handed out, or add up to too much.",
+    "state": "flaw",
+    "test": "tests/pbos-register.test.mjs",
+    "failed": "expected word 3, received word 6"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "Adventure 5: a foe's second form is lost or mixed with the first.",
+    "state": "holds",
+    "tried": "tools/e2e/adventure-tools.spec.mjs, a foe turns to its other form; register/pbos.json foe40 has both."
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "Adventure 4: on the smallest screen the Refresh tokens cover the menu of rooms, and the last rooms cannot be reached.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-small-screen.spec.mjs",
+    "failed": "the menu of rooms: expected [], received [\"Made-up long hut number 7\", \"Go\", \"Set the paths\"]; the paths: expected [], received [\"Another room\", \"Done\"]"
+  }
+]

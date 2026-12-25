@@ -4,7 +4,7 @@
  * ending when its time is up, and the sheet's own numbers never written. With
  * made-up rules values; what the spec made is deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
 const NAME = "sots-extras effects";
@@ -42,7 +42,7 @@ test("a temporary effect counts while it lasts, and leaves the sheet's own numbe
     const stands = (/** @type {any} */ page) => page.evaluate(async (/** @type {string} */ a) => {
       const { statNow, halvedNow } = await import(new URL("/modules/sots-extras/scripts/rules/round-boost.mjs", location.href).href);
       const actor = /** @type {any} */ (game).actors.get(a);
-      return { armor: statNow(actor, "armor"), grit: statNow(actor, "grit"), health: statNow(actor, "hitThreshold"), morale: statNow(actor, "moraleThreshold"), half: halvedNow(actor), on: actor.effects.size };
+      return { armor: statNow(actor, "armor"), grit: statNow(actor, "grit"), health: statNow(actor, "hitThreshold"), morale: statNow(actor, "moraleThreshold"), half: halvedNow(actor, "health"), on: actor.effects.size };
     }, id);
     const plain = { armor: 1, grit: 0, health: 3, morale: 4, half: false, on: 0 };
     const flip = (/** @type {any} */ page, /** @type {string[]} */ keys) => page.evaluate(async (/** @type {[string, string[]]} */ [a, ks]) => {
@@ -163,6 +163,7 @@ test("what is in effect shows on the hero's sheet and on their tile on the scene
     // the player's sheet: the + puts one on, its number is typed over
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true, position: { left: 20, top: 10, width: 900, height: 700 } }), ids[0]);
     const sheet = player.locator(".sots-hero:not(.sots-foe)");
+    await toTab(sheet, "general");
     const row = sheet.locator(".sots-in-effect");
     await row.locator("[data-add-effect]").selectOption({ label: "Health Threshold" });
     const raise = row.locator(".sots-effect", { hasText: "Health Threshold" });
@@ -177,6 +178,10 @@ test("what is in effect shows on the hero's sheet and on their tile on the scene
     await dialog.locator("[name=label]").fill("Made-up blessing");
     await dialog.locator("[name=stat]").selectOption("moraleThreshold");
     await dialog.locator("[name=how]").selectOption("add");
+    // its number is nobody's but the player's: none is suggested, and it waits for one
+    await expect(dialog.locator("[name=n]")).toHaveValue("");
+    await dialog.locator("button[data-action=ok]").click();
+    await expect(dialog.locator("[name=n]:invalid")).toHaveCount(1);
     await dialog.locator("[name=n]").fill("3");
     await dialog.screenshot({ path: "aia-tmp/shots/effects/custom.png" });
     await dialog.locator("button[data-action=ok]").click();

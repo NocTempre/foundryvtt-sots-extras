@@ -143,6 +143,10 @@ test("a corrupted place takes Morale once a scene, may possess, and is cleansed 
     const of = (/** @type {string} */ id, /** @type {string} */ name) => g.actors.get(id).items.getName(name).system.pool;
     return { stage: g.scenes.get(scene).getFlag("sots-extras", "scar") ?? 0, morale: [of(a, "Morale"), of(b, "Morale")], lore: [a, b].map((id) => g.actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "forgotten-lore").system.pool) };
   }, [ids.scene, ids.actors.hero, ids.actors.friend]);
+  const notesOpen = () => gm.evaluate(async () => {
+    const dashboard = /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard"));
+    if (dashboard.pane !== "notes") await dashboard.togglePane("notes");
+  });
   const undo = () => chat(gm).last().locator("button", { hasText: "Undo" }).click();
   try {
     await gm.evaluate(async ([rules, combat, scene]) => {
@@ -159,7 +163,8 @@ test("a corrupted place takes Morale once a scene, may possess, and is cleansed 
       }
     };
     // an earlier check may have left the drawer open
-    if (!(await enter.isVisible())) await gm.evaluate(() => /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard")).togglePane("notes"));
+    await notesOpen();
+    await expect(enter).toBeVisible();
     await expect(enter).toHaveText("They come in");
     await enter.scrollIntoViewIfNeeded();
     await gm.screenshot({ path: "aia-tmp/shots/area/scar-notes.png" });
@@ -254,7 +259,8 @@ test("a corrupted place takes Morale once a scene, may possess, and is cleansed 
     await panel.screenshot({ path: "aia-tmp/shots/area/scar-reference.png" });
     await gm.evaluate(() => /** @type {any} */ (foundry.applications.instances.get("sots-extras-reference-corruptionStages")).close());
     await control("sotsScreen").click();
-    if (!(await cleanse.isVisible())) await gm.evaluate(() => /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard")).togglePane("notes"));
+    await notesOpen();
+    await expect(cleanse).toBeVisible();
 
     // cleansing: 5 points between them, 2 at a time, from one ability, whatever a hero calls it
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Forgotten Lore").update({ name: "Old Lore" }), ids.actors.friend);

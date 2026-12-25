@@ -83,7 +83,7 @@ export const askFor = (charge) => say(null, "<p></p>", { charge: { ...charge, on
  */
 export async function askWealth({ actor, what, need, then, n = 0 }) {
   if (n && !gmHere()) {
-    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "");
+    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "", { console: false });
     return;
   }
   const message = /** @type {any} */ (await say(actor, "<p></p>", { charge: { ability: "", wealth: true, need, unpriced: !need, what, ...(then ? { then } : {}), paid: {} } }));
@@ -121,11 +121,11 @@ async function payCharge(message) {
   const hero = myHero();
   if (!charge || !owed(charge)) return;
   if (!hero) {
-    void ui.notifications?.warn(t("NoHero"));
+    void ui.notifications?.warn(t("NoHero"), { console: false });
     return;
   }
   if (!gmHere()) {
-    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "");
+    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "", { console: false });
     return;
   }
   const asked = boardAsked();

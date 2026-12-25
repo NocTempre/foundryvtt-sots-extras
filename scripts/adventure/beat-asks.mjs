@@ -2,11 +2,16 @@
  * What a beat asks of the heroes, on the GM's drawer: a button for each ask
  * while the beat is read, and its fields while it is edited. The import fills
  * them and the GM types the same by hand; the button posts the card
- * (group-ask.mjs).
+ * (group-ask.mjs), and a chase opens its window, filled in.
  */
-import { askNames, postGroupAsk } from "../rules/group-ask.mjs";
-import { ASK_KINDS, ASK_LEAVES, askFrom, asksFrom } from "../rules/group-ask-math.mjs";
+import { askEffects, askNames, postGroupAsk } from "../rules/group-ask.mjs";
+import { ASK_KINDS, ASK_LEAVES, askFrom, asksFrom, isPaid } from "../rules/group-ask-math.mjs";
+import { openPursuit } from "../rules/chase-app.mjs";
+import { onFoe } from "../rules/effect-math.mjs";
+import { willLast } from "../rules/effects.mjs";
 import { trackName } from "../sheet/cards.mjs";
+import { signed } from "../sheet/how-math.mjs";
+import { MODULE_ID } from "../sheet/pack.mjs";
 import { ABILITIES } from "../sheet/abilities.mjs";
 import { idOf } from "../rules/ask-test.mjs";
 import { partyHeroes } from "../party.mjs";
@@ -38,12 +43,25 @@ function withPicks(/** @type {Ask} */ ask) {
   return [...has, more].join("");
 }
 
+/** The foes of the world an effect may hold against. */
+const foes = () => (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.type === "npc" && !a.getFlag(MODULE_ID, "npc")).map((/** @type {any} */ a) => /** @type {[string, string]} */ ([a.uuid, a.name])).sort((/** @type {[string, string]} */ [, a], /** @type {[string, string]} */ [, b]) => a.localeCompare(b, game.i18n?.lang));
+
+/** What goes on a hero: the module's own words first, then the effects of the rules values; and the foe it is against, where it is against one. */
+function givesPick(/** @type {Ask} */ ask, /** @type {[string, string][]} */ own) {
+  const effects = askEffects();
+  const list = effects.map((r) => /** @type {[string, string]} */ ([r.id, r.n === null ? r.name : `${r.name} ${r.how === "add" ? signed(r.n) : r.n}`]));
+  // one the GM took out of the rules values since says so, and is not lost by looking
+  if (ask.leaves && [...own, ...list].every(([id]) => id !== ask.leaves)) list.push([ask.leaves, t("Gone")]);
+  const against = onFoe(effects.find((r) => r.id === ask.leaves)?.stat ?? "") ? `<span class="sots-ask-phrase">${esc(t("Against"))}${select("against", t("AgainstWhom"), [["", t("PickFoe")], ...foes()], ask.against)}</span>` : "";
+  return select("leaves", t("LeavesWith"), [none(), ...own, ...list], ask.leaves) + against;
+}
+
 /** What a failure does, on the lines under a test from each hero. */
 function failure(/** @type {Ask} */ ask) {
   const tracks = /** @type {[string, string][]} */ (["health", "morale"].map((k) => [k, trackName(k)]));
-  const leaves = /** @type {[string, string][]} */ ([none(), ...ASK_LEAVES.map((k) => [k, t(`Leaves.${k}`)])]);
-  const ends = ask.leaves ? select("endsKey", t("Ends"), [["", t("Rest")], ...abilitiesFor(false)], ask.endsKey) + (ask.endsKey ? number("endsAt", t("EndsAt"), ask.endsAt) : "") : "";
-  return line(t("Fails"), `<span>${esc(t("Damage"))}</span><input type="text" data-ask-set="damage" value="${esc(ask.damage)}" placeholder="${esc(t("DamageHint"))}" aria-label="${esc(t("Damage"))}">${select("track", t("Track"), tracks, ask.track)}`) + line("", select("leaves", t("LeavesWith"), leaves, ask.leaves) + ends);
+  const leaves = ASK_LEAVES.map((k) => /** @type {[string, string]} */ ([k, t(`Leaves.${k}`)]));
+  const ends = ask.leaves ? select("endsKey", t("Ends"), [["", willLast(ask.leaves) || t("Rest")], ...abilitiesFor(false)], ask.endsKey) + (ask.endsKey ? number("endsAt", t("EndsAt"), ask.endsAt) : "") : "";
+  return line(t("Fails"), `<span>${esc(t("Damage"))}</span><input type="text" data-ask-set="damage" value="${esc(ask.damage)}" placeholder="${esc(t("DamageHint"))}" aria-label="${esc(t("Damage"))}">${select("track", t("Track"), tracks, ask.track)}`) + line("", givesPick(ask, leaves) + ends);
 }
 
 /** What it takes in points, and what else pays at a worse rate. */
@@ -54,10 +72,18 @@ function price(/** @type {Ask} */ ask) {
     + line(t("Or"), `${number("orCount", t("OrCount"), ask.orCount)}${select("orKey", t("OrWith"), picks, ask.orKey)}<span>${esc(t("CountAsOne"))}</span>`);
 }
 
+/** What each hero may pay, and the effect it puts on them. */
+const purchase = (/** @type {Ask} */ ask) => line(t("Costs"), `${number("need", t("Cost"), ask.need, 1)}${select("keys.0", t("With"), [none(), ...abilitiesFor(true)], ask.keys[0] ?? "")}`) + line(t("Gives"), givesPick(ask, []));
+
+/** A chase is set up on its own board, which keeps it here. */
+const chasing = () => line("", `<button type="button" data-ask-do="board"><i class="fa-solid fa-person-running"></i> ${esc(t("SetUpChase"))}</button>`);
+
 const FIELDS = /** @type {Record<Ask["kind"], (ask: Ask) => string>} */ ({
   each: (ask) => line(t("With"), withPicks(ask)) + line(t("Difficulty"), number("difficulty", t("Difficulty"), ask.difficulty)) + failure(ask),
   sum: (ask) => line(t("With"), withPicks(ask)) + line(t("Needs"), `${number("need", t("NeedPassed"), ask.need, 1)}<span>${esc(t("PassedAt"))}</span>${number("difficulty", t("Difficulty"), ask.difficulty)}`),
   points: price,
+  buy: purchase,
+  chase: chasing,
 });
 
 /** An ask's fields; what it is called starts as the beat's own title. */
@@ -68,7 +94,7 @@ const editor = (/** @type {Ask} */ ask, /** @type {string} */ title) => `<fields
 </fieldset>`;
 
 /** What the button says: who is asked, for what. */
-const says = (/** @type {Ask} */ ask) => t("AskHeroes", { what: ask.kind === "points" ? t("PointsOf", { n: ask.need, ability: askNames(ask) }) : `${askNames(ask)}${ask.difficulty ? ` ${ask.difficulty}` : ""}` });
+const says = (/** @type {Ask} */ ask) => ask.kind === "chase" ? t("OpenChase") : t("AskHeroes", { what: isPaid(ask) ? t("PointsOf", { n: ask.need, ability: askNames(ask) }) : `${askNames(ask)}${ask.difficulty ? ` ${ask.difficulty}` : ""}` });
 
 /**
  * The asks of the beat on show, as the drawer draws them.
@@ -85,7 +111,11 @@ export function asksHtml(list, title, editing) {
 /** An ask with one field changed; an ability set to none leaves the list. */
 function withField(/** @type {Ask} */ ask, /** @type {string} */ field, /** @type {string} */ value) {
   const [name, place] = field.split(".");
-  if (name !== "keys") return askFrom({ ...ask, [name]: value });
+  if (name !== "keys") {
+    const next = foundry.utils.deepClone(ask);
+    foundry.utils.setProperty(next, field, value);
+    return askFrom(next);
+  }
   const keys = [...ask.keys];
   keys[Number(place)] = value;
   return askFrom({ ...ask, keys: [...new Set(keys)] });
@@ -94,7 +124,7 @@ function withField(/** @type {Ask} */ ask, /** @type {string} */ field, /** @typ
 /**
  * The asks' buttons and fields, wired when the drawer is drawn.
  * @param {HTMLElement} part
- * @param {() => {asks: Ask[], title: string}} read the beat's, as they are now
+ * @param {() => {asks: Ask[], title: string, name: string}} read the beat's, as they are now; title: what the players may see it called; name: its own, for the GM
  * @param {Edit} edit
  */
 export function wireAsks(part, read, edit) {
@@ -108,9 +138,11 @@ export function wireAsks(part, read, edit) {
     if (button.dataset.askDo === "add") void edit((list) => [...list, askFrom({ id: foundry.utils.randomID() })]);
     else if (button.dataset.askDo === "remove") void edit((list) => list.filter((a) => a.id !== id));
     else {
-      const { asks, title } = read();
+      const { asks, title, name } = read();
       const ask = asks.find((a) => a.id === id);
-      if (ask) void postGroupAsk(ask, title);
+      if (!ask) return;
+      if (ask.kind !== "chase") void postGroupAsk(ask, title);
+      else void openPursuit({ chase: ask.chase, title: ask.name || name, ...(button.dataset.askDo === "board" ? { keeps: (chase) => edit((list) => list.map((a) => (a.id === id ? { ...a, chase } : a))) } : {}) });
     }
   });
   root.addEventListener("change", (event) => {

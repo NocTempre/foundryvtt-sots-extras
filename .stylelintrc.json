@@ -40,7 +40,7 @@
     {
       "files": ["styles/frame.css"],
       "rules": {
-        "custom-property-pattern": "^(sots-extras|input)(-[a-z0-9]+)*$"
+        "custom-property-pattern": "^(sots-extras|input|checkbox|table)(-[a-z0-9]+)*$"
       }
     },
     {

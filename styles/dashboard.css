@@ -15,6 +15,7 @@
 .sots-extras.sots-dashboard,
 .sots-extras.sots-clue-manager,
 .sots-extras.sots-refresh-stack,
+.sots-extras.sots-reminders,
 .sots-extras.sots-carousel {
   --sots-extras-night: var(--sots-extras-c-night);
   --sots-extras-night-soft: var(--sots-extras-c-night-soft);
@@ -22,7 +23,7 @@
   --sots-extras-muted: var(--sots-extras-c-muted);
   --sots-extras-rule: color-mix(in srgb, var(--sots-extras-c-ink) 22%, transparent);
   --sots-extras-live: var(--sots-extras-c-turn);
-  --sots-extras-live-soft: color-mix(in srgb, var(--sots-extras-c-turn) 40%, white);
+  --sots-extras-live-soft: color-mix(in srgb, var(--sots-extras-c-turn) 40%, var(--sots-extras-c-paper));
   --sots-extras-found: var(--sots-extras-c-good);
   --sots-extras-foe: var(--sots-extras-c-foe);
   --sots-extras-foe-soft: color-mix(in srgb, var(--sots-extras-foe) 85%, white);
@@ -64,8 +65,8 @@
   margin: 0;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font: inherit;
   font-size: var(--sots-extras-text-14);
@@ -101,7 +102,7 @@
   border-color: var(--sots-extras-ink);
   background: var(--sots-extras-ink);
   color: var(--sots-extras-on-fill);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-dashboard .sots-screen-go:hover {
@@ -120,8 +121,8 @@
 .sots-extras.sots-dashboard :where(input[type="number"]),
 .sots-extras.sots-dashboard :where(select) {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-16);
@@ -149,7 +150,7 @@
 
 /*
  * The spirit world: the painting turned over as in a mirror and drained to the
- * spirit grey, in a solid frame of it. One flat colour: no haze, glow or motion.
+ * spirit grey, in a solid frame of it; the Style window's own where the scene has none. One flat colour: no haze, glow or motion.
  */
 .sots-extras.sots-dashboard.is-spirit:not(.is-tucked) {
   background: var(--sots-extras-night);
@@ -165,7 +166,7 @@
 }
 
 .sots-extras.sots-dashboard.is-spirit:not(.is-tucked)::before {
-  background: linear-gradient(var(--sots-extras-spirit), var(--sots-extras-spirit)), var(--sots-extras-backdrop, none) center / cover, var(--sots-extras-night-soft);
+  background: linear-gradient(var(--sots-extras-spirit), var(--sots-extras-spirit)), var(--sots-extras-backdrop, var(--sots-extras-art-spirit, none)) center / cover, var(--sots-extras-night-soft);
   background-blend-mode: color, normal;
   filter: contrast(0.7) brightness(0.8);
   transform: scaleX(-1);
@@ -213,6 +214,7 @@
   max-height: 100%;
   overflow: hidden;
   padding: var(--sots-extras-space-8) var(--sots-extras-space-12);
+  border-radius: var(--sots-extras-size-bend);
   background: var(--sots-extras-paper);
   box-shadow: 0 0.25rem 1rem var(--sots-extras-shadow);
   resize: both;
@@ -235,9 +237,9 @@
   border: 0;
   border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   color: var(--sots-extras-ink);
-  font: 600 var(--sots-extras-text-18)/1.25 var(--sots-extras-serif);
-  font-variant: small-caps;
-  letter-spacing: 0.03em;
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-18)/1.25 var(--sots-extras-serif);
+  font-variant: var(--sots-extras-shape-caps);
+  letter-spacing: calc(0.03em * var(--sots-extras-shape-spread));
 }
 
 .sots-extras.sots-dashboard .sots-screen-drawer :where(h4) small {
@@ -264,6 +266,7 @@
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overflow-wrap: anywhere;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-owed,
@@ -273,6 +276,10 @@
   border-left: 4px solid var(--sots-extras-foe);
   background: var(--sots-extras-paper-deep);
   font-size: var(--sots-extras-text-14);
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-owed.is-still {
+  border-left-color: var(--sots-extras-muted);
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-clear {
@@ -313,8 +320,16 @@
   padding: 0;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
   border-radius: 0;
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-dashboard .sots-clue-states button:where(:first-child) {
+  border-radius: var(--sots-extras-corner-4) 0 0 var(--sots-extras-corner-4);
+}
+
+.sots-extras.sots-dashboard .sots-clue-states button:where(:last-child) {
+  border-radius: 0 var(--sots-extras-corner-4) var(--sots-extras-corner-4) 0;
 }
 
 .sots-extras.sots-dashboard .sots-clue-states button:where(:disabled) {
@@ -349,7 +364,7 @@
   border: 0;
   background: none;
   color: var(--sots-extras-text);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
   line-height: 1.25;
   text-align: left;
   white-space: normal;
@@ -422,7 +437,7 @@
   min-width: 1rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-muted);
   border-radius: var(--sots-extras-corner-11);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-size: var(--sots-extras-text-12);
   line-height: 1;
@@ -460,7 +475,7 @@
 }
 
 .sots-extras.sots-dashboard .sots-clue-switches button[aria-pressed="false"] {
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 
@@ -486,7 +501,7 @@
   margin-right: var(--sots-extras-space-4);
   padding: 0 var(--sots-extras-space-5);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-paper-deep);
   font-size: var(--sots-extras-text-13);
   line-height: 1.4;
@@ -568,6 +583,7 @@
   width: 2.25rem;
   height: 2.25rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  border-radius: var(--sots-extras-corner-4);
   object-fit: cover;
 }
 
@@ -663,6 +679,31 @@
   color: var(--sots-extras-live);
 }
 
+.sots-extras.sots-dashboard .sots-screen-speaker textarea::placeholder {
+  color: color-mix(in srgb, var(--sots-extras-on-night) 80%, transparent);
+}
+
+/* what the players read a hidden speaker as */
+.sots-extras.sots-dashboard .sots-speaks-as {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+}
+
+.sots-extras.sots-dashboard .sots-speaks-as > button {
+  width: auto;
+  padding: 0 var(--sots-extras-space-8);
+  border: var(--sots-extras-size-line-thin) solid currentcolor;
+  border-radius: var(--sots-extras-corner-4);
+  background: none;
+  color: inherit;
+}
+
+.sots-extras.sots-dashboard .sots-speaks-as > button[aria-pressed="true"] {
+  background: var(--sots-extras-live);
+  color: var(--sots-extras-night);
+}
+
 .sots-extras.sots-dashboard .sots-screen-initial {
   display: flex;
   justify-content: center;
@@ -716,7 +757,7 @@
   height: 100%;
   min-height: 0;
   border: 0;
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   object-fit: cover;
   object-position: top;
 }
@@ -783,9 +824,9 @@
   margin: var(--sots-extras-space-4) 0 0;
   border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
   color: var(--sots-extras-muted);
-  font: 600 var(--sots-extras-text-16) var(--sots-extras-serif);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-16) var(--sots-extras-serif);
+  letter-spacing: calc(0.06em * var(--sots-extras-shape-spread));
+  text-transform: var(--sots-extras-shape-upper);
 }
 
 .sots-extras.sots-dashboard .sots-screen-opening-hint {
@@ -797,7 +838,8 @@
 /* light paper in either Foundry theme, as the drawer's notes */
 .sots-extras.sots-dashboard .sots-screen-opening-field {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 
@@ -823,7 +865,7 @@
 }
 
 .sots-extras.sots-dashboard .sots-screen-questions input {
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-dashboard .sots-screen-questions textarea {
@@ -834,7 +876,7 @@
 
 .sots-extras.sots-dashboard .sots-screen-question {
   grid-column: 1 / -1;
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-dashboard .sots-screen-answer {
@@ -894,6 +936,7 @@
   min-width: 0;
   margin: 0;
   border: 2px solid color-mix(in srgb, var(--sots-extras-on-night) 20%, transparent);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-night);
   color: var(--sots-extras-on-night);
   box-shadow: 0 2px 6px var(--sots-extras-shadow);
@@ -926,8 +969,8 @@
   height: 4rem;
   padding: 0;
   border: 0;
-  border-radius: 0;
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
 }
 
 .sots-extras.sots-dashboard .sots-screen-tile .sots-screen-face img {
@@ -952,6 +995,10 @@
   -webkit-line-clamp: 2;
 }
 
+.sots-extras.sots-dashboard .sots-screen-tile .sots-unseen {
+  padding: 0 var(--sots-extras-space-5) var(--sots-extras-space-2);
+}
+
 .sots-extras.sots-dashboard .sots-screen-hint {
   display: block;
   padding: 0 var(--sots-extras-space-5);
@@ -967,20 +1014,20 @@
 .sots-extras.sots-dashboard .sots-screen-tile.has-effects {
   display: grid;
   flex-basis: 15.25rem;
-  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: auto auto auto auto 1fr;
   grid-template-columns: 5.75rem 1fr;
 }
 
 .sots-extras.sots-dashboard .sots-screen-effects {
   display: flex;
   flex-direction: column;
-  grid-row: 1 / span 4;
+  grid-row: 1 / span 5;
   grid-column: 2;
   gap: var(--sots-extras-space-3);
   padding: var(--sots-extras-space-4) var(--sots-extras-space-5);
   contain: size;
   overflow-y: auto;
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 
@@ -988,7 +1035,7 @@
   display: flex;
   gap: var(--sots-extras-space-5);
   align-items: center;
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
   font-size: var(--sots-extras-text-13);
   line-height: 1.05;
 }
@@ -1019,6 +1066,7 @@
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
   background: var(--sots-extras-night);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras.sots-dashboard .sots-screen-tools button {
@@ -1029,7 +1077,7 @@
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-on-night);
   font-size: var(--sots-extras-text-12);
@@ -1043,11 +1091,6 @@
 .sots-extras.sots-dashboard .sots-screen-tile.is-over .sots-screen-tools .sots-screen-cross {
   background: var(--sots-extras-spirit);
   color: var(--sots-extras-night);
-}
-
-.sots-extras.sots-dashboard .sots-screen-tile.is-hidden {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--sots-extras-on-night) 60%, transparent);
 }
 
 /* the gold frame is a toggle's: who is speaking, or the hero the GM is looking through; a hero with something to try shows it in the label under */
@@ -1064,9 +1107,14 @@
   min-height: 4rem;
   margin: var(--sots-extras-space-4) var(--sots-extras-space-4) var(--sots-extras-space-4) 0;
   border: var(--sots-extras-size-line-thin) dashed color-mix(in srgb, var(--sots-extras-on-night) 60%, transparent);
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-night);
   color: var(--sots-extras-on-night);
+}
+
+.sots-extras.sots-dashboard .sots-screen-add.is-first {
+  width: auto;
+  padding: 0 var(--sots-extras-space-8);
 }
 
 .sots-extras.sots-dashboard .sots-screen-add[aria-expanded="true"] {
@@ -1099,7 +1147,8 @@
 .sots-extras.sots-dashboard .sots-screen-add-list input {
   flex: none;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 
@@ -1116,8 +1165,8 @@
 .sots-extras.sots-dashboard .sots-screen-add-rows h5 {
   margin: var(--sots-extras-space-4) 0 var(--sots-extras-space-2);
   color: var(--sots-extras-ink);
-  font: 600 var(--sots-extras-text-15) var(--sots-extras-serif);
-  font-variant: small-caps;
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-15) var(--sots-extras-serif);
+  font-variant: var(--sots-extras-shape-caps);
 }
 
 .sots-extras.sots-dashboard .sots-screen-add-rows button {
@@ -1130,7 +1179,7 @@
   min-height: 2rem;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-4);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-text);
   font-size: var(--sots-extras-text-15);
@@ -1150,7 +1199,7 @@
   object-position: top;
 }
 
-/* a spirit: a solid frame; a dashed one where only the GM knows */
+/* a spirit; one only the GM knows of says so under its name */
 .sots-extras.sots-dashboard .sots-screen-tile.is-spirit {
   border-color: var(--sots-extras-spirit);
   box-shadow: 0 0 0 2px var(--sots-extras-spirit);
@@ -1159,19 +1208,6 @@
 .sots-extras.sots-dashboard .sots-screen-tile.is-spirit .sots-screen-tools .sots-screen-spirit {
   background: var(--sots-extras-spirit);
   color: var(--sots-extras-night);
-}
-
-.sots-extras.sots-dashboard .sots-screen-tile.is-secret {
-  border-color: var(--sots-extras-night);
-  box-shadow: 0 0 0 2px var(--sots-extras-night);
-}
-
-.sots-extras.sots-dashboard .sots-screen-tile.is-secret::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border: 4px dashed var(--sots-extras-spirit);
-  pointer-events: none;
 }
 
 .sots-extras.sots-dashboard .sots-screen-tile.is-secret .sots-screen-tools .sots-screen-spirit {
@@ -1195,15 +1231,41 @@
 
 .sots-extras.sots-dashboard .sots-screen-revelation b {
   color: var(--sots-extras-ink);
-  font-variant: small-caps;
+  font-variant: var(--sots-extras-shape-caps);
+}
+
+/* the beat and the pen beside it; with no beat the pen stands alone */
+.sots-extras.sots-dashboard .sots-screen-now {
+  display: flex;
+  gap: var(--sots-extras-space-4);
+}
+
+.sots-extras.sots-dashboard .sots-stage-pen {
+  flex: none;
+  width: 2.125rem;
+  min-height: 2.125rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-paper);
+  box-shadow: 0 2px 0.5rem var(--sots-extras-shadow);
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-dashboard .sots-stage-pen[aria-pressed="true"] {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
 }
 
 /* the beat the GM is on: back, where the scene is, on */
 .sots-extras.sots-dashboard .sots-screen-beat {
   display: grid;
+  flex: 1;
+  min-width: 0;
   grid-template-columns: 2.125rem minmax(0, 1fr) 2.125rem;
   background: var(--sots-extras-paper);
   box-shadow: 0 2px 0.5rem var(--sots-extras-shadow);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras.sots-dashboard .sots-screen-beat button {
@@ -1212,6 +1274,15 @@
   border-radius: 0;
   background: var(--sots-extras-ink);
   color: var(--sots-extras-on-fill);
+}
+
+/* the bar's own ends are round, not where its arrows meet the name */
+.sots-extras.sots-dashboard .sots-screen-beat button:where(:first-child) {
+  border-radius: var(--sots-extras-corner-4) 0 0 var(--sots-extras-corner-4);
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat button:where(:last-child) {
+  border-radius: 0 var(--sots-extras-corner-4) var(--sots-extras-corner-4) 0;
 }
 
 .sots-extras.sots-dashboard .sots-screen-beat span {
@@ -1232,7 +1303,7 @@
   text-overflow: ellipsis;
 }
 
-/* its heading and note, edited where its clues are */
+/* the card's own: go there, its note, and with the pen on what kind of beat it is */
 .sots-extras.sots-dashboard .sots-screen-beatedit {
   display: flex;
   flex-wrap: wrap;
@@ -1240,16 +1311,17 @@
   margin-bottom: var(--sots-extras-space-6);
 }
 
-.sots-extras.sots-dashboard .sots-screen-beatedit .sots-screen-beat-title {
-  flex: 1 0 100%;
+.sots-extras.sots-dashboard .sots-screen-beat .sots-screen-beat-title {
+  width: 100%;
   min-width: 0;
-  height: auto;
-  padding: var(--sots-extras-space-2) 0;
-  border: 0;
-  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  border-radius: 0;
+  height: 1.5rem;
+  padding: 0 var(--sots-extras-space-4);
+  border: 2px solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: transparent;
-  font-weight: 700;
+  color: var(--sots-extras-ink);
+  font-weight: var(--sots-extras-weight-bold);
+  text-align: center;
 }
 
 .sots-extras.sots-dashboard .sots-screen-beatedit .sots-screen-beat-note {
@@ -1308,51 +1380,6 @@
   outline-offset: -2px;
 }
 
-/* a montage's rounds: whose turn each part is, and what they said under it */
-.sots-extras.sots-dashboard .sots-montage fieldset {
-  min-width: 0;
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  margin: 0 0 var(--sots-extras-space-8);
-  padding: var(--sots-extras-space-4) var(--sots-extras-space-8) var(--sots-extras-space-8);
-}
-
-.sots-extras.sots-dashboard .sots-montage-turn {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--sots-extras-space-4) var(--sots-extras-space-8);
-  align-items: center;
-  margin-top: var(--sots-extras-space-4);
-}
-
-.sots-extras.sots-dashboard .sots-montage-turn select,
-.sots-extras.sots-dashboard .sots-montage-turn :where(textarea) {
-  width: 100%;
-  min-width: 0;
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
-  color: var(--sots-extras-text);
-}
-
-/* whose turn it is stands over the names, which have the row to themselves */
-.sots-extras.sots-dashboard .sots-montage-turn b {
-  grid-column: 1 / -1;
-}
-
-.sots-extras.sots-dashboard .sots-montage-turn textarea {
-  grid-column: 1 / -1;
-  min-height: 2rem;
-  resize: vertical;
-}
-
-.sots-extras.sots-dashboard .sots-montage button {
-  width: auto;
-}
-
-.sots-extras.sots-dashboard .sots-screen-beatedit [aria-pressed="false"] {
-  opacity: 0.55;
-}
-
 /* the Map: the scenes by their links, the open scene's beats above them */
 .sots-extras.sots-dashboard .sots-screen-map {
   align-self: stretch;
@@ -1399,16 +1426,78 @@
   list-style: none;
 }
 
-.sots-extras.sots-dashboard .sots-screen-beats button {
-  width: auto;
-  height: auto;
-  padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
-  border: none;
-  border-radius: 0;
+/* more parts than one line holds stand in even columns, their names under one another */
+.sots-extras.sots-dashboard .sots-screen-beats.is-columns {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  gap: var(--sots-extras-space-3);
+  width: 100%;
+}
+
+/* a part is one box: its grip, its mark and its name */
+.sots-extras.sots-dashboard .sots-screen-part {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--sots-extras-size-tap);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-night-soft);
   color: var(--sots-extras-on-night);
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats :is(button, .sots-screen-part:not(:has(button))) {
+  display: flex;
+  gap: var(--sots-extras-space-4);
+  align-items: center;
+  justify-content: flex-start;
+  height: auto;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
   font-size: var(--sots-extras-text-14);
-  line-height: inherit;
+  line-height: 1.25;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats button {
+  flex: 1 1 auto;
+  align-self: stretch;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border: none;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+}
+
+.sots-extras.sots-dashboard .sots-part-mark {
+  display: flex;
+  flex: none;
+  gap: var(--sots-extras-space-4);
+  justify-content: center;
+  font-size: var(--sots-extras-text-12);
+}
+
+.sots-extras.sots-dashboard .sots-part-mark + span {
+  min-width: 0;
+  text-wrap: balance;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats.is-columns .sots-part-mark {
+  min-width: 0.9375rem;
+}
+
+/* in a column the mark of where the party is or was says enough */
+.sots-extras.sots-dashboard .is-columns :is(.is-current, .is-done) .fa-door-open {
+  display: none;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats:not(.is-columns) :not(.is-done) > .sots-part-mark:not(:has(i)) {
+  display: none;
 }
 
 .sots-extras.sots-rules .form-footer button {
@@ -1429,18 +1518,39 @@
   outline: 1px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
 }
 
-.sots-extras.sots-dashboard .sots-screen-beats button.is-done {
+.sots-extras.sots-dashboard .sots-screen-part:is(.is-done, :has(> .is-done)) {
   opacity: 0.65;
 }
 
-.sots-extras.sots-dashboard .sots-screen-beats button.is-done::before {
-  content: "\2713\00a0";
+.sots-extras.sots-dashboard .sots-screen-beats .is-done > .sots-part-mark::before {
+  content: "\2713";
 }
 
-.sots-extras.sots-dashboard .sots-screen-beats button.is-current {
+.sots-extras.sots-dashboard .sots-screen-part:is(.is-current, :has(> .is-current)) {
   background: var(--sots-extras-live);
   color: var(--sots-extras-on-turn, var(--sots-extras-c-text));
   font-weight: 700;
+}
+
+/* the one on the card, where the heroes are not */
+.sots-extras.sots-dashboard .sots-screen-part:has(> .is-read) {
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-c-ink);
+  opacity: 1;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats .sots-table-grip + button {
+  padding-inline: var(--sots-extras-space-4);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.sots-extras.sots-dashboard .sots-screen-part .sots-table-grip {
+  flex: none;
+  padding-inline-start: var(--sots-extras-space-4);
+  color: inherit;
+  font-size: var(--sots-extras-text-12);
+  cursor: grab;
 }
 
 /* stepped aside for the canvas, only the beat and the drawer stay, and the canvas takes every other click */
@@ -1558,7 +1668,7 @@
 
 .sots-extras.sots-rules fieldset .form-group {
   display: grid;
-  grid-template-columns: 1fr auto 4.5em;
+  grid-template-columns: minmax(0, 1fr) auto auto 4.5em;
   gap: var(--sots-extras-space-2) var(--sots-extras-space-10);
   align-items: center;
   min-height: 2.125rem;
@@ -1572,7 +1682,7 @@
   text-align: center;
 }
 
-/* the book's word, under a value the table changed */
+/* the book's word, beside a value the table changed */
 .sots-extras.sots-rules .sots-rules-book {
   grid-column: 1 / -1;
   display: flex;
@@ -1581,6 +1691,19 @@
   margin: 0;
   font-size: 0.85em;
   font-style: italic;
+}
+
+.sots-extras.sots-rules .form-group > .sots-rules-book {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.sots-extras.sots-rules .form-group > .sots-rules-page {
+  grid-column: 3;
+}
+
+.sots-extras.sots-rules .form-group > :is(input, select) {
+  grid-column: 4;
 }
 
 .sots-extras.sots-rules .is-changed > label {

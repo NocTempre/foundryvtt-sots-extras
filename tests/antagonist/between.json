@@ -1,0 +1,149 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Ending an adventure refills the hero but leaves the old Lifestyle and Repute standing, because no row in the window speaks of them.",
+    "state": "holds",
+    "tried": "tools/e2e/lifestyle.spec.mjs: the row 'Lifestyle and Repute' stands under An adventure ends, clears both, and Undo brings back the level and the Repute as it was; the row shows only where a hero has something to end (grants.mjs, livesNow)"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "The free move after the first adventure is judged by how many points were earned, so a generous first adventure makes it cost a point, or a late second one keeps it free.",
+    "state": "flaw",
+    "test": "tools/e2e/guides/between-adventures.spec.mjs",
+    "failed": "Never seen to fail: its test has not run on the build before the fix, where moving points went by the points earned (SotS p. 99, 204)."
+  },
+  {
+    "n": 3,
+    "kind": "misread",
+    "case": "The GM types the whole treasure in the Wealth row, taking it for the party's total, and every hero gets all of it.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-between.spec.mjs",
+    "failed": "the line of what each Hero gets: expected \"For each hero. Wealth in all: 8.\", received \"Wealth in all: 8.\" (one test for cases 3, 4, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Undo on a grant card takes back points that have already been spent, and leaves a pool below zero or a rank nobody paid for.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-between.spec.mjs",
+    "failed": "the line of what each Hero gets: expected \"For each hero. Wealth in all: 8.\", received \"Wealth in all: 8.\" (one test for cases 3, 4, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "A rank bought in the middle of an adventure raises the rank but not the points at hand, so the player cannot use what was just bought.",
+    "state": "holds",
+    "tried": "advance.mjs, rankBy adds the rank to the pool and refills nothing; tools/e2e/grants.spec.mjs shows it for Health"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Buying the rank that crosses a threshold does not give what comes with it, or a move that drops back below it does not take it away.",
+    "state": "holds",
+    "tried": "scripts/sheet/threshold.mjs and tools/e2e/grants.spec.mjs for the Threshold; hero-view.mjs, talentView opens a Talent by the rank as it stands, both ways. The window does not announce either beforehand, which the book does not ask"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Moving points swaps General points for Investigative ones at par, or leaves the source ability with more points at hand than its new rank.",
+    "state": "holds",
+    "tried": "advance-board.mjs, followMoves disables the other kind; fate-math.mjs, movedRanks refuses it again and counts all lines (tests/fate-math.test.mjs); rankBy caps the points at the new rank; one price for the set"
+  },
+  {
+    "n": 8,
+    "kind": "misread",
+    "case": "The player presses Spend after a move and believes the GM has agreed, though the window only says in small print that the GM has to.",
+    "state": "holds",
+    "tried": "advance.mjs, spendAdvance posts a card with each ability before and after, the cost, and the GM's Undo; the window says the GM has to agree"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Choosing a Lifestyle a second time in the same adventure charges again, or stacks Repute, or gives Low and High at once.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-between.spec.mjs",
+    "failed": "Never seen to fail: on the build before the fix the test stopped at a fault of its own, before it came to this."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "A hero with no Wealth gets stuck at the beginning of an adventure, or lives for nothing with no Repute against them.",
+    "state": "holds",
+    "tried": "tools/e2e/lifestyle.spec.mjs for the Ally, the Grudge and asking the GM; tools/e2e/antagonist-between.spec.mjs for the limit and the Undo."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "A brand-new hero is made to pay for a Lifestyle in the first adventure, or a hero who joins later is treated as if it were theirs too.",
+    "state": "holds",
+    "tried": "life-math.mjs, reputeOf gives none to a hero with no Lifestyle, and lifestyle.mjs, costRow shows no cost until one is picked. Nobody is prompted to choose; the module leaves that to the table"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Wealth turned in on a test only replaces ability points instead of adding to them, or is lost when the test is not rolled.",
+    "state": "holds",
+    "tried": "tests/life-math.test.mjs (paidWith) and tools/e2e/lifestyle.spec.mjs: Wealth adds to the ability's points, is taken only by the roll, and the card says who paid. The book is silent on bought points left over"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Give is pressed twice, or by two GMs, or while a player is spending, and points are doubled or lost.",
+    "state": "holds",
+    "tried": "ask.mjs answers once per window; the gift writes Earned and the player's spend writes the list of spends, so neither overwrites the other. A second Give for one adventure gets no warning: the book asks for none, and the card has an Undo"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Seven days of rest given in two parts never clear the lasting penalty, or a new wound inherits the days from the old one.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-between.spec.mjs",
+    "failed": "expected [-2, 0], received [-2, 1]"
+  },
+  {
+    "n": 15,
+    "kind": "misread",
+    "case": "The GM fills in Who assigns what, presses Save changes and thinks every hero now has the Ally rank, or presses Give once and thinks the numbers are saved.",
+    "state": "holds",
+    "tried": "grants.mjs, keepSetup changes only the defaults and Give once changes no default; tools/e2e/grants.spec.mjs keeps a set-up and sees no hero change; the window says 'Ranks each new hero gets'"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "Changing the Reason, or closing the window, throws away rows the GM has edited, and the unticked row with a condition is given anyway.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-between.spec.mjs",
+    "failed": "expected 1, received 2"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "The window with many rows and heroes grows past the smallest screen, and Give and the last rows are out of reach.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-between.spec.mjs at 1366 by 768."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "The hero's journal or its Granted page has been renamed or deleted, so a grant fails halfway or starts a second page.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-between.spec.mjs",
+    "failed": "the line of what each Hero gets: expected \"For each hero. Wealth in all: 8.\", received \"Wealth in all: 8.\" (one test for cases 3, 4, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "Costs that are missing or have been changed make the reminder on the sheet say something false, such as a rank being free or needing scores of points.",
+    "state": "holds",
+    "tried": "advance.mjs: a price not set or 0 is not offered, Spend is hidden with none, and the reminder is blank; tools/e2e/grants.spec.mjs shows it follow the GM's price. whole() makes a negative cost 0"
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "The player takes Low Repute pips for points of their own to spend, since they look like the High Repute ones and only the colour differs.",
+    "state": "holds",
+    "tried": "hero-lifestyle.hbs gives only High Repute a pile to spend; the GM spends either on the Party sheet's Factions tab with a card (party-factions.mjs); tools/e2e/lifestyle.spec.mjs shows no bonus on a test"
+  }
+]

@@ -1,11 +1,10 @@
-<section class="sots-design-made" style="--sots-extras-dot: {{color}}">
-  <div class="sots-design-name">
-    <input type="text" name="name" value="{{draft.name}}" aria-label="{{localize 'SOTS-EXTRAS.Design.Name'}}" {{#unless editable}}disabled{{/unless}}>
-    {{#if editable}}
+<section class="sots-design-made" data-endless style="--sots-extras-dot: {{color}}">
+  {{#if editable}}
+  <div class="sots-design-kind">
     <select name="kind" aria-label="{{localize 'SOTS-EXTRAS.Design.KindLabel'}}">{{#each kinds}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
     {{#if starts}}<select name="start" aria-label="{{localize 'SOTS-EXTRAS.Design.Start'}}"><option value="">{{localize "SOTS-EXTRAS.Design.Start"}}</option>{{#each starts}}<option value="{{id}}">{{name}}</option>{{/each}}</select>{{/if}}
-    {{/if}}
   </div>
+  {{/if}}
 
   <h4>{{localize "SOTS-EXTRAS.Design.Abilities"}} <small>{{localize "SOTS-EXTRAS.Design.Stands"}}</small></h4>
   {{#if own}}

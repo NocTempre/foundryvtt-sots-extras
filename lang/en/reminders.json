@@ -1,0 +1,17 @@
+{
+  "SOTS-EXTRAS": {
+    "Reminders": {
+      "Title": "Reminders",
+      "moves": "every {time}",
+      "onset": "Onset: {time}",
+      "duration": "Duration: {time}",
+      "Lose": "Lose {n} Health",
+      "LoseOpen": "Lose Health",
+      "Ask": "Ask for the test",
+      "Hint": "No clock runs: press this once that time has passed in the story.",
+      "Waits": "{name}'s test to resist {item} is still waiting in the chat.",
+      "More": "{n} more",
+      "All": "Reminders: {n}"
+    }
+  }
+}

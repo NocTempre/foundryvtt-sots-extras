@@ -13,8 +13,8 @@
   margin: 0;
   padding: 0 var(--sots-extras-space-4);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  border-radius: var(--sots-extras-corner-3);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   cursor: pointer;
 }
 
@@ -77,7 +77,43 @@
   justify-items: center;
 }
 
+/* what becomes of the last scene's tokens, right above the count */
+.sots-extras.sots-refresh-stack .sots-refresh-ask {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--sots-extras-space-6));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sots-extras-space-6);
+  width: 13rem;
+  padding: var(--sots-extras-space-8) var(--sots-extras-space-10);
+  border: var(--sots-extras-size-line-strong) solid var(--sots-extras-c-refresh);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+  text-shadow: none;
+  pointer-events: auto;
+}
+
+.sots-extras.sots-refresh-stack .sots-refresh-ask > b {
+  grid-column: 1 / -1;
+}
+
+.sots-extras.sots-refresh-stack .sots-refresh-ask > button {
+  width: auto;
+  border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-refresh-stack .sots-refresh-ask > button.is-main {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
+}
+
 .sots-extras .sots-tower {
+  display: block;
   position: relative;
   width: 2.5rem;
   height: calc(2.5rem + var(--sots-extras-rise) * var(--sots-extras-squeeze, 1));

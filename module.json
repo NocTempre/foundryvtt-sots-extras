@@ -2,7 +2,7 @@
   "id": "sots-extras",
   "title": "Swords of the Serpentine: Extras",
   "description": "Unofficial table aids for Swords of the Serpentine on the GUMSHOE system. Bring your own book: nothing from the books ships with this module. Get them from <a href=\"https://pelgranepress.com/product-category/gumshoe/swords-of-the-serpentine/\">Pelgrane Press</a> (the print book comes with the PDF) or <a href=\"https://www.drivethrurpg.com/en/publisher/340/pelgrane-press\">DriveThruRPG</a> (PDF). The adventure <a href=\"https://pelgranepress.com/2020/04/15/pay-what-you-want-for-free-rpg-day-adventures/\">Losing Face</a> is free, and Pelgrane's <a href=\"https://pelgranepress.com/category/products/swords-of-the-serpentine/\">articles for the game</a> are on its site.",
-  "version": "2026.12.23",
+  "version": "2026.12.25",
   "compatibility": {
     "minimum": "14",
     "verified": "14.371"
@@ -17,7 +17,7 @@
   "readme": "README.md",
   "changelog": "https://github.com/NocTempre/foundryvtt-sots-extras/blob/main/CHANGELOG.md",
   "manifest": "https://github.com/NocTempre/foundryvtt-sots-extras/releases/latest/download/module.json",
-  "download": "https://github.com/NocTempre/foundryvtt-sots-extras/releases/download/v2026.12.23/module.zip",
+  "download": "https://github.com/NocTempre/foundryvtt-sots-extras/releases/download/v2026.12.25/module.zip",
   "relationships": {
     "systems": [
       {
@@ -44,18 +44,20 @@
     "styles/values.css",
     "styles/sots-extras.css",
     "styles/frame.css",
+    "styles/locks.css",
     "styles/journal.css",
     "styles/sheet.css",
     "styles/importer.css",
     "styles/board.css",
     "styles/refresh.css",
+    "styles/reminders.css",
     "styles/chase.css",
     "styles/foe-card.css",
     "styles/dashboard.css",
     "styles/clue-manager.css",
     "styles/clue-board.css",
     "styles/picture.css",
-    "styles/rooms.css",
+    "styles/foci.css",
     "styles/scene.css",
     "styles/homes.css",
     "styles/editing.css",
@@ -64,6 +66,7 @@
     "styles/references.css",
     "styles/ask-test.css",
     "styles/beat-asks.css",
+    "styles/montage.css",
     "styles/hero-walk.css",
     "styles/carousel.css",
     "styles/range-maps.css",
@@ -76,7 +79,9 @@
     "styles/lifestyle.css",
     "styles/item-ranks.css",
     "styles/style.css",
-    "styles/official.css"
+    "styles/official.css",
+    "styles/moves.css",
+    "styles/pages.css"
   ],
   "languages": [
     {
@@ -147,7 +152,7 @@
     {
       "lang": "en",
       "name": "English",
-      "path": "lang/en/rooms.json"
+      "path": "lang/en/foci.json"
     },
     {
       "lang": "en",
@@ -217,12 +222,22 @@
     {
       "lang": "en",
       "name": "English",
+      "path": "lang/en/lock.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
       "path": "lang/en/asks.json"
     },
     {
       "lang": "en",
       "name": "English",
       "path": "lang/en/web-tools.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/reminders.json"
     }
   ],
   "packs": [

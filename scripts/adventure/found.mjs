@@ -26,6 +26,7 @@ import { harmFormula } from "../rules/harm-math.mjs";
 import { postHarm } from "../rules/harm.mjs";
 import { esc, words } from "../text.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
+import { lockHtml } from "../locks.mjs";
 
 const t = words("Found");
 
@@ -83,14 +84,14 @@ async function markFound(worldClue, by) {
 }
 
 /**
- * What finding a clue does to its finder, each on a damage card of its own.
+ * What finding a clue does to its finder, each on a damage card of its own. The whole table reads the card, so it names no clue meant for some of the heroes.
  * @param {any} worldClue
  * @param {any} actor
  */
 async function cost(worldClue, actor) {
   for (const track of /** @type {const} */ (["health", "morale"])) {
     const formula = harmFormula(worldClue.system.costs[track]);
-    if (formula) await postHarm({ name: actor.name, formula, on: actor, track, flavor: game.i18n?.format("SOTS-EXTRAS.Clue.Cost", { what: worldClue.name, name: actor.name }) });
+    if (formula) await postHarm({ name: actor.name, formula, on: actor, track, flavor: game.i18n?.format(`SOTS-EXTRAS.Clue.${worldClue.system.meant.length ? "CostOwn" : "Cost"}`, { what: worldClue.name, name: actor.name }) });
   }
 }
 
@@ -136,12 +137,12 @@ export async function takeClue(copy) {
 export async function giveDialog(worldClue) {
   const heroes = partyHeroes();
   if (!heroes.length) {
-    void ui.notifications?.warn(t("NoHeroes"));
+    void ui.notifications?.warn(t("NoHeroes"), { console: false });
     return;
   }
   const holders = new Set(findersOf(worldClue).map((a) => a.id));
   const rows = heroes
-    .map((/** @type {any} */ a) => `<label class="sots-give-row"><input type="checkbox" name="${a.id}" ${holders.has(a.id) ? "checked disabled" : ""}> ${esc(a.name)}</label>`)
+    .map((/** @type {any} */ a) => lockHtml(`<label class="sots-give-row"><input type="checkbox" name="${a.id}" ${holders.has(a.id) ? "checked" : ""}> ${esc(a.name)}</label>`, holders.has(a.id) ? game.i18n?.localize("SOTS-EXTRAS.Lock.Why.has") ?? "" : ""))
     .join("");
   const picked = await /** @type {any} */ (foundry.applications.api.DialogV2).prompt({
     window: { title: t("GiveTitle", { name: worldClue.name }) },
@@ -149,12 +150,19 @@ export async function giveDialog(worldClue) {
     content: `${boardHead({ name: worldClue.name })}<p>${esc(t("GiveHint"))}</p><div class="sots-give-list">${rows}</div>`,
     ok: {
       label: t("Give"),
-      callback: (/** @type {Event} */ _e, /** @type {HTMLButtonElement} */ button) => [...button.form?.querySelectorAll("input:checked:not(:disabled)") ?? []].map((el) => /** @type {HTMLInputElement} */ (el).name),
+      callback: (/** @type {Event} */ _e, /** @type {HTMLButtonElement} */ button) => {
+        const boxes = /** @type {HTMLInputElement[]} */ ([...button.form?.querySelectorAll("input[type=checkbox]:enabled") ?? []]);
+        return { given: boxes.filter((b) => b.checked).map((b) => b.name), taken: boxes.filter((b) => !b.checked && holders.has(b.name)).map((b) => b.name) };
+      },
     },
     rejectClose: false,
   });
-  if (!Array.isArray(picked) || !picked.length) return;
-  const made = await giveClue(worldClue, picked.map((id) => game.actors?.get(id)).filter(Boolean));
+  if (!picked) return;
+  // one who has it, unlocked and unticked: it is taken back
+  const losing = heroes.filter((/** @type {any} */ a) => picked.taken.includes(a.id));
+  for (const actor of losing) for (const copy of foundClues(actor).filter((i) => i.getFlag(MODULE_ID, SOURCE) === worldClue.uuid)) await takeClue(copy);
+  if (losing.length) ui.notifications?.info(t("Taken", { name: worldClue.name, who: losing.map((/** @type {any} */ a) => a.name).join(", ") }));
+  const made = await giveClue(worldClue, picked.given.map((/** @type {string} */ id) => game.actors?.get(id)).filter(Boolean));
   if (made.length) ui.notifications?.info(t("Given", { name: worldClue.name, n: made.length }));
 }
 
@@ -162,10 +170,10 @@ export async function giveDialog(worldClue) {
 export function registerFound() {
   Hooks.on("getItemContextOptions", (/** @type {any} */ _app, /** @type {any[]} */ options) => {
     options.push({
-      name: "SOTS-EXTRAS.Found.GiveTo",
+      label: "SOTS-EXTRAS.Found.GiveTo",
       icon: '<i class="fa-solid fa-hand-holding"></i>',
-      condition: (/** @type {HTMLElement} */ li) => Boolean(game.user?.isGM) && /** @type {any} */ (game.items?.get(String(li.dataset.entryId)))?.type === CLUE,
-      callback: (/** @type {HTMLElement} */ li) => giveDialog(game.items?.get(String(li.dataset.entryId))),
+      visible: (/** @type {HTMLElement} */ li) => Boolean(game.user?.isGM) && /** @type {any} */ (game.items?.get(String(li.dataset.entryId)))?.type === CLUE,
+      onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ li) => { void giveDialog(game.items?.get(String(li.dataset.entryId))); },
     });
   });
 }

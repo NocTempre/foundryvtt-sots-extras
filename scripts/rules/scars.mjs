@@ -314,7 +314,7 @@ async function onClick(button) {
   // the table's scene is Foundry's active one
   const scene = game.scenes.active;
   if (!scene) {
-    void ui.notifications?.warn(t("NoScene"));
+    void ui.notifications?.warn(t("NoScene"), { console: false });
     return;
   }
   const [was, n] = [scarOf(scene), int(button.dataset.sotsScar)];

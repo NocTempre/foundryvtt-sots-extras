@@ -35,6 +35,13 @@ export function bandOf(value, { hurt, wounded, out }) {
 }
 
 /**
+ * The band that counts: whoever was in the second stays there until the track is back at 0 (core pp. 78 and 82).
+ * @param {number} band the one the value sits in
+ * @param {number} had the one that counted until now
+ */
+export const heldBand = (band, had) => (band === 1 && had > 1 ? 2 : band);
+
+/**
  * The bands a change newly enters, in order; none when the value rises.
  * @param {number} from
  * @param {number} to

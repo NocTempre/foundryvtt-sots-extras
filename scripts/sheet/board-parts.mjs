@@ -7,7 +7,7 @@ import { needs } from "./how-math.mjs";
 import { leftHtml, stackHtml } from "./stack.mjs";
 import { iconHtml } from "./icons.mjs";
 import { abilityGroups } from "./ability-groups.mjs";
-import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
+import { paletteIcon } from "../rules/table-store.mjs";
 import { comesTo } from "../rules/malus-math.mjs";
 import { esc, words } from "../text.mjs";
 import { int, FACES } from "../numbers.mjs";
@@ -29,10 +29,9 @@ const groupRow = (category) => abilityGroups().find((g) => g.name === category) 
 export function boardHead({ name, who = "", category = "", track = "", attack = false, icon = "", color = "" }) {
   const group = groupRow(category);
   const own = color || group?.color || "var(--sots-extras-ink)";
-  const hurts = attack ? ["health", "morale"].map((x) => `--sots-extras-c-${x}: ${paletteColor(x) || own}`).join("; ") : "";
   // with nothing of its own it is a tool's: its frame stays neutral, with the icon of its track or the tools'
   const about = color || category ? "data-about" : "";
-  return `<header class="sots-board-head" ${about} data-hurts="${esc(attack ? track : "")}" style="--sots-extras-dot: ${esc(own)}; ${esc(hurts)}">${iconHtml(icon || (about ? group?.icon : paletteIcon(track || "bar")))}<b>${esc(name)}</b><i>${esc(who)}</i></header>`;
+  return `<header class="sots-board-head" ${about} data-hurts="${esc(attack ? track : "")}" style="--sots-extras-dot: ${esc(own)}">${iconHtml(icon || (about ? group?.icon : paletteIcon(track || "bar")))}<b>${esc(name)}</b><i>${esc(who)}</i></header>`;
 }
 
 /** What the die has to show, kept in step with the board by `refreshOdds`. */
@@ -172,14 +171,15 @@ export function refreshOdds(form) {
   const value = (/** @type {string} */ name) => /** @type {HTMLInputElement|null} */ (form.querySelector(`[name=${name}]`))?.value ?? "";
   const final = value("final");
   const spend = comesTo(Number(value("spend")) + Number(value("sanctum")), Number(/** @type {HTMLInputElement|null} */ (form.querySelector("[name=spend]"))?.dataset.each ?? 1));
-  const need = final === "" ? null : needs(Number(final), spend + onDie(form));
+  const adds = spend + onDie(form);
+  const need = final === "" ? null : needs(Number(final), adds);
   const needSays = () => {
     if (need === null) return t("Blank");
     if (need <= 1) return t("Any");
     return need > FACES ? t("Never", { n: need - FACES }) : t("Needs", { n: need });
   };
   strong.textContent = needSays();
-  span.textContent = spend ? t("Spend", { n: spend }) : "";
+  span.textContent = adds > 0 ? t("Spend", { n: adds }) : "";
   for (const [i, li] of [...band.querySelectorAll("li")].entries()) li.classList.toggle("is-hit", need !== null && i + 1 >= need);
 }
 

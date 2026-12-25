@@ -40,9 +40,21 @@
   min-height: 0;
   padding: 0 var(--sots-extras-space-8);
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
+  line-height: 1.5;
+}
+
+.sots-extras.sots-ask-dialog .sots-ask-more > .sots-add {
+  width: auto;
+  min-height: 0;
+  padding: 0 var(--sots-extras-space-8);
+  border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
+  background: none;
+  color: var(--sots-extras-ink);
+  font: inherit;
   line-height: 1.5;
 }
 
@@ -72,6 +84,24 @@
   margin: var(--sots-extras-space-4) 0;
 }
 
+.sots-extras.sots-ask-steps {
+  display: grid;
+  gap: var(--sots-extras-space-2);
+  margin: var(--sots-extras-space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-ask-steps > li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sots-extras-space-6);
+}
+
+.sots-extras.sots-ask-steps > li[data-passed="false"] > span {
+  text-decoration: line-through;
+}
+
 .sots-extras.sots-ask-card ul {
   display: grid;
   gap: var(--sots-extras-space-6);
@@ -80,22 +110,47 @@
   list-style: none;
 }
 
-.sots-extras.sots-ask-card li {
+.sots-extras.sots-ask-card ul li {
   display: flex;
   align-items: center;
   gap: var(--sots-extras-space-8);
   min-height: 1.75rem;
 }
 
-.sots-extras.sots-ask-card li b {
+.sots-extras.sots-ask-card ul li b {
   flex: 1;
 }
 
-.sots-extras.sots-ask-card li button {
+.sots-extras.sots-ask-card ul li button {
   width: auto;
   min-height: 0;
 }
 
 .sots-extras.sots-ask-card em[data-passed] {
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
+}
+
+/* the Difficulties one roll is held to, on the board, the card that asks and the roll's own: each under the one before */
+.sots-extras.sots-ask-dialog .form-group:is(.sots-ask-step, :has(> [name="gives"]:not([hidden]))) {
+  display: grid;
+  grid-template-columns: 5rem 4rem 1fr var(--sots-extras-size-tap);
+  gap: var(--sots-extras-space-8);
+  align-items: center;
+}
+
+.sots-extras.sots-ask-dialog :is([name="difficulty"], [name="also"]) {
+  flex: 0 0 4rem;
+  text-align: center;
+}
+
+.sots-extras.sots-ask-dialog :is([name="gives"], [name="alsoSays"]) {
+  flex: 1;
+}
+
+.sots-extras.sots-ask-dialog .form-group > input[type="text"] {
+  max-width: none;
+}
+
+.sots-extras.sots-ask-dialog .sots-ask-step > label {
+  visibility: hidden;
 }

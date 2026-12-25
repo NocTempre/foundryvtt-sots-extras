@@ -1,6 +1,6 @@
-<div class="tab sots-party-page {{tabs.abilities.cssClass}}" data-group="primary" data-tab="abilities">
+<div class="tab sots-party-page {{tabs.abilities.cssClass}}" data-group="primary" data-tab="abilities" data-endless>
   {{#if heroes.length}}
-  <table>
+  <table style="--sots-extras-heroes: {{heroes.length}}">
     <thead>
       <tr>
         <th scope="col">{{localize "SOTS-EXTRAS.Party.Heroes"}}</th>
@@ -17,9 +17,9 @@
       <tr class="sots-party-group"><th scope="rowgroup">{{#if own}}{{sotsIcon palette="ancestry"}}{{else}}{{sotsIcon group=name}}{{/if}}{{name}}</th>{{#each ../heroes}}<td></td>{{/each}}</tr>
       {{#each rows}}
       <tr {{#if none}}class="is-uncovered"{{/if}}>
-        <th scope="row">{{name}}</th>
+        <th scope="row" {{#if none}}data-tooltip="{{localize 'SOTS-EXTRAS.Party.Uncovered'}}"{{/if}}>{{name}}</th>
         {{#each cells}}
-        <td>{{#if rating}}<button type="button" data-action="openAbility" data-hero="{{hero}}" data-item="{{item}}" aria-label="{{localize 'SOTS-EXTRAS.Party.Left' name=by ability=../name n=pool of=rating}}">{{{pips}}}</button>{{/if}}</td>
+        <td>{{#if rating}}<button type="button" data-action="openAbility" data-hero="{{hero}}" data-item="{{item}}" aria-label="{{localize 'SOTS-EXTRAS.Party.Left' name=by ability=../name n=pool of=rating}}" data-tooltip>{{{pips}}}</button>{{/if}}</td>
         {{/each}}
       </tr>
       {{/each}}
@@ -38,14 +38,14 @@
           </span>
           <span class="sots-party-made">
             {{{pick}}}
-            <input type="number" min="0" step="1" data-field="ranks" value="{{ranks}}" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Ranks'}}" {{#if each}}disabled{{/if}}>
+            {{#sotsLock own open=ranksOpen}}<input type="number" min="0" step="1" data-field="ranks" value="{{ranks}}" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Ranks'}}">{{/sotsLock}}
           </span>
           <span class="sots-party-made"><input type="text" data-field="good" value="{{good}}" placeholder="{{localize 'SOTS-EXTRAS.Temporary.Good'}}" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Good'}}"></span>
           {{else}}{{name}}{{/if}}
           <small>{{#if each}}{{localize "SOTS-EXTRAS.Temporary.Each" n=ranks}}{{else}}{{localize "SOTS-EXTRAS.Temporary.LeftOf" n=left of=ranks}}{{/if}}{{#unless ../shapes}}{{#if good}} {{localize "SOTS-EXTRAS.Temporary.GoodFor" what=good}}{{/if}}{{/unless}}</small>
         </th>
         {{#each cells}}
-        <td>{{#if rating}}<button type="button" data-action="openAbility" data-hero="{{hero}}" data-item="{{item}}" aria-label="{{localize 'SOTS-EXTRAS.Party.Left' name=by ability=../name n=pool of=rating}}">{{{pips}}}</button>{{/if}}</td>
+        <td>{{#if rating}}<button type="button" data-action="openAbility" data-hero="{{hero}}" data-item="{{item}}" aria-label="{{localize 'SOTS-EXTRAS.Party.Left' name=by ability=../name n=pool of=rating}}" data-tooltip>{{{pips}}}</button>{{/if}}</td>
         {{/each}}
       </tr>
       {{/each}}

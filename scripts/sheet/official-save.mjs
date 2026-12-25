@@ -73,8 +73,8 @@ async function journalOf(actor) {
  */
 export class OfficialSave extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
-    classes: ["sots-extras", "sots-frame", "sots-official"],
-    window: { title: "SOTS-EXTRAS.Official.SaveTitle", resizable: true },
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-official"],
+    window: { title: "SOTS-EXTRAS.Official.SaveTitle" },
     position: opensAt("broad", "tall"),
     actions: { sheet: OfficialSave.#onSheet, forget: OfficialSave.#onForget, points: OfficialSave.#onPoints, save: OfficialSave.#onSave },
   });
@@ -105,6 +105,11 @@ export class OfficialSave extends RedrawsParts(HandlebarsApplicationMixin(Applic
   constructor(actor) {
     super({ id: `sots-extras-official-save-${actor.id}` });
     this.#actor = actor;
+  }
+
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    return { who: String(this.#actor.name) };
   }
 
   /** @override */

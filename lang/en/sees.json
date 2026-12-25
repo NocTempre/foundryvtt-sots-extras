@@ -2,6 +2,7 @@
   "SOTS-EXTRAS": {
     "Sees": {
       "Name": "What players see of a foe",
+      "Tip": "What players see of a foe: {now}. Click to change it to: {next}.",
       "Hint": "The rest is for the GM. A player always sees everything of a character they own.",
       "None": "Nothing",
       "Tracks": "Health and Morale",

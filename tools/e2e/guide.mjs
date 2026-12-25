@@ -42,9 +42,10 @@ async function front(/** @type {Page} */ page) {
   return await drawer.count() ? drawer : page.locator("#sidebar");
 }
 
-/** What a drag from the sidebar ends on: a window the step before opened may still be on its way. */
+/** What a drag from the sidebar ends on: a window the step before opened may still be on its way, and the dialog it was made in on its way out. */
 async function onto(/** @type {Page} */ page) {
-  await expect.poll(async () => (await front(page)).evaluate((el) => el.id), { message: "a window to drag onto" }).not.toBe("sidebar");
+  const at = async () => (await front(page)).evaluate((el) => (el.localName === "dialog" ? "dialog" : el.id), undefined, { timeout: 1000 }).catch(() => "gone");
+  await expect.poll(at, { message: "a window to drag onto" }).not.toMatch(/^(?:sidebar|dialog|gone)$/u);
   return front(page);
 }
 
@@ -78,6 +79,7 @@ const ACTS = {
   sidebar: [(_where, { what }, page) => page.locator(`#sidebar-tabs [data-tab][aria-label=${JSON.stringify(what)}]`), (at) => at.click()],
   controls: [(_where, { what }, page) => rail(page, "layers", what), (at) => at.click()],
   tool: [(_where, { what }, page) => rail(page, "tools", what), (at) => at.click()],
+  toolEdit: [(_where, { what }, page) => rail(page, "tools", what), (at) => at.click({ button: "right" })],
   tab: [(where, { what }) => where.locator('[data-action="tab"], [role="tab"]').filter({ hasText: exactly(what) }), (at) => at.click()],
   press: [(where, { what }) => control(where, what), (at) => at.click()],
   cast: [(_where, { what }, page) => control(castBar(page), what), (at) => at.click()],

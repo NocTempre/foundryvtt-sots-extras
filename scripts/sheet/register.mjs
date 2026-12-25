@@ -6,14 +6,17 @@
  * each sheet ability an actor gains.
  */
 import { PartySheet, registerPartySheet } from "./party-sheet.mjs";
+import { registerPartyFactions } from "./party-factions.mjs";
+import { registerAdvance } from "./advance.mjs";
 import { registerCards } from "./cards.mjs";
 import { registerHow } from "./how.mjs";
 import { FoeSheet } from "./foe-sheet.mjs";
 import { registerArt } from "./art.mjs";
+import { followArt } from "./art-follow.mjs";
 import { registerPicker } from "./art-picker.mjs";
 import { registerJournalArt } from "./journal-art.mjs";
 import { registerMiniSheet, showMini } from "./mini-sheet.mjs";
-import { followTokens, registerRefreshStack } from "./refresh-stack.mjs";
+import { registerRefreshStack, showStack } from "./refresh-stack.mjs";
 import { HeroSheet, LAYOUT } from "./hero-sheet.mjs";
 import { FOLDED, MINI } from "./hero-view.mjs";
 import { registerFound } from "../adventure/found.mjs";
@@ -84,6 +87,7 @@ function registerDrawn() {
   DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, PartySheet, { types: /** @type {any} */ (["party"]), makeDefault: true, label: "SOTS-EXTRAS.Party.SheetLabel" });
   void foundry.applications.handlebars.loadTemplates({
     sotsTabs: `modules/${MODULE_ID}/templates/tabs.hbs`,
+    sotsUnseen: `modules/${MODULE_ID}/templates/unseen.hbs`,
     sotsGroup: `modules/${MODULE_ID}/templates/hero-group.hbs`,
     sotsSwords: `modules/${MODULE_ID}/templates/swords.hbs`,
     sotsPlan: `modules/${MODULE_ID}/templates/plan.hbs`,
@@ -109,6 +113,9 @@ function registerDrawn() {
 export function registerSheets() {
   registerThresholds();
   registerArt();
+  Hooks.once("ready", () => {
+    void followArt();
+  });
   registerPicker();
   registerJournalArt();
   registerMiniSheet();
@@ -117,6 +124,8 @@ export function registerSheets() {
   registerHow();
   registerFound();
   registerPartySheet();
+  registerPartyFactions();
+  registerAdvance();
   Hooks.once("init", () => {
     registerSettings();
     registerDrawn();
@@ -163,7 +172,7 @@ export function registerSheets() {
   const pooled = () => {
     HeroSheet.showPartyPools();
     void showMini();
-    followTokens();
+    void showStack();
   };
   Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => {
     if (actor.type === "party" && changes.flags?.[MODULE_ID]?.[POOLS]) pooled();

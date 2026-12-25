@@ -1,0 +1,151 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "The GM can turn a finished failure into a success, or the reverse, by picking another number in the Difficulty list on the result card.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-rolls.spec.mjs",
+    "failed": "expected 0, received -3 (one test for cases 1, 13, 15; it stops at this, its first check)"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "An attack card says it failed and that it hit at the same time, and still offers to apply the damage.",
+    "state": "holds",
+    "tried": "scripts/sheet/test-pay.mjs meetsNow and scripts/sheet/cards.mjs work from the same sum; the picture's 30/3 mix is boards.spec.mjs setting the card's Threshold by hand."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "A Difficulty the GM chose to keep in words leaks to the player as a number.",
+    "state": "holds",
+    "tried": "tools/e2e/ask-test.spec.mjs; how.mjs leaves out the rows the number could be read from."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Trying again charges the wrong minimum: it does not demand more points than the last attempt, or offers a retry nobody can pay for.",
+    "state": "holds",
+    "tried": "tools/e2e/retry.spec.mjs, tests/retry-math.test.mjs"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "What is Best in Life changes a finished result, but what hangs on that result stays behind.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-rolls.spec.mjs",
+    "failed": "expected \"Passed\", received \"Failed\""
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "A refused spend is refunded wrongly when it is answered twice, late, or after the pool changed.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-rolls.spec.mjs",
+    "failed": "expected \"but for what has changed since\", received \"Undone.\" (one test for cases 6, 16; it stops at this, its first check)"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "A spend that needs the GM's word is made while no GM is connected, and the points vanish or it goes through unasked.",
+    "state": "declined",
+    "reason": "Present choice: the points are taken and the request waits on its card for a GM (undo.mjs, told.spec.mjs). A Custom spend asks nobody; the GM has Undo."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "A bought Threshold bonus outlives the single attack it is good for, or a bought Armor outlives its round.",
+    "state": "holds",
+    "tried": "tools/e2e/roll-inputs.spec.mjs, spend.spec.mjs"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Helping another adds every point the helper paid instead of all but one, or takes the helper's points when the leader never rolls.",
+    "state": "holds",
+    "tried": "tools/e2e/contest.spec.mjs, scripts/rules/assist.mjs: least(), and the GM's Undo beside each answer until the roll. Points do not come back by themselves if the leader never rolls: the call stays open."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "A group test led by one hero mishandles those who cannot pay to come along.",
+    "state": "holds",
+    "tried": "tools/e2e/contest.spec.mjs, assist.mjs sum(): what each paid is in the roll's Undo."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "A hero without the ability is asked for the test and can roll it like anyone else, with nothing said.",
+    "state": "declined",
+    "reason": "Present choice: heroes with no ranks are named so and not picked; the GM may still pick them (ask-test.spec.mjs)."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "One ask is answered more than once, or by someone it was not meant for.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-book-rules.spec.mjs",
+    "failed": "Never seen to fail: on the build before the fix the test stopped before it came to this, at the field for who bolts first; there a second open board could roll the test again (SotS p. 58)."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "The board spends points that are no longer in the pool, because the pool changed while it was open.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-rolls.spec.mjs",
+    "failed": "expected 0, received -3 (one test for cases 1, 13, 15; it stops at this, its first check)"
+  },
+  {
+    "n": 14,
+    "kind": "misread",
+    "case": "The glass with a stroke through it is read as not available or not allowed, although it marks a bonus already counted that a click would take back.",
+    "state": "holds",
+    "tried": "tools/e2e/boards.spec.mjs: the used icon is no button and says what was used."
+  },
+  {
+    "n": 15,
+    "kind": "misread",
+    "case": "A named level stays lit while the Difficulty is another number, so the player believes the test is of that level.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-rolls.spec.mjs",
+    "failed": "expected 0, received -3 (one test for cases 1, 13, 15; it stops at this, its first check)"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "Undoing a saved change from the chat card wipes out what was changed by hand since, or works twice.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-rolls.spec.mjs",
+    "failed": "expected \"but for what has changed since\", received \"Undone.\" (one test for cases 6, 16; it stops at this, its first check)"
+  },
+  {
+    "n": 17,
+    "kind": "misread",
+    "case": "In a test the GM asked for, Save changes is lit though nothing was changed, and the player takes it for the way to hand in the test.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-rolls.spec.mjs: the button is off with nothing to save."
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "A player stacks a second point on a bought effect, or spends with Off chosen, and believes more was bought than was.",
+    "state": "declined",
+    "reason": "Present choice: points are the table's to change and 0 is for one the GM gives (spend-board.mjs)."
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "A player spends the points of an Enemy or a Grudge as if they were their own.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-book-rules.spec.mjs",
+    "failed": "Never seen to fail: on the build before the fix the test stopped before it came to this, at the check for party.3; there a player could click an Enemy's or a Grudge's points on the hero sheet (SotS p. 54, 55)."
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "On the smallest screen a full board pushes Roll once out of reach, and without a mouse the board cannot be opened at all.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-rolls.spec.mjs",
+    "failed": "the save button is cut off"
+  }
+]

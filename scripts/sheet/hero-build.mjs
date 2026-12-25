@@ -6,7 +6,7 @@
 import { ability, abilityKey, roleOf } from "./abilities.mjs";
 import { abilityOf, addedAbilities } from "./ability-groups.mjs";
 import { isGear } from "./afflictions.mjs";
-import { pointsFor, tally } from "./build.mjs";
+import { bonusFor, pointsFor, tally } from "./build.mjs";
 import { thresholdFor } from "./foe-build.mjs";
 import { advancement, sheetOf, wealthOf } from "./homes.mjs";
 import { TRACKS, keyOf } from "./layout.mjs";
@@ -97,6 +97,9 @@ export const sorceryRanks = (/** @type {any} */ actor) => opensOf(actor).reduce(
 /** The ranks that give a Sphere each: those of Sorcery, and Spirit Sight's where an optional rule says so. */
 export const sphereRanks = (/** @type {any} */ actor) => sorceryRanks(actor) + (optionOn("sightSpheres") ? rating(abilityOf(actor, "spirit-sight")) : 0);
 
+/** The most ranks an Investigative ability may have without the GM's word: its own, else the rules'; null while neither says. */
+export const capOf = (/** @type {any} */ item) => item.getFlag(MODULE_ID, "cap") ?? rulesValues().investigativeCap ?? null;
+
 /** What a mark on such a language says. */
 const saysShort = (/** @type {{need: number, have: number, from: string}} */ s) => game.i18n?.format("SOTS-EXTRAS.Sheet.LanguageShort", s) ?? "";
 
@@ -156,7 +159,7 @@ export function buildOf(actor) {
   const players = whole(rulesValues().buildPlayers) || seats;
   const tiers = getTable("heroTiers").filter((r) => r.name).map((r) => ({ ...r, picked: r.name === sheet.tier }));
   const lines = tally(ranks, rulesValues(), pointsFor(getTable("buildPoints"), players), tiers.find((r) => r.picked), { players, added: addedAbilities(), printed: Number(sheet.printed) || 0, given: sheet.given });
-  return lines.length ? { lines: lines.map((l) => ({ ...l, over: l.both || l.top > 0 || (l.have > l.of && l.key !== "gear"), label: label(l.key) })), players, tiers } : null;
+  return lines.length ? { lines: lines.map((l) => ({ ...l, over: l.both || l.top > 0 || (l.have > l.of && l.key !== "gear"), label: label(l.key) })), players, tiers, bonus: Number(sheet.printed) ? 0 : bonusFor(ranks, rulesValues()) } : null;
 }
 
 /**
@@ -178,6 +181,7 @@ export function factsOf(actor) {
   const stats = actor.system.stats ?? {};
   const { spheres, languages, short } = countsOf(actor);
   const sorcery = sorceryOf(actor);
+  const casts = abilityOf(actor, "sorcery");
   const labels = /** @type {Partial<Record<string, string>>|undefined} */ (CONFIG.Actor.typeLabels);
   const origin = game.i18n?.localize(labels?.pc ?? "") ?? "";
   const name = String(actor.name ?? "").trim();
@@ -186,11 +190,11 @@ export function factsOf(actor) {
     adjectives: String(sheet.adjectives ?? ""),
     // the name Foundry gives a new actor is not one the player chose
     named: Boolean(name) && name !== origin && !(name.startsWith(`${origin} (`) && name.endsWith(")")),
-    sorcery: { ranks: sorceryRanks(actor), both: opensOf(actor).filter(Boolean).length > 1, spheres, aimed: !sorcery || pickedTracks(sorcery).length === 1, learned: Boolean(String(sheet.learned ?? "").trim()) },
+    sorcery: { ranks: sorceryRanks(actor), both: opensOf(actor).filter(Boolean).length > 1, cast: casts && !outOfPlay(casts) ? rating(casts) : 0, spheres, aimed: !sorcery || pickedTracks(sorcery).length === 1, learned: Boolean(String(sheet.learned ?? "").trim()) },
     languages: { ...languages, unmet: Object.keys(short).length },
     thresholds: TRACKS.map(({ key, threshold }) => {
-      const points = rating(actor.items.find((/** @type {any} */ i) => isTrack(i) && i.system.resourceId === key));
-      return { key: threshold, now: Number(stats[threshold]) || 0, book: points && !sheet.ownThreshold?.[key] ? thresholdFor(points, rulesValues()) : null };
+      const track = actor.items.find((/** @type {any} */ i) => isTrack(i) && i.system.resourceId === key);
+      return { key: threshold, now: Number(stats[threshold]) || 0, book: track && !sheet.ownThreshold?.[key] ? thresholdFor(rating(track), rulesValues()) : null };
     }),
     grit: [{ key: "grit", now: Number(stats.grit) || 0, book: said("buildGrit") }],
     start: [

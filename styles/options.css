@@ -26,6 +26,7 @@
   flex: none;
   width: auto;
   border: var(--sots-extras-size-line) solid var(--sots-extras-c-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-c-ink);
   font-family: var(--sots-extras-serif);
@@ -106,6 +107,7 @@
   margin-left: auto;
   padding: 0 var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-on-night);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-c-on-night);
   font-size: var(--sots-extras-text-13);

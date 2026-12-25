@@ -1,0 +1,150 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "The core clue that points on to the last scene is not a clue in the window.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-adv-web.spec.mjs",
+    "failed": "scene 7's clues: expected [{ core: true, gm: true, note: false, scenes: [8] }], received []"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "A fight brings one wave only, and the second is nowhere to be seen.",
+    "state": "holds",
+    "tried": "tools/e2e/adventure-steps.spec.mjs for the waves; the scene's step tells of the later one."
+  },
+  {
+    "n": 3,
+    "kind": "misread",
+    "case": "Clues for two different outcomes are counted together, so a table that played right looks as if it missed half.",
+    "state": "holds",
+    "tried": "Read in register/web/pelgrane.json, clue8 to clue14 of article4: each has its condition as a note, shown in its row."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "The prize of an adventure does not come in as an object that can be edited and given to somebody.",
+    "state": "flaw",
+    "test": "tests/story.test.mjs",
+    "failed": "Cannot destructure property 'finders' of 'rowOf(...)' as it is undefined: the old register has no such row (one test for cases 1, 4, 5, 6, 12, 13; it stops at this, its first check)"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "An epilogue with its payment and lasting results is lost, because it is not an act.",
+    "state": "flaw",
+    "test": "tests/story.test.mjs",
+    "failed": "Cannot destructure property 'finders' of 'rowOf(...)' as it is undefined: the old register has no such row (one test for cases 1, 4, 5, 6, 12, 13; it stops at this, its first check)"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "What a hero learns for free and what costs a point are one clue, so sharing one gives away the other.",
+    "state": "flaw",
+    "test": "tests/story.test.mjs",
+    "failed": "Cannot destructure property 'finders' of 'rowOf(...)' as it is undefined: the old register has no such row (one test for cases 1, 4, 5, 6, 12, 13; it stops at this, its first check)"
+  },
+  {
+    "n": 7,
+    "kind": "misread",
+    "case": "A cast member with the crossed-out eye is announced to the players by name when the GM clicks the card.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-stage.spec.mjs: someone hidden speaks as Hidden."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Once the last fight starts, the turn order and the chat tell players who the monster is.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-adv-lf-core.spec.mjs, case 5 of Losing Face: players read the token's name, which the GM sets."
+  },
+  {
+    "n": 9,
+    "kind": "misread",
+    "case": "The step says all clues are found while a hero is said to have found none.",
+    "state": "holds",
+    "tried": "Read in scripts/dashboard/clue-state.mjs: what anyone can see is given as the scene opens, and a hero's own count is what they found."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Characters who borrow core statistics come in blank without a warning, or those without any get one.",
+    "state": "flaw",
+    "test": "tests/story.test.mjs",
+    "failed": "expected one scene with the foes ['foe1', 'standin1'], received 'foe1' alone and 'standin1' in a second entry"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Importing a second article wipes or doubles a foe that the GM filled in by hand.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-adv-web.spec.mjs: one key a foe for the site, and one that is there is left as it is."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "A gang of a set size is multiplied by the number of heroes, or arrives without its size.",
+    "state": "flaw",
+    "test": "tests/story.test.mjs",
+    "failed": "Cannot destructure property 'finders' of 'rowOf(...)' as it is undefined: the old register has no such row (one test for cases 1, 4, 5, 6, 12, 13; it stops at this, its first check)"
+  },
+  {
+    "n": 13,
+    "kind": "misread",
+    "case": "Ways of approaching someone are ticked as found clues, cut off from their ability and the branch they belong to.",
+    "state": "flaw",
+    "test": "tests/story.test.mjs",
+    "failed": "Cannot destructure property 'finders' of 'rowOf(...)' as it is undefined: the old register has no such row (one test for cases 1, 4, 5, 6, 12, 13; it stops at this, its first check)"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Seven steps along the top do not fit once the sidebar is open or a step gets a longer name.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-small-screen.spec.mjs at 1366 by 768 with the sidebar open: every step reached by the keys, whole and marked."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "The people of a crowd do not come in as cast, or lose their opening line.",
+    "state": "holds",
+    "tried": "Read in register/web/pelgrane.json, person7 to person10 of article41; tools/e2e/adventures-web.spec.mjs plays the scene."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "Clues meant only for heroes who ask are posted to everybody with the rest.",
+    "state": "holds",
+    "tried": "Read in register/web/pelgrane.json, clue12, clue13 and clue23 of article7: each has finders and a condition, and nothing gives them by itself."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "A printed way out to a scene that was never printed leaves a dead link or an empty scene.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-adv-web.spec.mjs: the scene leads only to one that is there, and the other way stands as a step."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "What happens to the heroes for killing someone rather than defeating them is neither shown nor given.",
+    "state": "flaw",
+    "test": "tests/story.test.mjs",
+    "failed": "expected the adventure's rewards beside its foes, received 'foe1' alone and 'standin1' in a second entry (one test for cases 10, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "The text the GM needs is not at hand while playing, because the steps are only headings.",
+    "state": "holds",
+    "tried": "tools/e2e/adventures-web.spec.mjs plays every step; each step's notes hold its text."
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "The site is slow, gone or lacks one article in the middle of the import, and half an adventure is left that looks complete.",
+    "state": "holds",
+    "tried": "Read in scripts/importer/import-run.mjs: a site that fails writes nothing, and an article gone or changed is listed in the report."
+  }
+]

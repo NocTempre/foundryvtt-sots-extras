@@ -27,12 +27,12 @@
 
 .sots-extras.sots-dashboard .sots-board-switches p {
   flex: none;
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras.sots-dashboard .sots-board-bar input {
   flex: 1;
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 
@@ -42,7 +42,8 @@
   min-height: 2rem;
   padding: 0 var(--sots-extras-space-12);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 
@@ -110,7 +111,7 @@
   color: var(--sots-extras-ink);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-18);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
   line-height: 1.25;
 }
 
@@ -120,7 +121,8 @@
   flex-direction: column;
   padding: var(--sots-extras-space-14) var(--sots-extras-space-10) var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
 }
 
 .sots-extras.sots-dashboard .sots-board-card.is-lead {
@@ -195,7 +197,7 @@
   padding: 0;
   border: 0.125rem solid var(--sots-extras-health);
   border-radius: 50%;
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   transform: translate(-50%, -50%);
 }

@@ -43,11 +43,11 @@
     {{/if}}
   </div>
   {{else}}
-  <span class="sots-carousel-name">{{name}}</span>
+  <span class="sots-carousel-name{{#if numbered}} is-numbered{{/if}}">{{#if numbered}}<span>{{numbered.stem}}</span><b> {{numbered.nth}}</b>{{else}}{{name}}{{/if}}</span>
   {{#if aim}}<button type="button" class="sots-carousel-target" data-action="aim" aria-pressed="{{#if targeted}}true{{else}}false{{/if}}" data-tooltip="{{aim}}" aria-label="{{aim}}"><i class="fa-solid fa-crosshairs"></i></button>{{/if}}
   {{#if ward}}<span class="sots-carousel-ward" data-tooltip="{{ward.label}}" aria-label="{{ward.label}}"><i class="fa-solid fa-shield-halved"></i> {{ward.left}}</span>{{/if}}
   {{> "modules/sots-extras/templates/marks.hbs" this}}
-  {{#if hidden}}{{#if @root.isGM}}<button type="button" class="sots-carousel-in" data-action="bringIn">{{localize "SOTS-EXTRAS.Carousel.BringIn"}}</button>{{/if}}{{/if}}
+  {{#if hidden}}{{> sotsUnseen}}{{#if @root.isGM}}<button type="button" class="sots-carousel-in" data-action="bringIn">{{localize "SOTS-EXTRAS.Carousel.BringIn"}}</button>{{/if}}{{/if}}
   {{/if}}
   {{#unless card.foe}}{{#if effects.icons.length}}<span class="sots-carousel-effects" data-tooltip-html="{{effects.tooltip}}">{{#each effects.icons}}<img src="{{img}}" alt="{{name}}">{{/each}}</span>{{/if}}{{/unless}}
 </li>

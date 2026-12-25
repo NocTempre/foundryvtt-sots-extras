@@ -12,7 +12,7 @@ import { piecesAt } from "./pieces.mjs";
 /**
  * @typedef {object} ExtraRow
  * @property {string} key neutral, one of a kind in its site
- * @property {"profession"|"ability"|"talent"|"sphere"|"name"|"table"} kind what it becomes; a name is what an optional rule calls the printed ability in `abilities`
+ * @property {"profession"|"ability"|"talent"|"sphere"|"gear"|"name"|"table"} kind what it becomes; gear is of a sorcerous kind; a name is what an optional rule calls the printed ability in `abilities`
  * @property {number} block where it stands
  * @property {WebOp} [name] what it is called; by the article's title where it has no name of its own
  * @property {WebOp[]} text what is said of it, a paragraph each

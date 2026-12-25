@@ -12,8 +12,8 @@ import { otherTalent } from "../rules/option-play.mjs";
 import { effectChoices } from "../rules/effect-form.mjs";
 import { inEffect } from "../rules/in-effect.mjs";
 import { givenBy, nameOf, ranksNow } from "../rules/ranks.mjs";
-import { statNow } from "../rules/round-boost.mjs";
-import { isWorn, rollsOf, spheresLent, usesOf, wearable, withWorn } from "../rules/worn.mjs";
+import { iconicGrit, iconicOf, statNow, wornNow } from "../rules/round-boost.mjs";
+import { isWorn, rollsOf, spheresLent, usesOf, wearable } from "../rules/worn.mjs";
 
 import { glyphsOf } from "../rules/curses.mjs";
 import { namesView } from "../rules/names.mjs";
@@ -29,7 +29,7 @@ import { getTable, paletteColor } from "../rules/table-store.mjs";
 import { bandOf, edgesOf } from "../rules/bands.mjs";
 import { advanceRow, spendsOffered } from "./advance.mjs";
 import { goodFor, temporaryOf } from "./temporary.mjs";
-import { sorceryRanks, countsOf, professionOf } from "./hero-build.mjs";
+import { capOf, sorceryRanks, countsOf, professionOf } from "./hero-build.mjs";
 import { lifeContext } from "./lifestyle.mjs";
 import { factionsFor } from "./factions.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
@@ -162,6 +162,12 @@ function talentView(item, gender) {
   return { id: item.id, name, ability: item.name, note, at, open, use, rolls: use === "attack" || use === "pocket", usable: open && use !== "card", hint, label: `${name}: ${hint}` };
 }
 
+/** The open Talent of a hero's ability: its name, and the page or words on it; null before the rank opens it. */
+export function openTalent(/** @type {any} */ actor, /** @type {any} */ item) {
+  const view = talentView(item, String(actor.getFlag(MODULE_ID, SHEET)?.gender ?? ""));
+  return view?.open ? { name: view.name, tip: view.note ?? "" } : null;
+}
+
 /**
  * The small view of a hero, over the hotbar and as the shrunk sheet: Health
  * and Morale with the band each is in, and the trained abilities, each open
@@ -177,8 +183,13 @@ export function smallView(actor) {
       const talent = type === "generalAbility" ? talentView(r.item, gender) : null;
       return { id: r.id, name: r.name, plan: planShown(r.item), take: takeShown(r.item), talent: talent?.open ? talent : null, color: granted(r.item, r.key) || groupColor(r.category), circles: lessStack(r.item, circles(r.rating, r.rating, r.pool)).map((c) => ({ ...c, ghost: c.n <= ghostRanksOf(r.item) })) };
     });
+  const box = TRACKS.flatMap(({ name, threshold, soak, soakLabel }) => [[threshold, `${name} Threshold`], [soak, soakLabel]].map(([key, label]) => {
+    const [value, own] = [statNow(actor, key), int(actor.system.stats?.[key])];
+    return { key, label, value, changed: value === own ? "" : game.i18n?.format("SOTS-EXTRAS.InEffect.Own", { n: String(own) }) };
+  }));
   return {
     actor: { name: actor.name, img: actor.img },
+    gm: game.user?.isGM ? { box, effects: inEffect(actor) } : null,
     tracks: TRACKS.filter(({ key }) => byKey.has(key)).map(({ name, key }) => {
       const track = /** @type {"health"|"morale"} */ (key);
       const { pool } = numbers(byKey.get(key));
@@ -245,9 +256,6 @@ function weaponLine(weapon) {
   const n = Number(weapon.system.damage.modifier) || 0;
   return { id: String(weapon.id), label: `${weapon.name} ${n < 0 ? n : `+${n}`}` };
 }
-
-/** The most ranks an Investigative ability may have without the GM's word: its own, else the rules'; null while neither says. */
-const capOf = (/** @type {any} */ item) => item.getFlag(MODULE_ID, "cap") ?? rulesValues().investigativeCap ?? null;
 
 /** What a hero hides a weapon with. */
 export const stealthOf = (/** @type {any} */ actor) => actor.items.find((/** @type {any} */ i) => i.type === "generalAbility" && abilityKey(i, MODULE_ID) === "stealth");
@@ -352,7 +360,7 @@ function statShown(app, stat) {
   const n = statNow(actor, stat);
   if (n === int(actor.system.stats?.[stat])) return { now: "", worn: "" };
   if (app.editing !== "character") return { now: String(n), worn: "" };
-  const geared = withWorn(actor, stat);
+  const geared = wornNow(actor, stat);
   return { now: "", worn: n === geared ? t("WithGear", { n: geared }) : (game.i18n?.format("SOTS-EXTRAS.InEffect.Now", { n: String(n) }) ?? "") };
 }
 
@@ -467,10 +475,17 @@ function sorceryHurts(actor) {
   return { id: item.id, free: freeNow(actor), tracks: TRACKS.map(({ key, name }) => ({ key, name, on: picked.length === 1 && picked[0] === key })) };
 }
 
+/** How much of a hero's gear is iconic, and the Grit it gives once it is enough; "" for none. */
+function iconicSays(/** @type {any} */ actor) {
+  const [n, grit] = [iconicOf(actor), iconicGrit(actor)];
+  if (!n) return "";
+  return game.i18n?.format(`SOTS-EXTRAS.Homes.${grit ? "IconicGrit" : "IconicCount"}`, { n: String(n), grit: String(grit) }) ?? "";
+}
+
 /** @param {any} a an Allegiance's line */
 function allegianceRow(a) {
   const owed = a.side === "against" ? "Grudge" : "Favor";
-  return { ...a, circles: circles(CIRCLES.allegiance, a.rating, a.pool), owedMany: a.unranked > 1, owedLabel: `${game.i18n?.localize(`SOTS-EXTRAS.Homes.${owed}`)}: ${a.unranked}`, owedHint: game.i18n?.localize(`SOTS-EXTRAS.Homes.${owed}Hint`) };
+  return { ...a, circles: circles(Math.max(CIRCLES.allegiance, a.rating), a.rating, a.pool), owedMany: a.unranked > 1, owedLabel: `${game.i18n?.localize(`SOTS-EXTRAS.Homes.${owed}`)}: ${a.unranked}`, owedHint: game.i18n?.localize(`SOTS-EXTRAS.Homes.${owed}Hint`) };
 }
 
 /**
@@ -512,10 +527,10 @@ async function journalContext(app) {
   const uuid = String(/** @type {any} */ (app.document).getFlag(MODULE_ID, "journal") ?? "");
   const canMakeJournal = Boolean(/** @type {any} */ (foundry.documents.JournalEntry).canUserCreate?.(game.user));
   const boxes = { editable: true, description: "", descriptionShown: "", lines: /** @type {string[]} */ ([]) };
-  // no journal yet: typing in either box makes it, for whoever may
-  if (!uuid) return { journal: null, journalHidden: false, canMakeJournal, pages: app.isEditable && canMakeJournal ? boxes : null };
-  const entry = /** @type {any} */ (foundry.utils.fromUuidSync(uuid));
-  if (!entry?.testUserPermission?.(game.user, "OBSERVER")) return { journal: null, journalHidden: true, canMakeJournal, pages: null };
+  const entry = uuid ? /** @type {any} */ (foundry.utils.fromUuidSync(uuid)) : null;
+  // no journal yet, or it was deleted: typing in either box makes one, for whoever may
+  if (!entry) return { journal: null, journalHidden: false, canMakeJournal, pages: app.isEditable && canMakeJournal ? boxes : null };
+  if (!entry.testUserPermission?.(game.user, "OBSERVER")) return { journal: null, journalHidden: true, canMakeJournal, pages: null };
   boxes.editable = app.isEditable && entry.isOwner;
   const { pages, own } = await readPages(entry, boxes);
   return { journal: { name: entry.name, pages, empty: !pages.length && !own }, journalHidden: false, canMakeJournal, pages: boxes.editable || own ? boxes : null };
@@ -580,7 +595,7 @@ export async function heroContext(app) {
     // the colours the sheet marks things with, from the rules' palette and the ability groups
     colors: { general: groupColor("General") },
     gear: gear.map((/** @type {any} */ i) => gearRow(actor, i)),
-    iconicCount: gear.filter((/** @type {any} */ i) => i.getFlag(MODULE_ID, "iconic")).length,
+    iconic: iconicSays(actor),
     afflictions: ailing(actor, tracks),
     glyphs: glyphsOf(actor),
     names: namesView(actor),

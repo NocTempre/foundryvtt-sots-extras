@@ -35,13 +35,14 @@ const abilityOf = (/** @type {import("@playwright/test").Page} */ gm, /** @type 
   return { uuid: i?.uuid, name: i?.name, rating: i?.system.rating };
 }, hero);
 
-test("articles are chosen, checked and written, and what is only to read stands apart", async ({ gm }, info) => {
+test("articles are chosen, checked and written, and what is only to read stands apart", { tag: ["@antagonist.whole-pages.14"] }, async ({ gm }, info) => {
   test.setTimeout(300_000);
   const app = gm.locator("#sots-extras-importer");
   const shot = (/** @type {string} */ name) => app.screenshot({ path: info.outputPath(`${name}.png`) });
   try {
     await gm.locator('#sidebar-tabs button[data-tab="compendium"]').click();
     await gm.locator(".sots-importer-open").click();
+    await app.locator("[data-action=tab][data-tab=articles]").click();
     await expect(app.locator(".sots-importer-site")).toHaveCount(3);
     await shot("1-shelf");
 
@@ -68,6 +69,14 @@ test("articles are chosen, checked and written, and what is only to read stands 
     await expect(app.locator(".sots-importer-read")).toBeInViewport();
     await importTicked(app);
     await expect(app.locator(".sots-importer-out")).toHaveCount(0);
+    const mark = app.locator("[data-state=done] .sots-importer-dot").first();
+    await expect.soft(mark, "what came in well is marked in the colour of good news").toHaveCSS("background-color", await mark.evaluate((el) => {
+      const probe = Object.assign(document.createElement("i"), { style: "color: var(--sots-extras-c-good)" });
+      el.append(probe);
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    }));
     await shot("4-done");
 
     const made = await actors(gm);
@@ -76,7 +85,7 @@ test("articles are chosen, checked and written, and what is only to read stands 
     expect(made.filter((/** @type {any} */ a) => a.folder === "playtest")).toHaveLength(2);
     const texts = await gm.evaluate((book) => /** @type {any} */ (game).journal.filter((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === book).map((/** @type {any} */ j) => j.pages.contents[0].text.content.includes("https://pelgranepress.com/")), SITE);
     expect(texts, "the foes' article is a journal that links to it").toEqual([true]);
-    await app.locator("[data-action=tab][data-tab=books]").click();
+    await app.locator("[data-action=tab][data-tab=articles]").click();
     await expect(app.locator(".sots-importer-site").first()).toContainText(new RegExp(String.raw`\b${PICKED.length} of \d+ articles imported`, "u"));
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer").close());
 

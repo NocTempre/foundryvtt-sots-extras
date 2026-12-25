@@ -55,7 +55,7 @@ const moreFor = (/** @type {Record<string, any>} */ rules, /** @type {number} */
  * @param {Ranks} ranks
  * @param {Record<string, any>} rules
  */
-function bonusFor(ranks, rules) {
+export function bonusFor(ranks, rules) {
   const bought = ranks.investigative.filter((a) => a.rating > 0 && a.group !== "Social");
   const keeps = bought.every((a) => a.granted) || (!ranks.ancestry && new Set(bought.map((a) => a.group)).size <= 1);
   return keeps ? int(rules.buildBonus) : 0;

@@ -2,68 +2,207 @@
   "SOTS-EXTRAS": {
     "Pursuit": {
       "Chase": "Chase",
-      "Race": "Race",
-      "ByN": "By",
-      "OneAtATime": "End the one under way first: one chase or race runs at a time.",
+      "Round": "Chase, round {n}",
+      "RoundOf": "Chase, round {n} of {last}",
+      "OneAtATime": "End the one under way first: one chase or contest runs at a time.",
+      "Page": {
+        "who": "Actors",
+        "rules": "Rules"
+      },
       "Side": {
-        "a": "Runners",
-        "b": "Pursuers"
+        "b": "Pursuers",
+        "a": "Quarry"
       },
-      "Put": {
-        "a": "Runs",
-        "b": "Pursues"
+      "Everyone": "Everyone",
+      "NotIn": "Not in it",
+      "DragActors": "Drag actors here",
+      "DragRules": "Drag rules here",
+      "Usual": {
+        "b": "Win when all quarries are caught",
+        "a": "Win when all pursuers have dropped out"
       },
-      "Enter": "Races",
-      "Racers": "Racers",
-      "ChaseRound": "Chase, round {n}",
-      "RaceRound": "Race, round {n} of",
-      "Rank": "Rank",
-      "Lead": "Lead",
+      "Win": {
+        "first": "Win when",
+        "either": "a side wins when",
+        "when": "when"
+      },
+      "Join": {
+        "and": "and",
+        "or": "or",
+        "label": "How it joins the line above"
+      },
+      "Rule": {
+        "lead": {
+          "Name": "Total lead",
+          "says": "their total lead reaches {n}"
+        },
+        "pool": {
+          "Name": "Pool exhausted",
+          "all": "the other side’s pool is exhausted",
+          "b": "the quarry’s pool is exhausted",
+          "a": "the pursuers’ pool is exhausted"
+        },
+        "foe": {
+          "Name": "Defeat those marked",
+          "says": "{n} marked {skull} are defeated",
+          "tip": "Or all of them, if fewer are marked"
+        },
+        "rounds": {
+          "Name": "Round limit",
+          "says": "Lasts {n} rounds, highest total lead wins"
+        },
+        "fail": {
+          "Name": "Whoever fails is out",
+          "says": "Whoever fails is out of the chase"
+        },
+        "beat": {
+          "Name": "Beaten by enough is out",
+          "all": "Whoever the other side beats by {n} or more is out",
+          "b": "A pursuer the quarry beats by {n} or more is out",
+          "a": "A quarry the pursuers beat by {n} or more is out"
+        },
+        "key": {
+          "Name": "Test with one ability",
+          "says": "All test with {key}"
+        },
+        "diff": {
+          "Name": "One Difficulty",
+          "says": "All test at Difficulty {n}"
+        },
+        "act": {
+          "Name": "Non-chase actions",
+          "says": "A non-chase action raises the Difficulty of {of} by {n}"
+        },
+        "back": {
+          "Name": "Pool refresh",
+          "says": "Add {n} after {tests} tests, {times} times"
+        },
+        "link": {
+          "Name": "Groups",
+          "says": "Allow groups {link}"
+        },
+        "sail": {
+          "Name": "Vehicles",
+          "says": "Allow vehicles {sail}",
+          "tip": "A craft with points of its own: those aboard pay nothing. A boat the heroes row themselves is a group"
+        },
+        "bolt": {
+          "Name": "Bolting",
+          "says": "Whoever is marked {bolt} bolts and acts first"
+        }
+      },
+      "Of": {
+        "test": "the chase test",
+        "act": "that action"
+      },
+      "Field": {
+        "lead": {
+          "n": "Total lead"
+        },
+        "foe": {
+          "n": "How many"
+        },
+        "rounds": {
+          "n": "Rounds"
+        },
+        "beat": {
+          "n": "By how much"
+        },
+        "key": {
+          "key": "Ability"
+        },
+        "diff": {
+          "n": "Difficulty"
+        },
+        "act": {
+          "of": "Which test",
+          "n": "By how much"
+        },
+        "back": {
+          "n": "Points",
+          "tests": "Tests",
+          "times": "Times"
+        }
+      },
+      "PutIn": "Put in: {box}",
+      "TakeOut": "Take out: {name}",
+      "PutBack": "Back to the book’s {was}",
+      "AnotherAbility": "Another ability…",
+      "OwnPool": "Malus",
+      "Mark": {
+        "link": "Drop others here to go as a group",
+        "linkFull": "A group. Press to part it",
+        "sail": "A vehicle. Drop others here to go aboard",
+        "sailFull": "A vehicle with others aboard. Press to let them off",
+        "bolt": "Bolts and acts first",
+        "skull": "Must be defeated"
+      },
+      "Missing": {
+        "someone": "Put someone in",
+        "empty": "{box}: fill in the empty box",
+        "skull": "{box}: mark a skull",
+        "win": "{box}: add a way to win",
+        "side": "{box}: put someone in"
+      },
+      "Start": "Start",
+      "SaveToBeat": "Save to the scene",
+      "FromBeat": "Filled in from {name}",
+      "NotInWorld": "Gone from this world, so not in it: {n}",
+      "TestsWith": "{name} tests with",
+      "DifficultyOf": "{name}: Difficulty",
+      "HasFlashback": "Flashback: {ability}",
+      "HarderWith": "{name}: {ability} Difficulty {n}",
+      "Has": "{ability}: {n}",
+      "GiveSays": "{ability}, converted from {pool} before the chase (SotS p. 158)",
+      "GiveN": "{name}: {ability} converted",
+      "GiveOne": "{name}: move 1 from {pool} to {ability}",
+      "TotalLead": "total lead",
+      "LeadOfOne": "{name}: total lead",
+      "NeedsN": "needs {n}",
+      "NeedsWhy": "needs {n} ({why})",
+      "WentWell": "made it by {n}",
+      "WentBad": "failed by {n}",
+      "NextRound": "tests next round",
+      "Pays": "pays {n}",
+      "CannotPay": "can’t pay, so {n}",
+      "Left": {
+        "caught": "caught",
+        "behind": "fell behind",
+        "lost": "lost the trail",
+        "away": "got away",
+        "left": "left behind",
+        "with": "stayed with the caught",
+        "out": "out"
+      },
+      "Acts": {
+        "a": "runs",
+        "b": "pursues",
+        "race": "races"
+      },
+      "PointBought": "Investigative point from {pool}",
+      "PointCosts": "{n} from {pool}",
+      "NotBoth": "Not enough {pool} left for both",
+      "ActHarder": "Any other action: Difficulty {n}",
       "Difficulty": "Difficulty",
-      "NoRank": "No rank listed, so before the heroes",
-      "RankSays": "The lowest rank tests first. Leave it empty when a foe lists none: it then goes before the heroes",
-      "Left": "{ability}: {n} of {all} left",
-      "Boosted": "Boost to {ability}: {n} of {all} left",
-      "Kept": "{pool}: {n} of {all} left",
-      "Hidden": "hidden",
       "NoPoints": "no points",
-      "NextHarder": "Next test {n} harder",
-      "NextEasier": "{n} off the next test's Difficulty",
-      "By": "by {n}",
-      "FirstShort": "1st",
-      "BoltSays": "Bolted, so tests first each round",
-      "LeadIs": "Lead {n}",
-      "Started": "Round {rounds} started at {n}",
-      "PickOne": "{name}: what may be done",
-      "Locked": "Together: click to unlock",
-      "Unlocked": "Unlocked: drag one out, or click to lock",
-      "PointLeft": "1 point to spend",
+      "Edit": {
+        "Round": "Round",
+        "Made": "{side}: tests made",
+        "Unspent": "{name} was not spent after all",
+        "Next": "{name} tests next",
+        "Points": "{name}: {ability} left",
+        "Why": "How {name} left it",
+        "Changing": "The GM is changing the chase. It goes on from there."
+      },
       "PointUsed": "{name} is spent this round",
-      "PointSays": "Each side can spend one Investigative point a round",
       "IsUp": "{names}: their turn. The one who plays them rolls.",
       "Deciding": "The GM is deciding what happens next.",
       "Caught": "Caught",
-      "Out": "Out",
-      "NobodyYet": "Nobody yet.",
-      "NobodyLeft": "Nobody is left.",
-      "HeldBy": "held by {names}",
-      "Behind": "Fell behind, back afterward",
       "GotAway": "Got away",
-      "IsCaught": "Is caught",
-      "FallsBehind": "Falls behind",
-      "IsOut": "Is out",
-      "GetsAway": "Gets away",
-      "BackIn": "Put back in",
-      "GoesWith": "Goes with {names}",
-      "GoesAlone": "Goes alone",
+      "NobodyLeft": "Nobody is left.",
       "GoesNow": "Goes now",
-      "Next": "Next test harder by",
-      "Races": "races",
-      "Runs": "runs",
-      "Pursues": "pursues",
       "Roll": "Roll",
-      "PayToo": "Pays 1 too: {names}",
-      "Convert": "{cost} from {pool} to {gives} {ability} ({n})",
+      "PayToo": "Pays {n} too: {names}",
       "NoPointsLeft": "No Investigative points left",
       "SpecialCosts": "{name}: {n} from {pool}",
       "OtherThings": "other things",
@@ -74,6 +213,8 @@
       "Special": "Special",
       "SomethingElse": "Something else",
       "Abandon": "Abandon {name}",
+      "IsGone": "{name} is gone from this world.",
+      "GoOnWithout": "Go on without {name}",
       "LeaveBehind": "Leave {name} behind",
       "Works": "{what}: it works",
       "Fails": "{what}: it fails",
@@ -85,23 +226,19 @@
         "own": "Helps the next test"
       },
       "StayTitle": "{name}: caught",
-      "StaySays": "Still running: {names}. Who stays with the one caught? Whoever stays is out of the chase.",
-      "NobodyStays": "Nobody, all keep running",
-      "Scatter": "The runners scatter",
-      "ScatterSays": "Each pursuer picks whom to follow. Any runner nobody follows gets away.",
+      "StaySays": "Still in the chase: {names}. Who stays with the one caught? Whoever stays is out of the chase.",
+      "NobodyStays": "Nobody, all keep on",
+      "Scatter": "The quarry scatters",
+      "ScatterSays": "Each pursuer picks whom to follow. Any quarry nobody follows gets away.",
       "Follows": "follows",
       "GoOn": "Go on with the chase",
       "NeverMind": "Never mind",
       "Breaks": "A fight breaks out",
       "BreaksSays": "Who won the chase? One of them goes first.",
       "UsualOrder": "Nobody, use the usual order",
-      "MakeRace": "Make it a race",
       "EndChase": "End the chase",
       "CloseChase": "Close the chase",
-      "EndRace": "End the race",
-      "CloseRace": "Close the race",
       "OneMore": "One more round",
-      "May": "{names} may",
       "Choice": {
         "surrender": "Surrender",
         "fight": "Fight",
@@ -111,50 +248,11 @@
       "First": "{names} won the chase, so goes first.",
       "FirstOf": "{names} won the chase, so one of them goes first.",
       "FirstUsual": "Nobody won the chase, so the usual order holds.",
-      "RangeFrom": "The book gives no ranges here. These are a proposal, measured from {name}.",
+      "RangeFrom": "Pick how far each is from {name}. What you leave open is set in the fight's Ranges step.",
       "SetFight": "Set up the fight",
-      "Rounds": "Rounds",
-      "WinsAt": "Wins at once with a lead of",
-      "LosesAt": "A pursuer beaten by this much is lost",
-      "Wins": {
-        "Title": "Wins",
-        "usual": "when nobody is left on the other side",
-        "empty": "when the other pool is empty",
-        "lead": "at a lead of"
-      },
-      "AheadBy": "{name} by {n}",
-      "Even": "Even",
-      "Tests": "tests",
-      "After": "After",
-      "OfThem": "of them,",
-      "WhoGets": "Who gets points back",
-      "Get": "get",
-      "PointsBack": "points back",
+      "LeadOf": "{name}: total lead {n} of {at}",
       "GotBack": "{name} gets {n} {pool} back.",
-      "ActAdds": "Doing something else adds",
-      "ActTo": "to",
-      "Where": {
-        "chase": "the chase test",
-        "race": "the race test",
-        "act": "the other action",
-        "none": "nothing"
-      },
-      "Start": "Start",
-      "DragChase": "Drag rows between the lists, or onto each other to go together. A click on a picture does the same.",
-      "DragRace": "Drag rows onto each other to go together. A click on a picture does the same.",
-      "LeaveOut": "Leave out",
-      "BoltsFirst": "Bolts first",
-      "NotIn": "Not in it",
-      "DragOut": "Drag someone here to leave them out.",
-      "TestsWith": "{name} tests with",
-      "EveryoneTests": "Everyone tests with",
-      "Several": "Different ones",
-      "NeedsFlashback": "{name} (needs Flashback)",
-      "NeedsReady": "{name} (for well-prepared foes)",
-      "Of": "of {n} {pool}",
-      "GiveSays": "Spent when it starts, to boost the ability tested",
-      "Boost": "boost",
-      "Paid": "Points spent on the chase or race: {names}.",
+      "Paid": "Points spent on the chase: {names}.",
       "Boosts": "{name} spends {cost} from {pool} to boost {ability} by {n}.",
       "NoAbility": "{name} has no {ability} to test with.",
       "Part": {
@@ -170,7 +268,6 @@
         "Failed": "{names}: failed by {n}.",
         "Hindered": "{what} by {name} makes the others' next test {n} harder.",
         "Eased": "{what} helps {name}: {n} off their next Difficulty.",
-        "RaceStarts": "The race starts. Every lead is at 0.",
         "Now": {
           "caught": "Caught: {names}.",
           "behind": "Fallen behind: {names}. They are back afterward.",
@@ -180,16 +277,56 @@
         }
       },
       "End": {
+        "b": "The pursuers win: {names}.",
+        "a": "The quarry wins: {names}.",
         "caught": "Caught: {names}.",
         "away": "Got away: {names}.",
-        "battle": "{names} won.",
         "stopped": "It ends with no winner.",
         "fight": "A fight breaks out",
-        "won": "{names} won the race.",
-        "tie": "The race is a tie: {names}.",
-        "nobody": "Nobody is left in the race."
+        "won": "{names} won.",
+        "tie": "It is a tie: {names}.",
+        "nobody": "Nobody is left in the chase."
       },
-      "PointsLater": "Points go on after the die is seen"
+      "PointsLater": "Points go on after the die is seen",
+      "InFight": "In the fight: {names}.",
+      "NoneLeft": "{side}: no points left.",
+      "Stands": "{names} still stands, so nobody has won yet.",
+      "InContest": {
+        "Tool": "Contest of two sides",
+        "Chase": "Contest",
+        "Round": "Contest, round {n}",
+        "Side": {
+          "b": "One side",
+          "a": "The other side"
+        },
+        "Usual": {
+          "b": "Win when nobody is left on the other side",
+          "a": "Win when nobody is left on the other side"
+        },
+        "Rule": {
+          "fail": {
+            "says": "Whoever fails is out of the contest"
+          }
+        },
+        "Missing": {
+          "win": "{box}: add that whoever fails is out"
+        },
+        "Acts": {
+          "a": "tests",
+          "b": "tests"
+        },
+        "Edit": {
+          "Changing": "The GM is changing the contest. It goes on from there."
+        },
+        "EndChase": "End the contest",
+        "CloseChase": "Close the contest",
+        "Paid": "Points spent on the contest: {names}.",
+        "End": {
+          "a": "They win: {names}.",
+          "b": "They win: {names}.",
+          "nobody": "Nobody is left in the contest."
+        }
+      }
     },
     "Special": {
       "AddsN": "What it adds to the die"

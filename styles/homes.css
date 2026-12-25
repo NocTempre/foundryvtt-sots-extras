@@ -66,7 +66,8 @@
 
 .sots-extras .sots-advance-row {
   display: grid;
-  grid-template-columns: auto 1fr 3.5rem auto;
+  position: relative;
+  grid-template-columns: 1fr 3.5rem auto auto;
   align-items: center;
   gap: var(--sots-extras-space-4);
 }
@@ -103,7 +104,7 @@
   border-style: dashed;
   border-color: var(--sots-extras-dot, var(--sots-extras-ink));
   font-size: var(--sots-extras-text-10);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   line-height: 1;
 }
 
@@ -157,6 +158,10 @@
   align-items: center;
 }
 
+.sots-extras .sots-names > label.is-tall {
+  grid-template-columns: 1fr;
+}
+
 .sots-extras .sots-names-calls {
   display: flex;
   flex-wrap: wrap;
@@ -168,6 +173,7 @@
   width: auto;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
 }
 

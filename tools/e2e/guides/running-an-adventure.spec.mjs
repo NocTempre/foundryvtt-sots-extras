@@ -1,5 +1,5 @@
 /** The guide's page on running an adventure walked as written, on a small adventure made up here. */
-import { makeAdventure } from "../made.mjs";
+import { makeAdventure, PARTS } from "../made.mjs";
 import { HERO, expect, test as base, walkGuide } from "./party.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -15,7 +15,7 @@ const shut = (/** @type {Page} */ page) => page.evaluate(async () => {
 const test = base.extend(/** @type {import("@playwright/test").Fixtures<{adventure: void}, Record<never, never>, {gm: Page, player: Page, party: void}>} */ ({
   adventure: [async ({ gm, party: _party }, use) => {
     const { journal, scenes } = await makeAdventure(gm, "Example adventure", [{ n: 0, title: "Example title", clues: [] }, { n: 1, title: "Example quay", clues: [] }, { n: 2, title: "Example road", clues: [] }]);
-    await gm.evaluate(async ({ id, ids, line }) => {
+    await gm.evaluate(async ({ id, ids, line, montageParts }) => {
       const g = /** @type {any} */ (game);
       const at = "flags.sots-extras.adventure";
       const porter = await /** @type {any} */ (foundry).documents.Actor.create({ name: "Example porter", type: "npc" });
@@ -24,9 +24,9 @@ const test = base.extend(/** @type {import("@playwright/test").Fixtures<{adventu
       await g.scenes.get(ids[0]).update({ [`${at}.start`]: [{ text: "What season is it?", answer: "" }] });
       await g.scenes.get(ids[1]).update({ [`${at}.page`]: text.id, [`${at}.readaloud`]: [{ speaker: porter.uuid, text: line }] });
       await g.scenes.get(ids[1]).createEmbeddedDocuments("Token", [(await porter.getTokenDocument({ hidden: true, disposition: 0 })).toObject()]);
-      await g.scenes.get(ids[2]).update({ [`${at}.montage`]: true });
+      await g.scenes.get(ids[2]).update({ [`${at}.montage`]: "custom", [`${at}.montageParts`]: montageParts });
       await g.scenes.get(ids[1]).activate();
-    }, { id: journal, ids: scenes, line: LINE });
+    }, { id: journal, ids: scenes, line: LINE, montageParts: PARTS });
     await gm.waitForFunction((id) => {
       const c = /** @type {any} */ (globalThis).canvas;
       return c.ready && !c.loading && c.scene?.id === id;

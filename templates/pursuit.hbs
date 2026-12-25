@@ -1,11 +1,16 @@
 <div class="sots-pursuit-body">
-{{#if setup}}
-<div data-application-part="setup"></div>
-{{else if play}}
-<div data-application-part="bar"></div>
-<div data-application-part="track"></div>
-{{#if chase}}{{#if between}}<div data-application-part="between"></div>{{/if}}{{/if}}
-<div data-application-part="foot"></div>
-<div data-application-part="turn"></div>
-{{/if}}
+  {{#if board}}
+  {{> sotsTabs tabs=pages still=true}}
+  <div class="sots-chase-pages">
+    <div class="tab" data-group="primary" data-tab="who">
+      <div data-application-part="lists"></div>
+      <div data-application-part="turn"></div>
+      <div data-application-part="rest"></div>
+    </div>
+    <div class="tab" data-group="primary" data-tab="rules">
+      <div data-application-part="rules"></div>
+    </div>
+  </div>
+  <div data-application-part="foot"></div>
+  {{/if}}
 </div>

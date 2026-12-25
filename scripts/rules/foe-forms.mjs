@@ -11,12 +11,11 @@ import { read } from "../sheet/lists.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
 import { ALT_STATS } from "./foe-alt.mjs";
-import { carried, paidOn } from "./form-math.mjs";
-import { change } from "./undo.mjs";
+import { carried, died, paidOn } from "./form-math.mjs";
 import { words } from "../text.mjs";
 
-/** @typedef {{stats: Record<string, number>, tracks: Record<string, import("./form-math.mjs").Track>, pools: any[], alt: Record<string, any>, perHero: Record<string, boolean|undefined>, none: Record<string, boolean|undefined>, items: any[]}} Kept what a form keeps while the foe is in another */
-/** @typedef {{id: string, name: string, kept?: Kept}} Form kept: none for the form it is in */
+/** @typedef {{stats: Record<string, number>, tracks: Record<string, import("./form-math.mjs").Track>, pools: any[], alt: Record<string, any>, perHero: Record<string, boolean|undefined>, none: Record<string, boolean|undefined>, items: any[], dead?: boolean}} Kept what a form keeps while the foe is in another; dead: it died in it, so it is as it was if the foe turns back */
+/** @typedef {{id: string, name: string, kept?: Kept, spent?: boolean}} Form kept: none for the form it is in; spent: it came into that form out of Health for what the other had lost, which is no death */
 
 const t = words("Forms");
 const FOE = `flags.${MODULE_ID}.foe`;
@@ -54,28 +53,34 @@ function keptOf(actor) {
  * Turns a foe to another of its forms.
  * @param {any} actor
  * @param {string} [id] the form; without one, the next
+ * @returns {Promise<{name: string, from: string}|null>} its new form's name, and the id of the one it left; null where it turns to none
  */
 export const turnTo = (actor, id = "") => inTurn(actor, async () => {
   const forms = formsOf(actor);
   const at = forms.findIndex((f) => !f.kept);
   const next = id ? forms.find((f) => f.id === id) : forms[(at + 1) % forms.length];
   if (!next?.kept) return null;
-  const [was, will] = [keptOf(actor), next.kept];
-  const changes = await change(actor, {
+  const will = next.kept;
+  const was = keptOf(actor);
+  const dead = died(was.tracks) && !forms[at].spent;
+  // one that rises from its death in another form is as that form has it, and one put back is as dead as it was
+  const own = dead || will.dead;
+  const tracks = Object.fromEntries(Object.entries(will.tracks).map(([k, r]) => [k, own ? r : carried(was.tracks[k], r)]));
+  const spent = !own && died(tracks);
+  await actor.update({
     ...Object.fromEntries(STATS.map((k) => [`system.stats.${k}`, will.stats[k] ?? 0])),
-    ...Object.fromEntries(Object.entries(will.tracks).map(([k, r]) => [`system.resources.${k}`, carried(was.tracks[k], r)])),
+    ...Object.fromEntries(Object.entries(tracks).map(([k, r]) => [`system.resources.${k}`, r])),
     ...Object.fromEntries(ALT_STATS.filter((k) => will.alt[k] ?? was.alt[k]).map((k) => [`${FOE}.alt.${k}`, will.alt[k] ? { n: null, when: "", on: false, ...will.alt[k] } : removal()])),
     ...Object.fromEntries(TRACKS.flatMap(({ key }) => [[`${FOE}.perHero.${key}`, will.perHero[key] ?? false], [`${FOE}.none.${key}`, will.none[key] ?? false]])),
     [`${FOE}.pools`]: paidOn(was.pools, will.pools),
     [`${FOE}.forms`]: forms.map((f) => {
-      if (f === next) return { id: f.id, name: f.name };
-      return f.kept ? f : { ...f, kept: was };
+      if (f === next) return { id: f.id, name: f.name, ...(spent ? { spent } : {}) };
+      return f.kept ? f : { id: f.id, name: f.name, kept: dead ? { ...was, dead } : was };
     }),
   });
-  const ended = was.items.map((data) => ({ on: String(actor.uuid), type: /** @type {const} */ ("Item"), data }));
   await actor.deleteEmbeddedDocuments("Item", was.items.map((i) => i._id));
-  const made = (await actor.createEmbeddedDocuments("Item", will.items, { keepId: true })).map((/** @type {any} */ i) => String(i.uuid));
-  return { name: next.name || t("Unnamed"), changes, ended, made };
+  await actor.createEmbeddedDocuments("Item", will.items, { keepId: true });
+  return { name: next.name || t("Unnamed"), from: forms[at].id };
 });
 
 /**

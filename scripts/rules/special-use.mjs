@@ -29,9 +29,9 @@ import { harmId, putHarm } from "./harm.mjs";
 import { secondTurn } from "./initiative.mjs";
 import { malusOf } from "./malus.mjs";
 import { playersSee } from "./sees.mjs";
-import { isFoe } from "./sides.mjs";
+import { isFoe, seenName } from "./sides.mjs";
 import { paletteColor, paletteIcon } from "./table-store.mjs";
-import { change, tell } from "./undo.mjs";
+import { change, onTurnBack, rowChange, tell } from "./undo.mjs";
 import { usesOf } from "./worn.mjs";
 import { messageOf, onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
@@ -122,18 +122,23 @@ async function raise(/** @type {any} */ actor, /** @type {Track} */ track, /** @
   return next === now.value ? { n: 0, changes: [] } : { n: next - now.value, changes: await change(now.doc, { [now.path]: next }) };
 }
 
+/** Adds points to one of a foe's pools, and says what its Undo takes back: those points, whatever else the pool has done since. */
+const addTo = (/** @type {any} */ actor, /** @type {string} */ id, /** @type {number} */ n) => inTurn(actor, async () => {
+  const pools = actor.getFlag(MODULE_ID, "foe")?.pools;
+  const was = read("pools", pools).find((p) => p.id === id)?.value ?? 0;
+  await actor.update({ [POOLS]: update("pools", pools, id, { value: was + n }) });
+  return [rowChange(actor, POOLS, id, "value", { was, now: was + n })];
+});
+
 /** Gives an ally points of its own pool back, no more than its most. */
 export async function refill(/** @type {any} */ ally, /** @type {number} */ n) {
   const pool = malusOf(ally);
   const up = Math.min(n, Math.max(0, int(pool?.max) - int(pool?.value)));
-  return !pool || !up ? { n: 0, changes: [] } : { n: up, changes: await inTurn(ally, () => change(ally, { [POOLS]: update("pools", ally.getFlag(MODULE_ID, "foe")?.pools, pool.id, { value: pool.value + up }) })) };
+  return !pool || !up ? { n: 0, changes: [] } : { n: up, changes: await addTo(ally, pool.id, up) };
 }
 
 /** Takes points out of one of a foe's pools. */
-const pay = (/** @type {any} */ actor, /** @type {string} */ id, /** @type {number} */ n) => inTurn(actor, () => {
-  const pools = actor.getFlag(MODULE_ID, "foe")?.pools;
-  return change(actor, { [POOLS]: update("pools", pools, id, { value: (read("pools", pools).find((p) => p.id === id)?.value ?? 0) - n }) });
-});
+const pay = (/** @type {any} */ actor, /** @type {string} */ id, /** @type {number} */ n) => addTo(actor, id, -n);
 
 /** The foe's best attack with one of some abilities. */
 const bestWith = (/** @type {any} */ actor, /** @type {string[]} */ keys) => /** @type {any[]} */ (actor.items.contents).filter((i) => isAbilityItem(i, "attack") && keys.includes(i.system.ability)).sort((a, b) => b.system.bonus - a.system.bonus)[0];
@@ -165,6 +170,11 @@ function whomField(/** @type {any} */ actor, /** @type {any} */ item, /** @type 
 
 /** Whether a number a row leaves blank is asked for. */
 const isOpen = (/** @type {Does} */ r) => r.n === null && numbered(r.stat) && !["chase", "testRounds"].includes(r.stat);
+
+/** The two halves of a ward, one of which holds at a time (core p. 165). */
+const WARDS = ["halfHealth", "halfMorale"];
+/** Whether a special guards Health or Morale, whichever is picked as it is used. */
+const wards = (/** @type {Does[]} */ rows) => WARDS.every((k) => rows.some((r) => r.stat === k));
 
 /** What a special costs, as its board asks it: how many times over, one of two prices, or any number. */
 function costField(/** @type {any} */ item, /** @type {Does[]} */ rows, /** @type {any} */ pool, /** @type {boolean} */ board) {
@@ -225,7 +235,8 @@ async function settle(actor, item, rows, pool, board) {
   const row = pickedRow(rows);
   const whom = row ? whomField(actor, item, row) : "";
   if (whom === null) return null;
-  const parts = [...(whom ? [whom] : []), ...costField(item, rows, pool, board), ...numberFields(actor, item, rows, board)];
+  const ward = wards(rows) ? selectField("ward", t("Guard"), WARDS.map((k) => ({ value: k, label: does(k) }))) : "";
+  const parts = [...[whom, ward].filter(Boolean), ...costField(item, rows, pool, board), ...numberFields(actor, item, rows, board)];
   // one the module only shows is told by the GM: here, or on its card
   if (parts.length && (board || !rows.length)) parts.push(toldField());
   const got = parts.length ? await askSpecial(actor, item, parts, pool) : {};
@@ -238,7 +249,7 @@ async function settle(actor, item, rows, pool, board) {
     times,
     whom: (answers.whom ?? ""),
     told: toldOf(answers),
-    rows: rows.map((r, i) => ({ ...r, n: answeredNumber(r, i, answers) })),
+    rows: rows.map((r, i) => ({ ...r, n: answeredNumber(r, i, answers) })).filter((r) => !ward || !WARDS.includes(r.stat) || r.stat === answers.ward),
   };
 }
 
@@ -273,7 +284,7 @@ async function callTest(actor, item, row, rows) {
 }
 
 /** What a foe says of one of its specials. */
-const foeSays = (/** @type {any} */ actor, /** @type {any} */ item, /** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Foe.${key}`, { name: actor.name, special: item.name, ...data }) ?? item.name;
+const foeSays = (/** @type {any} */ actor, /** @type {any} */ item, /** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Foe.${key}`, { name: seenName(actor), special: item.name, ...data }) ?? item.name;
 
 /** How many others have to pay a special with its foe. */
 const othersFor = (/** @type {any} */ item) => Math.max(1, int(item.system.together)) - 1;
@@ -304,7 +315,7 @@ function barred(actor, item, rows, { hit, us }) {
   const has = (/** @type {string} */ stat) => rows.some((r) => r.stat === stat);
   const special = item.name;
   if (usesOf(item)?.ready === false) return t("NoUses", { special });
-  if (has("form") && formsOf(actor).length < 2) return t("OneForm", { name: actor.name, special });
+  if (has("form") && formsOf(actor).length < 2) return t("OneForm", { name: seenName(actor), special });
   if (has("dice") && !hit) return t("NoHit", { special });
   if (has("turn") && !us) return t("NoFight", { special });
   // nothing is asked where even the lower price finds too few
@@ -333,7 +344,7 @@ function unpaidOf(/** @type {any} */ actor, /** @type {any} */ item, /** @type {
  * @property {(Who & {who: any})[]} payers those who pay it with the foe
  * @property {import("./undo.mjs").Change[]} changes what it changed so far
  * @property {string[]} made what it made so far, by uuid
- * @property {import("./undo.mjs").Ended[]} ended what it ended so far
+ * @property {import("./undo.mjs").Turned} [turned] the form it left
  * @property {string[]} lines what its card says it did
  */
 
@@ -416,17 +427,13 @@ async function doTo(/** @type {Use} */ use, /** @type {Does} */ r) {
   else if (whomOf(r.stat) === "ally" || lentOf(r.stat)) await give(use, r);
 }
 
-/** Turns a foe to its next form; the form it leaves takes the special with it, and the use it cost comes back with the special. */
-async function turnForm(/** @type {Use} */ { actor, item, changes, made, ended, lines }) {
+/** Turns a foe to its next form; its Undo turns it back, with what it has lost since. */
+async function turnForm(/** @type {Use} */ use) {
+  const { actor, lines } = use;
   const turned = await turnTo(actor);
   if (!turned) return;
-  const used = usesOf(item);
-  const flags = { [MODULE_ID]: { used: Math.max(0, int(used?.used) - 1) } };
-  ended.push(...turned.ended.map((e) => (e.data._id === item.id && used ? { ...e, data: foundry.utils.mergeObject(e.data, { flags }, { inplace: false }) } : e)));
-  // Undo turns it back first, then gives back what the special cost
-  changes.unshift(...turned.changes);
-  made.push(...turned.made);
-  lines.push(t("Turned", { name: actor.name, form: turned.name }));
+  use.turned = { on: String(actor.uuid), form: turned.from };
+  lines.push(t("Turned", { name: seenName(actor), form: turned.name }));
 }
 
 /** What the table says a special does, or the blank to say it in where the module does none of it. */
@@ -436,20 +443,21 @@ function labelOf(/** @type {string} */ told, /** @type {Does[]} */ rows) {
 }
 
 /** Says in the chat that a special was used: to the players that it was, and to the GM what it cost and did. */
-async function sayUse(/** @type {Use} */ { actor, item, rows, cost, pool, changes, made, ended, lines }, /** @type {string} */ told) {
+async function sayUse(/** @type {Use} */ { actor, item, rows, cost, pool, changes, made, turned, lines }, /** @type {string} */ told) {
   const { note, ref } = item.system;
   const free = foeSays(actor, item, "UsedFree");
-  const says = cost ? foeSays(actor, item, "Used", { n: String(cost), pool: pool?.name ?? "" }) : free;
+  // a cost left open is said at 0 too: the table settled on it
+  const says = cost || (item.system.asks && pool) ? foeSays(actor, item, "Used", { n: String(cost), pool: pool?.name ?? "" }) : free;
   const more = `${lines.map((x) => `<p>${esc(x)}</p>`).join("")}${note ? `<p class="sots-special-note">${esc(note)}</p>` : ""}${ref ? `<p>@UUID[${ref}]{${esc(item.name)}}</p>` : ""}`;
   const post = (/** @type {string} */ html, what = {}) => tell(actor, `<div class="sots-special-card">${html}</div>`, what);
   const label = labelOf(told, rows);
   if (playersSee("malus")) {
-    await post(`<p>${esc(says)}</p>${more}`, { changes, made, ended, told: label });
+    await post(`<p>${esc(says)}</p>${more}`, { changes, made, turned, told: label });
     return;
   }
   // players hear that it is used; what it costs and does is the GM's, and its note may give the cost as well
   await post(`<p>${esc(free)}</p>`, { told: label });
-  if (cost || more || changes.length || made.length) await post(`<p>${esc(says)}</p>${more}`, { changes, made, ended, gm: String(actor.name) });
+  if (says !== free || more || changes.length || made.length) await post(`<p>${esc(says)}</p>${more}`, { changes, made, turned, gm: String(actor.name) });
 }
 
 /** Rolls the foe's best attack with one of some abilities, or says it has none. */
@@ -457,7 +465,7 @@ async function attackWith(/** @type {any} */ actor, /** @type {string[]} */ keys
   const by = bestWith(actor, keys);
   const attack = by && attackOf(by);
   if (attack) await rollFoeAttack({ actor, ...attack, ...how });
-  else warn(t("NoAttack", { name: actor.name, ability: keys.map((k) => ability(k)?.name ?? k).join(", ") }));
+  else warn(t("NoAttack", { name: seenName(actor), ability: keys.map((k) => ability(k)?.name ?? k).join(", ") }));
 }
 
 /** The rolls a special calls for once it is used: what it takes, the tests it asks, and its attacks. */
@@ -498,7 +506,7 @@ export async function useSpecial(actor, id, board = boardAsked()) {
   if (unpaid) return warn(unpaid);
 
   /** @type {Use} */
-  const use = { actor, item, rows, times, cost, pool, whom: got.whom ? actorOf(got.whom) : null, ...there, payers, changes: [], made: [], ended: [], lines: [] };
+  const use = { actor, item, rows, times, cost, pool, whom: got.whom ? actorOf(got.whom) : null, ...there, payers, changes: [], made: [], lines: [] };
   await payUse(use);
   await hold(use);
   for (const r of rows) {
@@ -541,7 +549,7 @@ async function moved(lasts, combat) {
       for (const r of rows) {
         if (r.lasts !== when || !r.n || lacksTrack(actor, TRACK[r.stat]) || now[TRACK[r.stat]] !== was.get(actor)?.[TRACK[r.stat]]) continue;
         const up = await raise(actor, TRACK[r.stat], r.n);
-        if (up.n) await tell(actor, `<p>${esc(t("Regained", { name: actor.name, special: item.name, n: up.n, track: t(`Track.${TRACK[r.stat]}`) }))}</p>`, { changes: up.changes, gm: String(actor.name) });
+        if (up.n) await tell(actor, `<p>${esc(t("Regained", { name: seenName(actor), special: item.name, n: up.n, track: t(`Track.${TRACK[r.stat]}`) }))}</p>`, { changes: up.changes, gm: String(actor.name) });
       }
     }
   }
@@ -561,6 +569,7 @@ async function answered(/** @type {any} */ message, /** @type {number} */ at, /*
 }
 
 export function registerSpecials() {
+  onTurnBack(({ on, form }) => turnTo(actorOf(on), form));
   Hooks.on(/** @type {any} */ (OVER), (/** @type {string[]} */ lasts, /** @type {any} */ combat) => {
     void moved(lasts, combat);
   });

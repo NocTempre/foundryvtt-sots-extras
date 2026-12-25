@@ -2,6 +2,7 @@
  * The clue's own sheet, where the GM edits all of it.
  */
 import { partyHeroes } from "../party.mjs";
+import { WithItemPen } from "../pen.mjs";
 import { trackName } from "../sheet/cards.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
@@ -23,7 +24,7 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 const t = words("Clue");
 
 /** The clue's sheet: every field the GM may change, the lists one name a line. */
-export class ClueSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2))) {
+export class ClueSheet extends WithItemPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-clue"],
     position: opensAt("note"),
@@ -35,6 +36,12 @@ export class ClueSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   static PARTS = partsOf("clue-sheet", ["words", "who", "meant", "marks", "where", "place", "follows", "leads"]);
 
   static TABS = { primary: { initial: "says", tabs: ["says", "finds", "leads"].map((id) => ({ id, label: `SOTS-EXTRAS.Clue.Page.${id}` })) } };
+
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    const { name, system } = /** @type {any} */ (this.document);
+    return { name, typed: this.editing, who: system.scene ? t("InScene", { n: system.scene }) : "" };
+  }
 
   /** A world clue's "Give to…", for the GM: a copy on each hero chosen (found.mjs). */
   /** @override */
@@ -91,14 +98,14 @@ export class ClueSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   /** @param {DragEvent} event */
   async #onDropPlace(event) {
     const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
-    if (!["JournalEntry", "JournalEntryPage"].includes(data?.type) || !data.uuid || !this.isEditable) return;
+    if (!["JournalEntry", "JournalEntryPage"].includes(data?.type) || !data.uuid || !this.editing) return;
     await this.document.update(/** @type {any} */ ({ "system.place": data.uuid }));
   }
 
   /** @param {DragEvent} event */
   async #onDropAllegiance(event) {
     const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
-    if (data?.type !== "JournalEntry" || !data.uuid || !this.isEditable) return;
+    if (data?.type !== "JournalEntry" || !data.uuid || !this.editing) return;
     const item = /** @type {any} */ (this.document);
     if (!item.system.allegiances.includes(data.uuid)) await item.update({ "system.allegiances": [...item.system.allegiances, data.uuid] });
   }
@@ -118,7 +125,7 @@ export class ClueSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     return Object.assign(context, {
       item,
       system: s,
-      editable: this.isEditable,
+      editable: this.editing,
       isGM: Boolean(game.user?.isGM),
       // where it leads is the GM's to know
       pages: Object.values(context.tabs ?? {}).filter((tab) => tab.id !== "leads" || game.user?.isGM),

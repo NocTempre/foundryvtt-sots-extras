@@ -1,0 +1,148 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "The points-back rule is lost or cannot be seen between the beat and the running chase.",
+    "state": "flaw",
+    "test": "tools/e2e/beat-asks.spec.mjs",
+    "failed": "Read in the code, not seen failing live: the window being set up had no field for what comes back, so it could be seen and changed only after Start."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "The pool refresh comes one test early, or comes again later.",
+    "state": "declined",
+    "reason": "The page brings the points as the contest goes on past that many tests: they come once the seventh has not ended it, so the eighth can use them, and never again (tests/chase-math.test.mjs). The GM can change the count."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "The count of a side's tests takes in the other side's, the rounds or other rolls.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: each side's own tests are counted, two and two after four; only a turn's own test is counted at all"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "An empty pool alone, or the foe's defeat alone, wins, or the order of the two matters.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs, and tools/e2e/adventure-tools.spec.mjs for the pool first and the foe after"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "The test that empties the pool also brings the points back, and the chase goes on though it was won.",
+    "state": "flaw",
+    "test": "tests/chase-math.test.mjs",
+    "failed": "Expected values to be strictly equal: true !== false"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "The margin that loses a pursuer is off by one, or is held against the Difficulty.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs and tools/e2e/chase-rules.spec.mjs: the two results are compared, and the number itself is enough"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "A pursuer who can follow all the same is thrown out with no way to keep them in.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: the GM drags them back in; the rule that loses them can be taken out as well"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "The lead does not end the chase at exactly its number, or the bar runs past its end.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: 15 of 15 wins; the line is as long as the lead where that is more"
+  },
+  {
+    "n": 9,
+    "kind": "misread",
+    "case": "The lead is taken for the gap between the two sides.",
+    "state": "flaw",
+    "test": "tools/e2e/chase-rules.spec.mjs",
+    "failed": "Not run before the fix: the bar's words were 'lead 7', without that it is a total or what it has to reach."
+  },
+  {
+    "n": 10,
+    "kind": "misread",
+    "case": "A lead of 0 beside the word Caught looks like being caught.",
+    "state": "declined",
+    "reason": "The owner asked for these two ends and reads the bar as a way travelled from one to the other. The end's hover says how that side wins."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Setting up writes back to the beat, or a later edit of the beat changes a chase under way.",
+    "state": "holds",
+    "tried": "The board copies what the beat keeps, and writes to it only where it was opened to set the beat's chase up (scripts/rules/chase-window.mjs); tools/e2e/beat-asks.spec.mjs reads the beat unchanged"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "The button wipes a chase that is under way or half set up.",
+    "state": "holds",
+    "tried": "tools/e2e/beat-asks.spec.mjs: one under way stays, and the GM is told; one being set up starts anew, and says from which beat"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "The foe who has to be beaten is renamed, a token only, or deleted.",
+    "state": "flaw",
+    "test": "tools/e2e/beat-asks.spec.mjs",
+    "failed": "Read in the code, not seen failing live: a foe deleted from the world was left out without a word; a renamed one and a token's own were found by id."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "A win by a lead starts without its number.",
+    "state": "flaw",
+    "test": "tests/chase-math.test.mjs",
+    "failed": "Expected values to be strictly deep-equal: true !== false for a lead with no number"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "A race starts, or a chase becomes one, without its rounds.",
+    "state": "holds",
+    "tried": "tools/e2e/chase-rules.spec.mjs: Start is disabled until a number is typed"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "A player sees the button or the chase before it starts, or changes how a side wins.",
+    "state": "holds",
+    "tried": "tools/e2e/chase-rules.spec.mjs: the bar shows on both seats; the button, the fields and one being set up are drawn for the GM alone"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "The lead or the count is wrong after a reload or a corrected test.",
+    "state": "holds",
+    "tried": "Both are read from the one world setting on every seat; tests/chase-math.test.mjs raises a test that had counted, and it counts once"
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "Importing again overwrites what the GM changed, or a world without the book shows numbers.",
+    "state": "holds",
+    "tried": "tools/e2e/beat-asks.spec.mjs has no book: all fields and the bar are empty. An import keeps what was changed by hand (scripts/importer/keep.mjs)"
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "'Lost if beaten by' does not say by whom.",
+    "state": "flaw",
+    "test": "tools/e2e/beat-asks.spec.mjs",
+    "failed": "Not run before the fix: the field read 'lost if beaten by' and named nobody."
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "Long names or a small screen cover the bar's labels or push Start out of reach.",
+    "state": "holds",
+    "tried": "The real bar drawn with names of about 50 characters at the window's width: the labels wrap beside each other. tools/e2e/antagonist-contests.spec.mjs moves a crowd by the keys alone on a small screen"
+  }
+]

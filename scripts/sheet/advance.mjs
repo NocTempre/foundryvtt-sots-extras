@@ -8,11 +8,13 @@
 import { MODULE_ID } from "./pack.mjs";
 import { groupColor, groupOf } from "./ability-groups.mjs";
 import { askRises } from "./advance-board.mjs";
-import { advancement, inGroups } from "./homes.mjs";
+import { advancement, finishedOf, inGroups } from "./homes.mjs";
 import { add, read, update } from "./lists.mjs";
 import { groupedPips } from "./pips.mjs";
 import { leftOf, takeTemporary, TEMPORARY, temporaries, temporaryOf } from "./temporary.mjs";
 import { inTurn } from "./writes.mjs";
+import { partyActor } from "../party.mjs";
+import { askGm, gmHere, onAskGm } from "../relay.mjs";
 import { movedRanks } from "../rules/fate-math.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
@@ -24,19 +26,14 @@ const t = words("Homes.Advance");
 
 const PRICES = { general: "advanceGeneral", track: "advanceTrack", investigative: "advanceInvestigative", ally: "advanceAlly", enemy: "advanceEnemy" };
 /** @typedef {keyof typeof PRICES} Rise */
-/**
- * What moving ranks costs; nothing while the rules do not say. It is free
- * between the first game and the second (SotS p. 99): while a hero has earned
- * the points of one adventure at most.
- */
-const moveCost = (/** @type {number} */ earned) => {
+/** What moving ranks costs from the second finished adventure on; nothing while the rules do not say. */
+const movePrice = () => {
   const n = /** @type {unknown} */ (rulesValues().advanceMove);
-  if (typeof n !== "number") return null;
-  return earned <= int(rulesValues().advancePoints) ? 0 : Math.max(0, int(n));
+  return typeof n === "number" ? Math.max(0, int(n)) : null;
 };
 
 /** Whether there is anything to raise a rank with: a price the rules hold, or ranks the party shares. */
-export const spendsOffered = () => temporaries().length > 0 || moveCost(0) !== null || Object.values(PRICES).some((k) => int(rulesValues()[k]) > 0);
+export const spendsOffered = () => temporaries().length > 0 || movePrice() !== null || Object.values(PRICES).some((k) => int(rulesValues()[k]) > 0);
 
 /**
  * The points left as the sheet draws them: grouped by what an Investigative
@@ -130,25 +127,53 @@ function rankBy(item, by) {
  */
 
 /**
+ * Gives a hero ranks the party shares, one hero after another: of two who ask at once, the second gets what the first left.
+ * @param {any} actor
+ * @param {string} id the temporary ability's
+ * @param {number} asked
+ * @returns {Promise<{n: number, changes: import("../rules/undo.mjs").Change[], made: string[]}>} n: 0 where none are left
+ */
+const shareRanks = (actor, id, asked) =>
+  inTurn(partyActor() ?? actor, async () => {
+    const entry = temporaries().find((e) => e.id === id);
+    const n = entry ? Math.min(asked, leftOf(entry)) : 0;
+    if (!entry || !n) return { n: 0, changes: [], made: [] };
+    const item = mine(actor, id);
+    return { n, changes: item ? await rankBy(item, n) : [], made: item ? [] : await takeTemporary(actor, entry, n) };
+  });
+
+/** Takes ranks the party shares, on the GM's client while there is one: it hears of every hero's. */
+async function takeShared(/** @type {any} */ actor, /** @type {import("./advance-board.mjs").Line} */ line, /** @type {number} */ asked, /** @type {Taken} */ taken) {
+  const id = line.key.slice(TEMPORARY.length + 1);
+  const got = await (gmHere() ? askGm("ranks", { actor: actor.uuid, id, n: asked }) : shareRanks(actor, id, asked));
+  // no answer: the asking has said why
+  if (!got) return;
+  if (!got.n) {
+    void ui.notifications?.info(t("NoneLeft", { name: line.name }));
+    return;
+  }
+  taken.shared.push(`${line.name} ${line.have} → ${line.have + got.n}`);
+  taken.changes.push(...got.changes);
+  taken.made.push(...got.made);
+}
+
+/**
  * Takes one line of what a hero could.
  * @param {any} actor
  * @param {import("./advance-board.mjs").Line|undefined} line
  * @param {{key: string, n: number, cost: number}} rise
  * @param {Taken} taken
  */
-async function takeRise(actor, line, { key, n: asked, cost }, taken) {
-  const [kind, id] = key.split(":", 2);
-  const temporary = kind === TEMPORARY;
-  const entry = temporary ? temporaries().find((e) => e.id === id) : null;
-  // another hero may have taken some while the window was open
-  const n = temporary ? Math.min(asked, entry ? leftOf(entry) : 0) : asked;
+async function takeRise(actor, line, { key, n, cost }, taken) {
   if (!line || !n) return;
-  const text = `${line.name} ${line.have} → ${line.have + n * line.step}`;
-  if (temporary) taken.shared.push(text);
-  else taken.paid.push({ text, cost });
-  const item = temporary ? mine(actor, id) : actor.items.get(id);
+  const [kind, id] = key.split(":", 2);
+  if (kind === TEMPORARY) {
+    await takeShared(actor, line, n, taken);
+    return;
+  }
+  taken.paid.push({ text: `${line.name} ${line.have} → ${line.have + n * line.step}`, cost });
+  const item = actor.items.get(id);
   if (item) taken.changes.push(...(await rankBy(item, n)));
-  else if (entry) taken.made.push(...(await takeTemporary(actor, entry, n)));
   else if (kind === "ally" || kind === "enemy") taken.sides.push({ id, n: n * line.step });
 }
 
@@ -185,15 +210,18 @@ export async function spendAdvance(actor) {
   const info = (/** @type {string} */ key, /** @type {Record<string, any>} */ data) => {
     void ui.notifications?.info(t(key, data));
   };
-  const { left, earned } = advancement(actor.getFlag(MODULE_ID, "sheet"));
+  const sheet = actor.getFlag(MODULE_ID, "sheet");
+  const { left } = advancement(sheet);
   const lines = linesOf(actor, left);
-  const [cost, abilities] = [moveCost(earned), movable(actor)];
-  if (!lines.length && cost === null) {
+  const [price, abilities] = [movePrice(), movable(actor)];
+  const finished = finishedOf(sheet, int(rulesValues().advancePoints));
+  if (!lines.length && price === null) {
     info("TooFew", { n: left });
     return;
   }
-  const got = await askRises({ name: actor.name, left, lines, move: cost === null ? null : { cost, abilities } });
+  const got = await askRises({ name: actor.name, left, lines, move: price === null ? null : { price, finished, abilities } });
   if (!got) return;
+  if (price !== null && got.finished !== finished) await actor.setFlag(MODULE_ID, "sheet", { finished: got.finished });
   const { changed, short } = movedRanks(abilities, got.moves);
   if (short) {
     info("MoveShort", { name: short });
@@ -216,4 +244,12 @@ export async function spendAdvance(actor) {
     ...(shared.length ? [t("DidShare", { name: actor.name, what: shared.join(", ") })] : []),
   ];
   if (said.length) await tell(actor, said.map((x) => `<p>${esc(x)}</p>`).join(""), { changes, made });
+}
+
+export function registerAdvance() {
+  onAskGm("ranks", (/** @type {any} */ data, /** @type {string} */ userId) => {
+    const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor)));
+    const user = game.users?.get(userId);
+    return user && actor?.testUserPermission(user, "OWNER") ? shareRanks(actor, String(data.id), Math.max(0, int(data.n))) : Promise.resolve(null);
+  });
 }

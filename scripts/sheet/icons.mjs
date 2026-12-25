@@ -6,9 +6,9 @@
  * the ability groups' icon column), so the GM picks them; a full image path
  * works too. With the module off, a name draws nothing.
  */
-import { getTable, paletteColor, paletteIcon, paletteRows } from "../rules/table-store.mjs";
+import { groupRowsNow, paletteColor, paletteIcon, paletteRows } from "../rules/table-store.mjs";
 import { STYLE_HOOK, styleOf } from "../style/style.mjs";
-import { isColor, standsOn } from "../style/style-math.mjs";
+import { darkOf, isColor, standsOn } from "../style/style-math.mjs";
 import { esc, textOf } from "../text.mjs";
 
 const ICONS = "game-icons-net";
@@ -38,9 +38,11 @@ function wearIcons() {
 }
 
 /** The disc under an icon, and which of the page's two colours for words the icon takes on it. */
-function discStyle(/** @type {string} */ color, style = styleOf()) {
-  const [light, dark] = [String(style.cream), String(style.text)];
-  return `--sots-extras-disc: ${color}; --sots-extras-on: var(--sots-extras-c-${standsOn(color, light, dark) === light ? "cream" : "text"}); `;
+function discStyle(/** @type {string} */ mark, style = styleOf()) {
+  // where only tokens have colours, on the grey of a field
+  const color = style.tint === "tokens" ? String(style.field) : mark;
+  const [light, dark] = [String(style.cream), String(style[darkOf(style)])];
+  return `--sots-extras-disc: ${color}; --sots-extras-on: var(--sots-extras-c-${standsOn(color, light, dark) === light ? "cream" : darkOf(style)}); `;
 }
 
 /**
@@ -63,7 +65,7 @@ export function registerIcons() {
   Hooks.on(/** @type {any} */ (STYLE_HOOK), wearIcons);
   hbs().registerHelper("sotsIcon", (/** @type {any} */ options) => {
     const { palette, group, bare } = options?.hash ?? {};
-    const row = palette ? { icon: paletteIcon(String(palette)), color: paletteColor(String(palette)) } : getTable("abilityGroups").find((r) => r.name === group);
+    const row = palette ? { icon: paletteIcon(String(palette)), color: paletteColor(String(palette)) } : groupRowsNow().find((r) => r.name === group);
     return new (hbs().SafeString)(iconHtml(row?.icon, bare ? "" : row?.color));
   });
 }

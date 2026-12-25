@@ -32,11 +32,18 @@
         "handout": "Handout",
         "logo": "Wordmark",
         "paper": "Paper",
-        "foe": "Foe figure",
+        "foe": "Portrait",
         "hero": "Hero portrait",
         "ribbon": "Title ribbon",
-        "map": "Map"
+        "map": "Map",
+        "item": "Item picture",
+        "plot": "Plot map",
+        "picture": "Picture"
       },
+      "PinsWait": "Its pins come with the core book",
+      "TableRow": "{table}, row {n}",
+      "Member": "{name}: one of them",
+      "Gallery": "Rules pictures ({book})",
       "StandIns": "Foes another book prints: {n}",
       "RollTables": "Tables to roll on: {n}",
       "RulesValues": "Rules values",
@@ -69,6 +76,7 @@
       "BuyFree": "Opens Pelgrane Press's page of free adventures, where you pay what you want.",
       "When": "Last imported {date}",
       "Summary": "Imported. {art} art, {foes} foes, {heroes} heroes.",
+      "Part": "Taken out in part: {n} left.",
       "Keep": "Keep {name}",
       "All": "Select all",
       "AllOf": "Select all: {name}",
@@ -115,6 +123,7 @@
           "ability": "Investigative ability",
           "talent": "Talent",
           "sphere": "Sphere",
+          "gear": "Sorcerous Gear",
           "name": "Another name for an ability",
           "table": "Table to roll on"
         },
@@ -172,6 +181,7 @@
       },
       "Field": {
         "name": "Name",
+        "prototypeToken.name": "Name on its token",
         "img": "Picture",
         "gear": "Gear",
         "weapon": "Weapon",
@@ -259,6 +269,7 @@
       "Left": "Left out, or not read in full",
       "Tab": {
         "books": "Books",
+        "articles": "Articles",
         "report": "Report",
         "inspect": "Inspect"
       },

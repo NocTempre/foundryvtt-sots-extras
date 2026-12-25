@@ -11,6 +11,7 @@
   margin-bottom: var(--sots-extras-space-8);
   padding: var(--sots-extras-space-4) var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) dashed transparent;
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras .sots-scene-list.is-over {
@@ -71,6 +72,15 @@
   white-space: nowrap;
 }
 
+.sots-extras .sots-scene-montage select {
+  width: auto;
+  max-width: 11rem;
+  height: auto;
+  min-height: var(--sots-extras-size-tap);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-c-text);
+}
+
 .sots-extras .sots-scene-head input:not([type="checkbox"]) {
   width: 9em;
   height: auto;
@@ -101,6 +111,7 @@
   width: 22rem;
   padding: var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink, var(--sots-extras-c-ink));
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-paper, var(--sots-extras-c-paper));
   color: var(--sots-extras-text, var(--sots-extras-c-text));
   font-size: var(--sots-extras-text-15);
@@ -121,9 +132,9 @@
   align-items: center;
   padding: var(--sots-extras-space-4) var(--sots-extras-space-8);
   background: var(--sots-extras-c-foe);
-  color: var(--sots-extras-cream, var(--sots-extras-c-cream));
+  color: var(--sots-extras-on-foe, var(--sots-extras-c-cream));
   font-size: var(--sots-extras-text-14);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 .sots-extras .is-prep [data-action="show"],

@@ -14,8 +14,8 @@ import { kindOf, nowOf, swap } from "./effects.mjs";
 import { bandBetween, coverPenalty, shotAt, PIERCES, tagNumber, tooNear } from "./fight-math.mjs";
 import { correct, fieldOf } from "./range-math.mjs";
 import { knows } from "./name-math.mjs";
-import { altNow } from "./foe-alt.mjs";
-import { foeId } from "./sides.mjs";
+import { altHits, altNow } from "./foe-alt.mjs";
+import { againstFoe } from "./sides.mjs";
 import { statNow } from "./round-boost.mjs";
 import { rulesValues } from "./rules.mjs";
 import { inTurn } from "../sheet/writes.mjs";
@@ -98,7 +98,7 @@ export function thresholdAgainst(target, track, attacker, { ability, reach, most
     rows.push({ key: "name", n: -ease, text: t("TrueName", { n: ease }) });
   }
   // what this attacker knows of the target, such as from a vision
-  const open = int(nowOf(attacker).open?.[foeId(target)]);
+  const open = againstFoe(nowOf(attacker).open, target);
   if (open) rows.push({ key: "open", n: -open, text: t("Open", { n: open }) });
   const at = bandTo(attacker, target);
   const { raise, out } = rangeAt(ability, reach, at, most);
@@ -180,6 +180,8 @@ export function fieldPenalty(actor, tracks, ability = "") {
   if (tactics) rows.push({ key: "tactics", n: tactics, text: t("Tactics", { n: signed(int(tactics)) }) });
   if (int(dazed) && actor.type !== "pc") rows.push({ key: "dazed", n: int(dazed), text: t("Dazed", { n: signed(int(dazed)) }) });
   if (int(climate) && actor.type !== "pc") rows.push({ key: "climate", n: int(climate), text: t("AsHurt", { n: signed(int(climate)) }) });
+  const guard = tracks.length ? altHits(actor.getFlag?.(MODULE_ID, "foe")?.alt) : { n: 0, when: "" };
+  if (guard.n) rows.push({ key: "guard", n: guard.n, text: t(guard.when ? "GuardWhen" : "Guard", { n: signed(guard.n), when: guard.when }) });
   const cover = tracks.length ? coverPenalty(behind, tracks) : 0;
   if (cover) rows.push({ key: "ownCover", n: cover, text: t("Covered", { n: cover }) });
   return rows;
@@ -228,13 +230,15 @@ export async function setRange(change) {
 
 /**
  * Gives someone cover on a track in place of what they had, below 0 for standing in the open; 0 for neither.
+ * What a surprise leaves open lasts the first round, as the surprise does (core p. 77).
  * @param {any} actor
  * @param {string|undefined} track
  * @param {number} n
  */
 export async function setCover(actor, track, n) {
   const ids = track === "morale" ? ["coverMorale", "exposedMorale"] : ["cover", "exposed"];
-  return swap(actor, ids, n ? kindOf(ids[n < 0 ? 1 : 0], Math.abs(n)) : null);
+  const kind = n ? kindOf(ids[n < 0 ? 1 : 0], Math.abs(n)) : null;
+  return swap(actor, ids, kind && n < 0 && int(nowOf(actor).surprised) ? { ...kind, lasts: "round" } : kind);
 }
 
 /**
@@ -278,6 +282,3 @@ export function askedFor(data, id, userId) {
   const actor = combat?.id === data?.combat ? combat?.combatants.get(id)?.actor : null;
   return user && actor?.testUserPermission(user, "OWNER") ? combat : null;
 }
-
-/** The uuids of the actors whose tokens this user has selected. */
-export const selectedActors = () => new Set((/** @type {any} */ (globalThis).canvas?.tokens?.controlled ?? []).map((/** @type {any} */ x) => x.actor?.uuid));

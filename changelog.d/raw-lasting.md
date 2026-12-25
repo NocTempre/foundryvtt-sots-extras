@@ -1,1 +1,0 @@
-- A hero healed in the same round of a fight keeps the Difficulty rise for the adventure, as the book has it. The fall's card still has an Undo.

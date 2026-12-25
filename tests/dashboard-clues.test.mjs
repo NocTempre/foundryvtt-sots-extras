@@ -129,6 +129,15 @@ void test("a look gives what the hero reaches alone, and leaves the rest to the 
   assert.deepEqual(lookWith(HEROES[0], "general", clues, {}).gives, []);
 });
 
+void test("a look with a wild card leaves the scene's core clues to the GM, unless it finds one itself", () => {
+  const core = clue({ id: "1", abilities: ["lore"], core: true, text: "a" });
+  const own = clue({ id: "2", abilities: ["luck"], core: true, text: "a" });
+  assert.deepEqual(lookWith(HEROES[0], "luck", [core], {}, [core]), { gives: [], asks: [core] });
+  assert.deepEqual(lookWith(HEROES[0], "luck", [core, own], {}, [core, own]), { gives: [own], asks: [] });
+  assert.deepEqual(lookWith(HEROES[0], "luck", [core], {}, [{ ...core, meant: ["b"] }]).asks, []);
+  assert.deepEqual(lookWith(HEROES[1], "luck", [core], {}, [core]).asks, []);
+});
+
 void test("a clue meant for one hero is theirs alone to find, and stays off what the table shares", () => {
   const own = clue({ id: "1", abilities: ["charm", "taunt"], text: "seen", lead: "a hint", meant: ["b"] });
   assert.deepEqual(finders(own, HEROES, NAMES).map((f) => f.id), ["b"]);

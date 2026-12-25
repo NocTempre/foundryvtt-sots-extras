@@ -142,6 +142,17 @@ test("the table ties its clues together, and reads nothing it has not found", as
     await expect(board.locator(".sots-board-card")).toHaveCount(4);
     await expect(threads).toHaveCount(1);
 
+    // another's card goes only once the seat that throws it away is sure; one's own at once
+    const trash = (/** @type {import("@playwright/test").Locator} */ of) => of.locator(".sots-board-card.is-note [data-action=boardErase]");
+    const sure = gm.locator("dialog.sots-board, .application.dialog.sots-board");
+    await trash(own).click();
+    await expect(sure).toContainText("Who gains from it?");
+    await sure.locator("[data-action=no]").click();
+    await expect(sure).toHaveCount(0);
+    await expect(note).toHaveCount(1);
+    await trash(board).click();
+    await expect(note).toHaveCount(0);
+
     // the table's notes are every seat's
     await player.locator('button.tool[data-tool="notes"]').click();
     await player.locator("textarea[name=table]").fill("Made-up table note");

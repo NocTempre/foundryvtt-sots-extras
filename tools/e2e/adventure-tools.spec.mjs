@@ -4,6 +4,7 @@
  * something else than a lead starts, a foe with two forms, and a battle as a
  * chase between two pools. All it made is deleted.
  */
+import { begin, kept, light, openBoard, pen, put, rule, say, toTab } from "./chase-board.mjs";
 import { expect, test } from "./fixtures.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
@@ -202,8 +203,12 @@ test("a foe turns to its other form and back, and its wounds go with it", { tag:
       await expect(names.nth(i)).toHaveValue(name);
     }
     // the other form is edited by turning to it
+    const cudgel = () => gm.evaluate((x) => String(/** @type {any} */ (game).actors.get(x).items.getName("Cudgel")?.id ?? ""), id);
+    const first = await cudgel();
     await sheet.locator(".sots-foe-form [data-action=form]").nth(1).click();
     await expect(sheet.locator(".sots-foe-form [data-action=form]").nth(1)).toHaveAttribute("aria-pressed", "true");
+    // its own items come after the first form's are gone, by the same names
+    await expect.poll(async () => ["", first].includes(await cudgel())).toBe(false);
     await expect.poll(async () => (await foe()).items).toEqual(["Cudgel", "Turn wild"]);
     await gm.evaluate(async (x) => {
       const a = /** @type {any} */ (game).actors.get(x);
@@ -233,7 +238,7 @@ test("a foe turns to its other form and back, and its wounds go with it", { tag:
   }
 });
 
-test("a battle runs between two pools, with a lead and points that come back", { tag: ["@pbos.159.29"] }, async ({ gm }) => {
+test("a battle runs between two pools, with a lead and points that come back", { tag: ["@pbos.159.29", "@antagonist.adv-pbos-b.5"] }, async ({ gm }) => {
   const ids = await gm.evaluate(async (name) => {
     const F = /** @type {any} */ (foundry);
     const g = /** @type {any} */ (game);
@@ -246,57 +251,61 @@ test("a battle runs between two pools, with a lead and points that come back", {
     return { scene: scene.id, was, actors };
   }, NAME);
   const app = gm.locator(".sots-pursuit");
-  const kept = () => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "contest"));
   const malus = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "foe").pools[0].value, ids.actors[1]);
-  const goes = async () => {
-    const c = await kept();
+  const roll = async () => {
+    const c = await kept(gm);
     await app.locator(".sots-pursuit-turn .sots-odds [data-action=roll]").click();
     await expect.poll(async () => {
-      const now = await kept();
+      const now = await kept(gm);
       return now.up !== c.up || now.round !== c.round || Boolean(now.over);
     }).toBe(true);
   };
   try {
-    await gm.evaluate(async () => {
-      const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href);
-      await openPursuit("chase");
-    });
-    for (const [who, side] of [["Made-up barges", "a"], ["Made-up raiders", "b"]]) {
-      const pair = app.locator(".sots-pursuit-caught .sots-pursuit-pair", { hasText: who });
-      const put = app.locator(".sots-pursuit-who", { hasText: who });
-      await (await pair.count() ? pair : put.locator("[data-action=pick]")).click();
-      await expect(app.locator(".sots-pursuit-say b")).toHaveText(who);
-      // whoever stands there already is offered the other side alone
-      const place = app.locator(`[data-action=place][data-to=${side}]`);
-      if (await place.count()) await place.click();
-      await expect(app.locator(`.sots-pursuit-list[data-side=${side}] .sots-pursuit-who`, { hasText: who })).toBeVisible();
-    }
-    await app.locator("select[data-pools=a]").selectOption("empty");
-    await app.locator("select[data-pools=b]").selectOption("lead");
-    await app.locator("input[data-pools=b][name=at]").fill("15");
-    await app.locator("input[data-pools=b][name=at]").press("Tab");
+    await openBoard(gm);
+    await put(app, "Made-up barges", "a");
+    await put(app, "Made-up raiders", "b");
+    await rule(app, "key", "all", { key: "malus" });
+    await rule(app, "diff", "all", { n: 4 });
+    // it takes two things: their pool empty, and they themselves beaten
+    await rule(app, "pool", "a");
+    await rule(app, "foe", "a", { n: 1 });
+    await expect(app.locator("[data-rule=foe] .sots-gender input:checked")).toHaveValue("and");
+    await rule(app, "lead", "b");
+    await expect(app.locator("[name='b.lead.n']")).toHaveValue("");
+    await expect(app.locator("[data-action=begin]")).toBeDisabled();
+    await say(app, "b.lead.n", 15);
+    await rule(app, "back", "b", { n: 10, tests: 1, times: 1 });
     await app.screenshot({ path: `${SHOTS}/battle-setup.png` });
-    await app.locator("[data-action=begin]").click();
-    await expect(app.locator(".sots-pursuit-between")).toBeVisible();
-    for (const [name, value] of [["after", "1"], ["n", "10"]]) {
-      await app.locator(`input[data-pools=back][name=${name}]`).fill(value);
-      await app.locator(`input[data-pools=back][name=${name}]`).press("Tab");
-      await expect.poll(async () => String((await kept()).back[name])).toBe(value);
-    }
+    // someone has to be marked before it starts
+    await expect(app.locator("[data-action=begin]")).toBeDisabled();
+    await toTab(app, "who");
+    await light(app, "Made-up raiders", "skull");
+    await begin(app);
+    await expect(app.locator(".sots-pursuit-lead")).toBeVisible();
     const before = await malus();
-    await goes();
-    await goes();
+    await roll();
+    await roll();
     // the raiders' first test brings their points back
     await expect.poll(malus).toBe(Math.min(20, Number(before) + 10));
-    expect((await kept()).made).toEqual({ a: 1, b: 1 });
-    expect((await kept()).over).toBeNull();
+    expect((await kept(gm)).made).toEqual({ a: 1, b: 1 });
+    expect((await kept(gm)).over).toBeNull();
     await app.screenshot({ path: `${SHOTS}/battle.png` });
     // with the raiders' pool empty after a test, the barges win
     await gm.evaluate((id) => {
       const a = /** @type {any} */ (game).actors.get(id);
       return a.update({ "flags.sots-extras.foe.pools": a.getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => ({ ...p, value: 0 })) });
     }, ids.actors[1]);
-    await goes();
+    await roll();
+    // the window says who still stands, and nobody has won yet
+    await expect(app.locator(".sots-pursuit-sheet[role=status]")).toContainText("Made-up raiders");
+    expect((await kept(gm)).over).toBeNull();
+    await app.screenshot({ path: `${SHOTS}/battle-stands.png` });
+    await pen(app, true);
+    await put(app, "Made-up raiders", "");
+    // nothing ends while the pen is on
+    expect((await kept(gm)).over).toBeNull();
+    await pen(app, false);
+    await expect.poll(async () => Boolean((await kept(gm)).over)).toBe(true);
     await expect(app.locator(".sots-pursuit-sheet")).toContainText("Made-up barges");
   } finally {
     await gm.evaluate(async ({ scene, was, actors }) => {

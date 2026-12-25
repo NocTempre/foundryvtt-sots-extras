@@ -13,11 +13,12 @@
       "Wealth": "Wealth",
       "Favor": "Favor",
       "Grudge": "Grudge",
-      "FavorHint": "Favor with this faction that comes with no rank. Click to gain one, or to spend it; right-click for one more.",
-      "GrudgeHint": "Grudge with this faction that comes with no rank. Click to add one, or to take it off; right-click for one more.",
+      "FavorHint": "Favor with this faction that comes with no rank. Click to spend it. The GM gives them out: a click where there is none, a right-click for one more.",
+      "GrudgeHint": "Grudge with this faction that comes with no rank. The GM adds and uses them: a click adds the first or takes one off, a right-click adds one more.",
       "Iconic": "Iconic gear",
       "Worn": "Worn or held",
       "IconicCount": "{n} marked as iconic gear",
+      "IconicGrit": "{n} marked as iconic gear: Grit {grit}",
       "Advance": {
         "Short": "Advancement",
         "Ready": "{n} Investigative rank ready",
@@ -47,6 +48,7 @@
         "TooDear": "That costs {cost}, and only {n} are left.",
         "Did": "{name} spends Advancement points ({n}): {what}.",
         "DidShare": "{name} takes temporary ranks: {what}.",
+        "NoneLeft": "No ranks of {name} are left.",
         "Move": "Move points between abilities, {n} for all of it",
         "Kinds": {
           "general": "General",
@@ -57,7 +59,8 @@
         "To": "Points to",
         "Tax": "GM's tax",
         "Another": "Another one",
-        "MoveHint": "The GM has to agree. Between the first game and the second it is free, so the cost starts at 0 until a hero has earned the points of more than one adventure (SotS p. 99).",
+        "Finished": "Adventures finished",
+        "MoveHint": "The GM has to agree. Between the first adventure and the second it is free (SotS p. 99). An adventure that ends counts itself here.",
         "MoveShort": "{name} does not have that many ranks."
       },
       "Template": {

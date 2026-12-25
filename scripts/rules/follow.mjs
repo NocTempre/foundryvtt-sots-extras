@@ -43,9 +43,9 @@ function decide(/** @type {any} */ message, /** @type {Follows} */ what) {
 
 /**
  * @param {any} item the ability tested
- * @param {number} difficulty
+ * @param {number|null} difficulty null where no rule says it: its board opens with a blank for it
  * @param {Follows} what
- * @param {Pick<import("../sheet/test-facts.mjs").TestOptions, "disease"|"resist"|"noticed"|"on"|"typed"|"words">} [options] what else the test dialog is told; noticed: the Difficulty has the hero's Alertness in it already
+ * @param {Pick<import("../sheet/test-facts.mjs").TestOptions, "board"|"disease"|"resist"|"noticed"|"on"|"typed"|"words"|"pointless"|"answered">} [options] what else the test dialog is told; noticed: the Difficulty has the hero's Alertness in it already
  */
 export async function followTest(item, difficulty, what, options = {}) {
   // a second click while the first is rolled: that one's result is the one waited for
@@ -56,7 +56,7 @@ export async function followTest(item, difficulty, what, options = {}) {
     return;
   }
   waiting.set(item.uuid, what);
-  if (!(await rollTest(item, { ...options, difficulty })) && waiting.get(item.uuid) === what) waiting.delete(item.uuid);
+  if (!(await rollTest(item, { ...options, ...(difficulty === null ? { board: true, typed: { difficulty: "" } } : { difficulty }) })) && waiting.get(item.uuid) === what) waiting.delete(item.uuid);
 }
 
 /** Whether a followed test of this ability has not posted its result yet: what it loses until then is the test's own spend. */

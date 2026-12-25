@@ -28,9 +28,9 @@ import { TRACKS } from "../sheet/layout.mjs";
  * @property {string} [key] neutral, one of a kind in its book
  * @property {number} page the page it is on
  * @property {(Box & {page?: number})[]} boxes the parts of the pages the block fills under its name
- * @property {Record<string, Op>} fields name, called: its name in a fight where that is another, tagline, refresh, alertness, stealth, and each track's numbers
+ * @property {Record<string, Op>} fields name, called: its name in a fight where that is another, guise: whose name it goes by in disguise, tagline, refresh, alertness, stealth, and each track's numbers
  * @property {string[]} [none] the tracks it has none of
- * @property {Record<string, {n: Op, when: Op}>} [alt] a number it has only at times
+ * @property {Record<string, {n: Op, when: Op, bonus?: Op}>} [alt] a number it has only at times; bonus: what its first attack adds meanwhile
  * @property {AttackAt[]} [attacks] one for each damage it does
  * @property {SpecialAt[]} [specials] its special abilities
  * @property {{name: Op, n: Op}[]} [pools] its pools of points
@@ -39,10 +39,11 @@ import { TRACKS } from "../sheet/layout.mjs";
  * @property {string} [id] what an older import stamped it with, where that was not its key
  * @property {boolean} [one] one person, not a sort of which several stand on the map
  * @property {{n: Op, perHero?: boolean}} [many] how many its fight brings
+ * @property {boolean} [vehicle] a vehicle in a chase, with a pool and no attack
  * @property {Op} [as] what the form its own numbers are for is called, where it has others
  * @property {FoeRow[]} [forms] its other forms, each a block of its own whose name is the form's
  */
-/** @typedef {{n: number, when: string}} Alt */
+/** @typedef {{n: number, when: string, hits?: number}} Alt hits: what it adds to the foe's own attacks */
 /** @typedef {{none: boolean, threshold: number|null, soak: number, max: number|null, perHero: boolean, alt: {threshold?: Alt, soak?: Alt}}} Track */
 /** @typedef {{name: string, cost: number|null, note: string, asks?: boolean, does?: Does[], uses?: {most: number, back: string}, together?: number, lasts?: string, besides?: boolean}} Special */
 /** @typedef {{ability: string, bonus: number, modifier: number, fixed: number, tracks: string[], note: string}} Attack */
@@ -71,7 +72,9 @@ export function foeAt(row, read, nameOf = () => "") {
   const tracks = /** @type {Record<"health"|"morale", Track>} */ (Object.fromEntries(TRACKS.map(({ key, threshold, soak }) => {
     const altOf = (/** @type {string} */ stat) => {
       const at = row.alt?.[stat];
-      return at ? { n: Number(get(at.n, stat)), when: line(at.when, stat) } : undefined;
+      // the book prints the attack's other bonus; what it adds is counted from the usual one
+      const hits = at?.bonus ? { hits: Number(get(at.bonus, stat)) - Number(get(row.attacks?.[0]?.bonus, "attacks") ?? 0) } : {};
+      return at ? { n: Number(get(at.n, stat)), when: line(at.when, stat), ...hits } : undefined;
     };
     const alt = { threshold: altOf(threshold), soak: altOf(soak) };
     return [key, { none: Boolean(row.none?.includes(key)), threshold: get(fields[threshold], threshold), soak: Number(get(fields[soak], soak) ?? 0), max: get(fields[key], key), perHero: Boolean(get(fields[`${key}PerHero`], `${key}PerHero`)), alt }];
@@ -98,8 +101,10 @@ export function foeAt(row, read, nameOf = () => "") {
     ...(s.besides ? { besides: true } : {}),
   }));
   return {
-    name: line(fields.name, "name"),
+    name: opened(line(fields.name, "name")),
+    vehicle: Boolean(row.vehicle),
     called: opened(line(fields.called, "name")),
+    guise: line(fields.guise, "name"),
     many: row.many ? { n: Number(get(row.many.n, "name")), ...(row.many.perHero ? { perHero: true } : {}) } : null,
     ends: row.ends ? { name: opened(line(row.ends.name, "name")), hit: Number(get(row.ends.hit, "name") ?? 0), maneuver: Boolean(get(row.ends.maneuver, "name")) } : null,
     page: row.page,
@@ -110,7 +115,8 @@ export function foeAt(row, read, nameOf = () => "") {
     specials,
     alertness: Number(get(fields.alertness, "alertness") ?? 0),
     stealth: Number(get(fields.stealth, "stealth") ?? 0),
-    refresh: /** @type {number|null} */ (get(fields.refresh, "refresh")),
+    // a block that prints none is no miss
+    refresh: "refresh" in fields ? /** @type {number|null} */ (get(fields.refresh, "refresh")) : undefined,
     notes: (row.notes ?? []).map((n) => n.map((op) => line(op, "notes")).filter(Boolean).join(" ")).filter(Boolean),
     misses: [...new Set(misses)],
   };

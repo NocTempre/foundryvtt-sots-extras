@@ -3,7 +3,7 @@
  * by the GM with addresses of web pages alone; and lines copied off a page
  * brought into a Rollable Table, which is the same as one typed in Foundry.
  */
-import { expect, test } from "./fixtures.mjs";
+import { editReference, expect, test, toPageOf } from "./fixtures.mjs";
 import { hands } from "./hand/hands.mjs";
 import { differences, look } from "./hand/look.mjs";
 import { MADE_FOE } from "./made-foe.mjs";
@@ -33,7 +33,7 @@ const open = async (/** @type {Page} */ page) => {
 };
 const rowsOf = (/** @type {Page} */ gm, /** @type {string} */ name) => gm.evaluate((who) => {
   const x = /** @type {any} */ (game).tables.getName(who);
-  return { formula: x.formula, rows: x.results.contents.map((/** @type {any} */ r) => [r.type, r.description, r.weight, r.range]) };
+  return { formula: x.formula, rows: x.results.contents.toSorted((/** @type {any} */ a, /** @type {any} */ b) => a.range[0] - b.range[0]).map((/** @type {any} */ r) => [r.type, r.description, r.weight, r.range]) };
 }, name);
 
 test("the tools on the web are links on both seats, and the GM's list to change", async ({ gm, player }) => {
@@ -59,7 +59,7 @@ test("the tools on the web are links on both seats, and the GM's list to change"
     await expect(mine.locator("[data-brings=lines]")).toHaveCount(3);
     await expect(mine.locator("[data-brings=foe]")).toHaveCount(1);
     await shot(mine, "list");
-    await mine.locator("[data-action=editTable]").click();
+    await editReference(gm, "webTools");
     await shot(mine, "edit");
     const address = mine.locator("input[type=url]").first();
     // no other kind of link is kept
@@ -70,7 +70,7 @@ test("the tools on the web are links on both seats, and the GM's list to change"
     await address.press("Tab");
     await mine.locator("input[type=text]").first().fill("Example tool");
     await mine.locator("input[type=text]").first().press("Tab");
-    await mine.locator("[data-action=editTable]").click();
+    await editReference(gm, "webTools", false);
     await expect(mine.locator("a.sots-reference-web").first()).toHaveAttribute("href", "https://example.com/tool");
     // the player has the GM's list now
     const after = await open(player);
@@ -178,6 +178,7 @@ test("a foe pasted from the foe builder is the same as one typed on a foe sheet"
     for (const item of want.items.filter((/** @type {any} */ i) => i.system.kind === "attack")) {
       const rows = win.locator(".sots-foe-attack");
       const n = await rows.count();
+      await toPageOf(win.locator("[data-add-attack]"));
       await win.locator("[data-add-attack]").selectOption(item.system.ability);
       await expect(rows).toHaveCount(n + 1);
       const cell = (/** @type {string} */ name) => rows.nth(n).locator(`[data-item-field="${name}"]`);

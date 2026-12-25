@@ -301,7 +301,8 @@ const lead = (actor, pick, level) =>
     await tell(
       actor,
       `<p><b>${esc(t("Lives", { name: actor.name, level: row?.name ?? "" }))}</b></p>${paid.map((p) => line(p.by === "ally" ? (ally?.name ?? "") : payName(actor, p.by), p.n, payColor(actor, p.by))).join("")}${repute.most ? line(reputeName(repute.kind), repute.most, reputeColor(repute.kind)) : ""}${ally && grudge ? `<p>${esc(t("Owes", { name: ally.name, n: grudge }))}</p>` : ""}${pick.lived.trim() ? `<p><i>${esc(pick.lived.trim())}</i></p>` : ""}`,
-      { changes },
+      // another life since, or Repute spent, is undone first
+      { changes, whole: [`${SHEET}.lifestylePaid`, `${SHEET}.repute`] },
     );
   });
 
@@ -507,22 +508,19 @@ async function spendRepute(/** @type {any} */ app) {
 }
 
 /**
- * One point of a hero's Repute spent from the party's grid, with its line in the chat, or given back.
+ * The line in the chat for one point of a hero's Repute spent from the party's grid.
  * @param {any} actor
- * @param {1|-1} step -1 spends
+ * @param {"high"|"low"} kind
+ * @param {import("../rules/undo.mjs").Change[]} changes what it took, for the Undo
  */
-export async function stepRepute(actor, step) {
-  const now = heroRepute(actor);
-  const changes = await useRepute(actor, -step);
-  if (step < 0 && changes.length) await tell(actor, `<p>${esc(t("Repute.Spends", { name: actor.name, n: 1, kind: reputeName(now.kind) }))}</p>`, { changes, told: { blank: true } });
-}
+export const sayRepute = (actor, kind, changes) => tell(actor, `<p>${esc(t("Repute.Spends", { name: actor.name, n: 1, kind: reputeName(kind) }))}</p>`, { changes, told: { blank: true } });
 
 /**
  * Takes points off a hero's Repute.
  * @param {any} actor
  * @param {number} n below 0 gives them back
  */
-function useRepute(actor, n) {
+export function useRepute(actor, n) {
   const now = heroRepute(actor);
   return keepRepute(actor, Math.max(0, Math.min(now.most, now.now - n)));
 }

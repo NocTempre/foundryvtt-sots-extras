@@ -3,7 +3,8 @@
  * says and the hero has not, the doubtful ones first, then what is the same
  * on both, and what the sheet says nothing about. Pure.
  */
-import { LINES, differences, fromSheet } from "./sheet-hero.mjs";
+import { CIRCLES } from "../sheet/layout.mjs";
+import { LINES, circlesFor, differences, fromSheet, same as sameName } from "./sheet-hero.mjs";
 
 /** @typedef {import("./sheet-hero.mjs").SheetHero} SheetHero */
 /** @typedef {import("./sheet-places.mjs").Layout} Layout */
@@ -14,6 +15,8 @@ const TRACKS = ["health", "morale"];
 /** What goes on the page after the sheet, where there is one. */
 const AFTER = /** @type {const} */ (["languages", "changes", "owed", "others"]);
 const EITHER = ["profession", "ancestry"];
+/** Two marks of which the sheet has one: that one takes the other away. */
+const PAIRS = new Map([["spheresHealth", "spheresMorale"], ["spheresMorale", "spheresHealth"], ["frailtyHealth", "frailtyMorale"], ["frailtyMorale", "frailtyHealth"]]);
 
 /** Whether a value says anything. */
 const says = (/** @type {any} */ v) => (Array.isArray(v) ? v.length > 0 : Boolean(v));
@@ -27,6 +30,33 @@ function placeOf(/** @type {string} */ key) {
 }
 
 /**
+ * An empty row of circles or an empty mark: as likely never filled in as meant.
+ * @param {string} key
+ * @param {SheetHero} hero what the sheet says
+ */
+function empty(key, hero) {
+  const [what, id = ""] = key.split(".");
+  if (what === "said") return hero.said[id] === false && hero.said[PAIRS.get(id) ?? ""] !== true;
+  return (what === "ranks" || what === "pools") && !TRACKS.includes(id) && hero.ranks[id].rating === 0;
+}
+
+/**
+ * A full row of circles says that many or more: the hero's own number stands where it is past them.
+ * @param {SheetHero} has
+ * @param {SheetHero} hero what the sheet says, set right in place
+ */
+function pastCircles(has, hero) {
+  for (const [key, points] of Object.entries(hero.ranks)) {
+    const mine = Object.hasOwn(has.ranks, key) ? has.ranks[key].rating : 0;
+    if (!TRACKS.includes(key) && points.rating === circlesFor(key)) points.rating = Math.max(points.rating, mine);
+  }
+  for (const a of hero.allegiances) {
+    const mine = has.allegiances.find((m) => m.side === a.side && sameName(m.name) === sameName(a.name));
+    if (mine && a.rating === CIRCLES.allegiance) a.rating = Math.max(a.rating, mine.rating);
+  }
+}
+
+/**
  * The hero a reading makes, with what it cannot say left as the hero has it.
  * @param {SheetHero} has
  * @param {import("./sheet-places.mjs").Reading["values"]} values
@@ -35,6 +65,7 @@ function placeOf(/** @type {string} */ key) {
  */
 function whole(has, values, drawn, isLevel) {
   const { hero, now, left } = fromSheet(values);
+  pastCircles(has, hero);
   for (const list of [...LINES, ...AFTER, /** @type {const} */ ("allegiances")]) {
     const missing = AFTER.some((l) => l === list) && !says(values[`more.${list}`]);
     if (drawn || missing) Object.assign(hero, { [list]: has[list] });
@@ -93,7 +124,8 @@ export function review(has, { values, unsure }, { layout, drawn, isLevel }) {
     // a ring or a cross by hand is a guess on a picture
     const guess = drawn && ["track", "loop", "tick"].some((kind) => kind in at);
     const choices = Object.hasOwn(unsure, place) ? unsure[place] : [];
-    return { key, was, now: to, on: to !== undefined && !guess, doubt: guess || choices.length > 1, choices, place };
+    const doubt = guess || choices.length > 1;
+    return { key, was, now: to, on: to !== undefined && !(drawn && doubt) && !empty(key, hero), doubt, choices, place };
   });
   const seen = new Set(rows.map((r) => r.place));
   for (const [place, choices] of Object.entries(unsure)) {

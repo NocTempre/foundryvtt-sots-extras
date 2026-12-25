@@ -116,6 +116,7 @@ test("articles of house rules bring numbers, Professions, abilities, Talents and
     await clear();
     await gm.locator('#sidebar-tabs button[data-tab="compendium"]').click();
     await gm.locator(".sots-importer-open").click();
+    await app.locator('.sots-tabs [data-tab="articles"]').click();
     await app.locator(`[data-action=takeOut][data-source=${SITE}]`).click();
     const list = gm.locator(".sots-take-out");
     await expect(list.locator("li:not(:has(input:checked))")).toHaveCount(1);

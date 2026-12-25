@@ -18,7 +18,7 @@ import { glyphTests } from "./name-math.mjs";
 import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
 import { ask as board } from "../sheet/rolls.mjs";
 import { rulesValues } from "./rules.mjs";
-import { getTable, paletteColor } from "./table-store.mjs";
+import { getTable, paletteColor, paletteIcon } from "./table-store.mjs";
 import { onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
@@ -43,11 +43,11 @@ export const wordsField = (/** @type {string} */ label, /** @type {string} */ na
  * @param {string} content
  * @param {string} ok
  * @param {(form: HTMLFormElement) => void} [follow] run as the form opens and changes; a field typed in is marked `data-typed`, for a worked-out value to leave alone
- * @param {string} [category] the ability group whose icon and colour its banner has
+ * @param {string} [category] the ability group whose icon and colour its banner has; Corruption's own where none is named
  * @returns {Promise<Record<string, any>|null>}
  */
-export const ask = (title, content, ok, follow = () => undefined, category = "Sorcerer") =>
-  board(title, boardHead({ name: title, category }) + content, ok, {}, {
+export const ask = (title, content, ok, follow = () => undefined, category = "") =>
+  board(title, boardHead({ name: title, category, ...(category ? {} : { color: paletteColor("corruption"), icon: paletteIcon("corruption") }) }) + content, ok, {}, {
     width: WIDTHS.note,
     many: ["when"],
     follow: (form) => {
@@ -220,7 +220,7 @@ async function onClick(button, message) {
   if (!curse || curse.laid) return;
   const actor = /** @type {any} */ (curse.uuid ? foundry.utils.fromUuidSync(curse.uuid) : null)?.actor ?? game.actors.getName(curse.victim);
   if (!actor) {
-    void ui.notifications?.warn(t("NoVictim", { name: curse.victim }));
+    void ui.notifications?.warn(t("NoVictim", { name: curse.victim }), { console: false });
     return;
   }
   button.disabled = true;

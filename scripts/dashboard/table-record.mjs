@@ -22,8 +22,10 @@ export const scenesOf = (journal) => settled(storedScenes(journal));
  * @typedef {object} Progress one adventure's progress at the table
  * @property {number} [scene] the scene the GM has open, by number
  * @property {number[]} [visited] the scenes the table has been to, in order
- * @property {Record<string, number>} [beat] the beat each scene is on, by scene number
- * @property {Record<string, string[]>} [places] the places the heroes have been in each scene, by the beats' ids
+ * @property {Record<string, string>} [focus] the beat each scene is on, by scene number: its id
+ * @property {Record<string, string[]>} [places] the beats the heroes have been at in each scene, by id
+ * @property {Record<string, string[]>} [shown] the places of each scene shown to the players, by id
+ * @property {Record<string, string[]>} [opened] the paths of each scene the GM opened, by their keys (ways.mjs)
  * @property {import("./clue-state.mjs").Found} found the clues found, by id
  * @property {import("./clue-flow.mjs").Led} [led] the clues whose lead the table has and whose answer it does not, by id
  * @property {string[]} [given] the free leads the table was given, by id: one the GM takes back is not given again
@@ -37,14 +39,14 @@ export const scenesOf = (journal) => settled(storedScenes(journal));
  * @property {number} [n] the open scene's number
  * @property {string} [sceneId] the open scene's Scene, where whoever is in it stands
  * @property {string|null} [presented] the journal page on the stage, by uuid
- * @property {{uuid: string, name: string, img: string, initial?: string, line: string, fight?: string}|null} [speaker] who is speaking, their line, and the fight it was said in
+ * @property {{uuid: string, name: string, img: string, initial?: string, line: string, named?: boolean, fight?: string}|null} [speaker] who is speaking, their line, whether the players read the name of one who is hidden, and the fight it was said in
  * @property {string[]} [shown] the journal pages presented, in order, by uuid
  * @property {{key: string, name: string, who: string}[]} [tries] abilities that would find a clue still unfound
  * @property {ReturnType<typeof import("./clue-flow.mjs").playersView>} [leads] what the players know of the open scene, in their words only
  * @property {Record<string, string>} [hints] each hero's first such ability, by actor id
  * @property {TrailScene[]} [trail] the scenes the table has been to, for the players' map
  * @property {{src: string, spots: import("../adventure/picture.mjs").SpotView[]}|null} [picture] the open scene's picture and its found spots, for the players' map
- * @property {import("../adventure/room-math.mjs").Rooms|null} [rooms] what the players know of the open scene's rooms, for their map
+ * @property {import("../adventure/ways.mjs").Told|null} [places] what the players know of the open scene's places, for their row and map
  * @property {{name: string, questions: import("../adventure/scene-flag.mjs").Question[]}|null} [opening] the title scene's name and its questions with the table's answers, while it is open
  * @property {import("../adventure/scene-flag.mjs").Question[]} [asks] the questions of any other scene, with the table's answers
  */
@@ -104,13 +106,33 @@ export async function setStage(change) {
 }
 
 /** @returns {any[]} the imported adventures: GM journals whose scenes are Scenes */
-export const adventures = () => adventureJournals().filter((/** @type {any} */ j) => scenesOf(j).length);
+export const adventures = () => {
+  const told = new Set((game.scenes?.contents ?? []).map((/** @type {any} */ s) => s.getFlag(MODULE_ID, "adventure")?.journal));
+  return adventureJournals().filter((/** @type {any} */ j) => told.has(j.id));
+};
 
 /** @returns {any} the adventure the screen runs: the one the GM chose, else the world's first */
 export const running = () => {
   const list = adventures();
   return list.find((/** @type {any} */ j) => j.id === stageNow().adventure) ?? list[0] ?? null;
 };
+
+/** The journal of another adventure this GM prepares on the stage while the table plays its own, by id, or "". */
+let apart = "";
+
+/**
+ * Puts another adventure on this GM's own screen, to prepare it; "" goes back to the one that runs.
+ * @param {string} id the adventure journal's id
+ */
+export const prepare = (id) => {
+  apart = id;
+};
+
+/** @returns {any} the adventure on this GM's screen: the one that runs, or another being prepared */
+export const atHand = () => adventures().find((/** @type {any} */ j) => j.id === apart) ?? running();
+
+/** Whether an adventure is only prepared: the table plays another, so nothing of it reaches the stage. */
+export const isApart = (/** @type {any} */ journal) => Boolean(journal) && journal.id !== running()?.id;
 
 /**
  * The number of the scene the table is on: Foundry's active one while it is this

@@ -1,1 +1,0 @@
-- When a fight ends, the buttons on its last turn card in the chat are switched off.

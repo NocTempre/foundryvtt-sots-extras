@@ -1,0 +1,181 @@
+/*
+ * How a window's pages stand whole: a page has no scroll bar of its own. Only
+ * a list with no natural end scrolls, by itself; the templates mark each with
+ * `data-endless`. It shows as many rows as the window leaves it, and never
+ * fewer than the least here unless it holds fewer, which is what the window's own smallest height
+ * is worked out from (`holdPage` in scripts/frame.mjs).
+ */
+.sots-extras [data-endless] {
+  overflow: auto;
+  min-height: 3rem;
+  min-height: calc-size(max-content, min(size, var(--sots-extras-size-list)));
+  scrollbar-color: var(--sots-extras-ink, var(--sots-extras-banner)) transparent;
+  scrollbar-width: thin;
+}
+
+/* the printed page, all of it at once, scrolls as one */
+.sots-extras.sots-hero.is-full [data-endless] {
+  overflow: visible;
+  min-height: 0;
+}
+
+/* The foe sheet with Edit pressed: a page for its numbers, one for what it does and one for its notes */
+.sots-extras.sots-foe .sots-foe-page:has(> .sots-tabs) {
+  min-height: 0;
+}
+
+.sots-extras.sots-foe .sots-foe-page > .sots-tabs {
+  flex: none;
+  border-bottom: 2px solid var(--sots-extras-ink);
+}
+
+.sots-extras.sots-foe .sots-foe-page > .sots-tab.active {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+.sots-extras.sots-foe .sots-tab > * {
+  flex: none;
+}
+
+.sots-extras.sots-foe .sots-tab > .sots-foe-does:not([hidden]) {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* its rows scroll by themselves, and what adds one stands under them */
+.sots-extras.sots-foe .sots-tab .sots-foe-line:has([data-endless]) {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  min-height: calc-size(max-content, min(size, var(--sots-extras-size-list) + 2.75rem));
+}
+
+/* its notes are for reading: room for a paragraph, however few the window opens on */
+.sots-extras.sots-foe .sots-tab .sots-bottom .sots-notes:not(.sots-names) {
+  min-height: 16rem;
+}
+
+/* in play its notes stand in place of what it does, not under it */
+.sots-extras.sots-foe .sots-foe-page:has([data-action="notes"][aria-pressed="true"]) > :is(.sots-foe-does, .sots-foe-now) {
+  display: none;
+}
+
+/* The rules values: a table takes what its page leaves it */
+.sots-extras.sots-rules .sots-rules-pages {
+  height: 100%;
+}
+
+.sots-extras.sots-rules .sots-rules-pages > .sots-tab.active {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-bottom: 0;
+}
+
+.sots-extras.sots-rules .sots-rules-pages > .sots-tab > * {
+  flex: none;
+}
+
+.sots-extras.sots-rules .sots-rules-pages > .sots-tab > [data-endless] {
+  flex: 0 1 auto;
+}
+
+.sots-extras.sots-rules .sots-rules-off {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.sots-extras.sots-rules .sots-rules-off > ul {
+  flex: 0 1 auto;
+}
+
+/* The hero sheet: each page fills the window, and its lists share what the rest leaves */
+.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-tab.active {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding-bottom: 0;
+}
+
+.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-tab.active > * {
+  flex: none;
+}
+
+.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-tab.is-general > .sots-mid {
+  flex: 1 0 auto;
+}
+
+.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-tab.is-who > section:not(.sots-top, [hidden]) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-general, .sots-allegiances, .sots-best) {
+  display: flex;
+  flex-direction: column;
+}
+
+.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-general, .sots-allegiances) {
+  padding: 0;
+}
+
+.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-general, .sots-allegiances) > .sots-rows {
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-7) var(--sots-extras-space-12);
+}
+
+.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-allegiances > .sots-rows {
+  padding-inline: var(--sots-extras-space-12);
+}
+
+/* no taller for a long list: it takes what is left, not what it would like */
+.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-general > .sots-rows, .sots-allegiances > .sots-rows, .sots-best > .sots-list, .sots-hero-description) {
+  flex: 1 0 0;
+}
+
+.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-best > .sots-list,
+.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-hero-description {
+  min-height: 5rem;
+}
+
+.sots-extras .sots-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sots-extras-space-8);
+}
+
+.sots-extras .sots-side-col > .sots-side {
+  flex: 1 0 auto;
+}
+
+.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-advance-box, .sots-bucket-group) {
+  min-height: 0;
+  max-height: var(--sots-extras-size-list);
+}
+
+.sots-extras .sots-pane {
+  display: grid;
+  gap: var(--sots-extras-space-8);
+  align-content: start;
+}
+
+/* what a hero carries, and what ails them and what they found: two lists side by side */
+.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-tab.is-inventory.active {
+  display: grid;
+  grid-template-rows: minmax(var(--sots-extras-size-list), 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: 100%;
+}
+
+.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-tab.is-journal.active {
+  height: 100%;
+  min-height: var(--sots-extras-size-list);
+}
+

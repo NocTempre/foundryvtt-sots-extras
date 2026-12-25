@@ -13,8 +13,10 @@ import { ORIGIN } from "../sheet/origin.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { hash } from "../hash.mjs";
 import { print } from "./keep-math.mjs";
+import { keepAwake } from "./pack-awake.mjs";
 import { planOf, still, wholeOf, writtenOf } from "./take-out-math.mjs";
 import { bookIn } from "./scope.mjs";
+import { typeless } from "../sheet/art-math.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { esc, words } from "../text.mjs";
 import { removal } from "../sheet/writes.mjs";
@@ -49,16 +51,24 @@ function writtenIn(cls, source) {
   return { ...writtenOf(own, blankOf(cls, source.type)), ...Object.fromEntries(held.map(([name, at]) => [at, source[at].map((/** @type {any} */ x) => writtenIn(/** @type {any} */ (CONFIG)[name].documentClass, x))])) };
 }
 
-/** The mark of how a document looks now. */
-export const markOf = (/** @type {any} */ doc) => hash(print(writtenIn(doc.constructor, still(doc.toObject()))));
+/** The mark of how a document looks now; a picture whose file has another type looks the same. */
+export const markOf = (/** @type {any} */ doc) => hash(typeless(print(writtenIn(doc.constructor, still(doc.toObject())))));
 
-/** The clue fields that came after 2026.12.23, whose marks held every field there was. */
-const LATER = ["costs", "meant", "place"];
+/** The fields 2026.12.23 knew of the module's own types: its marks held every field there was. */
+const THEN = new Map([
+  [CLUE, ["key", "book", "scene", "text", "gm", "note", "abilities", "allegiances", "unlinked", "general", "core", "together", "after", "lead", "also", "must", "need", "rank", "fact", "scenes", "beats", "showSkills", "showCore"]],
+  [ORIGIN, ["kind", "abilities", "forbidden", "attacks", "factions", "armor", "lifestyle", "note", "ref"]],
+  [ABILITY_ITEM, ["kind", "ability", "bonus", "damage", "tracks", "dodgeable", "size", "price", "ranges", "drain", "tags", "use", "cost", "orCost", "together", "asks", "does", "uses", "round", "pool", "note", "ref", "talent"]],
+]);
 
 /** The mark 2026.12.23 gave a document that looks like this one. */
 function oldMarkOf(/** @type {any} */ doc) {
   const source = doc.toObject();
-  if (doc.type === CLUE) for (const k of LATER) if (print(source.system[k]) === print(blankOf(doc.constructor, CLUE).system[k])) Reflect.deleteProperty(source.system, k);
+  // an actor's own items had every field there was as well
+  for (const { type, system } of [source, ...(source.items ?? [])]) {
+    const then = THEN.get(type);
+    if (then) for (const k of Object.keys(system)) if (!then.includes(k) && print(system[k]) === print(blankOf(foundry.documents.Item, type).system[k])) Reflect.deleteProperty(system, k);
+  }
   return hash(wholeOf(source));
 }
 
@@ -103,16 +113,26 @@ function groupsOf(list, keyOf) {
  * @param {(doc: any) => object} change
  */
 async function updateAll(docs, change) {
-  for (const list of groupsOf(docs, (d) => `${d.documentName}|${d.pack ?? ""}`)) await list[0].constructor.updateDocuments(list.map((d) => ({ _id: d.id, ...change(d) })), { pack: list[0].pack ?? undefined });
+  for (const list of groupsOf(docs, (d) => `${d.documentName}|${d.pack ?? ""}`)) {
+    const updates = list.map((d) => ({ _id: d.id, ...change(d) }));
+    keepAwake(list[0]);
+    await list[0].constructor.updateDocuments(updates, { pack: list[0].pack ?? undefined });
+  }
 }
 
 /**
  * Before an import: what the table has worked on, which that import must not stamp as its own.
  * @param {string} book
+ * @param {Map<string, any>} [asLeft] takes the data of each document nobody has worked on, by its uuid
  * @returns {Promise<Set<string>>}
  */
-export async function workedOn(book) {
-  return new Set((await broughtBy(book)).filter((d) => !fits(d)).map((d) => String(d.uuid)));
+export async function workedOn(book, asLeft) {
+  const worked = new Set();
+  for (const doc of await broughtBy(book)) {
+    if (fits(doc)) asLeft?.set(String(doc.uuid), still(doc.toObject()));
+    else worked.add(String(doc.uuid));
+  }
+  return worked;
 }
 
 /**
@@ -266,14 +286,15 @@ export async function takeOut(book, label) {
   const origins = [...new Set([.../** @type {any[]} */ (game.items?.contents ?? []), ...brought])].filter((d) => d.type === ORIGIN);
   /** @type {Row[]} */
   const rows = brought.map((doc) => ({ id: String(doc.uuid), doc, kind: kindOf(doc), reasons: reasonsOf(doc), note: noteOf(doc), usedBy: usersOf(doc, origins).map((u) => String(u.uuid)) }));
-  const got = /** @type {Record<string, string>|null} */ (await foundry.applications.api.DialogV2.wait(/** @type {any} */ ({
+  const got = /** @type {Record<string, string>|false|null} */ (await foundry.applications.api.DialogV2.wait(/** @type {any} */ ({
     window: { title: t("Title", { book: label }), resizable: true },
     classes: ["sots-extras", "sots-roll-dialog", "sots-board", "sots-take-out"],
     position: opensAt("form"),
-    content: `${boardHead({ name: label })}<p>${esc(t("Intro"))}</p><label class="sots-take-out-rules"><input type="checkbox" name="rules" checked> ${esc(t("Rules"))}</label><div class="sots-take-out-list">${listed(rows)}</div><p class="hint">${esc(t("Stays"))}</p>`,
+    content: `${boardHead({ name: label })}<p>${esc(t("Intro"))}</p><label class="sots-take-out-rules"><input type="checkbox" name="rules" checked> ${esc(t("Rules"))}</label><div class="sots-take-out-list" data-endless>${listed(rows)}</div><p class="hint">${esc(t("Stays"))}</p>`,
     buttons: [
       { action: "ok", icon: "fa-solid fa-trash", label: t("Ok"), callback: (/** @type {Event} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },
-      { action: "cancel", label: t("Cancel"), default: true, callback: () => null },
+      // for null Foundry answers with the button's action
+      { action: "cancel", label: t("Cancel"), default: true, callback: () => false },
     ],
     render: (/** @type {Event} */ _e, /** @type {any} */ dialog) => { tickKinds(dialog.element); },
     rejectClose: false,
@@ -285,7 +306,10 @@ export async function takeOut(book, label) {
     for (const list of groupsOf(going.filter((r) => r.kind === kind), (r) => String(r.doc.pack ?? ""))) {
       const first = list.at(0);
       if (first && kind === "fights") await deleteFights(list.map((r) => r.doc));
-      else if (first) await first.doc.constructor.deleteDocuments(list.map((r) => r.doc.id), { pack: first.doc.pack ?? undefined });
+      else if (first) {
+        keepAwake(first.doc);
+        await first.doc.constructor.deleteDocuments(list.map((r) => r.doc.id), { pack: first.doc.pack ?? undefined });
+      }
     }
   }
   for (const id of new Set(going.map((r) => String(r.doc.pack ?? "")).filter(Boolean))) {

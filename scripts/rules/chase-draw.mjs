@@ -1,425 +1,401 @@
 /**
- * What the chase's window and the race's show, read off the contest and
- * what this seat has picked in it: nothing here changes anything.
- * chase-app.mjs draws it and hears its buttons.
+ * What the chase's window shows, read off the chase and what this seat has
+ * picked in it: nothing here changes anything. chase-window.mjs draws it and
+ * hears its buttons; chase-turn.mjs says what whoever is up tests with.
  */
-import { pickField } from "../pick.mjs";
-import { groupColor, groupOf, itemColor } from "../sheet/ability-groups.mjs";
+import { groupColor, groupOf } from "../sheet/ability-groups.mjs";
 import { iconHtml } from "../sheet/icons.mjs";
 import { signed } from "../sheet/how-math.mjs";
-import { pipsHtml } from "../sheet/pips.mjs";
-import { stackHtml } from "../sheet/stack.mjs";
-import { crewOf, inOrder, isBolting, isFresh, isLocked, isPooled, leadBy, leadOf, otherActs, partyOf, sideLead, startsOf } from "./chase-math.mjs";
-import { abilityName, abilityOf, actorOf, endingOf, leastFor, nameList, pays, pointsOf, poolHolder, specialsBlank, specialsFor, sumOf, testsWith } from "./chase.mjs";
-import { openFight } from "./chase-fight.mjs";
+import { openTalent } from "../sheet/hero-view.mjs";
+import { heroPenalty } from "./band-watch.mjs";
+import { aboardOf, bestLead, bothSides, crewOf, inOrder, isFresh, isIn, isShort, lastRound, leadBy, leadLine, leadOf, leadsCount, leadToWin, mayGo } from "./chase-math.mjs";
+import { MALUS, PREPARED, abilityName, abilityOf, actorOf, flashback, goingCosts, isHero, isListed, nameList, pays, pointsOf, specialsFor, testsWith, wordsFor } from "./chase-people.mjs";
+import { RULES, RULE_IDS, SIDES, ZONES, inBucket, joinOf, mayStand, missingOf, otherSide, ruleFor, ruleIn, winsIn } from "./chase-rules.mjs";
+import { sumOf } from "./chase.mjs";
+import { NOW } from "./effect-math.mjs";
+import { effectsOn } from "./effects.mjs";
+import { fieldPenalty } from "./field.mjs";
 import { malusGives, malusOf } from "./malus.mjs";
-import { optionOn } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
 import { seesFoe } from "./sees.mjs";
-import { getTable, paletteColor } from "./table-store.mjs";
-import { words } from "../text.mjs";
-import { int, FACES } from "../numbers.mjs";
-import { SHOWS } from "../sheet/board-parts.mjs";
+import { getTable, groupRowsNow, paletteColor } from "./table-store.mjs";
+import { said } from "../style/style.mjs";
+import { esc, words } from "../text.mjs";
+import { int } from "../numbers.mjs";
 
 /** @typedef {import("./chase-math.mjs").Contest} Contest */
-/** @typedef {import("./chase-math.mjs").Row} Row */
+/** @typedef {import("./chase-people.mjs").Person} Row */
+/** @typedef {import("./chase-rules.mjs").Rule} Rule */
+/** @typedef {import("./chase-rules.mjs").Side} Side */
+/** @typedef {import("./chase-rules.mjs").Zone} Zone */
 /** @typedef {import("./chase.mjs").Turn} Turn */
-/** @typedef {ReturnType<typeof sumOf>} Sum */
-/** @typedef {Row & {in: boolean, give: number}} Person someone who may be in it; give: points of a foe's own pool to spend on a boost */
-/** @typedef {Omit<Contest, "rows"> & {rows: Person[]}} Draft one being set up */
-/** @typedef {{setUp: boolean, picked: string, turn: Turn & {mod: boolean, other: string}}} Look whether it is being set up, whose row is picked, and what this seat means to spend */
+/** @typedef {{held: string, full: string, turn: Turn & {mod: boolean, other: string}, says: string[], beat: string, edit: boolean}} Look whose name or which rule is picked up; the list of abilities that is open in full; what this seat means to spend; what to say of the beat it came from; the name of the beat it is kept for, "" for a chase that will start; whether it is being set up or edited, not played */
 
 const t = words("Pursuit");
-const board = words("Board");
+const whyLocked = words("Lock.Why");
 /** Whether this seat is the GM's. */
 export const gm = () => Boolean(game.user?.isGM);
-/** The leads and losses a contest's pick lists offer: the GM's to change where they stand. */
-const LEAD = { short: 10, usual: 15, long: 20 };
-const LOSS = { close: 3, far: 5 };
-const LEADS = Object.values(LEAD);
-const LOSSES = Object.values(LOSS);
-/** The lead a side is to reach, until the GM says another. */
-export const USUAL_LEAD = LEAD.usual;
-/** The steps between the lines of the track, and how long it is before the wider ones. */
-const STEPS = { fine: 5, middling: 10, wide: 20 };
-const LONG = { middling: 30, wide: 60 };
-const entries = (/** @type {number[]} */ list) => list.map((n) => ({ id: String(n), name: t("ByN"), n }));
-/** What the pick list of the winning lead offers, or the losing one's. */
-export const offers = (/** @type {string} */ key) => entries(key === "goal" ? LEADS : LOSSES);
-const pickOf = (/** @type {number} */ n, /** @type {number[]} */ list) => {
-  if (!n) return "";
-  return list.includes(n) ? String(n) : { id: "custom", name: "", n };
-};
+/** What a rule may have to say, as its sentence names it. */
+const FIELDS = ["n", "tests", "times", "key", "of"];
+/** What a rule picked up from the bucket is held as. */
+export const RULE = "rule:";
+/** The pick that opens the whole list of abilities. */
+export const MORE = "more";
 /** @type {Turn} */
 export const NOTHING = { spend: 0, point: "", special: "" };
+/** The symbol of each mark, and the rule that lets it count. */
+export const MARKS = { link: "fa-link", sail: "fa-sailboat", bolt: "fa-angles-right", skull: "fa-skull" };
+/** The steps between the numbers along the leads, and how long the line is before the wider ones. */
+const STEPS = { fine: 5, middling: 10, wide: 20 };
+const LONG = { middling: 30, wide: 60 };
 
 /** Whether this user may see what a foe has besides its tracks. */
-const sees = (/** @type {Row} */ r) => seesFoe(actorOf(r), "malus");
+export const sees = (/** @type {Row} */ r) => seesFoe(actorOf(r), "malus");
 
-/** The rows that go together as the lists draw them, one unit for each test. */
-export function unitOf(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {Row} */ lead, /** @type {Sum|null} */ sum) {
-  const crew = crewOf(c, lead.id);
-  const locked = isLocked(c, lead.id);
-  return {
-    id: lead.id, up: c.up === lead.id, done: lead.done && !look.setUp, locked, links: crew.slice(1).map((_, i) => i), names: nameList(crew), gm: gm() && !c.over,
-    linkSays: t(locked ? "Locked" : "Unlocked"),
-    rows: crew.map((r) => rowOf(look, c, r, r.id === lead.id, c.up === lead.id ? sum : null)),
-  };
+/** Whom a row is coloured as: a foe, an ally, or, with none, a hero. */
+export function sideColor(/** @type {Row} */ r, /** @type {any} */ actor) {
+  if (r.foe) return said(paletteColor("foe"));
+  return isHero(actor) ? "" : said(paletteColor("ally"));
 }
 
-/**
- * What a row's points show: the ability's own, a boost's, and what a foe has to spend besides.
- * @param {Contest} c
- * @param {Row} r
- * @param {boolean} first
- * @param {Sum|null} sum
- * @param {string} color
- */
-function pointsShown(c, r, first, sum, color) {
-  const actor = actorOf(r);
-  const p = pointsOf(r);
-  const seen = sees(r);
-  const malus = r.foe || actor?.type === "npc" ? malusOf(actor) : null;
-  const { own, extra, kept } = spentBy(r, first, sum, malus);
-  const all = Math.max(p.rating, p.pool);
-  const boostSays = t("Boosted", { ability: r.ability, n: p.extra - extra, all: p.had });
-  const malusSays = malus ? t("Kept", { pool: malus.name, n: malus.value - kept, all: malus.max }) : "";
-  // a side's own pool stands in its heading
-  const inHead = isPooled(c) && poolHolder(c, r.side)?.id === r.id;
-  return {
-    pips: seen && (p.rating || p.pool) ? pipsHtml({ rating: p.rating, pool: p.pool, picked: own, color, label: t("Left", { ability: r.ability, n: p.pool - own, all }) }) : "",
-    extra: seen && p.had ? pipsHtml({ rating: p.had, pool: p.extra, picked: extra, color, ring: paletteColor("foe"), label: boostSays }) : "",
-    extraSays: boostSays,
-    none: seen && !p.rating && !p.pool && !p.had,
-    malus: seen && malus?.max && !inHead ? pipsHtml({ rating: malus.max, pool: malus.value, picked: kept, color: paletteColor("foe"), label: malusSays }) : "",
-    malusSays,
-  };
-}
-
-/**
- * What a row means to spend: the one who is up what is on the stack, each who goes along a point.
- * @param {Row} r
- * @param {boolean} first
- * @param {Sum|null} sum
- * @param {{id: string}|null} malus
- */
-function spentBy(r, first, sum, malus) {
-  if (!sum) return { own: 0, extra: 0, kept: 0 };
-  const p = pointsOf(r);
-  if (first) return { own: sum.own, extra: sum.extra, kept: sum.special && sum.special.poolId === malus?.id ? sum.special.cost : 0 };
-  return { own: p.extra ? 0 : Math.min(1, p.pool), extra: Math.min(1, p.extra), kept: 0 };
-}
-
-/** What stands on the first row of a unit alone. */
-function firstShown(/** @type {Contest} */ c, /** @type {Row} */ r) {
-  const race = c.kind === "race";
-  return {
-    bolts: isBolting(c, r.id),
-    next: r.next ? signed(r.next) : "",
-    eased: r.own ? String(r.own) : "",
-    did: !race && r.done && r.last !== null ? t("By", { n: r.last }) : "",
-    rank: sees(r) ? (r.rank ?? "–") : "?",
-    track: race ? trackOf(c, r) : null,
-  };
-}
-
-/** One of them, in a list. */
-function rowOf(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {Row} */ r, /** @type {boolean} */ first, /** @type {Sum|null} */ sum) {
-  const actor = actorOf(r);
-  const item = abilityOf(actor, r.key);
-  const color = groupColor(item ? groupOf(item) : "General");
-  const may = !look.setUp && isFresh(c) && !r.out && (gm() || (actor?.type === "pc" && actor.isOwner));
-  return {
-    id: r.id, name: r.name, img: String(actor?.img ?? "icons/svg/mystery-man.svg"), first, foe: r.foe, picked: look.picked === r.id, can: gm() && !c.over,
-    side: sideColor(r, actor), color, ability: r.ability, icon: iconOf(item), seen: sees(r), key: r.key,
-    keys: may ? testsWith(actor) : null,
-    ...pointsShown(c, r, first, sum, color),
-    nextSays: t("NextHarder", { n: r.next }), easedSays: t("NextEasier", { n: r.own }),
-    ...(first ? firstShown(c, r) : { bolts: false, next: "", eased: "", did: "", rank: "", track: null }),
-  };
-}
-
-function sideColor(/** @type {Row} */ r, /** @type {any} */ actor) {
-  if (r.foe) return paletteColor("foe");
-  return actor?.type === "pc" ? "" : paletteColor("ally");
-}
-
-function iconOf(/** @type {any} */ item, bare = false) {
+/** An ability's symbol, in its group's colour. */
+export function iconOf(/** @type {any} */ item, bare = false) {
   const name = item ? groupOf(item) : "General";
-  const row = getTable("abilityGroups").find((g) => g.name === name);
+  const row = groupRowsNow().find((g) => g.name === name);
   return iconHtml(row?.icon, bare ? "" : row?.color);
 }
 
-/** The ability they all test with, and the ones the GM may pick for everyone. */
-export function everyOf(/** @type {Row[]} */ rows, /** @type {boolean} */ may) {
-  const same = new Set(rows.map((r) => r.key)).size === 1 ? rows[0] : null;
-  /** @type {Record<string, string>} */
-  const keys = {};
-  for (const r of rows) for (const key of Object.keys(testsWith(actorOf(r)))) keys[key] ??= abilityName(key, actorOf(r));
-  return rows.length ? { key: same?.key ?? "", name: same?.ability ?? t("Several"), keys: may ? keys : null } : null;
-}
-
-/** How far the lines go. */
-function topOf(/** @type {Contest} */ c) {
-  return Math.max(LEADS[0], c.goal, ...c.rows.filter((r) => !r.ride && !r.out).map(leadBy));
-}
-
-/** The numbers along the lines. */
-export function scaleOf(/** @type {Contest} */ c) {
-  const top = topOf(c);
-  const whichStep = () => {
-    if (top > LONG.wide) return STEPS.wide;
-    return top > LONG.middling ? STEPS.middling : STEPS.fine;
-  };
-  const step = whichStep();
-  return Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => ({ n: i * step, at: (i * step) / top }));
-}
-
-/** A lead as a line, with a dot where each round started. */
-function trackOf(/** @type {Contest} */ c, /** @type {Row} */ r) {
-  const top = topOf(c);
-  const lead = leadBy(r);
-  return {
-    lead, at: lead / top, label: t("LeadIs", { n: lead }), ticks: scaleOf(c), goal: c.goal ? c.goal / top : null,
-    dots: startsOf(c, r).map(({ at, rounds }) => ({ at: at / top, two: rounds.length > 1, says: t("Started", { rounds: rounds.join(", "), n: at }) })),
-  };
-}
-
-/** A side's heading: whose it is, and whether its Investigative point is still there this round. */
-export function headOf(/** @type {Contest} */ c, /** @type {"a"|"b"} */ side) {
-  const used = c.used[side];
-  const heroes = c.rows.some((r) => r.side === side && !r.out && actorOf(r)?.type === "pc");
-  const up = c.rows.find((r) => r.id === c.up);
-  const pool = isPooled(c) ? poolOf(c, side) : null;
-  const pointSays = () => {
-    if (!heroes || c.over || !int(rulesValues().generalSpendBonus)) return "";
-    return used ? t("PointUsed", { name: used }) : t("PointLeft");
-  };
-  return { side, title: pool?.name ?? t(`Side.${side}`), pool, wins: winsOf(c, side), turn: up?.side === side, point: pointSays(), used: Boolean(used) };
-}
-
-/** A side's own pool, between two of them. */
-function poolOf(/** @type {Contest} */ c, /** @type {"a"|"b"} */ side) {
-  const r = poolHolder(c, side);
-  if (!r) return null;
-  const { name = "", value = 0, max = 0 } = malusOf(actorOf(r)) ?? {};
-  const says = `${value}/${max}`;
-  return { name: r.name, says: sees(r) ? says : "", pips: sees(r) ? pipsHtml({ rating: Math.max(value, max), pool: value, color: sideColor(r, actorOf(r)) || paletteColor("ally"), label: `${name}: ${says}` }) : "" };
-}
-
-/** How a side wins: picked by the GM, and said to the rest where it is not the usual way. */
-function winsOf(/** @type {Contest} */ c, /** @type {"a"|"b"} */ side) {
-  const { wins, at } = c.wins[side];
-  return { side, wins, at, lead: wins === "lead", may: gm() && !c.over, ways: { "": t("Wins.usual"), "empty": t("Wins.empty"), "lead": t("Wins.lead") }, says: wins ? `${t(`Wins.${wins}`)}${wins === "lead" ? ` ${at}` : ""}` : "" };
-}
-
-/** Between two pools: who is ahead, and the tests that bring points back. */
-export function betweenOf(/** @type {Contest} */ c) {
-  if (!isPooled(c)) return null;
-  const names = Object.fromEntries(/** @type {const} */ (["b", "a"]).map((s) => [s, poolHolder(c, s)?.name ?? t(`Side.${s}`)]));
-  const side = sideLead(c, "a") >= 0 ? "a" : "b";
-  const n = sideLead(c, side);
-  const top = Math.max(LEADS[0], n, ...Object.values(c.wins).filter((w) => w.wins === "lead").map((w) => w.at));
-  const r = poolHolder(c, side);
-  return {
-    at: n / top, says: n ? t("AheadBy", { name: names[side], n }) : t("Even"), color: (r && sideColor(r, actorOf(r))) || paletteColor("ally"),
-    ticks: Array.from({ length: Math.floor(top / STEPS.fine) + 1 }, (_, i) => ({ n: i * STEPS.fine, at: (i * STEPS.fine) / top })),
-    names, back: c.back, made: c.made[c.back.of], may: gm() && !c.over, shown: gm() || c.back.after > 0,
-  };
-}
-
-/** What was said of it, line by line. */
-export function saidOf(/** @type {Contest} */ c) {
-  return c.said.map((x) => t(`Said.${x.key}`, x.data));
-}
-
-/** Those out of it, each where they ended up. */
-export function outsOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
-  const face = (/** @type {Row} */ r) => ({ id: r.id, name: r.name, img: String(actorOf(r)?.img ?? "icons/svg/mystery-man.svg"), side: sideColor(r, actorOf(r)), picked: look.picked === r.id, can: gm() && !c.over });
-  const of = (/** @type {string[]} */ ...why) => c.rows.filter((r) => r.out && why.includes(r.out.why));
-  const held = (/** @type {Row} */ r) => c.rows.filter((x) => x.out?.why === "with" && leadOf(c, String(x.out.by)) === leadOf(c, r.id));
-  return {
-    title: t(c.kind === "chase" ? "Caught" : "Out"), nobody: !of("caught", "out").length,
-    caught: of("caught", "out").map((r) => ({ ...face(r), bars: r.out?.why === "caught", by: held(r).map(face), says: held(r).length ? t("HeldBy", { names: nameList(held(r)) }) : "" })),
-    behind: of("behind", "lost", "left").map(face), away: of("away").map(face),
-  };
-}
-
-/** What the GM may do with the one picked. */
-export function optionsOf(/** @type {Contest} */ c, /** @type {Row} */ r) {
-  const chase = c.kind === "chase";
-  const lead = c.rows.find((x) => x.id === leadOf(c, r.id)) ?? r;
-  const crew = crewOf(c, r.id);
-  const outWord = () => {
-    if (chase) return r.side === "a" ? "IsCaught" : "FallsBehind";
-    return "IsOut";
-  };
-  const whichWhy = () => {
-    if (chase) return r.side === "a" ? "caught" : "behind";
-    return "out";
-  };
-  return {
-    id: r.id, name: r.name, out: Boolean(r.out), runs: chase && r.side === "a", why: whichWhy(), whySays: t(outWord()),
-    mates: r.out ? [] : inOrder(c).filter((x) => x.id !== lead.id && (!chase || x.side === r.side)).map((x) => ({ id: x.id, says: t("GoesWith", { names: nameList(crewOf(c, x.id)) }) })),
-    crewed: !r.out && crew.length > 1, now: !r.out && !lead.done && lead.id !== c.up && !c.ask, next: r.next, rank: r.rank ?? "", extra: r.extra, difficulty: r.difficulty, race: (!chase || isPooled(c)) && !r.out, only: t("Boost"), lead: leadBy(lead), leadId: lead.id,
-  };
-}
-
-/** What the die must show, in words. */
-const needSays = (/** @type {number} */ need) => {
-  if (need <= 1) return board("Any");
-  return need > FACES ? board("Never", { n: need - FACES }) : board("Needs", { n: need });
-};
-
-/** What whoever is up does. */
-const doesWord = (/** @type {Contest} */ c, /** @type {Row} */ r) => {
-  if (c.kind === "race") return "Races";
-  return r.side === "a" ? "Runs" : "Pursues";
-};
-
-/** The Investigative points a hero may put on the test. */
-const pointsFor = (/** @type {any} */ actor, /** @type {string} */ on) => /** @type {any[]} */ (actor.items.contents).filter((i) => i.type === "investigativeAbility" && int(i.system.pool) > 0).map((i) => ({ id: i.id, name: i.name, n: int(i.system.pool), color: itemColor(i), icon: iconOf(i), on: on === i.id }));
-
-const specialName = (/** @type {{name: string, cost: number, pool: string}} */ s) => (s.cost ? t("SpecialCosts", { name: s.name, n: s.cost, pool: s.pool }) : s.name);
+const markHtml = (/** @type {keyof typeof MARKS} */ mark) => `<i class="fa-solid ${MARKS[mark]} sots-chase-sign" inert></i>`;
+const coin = (/** @type {number|string} */ n, /** @type {string} */ color, /** @type {string} */ says) => ({ n, color, says });
+const coinHtml = (/** @type {number|string} */ n, /** @type {string} */ color) => `<i class="sots-coin" style="--sots-extras-coin: ${esc(color)}" aria-hidden="true">${n}</i>`;
+const poolColor = (/** @type {string} */ key) => (key === MALUS ? paletteColor("foe") : groupColor("General"));
 
 /**
- * A foe's own points, turned into the ability's.
- * @param {Row} r
- * @param {Sum} sum
- * @param {{id: string, name: string, value: number}|null} malus
+ * A list of abilities to pick from, each with its symbol, or with the points someone has in it.
+ * @param {{name: string, key: string, label: string, full: boolean, all: Record<string, string>, points?: (key: string) => number|null}} from full: whether every ability is listed, or those the books use alone
  */
-function convertOf(r, sum, malus) {
-  if (!malus) return { convert: "", cost: undefined };
-  // what a special picked for this test takes is spoken for
-  const kept = malus.value - (sum.special?.poolId === malus.id ? sum.special.cost : 0);
-  const buys = leastFor(kept);
-  return { convert: buys ? t("Convert", { pool: malus.name, ability: r.ability, n: kept, cost: buys.cost, gives: buys.gives }) : "", cost: buys?.cost };
+function abilityPick({ name, key, label, full, all, points = () => null }) {
+  const sign = (/** @type {string} */ k) => {
+    const n = points(k);
+    if (n !== null) return coinHtml(n, poolColor(k));
+    return k === MALUS ? coinHtml("", poolColor(k)) : iconOf(null);
+  };
+  const keys = Object.keys(all).filter((k) => full || k === key || isListed(k));
+  const more = !full && keys.length < Object.keys(all).length;
+  return { pick: true, name, key, label, sign: sign(key), options: [...keys.map((k) => ({ key: k, says: all[k], sign: sign(k), on: k === key })), ...(more ? [{ key: MORE, says: t("AnotherAbility"), sign: "", on: false }] : [])] };
 }
 
-/** What there is to meet, and each thing it is made of. An Investigative point comes off it, as it does on the board. */
-function meetOf(/** @type {Sum} */ sum, /** @type {{name: string}|undefined} */ point, /** @type {number} */ bonus) {
-  const parts = [...sum.parts.filter((x) => !["acts", "mod"].includes(x.part)), ...sum.held].map((x) => ({ n: signed(int(x.n)), text: x.text.replace(/\s*[+−-]\d+$/u, "") }));
-  return point ? { meet: sum.meet - bonus, parts: [...parts, { n: signed(-bonus), text: point.name }] } : { meet: sum.meet, parts };
-}
+/** Every ability a side may be told to test with. */
+const allAbilities = () => /** @type {Record<string, string>} */ (Object.fromEntries([...getTable("abilityGroups").filter((g) => g.kind === "general").flatMap((g) => /** @type {any[]} */ (g.abilities ?? [])).filter((a) => a.key).map((a) => [a.key, a.name]), [MALUS, t("OwnPool")]]));
 
-/** What whoever is up tests with. */
-export function panelOf(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {Row} */ r, /** @type {Sum} */ sum) {
-  const actor = actorOf(r);
-  const hero = actor.type === "pc";
-  const p = pointsOf(r);
-  const others = crewOf(c, r.id).filter((x) => x.id !== r.id);
+/**
+ * What someone has that changes their test: the open Talent of the ability, linked from its sheet, and in full what weighs on them, which in play stands with what they need.
+ * @param {Contest} c
+ * @param {Row} r
+ * @param {any} actor
+ * @param {boolean} full
+ */
+function factsOf(c, r, actor, full) {
+  if (!sees(r)) return [];
+  const malus = malusOf(actor);
   const item = abilityOf(actor, r.key);
-  const bonus = int(rulesValues().generalSpendBonus);
-  const used = c.used[partyOf(c, r.id)] ?? "";
-  const payers = others.filter((x) => pays(x));
-  const points = hero && bonus ? pointsFor(actor, look.turn.point) : [];
-  const { need } = sum;
+  const talent = item ? openTalent(actor, item) : null;
+  const back = r.key === PREPARED && talent ? null : flashback(actor);
+  const path = `${NOW}.harderFor.`;
+  const harder = effectsOn(actor).flatMap((e) => e.system.changes.filter((/** @type {any} */ x) => x.key.startsWith(path)).map((/** @type {any} */ x) => ({ says: t("HarderWith", { name: String(e.name), ability: abilityName(x.key.slice(path.length), actor), n: signed(int(x.value)) }) })));
+  const rest = !full ? [] : [...(isHero(actor) ? heroPenalty(actor) : []), ...fieldPenalty(actor, []).filter((x) => x.key !== "tactics")].map((x) => ({ says: x.text }));
+  return [
+    ...(talent ? [{ says: talent.name, talent: true, tip: talent.tip }] : []),
+    ...specialsFor(c, r).map((s) => ({ says: `${s.name} ${signed(s.n)}`, ...(s.cost ? { coin: coin(s.cost, s.poolId === malus?.id ? poolColor(MALUS) : poolColor(""), s.pool) } : {}) })),
+    ...(back ? [{ says: t("HasFlashback", { ability: back.name }), coin: coin(int(back.system.pool), poolColor(""), back.name) }] : []),
+    ...harder,
+    ...rest,
+  ];
+}
+
+/** How they stand in a chase under way: what they need or how it went, and how far ahead they are. */
+function taleOf(/** @type {Contest} */ c, /** @type {Row} */ r, /** @type {boolean} */ tests) {
+  const failed = r.last !== null && r.last < 0 ? [t("WentBad", { n: Math.abs(r.last) })] : [];
+  if (r.out) return { says: [t(`Left.${r.out.why}`), ...failed], lead: null };
+  if (!tests) {
+    if (r.aboard || !r.side) return { says: [], lead: null };
+    return { says: [pays(r) ? t("Pays", { n: goingCosts() }) : t("CannotPay", { n: signed(int(rulesValues().piggyback)) })], lead: null };
+  }
+  const { meet, parts, held } = sumOf(c, r, NOTHING);
+  const why = [...parts, ...held].map((x) => x.text).join(", ");
+  const went = () => (r.last === null ? t("NextRound") : t(r.last < 0 ? "WentBad" : "WentWell", { n: Math.abs(r.last) }));
   return {
-    foe: r.foe, side: sideColor(r, actor), color: groupColor(item ? groupOf(item) : "General"), icon: iconOf(item, true), ability: r.ability, img: actor.img, name: r.name, does: t(doesWord(c, r)),
-    need: needSays(need), faces: SHOWS.map((n) => ({ n, hit: n >= need })),
-    stack: stackHtml({ name: r.ability, value: sum.spend, max: p.all, input: 'name="spend"', pile: 'data-action="roll" data-board' }), noPoints: !p.all, later: hero && optionOn("pointsAfter") ? t("PointsLater") : "",
-    payers: payers.length ? t("PayToo", { names: nameList(payers) }) : "",
-    ...convertOf(r, sum, gm() && !hero ? malusOf(actor) : null), malus: paletteColor("foe"),
-    hero: hero && Boolean(bonus), bonus: signed(bonus), used: used ? t("PointUsed", { name: used }) : "", points, noPoint: !look.turn.point,
-    specials: specialsFor(r).map((s) => ({ ...s, n: signed(s.n), on: sum.special?.id === s.id, says: specialName(s) })), noSpecial: !sum.special,
-    blank: gm() && !hero ? specialsBlank(r).map((s) => ({ id: s.id, name: specialName(s), on: look.turn.other === s.id })) : [], other: Boolean(look.turn.other),
-    start: r.difficulty, ...meetOf(sum, points.find((x) => x.on), bonus), per: c.act, acts: otherActs(c), actsIn: c.where === "test" && Boolean(c.act),
-    mod: r.mod, showMod: Boolean(r.mod) || look.turn.mod, gm: gm(),
-    cannot: others.filter((x) => !pays(x)).map((x) => ({ id: x.id, says: t(r.side === "a" && c.kind === "chase" ? "Abandon" : "LeaveBehind", { name: x.name }) })),
-    did: c.acts.map((a) => ({ ...a, says: t(a.won ? "Works" : "Fails", { what: a.text }), choices: { "": t("Does.none"), "harder": t("Does.harder"), "own": t("Does.own") } })),
+    says: [
+      ...(ruleFor(c.rules, "key", r.side) ? [] : [r.ability]),
+      ...(r.done ? [went()] : [why ? t("NeedsWhy", { n: meet, why }) : t("NeedsN", { n: meet })]),
+    ],
+    lead: leadsCount(c, r.side) ? leadBy(c, r) : null,
   };
 }
 
-/** What the GM is asked before it goes on. */
-export function askingOf(/** @type {Contest} */ c) {
-  const a = /** @type {NonNullable<Contest["ask"]>} */ (c.ask);
-  const [runners, pursuers] = [inOrder(c).filter((r) => r.side === "a"), inOrder(c).filter((r) => r.side === "b")];
-  const of = (/** @type {Row[]} */ list) => list.map((r) => ({ id: r.id, name: nameList(crewOf(c, r.id)) }));
-  if (a.what === "stay") return { stay: true, title: t("StayTitle", { name: nameList(c.rows.filter((r) => leadOf(c, r.id) === leadOf(c, a.id))) }), says: t("StaySays", { names: nameList(runners) }), who: of(pursuers) };
-  if (a.what === "scatter") return { scatter: true, title: t("Scatter"), says: t("ScatterSays"), who: of(pursuers), runners: Object.fromEntries(of(runners).map((r) => [r.id, r.name])) };
-  return { fight: true, title: t("Breaks"), says: t("BreaksSays") };
+/** The points someone tests with, each on a token of its colour, then a foe's own pool. */
+function coinsOf(/** @type {Contest} */ c, /** @type {Row} */ r, /** @type {any} */ actor, /** @type {boolean} */ picks) {
+  if (!r.side || !sees(r)) return { coins: [], give: null };
+  const malus = malusOf(actor);
+  const own = r.key === MALUS;
+  const p = pointsOf(r);
+  const kept = malus ? malus.value - int(r.give) : 0;
+  const pool = malus && !(own && picks) ? [coin(kept, poolColor(MALUS), t("Has", { ability: malus.name, n: kept }))] : [];
+  if (own) return { coins: pool, give: null };
+  // before a chase starts a foe's own points may be turned into the ability it tests
+  if (malus && c.kind === "chase" && !c.round && gm()) return { coins: pool, give: { n: p.all + malusGives(int(r.give), "general"), least: p.all, color: poolColor(r.key), may: kept > 0, says: t("GiveSays", { ability: r.ability, pool: malus.name }), label: t("GiveN", { name: r.name, ability: r.ability }), more: t("GiveOne", { name: r.name, ability: r.ability, pool: malus.name }) } };
+  return { coins: [...(!picks && (p.all || p.rating) ? [coin(p.all, poolColor(r.key), t("Has", { ability: r.ability, n: p.all }))] : []), ...pool], give: null };
 }
 
-/** How it ended, and what may come of it. */
-export function overOf(/** @type {Contest} */ c) {
-  if (c.kind === "race") return { title: endingOf(c), tie: gm() && new Set(c.over?.map((id) => leadOf(c, id))).size > 1 };
-  if (isPooled(c)) return { title: endingOf(c) };
-  const caught = c.rows.filter((r) => r.side === "a" && r.out?.why === "caught");
-  const losers = caught.length ? caught : c.rows.filter((r) => r.side === "b");
-  const fights = gm() && (Boolean(c.fight) || c.choice === "fight");
+/** The usual way to win stands last among the books' words. */
+const USUAL_WIN = "usual";
+/** After it, what a contest of two sides is. */
+const CONTEST = "contest";
+/** What the books say of a chase that they say of a contest too. */
+const TOLD_TOO = new Set(["diff", "link"]);
+/** Where each stands in the core book. */
+const PAGES = { chase: 59, contest: 58 };
+
+/** What only an adventure prints: its words would give away what is to come. */
+const GMS = new Set(["pool", "foe", "beat", "back"]);
+
+/** What the books say of a rule, where they were imported or the GM typed it. */
+const toldOf = (/** @type {string} */ rule) => (GMS.has(rule) && !gm() ? "" : String(getTable("chaseRules")[[...RULE_IDS, USUAL_WIN, CONTEST].indexOf(rule)]?.text ?? ""));
+
+/** The same for a contest: only what holds for it too, and for whoever fails what the books say a contest is. */
+const toldIn = (/** @type {Contest} */ c, /** @type {string} */ rule) => {
+  if (c.kind === "chase" || TOLD_TOO.has(rule)) return toldOf(rule);
+  return rule === "fail" ? toldOf(CONTEST) : "";
+};
+
+/** The marks that count on someone's side, lit or not. */
+const marksOf = (/** @type {Contest} */ c, /** @type {Row} */ r, /** @type {boolean} */ tests) => (r.side && !r.out ? [
+  ...(tests && ruleFor(c.rules, "bolt", r.side) ? [{ mark: "bolt", icon: MARKS.bolt, on: r.bolt, says: t("Mark.bolt") }] : []),
+  ...(ruleFor(c.rules, "foe", otherSide(/** @type {Side} */ (r.side))) ? [{ mark: "skull", icon: MARKS.skull, on: r.skull, says: t("Mark.skull") }] : []),
+] : []);
+
+/** How someone may have left it. */
+const WHYS = /** @type {const} */ (["caught", "behind", "lost", "away", "left", "with", "out"]);
+
+/** What someone has left, to be typed over: the points they test with, and a foe's own pool. */
+function fillsOf(/** @type {Row} */ r) {
+  const actor = actorOf(r);
+  const own = r.key === MALUS;
+  const malus = malusOf(actor);
+  const tests = !own && (abilityOf(actor, r.key) || actor?.type === "npc") ? [{ key: r.key, n: pointsOf(r).all, name: r.ability }] : [];
+  return [...tests, ...(malus ? [{ key: MALUS, n: malus.value, name: malus.name }] : [])].map((x) => ({ ...x, color: poolColor(x.key), label: t("Edit.Points", { name: r.name, ability: x.name }) }));
+}
+
+/** What a row is given while the chase is set up or edited; in play it only shows which marks are lit. */
+const editsOf = (/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {Row} */ r, /** @type {boolean} */ tests) => ({
+  facts: tests ? factsOf(c, r, actorOf(r), look.edit) : [],
+  own: look.edit && tests && !ruleFor(c.rules, "diff", r.side) ? { n: r.difficulty ?? "", label: t("DifficultyOf", { name: r.name }) } : null,
+  marks: [
+    ...marksOf(c, r, tests).filter((m) => look.edit || m.on).map((m) => ({ ...m, may: look.edit })),
+    ...(look.edit && c.round && tests ? [{ mark: "up", icon: "fa-play", on: c.up === r.id, says: t("Edit.Next", { name: r.name }), may: true }] : []),
+  ],
+  // on one under way the points stand in fields, not on coins
+  ...(look.edit && c.round ? { coins: [], fills: r.side ? fillsOf(r) : [] } : {}),
+  whys: look.edit && r.out && c.kind === "chase" ? { list: WHYS.filter((x) => x !== "with" || r.out?.why === x).map((x) => ({ k: x, says: t(`Left.${x}`), on: r.out?.why === x })), label: t("Edit.Why", { name: r.name }) } : null,
+});
+
+/**
+ * One of them, in its frame.
+ * @param {Look} look
+ * @param {Contest} c
+ * @param {Row} r
+ * @param {""|"with"|"along"} how whether they go with another, or aboard one
+ */
+function rowOf(look, c, r, how) {
+  const actor = actorOf(r);
+  const tests = !how && Boolean(r.side) && !r.out;
+  const may = look.edit || (gm() && !r.out && mayRegroup(c, r.side));
+  const picks = tests && !ruleFor(c.rules, "key", r.side) && (c.round && !look.edit ? isFresh(c) && (gm() || (isHero(actor) && actor.isOwner)) : true);
+  const points = (/** @type {string} */ key) => (sees(r) && !(look.edit && c.round) && (key === MALUS || abilityOf(actor, key)) ? pointsOf({ ...r, key }).all : null);
+  const { says, lead } = c.round ? taleOf(c, r, tests) : { says: [], lead: null };
+  // while it is edited a row says what may be changed, not how the round goes
+  const tells = look.edit && !r.out ? [] : says;
   return {
-    title: endingOf(c), choices: gm() && !c.fight ? { says: t("May", { names: nameList(losers) }), list: ["surrender", "fight", "hide", "talk"].map((k) => ({ k, says: t(`Choice.${k}`), on: c.choice === k })) } : null,
-    fight: fights ? openFight(c, "plan") : null,
+    id: r.id, name: r.name, how, held: look.held === r.id, up: c.up === r.id, may,
+    says: tells.join(" · "), lead, leadMay: look.edit && lead !== null, now: gm() && !look.edit && mayGo(c, r),
+    picks: picks ? abilityPick({ name: "key", key: r.key, label: t("TestsWith", { name: r.name }), full: look.full === `row.${r.id}`, all: testsWith(c, actor), points }) : null,
+    ...coinsOf(c, r, actor, picks), ...editsOf(look, c, r, tests),
   };
 }
 
-/** The form the GM fills in before it starts. */
-export function setupOf(/** @type {Look} */ look, /** @type {Draft} */ d) {
-  const race = d.kind === "race";
-  const inside = /** @type {any} */ ({ ...d, rows: d.rows.filter((r) => r.in) });
-  const list = (/** @type {string} */ side) => inOrder(inside).filter((r) => r.side === side).map((lead) => {
-    const crew = crewOf(inside, lead.id);
+/** Whether the rules of a chase under way let those of a side join and leave each other (SotS p. 58-59): that is play, not editing. */
+export const mayRegroup = (/** @type {Contest} */ c, /** @type {string} */ side) => Boolean(c.round && !c.over && side && (ruleFor(c.rules, "link", side) ?? ruleFor(c.rules, "sail", side)));
+
+/** The box left of someone's name, that takes others into their group or aboard. */
+const boxOf = (/** @type {"link"|"sail"} */ mark, /** @type {string} */ id, /** @type {boolean} */ on, /** @type {boolean} */ full, /** @type {boolean} */ may) => ({ mark, id, icon: MARKS[mark], on, may, says: t(`Mark.${mark}${full ? "Full" : ""}`), told: toldOf(mark) });
+
+/** Those of a side as its box lists them: each group in one box, each vehicle in it with those aboard. */
+function groupsOf(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {Side} */ side) {
+  const joins = look.edit || (gm() && !c.over);
+  const tests = c.round ? inOrder(c) : c.rows.filter((r) => isIn(r) && !r.ride && !r.aboard);
+  const [links, sails] = [ruleFor(c.rules, "link", side), ruleFor(c.rules, "sail", side)];
+  return tests.filter((r) => r.side === side).map((lead) => {
+    const crew = crewOf(c, lead.id);
     return {
-      ...unitOf(look, inside, lead, null), gm: true,
-      rows: crew.map((r) => {
-        const person = /** @type {Person} */ (d.rows.find((x) => x.id === r.id));
-        const actor = actorOf(r);
-        const malus = malusOf(actor);
-        return { ...rowOf(look, inside, r, !r.ride, null), malus: "", keys: testsWith(actor), difficulty: r.difficulty, given: person.extra, foePool: actor.type === "npc", give: person.give, giveMax: malus?.value ?? 0, giveSays: malus ? t("Of", { n: malus.value, pool: malus.name }) + (malusGives(person.give, "general") === person.give ? "" : ` = ${malusGives(person.give, "general")}`) : "", rankIs: r.rank ?? "" };
+      link: links ? boxOf("link", lead.id, lead.lit || crew.length > 1, crew.length > 1, joins) : null,
+      units: crew.map((r) => {
+        const aboard = aboardOf(c, r.id);
+        return { follows: r !== lead, sail: sails && (look.edit || r.sail) ? boxOf("sail", r.id, r.sail, aboard.length > 0, look.edit) : null, rows: [rowOf(look, c, r, r === lead ? "" : "with"), ...aboard.map((x) => rowOf(look, c, x, "along"))] };
       }),
     };
   });
-  const [b, a] = [list("b"), list("a")];
-  const picked = d.rows.find((r) => r.id === look.picked);
-  return {
-    race, every: everyOf(inside.rows, true), only: t("Boost"), drag: t(race ? "DragRace" : "DragChase"), lists: race ? [{ side: "a", title: t("Racers"), units: a }] : [{ side: "b", title: t("Side.b"), units: b, wins: winsOf(d, "b") }, { side: "a", title: t("Side.a"), units: a, wins: winsOf(d, "a"), bolts: { "": game.i18n?.localize("SOTS-EXTRAS.Pick.Off"), ...Object.fromEntries(inside.rows.filter((/** @type {Row} */ r) => r.side === "a").map((/** @type {Row} */ r) => [r.id, r.name])) } }],
-    bolt: d.bolt, rounds: d.rounds, act: d.act, where: d.where, wheres: { "test": t(race ? "Where.race" : "Where.chase"), "act": t("Where.act"), "": t("Where.none") },
-    goal: race ? pickField({ label: t("WinsAt"), name: "goal", entries: entries(LEADS), value: pickOf(d.goal, LEADS) }) : "",
-    trail: race ? "" : pickField({ label: t("LosesAt"), name: "trail", entries: entries(LOSSES), value: pickOf(d.trail, LOSSES) }),
-    rest: d.rows.filter((r) => !r.in).map((r) => ({ id: r.id, name: r.name, img: actorOf(r)?.img, side: sideColor(r, actorOf(r)), picked: r.id === look.picked })),
-    picked: picked ? { id: picked.id, name: picked.name, sides: (race ? ["a"] : ["b", "a"]).filter((s) => !picked.in || picked.side !== s).map((s) => ({ side: s, says: t(race ? "Enter" : `Put.${s}`) })), inside: picked.in, mates: !picked.in ? [] : inOrder(inside).filter((x) => x.id !== leadOf(inside, picked.id) && x.side === picked.side).map((x) => ({ id: x.id, says: t("GoesWith", { names: nameList(crewOf(inside, x.id)) }) })), crewed: picked.in && crewOf(inside, picked.id).length > 1 } : null,
-    ready: race ? a.length > 1 : a.length > 0 && b.length > 0,
-  };
 }
 
-/** The rows of a chase by rank, each side's units beside the other's. */
-function ranksOf(/** @type {{side: string, rank: number|null, seen: boolean, unit: ReturnType<typeof unitOf>}[]} */ units) {
-  return [...new Set(units.map((u) => u.rank))].sort((x, y) => (x ?? -1) - (y ?? -1)).map((rank) => {
-    const at = units.filter((u) => u.rank === rank);
-    const on = (/** @type {string} */ side) => at.filter((u) => u.side === side).map((u) => u.unit);
-    return { rank: at.every((u) => !u.seen) ? "?" : (rank ?? "–"), says: rank === null && at.some((u) => u.seen) ? t("NoRank") : "", now: at.some((u) => u.unit.up), b: on("b"), a: on("a") };
+/** A rule's sentence as the lang file has it, with what it names still in braces. */
+const sentenceOf = (/** @type {Contest} */ c, /** @type {Rule} */ x) => wordsFor(c)(`Rule.${x.rule}.${["pool", "beat"].includes(x.rule) ? x.on : "says"}`, Object.fromEntries([...Object.keys(MARKS), ...FIELDS].map((k) => [k, `{${k}}`])));
+
+/** What a rule was filled in with by a beat, where it says something else now. */
+const wasOf = (/** @type {Rule} */ x, /** @type {"n"|"tests"|"times"|"key"|"of"} */ field) => {
+  const was = x.was?.[field];
+  return was === undefined || was === null || was === "" || was === x[field] ? null : was;
+};
+
+/**
+ * A rule's sentence, with its fields and symbols where the words say they go.
+ * @param {Look} look
+ * @param {Contest} c
+ * @param {Rule} x
+ * @param {boolean} may
+ */
+function partsOfRule(look, c, x, may) {
+  const at = `${x.on}.${x.rule}`;
+  const plain = (/** @type {string|number|null} */ v) => ({ text: String(v ?? "–") });
+  const back = (/** @type {"n"|"tests"|"times"|"key"|"of"} */ field, /** @type {string} */ says) => (may && wasOf(x, field) !== null ? { field, says, label: t("PutBack", { was: says }) } : null);
+  const number = (/** @type {"n"|"tests"|"times"} */ field) => (may ? { number: true, name: `${at}.${field}`, value: x[field] ?? "", label: t(`Field.${x.rule}.${field}`), back: back(field, String(wasOf(x, field))) } : plain(x[field]));
+  const abilities = allAbilities();
+  const name = (/** @type {unknown} */ key) => abilities[String(key)] ?? abilityName(String(key));
+  /** @type {Record<string, () => object>} */
+  const fields = {
+    n: () => (x.rule === "back" ? { stack: true, name: `${at}.n`, value: x.n ?? "", empty: x.n === null, tokens: Array.from({ length: Math.min(x.n ?? 0, STEPS.fine) }), may, label: t("Field.back.n"), back: back("n", String(wasOf(x, "n"))) } : number("n")),
+    tests: () => number("tests"),
+    times: () => number("times"),
+    key: () => (may ? { ...abilityPick({ name: `${at}.key`, key: x.key, label: t("Field.key.key"), full: look.full === at, all: x.key in abilities || !x.key ? abilities : { ...abilities, [x.key]: name(x.key) } }), back: back("key", name(wasOf(x, "key"))) } : plain(name(x.key))),
+    of: () => (may ? { of: true, name: `${at}.of`, value: x.of, label: t("Field.act.of"), options: { test: t("Of.test"), act: t("Of.act") }, back: back("of", t(`Of.${wasOf(x, "of") ?? x.of}`)) } : plain(t(`Of.${x.of}`))),
+  };
+  // the words as written: what they name in braces is drawn here, not filled in
+  return sentenceOf(c, x).split(/(?=\{)|(?<=\})/u).filter(Boolean).map((part) => {
+    const id = part.startsWith("{") ? part.slice(1, -1) : "";
+    if (id in MARKS) return { sign: markHtml(/** @type {keyof typeof MARKS} */ (id)) };
+    return id ? fields[id]() : { text: part };
   });
 }
 
-/** What a chase shows that a race does not, and a race that a chase does not. */
-function listsOf(/** @type {Contest} */ c, /** @type {Parameters<typeof ranksOf>[0]} */ units) {
-  if (c.kind !== "chase") return { chase: false, says: t("RaceRound", { n: c.round }), heads: null, ranks: [], units: units.map((u) => u.unit), scale: scaleOf(c), canScatter: false, canAsk: false };
-  const canAsk = !c.over && !c.ask;
-  return { chase: true, says: t("ChaseRound", { n: c.round }), heads: { b: headOf(c, "b"), a: headOf(c, "a") }, ranks: ranksOf(units), units: [], scale: [], canScatter: canAsk && units.filter((u) => u.side === "a").length > 1, canAsk };
-}
+/** What is said on hover of a rule: what its few words leave open, and the book's own text once it is imported. */
+const tipOf = (/** @type {Contest} */ c, /** @type {string} */ rule) => [["foe", "sail"].includes(rule) ? t(`Rule.${rule}.tip`) : "", toldIn(c, rule)].filter(Boolean).join(". ");
 
-/** What only the GM is shown, until it is over. */
-function gmOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
-  if (!gm()) return { every: null, picked: null, ask: null, waiting: Boolean(c.ask) };
-  const picked = c.rows.find((r) => r.id === look.picked);
-  return { every: c.over ? null : everyOf(c.rows.filter((r) => !r.out), isFresh(c)), picked: picked && !c.over ? optionsOf(c, picked) : null, ask: c.ask ? askingOf(c) : null, waiting: false };
-}
-
-/** Everything the window shows of one under way. */
-export function playOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
-  const up = c.rows.find((r) => r.id === c.up);
-  const actor = up ? actorOf(up) : null;
-  const mine = Boolean(actor?.isOwner) && (gm() || actor.type === "pc");
-  // what others mean to spend is theirs to show
-  const sum = up ? sumOf(c, up, mine ? look.turn : NOTHING) : null;
-  const units = inOrder(c).map((r) => ({ side: r.side, rank: r.rank, seen: sees(r), unit: unitOf(look, c, r, sum) }));
-  const turnOf = () => {
-    if (c.over || !up || !sum) return null;
-    return mine ? panelOf(look, c, up, sum) : { waits: t("IsUp", { names: nameList(crewOf(c, up.id)) }) };
+/** The rules in one box, ways to win first in the order they came, each with how it joins the one above. */
+function rulesIn(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {Zone} */ zone, /** @type {boolean} */ both) {
+  const may = look.edit;
+  const wins = winsIn(c.rules, zone);
+  const rest = RULE_IDS.filter((x) => !RULES[x].win).flatMap((x) => ruleIn(c.rules, x, zone) ?? []);
+  const lead = (/** @type {Rule} */ x) => {
+    if (!RULES[x.rule].win) return "";
+    if (x !== wins[0] || (both && zone !== "all")) return t("Win.when");
+    return t(both ? "Win.either" : "Win.first");
   };
+  return [...wins, ...rest].map((x) => {
+    const { join, why, hand } = joinOf(c.rules, x, both);
+    return {
+      rule: x.rule, on: x.on, may, lead: hand && join === "and" && lead(x) ? t("Win.when") : lead(x), parts: partsOfRule(look, c, x, may), tip: tipOf(c, x.rule),
+      ties: Boolean(RULES[x.rule].win) && join === "and" && (!why || hand), out: t("TakeOut", { name: t(`Rule.${x.rule}.Name`) }),
+      join: { name: `${zone}.${x.rule}.join`, why: why ? whyLocked(why) : "", hand, fixed: why === "beside", word: !may && (hand || (!why && RULES[x.rule].win)) ? t(`Join.${join}`) : "", label: t("Join.label"), list: ["and", "or"].map((k) => ({ k, says: t(`Join.${k}`), on: join === k })) },
+    };
+  });
+}
+
+const zoneName = (/** @type {Contest} */ c, /** @type {string} */ zone) => wordsFor(c)(zone === "all" ? "Everyone" : `Side.${zone}`);
+
+/** The mark a rule is about, beside its name in the bucket. */
+function signOf(/** @type {string} */ rule) {
+  if (rule === "foe") return markHtml("skull");
+  return rule in MARKS ? markHtml(/** @type {keyof typeof MARKS} */ (rule)) : "";
+}
+
+/** The page of rules: the three boxes, and the bucket with those in none. */
+function rulesPage(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {boolean} */ both) {
+  const may = look.edit;
+  const held = look.held.startsWith(RULE) ? look.held.slice(RULE.length) : "";
+  const zones = ZONES.map((zone) => ({ zone, title: zoneName(c, zone), page: zone === "all" ? `SotS p. ${c.kind === "contest" ? PAGES.contest : PAGES.chase}` : "", here: may && Boolean(held) && mayStand(/** @type {any} */ (held), zone) && !ruleIn(c.rules, held, zone), usual: both && zone !== "all" ? { says: wordsFor(c)(`Usual.${zone}`), tip: c.kind === "contest" ? "" : toldOf(USUAL_WIN) } : null, rules: rulesIn(look, c, zone, both), may }));
   return {
-    play: true, gm: gm(), c, over: Boolean(c.over), rounds: c.rounds, minRounds: c.round,
-    ...listsOf(c, units), ...gmOf(look, c),
-    between: betweenOf(c), out: outsOf(look, c), said: saidOf(c), turn: turnOf(), end: c.over ? overOf(c) : null,
+    // while it is played a box with nothing in it says nothing
+    zones: zones.filter((z) => may || z.usual || z.rules.length),
+    bucket: may ? inBucket(c.rules, c.kind).map((rule) => ({ rule, held: rule === held, says: t(`Rule.${rule}.Name`), sign: signOf(rule), tip: tipOf(c, rule) })) : null,
   };
 }
+
+/** How far apart the numbers along a line of this length stand. */
+const stepOf = (/** @type {number} */ top) => {
+  if (top > LONG.wide) return STEPS.wide;
+  return top > LONG.middling ? STEPS.middling : STEPS.fine;
+};
+
+/** Where a side wins by its lead: how far along the best of each such side is, caught at one end and away at the other. */
+function leadBar(/** @type {Contest} */ c) {
+  const line = c.round && c.both ? leadLine(c, stepOf) : null;
+  if (!line) return null;
+  return {
+    ticks: line.ticks, b: t("Caught"), a: t("GotAway"),
+    runs: line.runs.map((run) => {
+      const r = inOrder(c).filter((x) => x.side === run.side).find((x) => leadBy(c, x) === bestLead(c, run.side));
+      return { ...run, says: t("LeadOf", { name: r ? nameList(crewOf(c, r.id)) : zoneName(c, run.side), n: run.n, at: leadToWin(c, run.side) }), color: (r && sideColor(r, actorOf(r))) || said(paletteColor("hero")) };
+    }),
+  };
+}
+
+/** What keeps it from starting, and the page to go to for it; null where it may. */
+export function needOf(/** @type {Contest} */ c) {
+  const lacks = missingOf(c.rules, c.rows, c.kind);
+  return lacks ? { tab: lacks.tab, says: wordsFor(c)(`Missing.${lacks.key}`, { box: lacks.box ? zoneName(c, lacks.box) : "" }) } : null;
+}
+
+/** The window's title: the round it is in, of how many. */
+export const titleOf = (/** @type {Contest|null} */ c) => {
+  if (!c?.round) return wordsFor(c)("Chase");
+  const last = lastRound(c);
+  return last ? t("RoundOf", { n: c.round, last }) : wordsFor(c)("Round", { n: c.round });
+};
+
+/** What is counted beside the rows: the tests of a side whose points come back after so many, and each point spent this round. */
+const tallyOf = (/** @type {Contest} */ c) => ({
+  made: SIDES.filter((side) => ruleFor(c.rules, "back", side)).map((side) => ({ side, n: c.made[side], label: t("Edit.Made", { side: zoneName(c, side) }) })),
+  used: Object.entries(c.used).map(([party, name]) => ({ party, says: `${SIDES.some((x) => x === party) ? zoneName(c, party) : nameList(c.rows.filter((r) => r.id === party))}: ${t("PointUsed", { name })}`, off: t("Edit.Unspent", { name }) })),
+});
+
+/** What stands at the foot of the window. */
+function footOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
+  if (!gm()) return null;
+  if (!c.round) return { need: needOf(c), begins: !look.beat, says: look.beat ? t("SaveToBeat") : t("Start"), title: look.beat, from: look.says };
+  if (look.edit) return { edits: true, round: c.round, last: lastRound(c), need: isShort(c) ? needOf(c) : null, ...tallyOf(c) };
+  const says = wordsFor(c);
+  // nobody is chased in a contest: none scatters, and no fight is what it ends in
+  const goes = c.kind === "chase" && !c.over && !c.ask;
+  return { play: true, goes, scatters: goes && c.both && inOrder(c).filter((r) => r.side === "a").length > 1, over: Boolean(c.over), end: says(c.over ? "CloseChase" : "EndChase") };
+}
+
+/** Both pages and the foot, while it is set up and while it runs. */
+export function boardOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
+  const both = c.round ? c.both : bothSides(c);
+  const may = look.edit;
+  const person = c.rows.find((r) => r.id === look.held);
+  const at = person && isIn(person) ? person.side : "";
+  const goesWith = Boolean(person?.ride || person?.aboard);
+  const heads = (/** @type {Side} */ side) => may && !ruleFor(c.rules, "diff", side) && c.rows.some((r) => r.side === side);
+  const marks = (/** @type {Side} */ side) => Number(Boolean(ruleFor(c.rules, "bolt", side))) + Number(Boolean(ruleFor(c.rules, "foe", otherSide(side))));
+  return {
+    gm: gm(), play: Boolean(c.round), may,
+    // a race has one side: the other's box is there to fill, not to play with
+    lists: SIDES.filter((side) => may || c.both || c.rows.some((r) => r.side === side)).map((side) => ({ side, title: zoneName(c, side), here: Boolean(person) && (at === side ? goesWith : may), groups: groupsOf(look, c, side), heads: heads(side), marks: marks(side) + Number(may && Boolean(c.round)), setup: may, gone: c.both })),
+    hereOut: may && Boolean(at),
+    rest: c.rows.filter((r) => (may ? !isIn(r) : r.out)).map((r) => ({ ...rowOf(look, c, r, ""), marks: [] })),
+    lead: may ? null : leadBar(c), rules: rulesPage(look, c, both), foot: footOf(look, c),
+    said: c.over || may ? [] : c.said.map((x) => t(`Said.${x.key}`, x.data)),
+  };
+}
+
+/** Everyone one of them goes with, by name. */
+export const crewNames = (/** @type {Contest} */ c, /** @type {string} */ id) => nameList(c.rows.filter((r) => leadOf(c, r.id) === leadOf(c, id)));

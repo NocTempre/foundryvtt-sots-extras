@@ -16,7 +16,7 @@
   border: 2px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
   background: color-mix(in srgb, var(--sots-extras-focus, var(--sots-extras-c-focus)) 20%, transparent);
   color: var(--sots-extras-c-white);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
   pointer-events: none;
 }
 
@@ -32,6 +32,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(4, 56px) 28px;
   gap: var(--sots-extras-space-4);
+}
+
+/* over the rows, what each of their numbers sets */
+.sots-extras.sots-scene-picture .sots-scene-spot-heads {
+  margin-top: var(--sots-extras-space-6);
+  padding-left: var(--sots-extras-space-20);
+  font-size: var(--sots-extras-text-13);
+}
+
+.sots-extras.sots-scene-picture .sots-scene-spot-heads[hidden] {
+  display: none;
 }
 
 /* the picture fits the room left above the stage foot; the frame shrinks to it, so the spots keep its proportions */
@@ -81,6 +92,7 @@
 .sots-extras.sots-dashboard .sots-screen-mapkind button[aria-pressed="true"] {
   border-color: var(--sots-extras-on-night);
   background: var(--sots-extras-on-night);
+  color: var(--sots-extras-night);
   font-weight: 600;
 }
 

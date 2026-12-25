@@ -52,6 +52,9 @@ export function namesIn(line, { salt, longest, hashes }, seen = new Map()) {
   return [...runs.filter(is).map((n) => n.length), ...inside.filter(is).map((n) => n.length - 1)];
 }
 
+/** Every file of the repo that holds words. */
+export const tracked = () => execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" }).split("\0").filter((f) => f && !/(?:^|\/)package-lock\.json$|^lib\/|\.(?:webp|png|jpg|woff2?|ttf|otf|bin)$/u.test(f) && fs.existsSync(f));
+
 function main() {
   /** @type {Hashed} */
   const known = JSON.parse(fs.readFileSync(HASHES, "utf8"));
@@ -64,9 +67,8 @@ function main() {
     }
     if (now.hashes.some((h) => !known.hashes.includes(h))) throw new Error(`${HASHES} is behind the local list: node tools/lint-names.mjs --write`);
   }
-  const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" }).split("\0").filter((f) => f && f !== HASHES && !/(?:^|\/)package-lock\.json$|^lib\/|\.(?:webp|png|jpg|woff2?|ttf|otf)$/u.test(f));
   const seen = new Map();
-  const problems = files.filter((f) => fs.existsSync(f)).flatMap((file) =>
+  const problems = tracked().filter((f) => f !== HASHES).flatMap((file) =>
     fs.readFileSync(file, "utf8").split("\n").flatMap((line, i) => namesIn(line, known, seen).map((n) => `${file}:${i + 1}: a printed name (${n} letters)`)));
   if (problems.length) throw new Error(problems.join("\n"));
   console.log(`names: ok (${known.hashes.length} checked)`);

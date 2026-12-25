@@ -17,6 +17,7 @@
       <span class="sots-screen-face"{{#if side}} role="img" aria-label="{{side}}" data-tooltip{{/if}}>{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</span>
       {{/if}}
       <span class="sots-screen-name" data-tooltip="{{name}}">{{#if over}}{{#unless ../isGM}}<i class="sots-screen-cross fa-solid fa-smog" inert></i> {{/unless}}{{/if}}{{#if body}}<i class="sots-screen-host fa-solid fa-person" role="img" aria-label="{{body}}" data-tooltip></i> {{/if}}{{name}}</span>
+      {{#if (or hidden secret)}}{{> sotsUnseen}}{{/if}}
       {{#if hint}}<span class="sots-screen-hint">{{hint}}</span>{{/if}}
       {{#if effects.length}}
       <span class="sots-screen-effects">
@@ -35,7 +36,7 @@
     {{#each cast}}
     <li class="sots-screen-tile {{#if foe}}is-foe{{/if}} {{#if hidden}}is-hidden{{/if}} {{#if speaking}}is-speaking{{/if}} {{#if spirit}}is-spirit{{/if}} {{#if secret}}is-secret{{/if}} {{#if over}}is-over{{/if}}" data-id="{{id}}" data-actor="{{uuid}}" {{#if ../isGM}}draggable="true"{{/if}}>
       {{#if ../isGM}}
-      <button type="button" class="sots-screen-face" data-action="speak" {{#unless (or speaking (not ../prepping))}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Screen.Speak" name=name}}">{{#if img}}<img src="{{img}}" alt="" draggable="false">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
+      <button type="button" class="sots-screen-face" data-action="speak" {{#unless (or speaking (not ../prepping))}}disabled{{/unless}} aria-label="{{speak}}" data-tooltip>{{#if img}}<img src="{{img}}" alt="" draggable="false">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
       <span class="sots-screen-tools">
         <button type="button" class="sots-screen-unlist" data-action="unseat" aria-label="{{leave}}" data-tooltip="{{leave}}"><i class="fa-solid fa-xmark"></i></button>
         <button type="button" class="sots-screen-spirit" data-action="spirit" aria-pressed="{{#if spirit}}true{{else}}false{{/if}}" aria-label="{{ghost}}" data-tooltip="{{ghost}}">{{sotsIcon palette="spirit" bare=true}}</button>
@@ -46,11 +47,12 @@
       <span class="sots-screen-face"{{#if side}} role="img" aria-label="{{side}}" data-tooltip{{/if}}>{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</span>
       {{/if}}
       <span class="sots-screen-name" data-tooltip="{{name}}">{{#if over}}{{#unless ../isGM}}<i class="sots-screen-cross fa-solid fa-smog" inert></i> {{/unless}}{{/if}}{{#if many}}<b class="sots-screen-many">{{many}}</b> {{/if}}{{name}}</span>
+      {{#if (or hidden secret)}}{{> sotsUnseen}}{{/if}}
     </li>
     {{/each}}
   </ul>
   {{#if (and isGM sceneId)}}
-  <button type="button" class="sots-screen-add" data-action="castOpen" aria-expanded="{{#if adding}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Cast.Add"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Cast.Add"}}"><i class="fa-solid fa-plus"></i></button>
+  <button type="button" class="sots-screen-add {{#if nobody}}is-first{{/if}}" data-action="castOpen" aria-expanded="{{#if adding}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Cast.Add"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Cast.Add"}}"><i class="fa-solid fa-plus"></i>{{#if nobody}} {{localize "SOTS-EXTRAS.Dashboard.Cast.First"}}{{/if}}</button>
   {{#if adding}}
   <div class="sots-screen-add-list">
     <input type="text" name="who" autocomplete="off" placeholder="{{localize "SOTS-EXTRAS.Dashboard.Cast.Find"}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Cast.Find"}}">

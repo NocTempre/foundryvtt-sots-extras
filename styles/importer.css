@@ -53,7 +53,7 @@
   margin: 0;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-12);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
   font-family: var(--sots-extras-serif);
@@ -64,7 +64,7 @@
 
 .sots-extras.sots-importer .sots-importer-file button:not(.sots-importer-check, .sots-importer-label, .is-main):hover:not(:disabled),
 .sots-extras.sots-importer .sots-importer-buy:hover {
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   text-shadow: none;
 }
 
@@ -105,7 +105,7 @@
 
 .sots-extras.sots-importer .sots-importer-shelf {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--sots-extras-space-10);
   margin: 0;
   padding: 0;
@@ -127,7 +127,7 @@
 .sots-extras.sots-importer .sots-importer-spine {
   display: flex;
   align-items: flex-end;
-  height: 9rem;
+  height: 5.5rem;
   background: var(--sots-extras-c-indigo);
   color: var(--sots-extras-c-on-night);
   font-family: var(--sots-extras-display);
@@ -138,7 +138,7 @@
   width: 100%;
   height: 100%;
   border: 0;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .sots-extras.sots-importer .sots-importer-spine span {
@@ -227,6 +227,7 @@
   grid-column: 1 / -1;
   height: 0.875rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-paper);
 }
 
@@ -264,6 +265,13 @@
   grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) minmax(0, 1fr) 8.5rem;
 }
 
+.sots-extras.sots-importer .sots-importer-own img {
+  max-width: 100%;
+  height: 4rem;
+  border: 0;
+  object-fit: contain;
+}
+
 .sots-extras.sots-importer .sots-importer-rows > .sots-importer-out {
   grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 8.5rem;
 }
@@ -271,7 +279,7 @@
 .sots-extras.sots-importer .sots-importer-rows > .is-head {
   min-height: 0;
   border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-paper-deep);
-  font-weight: 700;
+  font-weight: var(--sots-extras-weight-bold);
 }
 
 .sots-extras.sots-importer .sots-importer-rows > li > [data-action] {
@@ -289,7 +297,7 @@
   border: 0;
   background: none;
   color: var(--sots-extras-ink);
-  font-weight: 600;
+  font-weight: var(--sots-extras-weight-half);
 }
 
 /* a source's state: a dashed ring waits, half is under way, full is done, a cross failed */
@@ -307,7 +315,8 @@
 
 .sots-extras.sots-importer [data-state="done"] .sots-importer-dot {
   border-style: solid;
-  background: var(--sots-extras-ink);
+  border-color: var(--sots-extras-c-good);
+  background: var(--sots-extras-c-good);
 }
 
 .sots-extras.sots-importer [data-state="failed"] .sots-importer-dot {
@@ -334,6 +343,7 @@
 .sots-extras.sots-importer .sots-importer-look select {
   width: 17rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-leaf);
   color: var(--sots-extras-text);
 }
@@ -381,7 +391,6 @@
 .sots-extras.sots-importer .sots-importer-list {
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   background: var(--sots-extras-c-leaf);
   list-style: none;
 }
@@ -442,6 +451,7 @@
   width: 0.75rem;
   height: 0.75rem;
   border: var(--sots-extras-size-line-strong) solid var(--sots-extras-box, var(--sots-extras-c-slate));
+  border-radius: var(--sots-extras-corner-4);
   content: "";
 }
 
@@ -491,8 +501,6 @@
 /* the whole page fits its column; the box sits in shares of it */
 .sots-extras.sots-importer .sots-importer-sheet {
   flex: 1;
-  min-height: 0;
-  overflow: auto;
 }
 
 .sots-extras.sots-importer .sots-importer-paper {
@@ -511,7 +519,7 @@
 }
 
 .sots-extras.sots-importer .sots-importer-page figcaption {
-  --sots-extras-link: color-mix(in oklab, var(--sots-extras-c-link) 40%, white);
+  --sots-extras-link: color-mix(in oklab, var(--sots-extras-c-link) 40%, var(--sots-extras-c-paper));
   --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-c-link) 30%, white);
 
   padding: var(--sots-extras-space-3) var(--sots-extras-space-8);
@@ -523,7 +531,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--sots-extras-space-3);
-  overflow-y: auto;
   padding: var(--sots-extras-space-6);
   background: var(--sots-extras-c-leaf);
 }
@@ -538,8 +545,8 @@
 .sots-extras.sots-importer .sots-importer-reading textarea,
 .sots-extras.sots-importer .sots-importer-reading select {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 
@@ -566,8 +573,6 @@
 
 .sots-extras.sots-importer .sots-importer-article {
   flex: 1;
-  overflow-y: auto;
-  min-height: 0;
   padding: var(--sots-extras-space-12) var(--sots-extras-space-16);
   background: var(--sots-extras-c-leaf);
   font-size: var(--sots-extras-text-14);

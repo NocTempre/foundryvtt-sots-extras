@@ -6,7 +6,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { cleanup, importBook, pdf } from "./lf.mjs";
+import { cleanup, cluesTelling, importBook, pdf } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const core = process.env.SOTS_PDF_CORE;
@@ -55,6 +55,7 @@ test("the core book taken out leaves the world as Losing Face alone had it", asy
     const alone = await held(gm);
     await importBook(gm, { id: "core", label: "Swords of the Serpentine", file: core });
     const both = await held(gm);
+    expect(await cluesTelling(gm), "clues that tell players what is the GM's").toEqual([]);
     const brought = added(alone, both);
     fs.writeFileSync(`${SHOTS}/brought.json`, JSON.stringify(brought, null, 2));
 

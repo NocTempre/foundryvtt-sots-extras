@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import { expect, test, toPageOf } from "./fixtures.mjs";
-import { begin, cleanup, drawer, importBook, moveTo, navTo, pdf, register } from "./lf.mjs";
+import { begin, cleanup, drawer, goPart, importBook, moveTo, navTo, pdf, register } from "./lf.mjs";
 
 test("the dashboard shows who can find each clue, owes core clues and keeps what is found", { tag: ["@core.2.7", "@core.51.9", "@core.212.20", "@lf.3.1"] }, async ({ gm }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
@@ -58,7 +58,7 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     // a core clue with a follow-up: finding it shows the clue that follows
     const followed = dash.locator(`[data-clue="${book.followed}"]`);
     // its section's tab opens it
-    await dash.locator(`[data-action=beatTo][data-section="${await followed.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
+    await goPart(gm, Number(await followed.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))));
     await expect(followed.locator(".fa-diamond")).toBeVisible();
     await expect(followed.locator(".sots-clue-sub"), "someone at the table can find it").not.toContainText("no one here");
     // the GM sees its follow-up already, dimmed, saying what it waits on
@@ -95,12 +95,12 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     await expect(dash.locator(".sots-dashboard-clear")).toContainText("No clue found yet says where to");
     expect(await holders()).toBe(0);
     const path = dash.locator(`[data-clue="${book.path}"]`);
-    await dash.locator(`[data-action=beatTo][data-section="${await path.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
+    await goPart(gm, Number(await path.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))));
     await path.locator("[data-state=clue]").click();
     await expect(dash.locator(".sots-dashboard-clear")).toContainText("The way is open to");
     await path.locator("[data-state=none]").click();
     await expect(dash.locator(".sots-dashboard-clear")).toContainText("No clue found yet says where to");
-    await dash.locator(`[data-action=beatTo][data-section="${await followed.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
+    await goPart(gm, Number(await followed.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))));
     await followed.locator("[data-state=none]").click();
     await expect(dash.locator(".sots-dashboard-owed")).toBeVisible();
     await followed.locator("[data-action=clueRead]").click();

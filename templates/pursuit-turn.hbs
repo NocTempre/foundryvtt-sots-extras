@@ -1,35 +1,35 @@
-<div class="sots-part">
-{{#if turn.waits}}<div class="sots-pursuit-sheet"><p>{{turn.waits}}</p></div>
+<div class="sots-chase-part">
+{{#if turn.waits}}<div class="sots-pursuit-sheet sots-pursuit-row"><p>{{turn.waits}}</p>{{#with turn.gone}}<button type="button" class="sots-pursuit-press is-end" data-action="leave" data-id="{{id}}">{{says}}</button>{{/with}}</div>
 {{else if turn}}
 <section class="sots-extras sots-roll-dialog sots-board sots-pursuit-turn" style="{{#if turn.side}}--sots-extras-side: {{turn.side}};{{/if}} --sots-extras-dot: {{turn.color}}">
   <header class="sots-board-head">{{{turn.icon}}}<b>{{turn.ability}}</b><i>{{turn.name}} {{turn.does}}</i></header>
   <div class="sots-odds"><strong>{{turn.need}}</strong><ol aria-hidden="true">{{#each turn.faces}}<li class="{{#if hit}}is-hit{{/if}}">{{n}}</li>{{/each}}</ol><button type="button" class="sots-pursuit-press is-main" data-action="roll" data-board>{{localize "SOTS-EXTRAS.Pursuit.Roll"}}</button></div>
-  <div class="sots-pursuit-box {{#unless turn.hero}}{{#unless turn.specials.length}}{{#unless turn.other}}is-wide{{/unless}}{{/unless}}{{/unless}}">
+  <div class="sots-pursuit-box {{#unless turn.pointed}}{{#unless turn.specials.length}}{{#unless turn.other}}is-wide{{/unless}}{{/unless}}{{/unless}}">
     <b>{{localize "SOTS-EXTRAS.Board.Points"}}</b>
     {{#if turn.payers}}<span>{{turn.payers}}</span>{{/if}}
-    {{#if turn.convert}}<button type="button" class="sots-pursuit-press" data-action="convert" data-n="{{turn.cost}}" data-again {{#if turn.malus}}style="--sots-extras-dot: {{turn.malus}}"{{/if}}><i class="fa-solid fa-face-angry-horns" inert></i>{{turn.convert}}</button>{{/if}}
     {{#if turn.later}}<span class="is-end">{{turn.later}}</span>{{else if turn.noPoints}}<span class="is-end">{{localize "SOTS-EXTRAS.Pursuit.NoPoints"}}</span>{{else}}<span class="is-end">{{{turn.stack}}}</span>{{/if}}
   </div>
-  {{#if turn.hero}}
+  {{#if turn.pointed}}
   <div class="sots-pursuit-box">
     <b>{{turn.bonus}}</b>
     {{#if turn.used}}<span>{{turn.used}}</span>
-    {{else if turn.points.length}}<button type="button" class="sots-pursuit-press" data-action="point" data-id="" aria-pressed="{{#if turn.noPoint}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Pick.Off"}}</button>{{#each turn.points}}<button type="button" class="sots-pursuit-press" data-action="point" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" style="--sots-extras-dot: {{color}}">{{{icon}}}{{name}} ({{n}})</button>{{/each}}
+    {{else if turn.points.length}}<button type="button" class="sots-pursuit-press" data-action="point" data-id="" aria-pressed="{{#if turn.noPoint}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Pick.Off"}}</button>{{#each turn.points}}<button type="button" class="sots-pursuit-press" data-action="point" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#if short}}disabled data-tooltip-text="{{short}}"{{/if}} style="--sots-extras-dot: {{color}}">{{{icon}}}{{name}}{{#if n}} ({{n}}){{/if}}</button>{{/each}}
     {{else}}<span>{{localize "SOTS-EXTRAS.Pursuit.NoPointsLeft"}}</span>{{/if}}
   </div>
-  {{else if (or turn.specials.length turn.other)}}
+  {{/if}}
+  {{#if (or turn.specials.length turn.other)}}
   <div class="sots-pursuit-box">
     {{#if turn.specials.length}}<button type="button" class="sots-pursuit-press" data-action="special" data-id="" aria-pressed="{{#if turn.noSpecial}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Pick.Off"}}</button>{{/if}}
-    {{#each turn.specials}}<button type="button" class="sots-pursuit-press" data-action="special" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#unless can}}disabled{{/unless}} {{#if @root.turn.malus}}style="--sots-extras-dot: {{@root.turn.malus}}"{{/if}}><b>{{n}}</b> {{says}}</button>{{/each}}
+    {{#each turn.specials}}<button type="button" class="sots-pursuit-press" data-action="special" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#if short}}disabled data-tooltip-text="{{short}}"{{else}}{{#unless can}}disabled{{/unless}}{{/if}} {{#if @root.turn.malus}}style="--sots-extras-dot: {{@root.turn.malus}}"{{/if}}><b>{{n}}</b> {{says}}</button>{{/each}}
     {{#if turn.other}}<select name="other" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.Special'}}">{{#each turn.blank}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select><label>+<input type="number" min="1" step="1" name="adds" value="" aria-label="{{localize 'SOTS-EXTRAS.Special.AddsN'}}"></label>{{/if}}
   </div>
   {{/if}}
   <div class="sots-pursuit-box sots-pursuit-sum">
-    <label>{{#if turn.gm}}<input type="number" min="0" step="1" name="difficulty" value="{{turn.start}}">{{else}}<b>{{turn.start}}</b>{{/if}}{{localize "SOTS-EXTRAS.Board.Base"}}</label>
+    <label>{{#if turn.startMay}}<input type="number" min="0" step="1" name="difficulty" value="{{turn.start}}">{{else}}<b>{{turn.start}}</b>{{/if}}{{localize "SOTS-EXTRAS.Board.Base"}}</label>
     {{#if turn.actsIn}}{{#if turn.acts}}<i>+</i><span><span class="sots-pursuit-step">{{#if turn.gm}}<button type="button" class="sots-pursuit-press" data-action="more" data-n="-1" data-again aria-label="{{localize 'SOTS-EXTRAS.Pursuit.Fewer'}}">−</button>{{/if}}<b>{{turn.acts}}</b>{{#if turn.gm}}<button type="button" class="sots-pursuit-press" data-action="more" data-n="1" data-again aria-label="{{localize 'SOTS-EXTRAS.Pursuit.More'}}">+</button>{{/if}}</span>{{localize "SOTS-EXTRAS.Pursuit.OtherThings"}}</span><i>×</i><span><b>{{turn.per}}</b>{{localize "SOTS-EXTRAS.Pursuit.EachOne"}}</span>{{/if}}{{/if}}
     {{#each turn.parts}}<span><b>{{n}}</b>{{text}}</span>{{/each}}
     {{#if turn.showMod}}{{#if turn.gm}}<i>+</i><label><input type="number" step="1" name="mod" value="{{turn.mod}}">{{localize "SOTS-EXTRAS.Pursuit.Modifier"}}</label>{{else}}<span><b>{{turn.mod}}</b>{{localize "SOTS-EXTRAS.Pursuit.Modifier"}}</span>{{/if}}{{/if}}
-    <i>=</i><span class="is-meet"><b>{{turn.meet}}</b>{{localize "SOTS-EXTRAS.Board.Meet"}}</span>
+    <i>=</i><span class="is-meet"><b>{{turn.meet}}</b>{{localize "SOTS-EXTRAS.Board.Meet"}}</span>{{#if turn.actSays}}<small>{{turn.actSays}}</small>{{/if}}
     <span class="is-end sots-pursuit-row">
       {{#each turn.cannot}}<button type="button" class="sots-pursuit-press" data-action="leave" data-id="{{id}}">{{says}}</button>{{/each}}
       {{#if turn.gm}}{{#unless turn.showMod}}<button type="button" class="is-link" data-action="modifier">+ {{localize "SOTS-EXTRAS.Pursuit.Modifier"}}</button>{{/unless}}
@@ -43,13 +43,16 @@
 </section>
 {{/if}}
 {{#if waiting}}<div class="sots-pursuit-sheet"><p>{{localize "SOTS-EXTRAS.Pursuit.Deciding"}}</p></div>{{/if}}
+{{#with stands}}
+<div class="sots-pursuit-sheet sots-pursuit-row" role="status"><span class="sots-pursuit-face" {{#if side}}style="--sots-extras-side: {{side}}"{{/if}}><img src="{{img}}" alt=""></span><p><b>{{empty}}</b> {{says}}</p>{{#if gm}}<button type="button" class="sots-pursuit-press is-end" data-action="ask" data-what="fight">{{localize "SOTS-EXTRAS.Pursuit.Breaks"}}</button>{{/if}}</div>
+{{/with}}
 {{#with ask}}
 <div class="sots-pursuit-sheet">
   <h3>{{title}}</h3><p>{{says}}</p>
   <div class="sots-pursuit-row">
   {{#if stay}}{{#each who}}<button type="button" class="sots-pursuit-press" data-action="stay" data-id="{{id}}">{{name}}</button>{{/each}}<button type="button" class="sots-pursuit-press" data-action="stay" data-id="">{{localize "SOTS-EXTRAS.Pursuit.NobodyStays"}}</button>{{/if}}
   {{#if scatter}}{{#each who}}<label>{{name}} {{localize "SOTS-EXTRAS.Pursuit.Follows"}} <select data-follows="{{id}}">{{selectOptions ../runners}}</select></label>{{/each}}<button type="button" class="sots-pursuit-press is-main" data-action="scatter">{{localize "SOTS-EXTRAS.Pursuit.GoOn"}}</button>{{/if}}
-  {{#if fight}}<button type="button" class="sots-pursuit-press" data-action="broke" data-side="b">{{localize "SOTS-EXTRAS.Pursuit.Side.b"}}</button><button type="button" class="sots-pursuit-press" data-action="broke" data-side="a">{{localize "SOTS-EXTRAS.Pursuit.Side.a"}}</button><button type="button" class="sots-pursuit-press" data-action="broke" data-side="none">{{localize "SOTS-EXTRAS.Pursuit.UsualOrder"}}</button>{{/if}}
+  {{#if fight}}{{#if both}}<button type="button" class="sots-pursuit-press" data-action="broke" data-won="b">{{localize "SOTS-EXTRAS.Pursuit.Side.b"}}</button><button type="button" class="sots-pursuit-press" data-action="broke" data-won="a">{{localize "SOTS-EXTRAS.Pursuit.Side.a"}}</button>{{/if}}<button type="button" class="sots-pursuit-press" data-action="broke" data-won="none">{{localize "SOTS-EXTRAS.Pursuit.UsualOrder"}}</button>{{/if}}
   {{#unless stay}}<button type="button" class="sots-pursuit-press" data-action="ask" data-what="">{{localize "SOTS-EXTRAS.Pursuit.NeverMind"}}</button>{{/unless}}
   </div>
 </div>
@@ -58,10 +61,10 @@
 <div class="sots-pursuit-sheet">
   <h3>{{title}}</h3>
   {{#if tie}}<div class="sots-pursuit-row"><button type="button" class="sots-pursuit-press is-main" data-action="again">{{localize "SOTS-EXTRAS.Pursuit.OneMore"}}</button></div>{{/if}}
-  {{#if choices}}<div class="sots-pursuit-row"><span>{{choices.says}}</span>{{#each choices.list}}<button type="button" class="sots-pursuit-press" data-action="choose" data-k="{{k}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{says}}</button>{{/each}}</div>{{/if}}
+  {{#each losers}}<div class="sots-pursuit-row sots-pursuit-loser" data-loser="{{id}}" role="group" aria-label="{{name}}"><span class="sots-pursuit-face" {{#if side}}style="--sots-extras-side: {{side}}"{{/if}}><img src="{{img}}" alt=""></span><b>{{name}}</b>{{#each list}}<button type="button" class="sots-pursuit-press" data-action="choose" data-id="{{../id}}" data-k="{{k}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{says}}</button>{{/each}}</div>{{/each}}
   {{#with fight}}
-  <p>{{first}}{{#if ranged}} {{from}}{{/if}}</p>
-  <div class="sots-pursuit-row">{{#if ranged}}{{#each rows}}<label><span class="sots-pursuit-face"><img src="{{img}}" alt=""></span>{{name}} <select data-range="{{id}}">{{selectOptions bands selected=at}}</select></label>{{/each}}{{/if}}<button type="button" class="sots-pursuit-press is-main" data-action="fight">{{localize "SOTS-EXTRAS.Pursuit.SetFight"}}</button></div>
+  <p>{{first}}{{#if who}} {{who}}{{/if}}{{#if ranged}} {{from}}{{/if}}</p>
+  <div class="sots-pursuit-row">{{#if ranged}}{{#each rows}}<label><span class="sots-pursuit-face"><img src="{{img}}" alt=""></span>{{name}} <select data-range="{{id}}">{{selectOptions bands blank="–"}}</select></label>{{/each}}{{/if}}<button type="button" class="sots-pursuit-press is-main" data-action="fight">{{localize "SOTS-EXTRAS.Pursuit.SetFight"}}</button></div>
   {{/with}}
 </div>
 {{/with}}

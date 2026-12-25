@@ -134,7 +134,7 @@ test("rooms stand in the row and on the map, and a path waits for its clue", { t
     const paint = (/** @type {import("@playwright/test").Locator} */ el) => el.evaluate((x) => getComputedStyle(x).backgroundColor);
     const now = row.locator("[aria-current=step]");
     await expect(now.locator(".fa-location-dot")).toHaveCount(1);
-    expect(await paint(now)).toBe(await paint(pin(1)));
+    expect(await paint(now.locator(".."))).toBe(await paint(pin(1)));
     expect(await paint(mine.locator(".sots-screen-beats [aria-current=location]"))).toBe(await paint(pin(1)));
     await expect(path("Example cellar")).toContainText("Behind the shelves");
     await expect(path("Example cellar")).toContainText("Needs:");

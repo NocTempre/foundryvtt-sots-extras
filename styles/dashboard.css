@@ -1425,19 +1425,78 @@
   list-style: none;
 }
 
-.sots-extras.sots-dashboard .sots-screen-beats :is(button, .sots-screen-part:not(:has(button))) {
-  width: auto;
-  height: auto;
-  padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
-  border: none;
+/* more parts than one line holds stand in even columns, their names under one another */
+.sots-extras.sots-dashboard .sots-screen-beats.is-columns {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  gap: var(--sots-extras-space-3);
+  width: 100%;
+}
+
+/* a part is one box: its grip, its mark and its name */
+.sots-extras.sots-dashboard .sots-screen-part {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--sots-extras-size-tap);
   border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-night-soft);
   color: var(--sots-extras-on-night);
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats :is(button, .sots-screen-part:not(:has(button))) {
+  display: flex;
+  gap: var(--sots-extras-space-4);
+  align-items: center;
+  justify-content: flex-start;
+  height: auto;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
   font-size: var(--sots-extras-text-14);
-  line-height: inherit;
+  line-height: 1.25;
   text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats button {
+  flex: 1 1 auto;
+  align-self: stretch;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border: none;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+}
+
+.sots-extras.sots-dashboard .sots-part-mark {
+  display: flex;
+  flex: none;
+  gap: var(--sots-extras-space-4);
+  justify-content: center;
+  font-size: var(--sots-extras-text-12);
+}
+
+.sots-extras.sots-dashboard .sots-part-mark + span {
+  min-width: 0;
+  text-wrap: balance;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats.is-columns .sots-part-mark {
+  min-width: 0.9375rem;
+}
+
+/* in a column the mark of where the party is or was says enough */
+.sots-extras.sots-dashboard .is-columns :is(.is-current, .is-done) .fa-door-open {
+  display: none;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats:not(.is-columns) :not(.is-done) > .sots-part-mark:not(:has(i)) {
+  display: none;
 }
 
 .sots-extras.sots-rules .form-footer button {
@@ -1458,35 +1517,37 @@
   outline: 1px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
 }
 
-.sots-extras.sots-dashboard .sots-screen-beats .is-done {
+.sots-extras.sots-dashboard .sots-screen-part:is(.is-done, :has(> .is-done)) {
   opacity: 0.65;
 }
 
-.sots-extras.sots-dashboard .sots-screen-beats .is-done::before {
-  content: "\2713\00a0";
+.sots-extras.sots-dashboard .sots-screen-beats .is-done > .sots-part-mark::before {
+  content: "\2713";
 }
 
-.sots-extras.sots-dashboard .sots-screen-beats :is(button, span).is-current {
+.sots-extras.sots-dashboard .sots-screen-part:is(.is-current, :has(> .is-current)) {
   background: var(--sots-extras-live);
   color: var(--sots-extras-on-turn, var(--sots-extras-c-text));
   font-weight: 700;
 }
 
 /* the one on the card, where the heroes are not */
-.sots-extras.sots-dashboard .sots-screen-beats button.is-read {
+.sots-extras.sots-dashboard .sots-screen-part:has(> .is-read) {
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-c-ink);
   opacity: 1;
 }
 
-.sots-extras.sots-dashboard .sots-screen-part {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
+.sots-extras.sots-dashboard .sots-screen-beats .sots-table-grip + button {
+  padding-inline: var(--sots-extras-space-4);
 }
 
 .sots-extras.sots-dashboard .sots-screen-part .sots-table-grip {
-  color: var(--sots-extras-on-night);
+  flex: none;
+  padding-inline-start: var(--sots-extras-space-4);
+  color: inherit;
+  font-size: var(--sots-extras-text-12);
+  cursor: grab;
 }
 
 /* stepped aside for the canvas, only the beat and the drawer stay, and the canvas takes every other click */

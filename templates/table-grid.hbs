@@ -1,5 +1,5 @@
 <table>
-  <thead><tr>{{#if moves}}<th></th>{{/if}}{{#if fixed}}<th></th>{{/if}}{{#each heads}}<th>{{this}}</th>{{/each}}{{#unless fixed}}<th></th>{{/unless}}</tr></thead>
+  <thead><tr>{{#if moves}}<th></th>{{/if}}{{#if fixed}}<th></th>{{/if}}{{#each heads}}<th>{{label}}{{#if items.length}}<span class="sots-table-items">{{#each items}}<span class="is-{{type}}">{{label}}</span>{{/each}}</span>{{/if}}</th>{{/each}}{{#unless fixed}}<th></th>{{/unless}}</tr></thead>
   <tbody>
     {{#each rows}}
     <tr data-table-row="{{r}}" data-of="{{table}}">
@@ -10,7 +10,7 @@
         {{#if list}}
         <ul class="sots-table-list">
           {{#each entries}}
-          <li>{{#each cells}}{{> sotsTableCell}}{{/each}}<button type="button" class="sots-table-remove" data-action="removeEntry" data-table="{{table}}" data-row="{{row}}" data-key="{{key}}" data-entry="{{n}}" aria-label="{{localize "SOTS-EXTRAS.Rules.RemoveEntry"}}"><i class="fa-solid fa-xmark"></i></button></li>
+          <li data-table-row="{{n}}" data-of="{{table}}.{{row}}.{{key}}"><span class="sots-table-grip" draggable="true" aria-label="{{localize "SOTS-EXTRAS.Rules.MoveRow"}}" data-tooltip><i class="fa-solid fa-grip-vertical" inert></i></span>{{#each cells}}{{> sotsTableCell}}{{/each}}<button type="button" class="sots-table-remove" data-action="removeEntry" data-table="{{table}}" data-row="{{row}}" data-key="{{key}}" data-entry="{{n}}" aria-label="{{localize "SOTS-EXTRAS.Rules.RemoveEntry"}}"><i class="fa-solid fa-xmark"></i></button></li>
           {{/each}}
         </ul>
         <button type="button" class="sots-table-add" data-action="addEntry" data-table="{{table}}" data-row="{{row}}" data-key="{{key}}"><i class="fa-solid fa-plus"></i> {{label}}</button>

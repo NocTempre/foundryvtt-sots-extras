@@ -15,7 +15,7 @@ const PLACES = ["data-table-row", "data-piece", "data-does", "data-ranks-row"];
 const KEYS = ["data-faction", "data-pool", "data-sanctum", "data-item-id", "data-entry"];
 const ROWS = [".sots-screen-tile", ...[...PLACES, ...KEYS].map((a) => `[${a}]`)].join(", ");
 /** The cross a row's buttons stand beside. */
-const CROSS = "[data-action=removeRow], .sots-remove, .sots-party-off, .sots-does-remove, [data-action=removePiece], [data-ranks-remove]";
+const CROSS = "[data-action=removeRow], [data-action=removeEntry], .sots-remove, .sots-party-off, .sots-does-remove, [data-action=removePiece], [data-ranks-remove]";
 
 /** How long a redraw may take to bring the moved row, in milliseconds, for the keys to go on from it. */
 const SOON = 2000;

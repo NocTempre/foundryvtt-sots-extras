@@ -71,6 +71,15 @@
   white-space: nowrap;
 }
 
+.sots-extras .sots-scene-montage select {
+  width: auto;
+  max-width: 11rem;
+  height: auto;
+  min-height: var(--sots-extras-size-tap);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-c-text);
+}
+
 .sots-extras .sots-scene-head input:not([type="checkbox"]) {
   width: 9em;
   height: auto;

@@ -367,6 +367,8 @@ const findersOk = (/** @type {string} */ where, /** @type {any} */ row) => {
     if (op.op === "pick") knownOk(where, [op.key]);
   }
 };
+/** A key of the montage table, as neutral as any other. */
+const isMontage = (/** @type {unknown} */ key) => typeof key === "string" && /^montage\d+$/u.test(key);
 /** The fields that say where a row stands: a spot, or a clue's place in its beat's list. */
 const spotOf = (/** @type {string} */ where, /** @type {any} */ row) => {
   if (online) return ["block"];
@@ -392,6 +394,7 @@ const tellingOk = (where, row, rows, known) => {
   for (const op of (row.grid ?? []).flat()) opOk(`${where} grid`, op, TEXT);
   for (const [i, ask] of (row.asks ?? []).entries()) askOk(`${where} ask ${i + 1}`, ask);
   manyOk(where, row);
+  if (row.montage && !isMontage(row.montage)) problems.push(`${where}: ${row.montage} is no kind of montage`);
   if (row.is === "clue" && !row.general && !row.finders?.length) problems.push(`${where}: a clue nobody finds`);
   for (const op of [row.kind, row.starts, row.name, row.note, row.text, ...(row.gm ?? [])]) if (op) ownOk(where, op, TEXT);
   findersOk(where, row);
@@ -767,9 +770,29 @@ const specialsOk = (/** @type {Entry} */ { at, where, e }) => {
     doesOk(`${where} ${row.key}`, row);
   }
 };
+/** Who tells a part of a montage. */
+const TELLS = TABLE_COLUMNS.get("montage")?.columns.find((c) => c.key === "parts")?.items?.find((c) => c.key === "who")?.choices ?? [];
+/**
+ * A book's kinds of montage: each part's name and what it asks at their places, and the module's own word for who tells it.
+ * @param {string} where
+ * @param {any[]} rows
+ */
+const montagesOk = (where, rows) => {
+  for (const row of rows) {
+    const at = `${where} ${row.key}`;
+    only(at, row, ["key", "page", "parts"]);
+    if (!isMontage(row.key)) problems.push(`${at}: the key is not neutral`);
+    for (const [i, part] of row.parts.entries()) {
+      only(`${at} part ${i + 1}`, part, ["label", "asks", "who"]);
+      for (const op of [part.label, part.asks]) opOk(`${at} part ${i + 1}`, op, TEXT);
+      if (!TELLS.includes(part.who)) problems.push(`${at} part ${i + 1}: nobody is ${part.who}`);
+    }
+  }
+};
 /** Values and table cells of the rules. */
 const rulesOk = (/** @type {Entry} */ { at, e }) => {
-  only(at, e, ["kind", "page", "fields"], ["effects"]);
+  only(at, e, ["kind", "page", "fields"], ["effects", "montages"]);
+  montagesOk(at, e.montages ?? []);
   effectsOk(at, e.effects ?? []);
   for (const [field, op] of Object.entries(e.fields ?? {})) {
     const lands = landing(field);

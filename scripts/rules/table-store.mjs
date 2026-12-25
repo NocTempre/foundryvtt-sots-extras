@@ -37,6 +37,7 @@ import investigativeList from "./tables/investigativeList.mjs";
 import wards from "./tables/wards.mjs";
 import ranges from "./tables/ranges.mjs";
 import lifestyle from "./tables/lifestyle.mjs";
+import montage from "./tables/montage.mjs";
 import moraleBands from "./tables/moraleBands.mjs";
 import ownValues from "./tables/ownValues.mjs";
 import palette from "./tables/palette.mjs";
@@ -50,7 +51,7 @@ import webTools from "./tables/webTools.mjs";
 export const RULES_SETTING = "rules";
 
 /** Every rules table, by id. */
-export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, heroTiers, heroTemplates, languages, sorcerySources, ranges, wards, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, hazards, burns, lifestyle, fees, effects, coins, abilityGroups, factions, ownValues, palette, webTools });
+export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, heroTiers, heroTemplates, languages, sorcerySources, ranges, wards, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, hazards, burns, lifestyle, fees, effects, coins, abilityGroups, factions, montage, ownValues, palette, webTools });
 
 /**
  * What a table is by its id, or nothing for an id no table has.

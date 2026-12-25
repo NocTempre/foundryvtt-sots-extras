@@ -46,9 +46,8 @@ Sight turns their own scene grey; the spend window says so, and you can change i
 
 ## Tell a journey as a montage
 
-A scene marked as a montage beside its type goes round the table, and so does a
-beat marked as one in its notes: one names a threat, the next makes it worse,
-and a third tells how the heroes came through.
+A scene picks its kind of montage beside its type, a beat in its notes. The kinds are
+a table in Rules values, filled by an import. **Custom** has parts of its own.
 
 1. Right-click **Example road** in the scene bar. Choose **Activate** in the menu.
 2. Open the **Stage Manager** scene controls. Press the **Notes** tool.

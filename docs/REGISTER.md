@@ -36,7 +36,7 @@ it reads the paragraph at the row's spot.
 | `rings`, `ring` | how many of the `of` rings that fill the box, side by side, are shaded; which one of a track is, from the hero sheet's lowest |
 | `mark` | the number nearest a drawn mark |
 
-An op that finds nothing stays blank and the import says so. Numbers are read off the page; only a special's `does`, or a `pick` where the page says "one more" in words, may say 1. A `rules` entry's `effects` rows are ready-made effects: `name` is an op, what each changes is the module's own word; one whose key begins with the book's id (`btl-effect1`) stands beside another book's list instead of giving way to it, and a beat's ask may name it.
+An op that finds nothing stays blank and the import says so. Numbers are read off the page; only a special's `does`, or a `pick` where the page says "one more" in words, may say 1. A `rules` entry's `effects` rows are ready-made effects: `name` is an op, what each changes is the module's own word; one whose key begins with the book's id (`btl-effect1`) stands beside another book's list instead of giving way to it, and a beat's ask may name it. Its `montages` rows are kinds of montage: each part's `label` and `asks` are ops, `who` is the module's own word; a scene or beat names its kind in `montage`.
 
 ## Rows
 

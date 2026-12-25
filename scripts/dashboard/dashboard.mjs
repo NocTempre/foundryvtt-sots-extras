@@ -40,7 +40,9 @@ import { peopleIn } from "../adventure/who.mjs";
 import { seenName } from "../rules/sides.mjs";
 import { wireAsks } from "../adventure/beat-asks.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
-import { addRound, askTurn, dropRound, editTurn } from "../adventure/montage.mjs";
+import { partsFrom } from "../adventure/montage-math.mjs";
+import { moveRow, wireRows } from "../rules/table-grid.mjs";
+import { addRound, askTurn, dropRound, editParts, editTurn } from "../adventure/montage.mjs";
 import { dropBeat, questionsOf, stepBeat, withEndings } from "../adventure/scene-flag.mjs";
 import { wireRooms } from "../adventure/rooms.mjs";
 import { handoutOf } from "../adventure/handouts.mjs";
@@ -144,6 +146,12 @@ function backdropNow() {
   return src ? new URL(src, document.baseURI).href : "";
 }
 
+/** The Scene a montage's part of the notes belongs to, and the beat, empty where the whole scene is told as one. */
+function montageOf(/** @type {HTMLElement} */ target) {
+  const of = /** @type {HTMLElement|null} */ (target.closest("[data-montage-scene]"));
+  return { scene: /** @type {any} */ (game.scenes?.get(String(of?.dataset.montageScene))), beat: of?.dataset.montageBeat ?? "" };
+}
+
 /** The screen itself, one for each seat. */
 export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
@@ -166,7 +174,6 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       beatAdd: DashboardApp.#onBeatAdd,
       beatRemove: DashboardApp.#onBeatRemove,
       beatPlace: DashboardApp.#onBeatPlace,
-      beatMontage: DashboardApp.#onBeatMontage,
       beatEither: DashboardApp.#onBeatEither,
       beatNoteEdit: DashboardApp.#onBeatNoteEdit,
       unseat: DashboardApp.#onUnseat,
@@ -178,6 +185,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       montageAdd: DashboardApp.#onMontage,
       montageRemove: DashboardApp.#onMontage,
       montageAsk: DashboardApp.#onMontage,
+      montagePart: DashboardApp.#onMontagePart,
+      montagePartRemove: DashboardApp.#onMontagePart,
       show: DashboardApp.#onShow,
       scarEnter: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void enterScar(game.scenes?.get(String(target.dataset.scene))); },
       scarCleanse: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void cleanseScar(game.scenes?.get(String(target.dataset.scene))); },
@@ -588,11 +597,30 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
         size(note.getBoundingClientRect().height + step);
       });
     }
+    const montage = /** @type {HTMLElement|null} */ (part.querySelector("[data-montage-scene]"));
+    if (montage) this.#wireMontage(montage);
+  }
+
+  /** A montage's fields: whose turn it is and what they said, and the parts it has of its own. */
+  #wireMontage(/** @type {HTMLElement} */ part) {
+    const { scene, beat } = montageOf(part);
     for (const field of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[data-montage]"))) {
       field.addEventListener("change", () => {
-        void editTurn(game.scenes?.get(String(field.closest("[data-montage-scene]")?.getAttribute("data-montage-scene"))), Number(field.closest("[data-round]")?.getAttribute("data-round")), Number(field.dataset.turn), /** @type {"who"|"said"} */ (field.dataset.montage), field.value);
+        void editTurn(scene, Number(field.closest("[data-round]")?.getAttribute("data-round")), Number(field.dataset.turn), /** @type {"who"|"said"} */ (field.dataset.montage), field.value);
       });
     }
+    for (const field of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[data-montage-part]"))) {
+      const at = Number(field.closest("[data-table-row]")?.getAttribute("data-table-row"));
+      field.addEventListener("change", () => {
+        void editParts(scene, beat, (parts) => parts.map((p, i) => (i === at ? { ...p, [String(field.dataset.montagePart)]: field.value } : p)));
+      });
+    }
+    wireRows(part, `montage-${scene?.id}`, (_of, from, to) => {
+      void editParts(scene, beat, (parts) => {
+        moveRow(parts, "montage", from, to);
+        return parts;
+      });
+    });
   }
 
   /**
@@ -734,14 +762,6 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    */
   static async #onBeatPlace() {
     await this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, place: !b.place } : b)));
-  }
-
-  /**
-   * Makes the beat on show one told round the table as a montage, or not one again.
-   * @this {DashboardApp}
-   */
-  static async #onBeatMontage() {
-    await this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, montage: !b.montage } : b)));
   }
 
   /**
@@ -892,11 +912,23 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    * @param {HTMLElement} target
    */
   static async #onMontage(_event, target) {
-    const scene = game.scenes?.get(String(target.closest("[data-montage-scene]")?.getAttribute("data-montage-scene")));
+    const { scene, beat } = montageOf(target);
     const at = Number(target.closest("[data-round]")?.getAttribute("data-round"));
-    if (target.dataset.action === "montageAdd") await addRound(scene, heroesHere(scene).map((a) => String(a.id)));
+    if (target.dataset.action === "montageAdd") await addRound(scene, beat, heroesHere(scene).map((a) => String(a.id)));
     else if (target.dataset.action === "montageRemove") await dropRound(scene, at);
     else await askTurn(scene, at, Number(target.dataset.turn));
+  }
+
+  /**
+   * Adds a part to a montage told in parts of its own, or takes one out.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onMontagePart(_event, target) {
+    const { scene, beat } = montageOf(target);
+    const at = Number(target.closest("[data-table-row]")?.getAttribute("data-table-row"));
+    await editParts(scene, beat, (parts) => (target.dataset.action === "montagePart" ? [...parts, ...partsFrom([{}])] : parts.toSpliced(at, 1)));
   }
 
   /**

@@ -8,6 +8,7 @@ import { allegianceName } from "../adventure/allegiances.mjs";
 import { asksHtml } from "../adventure/beat-asks.mjs";
 import { shownWith } from "../adventure/handouts.mjs";
 import { montageView } from "../adventure/montage.mjs";
+import { montageKinds } from "../adventure/montage-pick.mjs";
 import { screenParts } from "../adventure/scene-edit.mjs";
 import { stepBeat } from "../adventure/scene-flag.mjs";
 import { adventures as adventureJournals, idOf } from "../adventure/scenes.mjs";
@@ -223,7 +224,7 @@ async function beatView(/** @type {Table} */ f) {
     first: pick === 0,
     either: Boolean(active.either),
     place: Boolean(active.place),
-    montage: Boolean(active.montage),
+    montages: montageKinds(active.montage ?? ""),
     back: stepBeat(scene.sections, pick, -1) !== pick,
     next: stepBeat(scene.sections, pick, 1) !== pick,
   };
@@ -278,7 +279,7 @@ export async function gmView(journal, stage, seat) {
     beats: beatsView(f),
     beat: await beatView(f),
     // a montage goes round the table, the whole scene or the beat it is on: the rounds told so far
-    montage: f.scene.montage || f.active?.montage ? montageView(f.doc, f.table) : null,
+    montage: montageView(f.doc, f.scene, f.active, f.table),
     ...cluesView(f),
   };
 }

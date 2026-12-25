@@ -30,7 +30,7 @@ import { getTable, storedTables, TABLES } from "../rules/table-store.mjs";
 import { columnsOf } from "../rules/table-schema.mjs";
 import { esc, words } from "../text.mjs";
 import { runsOf, pictureOf, captionOf } from "./book-pages.mjs";
-import { readEffects, readSections, missing, readEquipment, readWeapons, readTables, readValues, missesOf, typedFor } from "./book-read.mjs";
+import { readEffects, readMontages, readSections, missing, readEquipment, readWeapons, readTables, readValues, missesOf, typedFor } from "./book-read.mjs";
 import { pictured, picturePages, writeJournal, writePages, allegiancePack, putItems } from "./book-docs.mjs";
 import { foePackName, writeFoes, writeAway, writeSpecials, writeNpc } from "./book-foes.mjs";
 import { writeChapter } from "./book-chapter.mjs";
@@ -117,10 +117,18 @@ async function writeRules(job, key, entry) {
     Object.assign(pages, printedPages(reg.book, { effects: { page: Number(entry.effects.at(0)?.page) } }));
     misses.push(...effects.misses);
   }
+  if (entry.montages) {
+    const { rows, misses: lost } = await readMontages(job, entry);
+    if (rows.length) said.tables.montage = /** @type {any[]} */ (rows);
+    Object.assign(pages, printedPages(reg.book, { montage: { page: Number(entry.montages.at(0)?.page) } }));
+    misses.push(...lost);
+  }
   // what the GM wrote before any book gave the list stays in it
+  const kinds = "montage" in said.tables && !("montage" in bookWord().tables) ? getTable("montage").filter((r) => said.tables.montage.every((x) => x.key !== r.key)) : [];
   const own = "effects" in said.tables && !("effects" in bookWord().tables) ? getTable("effects").filter((r) => !r.key) : [];
   await setBookRules(reg.book.id, { ...said, pages });
   if (own.length) await setTable("effects", [...getTable("effects"), ...own]);
+  if (kinds.length) await setTable("montage", [...getTable("montage"), ...kinds]);
   return reportRules(keeper, misses);
 }
 

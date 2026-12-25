@@ -1139,7 +1139,7 @@
      {"key":"clue11","is":"clue","block":47,"finders":[{"op":"name","word":[35,36]}],"text":{"op":"text","word":[0,34]}},
      {"key":"clue12","is":"clue","block":48,"note":{"op":"text","word":[0,4]},"finders":[{"op":"name","word":[78,79]},{"op":"name","word":[81,82]}],"text":{"op":"text","word":[5,77]}},
      {"key":"clue13","is":"clue","block":49,"note":{"op":"text","word":[0,4]},"finders":[{"op":"name","word":[24,25]}],"text":{"op":"text","word":[5,23]}},
-     {"key":"scene4","is":"scene","block":50,"n":4,"ins":["scene3","scene5"],"outs":["scene3","scene5"],"montage":true},
+     {"key":"scene4","is":"scene","block":50,"n":4,"ins":["scene3","scene5"],"outs":["scene3","scene5"],"montage":"montage1"},
      {"key":"scene5","is":"scene","block":54,"n":5,"ins":["scene2","scene4"],"outs":["scene4","scene6"]},
      {"key":"beat2","is":"beat","block":60},
      {"key":"clue14","is":"clue","block":61,"core":{"op":"flag","word":30},"finders":[{"op":"name","word":32}],"text":{"op":"text","word":[0,29]}},

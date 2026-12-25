@@ -2107,9 +2107,20 @@
     {"key":"clue16","is":"clue","page":18,"x":351,"y":114.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]},"after":"clue14"},
     {"key":"clue17","is":"clue","page":18,"x":351,"y":150.9,"finders":[{"op":"name","word":2},{"op":"name","word":[4,5]}],"text":{"op":"text","word":[6,-1]},"after":"clue14"},
     {"key":"beat12","is":"beat","page":18,"x":380.7,"y":229.3},
-    {"key":"scene4","is":"scene","page":18,"x":91.8,"y":313.9,"n":4,"kind":{"op":"text","box":{"x0":83,"y0":386.2,"x1":300,"y1":392.2},"word":2},"ins":["scene3"],"outs":["scene5"],"montage":true},
+    {
+     "key":"scene4",
+     "is":"scene",
+     "page":18,
+     "x":91.8,
+     "y":313.9,
+     "n":4,
+     "kind":{"op":"text","box":{"x0":83,"y0":386.2,"x1":300,"y1":392.2},"word":2},
+     "ins":["scene3"],
+     "outs":["scene5"],
+     "montage":"montage1"
+    },
     {"key":"beat13","is":"beat","page":18,"x":126.5,"y":363.2},
-    {"key":"beat14","is":"beat","page":18,"x":135.3,"y":462.7,"montage":true},
+    {"key":"beat14","is":"beat","page":18,"x":135.3,"y":462.7,"montage":"montage1"},
     {"key":"beat15","is":"beat","page":18,"x":377.3,"y":425.6},
     {"key":"beat16","is":"beat","page":18,"x":381,"y":690.1},
     {

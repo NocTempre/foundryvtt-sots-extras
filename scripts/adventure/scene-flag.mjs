@@ -66,11 +66,11 @@ export function tidy(flag, before = {}) {
  */
 export const kindsOf = (scenes) => [...new Set(scenes.map((s) => kindOf(s.kind)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
-/** @typedef {{id?: string, title: string, clues: string[], note?: string, place?: boolean, montage?: boolean, either?: boolean, out?: boolean, [more: string]: any}} Section a scene's section (a beat): its stable id, its clues' keys in the book's order, whether it is a place gone to in any order, and whatever else it holds, kept as it is */
+/** @typedef {{id?: string, title: string, clues: string[], note?: string, place?: boolean, montage?: string, either?: boolean, out?: boolean, [more: string]: any}} Section a scene's section (a beat): its stable id, its clues' keys in the book's order, whether it is a place gone to in any order, and whatever else it holds, kept as it is */
 
 /**
  * The beats a scene's settings sent back (ids, titles and notes), with each
- * beat's clues, asks and place among endings, which the form does not carry,
+ * beat's clues, asks, montage parts and place among endings, which the form does not carry,
  * kept by its id. A removed beat's
  * clues go to the beat before it, else the first, so none is lost.
  * @param {Section[]} sent
@@ -80,7 +80,7 @@ export const kindsOf = (scenes) => [...new Set(scenes.map((s) => kindOf(s.kind))
 export function mergeBeats(sent, before) {
   const out = sent.map((s) => {
     const was = before.find((b) => b.id && b.id === s.id);
-    const kept = Object.fromEntries(["asks", "either", "out"].filter((k) => was?.[k]).map((k) => [k, was?.[k]]));
+    const kept = Object.fromEntries(["asks", "montageParts", "either", "out"].filter((k) => was?.[k]).map((k) => [k, was?.[k]]));
     return { ...s, ...kept, clues: [...(was?.clues ?? [])] };
   });
   if (!out.length) return out;
@@ -138,23 +138,8 @@ export const withEndings = (sections, pick) => sections.map((s, i) => {
   return on === i ? beat : { ...beat, out: true };
 });
 
-/** How many have a say in each round of a montage: one names a threat, one makes it worse, one tells how it went. */
-export const MONTAGE = 3;
-
 /** Whether a mark is on, whichever way a form stored it. */
 export const isMarked = (/** @type {unknown} */ mark) => Boolean(mark) && mark !== "false";
-
-/**
- * Whose turn it is in a montage's next round: round the table, on from the last.
- * @param {string[]} heroes
- * @param {{who: string[]}[]} rounds the rounds so far
- * @returns {string[]}
- */
-export function montageTurns(heroes, rounds) {
-  const last = rounds.at(-1)?.who.findLast((id) => heroes.includes(id));
-  const from = last === undefined ? 0 : heroes.indexOf(last) + 1;
-  return Array.from({ length: MONTAGE }, (_, i) => heroes[(from + i) % heroes.length] ?? "");
-}
 
 /**
  * A scene's beats with one taken out; its clues join the beat before it, else the next.

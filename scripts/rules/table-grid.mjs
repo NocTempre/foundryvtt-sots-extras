@@ -72,7 +72,7 @@ export function gridOf(table, drafts, page) {
     id: table.id,
     title: t(`Table.${table.id}.Title`),
     page,
-    heads: columns.map((c) => label(c.type === "list" ? `${c.key}.Title` : c.key)),
+    heads: columns.map((c) => ({ label: label(c.type === "list" ? `${c.key}.Title` : c.key), items: (c.items ?? []).map((i) => ({ label: label(`${c.key}.${i.key}`), type: i.type })) })),
     // a fixed table's rows each mean something of their own: named, never added or removed
     fixed: Boolean(table.fixed),
     moves: !table.fixed,
@@ -137,6 +137,19 @@ export const EDITS = {
   removeEntry: (rows, { row, key, entry }) => { rows[row]?.[key]?.splice(entry, 1); },
 };
 
+/**
+ * Moves a row to another's place, or an entry within its row's list.
+ * @param {any[]} rows
+ * @param {string} of the table's id, or `<table>.<row>.<list>` for an entry of a list
+ * @param {number} from
+ * @param {number} to
+ */
+export function moveRow(rows, of, from, to) {
+  const [, row, key] = of.split(".");
+  const list = key ? rows[Number(row)]?.[key] : rows;
+  if (Array.isArray(list) && from < list.length) list.splice(to, 0, ...list.splice(from, 1));
+}
+
 /** The first row whose key an earlier one has, by its place; -1 where each has its own or none. */
 export const doubledKey = (/** @type {any[]} */ rows) => {
   const keys = rows.map((r) => String(r?.key ?? "").trim());
@@ -147,10 +160,10 @@ export const doubledKey = (/** @type {any[]} */ rows) => {
 const DRAG = "SotsExtrasTableRow";
 
 /**
- * Lets a window's grids change a row's place by its grip.
+ * Lets a window's grids change a row's place by its grip, or an entry's in its row's list.
  * @param {HTMLElement} root the window
  * @param {string} home what tells this window's rows from another's
- * @param {(table: string, from: number, to: number) => void} moved
+ * @param {(of: string, from: number, to: number) => void} moved
  */
 export function wireRows(root, home, moved) {
   const rowAt = (/** @type {Event} */ event) => /** @type {HTMLElement|null} */ (closestTo(event.target, "[data-table-row]"))?.dataset;
@@ -163,8 +176,10 @@ export function wireRows(root, home, moved) {
   });
   root.addEventListener("drop", (event) => {
     const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
-    const to = rowAt(event);
-    if (data?.type !== DRAG || data.home !== home || !to || to.of !== data.table) return;
+    if (data?.type !== DRAG || data.home !== home) return;
+    // a row let go over an entry of another's list goes to that row
+    const to = /** @type {HTMLElement|null} */ (closestTo(event.target, `[data-table-row][data-of="${CSS.escape(String(data.table))}"]`))?.dataset;
+    if (!to) return;
     event.stopPropagation();
     moved(String(data.table), Number(data.row), Number(to.tableRow));
   });

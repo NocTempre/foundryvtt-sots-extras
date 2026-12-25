@@ -5,6 +5,7 @@
  * flag path it writes; a list control writes a list of scene numbers.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { montageSelect } from "./montage-pick.mjs";
 import { esc, words } from "../text.mjs";
 
 /** Where a control writes in the Scene's flags. */
@@ -42,10 +43,10 @@ export const kindHtml = (kind, kinds, id) => `<div class="form-group">
 export const startsHtml = (starts) => `<div class="form-group"><label>${esc(t("Starts"))}</label><div class="form-fields"><input type="text" name="${FLAG}.starts" value="${esc(starts)}"></div><p class="hint">${esc(t("StartsHint"))}</p></div>`;
 
 /**
- * Whether the whole scene is told round the table, as a montage.
- * @param {boolean} on
+ * The kind of montage the whole scene is told as, or none.
+ * @param {string} now
  */
-export const montageHtml = (on) => `<div class="form-group"><label>${esc(t("Montage"))}</label><div class="form-fields"><input type="checkbox" name="${FLAG}.montage" ${on ? "checked" : ""}></div></div>`;
+export const montageHtml = (now) => `<div class="form-group"><label>${esc(t("Montage"))}</label><div class="form-fields">${montageSelect(`${FLAG}.montage`, now)}</div></div>`;
 
 /**
  * The scenes this one leads to and comes from, each a box to tick.

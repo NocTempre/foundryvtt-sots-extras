@@ -63,9 +63,9 @@ points.
 
 ## Hold a sanctum
 
-An optional rule from an online article, off to start with, gives the party a place of its own. Turn it on
-in the module settings, under **Optional rules**, and claim the place on the Party sheet's **Sanctum** tab. Heroes ticked as in it
-may spend its points: right-click an ability for the board, and its points stand under the hero's own.
+An optional rule from an online article, off to start with: turn it on in the module settings, under
+**Optional rules**, and claim a place on the Party sheet's **Sanctum** tab. Heroes in it may spend its points:
+right-click an ability for the board. **New sanctum** moves the party, or keeps the old one too if the GM agrees.
 
 ## Take a hero out
 

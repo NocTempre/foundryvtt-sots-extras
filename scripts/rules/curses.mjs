@@ -139,7 +139,7 @@ const curseHtml = (name, curse, victim, dies) => [
   `<p><b>${esc(t("Says", { name, victim, n: curse.power }))}</b></p>`,
   dies ? `<p>${esc(t("Dies", { name }))}</p>` : "",
   curse.effect ? `<p>${esc(curse.effect)}</p>` : "",
-  curse.escape ? `<p><b>${esc(t("Escape"))}:</b> ${esc(curse.escape)}</p>` : "",
+  curse.escape ? `<p data-sots-escape><b>${esc(t("Escape"))}:</b> ${esc(curse.escape)}</p>` : "",
   `<button type="button" data-sots-curse>${esc(t("Lay", { victim }))}</button>`,
 ].join("");
 
@@ -224,7 +224,7 @@ async function onClick(button, message) {
     return;
   }
   button.disabled = true;
-  await actor.createEmbeddedDocuments("Item", [{ name: curse.name, type: "equipment", system: { categoryId: "curse", fields: { power: curse.power, effect: curse.effect, duration: "", escape: curse.escape } } }]);
+  await actor.createEmbeddedDocuments("Item", [{ name: curse.name, type: "equipment", system: { categoryId: "curse", fields: { power: curse.power, effect: curse.effect, duration: "", escape: curse.escape, showsEscape: Boolean(curse.escape) && !message.author?.isGM } } }]);
   await message.setFlag(MODULE_ID, "curse", { laid: true });
 }
 
@@ -232,7 +232,10 @@ export function registerCurses() {
   onPress("[data-sots-curse]", onClick);
   onCard((message, html) => {
     const button = /** @type {HTMLButtonElement|null} */ (html.querySelector("[data-sots-curse]"));
-    if (!game.user?.isGM) button?.remove();
-    else if (button) button.disabled = Boolean(message.getFlag(MODULE_ID, "curse")?.laid);
+    if (!game.user?.isGM) {
+      button?.remove();
+      // a player's own words the table has heard; what a foe says is the GM's to show
+      if (message.author?.isGM) html.querySelector("[data-sots-escape]")?.remove();
+    } else if (button) button.disabled = Boolean(message.getFlag(MODULE_ID, "curse")?.laid);
   });
 }

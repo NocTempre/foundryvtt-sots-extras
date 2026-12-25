@@ -17,7 +17,7 @@ import { CATEGORIES } from "./categories.mjs";
 import { THEME_ID } from "./theme.mjs";
 
 export const PRESET_ID = "sotsExtrasPreset";
-export const PRESET_VERSION = 5;
+export const PRESET_VERSION = 6;
 
 /** @type {Record<string, unknown> & {schemaVersion: "v1", displayName: string}} */
 export const PRESET = {
@@ -97,8 +97,8 @@ export function otherGamePacks(packIds, systemId = "investigator") {
   return packIds.filter((id) => id.startsWith(`${systemId}.`) && !GENERIC_PACKS.includes(id.slice(systemId.length + 1)));
 }
 
-/** The preset version that differs from the next only in its equipment categories. */
-const BEFORE_CATEGORIES = 4;
+/** The first preset version that differs from today's only in its equipment categories. */
+const ONLY_CATEGORIES_SINCE = 4;
 
 /**
  * Whether the GM's load should apply the preset.
@@ -110,5 +110,5 @@ export function presetAction(appliedVersion, worldPreset) {
   if (!appliedVersion) return "apply";
   if (worldPreset !== PRESET_ID) return "leave";
   if (appliedVersion >= PRESET_VERSION) return "leave";
-  return appliedVersion === BEFORE_CATEGORIES ? "categories" : "apply";
+  return appliedVersion >= ONLY_CATEGORIES_SINCE ? "categories" : "apply";
 }

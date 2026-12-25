@@ -282,6 +282,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
       iconic: HeroSheet.shape(HeroSheet.#onIconic),
       openOrigin: HeroSheet.#onOpenOrigin,
       stage: HeroSheet.guard(HeroSheet.#onStage),
+      showCurse: HeroSheet.guard(HeroSheet.#onShowCurse),
       takePoison: HeroSheet.guard(HeroSheet.#onTakePoison),
       resist: HeroSheet.#onResist,
       command: HeroSheet.#onCommand,
@@ -782,13 +783,22 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     if (id) await /** @type {any} */ (this.document).items.get(id)?.delete();
   }
 
-  /** A disease a stage worse or better: a flag on the hero's copy. */
+  /** A disease or a curse a stage worse or better: a flag on the hero's copy. */
   /** @this {HeroSheet} */
   static async #onStage(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
     if (!item) return;
-    const { stage, stages } = affliction(item);
+    const { kind, stage, stages } = affliction(item);
+    if (kind === "curse" && !game.user?.isGM) return;
     await item.setFlag(MODULE_ID, "stage", Math.max(0, Math.min(stages, stage + Number(target.dataset.step))));
+  }
+
+  /** The GM shows the players a curse's stages or its escape clause, or hides them again. */
+  /** @this {HeroSheet} */
+  static async #onShowCurse(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
+    const field = target.dataset.shows === "escape" ? "showsEscape" : "showsStages";
+    if (item && game.user?.isGM) await item.update({ [`system.fields.${field}`]: item.system.fields[field] !== true });
   }
 
   /** A carried poison is taken: it leaves the Gear list for what ails the hero. */

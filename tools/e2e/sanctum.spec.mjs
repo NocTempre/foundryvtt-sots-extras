@@ -2,13 +2,15 @@
  * The party's sanctum, an online article's optional rule, with made-up numbers:
  * no tab while it is off; claimed, filled within its limits, seen on the roll
  * and spend boards of whoever is in it, spent and undone, given points and
- * refilled by the grants window, and moved with every point back.
+ * refilled by the grants window, and moved with every point back; a second one
+ * beside it takes what the party takes out of the first, one hero is in one of
+ * them at a time, and either is given up.
  */
 import { expect, test } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 import { asParty } from "./made.mjs";
 
-const RULES = { sanctumAdventure: 2, sanctumLife: 1, sanctumWealth: 6, sanctumGeneral: 1, sanctumGeneralMost: 4, sanctumRank: 3, sanctumRankMost: 2, sanctumRaise: 1, tables: { lifestyle: [{ name: "Grim", repute: 0, cost: 0 }, { name: "Gilded", repute: 1, cost: 6 }] } };
+const RULES = { sanctumAdventure: 2, sanctumLife: 1, sanctumWealth: 6, sanctumGeneral: 1, sanctumGeneralMost: 4, sanctumRank: 3, sanctumRankMost: 2, sanctumRaise: 1, sanctumMost: 1, tables: { lifestyle: [{ name: "Grim", repute: 0, cost: 0 }, { name: "Gilded", repute: 1, cost: 6 }] } };
 
 test("the party holds a sanctum, and whoever is in it spends its points", async ({ gm, player }, info) => {
   test.setTimeout(240_000);
@@ -28,7 +30,7 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
   const held = (page = gm) => page.evaluate(() => {
     const g = /** @type {any} */ (game);
     const s = g.actors.get(g.settings.get("sots-extras", "party")).getFlag("sots-extras", "sanctum");
-    return s ? { name: s.name, points: s.points, pools: Object.fromEntries(s.abilities.map((/** @type {any} */ e) => [e.name, [e.pool, e.kind === "general" ? e.ranks : e.places.length]])) } : null;
+    return s ? { name: s.sites.map((/** @type {any} */ x) => x.name).join(", "), points: s.points, pools: Object.fromEntries(s.abilities.map((/** @type {any} */ e) => [e.name, [e.pool, e.kind === "general" ? e.ranks : e.places.length]])) } : null;
   });
   const board = (/** @type {string} */ fn, /** @type {string} */ ability) => player.evaluate(async ([id, name, call]) => {
     const rolls = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
@@ -121,7 +123,7 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
     await tab.locator(`[data-hall=here][value="${one}"]`).check();
     await player.waitForFunction((id) => {
       const g = /** @type {any} */ (game);
-      return g.actors.get(g.settings.get("sots-extras", "party")).getFlag("sots-extras", "sanctum").here.includes(id);
+      return g.actors.get(g.settings.get("sots-extras", "party")).getFlag("sots-extras", "sanctum").sites[0].here.includes(id);
     }, one);
     await shot(gm.locator(".sots-party"), "4-tab");
 
@@ -181,6 +183,70 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
     await shot(dialog, "10-move");
     await ok.click();
     await expect.poll(() => held()).toEqual({ name: "The Lamp Loft", points: 6, pools: {} });
+
+    // the adventure's end took the Lifestyle that points come back by, so it is paid for again
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).setFlag("sots-extras", "sheet", { lifestyleLevel: 2 }), one);
+    // a second beside it, past the limit, which is the GM's to pass; two of three ranks come along
+    await expect(dialog).toHaveCount(0);
+    await put("Athletics");
+    await dialog.locator("[name=ranks]").fill("3");
+    await ok.click();
+    await expect.poll(async () => (await held())?.points).toBe(3);
+    await expect(dialog).toHaveCount(0);
+    await tab.locator("[data-action=moveSanctum]").click();
+    await dialog.locator("[name=name]").fill("The Net Shed");
+    await expect(dialog.locator(".sots-out")).toBeHidden();
+    await expect(dialog.locator(".sots-hall-limits .is-past")).toHaveCount(0);
+    await dialog.locator("[name=open][value=keep]").check();
+    await dialog.locator("[data-out='1']").click();
+    await dialog.locator("[data-out='1']").click();
+    await expect(dialog.locator(".sots-hall-cost")).toContainText("2");
+    await expect(dialog.locator(".sots-hall-limits .is-past")).toContainText("2, of 1 at most");
+    await clearHint();
+    await shot(dialog, "12-second");
+    await ok.click();
+    await expect.poll(() => held()).toEqual({ name: "The Lamp Loft, The Net Shed", points: 5, pools: { Athletics: [1, 1] } });
+    const sites = tab.locator(".sots-hall-site > :is(button, input)");
+    await expect(sites).toHaveCount(2);
+    await expect(tab.locator("[data-hall=name]"), "the new one opens").toHaveValue("The Net Shed");
+    await expect(tab.locator("[data-hall-entry]")).toHaveCount(0);
+    // whoever goes into one leaves the other, and only the one a hero is in lends its points
+    const inIt = () => gm.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      return g.actors.get(g.settings.get("sots-extras", "party")).getFlag("sots-extras", "sanctum").sites.map((/** @type {any} */ x) => x.here);
+    });
+    const hall = () => gm.evaluate(async (id) => {
+      const { hallFor } = await import(new URL("/modules/sots-extras/scripts/rules/sanctum.mjs", location.href).href);
+      return hallFor(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"))?.name ?? "";
+    }, one);
+    await sites.first().click();
+    await tab.locator(`[data-hall=here][value="${one}"]`).check();
+    await expect.poll(inIt).toEqual([[one], []]);
+    expect(await hall()).toBe("The Lamp Loft");
+    await sites.last().click();
+    await expect(tab.locator(".sots-hall-here")).toContainText("at The Lamp Loft");
+    await clearHint();
+    await shot(gm.locator(".sots-party"), "13-two");
+    await tab.locator(`[data-hall=here][value="${one}"]`).check();
+    await expect.poll(inIt).toEqual([[], [one]]);
+    expect(await hall()).toBe("");
+    // a name dragged onto another takes its place
+    await tab.locator(".sots-hall-site .sots-handle").first().dragTo(sites.last());
+    await expect.poll(async () => (await held())?.name).toBe("The Net Shed, The Lamp Loft");
+    // the player sees both, and changes neither
+    await expect(player.locator(".sots-party .sots-hall-sites button")).toHaveCount(2);
+    await player.locator(".sots-party .sots-hall-sites button", { hasText: "The Lamp Loft" }).click();
+    await expect(player.locator(".sots-party .sots-party-sanctum")).toContainText("Athletics");
+    // one given up brings its points back, and Undo brings it back
+    await sites.last().click();
+    await expect(tab.locator("[data-hall=name]")).toHaveValue("The Lamp Loft");
+    await tab.locator("[data-action=giveUpSanctum]").click();
+    await clearHint();
+    await shot(dialog, "14-give-up");
+    await dialog.locator("button[data-action=yes]").click();
+    await expect.poll(() => held()).toEqual({ name: "The Net Shed", points: 6, pools: {} });
+    await undo();
+    await expect.poll(() => held()).toEqual({ name: "The Net Shed, The Lamp Loft", points: 5, pools: { Athletics: [1, 1] } });
 
     // on the smallest screen it stays inside
     await gm.setViewportSize({ width: 1366, height: 768 });

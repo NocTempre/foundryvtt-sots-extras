@@ -1,6 +1,6 @@
 /**
  * What the test to resist an affliction comes to: a disease goes a stage
- * better or worse, and a poison settles into its minor or its severe effect.
+ * better or worse, or no worse where a passed test only holds it, and a poison settles into its minor or its severe effect.
  * Both are kept on the hero's own copy of the item, where the sheet's buttons
  * change them by hand, and a line in the chat says what happened.
  */
@@ -44,8 +44,12 @@ export function registerAilments() {
     if (card) await relay("diseaseDone", { message: card });
     const now = /** @type {any} */ (foundry.utils.fromUuidSync(item));
     if (!now) return;
-    const change = resisted(affliction(now), passed);
-    if (!change) return;
+    const ail = affliction(now);
+    const change = resisted(ail, passed);
+    if (!change) {
+      if (passed && ail.holds && ail.stage) await tell(now.parent, `<p>${esc(t("Held", { name: now.parent.name, item: now.name }))}</p><p>${esc(t("Stays", { n: ail.stage, most: ail.stages }))}</p>`);
+      return;
+    }
     const changes = await changeOn(now, Object.fromEntries(Object.entries(change).map(([k, v]) => [`flags.${MODULE_ID}.${k}`, v])));
     const { stage, stages, stageText, effect, lines } = affliction(now);
     // what the item says goes on, goes on

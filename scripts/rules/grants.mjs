@@ -31,12 +31,12 @@ import { askResist } from "./diseases.mjs";
 import { endingAnew } from "./effects.mjs";
 import { namesOf } from "./names.mjs";
 import { rulesValues, setRules } from "./rules.mjs";
-import { gain, givePoints, renewHall, richLife, rulesNow, sanctumOf } from "./sanctum.mjs";
+import { gain, givePoints, renewHall, richLife, rulesNow, sanctumNames, sanctumOf } from "./sanctum.mjs";
 import { getTable, paletteColor } from "./table-store.mjs";
 import { change, changeItems, tell } from "./undo.mjs";
 import { wornOff } from "./wracks.mjs";
 import { usesOf } from "./worn.mjs";
-import { esc, words } from "../text.mjs";
+import { esc, listOf, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { WIDTHS } from "../window-size.mjs";
 
@@ -670,7 +670,7 @@ async function giveHall(/** @type {Grant[]} */ kept) {
 
 /** Whom a row went to, in words. */
 function whom(/** @type {Grant} */ g, /** @type {any[]} */ reached) {
-  if (isHall(g)) return sanctumOf()?.name ?? "";
+  if (isHall(g)) return listOf(sanctumNames());
   if (shared(g)) return t("Shared");
   return g.all ? t("All") : reached.filter((a) => forHero(g, a)).map((a) => a.name).join(", ");
 }

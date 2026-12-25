@@ -257,7 +257,8 @@
         "sanctumGeneralMost": "A sanctum's General abilities go no higher than",
         "sanctumRank": "Sanctum points for an Investigative rank",
         "sanctumRankMost": "A sanctum's Investigative abilities go no higher than",
-        "sanctumRaise": "Ranks one Investigative ability may rise in an adventure"
+        "sanctumRaise": "Ranks one Investigative ability may rise in an adventure",
+        "sanctumMost": "Sanctums the party may hold at once"
       },
       "Plain": {
         "band1": "the first band",

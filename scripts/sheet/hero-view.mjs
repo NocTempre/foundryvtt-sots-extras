@@ -4,7 +4,7 @@
 import { advancement } from "./homes.mjs";
 import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, bubbles, circles, talentIn, trackCircles, useCircles } from "./layout.mjs";
 import { ability, abilityKey, roleOf } from "./abilities.mjs";
-import { affliction, ails, isGear } from "./afflictions.mjs";
+import { affliction, ails, asPlayer, isGear } from "./afflictions.mjs";
 import { ghostRanksOf } from "../rules/fate.mjs";
 import { freeNow, pickedTracks } from "../rules/sorcery-track.mjs";
 import { outOfPlay } from "../rules/options.mjs";
@@ -431,18 +431,25 @@ function gearRow(actor, i) {
   };
 }
 
+/** The GM's eye on what the players read of a curse: its Stages, or its Escape clause. */
+const eyeOf = (/** @type {boolean} */ shown, /** @type {string} */ what) => ({ icon: shown ? "fa-eye" : "fa-eye-slash", label: t(`Ails.${shown ? "Hide" : "Show"}${what}`) });
+
 /**
  * What ails the hero, a line for each.
  * @param {any} actor
  * @param {{key: string, name: string}[]} tracks
  */
 function ailing(actor, tracks) {
-  return actor.items.filter(ails).map(affliction).map((/** @type {any} */ a) => ({
+  const isGM = Boolean(game.user?.isGM);
+  return actor.items.filter(ails).map(affliction).map((/** @type {any} */ a) => (isGM ? a : asPlayer(a))).map((/** @type {any} */ a) => ({
     ...a,
+    eye: a.kind === "curse" && isGM ? eyeOf(a.shows.stages, "Stages") : null,
+    // how a curse goes on is the GM's alone to say (core p. 123)
+    steps: a.kind !== "curse" || isGM,
     resistLabel: a.resist ? t("Ails.Resist", { track: tracks.find((r) => r.key === a.resist.track)?.name ?? "", n: String(a.resist.difficulty) }) : "",
     harderLabel: a.resist && a.harder ? t("Ails.Harder", { n: a.harder.difficulty }) : "",
-    commandLabel: a.command && game.user?.isGM ? t("Ails.Command", { n: a.command.difficulty }) : "",
-    lines: a.lines.map((/** @type {any} */ l) => ({ ...l, label: t(`Ails.Field.${l.field}`) })),
+    commandLabel: a.command && isGM ? t("Ails.Command", { n: a.command.difficulty }) : "",
+    lines: a.lines.map((/** @type {any} */ l) => ({ ...l, label: t(`Ails.Field.${l.field}`), eye: l.field === "escape" && isGM ? eyeOf(a.shows.escape, "Escape") : null })),
   }));
 }
 

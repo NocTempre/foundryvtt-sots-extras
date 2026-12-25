@@ -25,7 +25,7 @@ const left = (/** @type {import("@playwright/test").Page} */ gm) => gm.evaluate(
   return { names: [...docs, ...folders, ...packs].map((/** @type {any} */ d) => d.name ?? d.title), said: book in g.settings.get("sots-extras", "rulesBooks"), noted: book in g.settings.get("sots-extras", "books") };
 }, SITE);
 /** The rules values the five name between them. */
-const NUMBERS = ["buildAllies", "buildEnemies", "foeMook", "foeNamed", "foeBoss", "foeLegend", "heroDice", "heroDiceMore", "sanctumAdventure", "sanctumLife", "sanctumWealth", "sanctumGeneral", "sanctumGeneralMost", "sanctumRank", "sanctumRankMost", "sanctumRaise", "originAbilities", "originLeast", "originBest"];
+const NUMBERS = ["buildAllies", "buildEnemies", "foeMook", "foeNamed", "foeBoss", "foeLegend", "heroDice", "heroDiceMore", "sanctumAdventure", "sanctumLife", "sanctumWealth", "sanctumGeneral", "sanctumGeneralMost", "sanctumRank", "sanctumRankMost", "sanctumRaise", "sanctumMost", "originAbilities", "originLeast", "originBest"];
 const BROUGHT = { profession: 12, houseAbility: 2, houseTalent: 2 };
 
 test("articles of house rules bring numbers, Professions, abilities, Talents and their text", async ({ gm }, info) => {

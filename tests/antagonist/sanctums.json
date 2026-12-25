@@ -1,0 +1,149 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Points that come back are stopped by the limit of one new rank an adventure.",
+    "state": "holds",
+    "tried": "tests/sanctum-math.test.mjs: points that came back are put in again outside that limit."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Taking out General ranks already spent makes fresh points of them, or leaves more points than ranks.",
+    "state": "holds",
+    "tried": "tests/sanctum-math.test.mjs, and tools/e2e/sanctum.spec.mjs takes two of three ranks out: one point left of one rank."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "A sanctum changes elsewhere while the board of a new one is open, and its points are doubled or another's are taken.",
+    "state": "flaw",
+    "test": "tools/e2e/sanctum-cases.spec.mjs",
+    "failed": "expected 5 points, received 8: the claim took ranks out of another sanctum than the one that was open"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A party that had its one sanctum before this version loses it in the update.",
+    "state": "declined",
+    "reason": "No released version had a sanctum, and the user wants no migrations: a sanctum claimed on a build in between is claimed again."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Curses and diseases made before this show a broken stage, or an old disease starts to hold.",
+    "state": "holds",
+    "tried": "By hand in a world made before: a curse with no stages shows none, and a disease holds only where the switch is on. tests/afflictions.test.mjs."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "With the switch on, a passed test moves the disease, or a failed one does not.",
+    "state": "holds",
+    "tried": "tests/afflictions.test.mjs at every stage, and tools/e2e/afflictions.spec.mjs passes a test: still stage 1 of 2."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "The switch blocks every way to get better.",
+    "state": "holds",
+    "tried": "By hand: at its last stage minus took it from 2 to 1, and the cross took the disease off the hero."
+  },
+  {
+    "n": 8,
+    "kind": "misread",
+    "case": "A player reads that passing holds the disease at its stage as safe for good, and stops making the test.",
+    "state": "flaw",
+    "test": "tools/e2e/sanctum-cases.spec.mjs",
+    "failed": "expected \"until the next test\" in the line, received none"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "A player can change a curse's stage by another way than the hidden buttons.",
+    "state": "holds",
+    "tried": "tools/e2e/afflictions.spec.mjs: no control on the player's sheet, and the GM's step shows there at once. The curse's own window does not hold the stage."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Plus and minus go past a curse's ends, or a removed stage leaves it on one that is gone.",
+    "state": "holds",
+    "tried": "By hand: plus at 3 of 3 stays, with stage 3 emptied it reads 2 of 2, with all emptied no stage, and no error. Minus ends at stage 0, a curse that has not worsened yet, as a disease's does."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "The player's box prints a curse's escape clause and stages that the hero has not learned.",
+    "state": "flaw",
+    "test": "tools/e2e/afflictions.spec.mjs",
+    "failed": "expected no \"Stage\" in the player's box, received the stage and its text"
+  },
+  {
+    "n": 12,
+    "kind": "misread",
+    "case": "With one sanctum there is no way to give it up.",
+    "state": "flaw",
+    "test": "tools/e2e/sanctum-cases.spec.mjs",
+    "failed": "timed out waiting for a button to give up the only sanctum"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Without a rich hero the GM is stuck: a sanctum cannot be given up, nor another claimed with nothing taken out.",
+    "state": "flaw",
+    "test": "tools/e2e/sanctum-cases.spec.mjs",
+    "failed": "expected \"The GM may go past this.\", received no such line"
+  },
+  {
+    "n": 14,
+    "kind": "misread",
+    "case": "The cross beside a person or room does not say whether the points come back.",
+    "state": "flaw",
+    "test": "tools/e2e/sanctum-cases.spec.mjs",
+    "failed": "expected \"Its points are lost.\", received no word on them"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Several sanctums each earn the adventure's point, or only the open one refills.",
+    "state": "holds",
+    "tried": "tools/e2e/sanctum-cases.spec.mjs: an adventure's end gives the party its points once, and refills every sanctum."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "A hero draws on the open sanctum's points and not on those of the one they are in.",
+    "state": "holds",
+    "tried": "tools/e2e/sanctum.spec.mjs: a hero ticked into one leaves the other, and only the one they are in lends."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Giving up a sanctum leaves heroes in it, another screen open on it, or an undo that brings back half.",
+    "state": "holds",
+    "tried": "tools/e2e/sanctum.spec.mjs checks one given up with a player's page open, then undone: names, points and pools as before."
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "The confirmation does not say which sanctum goes, so a GM gives up the wrong one.",
+    "state": "holds",
+    "tried": "tools/e2e/sanctum-cases.spec.mjs: it names the sanctum in full, and No changes nothing."
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "The Wealth box takes what no hero can pay, or gives Wealth for a negative number.",
+    "state": "holds",
+    "tried": "By hand with 5, 1 and 0 Wealth: 3 is refused with the names of who cannot pay; -2 and empty count as 0, 1.5 as 1; nobody fell below 0 or gained."
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "On the smallest screen a full old sanctum pushes the button that claims a new one out of reach.",
+    "state": "flaw",
+    "test": "tools/e2e/sanctum-cases.spec.mjs",
+    "failed": "expected the button to end within 768 pixels, received 776.7"
+  }
+]

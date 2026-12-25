@@ -69,7 +69,7 @@ test("a curse, a glyph, and a true name", { tag: ["@core.121.10", "@core.122.6",
     await expect(lay).toHaveText("Lay it on brute");
     await lay.click();
     await expect(lay).toBeDisabled();
-    await expect.poll(() => gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.items.filter((/** @type {any} */ i) => i.system.categoryId === "curse").map((/** @type {any} */ i) => ({ ...i.system.fields })), ids.tokens.brute)).toEqual([{ power: 3, effect: "Every door sticks.", duration: "", escape: "Mend a door." }]);
+    await expect.poll(() => gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.items.filter((/** @type {any} */ i) => i.system.categoryId === "curse").map((/** @type {any} */ i) => ({ ...i.system.fields })), ids.tokens.brute)).toEqual([{ power: 3, effect: "Every door sticks.", duration: "", escape: "Mend a door.", ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`stage${n}`, ""])), showsStages: false, showsEscape: true }]);
 
     // a glyph of one point, held by nothing
     await spend("glyph");

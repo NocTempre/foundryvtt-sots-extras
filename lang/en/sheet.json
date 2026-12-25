@@ -168,6 +168,11 @@
         "Title": "Afflictions",
         "Power": "Power {n}",
         "Stage": "Stage {n} of {most}",
+        "Stays": "It gets no worse: still stage {n} of {most}.",
+        "ShowStages": "Players don't see its stages: show them those so far",
+        "HideStages": "Players see its stages so far: hide them",
+        "ShowEscape": "Players don't see its escape clause: show it",
+        "HideEscape": "Players see its escape clause: hide it",
         "Better": "A stage better",
         "Worse": "A stage worse",
         "Resist": "{track} test, Difficulty {n}",
@@ -177,6 +182,7 @@
         "Held": "{name} resists {item}.",
         "Gave": "{name} does not resist {item}.",
         "Clear": "No stage of it is left.",
+        "Holds": "holds it at this stage until the next test",
         "Unsettle": "Not yet tested",
         "Field": {
           "onset": "Onset",
@@ -187,6 +193,7 @@
           "duration": "Duration",
           "escape": "Escape clause",
           "moves": "Moves a stage every",
+          "holds": "Passing its test",
           "special": "Special"
         }
       },

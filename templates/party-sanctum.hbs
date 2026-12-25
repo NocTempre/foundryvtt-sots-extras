@@ -2,14 +2,14 @@
   {{#with sanctum}}
   {{#if name}}
   <div class="sots-hall-top">
-    {{#if shapes}}<input type="text" data-hall="name" value="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Sanctum.Called'}}">{{else}}<b>{{name}}</b>{{/if}}
+    {{#if several}}<span class="sots-hall-sites" role="group" aria-label="{{localize 'SOTS-EXTRAS.Sanctum.Held'}}">{{#each sites}}<span class="sots-hall-site {{#if open}}is-open{{/if}}" data-sanctum="{{id}}">{{#if ../shapes}}<span class="sots-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}" data-tooltip><i class="fa-solid fa-grip-vertical" inert></i></span>{{/if}}{{#if (and open ../shapes)}}<input type="text" data-sanctum="{{id}}" data-hall="name" value="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Sanctum.Called'}}">{{else}}<button type="button" data-action="openSanctum" data-sanctum="{{id}}" aria-pressed="{{#if open}}true{{else}}false{{/if}}">{{name}}</button>{{/if}}</span>{{/each}}</span>{{else}}{{#if shapes}}<input type="text" data-sanctum="{{id}}" data-hall="name" value="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Sanctum.Called'}}">{{else}}<b>{{name}}</b>{{/if}}{{/if}}
     {{#if (or scene shapes)}}<button type="button" class="sots-hall-plan" data-action="floorPlan" {{#if shapes}}data-tooltip="{{localize 'SOTS-EXTRAS.Sanctum.PlanHint'}}"{{/if}}><i class="fa-solid fa-table-cells" inert></i> {{localize "SOTS-EXTRAS.Sanctum.Plan"}}</button>{{/if}}
     <span class="sots-hall-points"><b>{{localize "SOTS-EXTRAS.Sanctum.PointsName"}}</b>{{#if gm}}<button type="button" data-action="stepSanctum" aria-label="{{localize 'SOTS-EXTRAS.Sanctum.StepPoints'}}" data-tooltip>{{#if points}}{{{pips}}}{{else}}0{{/if}}</button>{{else}}{{#if points}}{{{pips}}}{{else}}0{{/if}}{{/if}}</span>
     {{#if shapes}}<button type="button" class="sots-hall-main" data-action="putPoints">{{localize "SOTS-EXTRAS.Sanctum.PutIn"}}</button>{{/if}}
   </div>
   <div class="sots-hall-here" role="group" aria-label="{{localize 'SOTS-EXTRAS.Sanctum.Here'}}">
     <b>{{localize "SOTS-EXTRAS.Sanctum.Here"}}</b>
-    {{#each people}}<label><input type="checkbox" data-hall="here" value="{{id}}" {{checked on}} {{disabled (not ../editable)}}> {{name}}</label>{{#if (and guest ../shapes)}}<button type="button" class="sots-hall-off" data-action="dropGuest" data-guest="{{id}}" aria-label="{{localize 'SOTS-EXTRAS.Sanctum.DropGuest' name=name}}" data-tooltip><i class="fa-solid fa-xmark" inert></i></button>{{/if}}{{/each}}
+    {{#each people}}<label><input type="checkbox" data-hall="here" value="{{id}}" {{checked on}} {{disabled (not ../editable)}}> {{name}}{{#if elsewhere}} <i>{{localize "SOTS-EXTRAS.Sanctum.At" name=elsewhere}}</i>{{/if}}</label>{{#if (and guest ../shapes)}}<button type="button" class="sots-hall-off" data-action="dropGuest" data-guest="{{id}}" aria-label="{{localize 'SOTS-EXTRAS.Sanctum.DropGuest' name=name}}" data-tooltip><i class="fa-solid fa-xmark" inert></i></button>{{/if}}{{/each}}
   </div>
   {{#if groups.length}}
   <table>
@@ -31,10 +31,10 @@
   <p class="sots-party-empty">{{localize "SOTS-EXTRAS.Sanctum.Bare"}}</p>
   {{/if}}
   {{#if shapes}}
-  <div class="sots-hall-foot"><button type="button" class="sots-hall-more" data-action="moveSanctum" {{disabled (not mayMove)}}>{{localize "SOTS-EXTRAS.Sanctum.Move"}}</button><i>{{move}}</i></div>
+  <div class="sots-hall-foot"><button type="button" class="sots-hall-more" data-action="moveSanctum" {{disabled (not mayClaim)}}>{{localize "SOTS-EXTRAS.Sanctum.Move"}}</button><button type="button" class="sots-hall-more" data-action="giveUpSanctum" {{disabled (not mayMove)}}>{{localize "SOTS-EXTRAS.Sanctum.GiveUp"}}</button><i>{{move}}</i></div>
   {{/if}}
   {{else}}
-  <p class="sots-party-empty">{{localize "SOTS-EXTRAS.Sanctum.None"}}</p>
+  <p class="sots-party-empty">{{localize "SOTS-EXTRAS.Sanctum.None"}}{{#if points}} {{localize "SOTS-EXTRAS.Sanctum.Points" n=points}}.{{/if}}</p>
   {{#if shapes}}
   <div class="sots-claim">
     <label>{{localize "SOTS-EXTRAS.Sanctum.Called"}} <input type="text" data-claim="name"></label>

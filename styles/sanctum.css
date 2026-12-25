@@ -62,6 +62,54 @@
   background: none;
 }
 
+/* the party's sanctums, the open one filled */
+.sots-extras .sots-party-sanctum .sots-hall-sites {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-6);
+  min-width: 0;
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-site {
+  display: inline-flex;
+  align-items: center;
+  border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-2);
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-site > :is(button, input) {
+  height: auto;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-12);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 var(--sots-extras-text-18)/1.4 var(--sots-extras-display);
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-site > input {
+  flex: 0 1 auto;
+  field-sizing: content;
+  width: auto;
+  min-width: 7rem;
+  max-width: 16rem;
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-site.is-open {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
+}
+
+/* what a name is dragged by to another place in their row */
+.sots-extras .sots-party-sanctum .sots-hall-site > .sots-handle {
+  position: static;
+  padding-left: var(--sots-extras-space-8);
+  transform: none;
+  color: inherit;
+  opacity: 0.6;
+}
+
 .sots-extras .sots-party-sanctum .sots-hall-points,
 .sots-extras .sots-party-sanctum .sots-hall-here label,
 .sots-extras .sots-party-sanctum .sots-hall-place {
@@ -164,4 +212,32 @@
 .sots-extras.sots-put .sots-hall-limits .is-past {
   color: var(--sots-extras-ink);
   font-weight: 700;
+}
+
+/* a new sanctum: what comes along from the open one */
+.sots-extras.sots-put .sots-hall-open label {
+  display: block;
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-put .sots-out:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--sots-extras-space-4) var(--sots-extras-space-12);
+  overflow-y: auto;
+  max-height: 15rem;
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-4) 0 var(--sots-extras-space-16);
+  scrollbar-gutter: stable;
+}
+
+.sots-extras.sots-put .sots-out-ranks {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sots-extras-space-6);
+}
+
+.sots-extras.sots-put .sots-out-ranks input {
+  width: 2.5rem;
+  text-align: center;
 }

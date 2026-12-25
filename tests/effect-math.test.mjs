@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { changesOf, costOf, fixedId, LEAST, NOW, readyMade, spiritSide } from "../scripts/rules/effect-math.mjs";
+import { changesOf, costOf, EVERY, fixedId, LEAST, NOW, readyMade, spiritSide } from "../scripts/rules/effect-math.mjs";
 
 void test("an effect changes what its row says, by its number or the rules value it names", () => {
   const row = { key: "armor", name: "Armor", icon: "i", stat: "armor", how: "least", n: null, rule: "someValue", lasts: "round" };
@@ -10,6 +10,14 @@ void test("an effect changes what its row says, by its number or the rules value
   assert.equal(readyMade({ ...row, n: 0 }, { someValue: 7 })?.n, 0, "a number typed in the row wins, zero too");
   assert.deepEqual(changesOf({ stat: "thresholds", how: "add", n: -1 }).map((c) => [c.key, c.type, c.value]), [[`${NOW}.hitThreshold`, "add", -1], [`${NOW}.moraleThreshold`, "add", -1]]);
   assert.deepEqual(changesOf({ stat: "half", how: "", n: null }), [{ key: `${NOW}.half`, type: "override", value: true }]);
+});
+
+void test("bleeding carries its loss and the minutes between two, or the loss alone while nobody said them", () => {
+  const row = { key: "b", name: "Bleeding", stat: "bleeds", how: "least", rule: "each" };
+  const changes = (/** @type {any} */ rules) => changesOf(/** @type {any} */ (readyMade(row, rules))).map((c) => [c.key, c.value]);
+  assert.deepEqual(changes({ each: 3, bleedEvery: 10 }), [[`${NOW}.bleeds`, 3], [EVERY, 10]]);
+  assert.deepEqual(changes({ each: 3 }), [[`${NOW}.bleeds`, 3]]);
+  assert.equal(readyMade(row, { bleedEvery: 10 }), null, "no loss yet: only the mark");
 });
 
 void test("a row with no key goes by its name, and one with no name is none", () => {

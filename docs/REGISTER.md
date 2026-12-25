@@ -28,7 +28,7 @@ it reads the paragraph at the row's spot.
 | --- | --- |
 | `text` | the words, one line a row; with `word`, those words as one line; `"whole": true` drops the hyphen that ends a line, for a narrow column that breaks words; `"split": true` also parts words at a long dash, a slash and a list number's stop |
 | `name` | the words without the punctuation or brackets round them |
-| `number` | the first number, without its sign; `"signed": true` keeps it. Number words count ("two", "half", "twice", "no") |
+| `number` | the first number, without its sign; `"signed": true` keeps it, and `"minutes": true` gives a length of time in minutes. Number words count ("two", "half", "twice", "no") |
 | `flag` | yes where anything is printed there |
 | `pick` | the module's own key in `key`, where anything is printed there: a choice, a band, a kind |
 | `bullets` | a list, an item a bullet |

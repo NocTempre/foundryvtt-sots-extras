@@ -602,6 +602,7 @@
     "maneuverEase":{"op":"number","page":88,"box":{"x0":300,"y0":716.3,"x1":580,"y1":724.3}},
     "stabilizeTest":{"op":"number","page":95,"box":{"x0":40,"y0":397.9,"x1":300,"y1":405.9}},
     "bleedLoss":{"op":"number","page":95,"box":{"x0":40,"y0":358.9,"x1":300,"y1":366.9},"word":2},
+    "bleedEvery":{"op":"number","page":95,"box":{"x0":40,"y0":358.9,"x1":300,"y1":366.9},"word":[6,8],"minutes":true},
     "healFull":{"op":"number","page":94,"box":{"x0":300,"y0":358.9,"x1":400,"y1":366.9},"word":0},
     "brokenBonus":{"op":"number","page":99,"box":{"x0":300,"y0":150.9,"x1":580,"y1":158.9},"word":7},
     "waveLow":{"op":"number","page":172,"box":{"x0":300,"y0":684.1,"x1":580,"y1":692.1}},

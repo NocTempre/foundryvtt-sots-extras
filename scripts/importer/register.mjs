@@ -20,7 +20,7 @@ export const SCHEMA = "sots-register/2";
 /** @typedef {{x: number, y: number, w: number, h: number, str: string}} Run a text run, in points from the page's top left; y is the baseline */
 /** @typedef {{x0: number, y0: number, x1: number, y1: number}} Box */
 /** @typedef {number|[number, number]|[number, number][]} Words which words of a place, from 0: one, the first and last of a stretch, or several stretches; -1 is the last */
-/** @typedef {{op: "text"|"name"|"number"|"flag"|"pick"|"mark"|"bullets"|"dots"|"rings"|"ring", page?: number, box?: Box, boxes?: (Box & {page?: number})[], word?: Words, signed?: boolean, whole?: boolean, split?: boolean, key?: string|number, text?: string, of?: number}} Op of: how many rings stand in the box, side by side; whole: a hyphen that ends a line is the page's, not the word's, as in a narrow column; split: a long dash, a slash or a number's stop parts two words, as in "3\u2014guards" and "1.Gate" */
+/** @typedef {{op: "text"|"name"|"number"|"flag"|"pick"|"mark"|"bullets"|"dots"|"rings"|"ring", page?: number, box?: Box, boxes?: (Box & {page?: number})[], word?: Words, signed?: boolean, minutes?: boolean, whole?: boolean, split?: boolean, key?: string|number, text?: string, of?: number}} Op of: how many rings stand in the box, side by side; whole: a hyphen that ends a line is the page's, not the word's, as in a narrow column; split: a long dash, a slash or a number's stop parts two words, as in "3\u2014guards" and "1.Gate" */
 /** @typedef {{page: number, x?: number, y?: number}} Spot where the first run of a heading or paragraph starts */
 /** @typedef {{width: number, height: number, data: Uint8ClampedArray, scale: number}} Picture a page drawn at `scale` pixels a point, RGBA */
 
@@ -292,11 +292,25 @@ export function numberIn(text, signed = false) {
   return n !== null && said[at + 1] === "dozen" ? n * Number(NUMBER_WORDS.dozen) : n;
 }
 
+/** Units of time in minutes, and the parts of one a book writes as words, in no book's own wording. */
+const UNITS = /** @type {Partial<Record<string, number>>} */ ({ minute: 1, minutes: 1, hour: 60, hours: 60 });
+const PARTS = /** @type {Partial<Record<string, number>>} */ ({ half: 0.5, quarter: 0.25 });
+
+/**
+ * The minutes a length of time comes to; null for a text that names no unit of it.
+ * @param {string} text such as "10 minutes", "two hours" or "half an hour"
+ */
+export function minutesIn(text) {
+  const said = wordsIn(text).flatMap((w) => nameIn(w).toLowerCase().split("-"));
+  const [unit, part] = [UNITS, PARTS].map((of) => said.map((w) => of[w]).find(Boolean));
+  return unit ? unit * (part ?? numberIn(text) ?? 1) : null;
+}
+
 /** What an op makes of a text it read; one with a key of its own gives that where there is any text. */
 const READS = /** @type {Partial<Record<string, (said: string, op: Op) => string|number|boolean|null>>} */ ({
   text: (said, op) => (op.word === undefined ? said : paired(said.replace(JOINTS, ""))) || null,
   name: (said) => nameIn(said.replace(/\s+/gu, " ")) || null,
-  number: (said, op) => numberIn(said, op.signed),
+  number: (said, op) => (op.minutes ? minutesIn(said) : numberIn(said, op.signed)),
   flag: Boolean,
 });
 

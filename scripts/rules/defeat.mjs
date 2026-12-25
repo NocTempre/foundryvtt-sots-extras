@@ -13,7 +13,7 @@ import { roleOf } from "../sheet/abilities.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { isBout } from "./bout.mjs";
-import { nowOf } from "./effects.mjs";
+import { BLEEDS, nowOf } from "./effects.mjs";
 import { combatantOf, fight } from "./field.mjs";
 import { isOut } from "./fight-math.mjs";
 import { takeBackRefresh } from "./refresh.mjs";
@@ -22,8 +22,8 @@ import { endsOf } from "./foe-ends.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
 import { rulesValues } from "./rules.mjs";
 import { amountBefore, amountOf, change as changeOn, noted, tell } from "./undo.mjs";
-import { onCard, onPress, postCard } from "../chat.mjs";
-import { esc, words } from "../text.mjs";
+import { onCard, onPress, postCard, redrawCards } from "../chat.mjs";
+import { esc, minutesSaid, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { seenName } from "./sides.mjs";
 
@@ -36,7 +36,17 @@ const FELL = "fell";
 const TRAITOR = "traitor";
 /** The effects of a failed Health test, as Foundry names them. */
 const OUT = "unconscious";
-const BLEEDS = "bleeding";
+
+/** What bleeding costs someone, and the minutes between two losses, 0 where nobody said: their own effect's numbers, or the rules' while they have none. */
+function bleedOf(/** @type {any} */ actor) {
+  const now = nowOf(actor);
+  if (now.bleeds !== undefined) return { n: int(now.bleeds), every: int(now.bleedEvery) };
+  const { bleedLoss, bleedEvery } = rulesValues();
+  return { n: int(bleedLoss), every: int(bleedEvery) };
+}
+
+/** One of the lines on bleeding, which leaves the time out where nobody said it. */
+const bleedSays = (/** @type {string} */ key, /** @type {{n: number, every: number}} */ { n, every }, name = "") => t(every ? `${key}Every` : key, { n, name, time: every ? minutesSaid(every) : "" });
 
 /**
  * Sets or clears one of Foundry's own status effects.
@@ -104,11 +114,12 @@ export async function failedBand(actor, track, band) {
   const rules = rulesValues();
   const bleeds = track === "health" && band === 2 && int(rules.bleedLoss) > 0;
   await relay("out", { actor: actor.uuid, track, bleeds });
+  const loss = bleedOf(actor);
   const buttons = bleeds
-    ? `<button type="button" data-sots-stable data-board>${esc(t("Stabilize", { n: int(rules.stabilizeTest) }))}</button><button type="button" data-sots-bleed>${esc(t("Bleed", { n: int(rules.bleedLoss) }))}</button>`
+    ? `<button type="button" data-sots-stable data-board>${esc(t(typeof rules.stabilizeTest === "number" ? "Stabilize" : "StabilizeOpen", { n: int(rules.stabilizeTest) }))}</button><button type="button" data-sots-bleed>${esc(bleedSays("Bleed", loss))}</button>`
     : "";
   // a broken nerve is the player's to tell: fainted, fled or gave up (core p. 82)
-  await say(actor, `<p>${esc(t(track === "health" ? "Unconscious" : "OutOfScene", { name: seenName(actor) }))}${bleeds ? ` ${esc(t("Bleeds", { n: int(rules.bleedLoss) }))}` : ""}</p>${buttons}`, { track, why: track === "morale" });
+  await say(actor, `<p>${esc(t(track === "health" ? "Unconscious" : "OutOfScene", { name: seenName(actor) }))}${bleeds ? ` <span data-sots-bleeds>${esc(bleedSays("Bleeds", loss))}</span>` : ""}</p>${buttons}`, { track, why: track === "morale" });
 }
 
 /**
@@ -172,11 +183,11 @@ function onClick(button, message) {
       void ui.notifications?.warn(t("NoHealer"), { console: false });
       return;
     }
-    void followTest(item, int(rulesValues().stabilizeTest), { kind: "stable", actor: actor.uuid });
+    void followTest(item, rulesValues().stabilizeTest ?? null, { kind: "stable", actor: actor.uuid });
     return;
   }
   if ("sotsBleed" in button.dataset) {
-    if (game.user?.isGM) void bleed(actor, amountOf(button, int(rulesValues().bleedLoss)));
+    if (game.user?.isGM) void bleed(actor, amountOf(button, bleedOf(actor).n));
     return;
   }
   if (!actor.isOwner) return;
@@ -185,7 +196,7 @@ function onClick(button, message) {
 }
 
 /**
- * Half an hour without help: the bleeding hero loses what the rules say, or
+ * Time passes without help: the bleeding hero loses what their effect says, or
  * what the GM typed over it.
  * @param {any} actor
  * @param {number} n
@@ -197,7 +208,7 @@ async function bleed(actor, n) {
     return;
   }
   const changes = await changeOn(item, { "system.pool": int(item.system.pool) - n });
-  await tell(actor, `<p>${esc(t("Bled", { name: seenName(actor), n }))}</p>`, { changes });
+  await tell(actor, `<p>${esc(bleedSays("Bled", { ...bleedOf(actor), n }, seenName(actor)))}</p>`, { changes });
 }
 
 /**
@@ -210,9 +221,14 @@ function liven(message, html) {
   const flag = message.getFlag(MODULE_ID, "defeat");
   if (!flag) return;
   const bleeding = html.querySelector("[data-sots-bleed]");
-  if (!game.user?.isGM) bleeding?.remove();
-  else if (bleeding) amountBefore(bleeding, int(rulesValues().bleedLoss), t("Loss"));
   const actor = /** @type {any} */ (foundry.utils.fromUuidSync(flag.actor));
+  // the GM may have changed the numbers for this hero since the card was posted
+  if (actor?.statuses.has(BLEEDS)) {
+    html.querySelector("[data-sots-bleeds]")?.replaceChildren(bleedSays("Bleeds", bleedOf(actor)));
+    bleeding?.replaceChildren(bleedSays("Bleed", bleedOf(actor)));
+  }
+  if (!game.user?.isGM) bleeding?.remove();
+  else if (bleeding) amountBefore(bleeding, bleedOf(actor).n, t("Loss"));
   for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (html.querySelectorAll("[data-sots-broken]"))) b.disabled = !actor?.isOwner;
   if (!flag.why || !actor?.isOwner || message.getFlag(MODULE_ID, "told")?.text) return;
   // the card may be the GM's own, so what the player types goes by the GM's client
@@ -296,6 +312,9 @@ export function registerDefeat() {
       });
     }
   }
+  Hooks.on("updateActiveEffect", (/** @type {any} */ effect) => {
+    if (effect.statuses.has(BLEEDS)) redrawCards((message) => message.getFlag(MODULE_ID, "defeat")?.actor === effect.parent?.uuid);
+  });
   onCard(liven);
   onPress("[data-sots-stable], [data-sots-bleed], [data-sots-broken]", onClick);
   onRelay("out", async (/** @type {any} */ data, /** @type {string} */ userId) => {

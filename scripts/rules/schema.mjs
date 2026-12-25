@@ -122,6 +122,7 @@ export const RULES = [
   { key: "wealthPoints", group: "rest", page: "SotS p. 125" },
   { key: "stabilizeTest", group: "defeat", page: "SotS p. 79" },
   { key: "bleedLoss", group: "defeat", page: "SotS p. 79" },
+  { key: "bleedEvery", group: "defeat", page: "SotS p. 79" },
   { key: "climateOne", group: "hazard", page: "SotS p. 89" },
   { key: "climateAll", group: "hazard", page: "SotS p. 89" },
   { key: "sanctumAdventure", group: "sanctum", page: "online article" },

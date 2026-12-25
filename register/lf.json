@@ -973,6 +973,8 @@
     "healthBands.2.edge":{"op":"number","page":10,"box":{"x0":315,"y0":132,"x1":440,"y1":143}},
     "healthBands.3.edge":{"op":"number","page":10,"box":{"x0":445,"y0":132,"x1":545,"y1":143}},
     "healthTest":{"op":"number","page":10,"box":{"x0":175,"y0":178,"x1":290,"y1":189}},
+    "bleedLoss":{"op":"number","page":10,"box":{"x0":306,"y0":230.1,"x1":432,"y1":238.1},"word":1},
+    "bleedEvery":{"op":"number","page":10,"box":{"x0":306,"y0":243.1,"x1":432,"y1":251.1},"word":[1,3],"minutes":true},
     "healthBands.1.penalty":{"op":"number","page":10,"box":{"x0":175,"y0":230,"x1":290,"y1":241}},
     "healthBands.2.penalty":{"op":"number","page":10,"box":{"x0":305,"y0":282,"x1":430,"y1":293}},
     "healthLasting":{"op":"number","page":10,"box":{"x0":305,"y0":334,"x1":430,"y1":345}},

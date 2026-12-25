@@ -17,12 +17,13 @@ const rank = (/** @type {string} */ id) => (ORDER.indexOf(id) + ORDER.length + 1
  * The books' records, the one that stands over the others first.
  * @param {Record<string, Said>} books
  */
-const ranked = (books) => Object.keys(books).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).map((id) => books[id]);
+const ranked = (books) => Object.keys(books).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).map((id) => /** @type {[string, Said]} */ ([id, books[id]]));
 
 /**
  * What the books say together: each value, and each table cell of a book's
  * rows, from the first book that has it. A book's table stands whole unless
- * the table has a fixed row for each thing it tells of.
+ * the table has a fixed row for each thing it tells of; rows whose key begins
+ * with a book's id are its own, and stand beside another's.
  * @param {Record<string, Said>} books
  * @param {(table: string) => boolean} fixed
  * @returns {{values: Record<string, number|string>, tables: Record<string, Record<string, unknown>[]>}}
@@ -32,12 +33,13 @@ export function saidBy(books, fixed) {
   const values = {};
   /** @type {Record<string, Record<string, unknown>[]>} */
   const tables = {};
-  for (const said of ranked(books)) {
+  for (const [book, said] of ranked(books)) {
     for (const [key, value] of Object.entries(said.values)) if (!(key in values)) values[key] = value;
     for (const [id, rows] of Object.entries(said.tables)) {
       const have = mayHold(tables, id);
       if (!have) tables[id] = rows.map((r) => ({ ...r }));
       else if (fixed(id)) rows.forEach((row, i) => (have[i] = { ...row, ...have[i] }));
+      else have.push(...rows.filter((r) => typeof r.key === "string" && r.key.startsWith(`${book}-`)).map((r) => ({ ...r })));
     }
   }
   return { values, tables };
@@ -79,6 +81,6 @@ export function changesOf(now, before, after, fixed, same) {
  * @returns {string} empty when no imported book has it
  */
 export function pageIn(books, key) {
-  const said = ranked(books).find((b) => key in b.values || key in b.tables);
+  const said = ranked(books).map(([, one]) => one).find((b) => key in b.values || key in b.tables);
   return said?.pages?.[key] ?? "";
 }

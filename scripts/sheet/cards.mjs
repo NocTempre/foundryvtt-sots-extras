@@ -253,11 +253,14 @@ const halved = (/** @type {number} */ n) => Math.floor(n / Math.max(1, int(rules
 /** Reads a track from a button or a request. */
 const trackFrom = (/** @type {unknown} */ named) => /** @type {Track} */ (named === "morale" ? "morale" : "health");
 
-/** A poison that makes every loss of Health worse, or any loss but its own; a place that makes every loss of one track worse. */
-function worseBy(/** @type {any} */ message, /** @type {any} */ actor, /** @type {Track} */ track) {
+/** What makes a loss worse for someone now: a poison every loss of Health, or any loss but its own; a place every loss of one track. */
+export function worseNow(/** @type {any} */ actor, /** @type {Track} */ track, own = false) {
   const now = nowOf(actor);
-  return (track === "health" ? int(now.more) : 0) + int(now.moreOn?.[track]) + (message.getFlag(MODULE_ID, "harm")?.own ? 0 : int(now.moreAny));
+  return (track === "health" ? int(now.more) : 0) + int(now.moreOn?.[track]) + (own ? 0 : int(now.moreAny));
 }
+
+/** The same for a card's loss: one that came with an effect says itself how much worse it was before that effect was on. */
+const worseBy = (/** @type {any} */ message, /** @type {any} */ actor, /** @type {Track} */ track) => message.getFlag(MODULE_ID, "worse") ?? worseNow(actor, track, message.getFlag(MODULE_ID, "harm")?.own);
 
 /** The Armor or Grit a hit meets; none where the roller set what the hit does, Armor and Grit already off it. */
 function soakMet(/** @type {Omit<Spot, "at">} */ { card, actor, track }) {

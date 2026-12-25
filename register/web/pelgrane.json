@@ -3200,7 +3200,7 @@
      "key":"hero34",
      "block":29,
      "fields":{
-      "name":{"op":"name","word":[0,7]},
+      "name":{"op":"name","word":[0,6]},
       "adjectives":{"op":"text","block":30},
       "hitThreshold":{"op":"number","word":5,"block":32},
       "armor":{"op":"number","word":10,"block":32},

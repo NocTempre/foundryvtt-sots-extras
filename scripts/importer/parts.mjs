@@ -51,7 +51,10 @@ export const awayFrom = (rows, read, shortOf) => rows.map(({ key, page, of, name
  */
 export const rewardsFrom = (rows, read) => rows.map(({ kind, n, name, when, one }) => ({ kind, all: !one, ...(one ? { who: [] } : {}), n: Number(read(n) ?? 0), ...(name ? { name: said(read, name) } : {}), when: said(read, when) }));
 
-/** @typedef {{kind: import("../rules/group-ask-math.mjs").Ask["kind"], name?: Op, keys: Op[], difficulty?: Op, damage?: Op, track?: "health"|"morale", leaves?: import("../rules/group-ask-math.mjs").Ask["leaves"], ends?: {key: Op, n: Op}, need?: Op, most?: Op, or?: {key: Op, n: Op}}} AskRow keys: picks of the sheet's abilities; ends: the test that ends what a failure leaves; or: the ability that pays at a worse rate, and how many of it count as one */
+/** Whether an adventure's rewards are still to be read off its page: none are kept, or an import before read not one number. */
+export const unreadRewards = (/** @type {{n: number}[]|undefined} */ rows) => !rows || (rows.length > 0 && rows.every((r) => !r.n));
+
+/** @typedef {{kind: import("../rules/group-ask-math.mjs").Ask["kind"], name?: Op, keys: Op[], difficulty?: Op, damage?: Op, track?: "health"|"morale", leaves?: string, against?: string, ends?: {key: Op, n: Op}, need?: Op, most?: Op, or?: {key: Op, n: Op}}} AskRow keys: picks of the sheet's abilities; leaves: one of the module's words, or an effect's key; against: the row of the foe it holds against; ends: the test that ends what a failure leaves; or: the ability that pays at a worse rate, and how many of it count as one */
 
 /** A failure's cost as printed: a Damage Modifier alone is a die's. */
 const costFrom = (/** @type {string} */ words) => (/^[+-]\d+$/u.test(words) ? `d${words}` : words);
@@ -65,8 +68,8 @@ const costFrom = (/** @type {string} */ words) => (/^[+-]\d+$/u.test(words) ? `d
 export const beatAsksFrom = (rows, read) => {
   const n = (/** @type {Op|undefined} */ op) => (op ? Number(read(op) ?? 0) : 0);
   const word = (/** @type {Op|undefined} */ op) => (op ? said(read, op) : "");
-  return rows.map(({ kind, name, keys, difficulty, damage, track, leaves, ends, need, most, or }, i) => askFrom({
-    id: `ask${i + 1}`, kind, track, leaves, name: word(name), keys: keys.map(word), difficulty: n(difficulty), damage: costFrom(word(damage)),
+  return rows.map(({ kind, name, keys, difficulty, damage, track, leaves, against, ends, need, most, or }, i) => askFrom({
+    id: `ask${i + 1}`, kind, track, leaves, against, name: word(name), keys: keys.map(word), difficulty: n(difficulty), damage: costFrom(word(damage)),
     endsKey: word(ends?.key), endsAt: n(ends?.n), need: n(need), most: n(most), orKey: word(or?.key), orCount: n(or?.n),
   }));
 };

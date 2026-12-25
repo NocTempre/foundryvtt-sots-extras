@@ -4,9 +4,13 @@
  * them and the GM types the same by hand; the button posts the card
  * (group-ask.mjs).
  */
-import { askNames, postGroupAsk } from "../rules/group-ask.mjs";
-import { ASK_KINDS, ASK_LEAVES, askFrom, asksFrom } from "../rules/group-ask-math.mjs";
+import { askEffects, askNames, postGroupAsk } from "../rules/group-ask.mjs";
+import { ASK_KINDS, ASK_LEAVES, askFrom, asksFrom, isPaid } from "../rules/group-ask-math.mjs";
+import { onFoe } from "../rules/effect-math.mjs";
+import { willLast } from "../rules/effects.mjs";
 import { trackName } from "../sheet/cards.mjs";
+import { signed } from "../sheet/how-math.mjs";
+import { MODULE_ID } from "../sheet/pack.mjs";
 import { ABILITIES } from "../sheet/abilities.mjs";
 import { idOf } from "../rules/ask-test.mjs";
 import { partyHeroes } from "../party.mjs";
@@ -38,12 +42,25 @@ function withPicks(/** @type {Ask} */ ask) {
   return [...has, more].join("");
 }
 
+/** The foes of the world an effect may hold against. */
+const foes = () => (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.type === "npc" && !a.getFlag(MODULE_ID, "npc")).map((/** @type {any} */ a) => /** @type {[string, string]} */ ([a.uuid, a.name])).sort((/** @type {[string, string]} */ [, a], /** @type {[string, string]} */ [, b]) => a.localeCompare(b, game.i18n?.lang));
+
+/** What goes on a hero: the module's own words first, then the effects of the rules values; and the foe it is against, where it is against one. */
+function givesPick(/** @type {Ask} */ ask, /** @type {[string, string][]} */ own) {
+  const effects = askEffects();
+  const list = effects.map((r) => /** @type {[string, string]} */ ([r.id, r.n === null ? r.name : `${r.name} ${r.how === "add" ? signed(r.n) : r.n}`]));
+  // one the GM took out of the rules values since says so, and is not lost by looking
+  if (ask.leaves && [...own, ...list].every(([id]) => id !== ask.leaves)) list.push([ask.leaves, t("Gone")]);
+  const against = onFoe(effects.find((r) => r.id === ask.leaves)?.stat ?? "") ? `<span class="sots-ask-phrase">${esc(t("Against"))}${select("against", t("AgainstWhom"), [["", t("PickFoe")], ...foes()], ask.against)}</span>` : "";
+  return select("leaves", t("LeavesWith"), [none(), ...own, ...list], ask.leaves) + against;
+}
+
 /** What a failure does, on the lines under a test from each hero. */
 function failure(/** @type {Ask} */ ask) {
   const tracks = /** @type {[string, string][]} */ (["health", "morale"].map((k) => [k, trackName(k)]));
-  const leaves = /** @type {[string, string][]} */ ([none(), ...ASK_LEAVES.map((k) => [k, t(`Leaves.${k}`)])]);
-  const ends = ask.leaves ? select("endsKey", t("Ends"), [["", t("Rest")], ...abilitiesFor(false)], ask.endsKey) + (ask.endsKey ? number("endsAt", t("EndsAt"), ask.endsAt) : "") : "";
-  return line(t("Fails"), `<span>${esc(t("Damage"))}</span><input type="text" data-ask-set="damage" value="${esc(ask.damage)}" placeholder="${esc(t("DamageHint"))}" aria-label="${esc(t("Damage"))}">${select("track", t("Track"), tracks, ask.track)}`) + line("", select("leaves", t("LeavesWith"), leaves, ask.leaves) + ends);
+  const leaves = ASK_LEAVES.map((k) => /** @type {[string, string]} */ ([k, t(`Leaves.${k}`)]));
+  const ends = ask.leaves ? select("endsKey", t("Ends"), [["", willLast(ask.leaves) || t("Rest")], ...abilitiesFor(false)], ask.endsKey) + (ask.endsKey ? number("endsAt", t("EndsAt"), ask.endsAt) : "") : "";
+  return line(t("Fails"), `<span>${esc(t("Damage"))}</span><input type="text" data-ask-set="damage" value="${esc(ask.damage)}" placeholder="${esc(t("DamageHint"))}" aria-label="${esc(t("Damage"))}">${select("track", t("Track"), tracks, ask.track)}`) + line("", givesPick(ask, leaves) + ends);
 }
 
 /** What it takes in points, and what else pays at a worse rate. */
@@ -54,10 +71,14 @@ function price(/** @type {Ask} */ ask) {
     + line(t("Or"), `${number("orCount", t("OrCount"), ask.orCount)}${select("orKey", t("OrWith"), picks, ask.orKey)}<span>${esc(t("CountAsOne"))}</span>`);
 }
 
+/** What each hero may pay, and the effect it puts on them. */
+const purchase = (/** @type {Ask} */ ask) => line(t("Costs"), `${number("need", t("Cost"), ask.need, 1)}${select("keys.0", t("With"), [none(), ...abilitiesFor(true)], ask.keys[0] ?? "")}`) + line(t("Gives"), givesPick(ask, []));
+
 const FIELDS = /** @type {Record<Ask["kind"], (ask: Ask) => string>} */ ({
   each: (ask) => line(t("With"), withPicks(ask)) + line(t("Difficulty"), number("difficulty", t("Difficulty"), ask.difficulty)) + failure(ask),
   sum: (ask) => line(t("With"), withPicks(ask)) + line(t("Needs"), `${number("need", t("NeedPassed"), ask.need, 1)}<span>${esc(t("PassedAt"))}</span>${number("difficulty", t("Difficulty"), ask.difficulty)}`),
   points: price,
+  buy: purchase,
 });
 
 /** An ask's fields; what it is called starts as the beat's own title. */
@@ -68,7 +89,7 @@ const editor = (/** @type {Ask} */ ask, /** @type {string} */ title) => `<fields
 </fieldset>`;
 
 /** What the button says: who is asked, for what. */
-const says = (/** @type {Ask} */ ask) => t("AskHeroes", { what: ask.kind === "points" ? t("PointsOf", { n: ask.need, ability: askNames(ask) }) : `${askNames(ask)}${ask.difficulty ? ` ${ask.difficulty}` : ""}` });
+const says = (/** @type {Ask} */ ask) => t("AskHeroes", { what: isPaid(ask) ? t("PointsOf", { n: ask.need, ability: askNames(ask) }) : `${askNames(ask)}${ask.difficulty ? ` ${ask.difficulty}` : ""}` });
 
 /**
  * The asks of the beat on show, as the drawer draws them.

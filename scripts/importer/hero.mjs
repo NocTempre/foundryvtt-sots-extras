@@ -19,6 +19,7 @@ import { joined } from "./register.mjs";
  * @property {{ability: string, name: string, modifier: number}[]} weapons each weapon's combat ability, name and damage modifier
  * @property {{health: boolean, morale: boolean}} affects which tracks the Sorcerous Spheres are marked to affect
  * @property {{name: string, rating: number}|null} [ancestry] the Ancestry's own ability, where the hero is not human
+ * @property {{name: string, rating: number}|null} [sorcery] what gives their Sorcery, where the sheet prints another ability in Corruption's place
  * @property {string[]} misses the fields the page did not yield
  */
 
@@ -36,6 +37,7 @@ const MAY_BE_EMPTY = ["armor", "grit", "wealth", "lifestyle"];
 const BOXES = /** @type {Partial<Record<string, (plan: HeroPlan, value: unknown) => void>>} */ ({
   sorceryModifier: (plan, value) => { plan.weapons.push({ ability: "sorcery", name: "", modifier: Number(value) }); },
   swayModifier: (plan, value) => { plan.weapons.push({ ability: "sway", name: "", modifier: Number(value) }); },
+  sorcerer: (plan, value) => { plan.sorcery = { name: flat(value), rating: 0 }; },
   name: (plan, value) => { plan.update.name = flat(value); },
   profession: (plan, value) => { plan.profession = flat(value); },
   adjectives: (plan, value) => { plan.update["flags.sots-extras.sheet.adjectives"] = flat(value); },
@@ -60,6 +62,13 @@ function write(plan, field, value) {
   else if (STATS.includes(field)) plan.update[`system.stats.${field}`] = Number(value);
   else if (field.startsWith("ability.")) plan.ratings[field.slice("ability.".length)] = Number(value);
   else plan.misses.push(field);
+}
+
+/** The circles in Corruption's place are the other ability's, where the sheet prints one there. */
+function swapSorcery(/** @type {HeroPlan} */ { sorcery, ratings }) {
+  if (!sorcery) return;
+  sorcery.rating = ratings.corruption;
+  ratings.corruption = 0;
 }
 
 /**
@@ -91,6 +100,7 @@ export function heroPlan(values) {
     const { name, rating = 0, against } = rows[n];
     if (name) plan.allegiances.push({ name, side: against ? "against" : "for", rating });
   }
+  swapSorcery(plan);
   // a weapon in the gear is a Warfare weapon of that name
   plan.weapons.unshift(...Object.values(arms).flatMap(({ name, modifier }) => (name && modifier !== undefined ? [{ ability: "warfare", name, modifier }] : [])));
   return plan;

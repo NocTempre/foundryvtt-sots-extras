@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { awayFrom, beatAsksFrom, gridFrom, rewardsFrom, roomsOn, tablesFrom } from "../scripts/importer/parts.mjs";
+import { awayFrom, beatAsksFrom, gridFrom, rewardsFrom, roomsOn, tablesFrom, unreadRewards } from "../scripts/importer/parts.mjs";
 
 /** An op that stands for what it reads; one that names no page reads its row's. */
 const at = (/** @type {any} */ said, page = 0) => /** @type {any} */ ({ op: "text", said, ...(page ? { page } : {}) });
@@ -20,6 +20,10 @@ void test("a reward keeps what it is for, and one with no condition goes to ever
     { kind: "favor", all: true, n: 1, name: "Bakers", when: "If the oven is lit" },
     { kind: "advance", all: true, n: 0, when: "" },
   ]);
+});
+
+void test("rewards an import read as nothing are read again, and what the GM left stays", () => {
+  assert.deepEqual([undefined, [{ n: 0 }, { n: 0 }], [{ n: 0 }, { n: 2 }], []].map(unreadRewards), [true, true, false, false]);
 });
 
 void test("a reward the heroes share goes to nobody until the GM says who holds it", { tags: ["@antagonist.adv-lf-core.4", "@antagonist.adv-lf-core.17"] }, () => {

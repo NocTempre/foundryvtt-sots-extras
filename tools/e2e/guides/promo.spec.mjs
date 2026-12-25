@@ -37,8 +37,8 @@ const HEROES = [
   { name: "The Smuggler", img: `${PEOPLE}/commoner.webp`, adjectives: "Wry, light-fingered", ranks: { "Burglary": 7, "Stealth": 5, "Skulduggery": 2, "City’s Secrets": 3, "Scurrilous Rumors": 1, "Health": 8, "Morale": 8 }, health: 7 },
 ];
 const FOES = [
-  { name: "Stone Guardian", img: "icons/creatures/magical/construct-golem-stone-blue.webp", health: 12, morale: 8 },
-  { name: "Hired Blade", img: `${PEOPLE}/archer.webp`, health: 6, morale: 5 },
+  { name: "Stone Guardian", img: "icons/creatures/magical/construct-golem-stone-blue.webp", health: 12, morale: 8, stats: { hitThreshold: 4, armor: 2, moraleThreshold: 5, grit: 1, alertness: 0, stealth: -1 }, attacks: ["Slam"], specials: [["Block the way", 3], ["Shake the floor", 6]] },
+  { name: "Hired Blade", img: `${PEOPLE}/archer.webp`, health: 6, morale: 5, stats: { hitThreshold: 3, armor: 1, moraleThreshold: 3, grit: 0, alertness: 1, stealth: 1 }, attacks: ["Longbow"], specials: [["Vanish", 3]] },
 ];
 const SPEAKER = { name: "Dock Warden", img: `${PEOPLE}/infantry.webp` };
 const PAINTING = "ui/backgrounds/setup.webp";
@@ -116,14 +116,18 @@ const made = (/** @type {Page} */ gm, /** @type {string} */ user, /** @type {{jo
       });
     }
     await pc.updateEmbeddedDocuments("Item", Object.entries(h.ranks).map(([name, rating]) => ({ "_id": pc.items.getName(name).id, "system.rating": rating, "system.pool": name === "Health" ? h.health : rating })));
+    await pc.update({ "system.stats": { hitThreshold: 3 + (i ? 0 : 1), armor: i ? 0 : 1, moraleThreshold: 3 + (i === 1 ? 1 : 0), grit: i === 1 ? 1 : 0 } });
     await pc.setFlag("sots-extras", "sheet", { adjectives: h.adjectives, wealth: 3, best: ["Good company", "A fair fight"].map((text, n) => ({ id: `best${n}`, text, mark: !n })), allegiances: [{ id: "a", name: "An ally", side: "for", rating: 2, pool: 2, unranked: 0 }, { id: "b", name: "An enemy", side: "against", rating: 1, pool: 1, unranked: 0 }] });
     pcs[h.name] = pc.id;
   }
   /** @type {Record<string, string>} */
   const npcs = {};
-  for (const f of [...foes, { ...speaker, health: 5, morale: 5 }]) {
+  for (const f of [...foes, { ...speaker, health: 5, morale: 5, stats: {}, attacks: [], specials: [] }]) {
     const track = (/** @type {number} */ n) => ({ min: -12, value: n, max: n });
-    npcs[f.name] = (await Actor.create({ name: f.name, type: "npc", img: f.img, prototypeToken: { texture: { src: f.img }, disposition: f.name === speaker.name ? 0 : -1 }, system: { resources: { health: track(f.health), morale: track(f.morale) } } })).id;
+    npcs[f.name] = (await Actor.create({ name: f.name, type: "npc", img: f.img, prototypeToken: { texture: { src: f.img }, disposition: f.name === speaker.name ? 0 : -1 }, system: { resources: { health: track(f.health), morale: track(f.morale) }, stats: f.stats }, items: [
+      ...f.attacks.map((name) => ({ name, type: "sots-extras.ability", system: { kind: "attack", ability: "warfare", tracks: ["health"], damage: { modifier: 1, fixed: 0 } } })),
+      ...f.specials.map(([name, cost]) => ({ name, type: "sots-extras.ability", system: { kind: "special", cost, note: "What it does, in your own words." } })),
+    ], flags: { "sots-extras": { foe: { locked: true } } } })).id;
   }
   await g.users.get(owner).update({ character: pcs[heroes[0].name] });
   const [text] = await g.journal.get(journal).createEmbeddedDocuments("JournalEntryPage", [{ name: scenes[0].title, type: "text", text: { content: "<p>Your own notes go here.</p>" } }]);
@@ -150,7 +154,14 @@ const test = base.extend(/** @type {import("@playwright/test").Fixtures<{demo: D
     /** @type {null | (() => Promise<void>)} */
     let party = null;
     try {
-      for (const page of [gm, player]) await page.setViewportSize({ width: 1920, height: 1080 });
+      for (const page of [gm, player]) {
+        await page.setViewportSize({ width: 1920, height: 1080 });
+        // the world's own chat, Foundry's welcome in it, stays out of the pictures and stays in the world
+        await page.evaluate((ids) => {
+          const style = Object.assign(document.createElement("style"), { id: "promo-chat", textContent: ids.map((id) => `[data-message-id="${id}"] { display: none !important; }`).join(" ") });
+          document.head.append(style);
+        }, before.messages);
+      }
       const user = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
       const adventure = await makeAdventure(gm, "Example adventure", SCENES.map(({ n, title, clues }) => ({ n, title, clues })));
       const all = await made(gm, user, adventure);
@@ -165,6 +176,7 @@ const test = base.extend(/** @type {import("@playwright/test").Fixtures<{demo: D
       }
       await use({ ...all, ...adventure, user });
     } finally {
+      for (const page of [gm, player]) await page.evaluate(() => document.querySelector("#promo-chat")?.remove());
       await tidy(player);
       await party?.();
       await gm.evaluate(async (had) => {
@@ -215,7 +227,7 @@ test("promo: the map of an adventure’s scenes", async ({ gm, demo }) => {
 
 test("promo: the hero sheet, a roll and the way to a new hero", async ({ gm, player, demo }) => {
   const id = demo.heroes["The Duelist"];
-  const sheet = await sheetOf(player, id, { width: 1080, height: 980 });
+  const sheet = await sheetOf(player, id, { width: 1080, height: 700 });
   await toTab(sheet, "abilities");
   await take(player, "hero");
   await toTab(sheet, "general");
@@ -235,7 +247,7 @@ test("promo: the foe sheet, the Party and the Style window", async ({ gm, demo }
   await take(gm, "foe", await sheetOf(gm, demo.foes["Stone Guardian"], { width: 900, height: 700 }));
   await tidy(gm);
   const party = await gm.evaluate(() => String(/** @type {any} */ (game).settings.get("sots-extras", "party")));
-  await take(gm, "party", await sheetOf(gm, party, { width: 1000, height: 900 }));
+  await take(gm, "party", await sheetOf(gm, party, { width: 1000, height: 1060 }));
   await tidy(gm);
   await gm.evaluate(async () => {
     const { type: Style } = /** @type {any} */ (game).settings.menus.get("sots-extras.style");
@@ -255,6 +267,10 @@ test("promo: a fight, and its range maps", async ({ gm, player, demo }) => {
     const { giveTurn } = await import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href);
     const turn = (/** @type {string} */ id) => combat.combatants.find((/** @type {any} */ c) => c.actorId === id).id;
     await giveTurn(combat, turn(heroes[0]));
+    const { setRange } = await import(new URL("/modules/sots-extras/scripts/rules/field.mjs", location.href).href);
+    const [duelist, scholar, smuggler] = heroes.map(turn);
+    const [guardian, blade] = foes.map(turn);
+    for (const [a, b, n] of [[duelist, guardian, 1], [duelist, blade, 2], [scholar, guardian, 3], [scholar, blade, 3], [smuggler, guardian, 2], [smuggler, blade, 1]]) await setRange({ a, b, n });
     return { combat: combat.id, foe: turn(foes[0]), target: tokens.find((/** @type {any} */ x) => x.actorId === foes[1]).uuid };
   }, { heroes: Object.values(demo.heroes), foes: FOES.map((f) => demo.foes[f.name]), scene: demo.scenes[0] });
   await expect(player.locator("#sots-extras-carousel .sots-range-map.is-big")).toBeVisible();
@@ -276,6 +292,8 @@ test("promo: a fight, and its range maps", async ({ gm, player, demo }) => {
 test("promo: a chase", async ({ gm, demo }) => {
   await gm.evaluate(async ({ foe, scene }) => {
     const g = /** @type {any} */ (game);
+    // whoever speaks in the scene is no part of the chase
+    await g.scenes.get(scene).deleteEmbeddedDocuments("Token", g.scenes.get(scene).tokens.map((/** @type {any} */ x) => x.id));
     await g.scenes.get(scene).createEmbeddedDocuments("Token", [(await g.actors.get(foe).getTokenDocument({ x: 400, y: 400 })).toObject()]);
     const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href);
     await openPursuit("chase");
@@ -288,6 +306,7 @@ test("promo: a chase", async ({ gm, demo }) => {
 
 test("promo: the spirit world", async ({ gm, player, demo }) => {
   expect(Object.keys(demo.heroes)).toHaveLength(HEROES.length);
+  await present(gm, player);
   await dash(gm).locator(".sots-screen-tile.is-hero", { hasText: "The Duelist" }).getByRole("button", { name: "Take The Duelist into the spirit world" }).click();
   await expect(dash(player)).toHaveClass(/is-across/u);
   await take(player, "spirit-world");

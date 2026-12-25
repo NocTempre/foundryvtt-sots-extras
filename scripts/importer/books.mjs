@@ -11,4 +11,7 @@ export const BOOKS_SOLD = [
   { id: "core", label: "Swords of the Serpentine", buy: "https://pelgranepress.com/product/swords-of-the-serpentine/" },
   { id: "btl", label: "Brought to Light", buy: "https://pelgranepress.com/product/brought-to-light/" },
   { id: "pbos", label: "Pillars Built on Sand", buy: "https://pelgranepress.com/product/pillars-built-on-sand/" },
+  // the core book's maps in a PDF each, with no words on them
+  { id: "citymap", label: "City map without labels", buy: "https://pelgranepress.com/product/swords-of-the-serpentine/" },
+  { id: "worldmap", label: "World map without labels", buy: "https://pelgranepress.com/product/swords-of-the-serpentine/" },
 ];

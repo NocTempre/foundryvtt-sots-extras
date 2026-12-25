@@ -24,6 +24,7 @@ import { amountBefore, amountOf, change as changeOn, noted, tell } from "./undo.
 import { onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { seenName } from "./sides.mjs";
 
 /** @typedef {"health"|"morale"} Track */
 
@@ -106,7 +107,7 @@ export async function failedBand(actor, track, band) {
     ? `<button type="button" data-sots-stable data-board>${esc(t("Stabilize", { n: int(rules.stabilizeTest) }))}</button><button type="button" data-sots-bleed>${esc(t("Bleed", { n: int(rules.bleedLoss) }))}</button>`
     : "";
   // a broken nerve is the player's to tell: fainted, fled or gave up (core p. 82)
-  await say(actor, `<p>${esc(t(track === "health" ? "Unconscious" : "OutOfScene", { name: actor.name }))}${bleeds ? ` ${esc(t("Bleeds", { n: int(rules.bleedLoss) }))}` : ""}</p>${buttons}`, { track, why: track === "morale" });
+  await say(actor, `<p>${esc(t(track === "health" ? "Unconscious" : "OutOfScene", { name: seenName(actor) }))}${bleeds ? ` ${esc(t("Bleeds", { n: int(rules.bleedLoss) }))}` : ""}</p>${buttons}`, { track, why: track === "morale" });
 }
 
 /**
@@ -120,7 +121,7 @@ export async function pastLast(actor, track) {
   // what was chosen of an earlier break says nothing of this one
   if (isTraitor(actor)) await actor.unsetFlag(MODULE_ID, TRAITOR);
   const buttons = int(rulesValues().brokenBonus) > 0 ? `<button type="button" data-sots-broken="yes">${esc(t("Broken"))}</button><button type="button" data-sots-broken="no">${esc(t("Traitor"))}</button>` : "";
-  await say(actor, `<p>${esc(t("Choose", { name: actor.name }))}</p>${buttons}`, { track, why: true });
+  await say(actor, `<p>${esc(t("Choose", { name: seenName(actor) }))}</p>${buttons}`, { track, why: true });
 }
 
 /**
@@ -191,11 +192,11 @@ function onClick(button, message) {
 async function bleed(actor, n) {
   const item = actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "health");
   if (!actor.statuses.has(BLEEDS) || !item) {
-    void ui.notifications?.info(t("NotBleeding", { name: actor.name }));
+    void ui.notifications?.info(t("NotBleeding", { name: seenName(actor) }));
     return;
   }
   const changes = await changeOn(item, { "system.pool": int(item.system.pool) - n });
-  await tell(actor, `<p>${esc(t("Bled", { name: actor.name, n }))}</p>`, { changes });
+  await tell(actor, `<p>${esc(t("Bled", { name: seenName(actor), n }))}</p>`, { changes });
 }
 
 /**
@@ -269,7 +270,7 @@ async function settleBreak(message, data, userId) {
     if (combatantOf(actor)?.getFlag(MODULE_ID, FELL) === "morale") await inTurn(actor, () => change(actor, "morale", { back: true }));
   }
   await message.update({
-    content: `<div class="sots-extras sots-band-card"><p>${esc(t(data.broken ? "IsBroken" : "IsTraitor", { name: actor.name, n: times() }))}</p></div>`,
+    content: `<div class="sots-extras sots-band-card"><p>${esc(t(data.broken ? "IsBroken" : "IsTraitor", { name: seenName(actor), n: times() }))}</p></div>`,
     [`flags.${MODULE_ID}.defeat.chose`]: data.broken ? "broken" : "traitor",
     ...(changes.length ? { [`flags.${MODULE_ID}.undo`]: { changes, made: [], tokens: null } } : {}),
   });
@@ -307,7 +308,7 @@ export function registerDefeat() {
     // the GM checks the test was the asker's own, and good enough
     if (!actor?.statuses.has(BLEEDS) || !answersFor(game.users?.get(userId), test) || Number(test.rolls?.[0]?.total) < int(test.system?.difficulty?.base)) return;
     await inTurn(actor, () => mark(actor, BLEEDS, false));
-    await say(actor, `<p>${esc(t("Stable", { name: actor.name }))}</p>`);
+    await say(actor, `<p>${esc(t("Stable", { name: seenName(actor) }))}</p>`);
   });
   onRelay("broken", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));

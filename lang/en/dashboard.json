@@ -223,6 +223,7 @@
       "Write": "Write a card",
       "CardText": "Write here",
       "Erase": "Throw this card away",
+      "EraseSure": "{name} wrote this card: “{text}”. Throw it away?",
       "Empty": "an empty card",
       "Pin": "Pin of “{name}”",
       "Thread": "Thread between “{from}” and “{to}”",

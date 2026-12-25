@@ -37,6 +37,25 @@ export function syncGroup() {
   }
 }
 
+/** The space between two panels, in pixels. */
+const GAP = 8;
+
+/**
+ * Moves a panel that opens over other references beside the last of them, or under it, where there is room for the whole of it; else it stays.
+ * @param {any} app
+ */
+function besideOthers(app) {
+  const others = Object.keys(icons()).map(panel).filter((x) => x && x !== app && x.rendered && !x.minimized).map((x) => x.element.getBoundingClientRect());
+  const right = document.getElementById("sidebar")?.getBoundingClientRect().left ?? window.innerWidth;
+  const own = app.element.getBoundingClientRect();
+  const free = (/** @type {{left: number, top: number}} */ at) =>
+    at.left >= 0 && at.top >= 0 && at.left + own.width <= right && at.top + own.height <= window.innerHeight
+    && others.every((o) => at.left >= o.right || at.left + own.width <= o.left || at.top >= o.bottom || at.top + own.height <= o.top);
+  if (!others.length || free(own)) return;
+  const at = others.toReversed().flatMap((o) => [{ left: o.right + GAP, top: o.top }, { left: o.left - GAP - own.width, top: o.top }, { left: o.left, top: o.bottom + GAP }, { left: o.left, top: o.top - GAP - own.height }]).find(free);
+  if (at) app.setPosition(at);
+}
+
 /**
  * A panel the scene controls keep a toggle for.
  * @template {new (...args: any[]) => any} T
@@ -47,6 +66,10 @@ export const Toggled = (Base) =>
     async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
       await super._onFirstRender(context, options);
       syncGroup();
+      // Foundry gives it its place once this returns
+      setTimeout(() => {
+        if (this.rendered) besideOthers(this);
+      });
     }
 
     _onClose(/** @type {any} */ options) {

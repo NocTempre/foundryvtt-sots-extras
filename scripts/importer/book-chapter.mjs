@@ -4,7 +4,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { fieldsOf } from "./keep.mjs";
 import { CLUE, abilityName, clueName } from "../adventure/clue.mjs";
-import { writeMap } from "./map-scene.mjs";
+import { pinMap, pinsOn, writeMap } from "./map-scene.mjs";
 import { pinsOf } from "./setting.mjs";
 import { pageCut, spreadCut } from "./pdf.mjs";
 import { upload } from "../sheet/art.mjs";
@@ -75,7 +75,27 @@ async function writeChapterMap(job, key, entry, { chapter, journal }) {
   const notes = pins.filter((p) => p.page).map(({ key: pin, page: opens, text, x, y }) => ({ key: pin, page: opens, text, x, y }));
   const width = (spread ? 2 : 1) * (box.x1 - box.x0);
   const scene = await writeMap({ id: `${reg.book.id}.${key}`, book: reg.book.id, name, src, width, height: box.y1 - box.y0 }, journal, notes, keeper);
-  return [{ name: `${name}: ${notes.length}`, uuid: scene.uuid, misses: pins.filter((p) => !p.page).map((p) => p.key) }];
+  // a map drawn alike, imported from a PDF of its own, has the same pins
+  for (const twin of game.scenes?.filter((/** @type {any} */ s) => s.getFlag(MODULE_ID, "import")?.as === `${reg.book.id}.${key}`) ?? []) await pinMap(twin, pinsOn(scene), keeper);
+  return [{ name: `${name}: ${notes.length}`, uuid: scene.uuid, misses: pins.filter((p) => !p.page).map((p) => p.key) }, ...(await writeParts(job, key, { chapter, journal }))];
+}
+
+/**
+ * The maps of a part of the chapter's map as scenes, each with the pins of the places on it.
+ * @param {Job} job
+ * @param {string} key
+ * @param {{chapter: Chapter, journal: any}} told
+ */
+async function writeParts({ reg, art, keeper }, key, { chapter, journal }) {
+  /** @type {Result[]} */
+  const results = [];
+  for (const { key: picture, path, map } of art.filter((a) => a.map?.pins && a.of === key)) {
+    const name = t("Map", { name: chapter.places.find((p) => p.key === map?.place)?.name ?? chapter.title });
+    const notes = pinsOf(chapter.places.map((p) => ({ ...p, pins: map?.pins?.[p.key] ?? [] }))).map(({ key: pin, place, text, x, y }) => ({ key: pin, page: journal.pages.find((/** @type {any} */ p) => p.getFlag(MODULE_ID, "page") === place), text, x, y })).filter((n) => n.page);
+    const scene = await writeMap({ id: `${reg.book.id}.${picture}`, book: reg.book.id, name, src: path, width: Number(map?.width), height: Number(map?.height) }, journal, notes, keeper);
+    results.push({ name: `${name}: ${notes.length}`, uuid: scene.uuid, misses: [] });
+  }
+  return results;
 }
 
 /**

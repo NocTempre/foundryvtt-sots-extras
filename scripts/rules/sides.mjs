@@ -27,6 +27,17 @@ export function isFoe(who) {
  */
 export const isHostile = (token) => isFoe(token) && token.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL;
 
+/**
+ * What everyone at the table reads someone's name as: a hero's own, else
+ * their token's here, which may be the name they go by in disguise.
+ * @param {any} actor
+ * @returns {string}
+ */
+export function seenName(actor) {
+  const token = actor?.type === "pc" ? null : (actor?.token ?? actor?.getActiveTokens?.(false, true)[0]);
+  return String(token?.name || actor?.name || "");
+}
+
 /** What a foe is told apart by in an effect: its token's id where it is one of several alike. */
 export const foeId = (/** @type {any} */ actor) => String(actor?.token?.id ?? actor?.id ?? "");
 

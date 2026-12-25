@@ -14,6 +14,7 @@ import { onRelay, relay } from "../relay.mjs";
 import { tell } from "../rules/undo.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { seenName } from "../rules/sides.mjs";
 
 /** @typedef {import("../rules/effects.mjs").Ready} Ready */
 
@@ -97,7 +98,7 @@ async function freed(/** @type {any} */ actor, /** @type {string} */ id) {
   if (!effect) return;
   const ended = [{ on: String(actor.uuid), data: effect.toObject() }];
   await effect.delete();
-  await tell(actor, `<p>${esc(t("Freed", { name: actor.name, what: effect.name }))}</p>`, { ended });
+  await tell(actor, `<p>${esc(t("Freed", { name: seenName(actor), what: effect.name }))}</p>`, { ended });
 }
 
 /**

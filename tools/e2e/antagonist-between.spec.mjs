@@ -169,7 +169,7 @@ test("a second Lifestyle is undone before the first, and an Ally pays up to its 
     await expect.poll(now).toEqual({ wealth: 1, kind: "high", left: 2, level: 3, grudge: 0 });
     // the older one first: it waits for the newer
     await undoOn(gm, "lives like this: Bare").click();
-    await expect(gm.locator("#notifications .notification", { hasText: "has been used since" })).toBeVisible();
+    await expect(gm.locator("#notifications .notification", { hasText: "has changed again since" })).toBeVisible();
     expect(await now()).toEqual({ wealth: 1, kind: "high", left: 2, level: 3, grudge: 0 });
     await undoOn(gm, "lives like this: Gilded").click();
     await expect.poll(now).toEqual({ wealth: 6, kind: "low", left: 2, level: 1, grudge: 0 });

@@ -20,6 +20,7 @@ import { messageOf, onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { inTurn, isGone, removal } from "../sheet/writes.mjs";
+import { seenName } from "./sides.mjs";
 
 /** @typedef {import("./bands.mjs").Track} Track */
 
@@ -155,8 +156,8 @@ async function announce(actor, track, band, undo = null, tested = false) {
   const does = String(bandRows(track)[band]?.does ?? "");
   const told = does ? `<p class="sots-band-does">${esc(does)}</p>` : "";
   const body = band >= OUT
-    ? `<p>${esc(t("Out", { name: actor.name, band: name }))}</p>${told}`
-    : `<p>${esc(t("Entered", { name: actor.name, band: name }))}</p>${told}${typeof test === "number" ? `<button type="button" data-sots-band-test="${esc(track)}" data-board data-difficulty="${test}">${esc(t("Test", { track: t(track), n: test }))}</button>` : ""}`;
+    ? `<p>${esc(t("Out", { name: seenName(actor), band: name }))}</p>${told}`
+    : `<p>${esc(t("Entered", { name: seenName(actor), band: name }))}</p>${told}${typeof test === "number" ? `<button type="button" data-sots-band-test="${esc(track)}" data-board data-difficulty="${test}">${esc(t("Test", { track: t(track), n: test }))}</button>` : ""}`;
   await postCard(actor, `${body}${undo ? `<button type="button" class="sots-card-undo" data-sots-band-undo>${esc(t("Undo"))}</button>` : ""}`, { flags: { band: { actor: actor.uuid, track, band, ...(undo ? { undo } : {}) } } });
 }
 
@@ -232,7 +233,7 @@ async function undoFall(message) {
   if (now !== flag.undo.from) await item.update({ "system.pool": flag.undo.from });
   await keepBands(actor, { track: flag.track, band: int(flag.undo.band) });
   if (message.isOwner) await message.update({ content: String(message.content).replace(/<button[^>]*data-sots-band-undo[^>]*>.*?<\/button>/u, ""), [`flags.${MODULE_ID}.band.undo`]: gone });
-  await postCard(actor, `<p>${esc(t("Undone", { name: actor.name, track: t(flag.track), n: flag.undo.from }))}</p>`);
+  await postCard(actor, `<p>${esc(t("Undone", { name: seenName(actor), track: t(flag.track), n: flag.undo.from }))}</p>`);
 }
 
 /**

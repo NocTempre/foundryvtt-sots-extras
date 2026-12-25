@@ -134,9 +134,11 @@
         "logo": "Wordmark",
         "paper": "Paper",
         "backdrop": "Backdrop",
+        "spirit": "Spirit world",
         "logoHint": "On every hero sheet",
         "paperHint": "Under every sheet",
         "backdropHint": "Behind GUMSHOE’s hero sheet",
+        "spiritHint": "On the scene screen, for a scene with no picture of its own",
         "Pick": "Pick a picture",
         "Off": "Take it off"
       },

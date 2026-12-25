@@ -2598,6 +2598,30 @@
    "scene":2,
    "fields":{"name":{"op":"name","box":{"x0":305,"y0":408.5,"x1":612,"y1":410.5},"word":0},"biography":{"op":"text","box":{"x0":305,"y0":408.5,"x1":612,"y1":502.5}}}
   },
+  "npc11":{
+   "kind":"npc",
+   "page":80,
+   "adventure":"adventure3",
+   "scene":2,
+   "fields":{"name":{"op":"name","box":{"x0":322,"y0":198.6,"x1":612,"y1":200.6},"word":[0,1]},"biography":{"op":"text","box":{"x0":322,"y0":198.6,"x1":612,"y1":368.6}}}
+  },
+  "npc12":{
+   "kind":"npc",
+   "page":91,
+   "adventure":"adventure3",
+   "scene":4,
+   "fields":{"name":{"op":"name","box":{"x0":305,"y0":226.7,"x1":612,"y1":228.7},"word":4},"biography":{"op":"text","box":{"x0":305,"y0":226.7,"x1":612,"y1":408.7}}}
+  },
+  "npc13":{
+   "kind":"npc",
+   "page":145,
+   "adventure":"adventure5",
+   "scene":3,
+   "fields":{
+    "name":{"op":"name","box":{"x0":305,"y0":688.7,"x1":612,"y1":690.7},"word":[0,1]},
+    "biography":{"op":"text","boxes":[{"page":145,"x0":305,"y0":688.7,"x1":612,"y1":726.7},{"page":146,"x0":70,"y0":113.9,"x1":320,"y1":415.9}]}
+   }
+  },
   "tables1":{
    "kind":"tables",
    "page":157,
@@ -2727,10 +2751,10 @@
   "art36":{"kind":"art","page":171,"use":"handout","cut":{"x0":51.3,"y0":105.5,"x1":542.9,"y1":735.5},"drawn":true,"foe":"foe48"},
   "art37":{"kind":"art","page":87,"use":"foe","cut":{"x0":316.9,"y0":118.6,"x1":528.3,"y1":574.3},"drawn":true,"npc":"npc4"},
   "art38":{"kind":"art","page":123,"use":"foe","cut":{"x0":151.1,"y0":381.9,"x1":441.3,"y1":768.2},"drawn":true,"npc":"npc8"},
-  "art39":{"kind":"art","page":81,"use":"handout","cut":{"x0":307.7,"y0":103.6,"x1":590,"y1":669.6},"drawn":true},
-  "art40":{"kind":"art","page":92,"use":"handout","cut":{"x0":83.2,"y0":105.8,"x1":292.4,"y1":526.4},"drawn":true},
+  "art39":{"kind":"art","page":81,"use":"handout","cut":{"x0":307.7,"y0":103.6,"x1":590,"y1":669.6},"drawn":true,"npc":"npc11"},
+  "art40":{"kind":"art","page":92,"use":"handout","cut":{"x0":83.2,"y0":105.8,"x1":292.4,"y1":526.4},"drawn":true,"npc":"npc12"},
   "art41":{"kind":"art","page":133,"use":"handout","cut":{"x0":73.6,"y0":111.9,"x1":521.1,"y1":726.6},"drawn":true},
-  "art42":{"kind":"art","page":145,"use":"handout","cut":{"x0":304,"y0":76.6,"x1":565.3,"y1":413.2},"drawn":true},
+  "art42":{"kind":"art","page":145,"use":"handout","cut":{"x0":304,"y0":76.6,"x1":565.3,"y1":413.2},"drawn":true,"npc":"npc13"},
   "art43":{"kind":"art","page":150,"use":"handout","cut":{"x0":46.8,"y0":74.5,"x1":601.2,"y1":314.2},"drawn":true},
   "art44":{"kind":"art","page":169,"use":"handout","cut":{"x0":57.1,"y0":104.6,"x1":536.4,"y1":735.7},"drawn":true},
   "art45":{"kind":"art","page":12,"width":513,"height":676,"use":"foe","foe":"foe58"},
@@ -4616,7 +4640,7 @@
      "page":124,
      "x":72,
      "y":276.8,
-     "finders":[{"op":"name","word":[16,20]},{"op":"name","word":[0,1]},{"op":"name","word":[3,4]},{"op":"name","word":13}],
+     "finders":[{"op":"name","word":[16,21]},{"op":"name","word":[0,1]},{"op":"name","word":[3,4]},{"op":"name","word":13}],
      "text":{"op":"text"}
     },
     {"key":"clue151","is":"clue","page":124,"x":72,"y":336.8,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text"}},
@@ -5260,7 +5284,6 @@
     {"key":"beat319","is":"beat","page":167,"x":306,"y":441.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat320","is":"beat","page":167,"x":361.5,"y":651.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat321","is":"beat","page":168,"x":72,"y":649.3,"name":{"op":"text","word":[1,-1]}},
-    {"key":"beat322","is":"beat","page":168,"x":72,"y":649.3,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat323","is":"beat","page":170,"x":72,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat324","is":"beat","page":170,"x":72,"y":195.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue200","is":"clue","page":170,"x":72,"y":342.8,"finders":[{"op":"name","word":[4,5]},{"op":"name","word":[0,2]}],"text":{"op":"text"}},

@@ -105,7 +105,7 @@ test("Pillars Built on Sand brings five adventures with their maps, tables and r
       expect(each("links")).toEqual([0, 0, 0, 0, 4]);
       expect(each("grids")).toEqual([0, 1, 0, 0, 0]);
       expect(first.adventures.every((/** @type {any} */ a) => a.hidden && a.fights && a.handouts && a.pictured && !a.loose && !a.empty && !a.nameless)).toBe(true);
-      expect([first.journals, Number(first.foes) + Number(first.blank), first.people, first.tables]).toEqual([6, 72, 10, [6, 6, 6, 6]]);
+      expect([first.journals, Number(first.foes) + Number(first.blank), first.people, first.tables]).toEqual([6, 72, 13, [6, 6, 6, 6]]);
       expect([first.shapes, first.packed]).toEqual([4, 4]);
       // with the core book imported, those foes come filled in
       expect(first.blank).toBe(core ? 0 : 15);

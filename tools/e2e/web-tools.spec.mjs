@@ -33,7 +33,7 @@ const open = async (/** @type {Page} */ page) => {
 };
 const rowsOf = (/** @type {Page} */ gm, /** @type {string} */ name) => gm.evaluate((who) => {
   const x = /** @type {any} */ (game).tables.getName(who);
-  return { formula: x.formula, rows: x.results.contents.map((/** @type {any} */ r) => [r.type, r.description, r.weight, r.range]) };
+  return { formula: x.formula, rows: x.results.contents.toSorted((/** @type {any} */ a, /** @type {any} */ b) => a.range[0] - b.range[0]).map((/** @type {any} */ r) => [r.type, r.description, r.weight, r.range]) };
 }, name);
 
 test("the tools on the web are links on both seats, and the GM's list to change", async ({ gm, player }) => {

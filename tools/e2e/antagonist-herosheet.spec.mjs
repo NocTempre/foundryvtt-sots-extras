@@ -234,6 +234,18 @@ test("the small view over the hotbar is all on the screen, and its keys stay whe
     await expect(mini.locator(".is-investigative .sots-mini-row")).toHaveCount(15);
     await expect(mini).toBeInViewport({ ratio: 1 });
 
+    // a card that slides in beside the closed sidebar is not under it
+    await player.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.collapse());
+    const said = await gm.evaluate(async () => (await /** @type {any} */ (foundry).documents.ChatMessage.create({ content: "A made-up card" })).id);
+    const card = player.locator("#chat-notifications .chat-message", { hasText: "A made-up card" });
+    await expect(card).toBeVisible();
+    await expect.poll(async () => {
+      const [a, b] = [await mini.boundingBox(), await card.boundingBox()];
+      return Boolean(a && b && a.x + a.width <= b.x);
+    }).toBe(true);
+    await expect(mini).toBeInViewport({ ratio: 1 });
+    await gm.evaluate((id) => /** @type {any} */ (game).messages.get(id).delete(), said);
+
     const less = mini.locator(".sots-mini-track.is-health [data-step='-1']");
     await less.focus();
     for (const n of ["9", "8"]) {

@@ -28,7 +28,7 @@ import { TRACKS } from "../sheet/layout.mjs";
  * @property {string} [key] neutral, one of a kind in its book
  * @property {number} page the page it is on
  * @property {(Box & {page?: number})[]} boxes the parts of the pages the block fills under its name
- * @property {Record<string, Op>} fields name, called: its name in a fight where that is another, tagline, refresh, alertness, stealth, and each track's numbers
+ * @property {Record<string, Op>} fields name, called: its name in a fight where that is another, guise: whose name it goes by in disguise, tagline, refresh, alertness, stealth, and each track's numbers
  * @property {string[]} [none] the tracks it has none of
  * @property {Record<string, {n: Op, when: Op}>} [alt] a number it has only at times
  * @property {AttackAt[]} [attacks] one for each damage it does
@@ -100,6 +100,7 @@ export function foeAt(row, read, nameOf = () => "") {
   return {
     name: line(fields.name, "name"),
     called: opened(line(fields.called, "name")),
+    guise: line(fields.guise, "name"),
     many: row.many ? { n: Number(get(row.many.n, "name")), ...(row.many.perHero ? { perHero: true } : {}) } : null,
     ends: row.ends ? { name: opened(line(row.ends.name, "name")), hit: Number(get(row.ends.hit, "name") ?? 0), maneuver: Boolean(get(row.ends.maneuver, "name")) } : null,
     page: row.page,
@@ -110,7 +111,8 @@ export function foeAt(row, read, nameOf = () => "") {
     specials,
     alertness: Number(get(fields.alertness, "alertness") ?? 0),
     stealth: Number(get(fields.stealth, "stealth") ?? 0),
-    refresh: /** @type {number|null} */ (get(fields.refresh, "refresh")),
+    // a block that prints none is no miss
+    refresh: "refresh" in fields ? /** @type {number|null} */ (get(fields.refresh, "refresh")) : undefined,
     notes: (row.notes ?? []).map((n) => n.map((op) => line(op, "notes")).filter(Boolean).join(" ")).filter(Boolean),
     misses: [...new Set(misses)],
   };

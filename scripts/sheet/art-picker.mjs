@@ -314,7 +314,7 @@ export function pickJournalArt(journal) {
 }
 
 /** The world's pictures, by where each shows, and the kind of picture shown first for it. */
-const WORLD_ART = /** @type {const} */ ({ logo: ["Logo", "logo"], paper: ["Paper", "paper"], backdrop: ["Backdrop", "cover"] });
+const WORLD_ART = /** @type {const} */ ({ logo: ["Logo", "logo"], paper: ["Paper", "paper"], backdrop: ["Backdrop", "cover"], spirit: ["Spirit", "picture"] });
 
 /**
  * Opens the picker for a picture the whole world wears, for the Style window.

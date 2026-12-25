@@ -53,8 +53,8 @@ export async function upload(name, body, type, sub = "") {
   return `${dir}/${name}`;
 }
 
-/** The art the sheets use, by its use. */
-export const SHEET_ART = /** @type {const} */ (["logo", "paper"]);
+/** The art the sheets use, and the scene screen for a spirit world with no picture of its own, by its use. */
+export const SHEET_ART = /** @type {const} */ (["logo", "paper", "spirit"]);
 
 /** @param {Record<string, string>|undefined} art */
 function apply(art) {

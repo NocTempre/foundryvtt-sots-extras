@@ -1,0 +1,1 @@
+- The six district maps are scenes, with the city's pins that fall on each. The city and world maps without labels import from their own PDFs, as scenes with the same pins as the core book's.

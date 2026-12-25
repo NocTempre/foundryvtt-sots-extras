@@ -20,6 +20,7 @@
         <th scope="row" {{#if none}}data-tooltip="{{localize 'SOTS-EXTRAS.Party.Factions.Uncovered'}}"{{/if}}>
           <span class="sots-party-faction">
             {{#if id}}<span class="sots-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Party.Factions.Reorder'}}" data-tooltip><i class="fa-solid fa-grip-vertical" inert></i></span>{{/if}}
+            {{#if pictured}}<span class="sots-party-face">{{#if face}}<img src="{{face}}" alt="">{{/if}}</span>{{/if}}
             {{#if uuid}}<button type="button" data-action="openFaction" data-uuid="{{uuid}}" data-tooltip="{{localize 'SOTS-EXTRAS.Party.Factions.Open' name=name}}">{{name}}</button>{{else}}<span>{{name}}</span>{{/if}}
             {{#if id}}<button type="button" class="sots-party-off" data-action="dropFaction" aria-label="{{localize 'SOTS-EXTRAS.Party.Factions.OutOf' name=name}}" data-tooltip><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
           </span>

@@ -289,7 +289,7 @@
 .sots-extras.application.has-scene:not(.minimized, .minimizing) > .window-header {
   position: relative;
   min-height: 8rem;
-  background: var(--sots-extras-scene) center / cover, var(--sots-extras-banner);
+  background: var(--sots-extras-scene) center / cover padding-box, var(--sots-extras-banner);
 }
 
 .sots-extras.application.has-scene:not(.minimized, .minimizing) > .window-header > .sots-bar {

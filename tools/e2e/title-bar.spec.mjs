@@ -14,7 +14,8 @@ import { asParty } from "./made.mjs";
 
 const NAME = "sots-extras title bar";
 const SHOTS = "aia-tmp/shots/title-bar";
-const SCENE = "icons/svg/temple.svg";
+/** A made-up view of hills over water, drawn here. */
+const SCENE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400"><rect width="1200" height="400" fill="#e9c98a"/><circle cx="900" cy="120" r="50" fill="#fff4d0"/><path d="M0 260 200 120 380 240 560 90 800 250 1000 140 1200 230V400H0Z" fill="#5b7f8c"/><path d="M0 300H1200V400H0Z" fill="#2f5563"/></svg>')}`;
 
 const clear = (/** @type {Page} */ gm) => gm.evaluate(async (name) => {
   const g = /** @type {any} */ (game);
@@ -130,7 +131,7 @@ test("a party's bar is taller, takes a scene from its menu and lets it go, with 
     }, SCENE);
     await expect.poll(high).toBeGreaterThan(plain);
     expect(await strip(), "the strip is solid").not.toMatch(/\/|rgba|transparent/u);
-    expect(await bar(app).evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(SCENE);
+    expect(await bar(app).evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("data:image/svg+xml");
     await app.screenshot({ path: `${SHOTS}/party-scene.png` });
     await menu(/(?:take|remove|without|no).*scene/iu);
     await expect.poll(high).toBe(plain);

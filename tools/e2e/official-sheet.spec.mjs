@@ -9,6 +9,7 @@ import path from "node:path";
 import { expect, test } from "./fixtures.mjs";
 import { keeperTab, keeperText } from "./made-keeper.mjs";
 import { makeSheet } from "./made-sheet.mjs";
+import { paste } from "./paste.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
@@ -301,7 +302,7 @@ test("a hero typed by hand is the same as one read from a character keeper or a 
     await gm.setViewportSize({ width: 1366, height: 768 });
     const read = await open(gm, READ, "Read a sheet or a code");
     await shot(read, "ask");
-    await read.locator("[name=code]").fill(CODE.slice(0, 40));
+    await paste(read.locator("[name=code]"), CODE.slice(0, 40));
     await expect(read.locator(".sots-official-note")).toHaveText(/^This is not a whole code/u);
     await expect(read.locator("[name=code]")).toHaveValue(CODE.slice(0, 40));
     await shot(read, "half-code");
@@ -325,7 +326,7 @@ test("a hero typed by hand is the same as one read from a character keeper or a 
     const fresh = gm.locator(".sots-official");
     await fresh.locator("[name=hero]").selectOption("new");
     await shot(fresh, "onto");
-    await fresh.locator("[name=code]").fill(CODE);
+    await paste(fresh.locator("[name=code]"), CODE);
     await expect(fresh.locator("h2")).toHaveText("What the code says");
     await shot(fresh, "code");
     const box = await fresh.boundingBox();

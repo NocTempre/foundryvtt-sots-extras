@@ -6,6 +6,7 @@
 import { expect, test } from "./fixtures.mjs";
 import { MADE_FOE } from "./made-foe.mjs";
 import { keeperTab, keeperText } from "./made-keeper.mjs";
+import { paste } from "./paste.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 
@@ -24,6 +25,12 @@ const shot = async (/** @type {import("@playwright/test").Locator} */ where, /**
 };
 
 const shut = (/** @type {Page} */ page) => page.evaluate(async () => {
+  // Foundry breaks on a journal closed before its list of pages has settled
+  if (document.querySelector(".journal-sheet, .journal-entry")) {
+    await new Promise((r) => {
+      setTimeout(r, 300);
+    });
+  }
   for (const app of [...foundry.applications.instances.values()]) if (app.hasFrame) await app.close({ animate: false });
   /** @type {any} */ (ui).notifications.clear();
 });
@@ -80,7 +87,7 @@ const hero = (/** @type {Page} */ gm) => gm.evaluate(async (name) => {
 async function readOnto(/** @type {Page} */ page) {
   const app = await bring(page, "hero");
   await app.locator("[name=hero]").selectOption({ label: HERO });
-  await app.locator("[name=code]").fill(KEEPER);
+  await paste(app.locator("[name=code]"), KEEPER);
   await expect(app.locator("[data-key='ranks.charm']")).toBeVisible();
   return app;
 }
@@ -117,7 +124,7 @@ test("a text typed by hand is read when its button is pressed, not half way", { 
 
 test("why no foe was made is said in the window, and the next paste goes over the text", { tag: ["@antagonist.web-tools.20"] }, async ({ gm }) => {
   const app = await bring(gm, "foe");
-  await app.locator("[name=pasted]").fill("A shopping list");
+  await paste(app.locator("[name=pasted]"), "A shopping list");
   await expect(app.locator("[role=status]")).toContainText("No foe was made");
   await shot(app, "refused");
   expect(await gm.evaluate(() => getSelection()?.toString() || /** @type {HTMLTextAreaElement} */ (document.activeElement).value)).toBe("A shopping list");
@@ -131,7 +138,7 @@ test("lines go on at the end of a plain table, with what was drawn left drawn, a
     await RollTable.create({ name: `${name} curve`, formula: "2d6", results: [row(2, 7), row(8, 12)] });
   }, NAME);
   const app = await bring(gm, "lines");
-  await app.locator("[name=pasted]").fill("Row 3\nRow 4");
+  await paste(app.locator("[name=pasted]"), "Row 3\nRow 4");
   await expect(app.locator("[name=table] option", { hasText: `${NAME} curve` })).toHaveCount(0);
   await app.locator("[name=table]").selectOption({ label: `${NAME} plain` });
   await app.locator("[data-action=add]").click();
@@ -145,11 +152,13 @@ test("lines go on at the end of a plain table, with what was drawn left drawn, a
 test("a journal made of lines takes more at its end", { tag: ["@antagonist.web-tools.8"] }, async ({ gm }) => {
   const add = async (/** @type {string} */ text, /** @type {string|{label: string}} */ into) => {
     const app = await bring(gm, "lines");
-    await app.locator("[name=pasted]").fill(text);
+    await paste(app.locator("[name=pasted]"), text);
     await app.locator("[name=table]").selectOption(into, { timeout: 5000 });
     await shot(app, "into");
     await app.locator("[data-action=add]").click();
     await expect(app).toHaveCount(0);
+    // it opens the journal last: closed before that, the journal would cover what comes next
+    await expect(gm.locator(".journal-sheet, .journal-entry")).toBeVisible();
     await shut(gm);
   };
   await add("A card\nIt rules a spoon.\nCooks\t41 f", "journal");
@@ -218,9 +227,11 @@ test("an Undo leaves what was changed after it", async ({ gm }) => {
   await app.locator("[data-action=change]").click();
   await expect(app).toHaveCount(0);
   await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).update({ "flags.sots-extras.sheet.adjectives": "Quiet" }), HERO);
+  await gm.locator("#sidebar-tabs [data-tab=chat]").click();
   await gm.locator("#sidebar .chat-message").last().getByRole("button", { name: "Undo" }).click();
   await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.name === "Charm").system.rating, HERO)).toBe(0);
   expect(await adjectives(gm)).toBe("Quiet");
+  await gm.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.toggleExpanded(false));
 });
 
 test("a hero changed or deleted while the list is open is looked at again first", { tag: ["@antagonist.web-tools.14"] }, async ({ gm }) => {
@@ -244,6 +255,7 @@ test("the points left of an ability go with its rank", { tag: ["@antagonist.web-
   const [rank, left] = ["ranks", "pools"].map((what) => app.locator(`[data-key='${what}.charm']`));
   await expect(left.locator("input[type=number]")).toHaveValue("2");
   await rank.locator("input[type=number]").fill("1");
+  await rank.locator("input[type=number]").press("Tab");
   await expect(left.locator("input[type=number]")).toHaveValue("1");
   await rank.locator("input[type=checkbox]").uncheck();
   await expect(left.locator("input[type=checkbox]")).not.toBeChecked();
@@ -251,7 +263,7 @@ test("the points left of an ability go with its rank", { tag: ["@antagonist.web-
 
 test("with nothing ticked nothing can be added, and a name left empty is not", async ({ gm }) => {
   const app = await bring(gm, "lines");
-  await app.locator("[name=pasted]").fill("One\nTwo");
+  await paste(app.locator("[name=pasted]"), "One\nTwo");
   await app.locator("[name='on.0']").uncheck();
   await app.locator("[name='on.1']").uncheck();
   await expect(app.locator("[data-action=add]")).toBeDisabled();
@@ -272,6 +284,6 @@ test("with nothing ticked nothing can be added, and a name left empty is not", a
 test("a second table from the same tool has a name of its own", { tag: ["@antagonist.web-tools.18"] }, async ({ gm }) => {
   await gm.evaluate((name) => /** @type {any} */ (foundry).documents.RollTable.create({ name }), NAME);
   const app = await bring(gm, "lines");
-  await app.locator("[name=pasted]").fill("One");
+  await paste(app.locator("[name=pasted]"), "One");
   await expect(app.locator("input[name=name]")).toHaveValue(`${NAME} (2)`);
 });

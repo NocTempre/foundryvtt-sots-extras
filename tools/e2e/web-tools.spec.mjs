@@ -7,6 +7,7 @@ import { expect, test } from "./fixtures.mjs";
 import { hands } from "./hand/hands.mjs";
 import { differences, look } from "./hand/look.mjs";
 import { MADE_FOE } from "./made-foe.mjs";
+import { paste } from "./paste.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 
@@ -89,7 +90,7 @@ test("lines copied off a page make a table to roll, the same as one typed by han
     await list.locator("[data-brings=lines]").first().click();
     const app = gm.locator(".sots-lines");
     await shot(app, "ask");
-    await app.locator("[name=pasted]").fill("The Example Inn\n\nA role\tA player\nNot this one\nThe <b>Second</b> Inn");
+    await paste(app.locator("[name=pasted]"), "The Example Inn\n\nA role\tA player\nNot this one\nThe <b>Second</b> Inn");
     await expect(app.locator(".sots-lines-list li")).toHaveCount(4);
     await expect(app.locator("input[name=name]")).toHaveValue("Name generators");
     await app.locator("input[name=name]").fill(NAME);
@@ -110,7 +111,7 @@ test("lines copied off a page make a table to roll, the same as one typed by han
     await expect(sheet).toHaveCount(0);
     // more lines go on at the end of it
     await list.locator("[data-brings=lines]").first().click();
-    await app.locator("[name=pasted]").fill("A fourth");
+    await paste(app.locator("[name=pasted]"), "A fourth");
     await app.locator("[name=table]").selectOption({ label: NAME });
     await expect(app.locator("input[name=name]")).toHaveCount(0);
     await app.locator("[data-action=add]").click();
@@ -128,7 +129,7 @@ test("lines are kept in a journal instead, a paragraph each", async ({ gm }) => 
     const list = await open(gm);
     await list.locator("[data-brings=lines]").last().click();
     const app = gm.locator(".sots-lines");
-    await app.locator("[name=pasted]").fill("The Example Card\nIt <i>rules</i> a spoon");
+    await paste(app.locator("[name=pasted]"), "The Example Card\nIt <i>rules</i> a spoon");
     await app.locator("[name=table]").selectOption("journal");
     await app.locator("input[name=name]").fill(NAME);
     await shot(app, "journal");
@@ -149,9 +150,9 @@ test("a foe pasted from the foe builder is the same as one typed on a foe sheet"
     await list.locator("[data-brings=foe]").click();
     const app = gm.locator(".sots-foe-text");
     await shot(app, "foe-ask");
-    await app.locator("[name=pasted]").fill("A shopping list");
+    await paste(app.locator("[name=pasted]"), "A shopping list");
     await expect(app.locator("[role=status]")).toContainText("No foe was made");
-    await app.locator("[name=pasted]").fill(MADE_FOE.replace("Jam Golem", NAME));
+    await paste(app.locator("[name=pasted]"), MADE_FOE.replace("Jam Golem", NAME));
     await expect(app).toHaveCount(0);
     await expect.poll(() => uuidOf(NAME)).not.toBe("");
     const read = await uuidOf(NAME);

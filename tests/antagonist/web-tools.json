@@ -43,7 +43,7 @@
     "case": "Typing by hand takes the first letter as the whole text, or complains at each key.",
     "state": "flaw",
     "test": "tools/e2e/web-tools-cases.spec.mjs",
-    "failed": "TBD"
+    "failed": "expected the field to hold \"An inn\", received no field: the first letter was taken as the whole text"
   },
   {
     "n": 7,
@@ -58,7 +58,7 @@
     "case": "More of a deck can't be added to the journal made of it before.",
     "state": "flaw",
     "test": "tools/e2e/web-tools-cases.spec.mjs",
-    "failed": "TBD"
+    "failed": "the journal made before could not be picked: \"did not find some options\""
   },
   {
     "n": 9,
@@ -66,7 +66,7 @@
     "case": "On a 1366 by 768 screen the button that adds a tool is below the edge of the list.",
     "state": "flaw",
     "test": "tools/e2e/web-tools-cases.spec.mjs",
-    "failed": "TBD"
+    "failed": "expected Add a row in the viewport, received a ratio of 0"
   },
   {
     "n": 10,
@@ -81,7 +81,7 @@
     "case": "A tool taken off by mistake is gone, and its address with it.",
     "state": "flaw",
     "test": "tools/e2e/web-tools-cases.spec.mjs",
-    "failed": "TBD"
+    "failed": "expected \"Bring back Hero generator\", received no such button"
   },
   {
     "n": 12,
@@ -89,7 +89,7 @@
     "case": "A player's hero is taken from them while the window is open, and the button breaks.",
     "state": "flaw",
     "test": "tools/e2e/web-tools-cases.spec.mjs",
-    "failed": "TBD"
+    "failed": "expected \"not yours to change any more\", received \"lacks permission to update Item\" and an error on the page"
   },
   {
     "n": 13,
@@ -104,7 +104,7 @@
     "case": "The hero is changed or deleted while the list is open, and the list writes over it.",
     "state": "flaw",
     "test": "tools/e2e/web-tools-cases.spec.mjs",
-    "failed": "TBD"
+    "failed": "expected \"was changed since this list was made\", received nothing"
   },
   {
     "n": 15,
@@ -120,7 +120,7 @@
     "case": "An ability's rank is lowered or left out, and its points left stay as they were.",
     "state": "flaw",
     "test": "tools/e2e/web-tools-cases.spec.mjs",
-    "failed": "TBD"
+    "failed": "expected 1 point left, received 2"
   },
   {
     "n": 17,
@@ -135,7 +135,7 @@
     "case": "Two tables from the same tool have the same name.",
     "state": "flaw",
     "test": "tools/e2e/web-tools-cases.spec.mjs",
-    "failed": "TBD"
+    "failed": "expected a name ending in \"(2)\", received the same name again"
   },
   {
     "n": 19,
@@ -150,6 +150,6 @@
     "case": "Why no foe was made shows only in a banner that passes.",
     "state": "flaw",
     "test": "tools/e2e/web-tools-cases.spec.mjs",
-    "failed": "TBD"
+    "failed": "expected \"No foe was made\" in the window, received nothing there"
   }
 ]

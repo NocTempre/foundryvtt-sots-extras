@@ -44,7 +44,7 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
     // the effects' ids and the foe's stand where the made-up names do
     const known = await gm.evaluate(async ([effects, foe]) => {
       const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/rules/${file}`, location.href).href);
-      const { setTable, getTable } = await at("table-store.mjs");
+      const [{ setTable }, { getTable }] = await Promise.all([at("rules.mjs"), at("table-store.mjs")]);
       const { readyMades } = await at("effects.mjs");
       await setTable("effects", [...getTable("effects"), ...effects]);
       const actor = await /** @type {any} */ (foundry).documents.Actor.create({ name: foe, type: "npc", system: { stats: { hitThreshold: 5, moraleThreshold: 4 } } });
@@ -204,7 +204,7 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
     }, was);
     for (const h of [...HEROES, FOE]) await clearMade(gm, NAME, h);
     await gm.evaluate(async (names) => {
-      const { setTable, getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      const [{ setTable }, { getTable }] = await Promise.all(["rules", "table-store"].map((file) => import(new URL(`/modules/sots-extras/scripts/rules/${file}.mjs`, location.href).href)));
       await setTable("effects", getTable("effects").filter((/** @type {any} */ r) => !names.includes(r.name)));
     }, EFFECTS.map((e) => e.name));
   }

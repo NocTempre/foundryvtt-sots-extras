@@ -27,7 +27,7 @@ test("a beat's effects: what comes with a loss leaves that loss alone, and nobod
     for (const h of [HERO, FOE]) await clearMade(gm, NAME, h);
     const { scenes } = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up temple", clues: [{ key: "a", text: "A made-up clue.", abilities: ["charm"] }] }]);
     const ids = await gm.evaluate(async ([scene, owner, effects, names]) => {
-      const { setTable, getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      const [{ setTable }, { getTable }] = await Promise.all(["rules", "table-store"].map((file) => import(new URL(`/modules/sots-extras/scripts/rules/${file}.mjs`, location.href).href)));
       const { Actor } = /** @type {any} */ (foundry).documents;
       await setTable("effects", [...getTable("effects"), ...effects]);
       const foe = await Actor.create({ name: names[1], type: "npc", system: { stats: { hitThreshold: 5, moraleThreshold: 4 } } });
@@ -111,7 +111,7 @@ test("a beat's effects: what comes with a loss leaves that loss alone, and nobod
     await back?.();
     await gm.evaluate(async ([{ stage, active }, names]) => {
       const g = /** @type {any} */ (game);
-      const { setTable, getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      const [{ setTable }, { getTable }] = await Promise.all(["rules", "table-store"].map((file) => import(new URL(`/modules/sots-extras/scripts/rules/${file}.mjs`, location.href).href)));
       await setTable("effects", getTable("effects").filter((/** @type {any} */ r) => !names.includes(r.name)));
       await g.settings.set("sots-extras", "stage", stage);
       if (active) await g.scenes.get(active)?.activate();

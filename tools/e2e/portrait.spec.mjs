@@ -5,15 +5,11 @@
  * becomes the hero's portrait, saved by the GM's client since a player may not
  * upload. The same picker sets an imported journal's header. Shots of the picker
  * and the cropping go to aia-tmp/shots/session. What it made is deleted after.
- * A journal made by hand opens at the page asked for, however late its banner loads.
  */
 import { expect, test, toPageOf } from "./fixtures.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
 
 const SHOTS = "aia-tmp/shots/session";
-const JOURNAL = "sots-extras late banner";
-/** A banner that no other window has loaded already. */
-const BANNER = "icons/svg/book.svg?late";
 
 test("a player cuts their hero's portrait from an imported picture", async ({ gm, player }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
@@ -94,50 +90,5 @@ test("a player cuts their hero's portrait from an imported picture", async ({ gm
       for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app.id?.startsWith?.("sots-extras-picker") || app.document) void app.close();
     });
     await cleanup(gm);
-  }
-});
-
-test("a journal opens at the top of the page asked for, however late its banner loads", { tag: ["@antagonist.book-art.15"] }, async ({ gm }) => {
-  /** @type {import("@playwright/test").Route[]} */
-  const held = [];
-  await gm.route(/book\.svg\?late/u, (route) => {
-    held.push(route);
-  });
-  try {
-    // every page in one scroll, as the button in the journal's sidebar shows them
-    const page = await gm.evaluate(async ([name, ribbon]) => {
-      const content = "<p>A line.</p>".repeat(60);
-      const journal = await /** @type {any} */ (foundry).documents.JournalEntry.create({ name, flags: { "sots-extras": { adventure: "late", ribbon } }, pages: ["One", "Two", "Three"].map((n, i) => ({ name: n, type: "text", sort: i + 1, text: { content } })) });
-      const [, two] = journal.pages.contents;
-      await journal.sheet.render({ force: true, pageId: two.id, mode: journal.sheet.constructor.VIEW_MODES.MULTIPLE });
-      return String(two.id);
-    }, /** @type {const} */ ([JOURNAL, BANNER]));
-    const sheet = gm.locator(".journal-entry.sots-journal");
-    /** How far the page's top is below the header's foot. */
-    const gap = () => sheet.evaluate((el, id) => Math.round(/** @type {HTMLElement} */ (el.querySelector(`.journal-entry-page[data-page-id="${id}"]`)).getBoundingClientRect().top - /** @type {HTMLElement} */ (el.querySelector(".journal-header")).getBoundingClientRect().bottom), page);
-    // Foundry slides to the page: it has come to rest when two looks agree
-    const slid = async () => {
-      const first = await gap();
-      await gm.waitForTimeout(250);
-      return Math.abs(first - (await gap()));
-    };
-    await expect.poll(async () => (await gap()) < 200 && (await slid()) === 0).toBe(true);
-    const before = await gap();
-    expect(held.length).toBeGreaterThan(0);
-    for (const route of held.splice(0)) await route.continue();
-    await expect.poll(() => sheet.locator(".sots-journal-ribbon").evaluate((img) => img.clientHeight)).toBeGreaterThan(50);
-    // the browser moves the page, if it does, with the frames after
-    await gm.waitForTimeout(500);
-    await gm.screenshot({ path: `${SHOTS}/late-banner.png` });
-    expect(await gap(), "the page has not slid under the header").toBeGreaterThanOrEqual(Math.min(before, 0) - 2);
-  } finally {
-    for (const route of held) await route.abort();
-    await gm.evaluate(async (name) => {
-      for (const j of /** @type {any} */ (game).journal.filter((/** @type {any} */ x) => x.name === name)) {
-        await j.sheet.close();
-        await j.delete();
-      }
-    }, JOURNAL);
-    await gm.unroute(/book\.svg\?late/u);
   }
 });

@@ -83,7 +83,7 @@
   white-space: nowrap;
 }
 
-/* on a scene card they lie over the end of its name, by margins as wide and as high as they are: were the card to grow with them, the row would move as a press takes the keys off it, and the press would miss */
+/* on a scene card they lie over the end of its name, to the card's edge, by margins as wide and as high as they are: were the card to grow with them, the row would move as a press takes the keys off it, and the press would miss */
 .sots-extras .sots-screen-name:has(> .sots-moves) {
   background: inherit;
 }
@@ -91,7 +91,8 @@
 .sots-extras .sots-screen-name > .sots-moves {
   position: relative;
   float: right;
-  margin: 0 0 calc(-1 * var(--sots-extras-space-20)) calc(-1 * var(--sots-extras-space-20));
+  margin: 0 calc(-1 * var(--sots-extras-space-5)) calc(-1 * var(--sots-extras-space-20)) calc(-1 * var(--sots-extras-space-20));
+  padding-right: var(--sots-extras-space-5);
   background: inherit;
 }
 

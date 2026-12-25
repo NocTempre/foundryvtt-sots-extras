@@ -176,7 +176,7 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       }, /** @type {const} */ ([ids[0], FOE]));
       await expect.poll(lines).toEqual([3, 2]);
       await card(player).screenshot({ path: `${SHOTS}/buys.png` });
-      await gm.locator("#sidebar #chat .chat-message [data-sots-undo]").last().click();
+      await gm.locator("#sidebar #chat .chat-message", { hasText: "pays 1 Charm: Made-up dream" }).last().getByRole("button", { name: "Undo" }).click();
       await expect.poll(lines).toEqual([5, 4]);
       await expect(line(player, 0)).toBeVisible();
     });

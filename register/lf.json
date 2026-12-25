@@ -935,7 +935,16 @@
     {"key":"beat23","is":"beat","page":29,"x":54,"y":118.2},
     {"key":"skip4","is":"skip","page":29,"x":127.4,"y":405.5},
     {"key":"beat24","is":"beat","page":30,"x":115.4,"y":245},
-    {"key":"clue34","is":"clue","page":30,"under":"beat24","nth":3,"finders":[{"op":"name","word":[0,1]},{"op":"name","word":[3,4]}],"text":{"op":"text","word":[7,-1]}},
+    {
+     "key":"clue34",
+     "is":"clue",
+     "page":30,
+     "under":"beat24",
+     "nth":3,
+     "finders":[{"op":"name","word":[0,1]},{"op":"name","word":[3,4]}],
+     "text":{"op":"text","word":[7,46]},
+     "gm":[{"op":"text","word":[47,-1]}]
+    },
     {"key":"beat25","is":"beat","page":30,"x":371.8,"y":297},
     {"key":"scene5","is":"scene","page":31,"x":81.6,"y":136.1,"n":5},
     {"key":"beat26","is":"beat","page":31,"x":89.3,"y":176.5},

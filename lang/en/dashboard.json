@@ -82,8 +82,6 @@
         "Gaps": "{n} of {total} clues here need a look.",
         "Whole": "All {total} clues here are complete.",
         "Only": "Only clues that need a look",
-        "Edit": "Edit",
-        "EditHint": "Opens every cell here to change; each saves as you leave it",
         "Loose": "In no scene",
         "Add": "Add a clue",
         "New": "New clue",

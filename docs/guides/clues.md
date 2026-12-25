@@ -31,7 +31,7 @@ scene.
 
 ## Change many cells at once
 
-**Edit** opens every cell of the scene's clues, or with **Only clues that need a
+**Edit**, the pen in the title bar, opens every cell of the scene's clues, or with **Only clues that need a
 look** on, only what is left to mend. Each saves as you leave it.
 
 1. Open the **Stage Manager** scene controls. Press **Clue manager**.

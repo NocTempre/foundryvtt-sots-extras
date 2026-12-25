@@ -74,13 +74,13 @@ void test("one place says how large a window opens, draws its tabs, and gives it
 });
 
 /** The windows with a frame and no pen: they hold objects of the game in play, and are worked all the time. */
-const HOLDERS = ["ClueManager", "ContestApp"];
+const HOLDERS = ["ContestApp"];
 /** What fills the scene, and is no window. */
 const SCREEN = ["CarouselApp", "DashboardApp"];
 
 void test("a window is an object with the shared pen, a holder of objects in play, or has no frame", () => {
   const windows = filesIn("scripts", ".mjs").flatMap((f) => read(f).split(/^(?=(?:export )?class )/mu).flatMap((body) => {
-    const { name = "", base = "" } = /^(?:export )?class (?<name>\w+) extends (?<base>[^\n]*(?:V2|PasteApp|TableSheet)\)*) \{/u.exec(body)?.groups ?? {};
+    const { name = "", base = "" } = /^(?:export )?class (?<name>\w+) extends (?<base>[^\n]*(?:V2|PasteApp|TableSheet)[^\n]*) \{/u.exec(body)?.groups ?? {};
     // a base for others opens no window itself
     return name && name !== "PasteApp" ? [{ name, pen: /With(?:Item)?Pen\(|TableSheet/u.test(base), loose: body.includes('"sots-loose"') }] : [];
   }));

@@ -3,7 +3,6 @@
   <div class="sots-manage-views" role="group" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Chains.View"}}"><button type="button" data-action="view" data-view="list" aria-pressed="{{#if chains}}false{{else}}true{{/if}}">{{localize "SOTS-EXTRAS.Dashboard.Chains.List"}}</button><button type="button" data-action="view" data-view="chains" aria-pressed="{{#if chains}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Dashboard.Chains.Title"}}</button></div>
   {{#if chains}}<p role="status">{{chains.help}}</p>{{else}}
   <p role="status">{{adventure}}. {{summary}}</p>
-  <button type="button" data-action="all" aria-pressed="{{all}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Manage.EditHint"}}"><i class="fa-solid fa-pen"></i> {{localize "SOTS-EXTRAS.Dashboard.Manage.Edit"}}</button>
   {{#if canFilter}}<button type="button" data-action="only" aria-pressed="{{only}}">{{localize "SOTS-EXTRAS.Dashboard.Manage.Only"}}</button>{{/if}}
   {{/if}}
 </header>

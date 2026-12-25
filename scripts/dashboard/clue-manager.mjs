@@ -19,6 +19,7 @@ import { sceneId } from "./chain-math.mjs";
 import { exitsOf, withFacts } from "./clue-flow.mjs";
 import { abilityNames, heroes } from "./table-heroes.mjs";
 import { foundIn, running, scenesOf } from "./table-record.mjs";
+import { WithPen } from "../frame.mjs";
 import { listOf, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
@@ -189,7 +190,7 @@ const WRITES = {
 };
 
 /** The manager's window: the rows, and the Chains. */
-export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
+export class ClueManager extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))), "editBoard") {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-clue-manager"],
@@ -201,7 +202,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
       core: ClueManager.#onCore,
       show: ClueManager.#onShow,
       only: ClueManager.#onOnly,
-      all: ClueManager.#onAll,
+      editBoard: ClueManager.#onAll,
       add: ClueManager.#onAdd,
       split: ClueManager.#onSplit,
       sheet: openClue,
@@ -252,6 +253,16 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   /** Every clue may be edited, or play move on, while it is open. */
   #follow = foundry.utils.debounce(() => { if (this.rendered) void this.render(); }, SETTLES);
 
+  /** @override */
+  get mayEdit() {
+    return Boolean(game.user?.isGM);
+  }
+
+  /** Whether the pen is on. */
+  get editing() {
+    return this.#all && !this.#chains;
+  }
+
   /** @param {number|null} n the scene to list */
   async openAt(n) {
     if (n !== null) this.#scene = n;
@@ -297,7 +308,6 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
       loose: !scene,
       summary: m(gaps ? "Gaps" : "Whole", { n: gaps, total: rows.length }),
       only: this.#gapsOnly,
-      all: this.#all,
       canFilter: gaps > 0 || this.#gapsOnly,
       exits: scene ? this.#exits(scene, at) : [],
       heroless: !at.table.length,
@@ -492,10 +502,11 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     await this.render();
   }
 
-  /** Opens every cell of the list to change, or shows them all as they read. */
+  /** Opens every cell of the list to change, or shows them all as they read; from the Chains it turns to the list. */
   /** @this {ClueManager} */
   static async #onAll() {
-    this.#all = !this.#all;
+    this.#all = !this.editing;
+    this.#chains = false;
     this.#held.clear();
     await ClueManager.#onDone.call(this);
   }

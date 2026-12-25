@@ -129,6 +129,8 @@ test("what is in effect shows on the hero's sheet and on their tile on the scene
     const ids = await gm.evaluate(async ([a, b, user, rules, scene]) => {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "rules", rules);
+      // the heroes' tiles stand on the stage alone, and the world may stand on the map or the board
+      await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), mode: "stage" });
       const out = [];
       for (const [name, ownership] of [[a, { [String(user)]: 3 }], [b, {}]]) {
         const actor = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership, system: { stats: { hitThreshold: 3, moraleThreshold: 4 } } });

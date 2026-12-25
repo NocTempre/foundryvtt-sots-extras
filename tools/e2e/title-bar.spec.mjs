@@ -248,3 +248,64 @@ test("a name half typed outlives another's change, and each part of the bar is r
   await expect(picker).toBeVisible();
   await picker.locator(".window-header [data-action=close]").click();
 });
+
+test("with the pen off a name is only bar, which moves the window; with it on, a framed field", async ({ gm }) => {
+  const hero = await open(gm, "Actor", { type: "pc" });
+  const foe = await open(gm, "Actor", { type: "npc" });
+  const leave = await asParty(gm, [hero.uuid.split(".")[1]]);
+  try {
+    const party = await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      const { sheet } = g.actors.get(g.settings.get("sots-extras", "party"));
+      await sheet.render({ force: true });
+      return String(sheet.id);
+    });
+    for (const [what, window] of /** @type {const} */ ([["hero", hero.window], ["foe", foe.window], ["party", party]])) {
+      const app = gm.locator(`[id="${window}"]`);
+      await gm.evaluate((id) => /** @type {any} */ (foundry).applications.instances.get(id).bringToFront(), window);
+      const pen = bar(app).locator("[aria-pressed]").first();
+      if (await field(app).count()) await pen.click();
+      const plain = bar(app).locator("b.sots-bar-name");
+      await expect(plain).toBeVisible();
+      await expect(field(app)).toHaveCount(0);
+      await gm.mouse.move(5, 5);
+      await app.screenshot({ path: `${SHOTS}/${what}-pen-off.png` });
+
+      // taken by its name, the window goes along
+      const [was, name] = [await app.boundingBox(), await plain.boundingBox()];
+      if (!was || !name) throw new Error("the window has gone");
+      const from = { x: name.x + name.width / 2, y: name.y + name.height / 2 };
+      const by = { x: was.x > 200 ? -60 : 60, y: 15 };
+      await gm.mouse.move(from.x, from.y);
+      await gm.mouse.down();
+      await gm.mouse.move(from.x + by.x, from.y + by.y, { steps: 6 });
+      await gm.mouse.up();
+      await expect.poll(async () => Math.round(((await app.boundingBox())?.x ?? 0) - was.x), `${what} moves by its name`).toBe(by.x);
+
+      await pen.click();
+      const framed = await field(app).evaluate((el) => {
+        const { borderTopWidth, borderLeftWidth, borderTopColor, color } = getComputedStyle(el);
+        return [Number.parseFloat(borderTopWidth) >= 1, Number.parseFloat(borderLeftWidth) >= 1, borderTopColor === color];
+      });
+      expect(framed, `${what}'s name has a frame while it can be typed`).toEqual([true, true, true]);
+      // and dragging in it picks letters, not the window
+      const stood = await app.boundingBox();
+      const box = await field(app).boundingBox();
+      if (!box) throw new Error("the field has gone");
+      await gm.mouse.move(box.x + 12, box.y + box.height / 2);
+      await gm.mouse.down();
+      await gm.mouse.move(box.x + 72, box.y + box.height / 2, { steps: 4 });
+      await gm.mouse.up();
+      expect(await app.boundingBox()).toEqual(stood);
+      await gm.mouse.move(5, 5);
+      await app.screenshot({ path: `${SHOTS}/${what}-pen-on.png` });
+      await pen.click();
+    }
+  } finally {
+    await gm.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      return g.actors.get(g.settings.get("sots-extras", "party"))?.sheet.close({ animate: false });
+    });
+    await leave();
+  }
+});

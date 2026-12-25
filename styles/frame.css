@@ -205,12 +205,13 @@
   background: none;
 }
 
+/* what can be changed in the bar has a frame round it, the name and the picture alike */
 .sots-extras.application > .window-header button.sots-bar-picture {
-  outline: 1px solid currentcolor;
+  outline: var(--sots-extras-size-line-strong) solid currentcolor;
 }
 
 .sots-extras.application > .window-header button.sots-bar-picture:is(:hover, :focus-visible) {
-  outline-width: 2px;
+  outline-width: 3px;
 }
 
 .sots-extras.application > .window-header .sots-bar-picture img {
@@ -229,8 +230,8 @@
   min-width: 0;
   height: auto;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: 0 var(--sots-extras-space-6);
+  border: var(--sots-extras-size-line-strong) solid transparent;
   background: none;
   color: inherit;
   font: 400 var(--sots-extras-text-18)/1.4 var(--sots-extras-title-face, var(--sots-extras-display));
@@ -245,13 +246,18 @@
 }
 
 .sots-extras.application > .window-header input:is(.sots-bar-name, .title):enabled {
-  border-bottom: var(--sots-extras-size-line-thin) solid currentcolor;
-  border-radius: 0;
+  border-color: currentcolor;
+  border-radius: var(--sots-extras-corner-2);
+  background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+/* one that can't be typed in is bar like the rest, to move the window by */
+.sots-extras.application > .window-header input:is(.sots-bar-name, .title):disabled {
+  pointer-events: none;
 }
 
 .sots-extras.application > .window-header input:is(.sots-bar-name, .title):focus {
-  outline: none;
-  border-bottom-width: 2px;
+  outline: var(--sots-extras-size-line-strong) solid currentcolor;
   box-shadow: none;
 }
 

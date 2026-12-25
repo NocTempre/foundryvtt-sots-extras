@@ -491,6 +491,7 @@
       "Inward": "Inward: a Difficulty {n} Health test",
       "Outward": "Outward: allies test Morale at Difficulty {n}, Loss {loss}",
       "Allies": "Allies near {name}: test Morale.",
+      "AlliesTo": "Allies of {name}, as far as {range}: test Morale.",
       "Hidden": "{name} keeps the Corruption in. One small thing about their body changes, which others hardly notice.",
       "Seen": "The Corruption shows on {name}. One thing about their body changes, and anyone who looks can see it.",
       "WriteIt": "Write it on the sheet",
@@ -501,6 +502,7 @@
       "Written": "On the sheet of {name}: {text}",
       "Write": "Write it down",
       "AllyTest": "Roll my Morale test (Difficulty {n}, Loss {loss})",
+      "NotTheirs": "{name} let the Corruption out: only their allies test.",
       "NoHero": "Choose your hero first: assign a character or select its token.",
       "Lost": "{name} fails the test with their allies: {track} loses {n}.",
       "Works": "Inward {base} + {n} × {step} = {inward}. Outward {out} + {n} × {outStep} = {outward}.",
@@ -936,9 +938,9 @@
       "Holds": "outlasts the adventure",
       "Tests": {
         "level": "effect level {n}",
-        "spot": "spot {n}",
-        "bypass": "pass {n}",
-        "disarm": "undo {n}"
+        "spot": "to spot it: Burglary or Sorcery, Difficulty {n}",
+        "bypass": "to get past it for a scene: Burglary, Difficulty {n}",
+        "disarm": "to disarm it for good: Burglary, Difficulty {n}"
       }
     },
     "InEffect": {

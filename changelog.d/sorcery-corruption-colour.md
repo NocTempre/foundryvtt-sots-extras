@@ -1,0 +1,1 @@
+- The windows for a curse, a glyph and a spell of your own have the colour and icon of Corruption.

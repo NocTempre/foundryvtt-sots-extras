@@ -1,0 +1,1 @@
+- The card for Corruption let out says how far off allies test Morale, and the sorcerer who let it out no longer tests.

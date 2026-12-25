@@ -5,6 +5,7 @@
  * typed by hand, and the GM keeps a foe's.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { swap } from "./effects.mjs";
 import { rulesValues } from "./rules.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { paletteColor, paletteIcon } from "./table-store.mjs";
@@ -51,5 +52,7 @@ export async function callName(actor) {
   );
   if (!what) return;
   await actor.setFlag(MODULE_ID, "names", { used: true, ...(what === "tokens" ? { tokens: names.tokens + tokens } : {}) });
+  // what the module keeps of a mind not their own is that they are possessed
+  if (what === "mind") await swap(actor, ["possessed"]);
   await postCard(actor, `<p>${esc(t(`Did.${what}`, { name: actor.name, n: tokens }))}</p>`, { kind: "refresh" });
 }

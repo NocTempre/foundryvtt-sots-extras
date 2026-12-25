@@ -1743,6 +1743,12 @@
   margin-top: var(--sots-extras-space-4);
 }
 
+/* the way its sorcerer chose, once the card is answered */
+.sots-extras .sots-corruption-card [data-sots-corruption][aria-pressed="true"] {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
+}
+
 .sots-extras .sots-specials {
   display: grid;
   gap: var(--sots-extras-space-4);

@@ -7,6 +7,7 @@
 import { expect, test } from "./fixtures.mjs";
 
 const HERO = "sots-extras corruption hero";
+const ALLY = "sots-extras corruption ally";
 const RULES = { internalBase: 2, internalStep: 2, externalBase: 1, externalStep: 1, externalLoss: 3, tables: { difficulty: [{ n: 4, name: "Fair" }, { n: 6, name: "Grim" }] } };
 
 /**
@@ -25,23 +26,24 @@ test("spending Corruption is addressed inward or outward", { tag: ["@core.101.18
   const was = await gm.evaluate(() => ({ rules: /** @type {any} */ (game).settings.get("sots-extras", "rules"), character: /** @type {any} */ (game).user.character?.id ?? null }));
   try {
     const mine = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
-    await gm.evaluate(async ([name, rules, user]) => {
+    await gm.evaluate(async ([name, friend, rules, user]) => {
       const g = /** @type {any} */ (game);
-      for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
+      for (const a of g.actors.filter((/** @type {any} */ x) => [name, friend].includes(x.name))) await a.delete();
       await g.settings.set("sots-extras", "rules", rules);
-      const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 0, [user]: 3 } });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+      const make = (/** @type {string} */ x) => /** @type {any} */ (foundry).documents.Actor.create({ name: x, type: "pc", ownership: { default: 0, [user]: 3 } });
+      const [pc, ally] = [await make(name), await make(friend)];
+      for (let i = 0; i < 100 && (pc.items.size < 35 || ally.items.size < 35); i++) {
         await new Promise((r) => {
           setTimeout(r, 100);
         });
       }
       await pc.items.find((/** @type {any} */ i) => i.name === "Corruption").update({ "system.rating": 3, "system.pool": 3 });
-      await pc.items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === "morale").update({ "system.rating": 5, "system.pool": 5 });
-      await g.user.update({ character: pc.id });
+      await ally.items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === "morale").update({ "system.rating": 5, "system.pool": 5 });
+      await g.user.update({ character: ally.id });
       const ui = /** @type {any} */ (globalThis).ui;
       ui.sidebar.expand?.();
       ui.sidebar.changeTab("chat", "primary");
-    }, /** @type {const} */ ([HERO, RULES, mine]));
+    }, /** @type {const} */ ([HERO, ALLY, RULES, mine]));
     const spend = () =>
       gm.evaluate(async (name) => {
         const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
@@ -111,9 +113,9 @@ test("spending Corruption is addressed inward or outward", { tag: ["@core.101.18
     await expect(card().locator("[data-sots-ally-test]")).toHaveText("Roll my Morale test (Difficulty 2, Loss 3)");
     await card().locator("[data-sots-ally-test]").click({ button: "right" });
     await answer(gm, { spend: "0", difficulty: "20" });
-    await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === "morale").system.pool, HERO)).toBe(2);
+    await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === "morale").system.pool, ALLY)).toBe(2);
   } finally {
-    await gm.evaluate(async ([name, before]) => {
+    await gm.evaluate(async ([name, friend, before]) => {
       const g = /** @type {any} */ (game);
       for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.options?.classes?.includes("sots-roll-dialog")) await app.close();
       await g.user.update({ character: before.character });
@@ -121,9 +123,9 @@ test("spending Corruption is addressed inward or outward", { tag: ["@core.101.18
       await new Promise((r) => {
         setTimeout(r, 600);
       });
-      for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === name)) await m.delete();
-      for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
+      for (const m of g.messages.filter((/** @type {any} */ x) => [name, friend].includes(x.speaker?.alias))) await m.delete();
+      for (const a of g.actors.filter((/** @type {any} */ x) => [name, friend].includes(x.name))) await a.delete();
       await g.settings.set("sots-extras", "rules", before.rules);
-    }, /** @type {const} */ ([HERO, was]));
+    }, /** @type {const} */ ([HERO, ALLY, was]));
   }
 });

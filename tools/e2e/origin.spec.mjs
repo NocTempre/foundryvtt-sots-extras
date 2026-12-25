@@ -84,6 +84,8 @@ test("an Ancestry is designed from another's pieces, and comes with an ability o
     // and one of the GM's own
     await form.locator("[data-action=addPiece][data-is=spend]").click();
     await type(form.locator("[name='piece.2.text']"), "Lands without a sound.");
+    // its cost is nobody's but the GM's to say
+    await expect(form.locator("[name='piece.2.cost']")).toHaveValue("");
     await type(form.locator("[name='piece.2.cost']"), 2);
     // a row moves by its handle
     await form.locator("[data-piece='2'] .sots-design-handle").dragTo(form.locator("[data-piece='1']"));

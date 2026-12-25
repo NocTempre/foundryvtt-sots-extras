@@ -1,1 +1,1 @@
-The boxes for the GM's own Refresh award and for an effect of your own start empty: no number is suggested that no book gives.
+The boxes for the GM's own Refresh award and for an effect of your own start empty, and so does the cost of a spend in the Ancestry and Profession designers: no number is suggested that no book gives. An imported spend has the cost its article says, or none.

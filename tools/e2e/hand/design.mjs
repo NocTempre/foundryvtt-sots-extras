@@ -42,7 +42,7 @@ export async function design({ type, drop }, form, system) {
     await form.locator(`[data-action=addPiece][data-is=${p.is}]`).click();
     await count("[data-piece]", i + 1);
     await type(form.locator(`[name='piece.${i}.text']`), p.text);
-    if (p.is === "spend" && p.cost !== 1) await type(form.locator(`[name='piece.${i}.cost']`), p.cost);
+    if (p.is === "spend" && p.cost !== null) await type(form.locator(`[name='piece.${i}.cost']`), p.cost);
     if (p.is === "swap") for (const [at, side] of ["gone", "taken"].entries()) await form.locator(`[name='piece.${i}.${side}']`).selectOption(p.abilities[at]);
   }
   for (const key of ["armor", "lifestyle", "note"]) if (system[key]) await type(form.locator(`[name=${key}]`), system[key]);

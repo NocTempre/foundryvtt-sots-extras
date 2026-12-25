@@ -72,7 +72,7 @@ async function examplesOf(kind) {
  * @param {string} value
  */
 function typedIn(piece, field, value) {
-  if (field === "cost") return { ...piece, cost: whole(value) };
+  if (field === "cost") return { ...piece, cost: value.trim() ? whole(value) : null };
   if (field === "text") return { ...piece, text: value };
   const [gone = "", taken = ""] = piece.abilities;
   return { ...piece, abilities: field === "gone" ? [value, taken] : [gone, value] };
@@ -415,7 +415,7 @@ export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   static async #onAddPiece(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const is = /** @type {any} */ (target.dataset.is);
     const at = this.#now.pieces.length;
-    await this.#set({ pieces: [...this.#now.pieces, { is, text: "", cost: 1, abilities: [], from: "" }] });
+    await this.#set({ pieces: [...this.#now.pieces, { is, text: "", cost: null, abilities: [], from: "" }] });
     /** @type {HTMLElement|null} */ (this.element.querySelector(`[name="piece.${at}.text"]`))?.focus();
   }
 
@@ -538,7 +538,7 @@ async function ownAbility(doc, draft, open) {
   const own = /** @type {NonNullable<Draft["own"]>} */ (draft.own);
   const name = own.name || t("OwnName", { name: draft.name || doc.name });
   const now = own.link ? /** @type {any} */ (await foundry.utils.fromUuid(own.link)) : null;
-  const notes = draft.pieces.filter((p) => p.text && ["always", "spend"].includes(p.is)).map((p) => `<p>${p.is === "spend" ? `<strong>${esc(t("Points", { n: p.cost }))}</strong> ` : ""}${esc(p.text)}</p>`).join("");
+  const notes = draft.pieces.filter((p) => p.text && ["always", "spend"].includes(p.is)).map((p) => `<p>${p.is === "spend" && p.cost !== null ? `<strong>${esc(t("Points", { n: p.cost }))}</strong> ` : ""}${esc(p.text)}</p>`).join("");
   const ownership = { default: open ? CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER : CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
   if (now && now.getFlag(MODULE_ID, "designed") === doc.uuid) {
     if (now.isOwner) await now.update({ name, "system.notes": notes, ownership });

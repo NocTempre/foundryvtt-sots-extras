@@ -81,9 +81,12 @@
   color: var(--sots-extras-text);
 }
 
-/* its name stands in the title bar */
+/* its name stands in the title bar, and leaves only some air over the page */
 .sots-extras.sots-dressed .journal-header:not(:has(> *)) {
-  display: none;
+  height: var(--sots-extras-space-8);
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .sots-extras.sots-dressed :is(.journal-page-header, .journal-page-content) :is(h1, h2, h3, h4, h5, h6) {

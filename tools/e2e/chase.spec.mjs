@@ -338,6 +338,9 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
       await save(() => c);
     }, asIs);
     await expect(theirs.locator(".sots-pursuit-loser")).toHaveCount(0);
+    // the Guard thinks better of it, so the chase brings one who is in no saved fight
+    await loser("Guard").locator("[data-k=fight]").click();
+    await expect(loser("Guard").locator("[data-k=fight]")).toHaveAttribute("aria-pressed", "true");
     // two fights saved before play, as an import leaves them: the tracker is on the first, the second holds the runner
     const over = await gm.evaluate(async ({ scene: at, foes: [foe] }) => {
       const g = /** @type {any} */ (game);

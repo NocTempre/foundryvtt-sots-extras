@@ -46,6 +46,18 @@
   line-height: 1.5;
 }
 
+.sots-extras.sots-ask-dialog .sots-ask-more > .sots-add {
+  width: auto;
+  min-height: 0;
+  padding: 0 var(--sots-extras-space-8);
+  border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-2);
+  background: none;
+  color: var(--sots-extras-ink);
+  font: inherit;
+  line-height: 1.5;
+}
+
 .sots-extras.sots-ask-dialog .sots-who {
   position: relative;
 }

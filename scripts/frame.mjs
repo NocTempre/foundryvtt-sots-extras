@@ -49,7 +49,7 @@ function askFrame(/** @type {any} */ app, /** @type {any} */ _context, /** @type
 }
 
 /** Holds a window as tall as what is in it to the most a window opens at, and on the screen as it grows, until its user sizes it. */
-function holdHeight(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
+export function holdHeight(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
   if (app.position.height !== "auto" || element.style.maxHeight) return;
   element.style.maxHeight = TALLEST;
   staysIn(app, element);

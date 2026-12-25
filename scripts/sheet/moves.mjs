@@ -50,7 +50,7 @@ function step(row, by, way) {
   const onto = mates.at(mates.indexOf(row) + by);
   const grip = gripOf(row);
   if (!grip || !onto || (by < 0 && mates[0] === row)) return;
-  next = { at: markOf(row, onto), way, until: Date.now() + SOON, root: /** @type {HTMLElement} */ (row.closest(".application") ?? row.parentElement) };
+  next = { at: markOf(row, onto), way, until: Date.now() + SOON, root: /** @type {HTMLElement} */ (row.closest(".application, .sots-dashboard") ?? row.parentElement) };
   const { left, top, width, height } = onto.getBoundingClientRect();
   // past the middle of the one it goes over, for a list that asks where it was let go
   const at = { bubbles: true, cancelable: true, dataTransfer: new DataTransfer(), clientX: left + width / 2 + by, clientY: top + height / 2 };
@@ -101,7 +101,8 @@ function dress(/** @type {HTMLElement} */ root) {
 /** Puts the keys on the moved row's grip or button; on the other button where the row has come to an end of its list. */
 function goOn(/** @type {HTMLElement} */ root) {
   if (next?.root !== root) return;
-  if (Date.now() > next.until) {
+  // nor for someone who is in a field by now
+  if (Date.now() > next.until || root.ownerDocument.activeElement?.matches("input, select, textarea")) {
     next = null;
     return;
   }

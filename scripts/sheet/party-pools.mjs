@@ -60,8 +60,12 @@ export function poolsContext(heroes, idle, shapes) {
   };
 }
 
-/** The number typed beside a button. */
-const typed = (/** @type {HTMLElement} */ target) => whole(/** @type {HTMLInputElement|null} */ (target.parentElement?.querySelector("input[type=number]"))?.value);
+/** The number typed beside a button; an empty box is where to type it. */
+function typed(/** @type {HTMLElement} */ target) {
+  const box = /** @type {HTMLInputElement|null} */ (target.parentElement?.querySelector("input[type=number]"));
+  if (!box?.value) box?.focus();
+  return whole(box?.value);
+}
 
 const poolOf = (/** @type {HTMLElement} */ el) => el.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
 

@@ -293,10 +293,9 @@ async function giveExtra(id, key, n) {
 
 /** @typedef {{r: Row, n: number, changes: import("./undo.mjs").Change[]}} Paid what a test took of someone */
 
-/** Between two pools, points come back to the other side before anyone's is looked at. */
-async function comesBack(/** @type {Contest} */ now, /** @type {string} */ id) {
-  const side = now.rows.find((r) => r.id === id)?.side ?? "a";
-  const holder = givesBack(now, side) ? poolHolder(now, now.back.to) : null;
+/** Between two pools, points come back where a test does not end it; next: what the test makes of it. */
+async function comesBack(/** @type {Contest} */ now, /** @type {Contest} */ next) {
+  const holder = givesBack(now, next) ? poolHolder(now, now.back.to) : null;
   if (!holder) return;
   const actor = actorOf(holder);
   const { n, changes } = await refill(actor, now.back.n);
@@ -352,7 +351,7 @@ const count = (id, by, more, special = []) => inTurn(count, async () => {
   }
   const along = crewOf(now, id).filter((r) => r.id !== id && pays(r));
   const fromExtra = new Set(along.filter((r) => r.extra > 0).map((r) => r.id));
-  await comesBack(now, id);
+  await comesBack(now, tested(now, id, by, { ...more, dry: dryOf(now) }));
   const dry = dryOf(now);
   await save((c) => {
     const next = tested(c, id, by, { ...more, dry });

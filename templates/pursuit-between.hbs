@@ -1,13 +1,12 @@
 <div class="sots-part">
 {{#with between}}
-<div class="sots-pursuit-between" style="--sots-extras-side: {{color}}">
-  <div class="sots-pursuit-ahead"><b>{{localize "SOTS-EXTRAS.Pursuit.Lead"}}</b><span class="sots-pursuit-meter" style="--sots-extras-at: {{at}}">{{#each ticks}}<small style="--sots-extras-at: {{at}}">{{n}}</small>{{/each}}</span><b>{{says}}</b></div>
-  {{#if shown}}{{#if may}}
+<div class="sots-pursuit-between">
+  {{#if may}}
   <div class="sots-pursuit-row"><label><select name="of" data-pools="back" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.Tests'}}">{{selectOptions names selected=back.of}}</select> <b>{{localize "SOTS-EXTRAS.Pursuit.Tests"}}</b> <input type="number" min="0" step="1" name="made" data-pools="made" value="{{made}}"></label>
     <label>{{localize "SOTS-EXTRAS.Pursuit.After"}} <input type="number" min="0" step="1" name="after" data-pools="back" value="{{back.after}}"> {{localize "SOTS-EXTRAS.Pursuit.OfThem"}}</label>
     <select name="to" data-pools="back" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.WhoGets'}}">{{selectOptions names selected=back.to}}</select>
     <label>{{localize "SOTS-EXTRAS.Pursuit.Get"}} <input type="number" min="0" step="1" name="n" data-pools="back" value="{{back.n}}"> {{localize "SOTS-EXTRAS.Pursuit.PointsBack"}}</label></div>
-  {{else}}<div class="sots-pursuit-row"><b>{{lookup names back.of}}</b> {{localize "SOTS-EXTRAS.Pursuit.Tests"}} {{made}}</div>{{/if}}{{/if}}
+  {{else}}<div class="sots-pursuit-row"><b>{{lookup names back.of}}</b> {{localize "SOTS-EXTRAS.Pursuit.Tests"}} {{made}}</div>{{/if}}
 </div>
 {{/with}}
 </div>

@@ -3412,7 +3412,21 @@
     {"key":"beat47","is":"beat","page":57,"x":54,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat48","is":"beat","page":57,"x":54,"y":339.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat49","is":"beat","page":57,"x":114.9,"y":477.3,"name":{"op":"text","word":[1,-1]}},
-    {"key":"beat50","is":"beat","page":57,"x":306,"y":257.4,"name":{"op":"text","word":[1,-1]}},
+    {
+     "key":"beat50",
+     "is":"beat",
+     "page":57,
+     "x":306,
+     "y":257.4,
+     "name":{"op":"text","word":[1,-1]},
+     "asks":[
+      {
+       "kind":"chase",
+       "keys":[{"op":"pick","page":57,"box":{"x0":300,"y0":331.1,"x1":575,"y1":333.1},"word":7,"key":"athletics"}],
+       "chase":{"trail":{"op":"number","page":57,"box":{"x0":300,"y0":319.1,"x1":575,"y1":321.1},"word":4}}
+      }
+     ]
+    },
     {"key":"beat51","is":"beat","page":57,"x":363.3,"y":431,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue54","is":"clue","page":58,"x":72,"y":246.9,"finders":[{"op":"name","word":3}],"text":{"op":"text"}},
     {
@@ -5190,7 +5204,24 @@
      ]
     },
     {"key":"beat280","is":"beat","page":160,"x":324,"y":598.3,"name":{"op":"text","word":[1,-1]}},
-    {"key":"beat281","is":"beat","page":160,"x":324,"y":688.4,"name":{"op":"text","word":[1,-1]}},
+    {
+     "key":"beat281",
+     "is":"beat",
+     "page":160,
+     "x":324,
+     "y":688.4,
+     "name":{"op":"text","word":[1,-1]},
+     "asks":[
+      {
+       "kind":"chase",
+       "keys":[],
+       "chase":{
+        "wins":{"a":{"wins":"lead","at":{"op":"number","page":161,"box":{"x0":40,"y0":113.6,"x1":300,"y1":115.6},"word":12}},"b":{"wins":"empty","beaten":"foe1"}},
+        "back":{"of":"a","after":{"op":"number","page":161,"box":{"x0":40,"y0":209.6,"x1":300,"y1":211.6},"word":4},"n":{"op":"number","page":161,"box":{"x0":40,"y0":233.6,"x1":300,"y1":235.6},"word":2}}
+       }
+      }
+     ]
+    },
     {"key":"beat282","is":"beat","page":161,"x":113.1,"y":273.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat283","is":"beat","page":161,"x":54,"y":481.4,"name":{"op":"text","word":[1,-1]}},
     {"key":"heading46","is":"foe","page":161,"x":72,"y":615.5,"foe":"foe46"},

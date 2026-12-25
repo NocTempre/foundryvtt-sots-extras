@@ -54,7 +54,8 @@ export const rewardsFrom = (rows, read) => rows.map(({ kind, n, name, when, one 
 /** Whether an adventure's rewards are still to be read off its page: none are kept, or an import before read not one number. */
 export const unreadRewards = (/** @type {{n: number}[]|undefined} */ rows) => !rows || (rows.length > 0 && rows.every((r) => !r.n));
 
-/** @typedef {{kind: import("../rules/group-ask-math.mjs").Ask["kind"], name?: Op, keys: Op[], difficulty?: Op, damage?: Op, track?: "health"|"morale", leaves?: string, against?: string, ends?: {key: Op, n: Op}, need?: Op, most?: Op, or?: {key: Op, n: Op}}} AskRow keys: picks of the sheet's abilities; leaves: one of the module's words, or an effect's key; against: the row of the foe it holds against; ends: the test that ends what a failure leaves; or: the ability that pays at a worse rate, and how many of it count as one */
+/** @typedef {{trail?: Op, wins?: Partial<Record<"a"|"b", {wins: "empty"|"lead", at?: Op, beaten?: string}>>, back?: {of: "a"|"b", after: Op, n: Op}}} ChaseRow a chase's own: beaten: the row of the foe who has to be beaten as well */
+/** @typedef {{kind: import("../rules/group-ask-math.mjs").Ask["kind"], name?: Op, keys: Op[], difficulty?: Op, damage?: Op, track?: "health"|"morale", leaves?: string, against?: string, ends?: {key: Op, n: Op}, need?: Op, most?: Op, or?: {key: Op, n: Op}, chase?: ChaseRow}} AskRow keys: picks of the sheet's abilities; leaves: one of the module's words, or an effect's key; against: the row of the foe it holds against; ends: the test that ends what a failure leaves; or: the ability that pays at a worse rate, and how many of it count as one */
 
 /** A failure's cost as printed: a Damage Modifier alone is a die's. */
 const costFrom = (/** @type {string} */ words) => (/^[+-]\d+$/u.test(words) ? `d${words}` : words);
@@ -68,9 +69,11 @@ const costFrom = (/** @type {string} */ words) => (/^[+-]\d+$/u.test(words) ? `d
 export const beatAsksFrom = (rows, read) => {
   const n = (/** @type {Op|undefined} */ op) => (op ? Number(read(op) ?? 0) : 0);
   const word = (/** @type {Op|undefined} */ op) => (op ? said(read, op) : "");
-  return rows.map(({ kind, name, keys, difficulty, damage, track, leaves, against, ends, need, most, or }, i) => askFrom({
+  const winsOf = (/** @type {{wins: string, at?: Op, beaten?: string}|undefined} */ x) => ({ wins: x?.wins, at: n(x?.at), beaten: x?.beaten });
+  return rows.map(({ kind, name, keys, difficulty, damage, track, leaves, against, ends, need, most, or, chase }, i) => askFrom({
     id: `ask${i + 1}`, kind, track, leaves, against, name: word(name), keys: keys.map(word), difficulty: n(difficulty), damage: costFrom(word(damage)),
     endsKey: word(ends?.key), endsAt: n(ends?.n), need: n(need), most: n(most), orKey: word(or?.key), orCount: n(or?.n),
+    chase: { trail: n(chase?.trail), wins: { a: winsOf(chase?.wins?.a), b: winsOf(chase?.wins?.b) }, back: { of: chase?.back?.of, after: n(chase?.back?.after), n: n(chase?.back?.n) } },
   }));
 };
 

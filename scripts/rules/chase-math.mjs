@@ -93,14 +93,33 @@ export const isPooled = (/** @type {Contest} */ c) => c.kind === "chase" && Bool
 
 const otherSide = (/** @type {Side} */ side) => /** @type {Side} */ (side === "a" ? "b" : "a");
 
-/** How far a side is ahead of the other between two pools, below 0 behind: what all its tests beat their Difficulty by. */
-export const sideLead = (/** @type {Contest} */ c, /** @type {Side} */ side) => c.rows.reduce((n, r) => {
-  const countsFor = () => {
-    if (r.ride) return 0;
-    return r.side === side ? leadBy(r) : -leadBy(r);
-  };
-  return n + countsFor();
-}, 0);
+/** A side's own lead: what each of its tests beat its Difficulty by, added up, as each racer's is (SotS p. 61), whatever the other side's is. */
+export const sideLead = (/** @type {Contest} */ c, /** @type {Side} */ side) => c.rows.reduce((n, r) => n + (r.side === side && !r.ride ? leadBy(r) : 0), 0);
+
+/**
+ * The leads that win a chase as one line, caught at its left end and away at
+ * its right. A side that wins by its lead travels to its own end, from the
+ * other one, or from between them where both do. While nobody has said what
+ * lead wins, there is no way to travel.
+ * @param {Contest} c
+ * @param {(all: number) => number} stepOf how far apart the numbers along a line of this length stand
+ * @returns {{runs: {side: Side, n: number, from: number, long: number}[], ticks: {n: number, at: number}[]}|null} from, long and at: in parts of the line
+ */
+export function leadLine(c, stepOf) {
+  const far = (/** @type {Side} */ side) => (c.wins[side].wins === "lead" && c.wins[side].at > 0 ? Math.max(c.wins[side].at, sideLead(c, side)) : 0);
+  const [low, high] = [far("b"), far("a")];
+  const all = low + high;
+  if (c.kind !== "chase" || !all) return null;
+  const spot = (/** @type {number} */ x) => (low + x) / all;
+  const step = stepOf(all);
+  // the numbers of one side's way, one too near its end giving way to the end's own
+  const along = (/** @type {number} */ end) => [...Array.from({ length: Math.floor(end / step) }, (_, i) => (i + 1) * step).filter((x) => end - x > step / 2), ...(end ? [end] : [])];
+  const runs = /** @type {const} */ (["b", "a"]).filter((side) => far(side)).map((side) => {
+    const n = sideLead(c, side);
+    return { side, n, from: spot(side === "b" ? -n : 0), long: n / all };
+  });
+  return { runs, ticks: [...along(low).map((x) => ({ n: x, at: spot(-x) })), { n: 0, at: spot(0) }, ...along(high).map((x) => ({ n: x, at: spot(x) }))] };
+}
 
 /** Who still stands though a side has emptied the other's pool, where it has to beat them as well; or null. */
 export const stillStands = (/** @type {Contest} */ c, /** @type {Side} */ side) => (c.wins[side].wins === "empty" && c.dry === otherSide(side) ? (c.rows.find((r) => r.id === c.wins[side].beaten && !r.out) ?? null) : null);
@@ -413,8 +432,11 @@ export const ended = (/** @type {Contest} */ c, /** @type {""|Side|"none"} */ fi
   return { ...turn(c, null), ask: null, fight, over: winnersNow() };
 };
 
-/** Whether one more test by a side gives points back, between two pools. */
-export const givesBack = (/** @type {Contest} */ c, /** @type {Side} */ side) => isPooled(c) && c.back.after > 0 && c.back.n > 0 && side === c.back.of && c.made[side] + 1 === c.back.after;
+/** Whether a test gives points back, between two pools: c as it stood before it, next after it. */
+export const givesBack = (/** @type {Contest} */ c, /** @type {Contest} */ next) => isPooled(c) && c.back.after > 0 && c.back.n > 0 && c.made[c.back.of] + 1 === c.back.after && next.made[c.back.of] === c.back.after && !next.over;
+
+/** Whether every side that wins by a lead has its number. */
+export const saysLeads = (/** @type {Pick<Contest, "wins">} */ c) => Object.values(c.wins).every((w) => w.wins !== "lead" || w.at > 0);
 
 /** A race that ended in a tie runs one round more, for everyone still in it. */
 export const oneMore = (/** @type {Contest} */ c) => begin(each({ ...c, over: null, begun: false, round: c.round + 1, rounds: c.round + 1, used: {}, said: [] }, () => true, () => ({ done: false })));

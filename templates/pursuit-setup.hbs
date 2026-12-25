@@ -5,6 +5,7 @@
   <label>{{localize "SOTS-EXTRAS.Pursuit.ActAdds"}} <input type="number" min="0" step="1" name="act" value="{{act}}"></label><label>{{localize "SOTS-EXTRAS.Pursuit.ActTo"}} <select name="where">{{selectOptions wheres selected=where}}</select></label>
   <button type="button" class="sots-pursuit-press is-main is-end" data-action="begin" {{#unless ready}}disabled{{/unless}}>{{localize "SOTS-EXTRAS.Pursuit.Start"}}</button>
 </div>
+{{#each from}}<p class="sots-pursuit-say sots-pursuit-row">{{this}}</p>{{/each}}
 <div class="sots-pursuit-say sots-pursuit-row">
 {{#if picked}}<b>{{picked.name}}</b>
   {{#each picked.sides}}<button type="button" class="sots-pursuit-press" data-action="place" data-id="{{../picked.id}}" data-to="{{side}}">{{says}}</button>{{/each}}

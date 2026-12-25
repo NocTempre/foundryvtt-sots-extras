@@ -108,14 +108,15 @@ export const isMet = (/** @type {Call} */ call) => addsUp(call.ask) && countOf(c
 
 /**
  * Whether a hero may roll now. A test from each is rolled once; tests that
- * add up go round the table again until enough have passed.
+ * add up go round the table again until enough have passed, past those with nothing to roll.
  * @param {Call} call
  * @param {number} at the hero's place
+ * @param {(at: number) => boolean} [able] whether the hero at a place has an ability to roll
  */
-export function mayTry(call, at) {
+export function mayTry(call, at, able = () => true) {
   const made = call.heroes.map((_, i) => triesOf(call).filter((x) => x.at === i).length);
   if (call.ask.kind === "each") return made[at] === 0;
-  return call.ask.kind === "sum" && !isMet(call) && made[at] === Math.min(...made);
+  return call.ask.kind === "sum" && !isMet(call) && made[at] <= Math.min(...made.filter((_, i) => able(i)));
 }
 
 /**

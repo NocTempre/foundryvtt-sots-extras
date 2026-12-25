@@ -38,6 +38,11 @@ void test("tests that add up go round the table until enough have passed", () =>
   assert.deepEqual([isMet(done), mayTry(done, 0)], [true, false]);
 });
 
+void test("tests that add up don't wait for a hero with nothing to roll", () => {
+  const failed = call({ kind: "sum", need: 1 }, { tries: { x: tried(0, 0, false) } });
+  assert.deepEqual([mayTry(failed, 0), mayTry(failed, 0, (at) => at === 0), mayTry(failed, 0, () => false)], [false, true, true]);
+});
+
 void test("points: so many a round, and another ability at a worse rate", () => {
   const ask = { kind: "points", keys: ["spirit-sight"], need: 4, most: 1, orCount: 3, orKey: "bind-wounds" };
   const one = call(ask, { paid: { x: paid(0, "r1") } });

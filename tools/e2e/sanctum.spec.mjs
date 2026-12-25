@@ -184,6 +184,8 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
     await ok.click();
     await expect.poll(() => held()).toEqual({ name: "The Lamp Loft", points: 6, pools: {} });
 
+    // the adventure's end took the Lifestyle that points come back by, so it is paid for again
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).setFlag("sots-extras", "sheet", { lifestyleLevel: 2 }), one);
     // a second beside it, past the limit, which is the GM's to pass; two of three ranks come along
     await expect(dialog).toHaveCount(0);
     await put("Athletics");

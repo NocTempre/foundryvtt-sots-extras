@@ -168,7 +168,7 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
     await expect(hops).not.toContainText("Apologize to a frog.");
     // nor does its own window say
     await hops.locator("[data-action=openLink]").click();
-    const own = player.locator(".application.sheet.item", { hasText: "The hops" });
+    const own = player.locator(".application.sheet", { hasText: "The hops", has: player.locator('label[title="Effect"]') });
     const field = (/** @type {string} */ name) => own.locator(`label[title="${name}"]`);
     await expect(field("Effect")).toBeVisible();
     for (const name of ["Stage 1", "Stage 2", "Escape clause", "Players see its escape clause"]) await expect(field(name)).toBeHidden();

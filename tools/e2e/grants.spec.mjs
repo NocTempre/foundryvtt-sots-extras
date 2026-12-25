@@ -131,6 +131,9 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
       await dialog.locator("[name=reason]").selectOption("momentous");
       await expect(given("advance").locator("[data-g=n]")).toHaveValue("7");
       await dialog.locator("[name=reason]").selectOption("end");
+      // of no adventure the world holds, whose own rewards would come along
+      const which = dialog.locator("[name=adventure]");
+      if (await which.count()) await which.selectOption("");
       await expect(given("advance").locator("[data-g=n]")).toHaveValue("5");
       const wealth = await more("wealth");
       await wealth.locator("[data-treasure]").selectOption({ index: 2 });

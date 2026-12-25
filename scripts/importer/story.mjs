@@ -5,13 +5,16 @@
  */
 import { readerOf } from "./article.mjs";
 import { typedScenes } from "./clues.mjs";
+import { rewardsFrom } from "./parts.mjs";
 
 /** @typedef {import("./article.mjs").WebOp} WebOp */
 /** @typedef {Omit<import("./clues.mjs").Row, "page"|"x"|"y"> & {block: number}} StoryRow a book's row, at a block */
 /** @typedef {{key: string, scene: number, block: number, fields: {name: WebOp, biography: WebOp[]}}} PersonRow someone the article names without stats, by the scene they are met in */
-/** @typedef {{key: string, text: [number, number], omit?: number[], rows: StoryRow[], people?: PersonRow[]}} Adventure text: the first and last block that is told of it; omit: those that only say which scenes lead where, which the rows say */
+/** @typedef {{key: string, block: number, of: string, name: WebOp}} AwayRow a foe the article names and a book prints; of: that book's stamp for it */
+/** @typedef {import("./parts.mjs").RewardRow & {block: number}} RewardRow */
+/** @typedef {{key: string, text: [number, number], omit?: number[], rows: StoryRow[], people?: PersonRow[], away?: AwayRow[], rewards?: RewardRow[]}} Adventure text: the first and last block that is told of it; omit: those that only say which scenes lead where, which the rows say */
 /** @typedef {{key: string, scene: number, name: string, biography: string}} Person */
-/** @typedef {{blocks: import("./adventure.mjs").Block[], scenes: import("./clues.mjs").TypedScene[], people: Person[], unread: string[]}} Story unread: the rows nothing was found for */
+/** @typedef {{blocks: import("./adventure.mjs").Block[], scenes: import("./clues.mjs").TypedScene[], people: Person[], away: {key: string, of: string, name: string}[], rewards: ReturnType<typeof rewardsFrom>, unread: string[]}} Story unread: the rows nothing was found for */
 
 /** The level of a heading within a chapter. */
 const UNDER = 3;
@@ -25,7 +28,7 @@ export const placed = (/** @type {StoryRow} */ { block, ...row }) => ({ ...row, 
  * @param {import("./clues.mjs").Ability[]} abilities the sheet's
  * @returns {Story}
  */
-export function storyAt({ text: [from, to], omit = [], rows, people = [] }, all, abilities) {
+export function storyAt({ text: [from, to], omit = [], rows, people = [], away = [], rewards = [] }, all, abilities) {
   const depth = all.flatMap(({ kind }) => (/^h\d$/u.test(kind) ? [Number(kind[1])] : []));
   const top = Math.min(...depth);
   // a foe's name heads its stat block, whatever the site sets it in
@@ -43,5 +46,7 @@ export function storyAt({ text: [from, to], omit = [], rows, people = [] }, all,
     const said = (/** @type {WebOp} */ op) => String(readerOf(all, { block })(op) ?? "");
     return { key, scene, name: said(fields.name), biography: fields.biography.map(said).join("\n") };
   });
-  return { blocks, scenes, people: read, unread: [...rows.filter((r) => r.block < from || r.block > to), ...read.filter((p) => !p.name || !p.biography)].map((r) => r.key) };
+  const named = away.map(({ key, block, of, name }) => ({ key, of, name: String(readerOf(all, { block })(name) ?? "") }));
+  const given = rewards.flatMap(({ block, ...row }) => rewardsFrom([row], (op) => readerOf(all, { block })(/** @type {WebOp} */ (op))));
+  return { blocks, scenes, people: read, away: named, rewards: given, unread: [...rows.filter((r) => r.block < from || r.block > to), ...read.filter((p) => !p.name || !p.biography), ...named.filter((f) => !f.name)].map((r) => r.key) };
 }

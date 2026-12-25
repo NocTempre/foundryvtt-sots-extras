@@ -293,7 +293,9 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
       if (numbers(to).length) clue.scenes = numbers(to);
       if (at.length) clue.beats = at;
     }
-    const fights = row.foes?.length ? [...scene.fights, { title: scene.title, foes: row.foes, ...manyOf(row) }] : scene.fights;
+    // those whose blocks stand under the scene's own heading fight beside those it brings from elsewhere
+    const own = scene.fights.find((f) => f.title === scene.title);
+    const fights = row.foes?.length ? [...scene.fights.filter((f) => f !== own), { title: scene.title, foes: [...(own?.foes ?? []), ...row.foes], ...manyOf(row) }] : scene.fights;
     return { ...scene, fights, sections: kept.map(({ key: _, ...x }) => x) };
   });
 }

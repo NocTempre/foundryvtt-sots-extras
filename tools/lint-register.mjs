@@ -397,15 +397,21 @@ const tellingOk = (where, row, rows, known) => {
  * @param {any[]} foes the article's
  */
 const storyOk = (where, story, foes) => {
-  only(where, story, ["key", "text", "rows"], ["omit", "people"]);
+  only(where, story, ["key", "text", "rows"], ["omit", "people", "away", "rewards"]);
   const [from, to] = story.text ?? [];
   if (!(from <= to)) problems.push(`${where}: its text ends before it starts`);
   const rows = story.rows ?? [];
   if (new Set(rows.map((/** @type {any} */ r) => r.key)).size !== rows.length) problems.push(`${where}: two rows with one key`);
   for (const row of rows) {
-    tellingOk(`${where} ${row.key}`, row, rows, { foe: (k) => foes.some((f) => f.key === k), hero: () => false, table: () => false });
+    tellingOk(`${where} ${row.key}`, row, rows, { foe: (k) => [...foes, ...(story.away ?? [])].some((f) => f.key === k), hero: () => false, table: () => false });
     if (!(row.block >= from && row.block <= to)) problems.push(`${where} ${row.key}: outside its text`);
   }
+  for (const f of story.away ?? []) {
+    only(`${where} ${f.key}`, f, ["key", "block", "of", "name"]);
+    if (!isPrinted(f.of)) problems.push(`${where} ${f.key}: ${f.of} is no foe of a register`);
+    opOk(`${where} ${f.key}`, f.name, TEXT);
+  }
+  for (const row of story.rewards ?? []) rewardOk(where, row, ["block"]);
   for (const p of story.people ?? []) {
     only(`${where} ${p.key}`, p, ["key", "scene", "block", "fields"]);
     only(`${where} ${p.key} fields`, p.fields, ["name", "biography"]);
@@ -477,6 +483,13 @@ const thingOk = (where, row, e) => {
 };
 /** What an adventure's rewards are of. */
 const REWARDS = ["advance", "wealth", "favor", "grudge", "ally", "enemy"];
+/** What an adventure gives, a row of its own; an article's also says its block. */
+const rewardOk = (/** @type {string} */ where, /** @type {any} */ row, /** @type {string[]} */ at = []) => {
+  only(`${where} reward`, row, ["kind", "n", ...at], ["name", "when", "one"]);
+  if (!REWARDS.includes(row.kind)) problems.push(`${where}: no reward of the kind ${row.kind}`);
+  opOk(`${where} reward`, row.n, ["number"]);
+  for (const op of [row.name, row.when]) if (op) opOk(`${where} reward`, op, TEXT);
+};
 /**
  * One of an adventure's maps: its rooms, and the ways between them.
  * @param {string} where
@@ -507,12 +520,7 @@ const mapOk = (where, map, e, entryOf) => {
  */
 const partsOk = (where, e, entryOf) => {
   if (e.rewards) only(`${where} rewards`, e.rewards, ["page", "rows"]);
-  for (const row of e.rewards?.rows ?? []) {
-    only(`${where} reward`, row, ["kind", "n"], ["name", "when", "one"]);
-    if (!REWARDS.includes(row.kind)) problems.push(`${where}: no reward of the kind ${row.kind}`);
-    opOk(`${where} reward`, row.n, ["number"]);
-    for (const op of [row.name, row.when]) if (op) opOk(`${where} reward`, op, TEXT);
-  }
+  for (const row of e.rewards?.rows ?? []) rewardOk(where, row);
   for (const map of e.maps ?? []) mapOk(where, map, e, entryOf);
 };
 /** Whether a stamp is one a foe of some register has. */
@@ -590,7 +598,7 @@ const extraOk = (where, row, own) => {
   piecesOk(where, row.pieces, own);
   // only a table may go by the article's title
   if (!row.name && row.kind !== "table") problems.push(`${where}: no name`);
-  if (!["profession", "ability", "talent", "sphere", "name", "table"].includes(row.kind)) problems.push(`${where}: no kind ${row.kind}`);
+  if (!["profession", "ability", "talent", "sphere", "gear", "name", "table"].includes(row.kind)) problems.push(`${where}: no kind ${row.kind}`);
   knownOk(where, [...(row.abilities ?? []), ...(row.social ?? [])]);
   for (const key of row.own ?? []) if (!own.includes(key)) problems.push(`${where}: the article brings no ${key}`);
   for (const flag of row.does ?? []) if (!["opens", "wracks", "choose"].includes(flag)) problems.push(`${where}: an ability does no ${flag}`);

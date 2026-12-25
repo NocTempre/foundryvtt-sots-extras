@@ -116,6 +116,7 @@
           "ability": "Investigative ability",
           "talent": "Talent",
           "sphere": "Sphere",
+          "gear": "Sorcerous Gear",
           "name": "Another name for an ability",
           "table": "Table to roll on"
         },

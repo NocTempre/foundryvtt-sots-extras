@@ -68,4 +68,4 @@ Whatever a book has many of is a list, `rows`, such as `{"key": "clue12", "page"
 A `layout` is measured once and shared by pages that look the same: `at` is where its first label stood, and each entry's
 own `at` where that label stands on its page. What such a page sets in its own way, as a hero's gear, is the entry's `fields`.
 Measure with the pdf.js named in `pdfjs`. `npm run register:format` writes one row or op a line, so changes merge.
-`register/web/` holds online articles, a place being a `"block"` of text counted from 0. An article may also give `rules` (numbers by rules key), `extras` (Professions, abilities, Talents, tables) and, with `journal`, its text. `adventure` holds its `rows` and `people` as a book's, the blocks of its `text` and those to `omit`.
+`register/web/` holds online articles, a place being a `"block"` of text counted from 0. An article may also give `rules` (numbers by rules key), `extras` (Professions, abilities, Talents, tables) and, with `journal`, its text. `adventure` holds its `rows` and `people` as a book's, the blocks of its `text` and those to `omit`; `away` its foes a book prints (`of`, `name`), `rewards` rows as a book's.

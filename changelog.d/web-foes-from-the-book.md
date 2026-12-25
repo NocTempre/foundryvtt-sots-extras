@@ -1,0 +1,1 @@
+- Foes that an online adventure takes from the core book come in with it and stand in its scenes; their numbers come in with that book, and until then they wait to be filled in.

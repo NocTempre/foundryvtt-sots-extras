@@ -23,7 +23,8 @@ import { writeTable } from "./roll-table.mjs";
 import { extraValues, numbersKey, pageOf, typedExtra, typedNumbers } from "./extras.mjs";
 import { foeFields } from "./foe.mjs";
 import { heroValues, typedHero } from "./hero.mjs";
-import { allegianceUuid, putItems, writeJournal } from "./book-docs.mjs";
+import { allegianceUuid, foeFolder, putItems, writeJournal } from "./book-docs.mjs";
+import { registers } from "./book-pages.mjs";
 import { putFoes, writeNpc } from "./book-foes.mjs";
 import { putAdventure } from "./book-adventure.mjs";
 import { putHero } from "./book-hero.mjs";
@@ -31,6 +32,7 @@ import { noteImport, reportRules, writeFactions } from "./book-import.mjs";
 import { SHEET_ABILITIES, typedFoe, typedFor } from "./book-read.mjs";
 import { fieldFor, foeReview, tellingItems } from "./book-review.mjs";
 import { Keeper } from "./keep.mjs";
+import { fillStandIns, missingBooks, writeStandIns } from "./stand-in.mjs";
 import { workedOn } from "./take-out.mjs";
 
 const t = words("Import");
@@ -281,7 +283,7 @@ async function putAncestries(source, list, keeper) {
 }
 
 /** The kinds the other entries are stamped with. */
-const EXTRA = { profession: "profession", ability: "houseAbility", talent: "houseTalent", sphere: "sphere", name: "houseName" };
+const EXTRA = { profession: "profession", ability: "houseAbility", talent: "houseTalent", sphere: "sphere", name: "houseName", gear: "houseGear" };
 
 /**
  * Professions, abilities and Talents as a table keeps them: the abilities
@@ -301,6 +303,8 @@ async function putExtras(source, list, keeper) {
   if (talents.length) results.push(await putItems(job, { id: EXTRA.talent, label: t("Web.Talents") }, talents));
   const spheres = of("sphere").map((x) => ({ key: x.key, name: x.name, type: "equipment", page: 0, system: { categoryId: "sphere", fields: {}, notes: paragraph(x.text) } }));
   if (spheres.length) results.push(await putItems(job, { id: EXTRA.sphere, label: CATEGORIES.sphere.name }, spheres));
+  const gear = of("gear").map((x) => ({ key: x.key, name: x.name, type: "equipment", page: 0, system: { categoryId: "sorcerous", fields: {}, notes: x.text.split("\n\n").map(paragraph).join("") } }));
+  if (gear.length) results.push(await putItems(job, { id: EXTRA.gear, label: CATEGORIES.sorcerous.name }, gear));
   const names = of("name").map((x) => ({ key: x.key, name: x.name, type: ABILITY_ITEM, page: 0, system: { kind: "talent", ability: x.abilities[0], note: x.text } }));
   if (names.length) results.push(await putItems(job, { id: EXTRA.name, label: t("Web.Names") }, names));
   const rows = [];
@@ -380,10 +384,56 @@ const creditOf = (/** @type {Site} */ { site }, /** @type {Read} */ a) => `<p>${
  * @param {ReturnType<typeof sourceOfSite>} source
  * @param {Read} article
  */
-const foesHere = (source, { read }) => new Map((read?.foes ?? []).flatMap((foe) => {
+const foesHere = (source, { read, story }) => new Map([...(read?.foes ?? []), ...(story?.away ?? []).map(({ key }) => ({ key, many: null }))].flatMap((foe) => {
   const actor = game.actors?.find((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.id === `${source.book.id}.${foe.key}`);
   return actor ? [[foe.key, { uuid: actor.uuid, name: actor.name, many: foe.many }]] : [];
 }));
+
+/**
+ * The foes an adventure names and a book prints, with that book's numbers
+ * where the world has it and blank until then.
+ * @param {ReturnType<typeof sourceOfSite>} source
+ * @param {import("./story.mjs").Story} story
+ * @param {Keeper} keeper
+ */
+async function putStandIns(source, { away }, keeper) {
+  const foes = away.filter((f) => f.name);
+  if (!foes.length) return [];
+  const known = await registers();
+  const placeOf = (/** @type {string} */ of) => {
+    const [id, ...own] = of.split(".");
+    const reg = known.find((r) => r.book.id === id);
+    const row = Object.values(reg?.entries ?? {}).flatMap((e) => e.rows ?? []).find((r) => r.id === own.join("."));
+    return `${reg?.book.short ?? id} p. ${Number(row?.page) - (reg?.book.folio ?? 0)}`;
+  };
+  const folder = await foeFolder(source);
+  const made = await writeStandIns(source.book, foes.map((f) => ({ ...f, page: placeOf(f.of) })), String(folder?.id));
+  const { blank } = await fillStandIns(keeper);
+  return missingBooks(blank.filter((a) => made.some((m) => m.id === a.id))).map((name) => ({ name, misses: [], note: true }));
+}
+
+/**
+ * An article's adventure as a table keeps it: its people, the foes a book
+ * prints, its scenes and clues, and what it gives.
+ * @param {{site: Site, source: ReturnType<typeof sourceOfSite>, skip: Set<string>, keeper: Keeper}} job skip: the keys left unchecked
+ * @param {Read} a
+ * @param {import("./story.mjs").Adventure} adventure
+ * @param {import("./story.mjs").Story} story
+ */
+async function putStory({ site, source, skip, keeper }, a, adventure, story) {
+  const results = [];
+  for (const person of story.people.filter((p) => !skip.has(p.key))) results.push(await writeNpc({ reg: source, keeper }, person.key, { kind: "npc", scene: person.scene, adventure: adventure.key }, typedPerson(source, person)));
+  results.push(...(await putStandIns(source, story, keeper)));
+  const foes = foesHere(source, a);
+  const links = adventure.rows.flatMap((r) => (r.foe ? [{ page: r.block, x: 0, y: 0, uuid: foes.get(r.foe)?.uuid ?? "" }] : [])).filter((l) => l.uuid);
+  results.push(await putAdventure(source, adventure.key, { title: a.title, blocks: story.blocks, links, scenes: story.scenes, foes, misses: story.unread, credit: creditOf(site, a) }, skip, keeper));
+  const journal = /** @type {any} */ (game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === `${source.book.id}.${adventure.key}`));
+  if (!journal) return results;
+  if (story.rewards.length && journal.getFlag(MODULE_ID, "rewards") === undefined) await journal.setFlag(MODULE_ID, "rewards", { page: "", rows: story.rewards });
+  // every adventure opens on its title scene; an article prints no questions for it
+  await newTitle(journal);
+  return results;
+}
 
 /**
  * Writes what the articles hold into the world, all but what the GM left out.
@@ -419,17 +469,7 @@ export async function writeArticles(site, articles, skip = new Set(), keeper = n
       for (const hero of read?.heroes ?? []) if (!skip.has(hero.key)) results.push(await putHero({ reg: from, keeper }, hero.key, typedHero(hero, typedFor(source, hero.key)), people));
     }
   }
-  for (const a of articles) {
-    const { adventure } = a.article;
-    if (!adventure || !a.story || !picked(adventure.key)) continue;
-    for (const person of a.story.people.filter((p) => picked(p.key))) results.push(await writeNpc({ reg: source, keeper }, person.key, { kind: "npc", scene: person.scene, adventure: adventure.key }, typedPerson(source, person)));
-    const foes = foesHere(source, a);
-    const links = adventure.rows.flatMap((r) => (r.foe ? [{ page: r.block, x: 0, y: 0, uuid: foes.get(r.foe)?.uuid ?? "" }] : [])).filter((l) => l.uuid);
-    results.push(await putAdventure(source, adventure.key, { title: a.title, blocks: a.story.blocks, links, scenes: a.story.scenes, foes, misses: a.story.unread, credit: creditOf(site, a) }, skip, keeper));
-    // every adventure opens on its title scene; an article prints no questions for it
-    const journal = game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === `${source.book.id}.${adventure.key}`);
-    if (journal) await newTitle(journal);
-  }
+  for (const a of articles) if (a.article.adventure && a.story && picked(a.article.adventure.key)) results.push(...(await putStory({ site, source, skip, keeper }, a, a.article.adventure, a.story)));
   await noteImport(source, worked, 0, articles.filter((a) => a.read).map((a) => a.key));
   return results;
 }

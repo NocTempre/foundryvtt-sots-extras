@@ -35,7 +35,7 @@
     "case": "Adventure 5: emptying a pool is announced as victory although the leader is still standing.",
     "state": "flaw",
     "test": "tools/e2e/adventure-tools.spec.mjs",
-    "failed": "Never seen to fail: its test has not run on the build before the fix, where a battle was won by the pool alone (PBoS p. 152)."
+    "failed": "Never seen to fail: its test has not run on the build before the fix, where a battle was won by the pool alone (PBoS p. 159)."
   },
   {
     "n": 6,

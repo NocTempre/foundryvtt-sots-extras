@@ -9,7 +9,6 @@
  */
 import { MODULE_ID } from "./pack.mjs";
 import { library, upload } from "./art.mjs";
-import { handoutOf } from "../adventure/handouts.mjs";
 import { firstCrop, fitCrop, resizeCrop } from "./crop-math.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { words } from "../text.mjs";
@@ -40,26 +39,11 @@ async function savePortrait(actor, blob) {
   await actor.update({ img: `${path}?v=${Date.now()}` });
 }
 
-/** Pictures that give nothing away, which any user may pick from. */
-const OPEN_USES = new Set(["cover", "logo", "paper", "ribbon"]);
-
 /**
- * The imported pictures this user may pick from: all of them for the GM; for
- * a player only those that give nothing away and those the GM has put in
- * front of the table.
- * @returns {import("./art.mjs").Imported[]}
+ * The imported pictures this user may pick from: all of them for the GM, the
+ * portraits for a player. The others could give an adventure away.
  */
-function open() {
-  const all = library();
-  if (game.user?.isGM) return all;
-  let shown = /** @type {string[]} */ ([]);
-  try {
-    shown = (/** @type {any} */ (game.settings?.get(MODULE_ID, "stage"))?.shown ?? []).map((/** @type {string} */ uuid) => handoutOf(uuid)?.img ?? "");
-  } catch {
-    // no stage yet
-  }
-  return all.filter((e) => OPEN_USES.has(e.use) || shown.includes(e.path));
-}
+const open = () => library().filter((e) => game.user?.isGM || e.use === "foe");
 
 /**
  * @typedef {object} Slot where a picked picture goes
@@ -116,7 +100,8 @@ export class ArtPicker extends RedrawsParts(HandlebarsApplicationMixin(Applicati
       ...context,
       slot: { title: this.#slot.title, target: this.#slot.target, note: this.#slot.note },
       picked: this.#picked,
-      kinds: [...kinds.map((use) => ({ use, label: game.i18n?.localize(`SOTS-EXTRAS.Picker.Kind.${use}`) ?? use, on: use === this.#kind })), { use: "all", label: t("AllKinds"), on: this.#kind === "all" }],
+      // one kind alone leaves nothing to choose
+      kinds: kinds.length < 2 ? [] : [...kinds.map((use) => ({ use, label: game.i18n?.localize(`SOTS-EXTRAS.Picker.Kind.${use}`) ?? use, on: use === this.#kind })), { use: "all", label: t("AllKinds"), on: this.#kind === "all" }],
       books,
       entries: shown.map((e) => ({ ...e, kind: game.i18n?.localize(`SOTS-EXTRAS.Import.Use.${e.use}`) ?? e.use, on: e.path === this.#chosen })),
       chosen: Boolean(this.#chosen),

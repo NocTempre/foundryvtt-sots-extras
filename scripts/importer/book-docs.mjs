@@ -52,7 +52,7 @@ export const idIn = (/** @type {any} */ collection, /** @type {string} */ stamp)
  * @returns {{img?: string}}
  */
 export function pictured(art, key) {
-  const picture = art.find((a) => a.use === "item" && a.of === key);
+  const picture = art.find((a) => ["item", "foe"].includes(a.use) && a.of === key);
   return picture ? { img: picture.path } : {};
 }
 

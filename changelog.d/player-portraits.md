@@ -1,0 +1,1 @@
+- A player who picks a picture is offered every portrait you imported, the Professions' figures among them, and nothing else: covers, banners and handouts could give an adventure away. Import the core book again to have the Professions' figures there.

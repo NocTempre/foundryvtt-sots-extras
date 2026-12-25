@@ -173,6 +173,7 @@
   width: auto;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
 }
 

@@ -11,6 +11,7 @@
   margin-bottom: var(--sots-extras-space-8);
   padding: var(--sots-extras-space-4) var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) dashed transparent;
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras .sots-scene-list.is-over {

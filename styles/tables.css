@@ -29,6 +29,7 @@
 .sots-extras.sots-frame .sots-table td select,
 .sots-extras.sots-frame .sots-table td textarea {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: inherit;
@@ -69,6 +70,7 @@
   width: auto;
   flex: none;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
 }

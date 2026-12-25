@@ -169,6 +169,9 @@
   --sots-extras-size-list: 9rem; /* the least a list with no natural end shows of itself, about six rows */
   --sots-extras-size-edge: 2px;
   --sots-extras-size-bend: 4px;
+  --sots-extras-size-nook: 0;
+  --sots-extras-shape-window: round;
+  --sots-extras-shape-window-clip: none;
   --sots-extras-size-inside: 0.5rem;
 
   /* A box: its outline, its rounding and the line over its cut corner; a banner; the line under a title bar */

@@ -44,6 +44,16 @@
   background: color-mix(in srgb, var(--sots-extras-ink) 15%, transparent);
 }
 
+/* a page's own buttons: Foundry's dark interface names their colours on each */
+.sots-extras.sots-dressed .journal-entry-content button {
+  --button-text-color: var(--sots-extras-ink);
+  --button-border-color: var(--sots-extras-ink);
+  --button-background-color: var(--sots-extras-paper);
+  --button-hover-text-color: var(--sots-extras-cream);
+  --button-hover-border-color: var(--sots-extras-ink);
+  --button-hover-background-color: var(--sots-extras-ink);
+}
+
 /* its search, its locks and what folds it: ink on the paper, as in any window */
 .sots-extras.sots-dressed .journal-sidebar :is(search, .action-buttons, .directory-header, header) button {
   background: none;

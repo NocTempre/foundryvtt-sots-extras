@@ -48,7 +48,7 @@ const said = (/** @type {string} */ icon) => icon.replaceAll("-", " ");
 class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-icons",
-    classes: ["sots-extras", "sots-frame", "sots-icons"],
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-icons"],
     window: { title: "SOTS-EXTRAS.Style.Icons.Title" },
     position: opensAt("form", "tall"),
     actions: { pick: IconPicker.#onPick, use: IconPicker.#onUse, browse: IconPicker.#onBrowse },

@@ -17,8 +17,8 @@ const t = words("WebTools");
 export class FoeTextApp extends PasteApp {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: `${MODULE_ID}-foe-text`,
-    classes: ["sots-extras", "sots-frame", "sots-official", "sots-foe-text"],
-    window: { title: "SOTS-EXTRAS.WebTools.Bring.foe", icon: "fa-solid fa-skull", resizable: true },
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-official", "sots-foe-text"],
+    window: { title: "SOTS-EXTRAS.WebTools.Bring.foe", icon: "fa-solid fa-skull" },
     position: opensAt("note"),
   });
 

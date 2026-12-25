@@ -209,8 +209,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     const knife = hero.locator(".sots-grow-row", { hasText: "Knife throwing" });
     await expect(knife.locator("[data-action=damage]")).toHaveCount(0);
     await knife.locator(".sots-name").click({ button: "right" });
-    await gm.locator(".sots-roll-dialog [data-action=toggleControls]").click();
-    await gm.locator("#context-menu li", { hasText: "What it does" }).click();
+    await gm.locator(".sots-roll-dialog [data-menu=sotsDoes]").click();
     // the window it opens has the same look: only the roll's own goes
     await expect(gm.locator(".sots-roll-dialog [name=spend]")).toHaveCount(0);
     const does = gm.locator("dialog.application", { hasText: "What it does: Knife throwing" });
@@ -239,8 +238,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     const dragon = hero.locator("[data-item-id]", { hasText: "Dragon ancestry" });
     await dragon.locator(".sots-name").click({ button: "right" });
     await expect(dragon.locator(".sots-swords")).toHaveCount(0);
-    await gm.locator(".sots-roll-dialog [data-action=toggleControls]").click();
-    await gm.locator("#context-menu li", { hasText: "What it does" }).click();
+    await gm.locator(".sots-roll-dialog [data-menu=sotsDoes]").click();
     await expect(gm.locator(".sots-roll-dialog [name=spend]")).toHaveCount(0);
     const breath = gm.locator("dialog.application", { hasText: "What it does: Dragon ancestry" });
     await breath.locator("[name=attacks]").check();
@@ -260,8 +258,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await toTab(hero, "general");
     const sorcery = hero.locator(".sots-grow-row", { hasText: "Sorcery" });
     await sorcery.locator(".sots-name").click({ button: "right" });
-    await gm.locator(".sots-roll-dialog [data-action=toggleControls]").click();
-    await gm.locator("#context-menu li", { hasText: "What it does" }).click();
+    await gm.locator(".sots-roll-dialog [data-menu=sotsDoes]").click();
     await expect(gm.locator(".sots-roll-dialog [name=spend]")).toHaveCount(0);
     const pick = gm.locator("dialog.application", { hasText: "What it does: Sorcery" });
     await pick.locator("[name=track]").selectOption("morale");

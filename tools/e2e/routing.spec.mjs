@@ -69,8 +69,7 @@ test("a hit drains a General pool first, and the GM can take it back", async ({ 
     const hero = gm.locator(".sots-hero:not(.sots-foe)");
     await toTab(hero, "general");
     await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click({ button: "right" });
-    await gm.locator(".sots-roll-dialog [data-action=toggleControls]").click();
-    await gm.locator("#context-menu li", { hasText: "What it does" }).click();
+    await gm.locator(".sots-roll-dialog [data-menu=sotsDoes]").click();
     await expect(gm.locator(".sots-roll-dialog").filter({ hasText: "Roll once" })).toHaveCount(0);
     const dialog = gm.locator("dialog.application");
     await dialog.locator("[name=drain]").fill("highest-general");

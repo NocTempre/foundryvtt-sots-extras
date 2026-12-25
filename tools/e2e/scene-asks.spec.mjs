@@ -6,7 +6,7 @@
  * is deleted after.
  */
 import fs from "node:fs";
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { expect, penOn, test, toPageOf } from "./fixtures.mjs";
 import { drawer } from "./lf.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
@@ -53,6 +53,7 @@ test("any scene asks the table, and a clue can be one hero's and cost them", { t
     // the clue's sheet: whom it is meant for, and what finding it costs
     await gm.evaluate((name) => /** @type {any} */ (game).items.getName(`${name} own`).sheet.render({ force: true }), NAME);
     const sheet = gm.locator(".sots-clue");
+    await penOn(sheet);
     const pick = sheet.locator("multi-select[name='system.meant']");
     await toPageOf(pick);
     await expect(pick.locator("select")).toHaveAccessibleName("Meant for");

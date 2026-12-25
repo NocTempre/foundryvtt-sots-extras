@@ -5,7 +5,7 @@
  * picks the clue it follows, retitling a beat in the scene's settings keeps
  * its clues, and removing one hands its clues to the beat before it.
  */
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { expect, penOn, test, toPageOf } from "./fixtures.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
 
 test("beats have ids: clues move by id, survive a retitle, and a removed beat's clues are kept", async ({ gm }) => {
@@ -31,6 +31,7 @@ test("beats have ids: clues move by id, survive a retitle, and a removed beat's 
   // the clue's sheet picks its beat; the scene's list follows
   await gm.evaluate((id) => /** @type {any} */ (game).items.get(id).sheet.render({ force: true }), picked.clue);
   const sheet = gm.locator(".sots-clue");
+  await penOn(sheet);
   await expect(sheet.locator("select[name=beat]")).toHaveValue(picked.from);
   await toPageOf(sheet.locator("select[name=beat]"));
   await sheet.locator("select[name=beat]").selectOption(picked.to);

@@ -497,13 +497,13 @@
   display: none;
 }
 
-.sots-extras.sots-roll-dialog .sots-shows {
+.sots-extras.sots-roll-dialog :is(.sots-shows, .sots-board-menu) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sots-extras-space-4) var(--sots-extras-space-16);
 }
 
-.sots-extras.sots-roll-dialog .sots-shows button {
+.sots-extras.sots-roll-dialog :is(.sots-shows, .sots-board-menu) button {
   flex: none;
   width: auto;
   border: 0;
@@ -618,7 +618,7 @@
   color: var(--sots-extras-on-fill);
 }
 
-.sots-extras.sots-board .sots-shows button,
+.sots-extras.sots-board :is(.sots-shows, .sots-board-menu) button,
 .sots-extras.sots-board .sots-roll-levels button,
 .sots-extras.sots-board .sots-roll-switch button {
   color: var(--sots-extras-ink);

@@ -1,6 +1,5 @@
 /*
- * The one frame of every window the module opens, a sheet, a tool or a
- * question alike: the title bar, which also drags it, the line round it, the
+ * The one frame of every window the module opens: the title bar, which also drags it, the line round it, the
  * page inside and the corner that sizes it. Nothing else styles these; what a
  * window is about gives the frame its colour, and the Style window the rest.
  */
@@ -21,6 +20,23 @@
 
   border: var(--sots-extras-size-edge) solid var(--sots-extras-banner);
   border-radius: var(--sots-extras-size-bend);
+  corner-shape: var(--sots-extras-shape-window);
+}
+
+.sots-extras.sots-loose {
+  border: 0;
+}
+
+/* its words can be picked by a second press, and copied */
+.sots-extras.sots-loose > .window-content {
+  user-select: text;
+}
+
+/* a browser that can't cut the corners itself has the window clipped */
+@supports not (corner-shape: bevel) {
+  .sots-extras.application {
+    clip-path: var(--sots-extras-shape-window-clip);
+  }
 }
 
 /* the names Foundry's own rules read for a field, set on the field as Foundry's dark interface does, so none is dark on the paper */
@@ -93,6 +109,23 @@
   color: var(--sots-extras-on-banner);
 }
 
+/*
+ * What is no object, nor a holder of objects in play, has no frame: a question,
+ * a quick reference and a tool are paper with a header on the page, over a line
+ * in the colour of what they are about. Only the x that closes them stands
+ * beside it, in sight while they are pointed at. They move by any space that
+ * takes no press (scripts/frame.mjs).
+ */
+.sots-extras.sots-loose .sots-style-bar,
+.sots-extras.sots-loose > .window-header {
+  height: auto;
+  min-height: 2rem;
+  padding: var(--sots-extras-space-6) var(--sots-extras-space-8);
+  border-bottom: var(--sots-extras-size-edge) solid var(--sots-extras-banner);
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-ink);
+}
+
 /* the icon of what the window is about, where no board's head brings its own; Foundry's gives way to it */
 .sots-extras.application > .window-header::before {
   flex: none;
@@ -122,6 +155,10 @@
   font: 400 var(--sots-extras-text-18)/1.4 var(--sots-extras-title-face, var(--sots-extras-display));
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sots-extras.sots-loose > .window-header > .window-title {
+  white-space: normal;
 }
 
 /* a board's head: its icon before the title, whose it is after it */
@@ -248,7 +285,6 @@
 .sots-extras.application > .window-header input:is(.sots-bar-name, .title):enabled {
   border-color: currentcolor;
   border-radius: var(--sots-extras-corner-2);
-  background: color-mix(in srgb, currentcolor 12%, transparent);
 }
 
 /* one that can't be typed in is bar like the rest, to move the window by */
@@ -271,6 +307,16 @@
 
 .sots-extras.application > .window-header > .header-control:focus-visible {
   outline: 2px solid currentcolor;
+}
+
+.sots-extras.sots-loose > .window-header > .header-control:not([data-action="close"]) {
+  display: none;
+}
+
+@media (hover: hover) {
+  .sots-extras.sots-loose:not(:hover) > .window-header > .header-control:not(:focus-visible) {
+    opacity: 0;
+  }
 }
 
 /* The scene bar, of what has no single body: a taller bar, with a scene across it once one is picked, and its name on a strip of the bar's own colour at the foot */
@@ -311,6 +357,13 @@
   opacity: 1;
   background: var(--sots-extras-banner);
   color: var(--sots-extras-on-banner);
+}
+
+/* a journal that is read: what changes its pages waits for the pen too */
+.sots-extras.sots-dressed.is-read [data-action="editPage"],
+.sots-extras.sots-dressed.is-read [data-action="createPage"],
+.sots-extras.sots-dressed.is-read .sots-journal-pick {
+  display: none;
 }
 
 /* the one switch that turns editing on: filled while it is */
@@ -417,8 +470,8 @@
 /* The corner that sizes it, over the page so it shows, and big enough to catch */
 .sots-extras.application > .window-resize-handle {
   z-index: 1;
-  right: 0;
-  bottom: 0;
+  right: var(--sots-extras-size-nook);
+  bottom: var(--sots-extras-size-nook);
   width: 1.5rem;
   height: 1.5rem;
   background: var(--sots-extras-shape-handle);

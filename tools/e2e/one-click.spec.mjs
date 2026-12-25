@@ -99,15 +99,14 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     await player.waitForTimeout(1000);
     expect(await posted()).toBe(was + 1);
 
-    // the right click opens the window, filled in with the number beside the ability, with its menu in the header
+    // the right click opens the window, filled in with the number beside the ability, with what else can be done at its foot
     await plan.fill("1");
     await plan.press("Tab");
     await row("Athletics").locator(".sots-name").click({ button: "right" });
     await expect(window.locator("[name=spend]")).toHaveValue("1");
     await expect(player.locator("#context-menu")).toHaveCount(0);
-    await window.locator("[data-action=toggleControls]").click();
-    await expect(player.locator("#context-menu li", { hasText: "What it does" })).toBeVisible();
-    await player.screenshot({ path: `${SHOTS}/window-menu.png` });
+    await expect(window.locator("[data-menu=sotsDoes]")).toBeVisible();
+    await player.screenshot({ path: `${SHOTS}/window-foot.png` });
     await player.keyboard.press("Escape");
     // Escape may close the menu alone or the window with it, which takes a moment to go
     await expect(async () => {

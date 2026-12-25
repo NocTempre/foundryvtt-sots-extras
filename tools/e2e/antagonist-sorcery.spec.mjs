@@ -152,7 +152,7 @@ test("a glyph says what its numbers are for, and a curse's window fits and is Co
       void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Corruption"));
     }, hero);
     const dialog = player.locator(".sots-roll-dialog");
-    const banner = () => dialog.locator(".window-header").evaluate((el) => getComputedStyle(el).backgroundColor);
+    const banner = () => dialog.locator(".window-header").evaluate((el) => getComputedStyle(el).borderBottomColor);
     await expect(dialog.locator("button[data-action=curse]")).toBeVisible();
     const purple = await banner();
     await dialog.locator("button[data-action=curse]").click();

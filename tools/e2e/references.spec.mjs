@@ -112,6 +112,32 @@ test("the quick references open as panels on both seats and follow the rules tab
     });
     for (const page of [gm, player]) await expect(panel(page, "difficulty").locator("tbody")).toHaveText("99Made up");
 
+    // the GM's right click on its button puts the grid out and away again; a player's does nothing
+    const grid = (/** @type {import("@playwright/test").Page} */ page) => panel(page, "difficulty").locator("[data-action=addRow]");
+    await tool(gm, "difficulty").click({ button: "right" });
+    await expect(grid(gm)).toBeVisible();
+    await tool(gm, "difficulty").click({ button: "right" });
+    await expect(grid(gm)).toHaveCount(0);
+    await expect(tool(gm, "difficulty")).toHaveAttribute("data-tooltip", /Right-click to edit it\.$/u);
+    await tool(player, "difficulty").click({ button: "right" });
+    await expect(panel(player, "difficulty")).toBeVisible();
+    await expect(grid(player)).toHaveCount(0);
+    expect(await tool(player, "difficulty").getAttribute("data-tooltip") ?? "").not.toContain("Right-click");
+    // closed, the right click opens it to be edited at once, and the click to be read
+    await panel(gm, "difficulty").locator("[data-action=close]").click();
+    await expect(panel(gm, "difficulty")).toHaveCount(0);
+    await tool(gm, "difficulty").click({ button: "right" });
+    await expect(grid(gm)).toBeVisible();
+    await panel(gm, "difficulty").locator("[data-action=close]").click();
+    await expect(panel(gm, "difficulty")).toHaveCount(0);
+    await tool(gm, "difficulty").click();
+    await expect(panel(gm, "difficulty")).toBeVisible();
+    await expect(grid(gm)).toHaveCount(0);
+    // the one with no table of its own leads to its values
+    await tool(gm, "corruption").click({ button: "right" });
+    await expect(gm.locator("#sots-extras-rules [name=externalLoss]")).toBeVisible();
+    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules").close());
+
     // closed from its header, its control lets go; a click on a pressed control closes its panel
     await panel(gm, "difficulty").locator("[data-action=close]").click();
     await expect(panel(gm, "difficulty")).toHaveCount(0);

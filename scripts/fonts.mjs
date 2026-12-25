@@ -78,7 +78,7 @@ class FontsApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-font-choice",
     tag: "form",
-    classes: ["sots-extras", "sots-frame", "sots-fonts"],
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-fonts"],
     window: { title: "SOTS-EXTRAS.Fonts.Title" },
     position: opensAt("note"),
     form: { handler: FontsApp.#onSubmit, submitOnChange: true, closeOnSubmit: false },

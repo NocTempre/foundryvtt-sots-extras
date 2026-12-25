@@ -24,6 +24,7 @@ export const PICKS = /** @type {const} */ ({
   frame: ["double", "single", "none"],
   handle: ["lines", "dots"],
   journals: ["every", "module", "none"],
+  window: ["round", "cut", "square"],
 });
 
 /** The shapes that are a number of pixels, at Foundry's usual font size. */
@@ -101,6 +102,9 @@ const rem = (/** @type {number} */ px) => `${neat(px / REM)}rem`;
 /** What a corner or a line grows by from the one the GM sets to the others beside it. */
 const NEXT = { corner: 1.5, strong: 1.25 };
 
+/** The shape that takes its size from another value, by that value. */
+const SIZED = /** @type {Record<string, string>} */ ({ cut: "box", bend: "window" });
+
 /** What each shape becomes: the custom properties, by the name styles/values.css has them under. */
 const SHAPED = /** @type {Record<string, (style: Style) => Record<string, string>>} */ ({
   box: (s) => {
@@ -122,7 +126,16 @@ const SHAPED = /** @type {Record<string, (style: Style) => Record<string, string
   titles: ({ titles }) => ({ "shape-title": titles === "text" ? " " : "initial" }),
   handle: ({ handle }) => ({ "shape-handle": HANDLES[handle] ?? "none" }),
   edge: ({ edge }) => ({ "size-edge": `${edge}px` }),
-  bend: ({ bend }) => ({ "size-bend": `${bend}px` }),
+  window: (s) => {
+    const isCut = s.window === "cut";
+    const [near, far] = [`${s.bend}px`, `calc(100% - ${s.bend}px)`];
+    return {
+      "size-bend": s.window === "square" ? "0" : near,
+      "size-nook": isCut ? `${Number(s.bend) / 2}px` : "0",
+      "shape-window": isCut ? "bevel" : "round",
+      "shape-window-clip": isCut ? `polygon(${near} 0, ${far} 0, 100% ${near}, 100% ${far}, ${far} 100%, ${near} 100%, 0 ${far}, 0 ${near})` : "none",
+    };
+  },
   inside: ({ inside }) => ({ "size-inside": rem(Number(inside)) }),
   pip: ({ pip }) => ({ "size-pip": rem(Number(pip)) }),
   gap: ({ gap }) => Object.fromEntries(SPACES.map((n) => [`space-${n}`, rem((n * Number(gap)) / SIZES.gap.start)])),
@@ -139,7 +152,7 @@ const PALE_STEPS = 10_000;
  * @param {string[]} [keys] only those of these values
  */
 export function styleVars(style, keys = Object.keys(START)) {
-  const asked = new Set(keys.map((key) => (key === "cut" ? "box" : key)));
+  const asked = new Set(keys.map((key) => SIZED[key] ?? key));
   const colors = Object.keys(PAGE_COLORS).filter((key) => asked.has(key)).map((key) => [`c-${key}`, String(style[key])]);
   const shapes = Object.entries(SHAPED).filter(([key]) => asked.has(key)).flatMap(([, make]) => Object.entries(make(style)));
   const pale = asked.has("paper") ? [["size-pale", String(Math.floor(((brightness(String(style.paper)) + GLARE) / OUTLINED - GLARE) * PALE_STEPS) / PALE_STEPS)]] : [];

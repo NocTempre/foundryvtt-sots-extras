@@ -1,5 +1,6 @@
 /**
- * The frame of every window the module opens: each can be sized by its corner,
+ * The frame of every window the module opens: an object, or a holder of objects
+ * in play, has one and can be sized by its corner; anything else has none. Each
  * takes the colour of what it is about, and shows a board's head (its icon and
  * whose it is) in the title bar, so nothing is said twice. How the frame looks
  * is styles/frame.css, with the values the Style window keeps.
@@ -12,10 +13,16 @@ import { ownFrame } from "./style/style.mjs";
 import { isSized, LEAST, MOST, scaled, sizeForFont, TALLEST, WIDTHS } from "./window-size.mjs";
 
 /** The one switch that turns a window's editing on, by its action; it stands on the title bar, filled while on. */
-const EDITS = ["toggleLock", "editTable", "editCharacter", "editWalk"];
+const EDITS = ["toggleLock", "editTable", "editCharacter", "editWalk", "editItem", "editBoard"];
+
+/** What the switch looks like. */
+const PEN = { icon: "fa-solid fa-pen", label: "SOTS-EXTRAS.Frame.Edit" };
 
 /** Whether a window is the module's and has a frame. */
 const isOurs = (/** @type {any} */ app) => Boolean(app.hasFrame && app.options.classes.includes("sots-extras"));
+
+/** Whether a window has no frame, being no object of the game nor a holder of some: a question, a quick reference or a tool. It has a header on its page, and only a way to close it. */
+const isLoose = (/** @type {any} */ app) => app.options.classes.includes("sots-loose");
 
 /**
  * A sheet with that switch, for whoever may edit it.
@@ -30,18 +37,43 @@ export const WithPen = (Base, action) =>
       return Boolean(this.isEditable);
     }
 
+    /** Whether the switch stands on its title bar. */
+    get hasPen() {
+      return this.mayEdit;
+    }
+
     /** The title bar's buttons before close, the switch first. */
     _getFrameButtons(/** @type {any} */ options) {
-      const pen = { icon: "fa-solid fa-pen", label: "SOTS-EXTRAS.Frame.Edit", action };
-      return [...(this.mayEdit ? [pen] : []), ...super._getFrameButtons(options)];
+      return [...(this.hasPen ? [{ ...PEN, action }] : []), ...super._getFrameButtons(options)];
     }
   };
+
+/**
+ * The pen on a window that Foundry makes itself.
+ * @param {HTMLElement} element
+ * @param {boolean} on
+ * @param {() => void} press
+ */
+export function putPen(element, on, press) {
+  const header = element.querySelector(":scope > .window-header");
+  let pen = header?.querySelector(":scope > .sots-pen");
+  if (!pen) {
+    pen = Object.assign(document.createElement("button"), { type: "button", className: `header-control icon ${PEN.icon} sots-pen` });
+    pen.setAttribute("aria-label", game.i18n?.localize(PEN.label) ?? "");
+    /** @type {HTMLElement} */ (pen).dataset.tooltip = "";
+    pen.addEventListener("click", press);
+    header?.querySelector(":scope > [data-action=close]")?.before(pen);
+  }
+  pen.setAttribute("aria-pressed", String(on));
+}
 
 /** Asks for the corner, which Foundry makes with the frame from both of these, and gives the window the size it opens at. */
 function askFrame(/** @type {any} */ app, /** @type {any} */ _context, /** @type {any} */ options) {
   if (!options.isFirstRender || !isOurs(app)) return;
-  app.options.window.resizable = true;
-  if (options.window) options.window.resizable = true;
+  const { classes } = app.options;
+  if (classes.includes("sots-board") && !isLoose(app)) classes.push("sots-loose");
+  const loose = isLoose(app);
+  for (const its of [app.options.window, options.window]) if (its) Object.assign(its, { resizable: !loose }, loose ? { minimizable: false } : {});
   const { width: asked, height } = { ...app.position, ...options.position };
   // a question that names no size takes the smallest, not Foundry's own
   const width = app instanceof foundry.applications.api.DialogV2 && !Object.values(WIDTHS).includes(asked) ? WIDTHS.slim : asked;
@@ -131,6 +163,60 @@ function holdLeast(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
   element.addEventListener("toggle", again, { capture: true });
 }
 
+/** What takes a press of its own: a window is not moved by it. */
+const PRESSED = "button, input, select, textarea, label, a, summary, multi-select, file-picker, prose-mirror, [contenteditable], [draggable=true], [data-action], .window-header";
+/** How far the pointer goes before a press is a drag, in pixels. */
+const DRAGS = 4;
+
+/** Whether a press lands on a space of the page that takes none itself. */
+function onFreeSpace(/** @type {MouseEvent} */ event) {
+  const on = /** @type {HTMLElement} */ (event.target);
+  const box = on.getBoundingClientRect();
+  const isOnScrollBar = on.scrollHeight > on.clientHeight && (event.clientX > box.left + on.clientLeft + on.clientWidth || event.clientY > box.top + on.clientTop + on.clientHeight);
+  return event.button === 0 && !isOnScrollBar && !on.closest(PRESSED) && !["pointer", "grab"].includes(getComputedStyle(on).cursor);
+}
+
+/**
+ * Moves a window by any space in it that takes no press; Foundry moves it by
+ * its header. Its words are still there to copy: a second press picks a word,
+ * a third the paragraph, and one with Shift picks up to there.
+ */
+function moveByPage(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
+  let done = new AbortController();
+  element.addEventListener("mousedown", (event) => {
+    if (!onFreeSpace(event)) return;
+    if (event.detail > 1 || event.shiftKey) {
+      done.abort();
+      return;
+    }
+    // no words are picked by the drag, and a field typed in is left as by any press beside it
+    event.preventDefault();
+    document.getSelection()?.removeAllRanges();
+    if (document.activeElement instanceof HTMLElement && element.contains(document.activeElement)) document.activeElement.blur();
+  });
+  element.addEventListener("pointerdown", (event) => {
+    if (!onFreeSpace(event)) return;
+    const { clientX: x, clientY: y } = event;
+    const { left, top } = app.position;
+    done = new AbortController();
+    const { signal } = done;
+    const follow = (/** @type {PointerEvent} */ move) => {
+      const by = { x: move.clientX - x, y: move.clientY - y };
+      if (!element.hasPointerCapture(event.pointerId)) {
+        if (Math.hypot(by.x, by.y) < DRAGS) return;
+        element.setPointerCapture(event.pointerId);
+      }
+      app.setPosition({ left: left + by.x, top: top + by.y });
+    };
+    element.addEventListener("pointermove", follow, { signal });
+    const end = () => {
+      done.abort();
+    };
+    window.addEventListener("pointerup", end, { signal });
+    window.addEventListener("pointercancel", end, { signal });
+  });
+}
+
 /** Gives a window a colour of its own, and the icon that goes with it. */
 function colour(/** @type {HTMLElement} */ element, /** @type {string} */ color, icon = "") {
   if (icon) element.style.setProperty("--sots-extras-icon-own", iconUrl(icon));
@@ -204,6 +290,7 @@ export function registerFrame() {
     // in a browser window of its own the document's is another one
     element.addEventListener("keydown", keepSpace);
     drawBar(app, element);
+    if (options?.isFirstRender && isLoose(app)) moveByPage(app, element);
     holdHeight(app, element, options?.position?.height);
     holdLeast(app, element);
     if (app instanceof foundry.applications.api.DialogV2) raiseHead(element);

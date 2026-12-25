@@ -205,8 +205,8 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-rules",
     tag: "form",
-    classes: ["sots-extras", "sots-frame", "sots-rules"],
-    window: { title: "SOTS-EXTRAS.Rules.Title", resizable: true },
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-rules"],
+    window: { title: "SOTS-EXTRAS.Rules.Title" },
     position: opensAt("broad", "tall"),
     form: { handler: RulesApp.#onSubmit },
     actions: {
@@ -261,7 +261,7 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
    */
   static async #onOpenTable(_e, target) {
     const { openTable } = await import("./references.mjs");
-    await openTable(String(target.dataset.table));
+    await openTable(String(target.dataset.table), true);
   }
 
   /**

@@ -140,6 +140,8 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const id = tableOf(options.document);
     // the world's own table of a reference stands in that reference's window; a copy, or the steps the walk shows, in one of its own
     if (docOf(id) === options.document) all.id = id === "heroSteps" ? `sots-extras-table-${id}` : panelId(id);
+    // that one its button in the scene controls calls, to read or to edit; any other is a sheet with a pen
+    if (all.id === panelId(id)) all.classes = [...all.classes, "sots-loose"];
     const spec = /** @type {TableSpec|undefined} */ (TABLES[id]);
     all.window = { ...all.window, icon: `fa-solid ${spec?.reference?.icon ?? "fa-table-list"}` };
     return all;
@@ -149,7 +151,7 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   _configureRenderOptions(/** @type {any} */ options) {
     super._configureRenderOptions(options);
     if (options.isFirstRender) {
-      this.#editing = false;
+      this.#editing = Boolean(options.editing && this.mayEdit);
       // Foundry has filled in where the window stands by now, with the width every table starts from
       options.position = { ...options.position, width: this.#width(), height: "auto" };
     }
@@ -162,6 +164,29 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
 
   get mayEdit() {
     return Boolean(game.user?.isGM && this.isEditable);
+  }
+
+  /** @override */
+  get hasPen() {
+    return this.mayEdit && !this.options.classes.includes("sots-loose");
+  }
+
+  /** Shows it to be read, or with its grid out, whether it is open already or not. */
+  async show(editing = false) {
+    if (!this.rendered) {
+      await this.render(/** @type {any} */ ({ force: true, editing }));
+      return;
+    }
+    this.bringToFront();
+    if (editing !== this.#editing) await this.#turn();
+  }
+
+  /** Puts the grid out, or away. */
+  async #turn() {
+    if (!this.mayEdit) return;
+    this.#editing = !this.#editing;
+    await this.render();
+    this.setPosition({ width: this.#width(), height: "auto" });
   }
 
   /** How wide it stands, for what it shows now. */
@@ -281,10 +306,7 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
 
   /** @this {TableSheet} */
   static async #onEdit() {
-    if (!this.mayEdit) return;
-    this.#editing = !this.#editing;
-    await this.render();
-    this.setPosition({ width: this.#width(), height: "auto" });
+    await this.#turn();
   }
 
   /**

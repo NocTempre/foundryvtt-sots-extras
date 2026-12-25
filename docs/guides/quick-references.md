@@ -12,7 +12,10 @@ Each is a Foundry rollable table, filled by an import or by hand. **Tools on the
 
 ## Change a reference
 
-1. Press **Edit**. Type `Example` under **Name**. Press **Edit**.
+1. Right-click the **Difficulty quick reference** tool. Type `Example` under **Name**.
+2. Right-click the **Difficulty quick reference** tool.
+
+That is the GM’s alone. **Corruption** opens **Rules values**, where its numbers are.
 
 ## Ask for a test
 

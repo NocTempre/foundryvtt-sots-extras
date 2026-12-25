@@ -3,4 +3,10 @@
     <span>{{localize "SOTS-EXTRAS.Special.KindLabel"}}</span>
     <select name="system.kind" {{#unless editable}}disabled{{/unless}}>{{selectOptions kinds selected=system.kind}}</select>
   </label>
+  {{#if isTalent}}
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.OtherName"}}</span>
+    <select name="system.ability" {{#unless editable}}disabled{{/unless}}>{{selectOptions named selected=system.ability blank=""}}</select>
+  </label>
+  {{/if}}
 </div>

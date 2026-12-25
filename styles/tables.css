@@ -15,13 +15,6 @@
   overflow-x: auto;
 }
 
-/* Foundry gives a table a ground and words of its own, dark in its dark theme */
-.sots-extras.sots-frame .sots-table :is(table, tbody, tbody tr) {
-  background: none;
-  color: inherit;
-  text-shadow: none;
-}
-
 /* Foundry lays a dark bar behind a table's head */
 .sots-extras.sots-frame .sots-table thead tr {
   background: var(--sots-extras-ink);
@@ -121,7 +114,6 @@
 /* a list has what its row's own words leave */
 .sots-extras.sots-frame .sots-table td:has(> .sots-table-list) {
   width: 100%;
-  min-width: 24rem;
 }
 
 /* a number's column is as narrow as its head, and a button's as the button; the words share the rest */
@@ -173,14 +165,14 @@
 .sots-extras.sots-frame .sots-table .sots-table-list li > input[type="text"],
 .sots-extras.sots-frame .sots-table .sots-table-list li > select,
 .sots-extras.sots-frame .sots-table-items > span {
-  flex: 1 1 6rem;
+  flex: 1 1 5rem;
   width: auto;
   min-width: 0;
 }
 
 .sots-extras.sots-frame .sots-table .sots-table-list li > select,
 .sots-extras.sots-frame .sots-table-items > .is-choice {
-  flex-basis: 11rem;
+  flex-basis: 6rem;
 }
 
 .sots-extras.sots-frame .sots-table-list li > textarea,
@@ -208,4 +200,9 @@
 .sots-extras.sots-frame .sots-table tr:has(.sots-table-list) > td > input[type="text"] {
   width: auto;
   min-width: 5em;
+}
+
+/* and its cross stands under its buttons: a list makes the row tall enough */
+.sots-extras.sots-frame .sots-table tr:has(.sots-table-list) > td:has(> .sots-moves) {
+  white-space: normal;
 }

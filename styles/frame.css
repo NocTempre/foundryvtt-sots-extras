@@ -34,6 +34,14 @@
   color-scheme: light;
 }
 
+/* and those for a table, which stands on the paper it is on */
+.sots-extras.sots-frame > .window-content table,
+.sots-extras.sots-dressed > .window-content table {
+  --table-background-color: transparent;
+  --table-row-color-odd: transparent;
+  --table-row-color-even: transparent;
+}
+
 .sots-extras.sots-hero,
 .sots-extras.sots-party,
 .sots-extras.sots-official:not(.sots-foe-text, .sots-lines),

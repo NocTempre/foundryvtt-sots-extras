@@ -48,9 +48,12 @@
   min-height: 0;
 }
 
-.sots-extras.sots-foe .sots-tab .sots-foe-line:has(> [data-endless]) {
+/* its rows scroll by themselves, and what adds one stands under them */
+.sots-extras.sots-foe .sots-tab .sots-foe-line:has([data-endless]) {
   flex: 0 1 auto;
-  min-height: 0;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  min-height: calc-size(max-content, min(size, var(--sots-extras-size-list) + 2.75rem));
 }
 
 /* its notes are for reading: room for a paragraph, however few the window opens on */

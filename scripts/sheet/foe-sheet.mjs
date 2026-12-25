@@ -26,8 +26,9 @@ import { getTable } from "../rules/table-store.mjs";
 import { figuresFor } from "./foe-build.mjs";
 import { WithPen } from "../frame.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { add, read, remove, update } from "./lists.mjs";
+import { add, move, read, remove, update } from "./lists.mjs";
 import { ABILITY_ITEM, copyOf, costFrom, giveAttack, isAbilityItem, isSpecial } from "./ability-item.mjs";
+import { ENTRY_DRAG } from "./hero-drops.mjs";
 import { onPortrait } from "./art-picker.mjs";
 import { RedrawsParts } from "./parts.mjs";
 import { KeepsTyping, removal, saidOnly } from "./writes.mjs";
@@ -203,8 +204,8 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
    * What the card's buttons do in play (foe-card.mjs).
    * @this {FoeSheet}
    */
-  static async #onPlay(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    if (this.isEditable || target.dataset.action === "openItem") await playFoe(this.document, target);
+  static async #onPlay(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
+    if (this.isEditable || target.dataset.action === "openItem") await playFoe(this.document, target, event);
   }
 
   /**
@@ -303,6 +304,38 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
   static async #onRemoveItem(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
     if (this.editing) await /** @type {any} */ (this.document).items.get(id)?.delete();
+  }
+
+  /**
+   * A row dragged by its grip takes the place of the one it lands on, in its own list; anything else drops as Foundry drops it.
+   * @override
+   */
+  async _onDrop(/** @type {DragEvent} */ event) {
+    const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
+    if (data?.type !== ENTRY_DRAG) {
+      await super._onDrop(event);
+      return;
+    }
+    const row = closestTo(event.target, "[data-entry]");
+    const list = row?.closest("[data-list-name]")?.getAttribute("data-list-name");
+    if (row && list && this.editing && data.list === list && data.actor === this.document.uuid) await this.#moveRow(list, String(data.id), entryOf(row));
+  }
+
+  /**
+   * @param {string} list "pools", or the kind of its items
+   * @param {string} id
+   * @param {string} onto
+   */
+  async #moveRow(list, id, onto) {
+    if (list === "pools") {
+      await this.#changePools((pools) => move("pools", pools, id, onto));
+      return;
+    }
+    const rows = foeItems(this.document, list);
+    const [from, to] = [id, onto].map((x) => rows.findIndex((i) => i.id === x));
+    if (from < 0 || to < 0 || from === to) return;
+    rows.splice(to, 0, ...rows.splice(from, 1));
+    await /** @type {any} */ (this.document).updateEmbeddedDocuments("Item", rows.map((i, at) => ({ _id: i.id, sort: (at + 1) * 1000 })));
   }
 
   /**
@@ -452,6 +485,11 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     await super._onRender(context, options);
     this.element.classList.toggle("is-locked", !this.editing);
     if (!options.isFirstRender) return;
+    this.element.addEventListener("dragstart", (event) => {
+      const row = closestTo(event.target, ".sots-entry-handle")?.closest("[data-entry]");
+      const list = row?.closest("[data-list-name]")?.getAttribute("data-list-name");
+      if (row && list) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: ENTRY_DRAG, list, id: row.getAttribute("data-entry"), actor: this.document.uuid }));
+    });
     this.element.addEventListener("contextmenu", (event) => {
       const target = closestTo(event.target, "[data-action=track]");
       if (!(target instanceof HTMLElement)) return;

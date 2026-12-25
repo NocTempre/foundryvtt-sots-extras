@@ -283,11 +283,11 @@ export class CarouselApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
 
   /**
    * What the foe's card does in play, as on its sheet.
-   * @param {Event} _event
+   * @param {Event} event
    * @param {HTMLElement} target
    */
-  static async #onFoe(_event, target) {
-    await playFoe(CarouselApp.#ours(target)?.actor, target);
+  static async #onFoe(event, target) {
+    await playFoe(CarouselApp.#ours(target)?.actor, target, event);
   }
 
   /**

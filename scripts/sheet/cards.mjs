@@ -499,7 +499,7 @@ async function undoApply(message, at, track) {
  * @param {Card} card
  * @param {number} at the target's place on the card
  */
-const cardTotal = (message, card, at) => (card.kind === "attack" ? int((card.own?.[at] ?? card.damage)?.total) + int(aidOf(card, at)) : int(message.rolls?.[0]?.total));
+export const cardTotal = (message, card, at) => (card.kind === "attack" ? int((card.own?.[at] ?? card.damage)?.total) + int(aidOf(card, at)) : int(message.rolls?.[0]?.total));
 
 /**
  * What a target of a maneuver takes if it refuses the effect, before its Armor or Grit.

@@ -364,8 +364,11 @@ const PLAY = {
  * A button of the card, pressed by someone who plays the foe.
  * @param {any} actor
  * @param {HTMLElement} target
+ * @param {Event} [event]
  */
-export async function playFoe(actor, target) {
+export async function playFoe(actor, target, event) {
+  // the second click of a double one would pay a special again, or end what the first began
+  if (target.dataset.action === "special" && int(/** @type {UIEvent|undefined} */ (event)?.detail) > 1) return;
   // the button may be drawn anew under the pointer, and its hint would stay
   /** @type {any} */ (game).tooltip?.deactivate();
   if (actor?.isOwner) await PLAY[String(target.dataset.action)]?.(actor, target);

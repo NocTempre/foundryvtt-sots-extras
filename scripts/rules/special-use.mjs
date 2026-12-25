@@ -31,7 +31,7 @@ import { malusOf } from "./malus.mjs";
 import { playersSee } from "./sees.mjs";
 import { isFoe } from "./sides.mjs";
 import { paletteColor, paletteIcon } from "./table-store.mjs";
-import { change, tell } from "./undo.mjs";
+import { change, onTurnBack, tell } from "./undo.mjs";
 import { usesOf } from "./worn.mjs";
 import { messageOf, onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
@@ -333,7 +333,7 @@ function unpaidOf(/** @type {any} */ actor, /** @type {any} */ item, /** @type {
  * @property {(Who & {who: any})[]} payers those who pay it with the foe
  * @property {import("./undo.mjs").Change[]} changes what it changed so far
  * @property {string[]} made what it made so far, by uuid
- * @property {import("./undo.mjs").Ended[]} ended what it ended so far
+ * @property {import("./undo.mjs").Turned} [turned] the form it left
  * @property {string[]} lines what its card says it did
  */
 
@@ -416,16 +416,12 @@ async function doTo(/** @type {Use} */ use, /** @type {Does} */ r) {
   else if (whomOf(r.stat) === "ally" || lentOf(r.stat)) await give(use, r);
 }
 
-/** Turns a foe to its next form; the form it leaves takes the special with it, and the use it cost comes back with the special. */
-async function turnForm(/** @type {Use} */ { actor, item, changes, made, ended, lines }) {
+/** Turns a foe to its next form; its Undo turns it back, with what it has lost since. */
+async function turnForm(/** @type {Use} */ use) {
+  const { actor, lines } = use;
   const turned = await turnTo(actor);
   if (!turned) return;
-  const used = usesOf(item);
-  const flags = { [MODULE_ID]: { used: Math.max(0, int(used?.used) - 1) } };
-  ended.push(...turned.ended.map((e) => (e.data._id === item.id && used ? { ...e, data: foundry.utils.mergeObject(e.data, { flags }, { inplace: false }) } : e)));
-  // Undo turns it back first, then gives back what the special cost
-  changes.unshift(...turned.changes);
-  made.push(...turned.made);
+  use.turned = { on: String(actor.uuid), form: turned.from };
   lines.push(t("Turned", { name: actor.name, form: turned.name }));
 }
 
@@ -436,20 +432,21 @@ function labelOf(/** @type {string} */ told, /** @type {Does[]} */ rows) {
 }
 
 /** Says in the chat that a special was used: to the players that it was, and to the GM what it cost and did. */
-async function sayUse(/** @type {Use} */ { actor, item, rows, cost, pool, changes, made, ended, lines }, /** @type {string} */ told) {
+async function sayUse(/** @type {Use} */ { actor, item, rows, cost, pool, changes, made, turned, lines }, /** @type {string} */ told) {
   const { note, ref } = item.system;
   const free = foeSays(actor, item, "UsedFree");
-  const says = cost ? foeSays(actor, item, "Used", { n: String(cost), pool: pool?.name ?? "" }) : free;
+  // a cost left open is said at 0 too: the table settled on it
+  const says = cost || (item.system.asks && pool) ? foeSays(actor, item, "Used", { n: String(cost), pool: pool?.name ?? "" }) : free;
   const more = `${lines.map((x) => `<p>${esc(x)}</p>`).join("")}${note ? `<p class="sots-special-note">${esc(note)}</p>` : ""}${ref ? `<p>@UUID[${ref}]{${esc(item.name)}}</p>` : ""}`;
   const post = (/** @type {string} */ html, what = {}) => tell(actor, `<div class="sots-special-card">${html}</div>`, what);
   const label = labelOf(told, rows);
   if (playersSee("malus")) {
-    await post(`<p>${esc(says)}</p>${more}`, { changes, made, ended, told: label });
+    await post(`<p>${esc(says)}</p>${more}`, { changes, made, turned, told: label });
     return;
   }
   // players hear that it is used; what it costs and does is the GM's, and its note may give the cost as well
   await post(`<p>${esc(free)}</p>`, { told: label });
-  if (cost || more || changes.length || made.length) await post(`<p>${esc(says)}</p>${more}`, { changes, made, ended, gm: String(actor.name) });
+  if (says !== free || more || changes.length || made.length) await post(`<p>${esc(says)}</p>${more}`, { changes, made, turned, gm: String(actor.name) });
 }
 
 /** Rolls the foe's best attack with one of some abilities, or says it has none. */
@@ -498,7 +495,7 @@ export async function useSpecial(actor, id, board = boardAsked()) {
   if (unpaid) return warn(unpaid);
 
   /** @type {Use} */
-  const use = { actor, item, rows, times, cost, pool, whom: got.whom ? actorOf(got.whom) : null, ...there, payers, changes: [], made: [], ended: [], lines: [] };
+  const use = { actor, item, rows, times, cost, pool, whom: got.whom ? actorOf(got.whom) : null, ...there, payers, changes: [], made: [], lines: [] };
   await payUse(use);
   await hold(use);
   for (const r of rows) {
@@ -561,6 +558,7 @@ async function answered(/** @type {any} */ message, /** @type {number} */ at, /*
 }
 
 export function registerSpecials() {
+  onTurnBack(({ on, form }) => turnTo(actorOf(on), form));
   Hooks.on(/** @type {any} */ (OVER), (/** @type {string[]} */ lasts, /** @type {any} */ combat) => {
     void moved(lasts, combat);
   });

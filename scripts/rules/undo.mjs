@@ -26,7 +26,8 @@ import { int } from "../numbers.mjs";
 /** @typedef {{pool: string, n: number, held?: boolean}} Tokens what a party pool gained, or lost below 0; held: earned in a chase */
 /** @typedef {{text?: string, page?: string, blank?: boolean, asks?: boolean, answer?: "yes"|"no"}} Told what the table says a line does: in whose words, the page that allows it, and whether the GM may refuse it, which undoes the line */
 /** @typedef {{on: string, data: Record<string, any>, type?: "Item"}} Ended a temporary effect that was ended, or an item taken off, whole, and the uuid of whose it was */
-/** @typedef {{changes: Change[], made: string[], ended?: Ended[], tokens: Tokens|null, lines?: {on: string, id: string}[], done?: boolean, left?: string[], roll?: boolean, whole?: boolean, needs?: string}} Undo roll: the points a roll took; whole: nothing goes back once any of it has been used; made: documents created, by uuid; lines: what was noted in a hero's journal; left: what had changed since, and stayed; needs: a document without which it can't be put back */
+/** @typedef {{on: string, form: string}} Turned a foe that turned to another form, by uuid, and the id of the one it left */
+/** @typedef {{changes: Change[], made: string[], ended?: Ended[], turned?: Turned, tokens: Tokens|null, lines?: {on: string, id: string}[], done?: boolean, left?: string[], roll?: boolean, whole?: boolean, needs?: string}} Undo roll: the points a roll took; whole: nothing goes back once any of it has been used; made: documents created, by uuid; lines: what was noted in a hero's journal; left: what had changed since, and stayed; needs: a document without which it can't be put back */
 
 const t = words("Undo");
 export const sync = (/** @type {string} */ uuid) => /** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }));
@@ -74,11 +75,11 @@ export async function changeItems(actor, updates) {
  */
 export const rowChange = (doc, path, row, field, { was, now }) => ({ uuid: String(doc.uuid), path, row, field, was, now });
 
-/** @typedef {{changes?: Change[], made?: string[], ended?: Ended[], tokens?: Tokens|null, lines?: {on: string, id: string}[], needs?: string, whole?: boolean}} Did whole: nothing goes back once any of it has been used */
+/** @typedef {{changes?: Change[], made?: string[], ended?: Ended[], turned?: Turned, tokens?: Tokens|null, lines?: {on: string, id: string}[], needs?: string, whole?: boolean}} Did whole: nothing goes back once any of it has been used */
 
 /** The flags that let a line in the chat be undone; none where it changed nothing. */
-const undoFlag = (/** @type {Did} */ { changes = [], made = [], ended = [], tokens = null, lines = [], needs = "", whole = false }) =>
-  (changes.length || made.length || ended.length || tokens ? { undo: { changes, made, ended, tokens, ...(lines.length ? { lines } : {}), ...(needs ? { needs } : {}), ...(whole ? { whole } : {}) } } : {});
+const undoFlag = (/** @type {Did} */ { changes = [], made = [], ended = [], turned, tokens = null, lines = [], needs = "", whole = false }) =>
+  (changes.length || made.length || ended.length || turned || tokens ? { undo: { changes, made, ended, tokens, ...(turned ? { turned } : {}), ...(lines.length ? { lines } : {}), ...(needs ? { needs } : {}), ...(whole ? { whole } : {}) } } : {});
 
 /** The flags that carry what the table says a line does; none where nobody said or is asked. */
 const toldFlag = (/** @type {Told|null} */ told) => (told?.text || told?.asks || told?.blank ? { told } : {});
@@ -157,6 +158,12 @@ export const onChaseGives = (/** @type {typeof chaseGives} */ give) => {
   chaseGives = give;
 };
 
+/** @type {(turned: Turned) => Promise<unknown>} turns a foe back to the form it left */
+let turnBack = () => Promise.resolve();
+export const onTurnBack = (/** @type {typeof turnBack} */ turn) => {
+  turnBack = turn;
+};
+
 /**
  * One value put back into what its document is about to be updated with.
  * @param {any} doc
@@ -230,6 +237,11 @@ export async function revert(undo) {
   return left;
 }
 
+/** Puts back the effects a line ended and the items it took off. */
+async function resume(/** @type {Ended[]} */ ended = []) {
+  for (const { on, data, type = "ActiveEffect" } of ended) if (sync(on) && !sync(on).getEmbeddedCollection(type).has(data._id)) await sync(on).createEmbeddedDocuments(type, [data], { keepId: true });
+}
+
 /**
  * Puts back what a line changed; runs on the GM's client.
  * @param {any} message
@@ -242,8 +254,10 @@ async function putBack(message, deleted = false) {
     void ui.notifications?.info(t("Used"), { console: false });
     return;
   }
+  // first of all: what else goes back is of the form it left
+  if (undo.turned && sync(undo.turned.on)) await turnBack(undo.turned);
   const left = await revert(undo);
-  for (const { on, data, type = "ActiveEffect" } of undo.ended ?? []) if (sync(on) && !sync(on).getEmbeddedCollection(type).has(data._id)) await sync(on).createEmbeddedDocuments(type, [data], { keepId: true });
+  await resume(undo.ended);
   for (const { on, id } of undo.lines ?? []) if (sync(on) && !left.has(String(sync(on).name))) await ungranted(sync(on), id);
   // tokens go with what they were for: a foe already reset by hand has given its own back
   if (undo.tokens && !left.size) await undoTokens(undo.tokens);

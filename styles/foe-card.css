@@ -142,6 +142,7 @@
 
 /* a row of points: what it is, its pips ten to a line, and the number to type over */
 .sots-extras .sots-foe-card .sots-foe-row {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--sots-extras-space-4) var(--sots-extras-space-8);
@@ -322,6 +323,7 @@
 
 .sots-extras .sots-foe-card .sots-foe-attack,
 .sots-extras .sots-foe-card .sots-foe-rows .sots-special {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--sots-extras-space-4) var(--sots-extras-space-8);

@@ -352,6 +352,7 @@
       "CannotPay": "{pool} cannot pay {n} for {special}.",
       "Floor": "Low",
       "FloorHint": "The lowest this track can fall",
+      "OutHint": "The lowest this track can fall: the foe is out of the fight there",
       "Adversary": "Adversary",
       "Name": "Name",
       "Tagline": "How the book sums them up",

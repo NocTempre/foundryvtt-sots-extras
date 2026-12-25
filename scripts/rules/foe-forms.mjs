@@ -12,7 +12,6 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
 import { ALT_STATS } from "./foe-alt.mjs";
 import { carried, paidOn } from "./form-math.mjs";
-import { change } from "./undo.mjs";
 import { words } from "../text.mjs";
 
 /** @typedef {{stats: Record<string, number>, tracks: Record<string, import("./form-math.mjs").Track>, pools: any[], alt: Record<string, any>, perHero: Record<string, boolean|undefined>, none: Record<string, boolean|undefined>, items: any[]}} Kept what a form keeps while the foe is in another */
@@ -54,6 +53,7 @@ function keptOf(actor) {
  * Turns a foe to another of its forms.
  * @param {any} actor
  * @param {string} [id] the form; without one, the next
+ * @returns {Promise<{name: string, from: string}|null>} its new form's name, and the id of the one it left; null where it turns to none
  */
 export const turnTo = (actor, id = "") => inTurn(actor, async () => {
   const forms = formsOf(actor);
@@ -61,7 +61,7 @@ export const turnTo = (actor, id = "") => inTurn(actor, async () => {
   const next = id ? forms.find((f) => f.id === id) : forms[(at + 1) % forms.length];
   if (!next?.kept) return null;
   const [was, will] = [keptOf(actor), next.kept];
-  const changes = await change(actor, {
+  await actor.update({
     ...Object.fromEntries(STATS.map((k) => [`system.stats.${k}`, will.stats[k] ?? 0])),
     ...Object.fromEntries(Object.entries(will.tracks).map(([k, r]) => [`system.resources.${k}`, carried(was.tracks[k], r)])),
     ...Object.fromEntries(ALT_STATS.filter((k) => will.alt[k] ?? was.alt[k]).map((k) => [`${FOE}.alt.${k}`, will.alt[k] ? { n: null, when: "", on: false, ...will.alt[k] } : removal()])),
@@ -72,10 +72,9 @@ export const turnTo = (actor, id = "") => inTurn(actor, async () => {
       return f.kept ? f : { ...f, kept: was };
     }),
   });
-  const ended = was.items.map((data) => ({ on: String(actor.uuid), type: /** @type {const} */ ("Item"), data }));
   await actor.deleteEmbeddedDocuments("Item", was.items.map((i) => i._id));
-  const made = (await actor.createEmbeddedDocuments("Item", will.items, { keepId: true })).map((/** @type {any} */ i) => String(i.uuid));
-  return { name: next.name || t("Unnamed"), changes, ended, made };
+  await actor.createEmbeddedDocuments("Item", will.items, { keepId: true });
+  return { name: next.name || t("Unnamed"), from: forms[at].id };
 });
 
 /**

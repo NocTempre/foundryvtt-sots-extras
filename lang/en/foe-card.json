@@ -24,6 +24,7 @@
       "Title": "Ends with",
       "What": "What binds it",
       "OneHit": "One hit of",
+      "HitHint": "The damage as it is rolled, before Armor or Grit",
       "OrMore": "or more",
       "OrManeuver": "or a Maneuver",
       "Hit": "one hit of {n} or more",

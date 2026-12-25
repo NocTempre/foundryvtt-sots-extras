@@ -6,7 +6,7 @@
  */
 import { addButton, onCard, onPress, redrawCards } from "../chat.mjs";
 import { whole } from "../numbers.mjs";
-import { actorOf } from "../sheet/cards.mjs";
+import { actorOf, cardTotal } from "../sheet/cards.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { esc, listOf, trimmed, words } from "../text.mjs";
 import { change, tell } from "./undo.mjs";
@@ -64,8 +64,7 @@ function breakable(/** @type {any} */ message) {
   return /** @type {{uuid: string}[]} */ (card.targets ?? []).flatMap(({ uuid }, at) => {
     const actor = actorOf(uuid);
     const ends = endsOf(actor);
-    const total = whole((card.own?.[at] ?? card.damage)?.total ?? (card.kind === "damage" ? message.rolls[0]?.total : 0));
-    return ends?.found && !ends.broken && ends.hit && total >= ends.hit ? [{ uuid, ends }] : [];
+    return ends?.found && !ends.broken && ends.hit && cardTotal(message, card, at) >= ends.hit ? [{ uuid, ends }] : [];
   });
 }
 

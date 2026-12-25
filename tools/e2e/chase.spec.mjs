@@ -323,6 +323,21 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await expect(chase.locator(".sots-pursuit-sheet")).toContainText("In the fight: Runner.");
     await expect(theirs.locator(".sots-pursuit-loser")).toHaveCount(0);
     await look("chase-end");
+    // had the runners got away, the pursuers would answer, each player for their own heroes
+    const asIs = await gm.evaluate(async () => {
+      const { save } = await import(new URL("/modules/sots-extras/scripts/rules/chase.mjs", location.href).href);
+      const c = /** @type {any} */ (game).settings.get("sots-extras", "contest");
+      await save((/** @type {any} */ x) => ({ ...x, choices: {}, rows: x.rows.map((/** @type {any} */ r) => (r.out?.why === "caught" ? { ...r, out: { ...r.out, why: "away" } } : r)) }));
+      return c;
+    });
+    await expect(theirs.locator(".sots-pursuit-loser")).toHaveCount(3);
+    await theirs.locator(".sots-pursuit-loser", { hasText: "Bo" }).locator("[data-k=hide]").click();
+    await expect.poll(async () => (await kept()).choices).toEqual({ [(await who("Bo")).id]: "hide" });
+    await gm.evaluate(async (c) => {
+      const { save } = await import(new URL("/modules/sots-extras/scripts/rules/chase.mjs", location.href).href);
+      await save(() => c);
+    }, asIs);
+    await expect(theirs.locator(".sots-pursuit-loser")).toHaveCount(0);
     // two fights saved before play, as an import leaves them: the tracker is on the first, the second holds the runner
     const over = await gm.evaluate(async ({ scene: at, foes: [foe] }) => {
       const g = /** @type {any} */ (game);

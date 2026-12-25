@@ -17,8 +17,7 @@ Points from the page's top left; `y` is a line's baseline, as `pageRuns` gives i
 | Spot | `"page", "x", "y"` | the heading or paragraph whose first run starts there, within 2 points |
 | Word | `"word": 3` or `"word": [3, 7]` | those words of the place, counted from 0, the last one included; `[3, -1]` runs to the end; `[[3, 9], [14, 20]]` is two stretches |
 
-A line broken at a hyphen is one word. Two numbers joined by a dash ("4-6") are two words. Make a box tight first; count
-words only where one line holds more than one thing.
+A line broken at a hyphen is one word. Two numbers joined by a dash ("4-6") are two words. Make a box tight first; count words only where one line holds more than one thing.
 
 ## Ops
 
@@ -59,6 +58,7 @@ Whatever a book has many of is a list, `rows`, such as `{"key": "clue12", "page"
 | `foes` | stat blocks | see below |
 | `standins` | foes another book prints, blank here | `of`: that book's stamp for it; `name` and `at` (its page there), ops |
 | `tables` | tables to roll on | `name`, an op; `rows`, each `from`, `to` and `text` |
+| `art` | none: one picture | Stored art by its `width` and `height`, with a `crop`; drawn art by its `cut` of the page, `drawn` for its lines without the paper and words, `spread` over two pages. `use` says where it goes, `foe`, `npc`, `hero` whose portrait it is, `of` the row (`item`) or the journal (`ribbon`, `picture`) it is for; a `picture` with no `of` goes in the book's Rules pictures. `spare`: only in the picture picker |
 | `adventure` | scenes, beats and clues, in the order printed, told apart by `is` | see below |
 
 **A stat block** has `boxes`, the parts of the pages it fills (they leave the running text), and an op for each thing it prints: `fields`, then the lists `attacks`, `specials`, `pools` and `notes`. A special names its row in the `specials` entry. What it does is `does`: the module's own `stat` and `lasts`, with `n` an op, or the foe's own `"health"`, `"morale"` or `"modifier"`. `one` marks one person, not a sort; `many` how many its fight brings (`n`, `perHero`), `called` its name then. `forms` holds its other shapes, each a block of its own, and `as` what the first is called. `ends` is what ends it besides its Health and Morale: its `name`, the `hit` that breaks it, and `maneuver` where one may.

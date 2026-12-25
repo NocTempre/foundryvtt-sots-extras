@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { barePictures, cleanup, importBook } from "./lf.mjs";
+import { barePictures, cleanup, importBook, lostPictures } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const BOOK = { id: "btl", label: "Brought to Light", file: process.env.SOTS_PDF_BTL };
@@ -103,7 +103,8 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
       expect(first.adventures[0].most).toBe(24);
     });
 
-    await test.step("every portrait and handout shows something", async () => {
+    await test.step("every picture is where the register says, and shows something", async () => {
+      expect(await lostPictures(gm, BOOK.id)).toEqual([]);
       expect(await barePictures(gm, BOOK.id)).toEqual([]);
     });
 

@@ -22,7 +22,7 @@ const t = words("Import");
 /** @typedef {import("./book-pages.mjs").Reading} Reading */
 /** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean, sub?: boolean, figure?: string, blocks?: [number, number], at?: string, fields?: ReviewField[], judge?: () => string[], heading?: string, article?: string}} ReviewItem heading: what its group is called; article: the one it was read from; figure: the row whose picture it shows; blocks: the first and last block of its article it was read from; at: the printed page, where the label needs one to tell it apart; fields: the readings the GM may type over; judge: what is still missed after they did */
 /** @typedef {{key: string, label: string, kind: import("./readings.mjs").Kind, read: string, said: string, flag: boolean, long: boolean, type: string}} ReviewField read: the book's reading as text; said: the one the import will write */
-/** @typedef {Partial<ReviewItem> & {label: string}} Told what the review says of an entry, over what every item has */
+/** @typedef {Partial<ReviewItem> & {label: string, names?: [string, string][]}} Told what the review says of an entry, over what every item has; names: its rows', by their keys */
 
 /** Each kind of entry's group in the review, in the book's chapter colours. */
 const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
@@ -129,6 +129,7 @@ async function tellEquipment(job, key, entry) {
     label: `${categoryOf(entry)?.name ?? key}: ${found.length}`,
     misses: [...(found.length ? [] : ["entries"]), ...missing(entry, found), ...found.flatMap((e) => e.misses.map((field) => `${e.name}: ${field}`))],
     lines: found.map((e) => e.name),
+    names: found.map((e) => [e.row.key, e.name]),
   };
 }
 
@@ -149,7 +150,7 @@ async function tellWeapons(job, _key, entry) {
  */
 const tellSections = (label) => async (job, _key, entry) => {
   const found = await readSections(job, entry);
-  return { label: label(job, String(found.length)), misses: missing(entry, found), lines: found.map((s) => s.name) };
+  return { label: label(job, String(found.length)), misses: missing(entry, found), lines: found.map((s) => s.name), names: found.map((s) => [s.row.key, s.name]) };
 };
 
 /**
@@ -306,15 +307,18 @@ export async function reviewBook(reg, pdf, wordsOnly = false) {
   const items = [];
   /** @type {ReviewItem[]} the adventure's scenes and clues, listed after the rest */
   const sceneItems = [];
+  /** @type {Map<string, string>} what a picture may show, by its key */
+  const names = new Map();
   for (const [key, entry] of Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b))) {
     /** @type {ReviewItem} */
     const plain = { key, ...groupOf(entry.kind), label: key, page: entry.page, box: null, thumb: "", lines: [], misses: [], low: false, fields: [] };
     if (entry.kind === "foes") items.push(...(await tellFoes(job, key, entry, plain)));
     else {
-      const { scenes = [], ...told } = /** @type {Told & {scenes?: ReviewItem[]}} */ (await (TELLS[entry.kind] ?? tellFields)(job, key, entry));
+      const { scenes = [], names: rows = [], ...told } = /** @type {Told & {scenes?: ReviewItem[]}} */ (await (TELLS[entry.kind] ?? tellFields)(job, key, entry));
       const item = { ...plain, ...told };
       items.push({ ...item, low: item.misses.length > 0 });
       sceneItems.push(...scenes);
+      for (const [row, name] of rows) names.set(row, name);
     }
   }
   items.push(...sceneItems);
@@ -323,6 +327,13 @@ export async function reviewBook(reg, pdf, wordsOnly = false) {
   for (const item of items) {
     const figure = figures.find(([, e]) => (item.figure ? e.foe === item.figure : e.npc === item.key || e.hero === item.key));
     if (figure) item.thumb = items.find((i) => i.key === figure[0])?.thumb ?? "";
+    names.set(item.figure ?? item.key, item.label);
+  }
+  // and a picture says whose it is: a page may have several
+  for (const [key, e] of figures) {
+    const item = items.find((i) => i.key === key);
+    const name = names.get(String(e.of ?? e.foe ?? e.npc ?? e.hero));
+    if (item && name) item.label += `: ${name}`;
   }
   return items;
 }

@@ -35,8 +35,12 @@
         "foe": "Foe figure",
         "hero": "Hero portrait",
         "ribbon": "Title ribbon",
-        "map": "Map"
+        "map": "Map",
+        "item": "Item picture",
+        "plot": "Plot map",
+        "picture": "Picture"
       },
+      "Gallery": "Rules pictures ({book})",
       "StandIns": "Foes another book prints: {n}",
       "RollTables": "Tables to roll on: {n}",
       "RulesValues": "Rules values",

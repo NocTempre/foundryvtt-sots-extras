@@ -272,7 +272,7 @@ async function putAncestries(source, list, keeper) {
   const { label } = source.book;
   const abilities = await putItems({ reg: source, keeper }, { id: KIN.ability, label: t("Web.AncestryAbilities") }, list.map((a) => ({ key: a.key, name: t("AncestryAbility", { name: a.ability }), type: "investigativeAbility", page: 0, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating: 0, pool: 0, min: 0, max: CIRCLES.investigative, notes: a.text.map(paragraph).join("") } })));
   const peoples = list.filter((a) => a.faction.length);
-  const factions = peoples.length ? [await writeFactions(source, KIN.origin, peoples.map((a) => ({ name: a.name, html: a.faction.map(paragraph).join("") })), keeper)] : [];
+  const factions = peoples.length ? [await writeFactions({ reg: source, keeper }, KIN.origin, peoples.map((a) => ({ name: a.name, html: a.faction.map(paragraph).join("") })))] : [];
   const rows = [];
   for (const a of list) {
     const own = await stampedItem(source, KIN.ability, a.key);

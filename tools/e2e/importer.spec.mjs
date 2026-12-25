@@ -26,7 +26,7 @@ const cleanup = (gm) =>
     for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "JournalEntry" && x.getFlag("sots-extras", "book") === "lf")) await f.delete();
   });
 
-test("Losing Face is named, and its foes and pregens land on their sheets; a second import updates them", { tag: ["@lf.31.1"] }, async ({ gm }) => {
+test("Losing Face is named, and its foes and pregens land on their sheets; a second import updates them", { tag: ["@lf.31.1", "@antagonist.book-art.8"] }, async ({ gm }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
   await cleanup(gm);
   // the art an import sets, put back afterwards
@@ -65,6 +65,11 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     for (const round of [1, 2]) {
       await lookAt(app, "lf");
       await expect(app.locator(".sots-importer-item.is-low"), `round ${round}: every entry reads in full`).toHaveCount(0);
+      // a picture says whose it is
+      const labels = await app.locator(".sots-importer-item .sots-importer-label").allTextContents();
+      const [figures, others] = [labels.filter((x) => /^\s*Foe figure\b/u.test(x)), new Set(labels.map((x) => x.trim()))];
+      expect(figures.length).toBeGreaterThan(0);
+      expect(figures.filter((x) => !others.has(x.replace(/^\s*Foe figure: /u, "").trim())), `round ${round}: whose figure each is`).toEqual([]);
       // a foe shows against its page, the part read boxed
       await app.locator(".sots-importer-group", { hasText: "Foes" }).locator("xpath=following-sibling::li[1]").locator("[data-action=select]").click();
       await expect(app.locator(".sots-importer-sheet img")).toBeVisible();

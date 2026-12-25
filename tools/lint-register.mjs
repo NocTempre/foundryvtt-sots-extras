@@ -647,9 +647,18 @@ const weaponsOk = (/** @type {Entry} */ { at, where, e }) => {
     for (const op of row.tags ?? []) opOk(`${where} ${row.key} tag`, op, TEXT);
   }
 };
+/** What a picture says it shows, or whose head it is: a row of the book, or a journal of its. */
+const shownOk = (/** @type {Pick<Entry, "at"|"e"|"reg">} */ { at, e, reg }) => {
+  const rows = Object.values(reg.entries).flatMap((x) => (x.rows ?? []).map((/** @type {any} */ r, /** @type {number} */ i) => ({ key: r.key, from: r.page ?? x.page, to: x.rows[i + 1]?.page ?? r.page ?? x.page })));
+  const row = rows.find((r) => r.key === e.of);
+  // a thing's picture is printed with it, before the next one starts
+  if (e.use === "item" && row && (e.page < row.from || e.page > Math.max(row.from, row.to))) problems.push(`${at}: p. ${e.page} is not where ${e.of} is told of`);
+  if (e.use === "item" ? !row : e.of && !["chapter", "adventure"].includes(reg.entries[e.of]?.kind)) problems.push(`${at}: the book has no ${e.of}`);
+};
 /** A picture: stored art is named by its size, drawn art by the part of the page cut out. */
 const artOk = (/** @type {Entry} */ { at, e, reg, rowsOf }) => {
-  only(at, e, e.cut ? ["kind", "page", "use", "cut"] : ["kind", "page", "width", "height", "use"], e.cut ? ["foe", "npc", "hero"] : ["crop", "foe", "npc", "hero", "caption"]);
+  only(at, e, e.cut ? ["kind", "page", "use", "cut"] : ["kind", "page", "width", "height", "use"], ["foe", "npc", "hero", "of", "spare", "caption", ...(e.cut ? ["drawn", "spread"] : ["crop"])]);
+  shownOk({ at, e, reg });
   if (e.use === "map" && !e.cut) problems.push(`${at}: a map is cut from its page, for its rooms' places`);
   if (e.cut) only(`${at} cut`, e.cut, BOX);
   if (e.foe && !rowsOf("foes").some((r) => r.key === e.foe)) problems.push(`${at}: foe ${e.foe} is no foe's row`);

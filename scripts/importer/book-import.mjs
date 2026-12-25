@@ -30,7 +30,7 @@ import { columnsOf } from "../rules/table-schema.mjs";
 import { esc, words } from "../text.mjs";
 import { runsOf, pictureOf, captionOf } from "./book-pages.mjs";
 import { readEffects, readSections, missing, readEquipment, readWeapons, readTables, readValues, missesOf, typedFor } from "./book-read.mjs";
-import { writeJournal, allegiancePack, putItems } from "./book-docs.mjs";
+import { pictured, picturePages, writeJournal, writePages, allegiancePack, putItems } from "./book-docs.mjs";
 import { foePackName, writeFoes, writeAway, writeSpecials, writeNpc } from "./book-foes.mjs";
 import { writeChapter } from "./book-chapter.mjs";
 import { keepReadAloud, writeStart, writeAdventure } from "./book-adventure.mjs";
@@ -48,32 +48,37 @@ const t = words("Import");
 const TICKS = Object.fromEntries(Object.entries(TABLES).map(([id, table]) => [id, columnsOf(table).filter((c) => c.type === "boolean").map((c) => c.key)]));
 
 /** The order kinds are written in: what a later kind links to is there first. */
-const ORDER = ["rules", "abilities", "allegiances", "ability", "professions", "equipment", "weapons", "art", "specials", "chapter", "foes", "standins", "tables", "hero", "npc", "readaloud", "adventure", "start"];
+const ORDER = ["rules", "art", "abilities", "allegiances", "ability", "professions", "equipment", "weapons", "specials", "chapter", "foes", "standins", "tables", "hero", "npc", "readaloud", "adventure", "start"];
 
 /**
  * The book's Allegiances, one journal entry each in the Allegiances
- * compendium, written again in place on a second import.
- * @param {Source} reg
+ * compendium, written again in place on a second import, with its picture on a
+ * page after its text.
+ * @param {import("./book-pages.mjs").Writing} job
  * @param {string} key
- * @param {{name: string, html: string}[]} list
- * @param {Keeper} keeper
+ * @param {{name: string, html: string, row?: {key: string}}[]} list
  */
-export async function writeFactions(reg, key, list, keeper) {
+export async function writeFactions({ reg, keeper, art = [] }, key, list) {
   if (!list.length) return { name: key, misses: ["list"] };
   const pack = await allegiancePack(reg);
   const docs = await pack.getDocuments();
   /** @type {import("./keep.mjs").Entry[]} */
   const entries = [];
-  for (const { name, html } of list) {
+  /** @type {{doc: any, src: string}[]} */
+  const pictures = [];
+  for (const { name, html, row } of list) {
     const id = `${reg.book.id}.${allegianceKey(name)}`;
     const page = { name, type: "text", text: { content: html } };
     const old = docs.find((/** @type {any} */ d) => d.getFlag(MODULE_ID, "import")?.id === id);
     const doc = old ?? (await foundry.documents.JournalEntry.create(/** @type {any} */ ({ ...steadyIds([id], (_id) => pack.index.has(_id))[0], name, pages: [page], flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }), { pack: pack.collection, keepId: true }));
-    const _id = doc.pages.contents[0]?.id;
+    const { img } = pictured(art, row?.key ?? "");
+    if (img) pictures.push({ doc, src: img });
+    const _id = doc.pages.contents.find((/** @type {any} */ p) => p.type === "text")?.id;
     // one the GM emptied of its page has nothing to bring up to date
     entries.push({ doc, made: !old, fields: [...fieldsOf({ name }), ...(_id ? [{ key: "text.content", change: { pages: [{ _id, name, text: { content: html } }] }, read: (/** @type {any} */ s) => s.pages.find((/** @type {any} */ p) => p._id === _id)?.text?.content }] : [])] });
   }
   await keeper.keep(entries);
+  for (const { doc, src } of pictures) await writePages(doc, [{ name: doc.name, type: "image", src, flags: { [MODULE_ID]: { page: "picture" } } }], (p) => p.flags?.[MODULE_ID]?.page, keeper);
   // the GM's own list of factions gets the new ones; without one, every Allegiance is on it
   const fresh = entries.filter((e) => e.made).map(({ doc }) => ({ name: doc.name, uuid: doc.uuid }));
   if (fresh.length && "factions" in storedTables()) await setTable("factions", withFactions(getTable("factions"), fresh, `Compendium.${pack.collection}.`));
@@ -138,7 +143,7 @@ async function writeProfessions(job, key, entry) {
   const list = await readSections(job, entry);
   if (!list.length) return { name: key, misses: ["sections"] };
   const said = (/** @type {string} */ html) => [...new DOMParser().parseFromString(html, "text/html").body.children].map((el) => el.textContent.trim()).filter(Boolean).join("\n\n");
-  return putItems(job, { id: "profession", label: t("ProfessionsPack", { book: job.reg.book.label }), alone: "professions", ownership: {} }, list.map((s) => ({ name: s.name, type: ORIGIN, page: s.page, system: { kind: "profession", abilities: ABILITIES.filter((a) => a.group === s.row.group).map((a) => a.key), note: said(s.html) } })));
+  return putItems(job, { id: "profession", label: t("ProfessionsPack", { book: job.reg.book.label }), alone: "professions", ownership: {} }, list.map((s) => ({ name: s.name, type: ORIGIN, page: s.page, ...pictured(job.art, s.row.key), system: { kind: "profession", abilities: ABILITIES.filter((a) => a.group === s.row.group).map((a) => a.key), note: said(s.html) } })));
 }
 
 /**
@@ -154,7 +159,7 @@ async function writeEquipment(job, key, entry) {
   if (!list.length) return { name: key, misses: ["entries"] };
   await ensureCategories();
   const categoryId = String(entry.category);
-  const done = await putItems(job, { id: categoryId, label: CATEGORIES[categoryId].name }, list.map((e) => (e.weapon ? { name: e.name, type: ABILITY_ITEM, page: e.page, system: { ...weaponSystem(e.weapon.modifier, e.weapon.tags), price: String(/** @type {Partial<typeof e.fields>} */ (e.fields).cost ?? ""), note: e.text }, ranks: e.ranks } : { name: e.name, type: "equipment", page: e.page, system: { categoryId, fields: e.fields, notes: e.html }, ranks: e.ranks })));
+  const done = await putItems(job, { id: categoryId, label: CATEGORIES[categoryId].name }, list.map((e) => ({ ...pictured(job.art, e.row.key), ...(e.weapon ? { name: e.name, type: ABILITY_ITEM, page: e.page, system: { ...weaponSystem(e.weapon.modifier, e.weapon.tags), price: String(/** @type {Partial<typeof e.fields>} */ (e.fields).cost ?? ""), note: e.text }, ranks: e.ranks } : { name: e.name, type: "equipment", page: e.page, system: { categoryId, fields: e.fields, notes: e.html }, ranks: e.ranks }) })));
   return { ...done, misses: [...missing(entry, list), ...list.flatMap((e) => e.misses.map((field) => `${e.name}: ${field}`))] };
 }
 
@@ -222,7 +227,27 @@ async function writeAbilityNotes(job, _key, entry) {
 }
 
 /** The uses an art entry may name: where the picture goes. */
-const USES = ["cover", "handout", "logo", "paper", "foe", "hero", "ribbon", "map"];
+const USES = ["cover", "handout", "logo", "paper", "foe", "hero", "ribbon", "map", "item", "plot", "picture"];
+
+/**
+ * A picture taken, for what is written after it.
+ * @type {(key: string, entry: Entry, path: string, caption: string) => import("./book-pages.mjs").Art}
+ */
+const artOf = (key, { use, page, foe, npc, hero, of, spare }, path, caption) => ({ key, use: String(use), page, path, foe, npc, hero, of, spare, caption });
+
+/**
+ * The book's pictures that belong to no chapter or thing the import writes, as
+ * a journal for the GM to show them from.
+ * @param {Job} job
+ * @returns {Promise<Result[]>}
+ */
+async function writeGallery(job) {
+  const pictures = job.art.filter((a) => a.use === "picture" && !a.of && !a.spare);
+  if (!pictures.length) return [];
+  const name = t("Gallery", { book: job.reg.book.label });
+  const journal = await writeJournal(job, "gallery", name, picturePages(job.reg, pictures).map((p) => p.data), { flag: "page" });
+  return [{ name, uuid: journal.uuid, misses: [] }];
+}
 
 /**
  * One picture from the book, found by the size it is stored at on its page,
@@ -242,8 +267,8 @@ async function writeArt(job, key, entry) {
   await addToLibrary({ path, book: reg.book.id, label: reg.book.label, use });
   // a picture's text, read off its page, goes with it on the stage
   const caption = await captionOf(job, entry);
-  art.push({ key, use, page: entry.page, path, foe: entry.foe, npc: entry.npc, hero: entry.hero, caption });
-  if ((use === "logo" || use === "paper") && !sheetArt()[use]) await setSheetArt({ ...sheetArt(), [use]: path });
+  art.push(artOf(key, entry, path, caption));
+  if (!entry.spare && (use === "logo" || use === "paper") && !sheetArt()[use]) await setSheetArt({ ...sheetArt(), [use]: path });
   // the theme reads its backdrop at start: it shows after the next reload
   if (use === "cover" && !game.settings?.get(MODULE_ID, "themeArt")) await game.settings?.set(MODULE_ID, "themeArt", path);
   return { name: t("Art", { use: t(`Use.${use}`) }), misses: [] };
@@ -262,7 +287,7 @@ async function keepArt(job, key, entry) {
   const had = library().find((e) => e.book === reg.book.id && e.path.endsWith(file));
   if (!had) return;
   const caption = await captionOf(job, entry);
-  art.push({ key, use: String(entry.use), page: entry.page, path: had.path, foe: entry.foe, npc: entry.npc, hero: entry.hero, caption });
+  art.push(artOf(key, entry, had.path, caption));
 }
 
 /**
@@ -299,7 +324,7 @@ const WRITERS = {
   equipment: writeEquipment,
   weapons: writeWeapons,
   professions: writeProfessions,
-  allegiances: async (job, key, entry) => writeFactions(job.reg, key, await readSections(job, entry), job.keeper),
+  allegiances: async (job, key, entry) => writeFactions(job, key, await readSections(job, entry)),
   adventure: writeAdventure,
 };
 
@@ -365,6 +390,7 @@ export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper
     if (!(await step(entry.kind, i / entries.length))) break;
     results.push(...[await (skip.has(key) ? keepEntry(job, key, entry) : writeEntry(job, key, entry))].flat());
   }
+  results.push(...(await writeGallery(job)));
   await noteImport(reg, worked, job.art.length);
   // a foe another book only named takes its numbers from this one
   const { blank } = await fillStandIns(keeper);

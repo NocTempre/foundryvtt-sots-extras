@@ -31,6 +31,12 @@ export const sidebar = (page, tab) => page.evaluate((name) => {
   bar.changeTab(name, "primary");
   bar.expand();
 }, tab);
+/**
+ * Waits until nothing floats or moves on the canvas: core breaks when the scene
+ * goes while a lost status still floats off its token.
+ * @param {Page} page
+ */
+export const stillCanvas = (page) => page.waitForFunction(() => !Reflect.ownKeys(/** @type {any} */ (foundry).canvas.animation.CanvasAnimation.animations).length);
 /** @param {Page} page */
 export const collapse = (page) => page.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.collapse());
 /**
@@ -477,8 +483,7 @@ export async function fight(gm, player, heroName, n, { shots, bands }) {
     await collapse(page);
     await expect(page.locator("#sots-extras-carousel")).toBeHidden();
     await expect(page.locator("#sots-extras-dashboard .sots-screen-foot")).toBeVisible();
-    // core breaks when the scene goes while a lost status still floats off its token
-    await page.waitForFunction(() => !Reflect.ownKeys(/** @type {any} */ (foundry).canvas.animation.CanvasAnimation.animations).length);
+    await stillCanvas(page);
   }
   return foe.refresh;
 }

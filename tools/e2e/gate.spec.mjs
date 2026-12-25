@@ -192,8 +192,8 @@ async function walk(gm, factionUuid) {
     const press = (/** @type {string} */ type, /** @type {number} */ button) => pips.dispatchEvent(new MouseEvent(type, { button, bubbles: true, cancelable: true }));
     press("click", 0);
     press("click", 0);
-    press("contextmenu", 2);
-    press("contextmenu", 2);
+    press("auxclick", 2);
+    press("auxclick", 2);
   });
   await jar.locator("[data-do=spend]").click();
   await expect.poll(async () => (await poolsNow(gm)).pools[1].value).toBe(2);
@@ -325,6 +325,7 @@ async function walk(gm, factionUuid) {
     await /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 1160 } });
   }, HERO);
   const sheet = gm.locator(".sots-hero:not(.sots-foe)");
+  await toTab(sheet, "general");
   await expect(sheet.locator(".sots-name", { hasText: "Warfare" })).toBeVisible();
   await gm.evaluate(() => document.fonts.ready);
   await sheet.screenshot({ path: "aia-tmp/shots/hero-filled.png" });

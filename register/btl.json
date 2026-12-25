@@ -73,11 +73,11 @@
     {
      "key":"btl-effect1",
      "page":101,
-     "name":{"op":"name","box":{"x0":40,"y0":379.4,"x1":300,"y1":381.4},"word":[5,6]},
+     "name":{"op":"name","box":{"x0":40,"y0":378.4,"x1":300,"y1":380.4},"word":[5,6]},
      "icon":"terror",
      "stat":"moreMorale",
      "how":"add",
-     "n":{"op":"number","box":{"x0":40,"y0":403.4,"x1":300,"y1":405.4},"word":8},
+     "n":{"op":"number","box":{"x0":40,"y0":402.4,"x1":300,"y1":404.4},"word":8},
      "lasts":"scene"
     }
    ]

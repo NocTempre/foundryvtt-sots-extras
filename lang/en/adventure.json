@@ -63,7 +63,6 @@
       "ShowNo": "No",
       "Adrift": "Nothing leads here: it never shows until a clue opens it, or you untick this",
       "Delete": {
-        "Title": "Delete the clue",
         "Ask": "Delete “{name}”?",
         "Go": "Its links go with it: {a}.",
         "GoBoth": "Its links go with it: {a} and {b}.",

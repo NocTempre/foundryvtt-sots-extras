@@ -162,10 +162,10 @@ export async function giveDialog(worldClue) {
 export function registerFound() {
   Hooks.on("getItemContextOptions", (/** @type {any} */ _app, /** @type {any[]} */ options) => {
     options.push({
-      name: "SOTS-EXTRAS.Found.GiveTo",
+      label: "SOTS-EXTRAS.Found.GiveTo",
       icon: '<i class="fa-solid fa-hand-holding"></i>',
-      condition: (/** @type {HTMLElement} */ li) => Boolean(game.user?.isGM) && /** @type {any} */ (game.items?.get(String(li.dataset.entryId)))?.type === CLUE,
-      callback: (/** @type {HTMLElement} */ li) => giveDialog(game.items?.get(String(li.dataset.entryId))),
+      visible: (/** @type {HTMLElement} */ li) => Boolean(game.user?.isGM) && /** @type {any} */ (game.items?.get(String(li.dataset.entryId)))?.type === CLUE,
+      onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ li) => { void giveDialog(game.items?.get(String(li.dataset.entryId))); },
     });
   });
 }

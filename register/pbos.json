@@ -11,10 +11,10 @@
     {
      "key":"pbos-effect1",
      "page":172,
-     "name":{"op":"name","box":{"x0":40,"y0":544.9,"x1":300,"y1":546.9},"word":5},
+     "name":{"op":"name","box":{"x0":40,"y0":543.9,"x1":300,"y1":545.9},"word":5},
      "icon":"eye",
      "stat":"opensFoe",
-     "n":{"op":"number","box":{"x0":40,"y0":533.9,"x1":300,"y1":535.9},"word":9},
+     "n":{"op":"number","box":{"x0":40,"y0":532.9,"x1":300,"y1":534.9},"word":9},
      "lasts":"adventure"
     }
    ]
@@ -5003,8 +5003,8 @@
      "page":144,
      "x":324,
      "y":641.9,
-     "finders":[{"op":"name","word":[7,9],"split":true},{"op":"name","word":[4,5],"split":true},{"op":"name","word":[0,1],"split":true},{"op":"name","word":6,"split":true},{"op":"name","word":3,"split":true}],
-     "text":{"op":"text","word":[8,-1]}
+     "finders":[{"op":"name","word":[7,11],"split":true},{"op":"name","word":[4,5],"split":true},{"op":"name","word":[0,1],"split":true},{"op":"name","word":6,"split":true},{"op":"name","word":3,"split":true}],
+     "text":{"op":"text","word":[10,-1]}
     },
     {"key":"clue172","is":"clue","page":145,"x":54,"y":174.9,"finders":[{"op":"name","word":[3,4],"split":true},{"op":"name","word":[1,2],"split":true}],"text":{"op":"text","word":[4,-1]}},
     {"key":"clue173","is":"clue","page":145,"x":54,"y":210.9,"finders":[{"op":"name","word":1,"split":true},{"op":"name","word":2,"split":true}],"text":{"op":"text","word":[2,-1]}},
@@ -5219,7 +5219,15 @@
     {"key":"beat288","is":"beat","page":162,"x":324,"y":422.2,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat289","is":"beat","page":162,"x":324,"y":668.3,"name":{"op":"text","word":[1,-1]}},
     {"key":"clue194","is":"clue","page":163,"x":54,"y":137.9,"finders":[{"op":"name","word":[6,7]},{"op":"name","word":9}],"text":{"op":"text"}},
-    {"key":"clue195","is":"clue","page":163,"x":54,"y":183.9,"finders":[{"op":"name","word":[5,6]},{"op":"name","word":8},{"op":"name","word":[11,13]}],"text":{"op":"text"}},
+    {
+     "key":"clue195",
+     "is":"clue",
+     "page":163,
+     "x":54,
+     "y":183.9,
+     "finders":[{"op":"name","word":[5,6]},{"op":"name","word":8},{"op":"name","page":124,"box":{"x0":310,"y0":535,"x1":575,"y1":549},"word":[0,4]}],
+     "text":{"op":"text"}
+    },
     {"key":"beat290","is":"beat","page":163,"x":54,"y":245.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat291","is":"beat","page":163,"x":122,"y":529.5,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat292","is":"beat","page":163,"x":306,"y":117.7,"name":{"op":"text","word":[1,-1]}},

@@ -620,7 +620,7 @@
   overflow-wrap: anywhere;
 }
 
-.sots-extras .sots-pursuit-list > p {
+.sots-extras .sots-pursuit-units > p {
   padding: var(--sots-extras-space-8) var(--sots-extras-space-10);
 }
 
@@ -711,8 +711,9 @@
 /* setting one up */
 .sots-extras .sots-pursuit-lists {
   display: grid;
+  grid-template-rows: auto 1fr;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sots-extras-space-8);
+  gap: 0 var(--sots-extras-space-8);
   overflow-y: auto;
   max-height: 28rem;
   scrollbar-width: thin;
@@ -722,7 +723,11 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* both headings are as tall as the taller one, so the two lists start on one line */
 .sots-extras .sots-pursuit-list {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
   min-height: 8rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   background: var(--sots-extras-cream);

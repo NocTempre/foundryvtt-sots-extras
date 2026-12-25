@@ -3,6 +3,11 @@
   margin-bottom: var(--sots-extras-space-12);
 }
 
+/* a long kind's name goes under the head, whose own word stays whole */
+.sots-extras.sots-dashboard .sots-montage h4 {
+  flex-wrap: wrap;
+}
+
 .sots-extras.sots-dashboard .sots-montage fieldset {
   min-width: 0;
   margin: 0 0 var(--sots-extras-space-8);

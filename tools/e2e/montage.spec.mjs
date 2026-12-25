@@ -141,7 +141,7 @@ test("a scene and a beat pick a kind, the same player solves, and Custom starts 
       await pick.selectOption({ label: "Made-up round" });
       await putBack();
       await withKinds(gm, []);
-      await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").render({ force: true }));
+      // the open drawer follows the rules
       await expect(pick.locator("option:checked")).toHaveText("Not in Rules values");
       await expect(montage.locator("[data-action=montageAdd]")).toHaveCount(0);
       await expect(montage.locator("[data-action=importer]")).toBeVisible();
@@ -167,7 +167,7 @@ test("a scene and a beat pick a kind, the same player solves, and Custom starts 
   }
 });
 
-test("a montage holds what the antagonist tried on it", { tag: ["@antagonist.montage.1", "@antagonist.montage.4", "@antagonist.montage.10", "@antagonist.montage.18", "@antagonist.montage.20"] }, async ({ gm }) => {
+test("a montage holds what the antagonist tried on it", { tag: ["@antagonist.montage.1", "@antagonist.montage.4", "@antagonist.montage.10", "@antagonist.montage.18", "@antagonist.montage.19", "@antagonist.montage.20"] }, async ({ gm }) => {
   const was = await gm.evaluate(() => {
     const g = /** @type {any} */ (game);
     return { set: ["stage", "dashboard"].map((key) => [key, g.settings.get("sots-extras", key)]), active: g.scenes.active?.id ?? "" };
@@ -235,6 +235,18 @@ test("a montage holds what the antagonist tried on it", { tag: ["@antagonist.mon
       await montage.locator("[data-action=montageRemove]").click();
       await sure.locator("[data-action=yes]").click();
       await expect(montage.locator("fieldset")).toHaveCount(0);
+    });
+
+    await test.step("19: a kind with a very long name leaves the heading's own word whole", async () => {
+      await withKinds(gm, [{ ...KINDS[0], name: "A made-up kind of montage with a name as long as a sentence" }, KINDS[1]]);
+      await expect(montage.locator("h4")).toContainText("as long as a sentence");
+      const lines = await montage.locator("h4").evaluate((el) => {
+        const word = document.createRange();
+        word.selectNodeContents(/** @type {ChildNode} */ (el.firstChild));
+        return new Set([...word.getClientRects()].map((r) => Math.round(r.top))).size;
+      });
+      expect(lines).toBe(1);
+      expect(await montage.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     });
 
     await test.step("4 and 18: a kind out of the table says so, and a cross says what it takes out", async () => {

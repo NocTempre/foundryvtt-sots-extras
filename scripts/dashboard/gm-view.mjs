@@ -224,7 +224,7 @@ async function beatView(/** @type {Table} */ f) {
     first: pick === 0,
     either: Boolean(active.either),
     place: Boolean(active.place),
-    montages: montageKinds(active.montage ?? ""),
+    montages: montageKinds(active.montage ?? "", scene.montage),
     back: stepBeat(scene.sections, pick, -1) !== pick,
     next: stepBeat(scene.sections, pick, 1) !== pick,
   };

@@ -74,6 +74,16 @@ test("the party's Factions tab shows where every hero stands, and spends from th
     await expect(row("Rope makers")).not.toHaveClass(/is-uncovered/u);
     await expect(row("Bell ringers")).toHaveClass(/is-uncovered/u);
 
+    // a faction whose page has a picture shows the first, and the others leave its place blank
+    await expect(tab(gm).locator(".sots-party-face")).toHaveCount(0);
+    await gm.evaluate(async ([id, party]) => {
+      await (await /** @type {any} */ (foundry).utils.fromUuid(id)).createEmbeddedDocuments("JournalEntryPage", [{ name: "Second", type: "image", src: "icons/svg/book.svg", sort: 2000 }, { name: "First", type: "image", src: "icons/svg/mystery-man.svg", sort: 1000 }]);
+      await /** @type {any} */ (game).actors.get(/** @type {any} */ (game).settings.get("sots-extras", party)).sheet.render();
+    }, /** @type {const} */ ([uuid, "party"]));
+    await expect(row(GUILD).locator(".sots-party-face img")).toHaveAttribute("src", "icons/svg/mystery-man.svg");
+    await expect(row("Rope makers").locator(".sots-party-face")).toBeVisible();
+    await expect(row("Rope makers").locator("img")).toHaveCount(0);
+
     // as tall as its rows, and the Abilities tab as it was
     const sheet = gm.locator(".sots-party");
     const room = () => tab(gm).evaluate((el) => el.clientHeight - /** @type {HTMLElement} */ (el.firstElementChild).offsetHeight);

@@ -494,7 +494,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const look = lookOf(game.user?.isGM ? game.actors.get(this.#looking) : game.user?.character);
     this.element.classList.toggle("is-spirit", look.seen);
     this.element.classList.toggle("is-across", look.across);
-    this.element.style.setProperty("--sots-extras-backdrop", context.backdrop ? `url("${context.backdrop}")` : "none");
+    if (context.backdrop) this.element.style.setProperty("--sots-extras-backdrop", `url("${context.backdrop}")`);
+    else this.element.style.removeProperty("--sots-extras-backdrop");
     this.refit();
     syncRail();
     navTools();

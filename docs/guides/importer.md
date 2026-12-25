@@ -9,7 +9,7 @@ The importer reads your own PDF, or articles from their own sites, and fills you
 
    ![](shots/importer-shelf.png)
 
-**Buy here** opens the page of a book you don't have yet.
+**Buy here** opens the page of a book you don't have yet. The two maps without labels are PDFs of their own, and come in as scenes with the core book's pins, for you to show the players.
 
 ## Add your PDFs
 

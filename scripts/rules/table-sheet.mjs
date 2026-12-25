@@ -62,7 +62,7 @@ function bandLines(track, rows) {
 }
 
 /**
- * A table as its quick reference shows it. A row with an address is a link to it.
+ * A table as its quick reference shows it. A row with an address is a link to it, and one with a picture has it over its name.
  * @param {TableSpec} spec
  * @param {Row[]} rows
  * @returns {Content} no rows and no bands while it holds none
@@ -77,16 +77,17 @@ export function tableContent(spec, rows) {
   }
   if (!rows.length) return { page, none };
   // a column no row fills is left out: not every book prints it
-  const columns = columnsOf(spec).filter((c) => (spec.reference?.shows?.includes(c.key) ?? true) && rows.some((r) => (r[c.key] ?? "") !== ""));
+  const columns = columnsOf(spec).filter((c) => c.type !== "image" && (spec.reference?.shows?.includes(c.key) ?? true) && rows.some((r) => (r[c.key] ?? "") !== ""));
   // a level of Difficulty asks the heroes for a test of it
   const asks = (/** @type {Row} */ r) => (spec.id === "difficulty" && game.user?.isGM && typeof r.n === "number" ? { asks: r.n } : {});
   const address = columnsOf(spec).find((c) => c.type === "url")?.key ?? "";
+  const picture = columnsOf(spec).find((c) => c.type === "image")?.key ?? "";
   const brings = rows.some((r) => mayBring(r.gives));
   return {
     page,
     brings,
     heads: columns.map((c) => game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.${spec.id}.${c.key}`) ?? c.key),
-    rows: rows.map((r) => ({ ...asks(r), ...(mayBring(r.gives) ? { brings: r.gives } : {}), cells: columns.map((c, i) => ({ ...(i === 0 && r[address] ? { href: r[address] } : {}), text: String(r[c.key] ?? ""), prose: c.type === "text", asks: c.key === "n" && "asks" in asks(r) })) })),
+    rows: rows.map((r) => ({ ...asks(r), ...(mayBring(r.gives) ? { brings: r.gives } : {}), cells: columns.map((c, i) => ({ ...(i === 0 && r[address] ? { href: r[address] } : {}), ...(i === 0 && r[picture] ? { img: r[picture] } : {}), text: String(r[c.key] ?? ""), prose: c.type === "text", asks: c.key === "n" && "asks" in asks(r) })) })),
   };
 }
 

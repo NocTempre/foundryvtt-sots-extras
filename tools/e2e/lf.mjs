@@ -149,7 +149,7 @@ const INK = 25;
 const DRAWN_ON = 2;
 
 /**
- * Every picture a book's import put somewhere, by its file: on a character, an item or a journal page, or over a journal.
+ * Every picture a book's import put somewhere, by its file: on a character, an item, a journal page or a row of a rules table, or over a journal.
  * @param {import("@playwright/test").Page} gm
  * @param {string} book
  * @returns {Promise<string[]>}
@@ -159,7 +159,7 @@ function placedPictures(gm, book) {
     const { game: g } = /** @type {any} */ (globalThis);
     const packs = g.packs.filter((/** @type {any} */ p) => p.collection.startsWith(`world.sots-${id}-`));
     const docs = [...g.actors, ...g.journal, ...(await Promise.all(packs.map((/** @type {any} */ p) => p.getDocuments()))).flat()];
-    const files = docs.flatMap((/** @type {any} */ d) => [d.img, d.getFlag("sots-extras", "ribbon"), ...(d.pages?.map((/** @type {any} */ p) => p.src) ?? [])]);
+    const files = docs.flatMap((/** @type {any} */ d) => [d.img, d.getFlag("sots-extras", "ribbon"), ...(d.pages?.map((/** @type {any} */ p) => p.src) ?? [])]).concat(g.tables.contents.flatMap((/** @type {any} */ x) => x.results.contents.map((/** @type {any} */ y) => y.getFlag("sots-extras", "row")?.img)));
     return [...new Set(files.filter((/** @type {unknown} */ f) => String(f).includes(`/${id}-art`)).map(String))];
   }, book);
 }

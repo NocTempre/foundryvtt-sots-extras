@@ -50,6 +50,17 @@ function pageOf(/** @type {string} */ uuid) {
 }
 
 /**
+ * The first picture in a faction's journal entry, where this seat may see it.
+ * @param {string} uuid
+ * @returns {Promise<string>}
+ */
+async function faceOf(uuid) {
+  const entry = uuid && /** @type {any} */ (await foundry.utils.fromUuid(uuid));
+  const pages = /** @type {any[]} */ (entry?.pages?.contents ?? []).filter((p) => p.type === "image" && p.src && p.testUserPermission(game.user, "OBSERVER"));
+  return String(pages.sort((a, b) => a.sort - b.sort)[0]?.src ?? "");
+}
+
+/**
  * One kind's pips: in the Allies' colour or the Enemies'; one that is gone once used is a use's, in a ring of that colour.
  * @param {{kind: Kind, now: number, most: number}} points
  * @param {string} label
@@ -86,14 +97,17 @@ const worldFactions = (/** @type {any[]} */ heroes) => heroes.flatMap((h) => fac
  * @param {any[]} heroes
  * @param {boolean} shapes whether the adventure's list can be changed here
  */
-export function factionsContext(heroes, shapes) {
+export async function factionsContext(heroes, shapes) {
   const journal = adventure();
   const own = journal ? adventureFactions(journal) : [];
   const stand = heroes.map(heroOf);
   const { adventure: here, world } = standings(stand, { adventure: own, world: worldFactions(heroes) });
   // one whose page is kept from this seat is no row for it, unless a hero of its own knows the faction
   const known = (/** @type {import("./standings.mjs").Row} */ r) => !r.uuid || Boolean(pageOf(r.uuid)) || r.cells.some((points, n) => points.length > 0 && heroes[n].isOwner);
-  const rows = (/** @type {import("./standings.mjs").Row[]} */ list) => list.filter(known).map((r) => ({ ...r, uuid: pageOf(r.uuid), cells: drawn(heroes, r.cells, r.name) }));
+  const faces = new Map(await Promise.all([...here, ...world].filter(known).map(async (r) => /** @type {const} */ ([r.uuid, await faceOf(pageOf(r.uuid))]))));
+  // a faction without a picture leaves its place blank beside the ones that have one
+  const pictured = [...faces.values()].some(Boolean);
+  const rows = (/** @type {import("./standings.mjs").Row[]} */ list) => list.filter(known).map((r) => ({ ...r, uuid: pageOf(r.uuid), pictured, face: faces.get(r.uuid), cells: drawn(heroes, r.cells, r.name) }));
   const ids = new Map(own.map((f) => [allegianceKey(f.name), f.id]));
   const repute = reputes(stand);
   const change = shapes && Boolean(journal);

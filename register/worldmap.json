@@ -1,0 +1,6 @@
+{
+ "schema":"sots-register/2",
+ "pdfjs":"6.5.438",
+ "book":{"id":"worldmap","label":"World map without labels","short":"World map","folio":0,"pages":1,"print":"637a4f6796110b449243edf11110c262"},
+ "entries":{"art1":{"kind":"art","page":1,"use":"map","cut":{"x0":0,"y0":0,"x1":1224,"y1":792},"map":{"as":"core.chapter3"}}}
+}

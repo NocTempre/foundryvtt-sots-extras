@@ -643,6 +643,7 @@
         "Portrait": "Portrait",
         "Journal": "Journal header",
         "Backdrop": "Backdrop behind sheets",
+        "Spirit": "Spirit world on the scene screen",
         "Logo": "Wordmark on hero sheets",
         "Paper": "Paper on hero sheets"
       },
@@ -650,6 +651,7 @@
         "Portrait": "Chat cards show the portrait too.",
         "Journal": "Heads the journal for everyone who opens it.",
         "Backdrop": "Shows behind every sheet, under the night wash.",
+        "Spirit": "Shows in the spirit world where the scene has no picture of its own.",
         "Logo": "Heads every hero sheet in place of the typed name.",
         "Paper": "Lies under every hero sheet."
       }

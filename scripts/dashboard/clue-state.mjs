@@ -180,12 +180,15 @@ export const freeLeads = (clues, found, given) => clues.filter((c) => allLead(c)
  * @param {string} key an ability's key, or `ally:` and an Allegiance's uuid
  * @param {Clue[]} clues the clues showing in the beats the table is at
  * @param {Found} found
+ * @param {Clue[]} [owed] the scene's core clues still to find, where the ability is a wild card: the GM may give any one of them for it
  * @returns {{gives: Clue[], asks: Clue[]}}
  */
-export function lookWith(hero, key, clues, found) {
+export function lookWith(hero, key, clues, found, owed = []) {
   const reached = (heroOffers(hero, clues, found, {}).find((o) => o.key === key && key !== "general")?.clues ?? []).map((x) => x.clue);
   const free = (/** @type {Clue} */ c) => !c.note && Boolean(c.text.trim()) && (key.startsWith("ally:") || !c.together || c.abilities.every((k) => holds(hero, k, c)));
-  return { gives: reached.filter(free), asks: reached.filter((c) => !free(c)) };
+  const gives = reached.filter(free);
+  const wild = finds(hero, key) && gives.every((c) => !c.core) ? owed.filter((c) => isFor(c, hero) && !reached.includes(c)) : [];
+  return { gives, asks: [...reached.filter((c) => !free(c)), ...wild] };
 }
 
 /**

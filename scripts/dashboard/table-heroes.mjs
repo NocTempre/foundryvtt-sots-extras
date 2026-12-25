@@ -7,7 +7,7 @@ import { shownOn } from "../rules/effects.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { nameOf, ranksNow } from "../rules/ranks.mjs";
 import { hallRanks } from "../rules/sanctum.mjs";
-import { ABILITIES, abilityKey } from "../sheet/abilities.mjs";
+import { ABILITIES, abilityKey, generalsOf } from "../sheet/abilities.mjs";
 import { LOW_KEY } from "../sheet/life-math.mjs";
 import { lowChoice, lowRepute } from "../sheet/lifestyle.mjs";
 import { read } from "../sheet/lists.mjs";
@@ -31,13 +31,16 @@ function factionsOf(actor) {
   return held;
 }
 
+/** The rating a General ability needs before it finds a clue. */
+const leastGeneral = () => Math.max(1, int(rulesValues().clueGeneral));
+
 /**
  * The heroes at the table, as the clue tools read them.
  * @param {any[]} [actors] the party's, or those of it in a scene
  * @returns {(import("./clue-state.mjs").Hero & {img: string})[]}
  */
 export function heroes(actors = partyHeroes()) {
-  const general = Math.max(1, int(rulesValues().clueGeneral));
+  const general = leastGeneral();
   return actors.map((a) => {
     /** @type {Record<string, number>} */
     const ratings = {};
@@ -68,17 +71,18 @@ export function heroes(actors = partyHeroes()) {
 }
 
 /**
- * What a hero can look with: each Investigative ability with a rank, and each Allegiance with one, for or against them.
+ * What a hero can look with: each Investigative ability with a rank, each General one good enough to find a clue, and each Allegiance with one, for or against them.
  * @param {any} actor
  * @returns {{key: string, name: string}[]}
  */
 export function looksOf(actor) {
   const abilities = Object.entries(ranksNow(actor)).filter(([, r]) => (r?.n ?? 0) > 0).map(([key]) => ({ key, name: nameOf(actor, key) }));
+  const general = generalsOf(actor).filter((i) => Number(i.system.rating) >= leastGeneral()).map((i) => ({ key: abilityKey(i, MODULE_ID), name: String(i.name) })).filter((g) => g.key);
   const own = new Set(abilities.map((a) => a.key));
   const halls = hallRanks(actor).filter((h) => !h.uuid && !own.has(h.key)).map((h) => ({ key: h.key, name: h.where }));
   const allies = [...factionsOf(actor)].map(([uuid, { name }]) => ({ key: `ally:${uuid}`, name }));
   const low = lowRepute(actor) ? [{ key: LOW_KEY, name: lowChoice().label }] : [];
-  return [...abilities, ...halls, ...low, ...allies].sort((a, b) => a.name.localeCompare(b.name));
+  return [...abilities, ...general, ...halls, ...low, ...allies].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Every ability's name by its sheet key: the printed one, or what a hero's own item calls it. */

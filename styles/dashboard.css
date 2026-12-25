@@ -264,6 +264,7 @@
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overflow-wrap: anywhere;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-owed,
@@ -273,6 +274,10 @@
   border-left: 4px solid var(--sots-extras-foe);
   background: var(--sots-extras-paper-deep);
   font-size: var(--sots-extras-text-14);
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-owed.is-still {
+  border-left-color: var(--sots-extras-muted);
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-clear {

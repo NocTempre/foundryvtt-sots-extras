@@ -18,7 +18,7 @@ import { words } from "../text.mjs";
 import { publish } from "./board.mjs";
 import { cardWords, castCards, initial, offered } from "./cast-bar.mjs";
 import { openerRule, rowName } from "./clue-chains.mjs";
-import { boardOf, exitsOf, playersView, stateOf as clueState, waysOut, withFacts } from "./clue-flow.mjs";
+import { boardOf, canGet, exitsOf, factOf, playersView, stateOf as clueState, waysOut, withFacts } from "./clue-flow.mjs";
 import { coreOwed, finders, foundBy, halves, isOpen, linkNames, tries } from "./clue-state.mjs";
 import { told, viewedOf } from "./screen-map.mjs";
 import { cluesIn, endingOf, standing, stateOf } from "./standing.mjs";
@@ -304,7 +304,7 @@ function ableOf(/** @type {any} */ c, /** @type {ReturnType<typeof finders>} */ 
 
 /** What a clue's row says in place of who can find it: another clue says the same, who found it, or what it waits for; nothing while it is open to find. */
 function insteadOf(/** @type {Table} */ { all, known, table, progress: { found } }, /** @type {any} */ c) {
-  const same = c.id in known && !(c.id in found) ? [...all.values()].find((x) => x.fact === c.fact && x.id in found) : null;
+  const same = c.id in known && !(c.id in found) ? [...all.values()].find((x) => factOf(x) === factOf(c) && x.id in found) : null;
   if (same) return t("RowSame", { name: rowName(same) });
   const by = found[c.id]?.by;
   if (by) return t("FoundBy", { name: table.find((h) => h.id === by)?.name ?? String(actorWith(by)?.name ?? "") });
@@ -322,6 +322,8 @@ function clueRow(/** @type {Table} */ f, /** @type {any} */ c) {
   const instead = insteadOf(f, c);
   return {
     id: c.id,
+    // its buttons' ids: a redraw puts the cursor back by them
+    at: `sots-clue-${String(c.id).replaceAll(/\W/gu, "-")}`,
     uuid: c.uuid,
     name: rowName(c),
     core: c.core,
@@ -342,7 +344,7 @@ function clueRow(/** @type {Table} */ f, /** @type {any} */ c) {
   };
 }
 
-/** Whether the table can leave the scene, in one line: the scenes a clue it found leads to. One core clue is enough to move on, even while none found says where to. */
+/** Whether the table can leave the scene, in one line: the scenes a clue it found leads to, or that nobody here can find one. One core clue is enough to move on, even while none found says where to. */
 function wayOut(/** @type {Table} */ f) {
   const { scene, all, table, known, journal, names } = f;
   const owed = coreOwed(scene.sections, known, table, journal.getFlag(MODULE_ID, "wild") ?? [], names);
@@ -351,9 +353,12 @@ function wayOut(/** @type {Table} */ f) {
   const open = exits.filter((x) => x.state === "open");
   if (open.length) return { open: true, text: t("WayOpen", { scenes: open.map((x) => sceneTitle(f, x.n)).join(t("AndList")) }), wild: "" };
   const linked = exits.some((x) => x.state !== "unset");
-  if (owed) return { open: false, text: t(linked ? "WayShut" : "CoreOwed"), wild };
+  // still to be found is no trouble; that nobody at the table can is
+  const still = !table.length || (linked ? exits.some((x) => x.state === "yes") : Boolean(owed?.missing.some((c) => canGet(c, all, table, known))));
+  const shut = linked ? t(still ? "WayShut" : "WayNone") : t(still ? "CoreOwed" : "CoreNone");
+  if (owed) return { open: false, still, text: shut, wild };
   if (scene.sections.some((/** @type {any} */ x) => x.clues.some((/** @type {any} */ c) => c.core))) return { open: true, text: t(linked ? "CoreNoWay" : "CoreFound"), wild: "" };
-  return linked ? { open: false, text: t("WayShut"), wild } : null;
+  return linked ? { open: false, still, text: shut, wild } : null;
 }
 
 /**

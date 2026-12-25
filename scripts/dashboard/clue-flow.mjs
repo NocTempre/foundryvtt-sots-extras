@@ -34,6 +34,9 @@ export function stateOf(clue, found, led) {
  */
 export const recordFor = (clue, state) => ({ found: state === "clue" || (state === "lead" && allLead(clue)), led: state === "lead" && !allLead(clue) });
 
+/** The fact a clue teaches, as two clues are compared by it: a capital or a space more is no other fact. */
+export const factOf = (/** @type {Clue} */ clue) => (clue.fact ?? "").normalize("NFKC").replaceAll(/\s+/gu, " ").trim().toLowerCase();
+
 /**
  * What is found, with every clue that teaches a fact already learned counted too.
  * @param {Clue[]} clues every clue of the adventure
@@ -41,8 +44,8 @@ export const recordFor = (clue, state) => ({ found: state === "clue" || (state =
  * @returns {Found}
  */
 export function withFacts(clues, found) {
-  const known = new Set(clues.filter((c) => c.fact && c.id in found).map((c) => c.fact));
-  return known.size ? { ...Object.fromEntries(clues.filter((c) => c.fact && known.has(c.fact)).map((c) => [c.id, {}])), ...found } : found;
+  const known = new Set(clues.filter((c) => c.id in found).map(factOf).filter(Boolean));
+  return known.size ? { ...Object.fromEntries(clues.filter((c) => known.has(factOf(c))).map((c) => [c.id, {}])), ...found } : found;
 }
 
 /**

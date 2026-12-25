@@ -18,12 +18,13 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
 import { allegianceName } from "../adventure/allegiances.mjs";
-import { freeLeads, lookWith } from "./clue-state.mjs";
+import { coreOwed, freeLeads, halves, lookWith } from "./clue-state.mjs";
 import { recordFor, stateOf as clueState, withFacts, writtenLeads } from "./clue-flow.mjs";
 import { crossOver, haunt, lookOf } from "./spirit.mjs";
 import { ask, boardNow, boardView, flip, registerBoard } from "./board.mjs";
 import { CLUE, openClue } from "../adventure/clue.mjs";
 import { threadEnds, threadKey } from "./board-math.mjs";
+import { actorWith } from "../find.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { heroesHere, isUnseen } from "../party.mjs";
 import { art, castCards, initial, leave, place, turnEye, wireBar } from "./cast-bar.mjs";
@@ -86,6 +87,29 @@ async function say(head, clues, gmOnly = false, hero = null) {
   const list = clues.length ? `<ul>${clues.map((c) => `<li>${esc(c.text)}</li>`).join("")}</ul>` : "";
   const whisper = gmOnly ? (game.users?.filter((/** @type {any} */ u) => u.isGM || hero?.testUserPermission(u, "OWNER")) ?? []).map((/** @type {any} */ u) => u.id) : [];
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({ content: `<div class="sots-extras sots-look"><p>${esc(head)}</p>${list}</div>`, whisper }));
+}
+
+/**
+ * Leaves what a look reaches to the GM, with each clue's condition. A player whose look gave nothing
+ * hears that the GM has it, alone where it is meant for some of the heroes.
+ * @param {{name: string, ability: string}} known who looks, and with what
+ * @param {import("../importer/clues.mjs").Clue[]} asks
+ * @param {any} hero
+ * @param {boolean} waits
+ */
+async function handOver(known, asks, hero, waits) {
+  if (waits) await say(s("LooksWait", known), [], asks.every((c) => c.meant?.length), hero);
+  await say(s("LooksAsk", known), asks.map((c) => ({ text: c.note ? `${c.text} (${c.note})` : c.text })), true);
+}
+
+/**
+ * The core clues the GM may give for a look with this ability: the scene's still to find, where it is one of the adventure's wild cards.
+ * @param {{journal: any, scene: any, known: import("./clue-state.mjs").Found}} at
+ * @param {string} key
+ */
+function owedFor({ journal, scene, known }, key) {
+  const wild = /** @type {string[]} */ (journal.getFlag(MODULE_ID, "wild") ?? []);
+  return wild.includes(key) ? (coreOwed(scene.sections, known, [], wild, {})?.missing ?? []) : [];
 }
 
 /**
@@ -420,7 +444,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       const hero = heroes(heroesHere(game.scenes?.get(at?.scene.scene) ?? null)).find((h) => h.id === heroId);
       const name = key.startsWith(ALLY) ? allegianceName(key.slice(ALLY.length)) : abilityNames()[key];
       if (!hero || !name || !(key.startsWith(ALLY) ? hero.allies.includes(key.slice(ALLY.length)) : (hero.ratings[key] ?? 0) > 0)) return;
-      const { gives, asks } = at ? lookWith(hero, key, at.clues, at.known) : { gives: [], asks: [] };
+      const { gives, asks } = at ? lookWith(hero, key, at.clues, at.known, owedFor(at, key)) : { gives: [], asks: [] };
       for (const c of gives) await this.#reveal(c.id, heroId);
       const known = { name: hero.name, ability: name };
       // one meant for some of the heroes is told to its finder alone
@@ -428,7 +452,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       const open = gives.filter((c) => !own.includes(c));
       if (own.length) await say(s("LooksFound", known), own, true, game.actors?.get(heroId));
       if (open.length || !(own.length || asks.length)) await say(s(open.length ? "LooksFound" : "LooksNothing", known), open);
-      if (asks.length) await say(s("LooksAsk", known), asks.map((c) => ({ text: c.note ? `${c.text} (${c.note})` : c.text })), true);
+      if (asks.length) await handOver(known, asks, game.actors?.get(heroId), !gives.length);
     });
   }
 
@@ -1052,6 +1076,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     else Reflect.deleteProperty(kept, id);
     // one the GM set is not given again by itself
     await saveProgress(key, { ...now, led: kept, given: [...new Set([...(now.given ?? []), id])] });
+    // one meant for some of the heroes is on no shared list: its lead is told to their players
+    if (!led) return;
+    for (const hero of (clue.meant ?? []).map(actorWith).filter(Boolean)) await say(s("LeadFor", { name: hero.name }), [{ text: halves(clue).lead || s("FromScene") }], true, hero);
   }
 
   /**

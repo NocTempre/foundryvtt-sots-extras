@@ -127,6 +127,7 @@
 .sots-extras.sots-clue-manager td {
   padding: var(--sots-extras-space-4) var(--sots-extras-space-8);
   vertical-align: top;
+  overflow-wrap: anywhere;
 }
 
 /* a cell as read is a button that opens it to change */

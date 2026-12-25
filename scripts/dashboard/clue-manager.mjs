@@ -275,7 +275,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     for (const c of clues) for (const u of c.allegiances) if (!(u in names)) names[u] = allegianceName(u);
     const at = { journal, scenes, scene, all, clues, loose, table: heroes(), names, beats: scene?.sections ?? [] };
     const picks = [...scenes.map((x) => ({ value: String(x.n), label: x.title, on: x === scene })), ...(loose.length || !scene ? [{ value: LOOSE, label: m("Loose"), on: !scene }] : [])];
-    const shown = this.#chains ? { chains: chainsView({ scenes, loose, all, table: at.table, names, found: withFacts(clues, foundIn(journal)), sel: this.#pick.id, linking: this.#pick.linking, said: this.#pick.said }) } : this.#listed(at);
+    const shown = this.#chains ? { chains: chainsView({ scenes, loose, all, table: at.table, names, found: withFacts(clues, foundIn(journal)), wild: this.#wild(at), sel: this.#pick.id, linking: this.#pick.linking, said: this.#pick.said }) } : this.#listed(at);
     return Object.assign(context, { empty: false, adventure: journal.name, chains: false, scenes: picks }, shown);
   }
 
@@ -347,14 +347,23 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   }
 
   /**
+   * Who at the table can point the way to any core clue, with one of the adventure's wild cards; "" for nobody.
+   * @param {any} at
+   */
+  #wild({ journal, table, names }) {
+    const wild = /** @type {string[]} */ (journal.getFlag(MODULE_ID, "wild") ?? []);
+    const cards = table.flatMap((/** @type {any} */ h) => wild.filter((k) => finds(h, k)).map((k) => m("WildCard", { hero: h.name, ability: names[k] ?? k })));
+    return cards.length ? m("ExitWild", { cards: listOf(cards) }) : "";
+  }
+
+  /**
    * Each way out of the scene, with whether the heroes at the table can find it and where it stops.
    * @param {any} scene
    * @param {any} at
    */
   #exits(scene, { journal, scenes, all, clues, table, names }) {
     const known = withFacts(clues, foundIn(journal));
-    const wild = /** @type {string[]} */ (journal.getFlag(MODULE_ID, "wild") ?? []);
-    const cards = table.flatMap((/** @type {any} */ h) => wild.filter((k) => finds(h, k)).map((k) => m("WildCard", { hero: h.name, ability: names[k] ?? k })));
+    const wild = this.#wild({ journal, table, names });
     const said = (/** @type {any[]} */ list) => listOf(list.map(rowName));
     return exitsOf(scene.sections, scene.outs, all, table, known).map((x) => {
       const stuck = x.state === "no" || x.state === "part";
@@ -362,7 +371,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
         state: x.state,
         good: x.state === "open" || x.state === "yes",
         title: m(`Exit.${x.state}`, { scene: scenes.find((/** @type {any} */ y) => y.n === x.n)?.title ?? t("SceneN", { n: x.n }) }),
-        text: m(`ExitWhy.${x.state}`, { by: said(x.by), stops: said(x.stops ?? []) }) + (stuck ? ` ${x.core && cards.length ? m("ExitWild", { cards: listOf(cards) }) : m("ExitStand")}` : ""),
+        text: m(`ExitWhy.${x.state}`, { by: said(x.by), stops: said(x.stops ?? []) }) + (stuck ? ` ${(x.core && wild) || m("ExitStand")}` : ""),
       };
     });
   }

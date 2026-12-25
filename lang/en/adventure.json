@@ -48,6 +48,7 @@
       "Costs": "Finding it costs",
       "CostsHint": "Posts a damage card for the finder.",
       "Cost": "Finding “{what}” hurts {name}",
+      "CostOwn": "Finding something hurts {name}",
       "Rank": "Rating needed",
       "OpenerIn": "{scene}: {name}",
       "BeatMissing": "A beat this scene no longer has",

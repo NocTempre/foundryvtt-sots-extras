@@ -83,14 +83,14 @@ async function markFound(worldClue, by) {
 }
 
 /**
- * What finding a clue does to its finder, each on a damage card of its own.
+ * What finding a clue does to its finder, each on a damage card of its own. The whole table reads the card, so it names no clue meant for some of the heroes.
  * @param {any} worldClue
  * @param {any} actor
  */
 async function cost(worldClue, actor) {
   for (const track of /** @type {const} */ (["health", "morale"])) {
     const formula = harmFormula(worldClue.system.costs[track]);
-    if (formula) await postHarm({ name: actor.name, formula, on: actor, track, flavor: game.i18n?.format("SOTS-EXTRAS.Clue.Cost", { what: worldClue.name, name: actor.name }) });
+    if (formula) await postHarm({ name: actor.name, formula, on: actor, track, flavor: game.i18n?.format(`SOTS-EXTRAS.Clue.${worldClue.system.meant.length ? "CostOwn" : "Cost"}`, { what: worldClue.name, name: actor.name }) });
   }
 }
 

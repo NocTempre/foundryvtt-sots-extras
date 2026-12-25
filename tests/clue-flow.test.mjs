@@ -52,6 +52,7 @@ void test("clues that teach one fact are settled together", () => {
   const all = [clue({ id: "1", fact: "who" }), clue({ id: "2", fact: "who" }), clue({ id: "3" })];
   assert.deepEqual(withFacts(all, { 1: { by: "a" } }), { 1: { by: "a" }, 2: {} });
   assert.deepEqual(withFacts(all, { 3: {} }), { 3: {} });
+  assert.deepEqual(withFacts([clue({ id: "1", fact: "The  Face" }), clue({ id: "2", fact: "the face " }), clue({ id: "3" }), clue({ id: "4", fact: " " })], { 1: {}, 4: {} }), { 1: {}, 2: {}, 4: {} });
 });
 
 void test("a clue may ask for a higher rating", () => {

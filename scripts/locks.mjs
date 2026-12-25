@@ -161,8 +161,12 @@ function lockAt(/** @type {EventTarget|null} */ target) {
 }
 
 const turn = (/** @type {HTMLElement} */ at, /** @type {boolean} */ open) => {
+  const held = document.activeElement?.matches("[data-lock-key]");
   if (at instanceof HTMLSelectElement) turnList(at, open);
   else turnLock(at, open);
+  // the key is drawn anew, and the keyboard stays on it
+  const place = at instanceof HTMLSelectElement ? at.nextElementSibling : at;
+  if (held) /** @type {HTMLElement|null} */ (place?.querySelector("[data-lock-key]") ?? null)?.focus();
 };
 
 // before any window's own right click

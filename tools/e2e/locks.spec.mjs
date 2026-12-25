@@ -59,7 +59,7 @@ test.beforeAll(() => {
   fs.mkdirSync(SHOTS, { recursive: true });
 });
 
-test("an optional rule without its book is locked, and every one forced on breaks nothing", async ({ gm, player }) => {
+test("an optional rule without its book is locked, and every one forced on breaks nothing", { tag: ["@antagonist.locks.3"] }, async ({ gm, player }) => {
   const all = await gm.evaluate(async () => {
     const { FROM } = await import(new URL("/modules/sots-extras/scripts/rules/options.mjs", location.href).href);
     return Object.fromEntries(FROM.flatMap((/** @type {any} */ f) => f.options).map((/** @type {string} */ k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)]));
@@ -108,6 +108,18 @@ test("an optional rule without its book is locked, and every one forced on break
       await page.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true }), hero);
       await expect(page.locator(".sots-hero").first()).toBeVisible();
       await page.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), hero);
+      // a roll with every blank number in it comes to a number
+      await page.evaluate(async (id) => {
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true });
+      }, hero);
+      const board = page.locator(".sots-roll-dialog");
+      await expect(board.locator("[name=difficulty]")).toBeVisible();
+      expect(await board.innerText()).not.toMatch(/NaN|undefined|null/u);
+      await board.locator("[name=difficulty]").fill("4");
+      await board.locator("button[data-action=ok]").click();
+      await expect(board).toHaveCount(0);
+      expect(await page.locator("#sidebar .chat-message").last().innerText()).not.toMatch(/NaN|undefined|null/u);
     }
     await gm.evaluate(async () => {
       const { type: Rules } = /** @type {any} */ (game).settings.menus.get("sots-extras.rules");
@@ -129,7 +141,7 @@ test("an optional rule without its book is locked, and every one forced on break
   }
 });
 
-test("what a rule locks in a roll, a ward, a clue, moved ranks, the party, a new hero and a ghost, the GM may change by hand", async ({ gm, player }) => {
+test("what a rule locks in a roll, a ward, a clue, moved ranks, the party, a new hero and a ghost, the GM may change by hand", { tag: ["@antagonist.locks.8", "@antagonist.locks.10", "@antagonist.locks.19"] }, async ({ gm, player }) => {
   test.slow();
   const weapon = { kind: "attack", ability: "warfare", tracks: ["health"], ranges: [1], damage: { modifier: 0, fixed: 0 } };
   const ids = await stageFight(gm, player, NAME, [
@@ -199,7 +211,18 @@ test("what a rule locks in a roll, a ward, a clue, moved ranks, the party, a new
     await weave.screenshot({ path: `${SHOTS}/ward-open.png` });
     await far.locator("[data-lock-key]").click();
     await expect(far.locator("input:not([type=hidden])")).not.toBeChecked();
-    await close(weave);
+    // by the keyboard alone: the key keeps its place under the finger
+    await far.locator("[data-lock-key]").focus();
+    await gm.keyboard.press("Enter");
+    await expect(far).toContainText("by hand");
+    await expect(far.locator("[data-lock-key]")).toBeFocused();
+    await far.locator("input:not([type=hidden])").check({ force: true });
+    await weave.locator("button[data-action=ok]").click();
+    await expect(weave).toHaveCount(0);
+    const told = gm.locator("#sidebar .chat-message").last();
+    await expect(told).toContainText("By hand, though locked: Friend");
+    const over = () => gm.evaluate((id) => Object.values(/** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "wards") ?? {}).map((/** @type {any} */ w) => w.who.length), ids.actors.hero);
+    await expect.poll(over).toEqual([2]);
 
     // a clue the hero has: unlocked and unticked, it is taken back
     clue = await gm.evaluate(async ([name, id]) => {
@@ -216,12 +239,14 @@ test("what a rule locks in a roll, a ward, a clue, moved ranks, the party, a new
     await run(gm, "adventure/found.mjs", "giveDialog", clue);
     const give = gm.locator(".sots-give");
     await expect(give.locator(".sots-lock")).toHaveCount(1);
+    await expect(give).toContainText("unlock and untick one to take it back");
     await give.screenshot({ path: `${SHOTS}/clue-locked.png` });
     await opened(give.locator(".sots-lock"), "has it");
     await give.locator(".sots-lock input[type=checkbox]").uncheck();
     await give.screenshot({ path: `${SHOTS}/clue-open.png` });
     await give.locator("button[data-action=ok]").click();
     await expect.poll(has).toEqual([]);
+    await expect(gm.locator("#notifications")).toContainText("taken back from");
 
     // moved ranks: an Investigative one goes to a General ability by hand alone
     const ranks = () => gm.evaluate((id) => Object.fromEntries(["Charm", "Athletics", "Health", "Morale"].map((n) => [n, /** @type {any} */ (game).actors.get(id).items.getName(n).system.rating])), ids.actors.hero);

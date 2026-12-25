@@ -159,7 +159,9 @@ export async function giveDialog(worldClue) {
   });
   if (!picked) return;
   // one who has it, unlocked and unticked: it is taken back
-  for (const actor of heroes.filter((/** @type {any} */ a) => picked.taken.includes(a.id))) for (const copy of foundClues(actor).filter((i) => i.getFlag(MODULE_ID, SOURCE) === worldClue.uuid)) await takeClue(copy);
+  const losing = heroes.filter((/** @type {any} */ a) => picked.taken.includes(a.id));
+  for (const actor of losing) for (const copy of foundClues(actor).filter((i) => i.getFlag(MODULE_ID, SOURCE) === worldClue.uuid)) await takeClue(copy);
+  if (losing.length) ui.notifications?.info(t("Taken", { name: worldClue.name, who: losing.map((/** @type {any} */ a) => a.name).join(", ") }));
   const made = await giveClue(worldClue, picked.given.map((/** @type {string} */ id) => game.actors?.get(id)).filter(Boolean));
   if (made.length) ui.notifications?.info(t("Given", { name: worldClue.name, n: made.length }));
 }

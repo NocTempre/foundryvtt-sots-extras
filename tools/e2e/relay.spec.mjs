@@ -35,6 +35,8 @@ test("a player's damage reaches a foe through the GM", async ({ gm, player }) =>
     await expect.poll(() => gm.evaluate((uuid) => /** @type {any} */ (foundry.utils.fromUuidSync(uuid)).actor.system.resources.health.value, ids.token)).toBe(7);
     await expect(card.locator(".sots-card-done")).toHaveText("3 applied to Health");
   } finally {
+    // a scene deleted while a seat still draws it breaks Foundry's canvas
+    await Promise.all([gm, player].map((page) => page.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas?.loading))));
     await gm.evaluate(async ([foe, sceneId]) => {
       const g = /** @type {any} */ (game);
       await g.scenes.get(sceneId)?.delete();

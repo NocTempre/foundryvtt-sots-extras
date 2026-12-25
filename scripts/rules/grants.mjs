@@ -351,12 +351,21 @@ function follow(form, heroes, whose) {
     }
     fit();
   };
+  /** @type {Map<string, HTMLElement[]>} an adventure's rows as the GM left them when another reason was picked */
+  const left = new Map();
+  let from = "";
   // the rows the reason gives, then the adventure's own; its Advancement stands in for the rules'
   const fill = () => {
+    if (from) left.set(from, [.../** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll("[data-reward]"))]);
     for (const row of list.querySelectorAll("[data-given], [data-reward]")) row.remove();
-    const own = rewardsOf(picked()).rows ?? [];
-    const rows = (REASONS[reason.value]?.rows(heroes) ?? []).filter((g) => g.kind !== "advance" || !own.some((r) => r.kind === "advance"));
-    list.insertAdjacentHTML("afterbegin", [...rows.map((g) => rowHtml({ ...g, ...whose }, heroes, true)), ...own.map((g) => rowHtml({ ...g, when: (g.when ?? "") }, heroes))].join(""));
+    from = picked();
+    // what the GM changed stays, and stands in for the reason's row of its kind
+    const kept = rowsIn(form);
+    list.prepend(...(left.get(from) ?? []));
+    if (!left.has(from)) list.insertAdjacentHTML("afterbegin", (rewardsOf(from).rows ?? []).map((g) => rowHtml({ ...g, when: (g.when ?? "") }, heroes)).join(""));
+    const own = rowsIn(form).filter((g) => g.when !== undefined);
+    const rows = (REASONS[reason.value]?.rows(heroes) ?? []).filter((g) => (g.kind !== "advance" || !own.some((r) => r.kind === "advance")) && !kept.some((r) => r.kind === g.kind && (r.pick ?? "") === (g.pick ?? "")));
+    list.insertAdjacentHTML("afterbegin", rows.map((g) => rowHtml({ ...g, ...whose }, heroes, true)).join(""));
     shown();
   };
   const announce = (/** @type {HTMLElement} */ row) => {
@@ -486,12 +495,18 @@ const REFILLS = {
   },
 };
 
-/** Days of rest: Health and Morale come back a little, and after enough of them the lasting injuries end. */
+/** Days of rest: Health and Morale come back a little, and once there have been enough of them, in one rest or several, a lasting injury ends. */
 function restDays(/** @type {Gift} */ gift, /** @type {number} */ n) {
   const rules = rulesValues();
   const { items } = gift.actor;
   for (const i of items.filter(isTrack)) setItem(gift, i, { "system.pool": Math.max(numberAt(gift, i, "system.pool"), Math.min(numberAt(gift, i, "system.rating"), numberAt(gift, i, "system.pool") + n * int(rules.restHeals))) });
-  if (int(rules.restClears) > 0 && n >= int(rules.restClears)) healLasting(gift);
+  for (const k of ["health", "morale"]) {
+    if (!int(gift.actor.getFlag(MODULE_ID, "lasting")?.[k])) continue;
+    const at = `flags.${MODULE_ID}.rested.${k}`;
+    const days = int(gift.flags[at] ?? gift.actor.getFlag(MODULE_ID, "rested")?.[k]) + n;
+    gift.flags[at] = days;
+    if (int(rules.restClears) > 0 && days >= int(rules.restClears)) gift.flags[`flags.${MODULE_ID}.lasting.${k}`] = 0;
+  }
   // a day's rest, and what a blade drank that day is forgotten
   for (const i of items) if (i.getFlag(MODULE_ID, "drunk")) setItem(gift, i, { [`flags.${MODULE_ID}.drunk`]: 0 });
 }
@@ -574,7 +589,9 @@ function giveRow(/** @type {Gift} */ gift, /** @type {Grant} */ g) {
 /** Writes all a hero is given; what it answers is for the Undo. */
 async function writeGift(/** @type {Gift} */ { actor, flags, items, gone, news, over, bound }) {
   const kept = Object.entries(items).filter(([id]) => gone.every((i) => i.id !== id));
-  const changes = [...(Object.keys(flags).length ? await change(actor, flags) : []), ...(await changeItems(actor, kept.map(([id, u]) => ({ _id: id, ...u }))))];
+  // a count the hero never had was 0: what is spent of it since stays spent
+  const counted = (Object.keys(flags).length ? await change(actor, flags) : []).map((c) => (c.was === undefined && typeof c.now === "number" ? { ...c, was: 0 } : c));
+  const changes = [...counted, ...(await changeItems(actor, kept.map(([id, u]) => ({ _id: id, ...u }))))];
   const ended = [...gone.map((i) => ({ on: String(actor.uuid), type: "Item", data: i.toObject() })), ...over.map((e) => ({ on: String(actor.uuid), data: e.toObject() })), ...bound];
   await endBonds(bound);
   if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone.map((i) => i.id));
@@ -694,7 +711,9 @@ async function give({ rows, heroes, reason = "", side = "", adventure = "" }) {
   const n = kept.filter((g) => g.kind === "tokens").reduce((sum, g) => sum + int(g.n) * reached.filter((a) => forHero(g, a)).length, 0);
   if (n) await changeRefresh((pool) => ({ value: pool.value + n }));
   const pool = refreshPool();
-  const said = kept.map((g) => `<p>${esc(t("Did.row", { what: wordsOf(g), who: whom(g, reached) }))}</p>`).join("");
+  // Wealth is often thought of as one sum for the party
+  const many = (/** @type {Grant} */ g) => g.kind === "wealth" && reached.filter((a) => forHero(g, a)).length > 1;
+  const said = kept.map((g) => `<p>${esc(t("Did.row", { what: many(g) ? t("Did.each", { what: wordsOf(g) }) : wordsOf(g), who: whom(g, reached) }))}</p>`).join("");
   await tell(null, `${why ? `<p><b>${esc(why)}</b></p>` : ""}${said}`, { changes, made, ended, lines, tokens: n && pool ? { pool: pool.id, n } : null, by: t("Title") });
   // a disease that moves in the time gone by asks for its test
   if (["end", "momentous"].includes(reason)) await askResist(reached, "adventure");

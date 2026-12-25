@@ -142,7 +142,7 @@ export function heroPenalty(actor) {
  * @param {any} actor
  * @param {Track} track
  * @param {number} band
- * @param {{from: number, to: number, was: number, band: number}|null} [undo] on a fall's last card: the track, the lasting rise and the band that counted before it, for its Undo
+ * @param {{from: number, to: number, was: number, band: number, rested: number}|null} [undo] on a fall's last card: the track, the lasting rise, the band that counted and the days rested before it, for its Undo
  * @param {boolean} [tested]
  */
 async function announce(actor, track, band, undo = null, tested = false) {
@@ -184,11 +184,13 @@ async function onFall(item, from) {
   const deepest = entered.at(-1);
   if (!deepest) return;
   const was = Number(actor.getFlag(MODULE_ID, "lasting")?.[track]) || 0;
+  const rested = int(actor.getFlag(MODULE_ID, "rested")?.[track]);
   const least = int(rules[`${track}Lasting`]);
   if (entered.includes(2) && least) {
-    await actor.update({ [`flags.${MODULE_ID}.lasting.${track}`]: Math.max(was, least) });
+    // the days rested until now were for the rise before it
+    await actor.update({ [`flags.${MODULE_ID}.lasting.${track}`]: Math.max(was, least), [`flags.${MODULE_ID}.rested.${track}`]: 0 });
   }
-  await announce(actor, track, deepest, { from, to, was, band: had }, tested);
+  await announce(actor, track, deepest, { from, to, was, band: had, rested }, tested);
   if (deepest < OUT) return;
   await pastLast(actor, track);
   if (track === "health") await askFate(actor);
@@ -224,7 +226,7 @@ async function undoFall(message) {
     return;
   }
   const gone = removal();
-  await actor.update({ [`flags.${MODULE_ID}.lasting.${flag.track}`]: flag.undo.was || gone });
+  await actor.update({ [`flags.${MODULE_ID}.lasting.${flag.track}`]: flag.undo.was || gone, [`flags.${MODULE_ID}.rested.${flag.track}`]: int(flag.undo.rested) });
   if (now !== flag.undo.from) await item.update({ "system.pool": flag.undo.from });
   await keepBands(actor, { track: flag.track, band: int(flag.undo.band) });
   if (message.isOwner) await message.update({ content: String(message.content).replace(/<button[^>]*data-sots-band-undo[^>]*>.*?<\/button>/u, ""), [`flags.${MODULE_ID}.band.undo`]: gone });

@@ -56,14 +56,24 @@ export async function makeJournal(actor) {
 }
 
 /**
+ * The hero's journal; one who has none, or whose journal was deleted, gets one where this user may make it.
+ * @param {any} actor
+ */
+async function journalFor(actor) {
+  const uuid = String(actor.getFlag(MODULE_ID, "journal") ?? "");
+  const entry = uuid ? await /** @type {any} */ (foundry.utils.fromUuid(uuid)) : null;
+  if (entry) return entry;
+  return /** @type {any} */ (game.user)?.can("JOURNAL_CREATE") ? await makeJournal(actor) : null;
+}
+
+/**
  * The hero's journal page of a kind, for writing: a hero without a journal
  * gets one, and a journal without the two pages gets them ahead of its others.
  * @param {any} actor
  * @param {HeroPage} kind
  */
 async function pageFor(actor, kind) {
-  const uuid = String(actor.getFlag(MODULE_ID, "journal") ?? "");
-  const entry = uuid ? await /** @type {any} */ (foundry.utils.fromUuid(uuid)) : await makeJournal(actor);
+  const entry = await journalFor(actor);
   if (!entry?.isOwner) return null;
   if (!pageOf(entry, kind)) {
     const missing = KINDS.filter((k) => !pageOf(entry, k));
@@ -104,13 +114,7 @@ const grantedPage = (/** @type {any} */ entry) => entry?.pages.contents.find((/*
 export function granted(actor, { why = "", what }) {
   return inTurn(actor, async () => {
     if (!what.length) return "";
-    const uuid = String(actor.getFlag(MODULE_ID, "journal") ?? "");
-    const may = /** @type {any} */ (game.user)?.can("JOURNAL_CREATE");
-    const whichEntry = async () => {
-      if (uuid) return await /** @type {any} */ (foundry.utils.fromUuid(uuid));
-      return may ? await makeJournal(actor) : null;
-    };
-    const entry = await whichEntry();
+    const entry = await journalFor(actor);
     if (!entry?.isOwner) return "";
     const id = foundry.utils.randomID();
     const day = new Date().toLocaleDateString(game.i18n?.lang, { day: "numeric", month: "long", year: "numeric" });

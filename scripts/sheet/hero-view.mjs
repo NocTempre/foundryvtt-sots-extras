@@ -512,10 +512,10 @@ async function journalContext(app) {
   const uuid = String(/** @type {any} */ (app.document).getFlag(MODULE_ID, "journal") ?? "");
   const canMakeJournal = Boolean(/** @type {any} */ (foundry.documents.JournalEntry).canUserCreate?.(game.user));
   const boxes = { editable: true, description: "", descriptionShown: "", lines: /** @type {string[]} */ ([]) };
-  // no journal yet: typing in either box makes it, for whoever may
-  if (!uuid) return { journal: null, journalHidden: false, canMakeJournal, pages: app.isEditable && canMakeJournal ? boxes : null };
-  const entry = /** @type {any} */ (foundry.utils.fromUuidSync(uuid));
-  if (!entry?.testUserPermission?.(game.user, "OBSERVER")) return { journal: null, journalHidden: true, canMakeJournal, pages: null };
+  const entry = uuid ? /** @type {any} */ (foundry.utils.fromUuidSync(uuid)) : null;
+  // no journal yet, or it was deleted: typing in either box makes one, for whoever may
+  if (!entry) return { journal: null, journalHidden: false, canMakeJournal, pages: app.isEditable && canMakeJournal ? boxes : null };
+  if (!entry.testUserPermission?.(game.user, "OBSERVER")) return { journal: null, journalHidden: true, canMakeJournal, pages: null };
   boxes.editable = app.isEditable && entry.isOwner;
   const { pages, own } = await readPages(entry, boxes);
   return { journal: { name: entry.name, pages, empty: !pages.length && !own }, journalHidden: false, canMakeJournal, pages: boxes.editable || own ? boxes : null };

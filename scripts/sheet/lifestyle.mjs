@@ -301,7 +301,8 @@ const lead = (actor, pick, level) =>
     await tell(
       actor,
       `<p><b>${esc(t("Lives", { name: actor.name, level: row?.name ?? "" }))}</b></p>${paid.map((p) => line(p.by === "ally" ? (ally?.name ?? "") : payName(actor, p.by), p.n, payColor(actor, p.by))).join("")}${repute.most ? line(reputeName(repute.kind), repute.most, reputeColor(repute.kind)) : ""}${ally && grudge ? `<p>${esc(t("Owes", { name: ally.name, n: grudge }))}</p>` : ""}${pick.lived.trim() ? `<p><i>${esc(pick.lived.trim())}</i></p>` : ""}`,
-      { changes },
+      // another life since, or Repute spent, is undone first
+      { changes, whole: [`${SHEET}.lifestylePaid`, `${SHEET}.repute`] },
     );
   });
 

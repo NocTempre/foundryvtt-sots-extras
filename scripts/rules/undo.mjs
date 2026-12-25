@@ -27,7 +27,7 @@ import { int } from "../numbers.mjs";
 /** @typedef {{text?: string, page?: string, blank?: boolean, asks?: boolean, answer?: "yes"|"no"}} Told what the table says a line does: in whose words, the page that allows it, and whether the GM may refuse it, which undoes the line */
 /** @typedef {{on: string, data: Record<string, any>, type?: "Item"}} Ended a temporary effect that was ended, or an item taken off, whole, and the uuid of whose it was */
 /** @typedef {{on: string, form: string}} Turned a foe that turned to another form, by uuid, and the id of the one it left */
-/** @typedef {{changes: Change[], made: string[], ended?: Ended[], turned?: Turned, tokens: Tokens|null, lines?: {on: string, id: string}[], done?: boolean, left?: string[], roll?: boolean, whole?: boolean, needs?: string}} Undo roll: the points a roll took; whole: nothing goes back once any of it has been used; made: documents created, by uuid; lines: what was noted in a hero's journal; left: what had changed since, and stayed; needs: a document without which it can't be put back */
+/** @typedef {{changes: Change[], made: string[], ended?: Ended[], turned?: Turned, tokens: Tokens|null, lines?: {on: string, id: string}[], done?: boolean, left?: string[], roll?: boolean, whole?: boolean|string[], needs?: string}} Undo roll: the points a roll took; whole: nothing goes back once any of it has been used, or any of these paths alone; made: documents created, by uuid; lines: what was noted in a hero's journal; left: what had changed since, and stayed; needs: a document without which it can't be put back */
 
 const t = words("Undo");
 export const sync = (/** @type {string} */ uuid) => /** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }));
@@ -75,7 +75,7 @@ export async function changeItems(actor, updates) {
  */
 export const rowChange = (doc, path, row, field, { was, now }) => ({ uuid: String(doc.uuid), path, row, field, was, now });
 
-/** @typedef {{changes?: Change[], made?: string[], ended?: Ended[], turned?: Turned, tokens?: Tokens|null, lines?: {on: string, id: string}[], needs?: string, whole?: boolean}} Did whole: nothing goes back once any of it has been used */
+/** @typedef {{changes?: Change[], made?: string[], ended?: Ended[], turned?: Turned, tokens?: Tokens|null, lines?: {on: string, id: string}[], needs?: string, whole?: boolean|string[]}} Did whole: nothing goes back once any of it has been used, or any of these paths alone */
 
 /** The flags that let a line in the chat be undone; none where it changed nothing. */
 const undoFlag = (/** @type {Did} */ { changes = [], made = [], ended = [], turned, tokens = null, lines = [], needs = "", whole = false }) =>
@@ -148,6 +148,7 @@ const within = (/** @type {any} */ doc, /** @type {string} */ path, /** @type {n
 
 /** What a line made that has since been used, so it can't be taken back as if it had not: a curse laid from its card, or points of a boost. */
 const used = (/** @type {Undo} */ undo) => undo.made.some((uuid) => sync(uuid)?.getFlag?.(MODULE_ID, "curse")?.laid) || undo.changes.some(({ uuid, path, was, now, boost }) => {
+  if (Array.isArray(undo.whole) && !undo.whole.includes(path)) return false;
   const doc = sync(uuid);
   if (doc && boost) return boostOf(doc, boost) < Number(now) - Number(was);
   return doc && !(typeof was === "number" && typeof now === "number") && print(valueOf(doc, path)) !== print(now);
@@ -253,6 +254,8 @@ async function putBack(message, deleted = false) {
   if (!undo || undo.done) return;
   if (undo.whole && used(undo)) {
     void ui.notifications?.info(t("Used"), { console: false });
+    // its button works again, for when what used it has been undone
+    void /** @type {any} */ (ui).chat?.updateMessage(message);
     return;
   }
   // first of all: what else goes back is of the form it left

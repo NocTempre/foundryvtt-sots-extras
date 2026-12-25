@@ -29,8 +29,8 @@ const newScene = (/** @type {Page} */ gm) => gm.evaluate(async (name) => (await 
 /** Whether a chase of the two heroes is on. */
 const chase = (/** @type {Page} */ gm, /** @type {string[]} */ ids, /** @type {boolean} */ on) => gm.evaluate(async ([list, runs]) => {
   const g = /** @type {any} */ (game);
-  const rows = list.map((/** @type {string} */ id, /** @type {number} */ i) => ({ id, name: g.actors.get(id).name, uuid: g.actors.get(id).uuid, side: i ? "b" : "a", difficulty: 4, extra: 0, acts: false, out: false, done: false, lead: 0, last: null }));
-  await g.settings.set("sots-extras", "contest", runs ? { kind: "chase", key: "athletics", ability: "Athletics", rounds: 3, round: 2, rows, over: null } : {});
+  const rows = list.map((/** @type {string} */ id, /** @type {number} */ i) => ({ id, name: g.actors.get(id).name, uuid: g.actors.get(id).uuid, side: i ? "b" : "a", key: "athletics", difficulty: 4 }));
+  await g.settings.set("sots-extras", "contest", runs ? { kind: "chase", both: true, round: 2, up: list[0], rows } : {});
 }, /** @type {const} */ ([ids, on]));
 
 /**

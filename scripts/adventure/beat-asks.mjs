@@ -5,7 +5,7 @@
  * (group-ask.mjs), and a chase opens its window, filled in.
  */
 import { askEffects, askNames, postGroupAsk } from "../rules/group-ask.mjs";
-import { ASK_KINDS, ASK_LEAVES, askFrom, asksFrom, hasPools, isPaid } from "../rules/group-ask-math.mjs";
+import { ASK_KINDS, ASK_LEAVES, askFrom, asksFrom, isPaid } from "../rules/group-ask-math.mjs";
 import { openPursuit } from "../rules/chase-app.mjs";
 import { onFoe } from "../rules/effect-math.mjs";
 import { willLast } from "../rules/effects.mjs";
@@ -21,7 +21,6 @@ import { esc, words } from "../text.mjs";
 /** @typedef {(change: (asks: Ask[]) => Ask[]) => unknown} Edit */
 
 const t = words("GroupAsk");
-const side = words("Pursuit");
 
 /** Every ability an ask of this kind may name, by key: the sheet's, and any the heroes have of their own. */
 function abilitiesFor(/** @type {boolean} */ paid) {
@@ -76,30 +75,8 @@ function price(/** @type {Ask} */ ask) {
 /** What each hero may pay, and the effect it puts on them. */
 const purchase = (/** @type {Ask} */ ask) => line(t("Costs"), `${number("need", t("Cost"), ask.need, 1)}${select("keys.0", t("With"), [none(), ...abilitiesFor(true)], ask.keys[0] ?? "")}`) + line(t("Gives"), givesPick(ask, []));
 
-/** A phrase that stays together on its line. */
-const phrase = (/** @type {string} */ html) => `<span class="sots-ask-phrase">${html}</span>`;
-const sides = () => /** @type {[string, string][]} */ (["b", "a"].map((s) => [s, side(`Side.${s}`)]));
-
-/** How one side of a chase wins, and for the pursuers what loses one of them. */
-function winning(/** @type {import("../rules/group-ask-math.mjs").ChaseAsk} */ chase, /** @type {"a"|"b"} */ s) {
-  const { wins, at, beaten } = chase.wins[s];
-  const ways = /** @type {[string, string][]} */ ([["", side("Wins.usual")], ["empty", side("Wins.empty")], ["lead", side("Wins.lead")]]);
-  const on = `chase.wins.${s}`;
-  const more = {
-    "": s === "b" ? phrase(`${esc(t("LostAt"))}${number("chase.trail", side("LosesAt"), chase.trail)}`) : "",
-    "empty": phrase(`${esc(side("Wins.and"))}${select(`${on}.beaten`, side("Wins.Who"), [["", side("Wins.nobody")], ...foes()], beaten)}${beaten ? esc(side("Wins.isBeaten")) : ""}`),
-    "lead": number(`${on}.at`, side("Lead"), at, 1),
-  };
-  return line(side(`Side.${s}`), `<span>${esc(t("Win"))}</span>${select(`${on}.wins`, side("Wins.Title"), ways, wins)}${more[wins]}`);
-}
-
-/** A chase: what everyone tests with, how each side wins, and the points that come back in one between two pools. */
-function chasing(/** @type {Ask} */ ask) {
-  const chase = /** @type {import("../rules/group-ask-math.mjs").ChaseAsk} */ (ask.chase);
-  const { back } = chase;
-  const comes = hasPools(chase) ? line(t("PointsBack"), `${phrase(`${esc(t("After"))}${number("chase.back.after", side("Tests"), back.after)}${esc(t("TestsOf"))}`)}${select("chase.back.of", side("WhoGets"), sides(), back.of)}${phrase(`${esc(t("TheyGet"))}${number("chase.back.n", side("PointsBack"), back.n)}`)}`) : "";
-  return line(t("Everyone"), `<span>${esc(t("TestsWith"))}</span>${select("keys.0", t("With"), [["", t("AsUsual")], ...abilitiesFor(false)], ask.keys[0] ?? "")}`) + winning(chase, "b") + winning(chase, "a") + comes;
-}
+/** A chase is set up on its own board, which keeps it here. */
+const chasing = () => line("", `<button type="button" data-ask-do="board"><i class="fa-solid fa-person-running"></i> ${esc(t("SetUpChase"))}</button>`);
 
 const FIELDS = /** @type {Record<Ask["kind"], (ask: Ask) => string>} */ ({
   each: (ask) => line(t("With"), withPicks(ask)) + line(t("Difficulty"), number("difficulty", t("Difficulty"), ask.difficulty)) + failure(ask),
@@ -117,7 +94,7 @@ const editor = (/** @type {Ask} */ ask, /** @type {string} */ title) => `<fields
 </fieldset>`;
 
 /** What the button says: who is asked, for what. */
-const says = (/** @type {Ask} */ ask) => ask.kind === "chase" ? t("SetUpChase") : t("AskHeroes", { what: isPaid(ask) ? t("PointsOf", { n: ask.need, ability: askNames(ask) }) : `${askNames(ask)}${ask.difficulty ? ` ${ask.difficulty}` : ""}` });
+const says = (/** @type {Ask} */ ask) => ask.kind === "chase" ? t("OpenChase") : t("AskHeroes", { what: isPaid(ask) ? t("PointsOf", { n: ask.need, ability: askNames(ask) }) : `${askNames(ask)}${ask.difficulty ? ` ${ask.difficulty}` : ""}` });
 
 /**
  * The asks of the beat on show, as the drawer draws them.
@@ -163,7 +140,9 @@ export function wireAsks(part, read, edit) {
     else {
       const { asks, title, name } = read();
       const ask = asks.find((a) => a.id === id);
-      if (ask) void (ask.kind === "chase" ? openPursuit("chase", { ask, title: name }) : postGroupAsk(ask, title));
+      if (!ask) return;
+      if (ask.kind !== "chase") void postGroupAsk(ask, title);
+      else void openPursuit({ chase: ask.chase, title: ask.name || name, ...(button.dataset.askDo === "board" ? { keeps: (chase) => edit((list) => list.map((a) => (a.id === id ? { ...a, chase } : a))) } : {}) });
     }
   });
   root.addEventListener("change", (event) => {

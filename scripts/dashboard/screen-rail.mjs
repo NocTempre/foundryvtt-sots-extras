@@ -116,12 +116,10 @@ export function railGroup(controls) {
     } };
   }
   // the scene's own tools, after its drawers: contests and chases are the GM's to start, and every seat's to look at while one runs
-  for (const [kind, title, icon] of /** @type {const} */ ([["chase", "Chase", "fa-person-running"], ["race", "Race", "fa-flag-checkered"]])) {
-    if (pursuit()?.kind === kind || (gm && contestsOffered())) {
-      tools[kind] = { name: kind, title: `SOTS-EXTRAS.Pursuit.${title}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, button: true, onChange: () => {
-        void openPursuit(kind);
-      } };
-    }
+  if (pursuit() || (gm && contestsOffered())) {
+    tools.chase = { name: "chase", title: "SOTS-EXTRAS.Pursuit.Chase", icon: "fa-solid fa-person-running", order: Object.keys(tools).length, button: true, onChange: () => {
+      void openPursuit();
+    } };
   }
   if (contest() || (gm && contestsOffered())) {
     tools.contest = { name: "contest", title: "SOTS-EXTRAS.Contest.Title", icon: "fa-solid fa-scale-balanced", order: Object.keys(tools).length, button: true, onChange: () => {

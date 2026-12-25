@@ -48,7 +48,7 @@
     "kind": "breaks",
     "case": "A pursuer who can follow all the same is thrown out with no way to keep them in.",
     "state": "holds",
-    "tried": "tests/chase-math.test.mjs: the GM puts them back in from their picture; the lead that loses them can be set Off as well"
+    "tried": "tests/chase-math.test.mjs: the GM drags them back in; the rule that loses them can be taken out as well"
   },
   {
     "n": 8,
@@ -77,7 +77,7 @@
     "kind": "breaks",
     "case": "Setting up writes back to the beat, or a later edit of the beat changes a chase under way.",
     "state": "holds",
-    "tried": "The window copies the beat's fields and holds no link to it (scripts/rules/chase-window.mjs); tools/e2e/beat-asks.spec.mjs reads the beat unchanged"
+    "tried": "The board copies what the beat keeps, and writes to it only where it was opened to set the beat's chase up (scripts/rules/chase-window.mjs); tools/e2e/beat-asks.spec.mjs reads the beat unchanged"
   },
   {
     "n": 12,
@@ -107,7 +107,7 @@
     "kind": "breaks",
     "case": "A race starts, or a chase becomes one, without its rounds.",
     "state": "holds",
-    "tried": "tools/e2e/chase-rules.spec.mjs: Start and Make it a race are disabled until a number is typed. A race made of a chase is a new one, and says so"
+    "tried": "tools/e2e/chase-rules.spec.mjs: Start is disabled until a number is typed"
   },
   {
     "n": 16,

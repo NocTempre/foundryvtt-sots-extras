@@ -44,7 +44,7 @@ const WINDOWS = /** @type {Record<string, {subject: string, open: (ids: Ids) => 
     return new Window().render({ force: true });
   } },
   table: { subject: "c-bar", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/references.mjs"))).openTable("difficulty") },
-  chase: { subject: "c-bar", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit("chase") },
+  chase: { subject: "c-bar", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit() },
   test: { subject: "group", open: async ({ hero }) => {
     const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/rolls.mjs"));
     void it.rollTest(/** @type {any} */ (game).actors.get(hero).items.getName("Athletics"), { board: true });

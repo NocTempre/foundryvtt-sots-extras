@@ -8,6 +8,7 @@
 import { mayHold } from "../find.mjs";
 import { hash } from "../hash.mjs";
 import { beatAsksFrom, gridFrom } from "./parts.mjs";
+import { PARTY } from "../rules/group-ask-math.mjs";
 import { joined, stands } from "./register.mjs";
 
 /** @typedef {import("./adventure.mjs").Block} Block */
@@ -317,7 +318,7 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
 export const beatId = (i) => `b${i + 1}`;
 
 /**
- * A scene's beats, an effect they ask for against a foe and a chase that a foe has to be beaten in naming that foe itself.
+ * A scene's beats, an effect they ask for against a foe and a chase naming the foes themselves.
  * @template {{asks?: import("../rules/group-ask-math.mjs").Ask[]}} T
  * @param {T[]} sections
  * @param {Map<string, {uuid: string}>} foes the world's, by their rows' keys
@@ -325,8 +326,9 @@ export const beatId = (i) => `b${i + 1}`;
  */
 export const asksNaming = (sections, foes) => {
   const at = (/** @type {string} */ key) => foes.get(key)?.uuid ?? "";
-  const named = (/** @type {{wins: ""|"empty"|"lead", at: number, beaten: string}} */ x) => ({ ...x, beaten: at(x.beaten) });
-  return sections.map((s) => (s.asks ? { ...s, asks: s.asks.map((a) => ({ ...a, against: at(a.against), ...(a.chase ? { chase: { ...a.chase, wins: { a: named(a.chase.wins.a), b: named(a.chase.wins.b) } } } : {}) })) } : s));
+  // one the import left out is in no chase
+  const named = (/** @type {import("../rules/group-ask-math.mjs").ChaseAsk} */ chase) => ({ ...chase, people: chase.people.flatMap((p) => (p.who === PARTY || at(p.who) ? [{ ...p, who: p.who === PARTY ? PARTY : at(p.who) }] : [])) });
+  return sections.map((s) => (s.asks ? { ...s, asks: s.asks.map((a) => ({ ...a, against: at(a.against), ...(a.chase ? { chase: named(a.chase) } : {}) })) } : s));
 };
 
 /**

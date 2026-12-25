@@ -22,7 +22,7 @@ import { gmIds, onCard, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
-/** @typedef {{uuid: string, path: string, was?: unknown, now?: unknown, row?: string, field?: string, set?: boolean, boost?: string, chase?: string}} Change one value of one document, before and after; none for a value that was not there; row and field: for a list, the number in one entry of it; set: a number typed in place of another, not added to it; boost: in place of a path, the ability whose boost it is (boost.mjs); chase: the row of a hero whose points for that ability alone, given by the GM, it is (chase.mjs) */
+/** @typedef {{uuid: string, path: string, was?: unknown, now?: unknown, row?: string, field?: string, set?: boolean, boost?: string}} Change one value of one document, before and after; none for a value that was not there; row and field: for a list, the number in one entry of it; set: a number typed in place of another, not added to it; boost: in place of a path, the ability whose boost it is (boost.mjs) */
 /** @typedef {{pool: string, n: number, held?: boolean}} Tokens what a party pool gained, or lost below 0; held: earned in a chase */
 /** @typedef {{text?: string, page?: string, blank?: boolean, asks?: boolean, answer?: "yes"|"no"}} Told what the table says a line does: in whose words, the page that allows it, and whether the GM may refuse it, which undoes the line */
 /** @typedef {{on: string, data: Record<string, any>, type?: "Item"}} Ended a temporary effect that was ended, or an item taken off, whole, and the uuid of whose it was */
@@ -154,12 +154,6 @@ const used = (/** @type {Undo} */ undo) => undo.made.some((uuid) => sync(uuid)?.
   return doc && !(typeof was === "number" && typeof now === "number") && print(valueOf(doc, path)) !== print(now);
 });
 
-/** @type {(row: string, key: string, n: number) => Promise<boolean>} gives a hero in a chase or race those points back; false where it is over */
-let chaseGives = () => Promise.resolve(false);
-export const onChaseGives = (/** @type {typeof chaseGives} */ give) => {
-  chaseGives = give;
-};
-
 /** @type {(turned: Turned) => Promise<unknown>} turns a foe back to the form it left */
 let turnBack = () => Promise.resolve();
 export const onTurnBack = (/** @type {typeof turnBack} */ turn) => {
@@ -195,11 +189,9 @@ function rowBack(/** @type {any} */ doc, /** @type {Change} */ { path, was, now,
   return true;
 }
 
-/** The same for an ability's boost, written at once: false where it was given in a chase that is over. */
-async function boostBack(/** @type {any} */ doc, /** @type {string} */ boost, /** @type {Change} */ { was, now, chase }) {
-  const n = Number(was) - Number(now);
-  if (chase) return chaseGives(chase, boost, n);
-  await setBoost(doc, boost, boostOf(doc, boost) + n);
+/** The same for an ability's boost, written at once. */
+async function boostBack(/** @type {any} */ doc, /** @type {string} */ boost, /** @type {Change} */ { was, now }) {
+  await setBoost(doc, boost, boostOf(doc, boost) + Number(was) - Number(now));
   return true;
 }
 

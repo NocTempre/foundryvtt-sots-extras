@@ -6,7 +6,12 @@
   "rules1":{
    "kind":"rules",
    "page":172,
-   "fields":{},
+   "fields":{
+    "chaseRules.1.text":{"op":"text","page":161,"box":{"x0":40,"y0":110,"x1":300,"y1":152},"word":[3,-1]},
+    "chaseRules.2.text":{"op":"text","page":161,"box":{"x0":40,"y0":110,"x1":300,"y1":152},"word":[3,-1]},
+    "chaseRules.5.text":{"op":"text","page":57,"box":{"x0":300,"y0":303,"x1":575,"y1":370},"word":[2,-1]},
+    "chaseRules.9.text":{"op":"text","page":161,"box":{"x0":40,"y0":194,"x1":300,"y1":236}}
+   },
    "effects":[
     {
      "key":"pbos-effect1",
@@ -2300,6 +2305,26 @@
       {"name":{"op":"name","box":{"x0":100,"y0":535.5,"x1":306,"y1":537.5},"word":3}}
      ],
      "pools":[{"name":{"op":"text","box":{"x0":100,"y0":511.5,"x1":306,"y1":513.5},"word":1},"n":{"op":"number","box":{"x0":100,"y0":511.5,"x1":306,"y1":513.5},"word":2}}]
+    },
+    {
+     "key":"foe59",
+     "page":160,
+     "boxes":[],
+     "fields":{"name":{"op":"name","box":{"x0":300,"y0":726.4,"x1":575,"y1":728.4},"word":[8,9]}},
+     "one":true,
+     "none":["health","morale"],
+     "vehicle":true,
+     "pools":[{"name":{"op":"text","box":{"x0":300,"y0":726.4,"x1":575,"y1":728.4},"word":11},"n":{"op":"number","page":161,"box":{"x0":40,"y0":113.6,"x1":300,"y1":115.6},"word":2}}]
+    },
+    {
+     "key":"foe60",
+     "page":160,
+     "boxes":[],
+     "fields":{"name":{"op":"name","page":159,"box":{"x0":40,"y0":445.6,"x1":300,"y1":447.6},"word":[6,7]}},
+     "one":true,
+     "none":["health","morale"],
+     "vehicle":true,
+     "pools":[{"name":{"op":"text","box":{"x0":300,"y0":726.4,"x1":575,"y1":728.4},"word":4},"n":{"op":"number","box":{"x0":300,"y0":726.4,"x1":575,"y1":728.4},"word":6}}]
     }
    ]
   },
@@ -3446,8 +3471,17 @@
      "asks":[
       {
        "kind":"chase",
-       "keys":[{"op":"pick","page":57,"box":{"x0":300,"y0":331.1,"x1":575,"y1":333.1},"word":7,"key":"athletics"}],
-       "chase":{"trail":{"op":"number","page":57,"box":{"x0":300,"y0":319.1,"x1":575,"y1":321.1},"word":4}}
+       "keys":[],
+       "chase":{
+        "rules":[
+         {"rule":"beat","on":"b","n":{"op":"number","page":57,"box":{"x0":300,"y0":319.1,"x1":575,"y1":321.1},"word":4}},
+         {"rule":"fail","on":"all"},
+         {"rule":"key","on":"all","key":{"op":"pick","page":57,"box":{"x0":300,"y0":331.1,"x1":575,"y1":333.1},"word":7,"key":"athletics"}},
+         {"rule":"diff","on":"all"},
+         {"rule":"act","on":"all"}
+        ],
+        "people":[{"who":"party","side":"b"},{"who":"foe7","side":"a"}]
+       }
       }
      ]
     },
@@ -5451,8 +5485,23 @@
        "kind":"chase",
        "keys":[],
        "chase":{
-        "wins":{"a":{"wins":"lead","at":{"op":"number","page":161,"box":{"x0":40,"y0":113.6,"x1":300,"y1":115.6},"word":12}},"b":{"wins":"empty","beaten":"foe1"}},
-        "back":{"of":"a","after":{"op":"number","page":161,"box":{"x0":40,"y0":209.6,"x1":300,"y1":211.6},"word":4},"n":{"op":"number","page":161,"box":{"x0":40,"y0":233.6,"x1":300,"y1":235.6},"word":2}}
+        "rules":[
+         {"rule":"pool","on":"b"},
+         {"rule":"foe","on":"b","n":1},
+         {"rule":"lead","on":"a","n":{"op":"number","page":161,"box":{"x0":40,"y0":113.6,"x1":300,"y1":115.6},"word":12}},
+         {"rule":"key","on":"all","key":{"op":"pick","page":160,"box":{"x0":300,"y0":726.4,"x1":575,"y1":728.4},"word":4,"key":"malus"}},
+         {"rule":"diff","on":"all"},
+         {"rule":"act","on":"all"},
+         {
+          "rule":"back",
+          "on":"a",
+          "n":{"op":"number","page":161,"box":{"x0":40,"y0":233.6,"x1":300,"y1":235.6},"word":2},
+          "tests":{"op":"number","page":161,"box":{"x0":40,"y0":209.6,"x1":300,"y1":211.6},"word":4},
+          "times":1
+         },
+         {"rule":"sail","on":"all"}
+        ],
+        "people":[{"who":"foe59","side":"b"},{"who":"party","side":"b","aboard":"foe59"},{"who":"foe60","side":"a"},{"who":"foe1","side":"a","aboard":"foe60","skull":true}]
        }
       }
      ]

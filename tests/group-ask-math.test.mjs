@@ -16,11 +16,15 @@ void test("askFrom: a value for everything, from whatever a form stored", () => 
   assert.equal(asksFrom({ 0: { id: "one" } })[0].id, "one");
 });
 
-void test("askFrom: a chase keeps how each side wins, and nothing of a way it doesn't", () => {
-  const { chase } = askFrom({ kind: "chase", chase: { trail: "4", wins: { a: { wins: "lead", at: "12", beaten: "Actor.x" }, b: { wins: "empty", at: "9", beaten: "Actor.y" } }, back: { of: "a", after: "6", n: 8 } } });
-  assert.deepEqual(chase, { trail: 4, wins: { a: { wins: "lead", at: 12, beaten: "" }, b: { wins: "empty", at: 0, beaten: "Actor.y" } }, back: { of: "a", after: 6, n: 8 } });
-  assert.deepEqual(askFrom({ kind: "chase" }).chase, { trail: 0, wins: { a: { wins: "", at: 0, beaten: "" }, b: { wins: "", at: 0, beaten: "" } }, back: { of: "b", after: 0, n: 0 } });
-  assert.equal("chase" in askFrom({ kind: "sum", chase: { trail: 4 } }), false);
+void test("askFrom: a chase keeps the rules on its board and who stands where, and nothing that has no place there", () => {
+  const { chase } = askFrom({ kind: "chase", chase: {
+    rules: { 0: { rule: "lead", on: "a", n: "15" }, 1: { rule: "rounds", on: "b", n: 3 }, 2: { rule: "back", on: "a", n: 10, tests: "" } },
+    people: [{ id: "x", who: "Actor.x", side: "b", aboard: "y", skull: 1, difficulty: "5" }, { id: "z", who: "Actor.z", side: "" }],
+  } });
+  assert.deepEqual(chase?.rules.map((x) => [x.rule, x.on, x.n, x.tests]), [["lead", "a", 15, null], ["back", "a", 10, null]]);
+  assert.deepEqual(chase.people, [{ id: "x", who: "Actor.x", side: "b", ride: "", aboard: "y", lit: false, skull: true, bolt: false, key: "", difficulty: 5 }]);
+  assert.deepEqual(askFrom({ kind: "chase" }).chase, { rules: [], people: [] });
+  assert.equal("chase" in askFrom({ kind: "sum", chase: { rules: [] } }), false);
 });
 
 void test("a test from each hero is rolled once", () => {

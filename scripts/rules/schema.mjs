@@ -81,6 +81,7 @@ export const RULES = [
   { key: "spendHeal", group: "heal", page: "SotS p. 27" },
   { key: "spendHealLow", group: "heal", page: "SotS p. 27" },
   { key: "healDivisor", group: "heal", page: "LF p. 9" },
+  { key: "piggybackCost", group: "contest", page: "SotS p. 58" },
   { key: "piggyback", group: "contest", page: "SotS p. 58" },
   { key: "helpLost", group: "contest", page: "SotS p. 58" },
   { key: "chaseTest", group: "contest", page: "SotS p. 59" },
@@ -205,7 +206,7 @@ export const RULES = [
 export const RULE_PAGES = [
   { id: "fights", pages: [{ id: "attack", groups: ["attack"] }, { id: "damage", groups: ["damage"] }, { id: "field", groups: ["field"] }, { id: "ranges", tables: ["ranges", "wards"] }, { id: "maneuver", groups: ["maneuver"] }] },
   { id: "tracks", pages: [{ id: "bands", groups: ["health", "morale", "defeat"] }, { id: "heal", groups: ["heal", "rest"] }] },
-  { id: "tests", pages: [{ id: "contest", groups: ["contest"] }, { id: "hazard", groups: ["hazard", "blind"] }, { id: "harm", tables: ["hazards", "burns"] }, { id: "poison", groups: ["poison"] }, { id: "montage", tables: ["montage"] }] },
+  { id: "tests", pages: [{ id: "contest", groups: ["contest"], tables: ["chaseAbilities", "chaseRules"] }, { id: "hazard", groups: ["hazard", "blind"] }, { id: "harm", tables: ["hazards", "burns"] }, { id: "poison", groups: ["poison"] }, { id: "montage", tables: ["montage"] }] },
   { id: "sorcery", pages: [{ id: "corruption", groups: ["corruption"] }, { id: "names", groups: ["names"] }, { id: "sources", tables: ["sorcerySources"] }] },
   { id: "heroes", pages: [{ id: "build", groups: ["build"] }, { id: "start", groups: ["start"] }, { id: "advance", groups: ["advance"] }, { id: "ready", tables: ["heroTemplates", "heroTiers"] }, { id: "languages", tables: ["languages"] }] },
   { id: "abilities", pages: [{ id: "general", groups: ["abilities"] }, { id: "spend", groups: ["spend"] }, { id: "groups", tables: ["abilityGroups"] }, { id: "effects", tables: ["effects"] }, { id: "own", tables: ["ownValues"] }] },

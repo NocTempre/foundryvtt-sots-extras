@@ -1,0 +1,1 @@
+Brought to Light's rooftop chase and both chases of Pillars Built on Sand open their board filled in from the beat, and a rule under the pointer shows the book's own words. Import the core book, Pillars and Brought to Light again.

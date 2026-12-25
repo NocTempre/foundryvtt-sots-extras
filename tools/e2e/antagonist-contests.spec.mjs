@@ -5,6 +5,7 @@
  * cannot be, a foe's rank in a contest, and a crowd on a small screen. Made-up
  * people and values; all it made is deleted.
  */
+import { begin, kept, names, openBoard, put, rowOf as line, rule } from "./chase-board.mjs";
 import { cardsIn, expect, test } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 
@@ -12,7 +13,7 @@ import { asParty } from "./made.mjs";
 /** @typedef {import("@playwright/test").Locator} Locator */
 /** @typedef {{name: string, rank?: number, points?: number, pools?: any[], items?: any[]}} Who rank and points: a hero's Athletics; pools and items: a foe's */
 
-const RULES = { piggyback: 3, chaseTest: 4, chaseAction: 2, chaseMalus: 10, malusGeneral: 2, generalSpendBonus: 3 };
+const RULES = { piggyback: 3, piggybackCost: 1, chaseTest: 4, chaseAction: 2, chaseMalus: 10, malusGeneral: 2, generalSpendBonus: 3 };
 const own = (/** @type {number} */ n) => ({ id: "own", name: "Made-up dread", value: n, max: n });
 const run = (/** @type {number} */ n) => ({ id: "run", key: "athletics", name: "Athletics", value: n, max: n });
 
@@ -58,7 +59,7 @@ async function stage(gm, player, name, heroes, foes) {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "contest", {});
       await g.settings.set("sots-extras", "rules", got.was.rules);
-      for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app.id === "sots-extras-chase" || app.id === "sots-extras-race") await app.close();
+      for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app.id === "sots-extras-chase") await app.close();
       for (const c of g.combats.filter((/** @type {any} */ x) => x.scene?.id === got.scene)) await c.delete();
       if (got.was.scene) await g.scenes.get(got.was.scene)?.activate();
       else await g.scenes.active?.update({ active: false });
@@ -82,11 +83,10 @@ async function stage(gm, player, name, heroes, foes) {
   return { ...made, clear };
 }
 
-const kept = (/** @type {Page} */ gm) => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "contest"));
-const rowOf = async (/** @type {Page} */ gm, /** @type {string} */ name) => (await kept(gm)).rows.find((/** @type {any} */ r) => r.name === name);
+const storedOf = async (/** @type {Page} */ gm, /** @type {string} */ name) => (await kept(gm)).rows.find((/** @type {any} */ r) => r.name === name);
 
 /**
- * Puts a chase or a race under way as it stands, its rows by name.
+ * Puts a chase under way as it stands, its rows by name.
  * @param {Page} gm
  * @param {Record<string, string>} actors
  * @param {any} contest its rows' uuids are filled in, `of` for one that goes by another name
@@ -103,53 +103,49 @@ const under = (gm, actors, contest, begins = true) =>
 
 const poolOf = (/** @type {Page} */ gm, /** @type {string} */ id) => gm.evaluate((a) => /** @type {any} */ (game).actors.get(a).items.getName("Athletics").system.pool, id);
 const dreadOf = (/** @type {Page} */ gm, /** @type {string} */ id) => gm.evaluate((a) => /** @type {any} */ (game).actors.get(a).getFlag("sots-extras", "foe").pools[0].value, id);
-const line = (/** @type {Locator} */ app, /** @type {string} */ name) => app.locator(".sots-pursuit-who", { has: app.page().locator(".sots-pursuit-name", { hasText: name }) });
 
 test("a used boost stays paid for, a hero's points are no foe's, and a side has one Investigative point", { tag: ["@antagonist.contests.1", "@antagonist.contests.3", "@antagonist.contests.4", "@antagonist.contests.14"] }, async ({ gm, player }) => {
   const { actors, clear } = await stage(gm, player, "sots-extras chase boosts", [{ name: "Ada", rank: 8, points: 6 }, { name: "Bo", rank: 3, points: 3 }], [{ name: "Runner", pools: [own(16)] }]);
   const [chase, theirs] = [gm, player].map((page) => page.locator("#sots-extras-chase"));
   try {
-    await gm.evaluate(async () => {
-      const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href);
-      await openPursuit("chase");
-    });
-    // the lone foe runs, with 5 points for 10 of its own; Ada is given 2
-    await expect(line(chase, "Runner").locator("[name=give]")).toHaveValue("10");
-    await line(chase, "Ada").locator("[name=extra]").fill("2");
-    await line(chase, "Ada").locator("[name=extra]").press("Tab");
-    await expect(line(chase, "Ada").locator(".sots-pursuit-gives [name=extra]")).toHaveValue("2");
-    await chase.locator("[data-action=begin]").click();
-    await expect(chase.locator(".sots-pursuit-unit.is-up .sots-pursuit-name")).toHaveText("Runner");
-    // the ring says that a foe paid
-    await expect(line(chase, "Runner").locator(".sots-pip.is-ringed.filled")).toHaveCount(5);
-    await expect(line(chase, "Ada").locator(".sots-pursuit-extra .sots-pip.filled")).toHaveCount(2);
-    await expect(line(chase, "Ada").locator(".sots-pip.is-ringed")).toHaveCount(0);
-    await expect(theirs.locator(".sots-pursuit-head.is-b small")).toContainText("Investigative");
+    await openBoard(gm);
+    for (const [name, side] of [["Runner", "a"], ["Ada", "b"], ["Bo", "b"]]) await put(chase, name, side);
+    await rule(chase, "key", "all", { key: "athletics" });
+    await rule(chase, "fail", "all");
+    await chase.locator("[data-action=tab][data-tab=who]").click();
+    // 5 points for 10 of its own
+    await line(chase, "Runner").locator("[name=give]").fill("5");
+    await line(chase, "Runner").locator("[name=give]").press("Tab");
+    await begin(chase);
+    await expect(chase.locator(".sots-chase-who.is-up .sots-chase-name > b")).toHaveText("Runner");
+    // the foe's own pool stands apart from the points it was turned into, and a hero has the one coin
+    await expect(line(chase, "Runner").locator(".sots-coin")).toHaveText(["5", "6"]);
+    await expect(line(chase, "Ada").locator(".sots-coin")).toHaveText(["6"]);
 
     // three of the five are used: the boost can't be taken back as if they were not
     const turn = chase.locator(".sots-pursuit-turn");
     await turn.locator("[name=difficulty]").fill("1");
     await turn.locator("[name=difficulty]").press("Tab");
-    await expect.poll(async () => (await rowOf(gm, "Runner")).difficulty).toBe(1);
+    await expect.poll(async () => (await storedOf(gm, "Runner")).difficulty).toBe(1);
     for (let i = 0; i < 3; i++) await turn.locator("[data-stack='1']").click();
     await expect(turn.locator(".sots-stack-n")).toHaveValue("3");
     await turn.locator(".sots-odds [data-action=roll]").click();
-    await expect.poll(async () => (await rowOf(gm, "Runner")).extra).toBe(2);
+    await expect(line(chase, "Runner").locator(".sots-coin")).toHaveText(["2", "6"]);
     await cardsIn(gm);
     await gm.locator("#sidebar #chat .chat-message", { hasText: "to boost Athletics by 5" }).last().getByRole("button", { name: "Undo" }).click();
     await expect(gm.locator("#notifications .notification", { hasText: "so they stay spent" })).toBeVisible();
     expect(await dreadOf(gm, actors.Runner)).toBe(6);
-    await expect(line(chase, "Runner").locator(".sots-pip.is-ringed.filled")).toHaveCount(2);
+    await expect(line(chase, "Runner").locator(".sots-coin")).toHaveText(["2", "6"]);
 
     // Bo spends the side's Investigative point, and Ada's own board offers no second
-    await expect(theirs.locator(".sots-pursuit-unit.is-up .sots-pursuit-name")).toHaveText("Bo");
+    await expect(theirs.locator(".sots-chase-who.is-up .sots-chase-name > b")).toHaveText("Bo");
     await theirs.locator("[data-action=point]").nth(1).click();
     await turn.locator("[name=difficulty]").fill("1");
     await turn.locator("[name=difficulty]").press("Tab");
     await expect(theirs.locator(".sots-pursuit-turn .is-meet b")).toHaveText("-2");
     await theirs.locator(".sots-odds [data-action=roll]").click();
-    await expect(theirs.locator(".sots-pursuit-head.is-b small")).toContainText("is spent this round");
-    await expect(theirs.locator(".sots-pursuit-unit.is-up .sots-pursuit-name")).toHaveText("Ada");
+    await expect(theirs.locator(".sots-pursuit-turn")).toContainText("is spent this round");
+    await expect(theirs.locator(".sots-chase-who.is-up .sots-chase-name > b")).toHaveText("Ada");
     await theirs.locator(".sots-odds [data-action=roll]").click({ button: "right" });
     const board = player.locator("dialog.sots-roll-dialog, .application.sots-roll-dialog").last();
     await expect(board.locator("[name=spend]")).toHaveValue("0");
@@ -181,25 +177,24 @@ test("two tests of one turn count once, and one who is deleted on their turn hol
     }, actors.Ada);
     expect(tests).toHaveLength(2);
     await expect.poll(() => poolOf(gm, actors.Ada)).toBe(2);
-    await under(gm, actors, { kind: "chase", locked: ["Ada"], rows: [{ name: "Ada", side: "b", rank: 1 }, { name: "Bo", side: "b", rank: 3, ride: "Ada" }, { name: "Runner", side: "a", rank: 9, foe: true }] });
-    await expect(chase.locator(".sots-pursuit-unit.is-up .sots-pursuit-name")).toHaveText(["Ada", "Bo"]);
+    await under(gm, actors, { rules: ["link", "fail"].map((x) => ({ rule: x, on: "all" })), rows: [{ name: "Ada", side: "b", rank: 1 }, { name: "Bo", side: "b", rank: 3, ride: "Ada" }, { name: "Runner", side: "a", rank: 9, foe: true }] });
+    await expect(chase.locator(".sots-chase-who.is-up .sots-chase-name > b")).toHaveText("Ada");
     await gm.evaluate(async (ids) => {
       const { relay } = await import(new URL("/modules/sots-extras/scripts/relay.mjs", location.href).href);
-      await Promise.all(ids.map((id) => relay("pursuit", { do: "test", row: "Ada", extra: 0, test: id })));
+      await Promise.all(ids.map((id) => relay("pursuit", { do: "test", row: "Ada", test: id })));
     }, tests);
     // the one that came too late gets its points back, and Bo paid once
     await expect.poll(() => poolOf(gm, actors.Ada)).toBe(4);
     await cardsIn(gm);
     expect(await poolOf(gm, actors.Bo)).toBe(2);
-    await expect(gm.locator("#sidebar .chat-message", { hasText: "Points spent on the chase or race: Bo (1)" })).toHaveCount(1);
-    await expect(chase.locator(".sots-pursuit-unit.is-up .sots-pursuit-name")).toHaveText("Runner");
+    await expect(gm.locator("#sidebar .chat-message", { hasText: "Points spent on the chase: Bo (1)" })).toHaveCount(1);
+    await expect(chase.locator(".sots-chase-who.is-up .sots-chase-name > b")).toHaveText("Runner");
 
     // the foe is deleted on its turn: the window says so by itself, and the GM goes on without it
     await expect(chase.locator(".sots-pursuit-turn")).toBeVisible();
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).delete().then(() => undefined), actors.Runner);
     await expect(chase.locator(".sots-pursuit-turn")).toHaveCount(0);
-    await line(chase, "Runner").locator("[data-action=pick]").click();
-    await chase.getByRole("button", { name: "Is caught" }).click();
+    await put(chase, "Runner", "");
     await expect(chase.locator(".sots-pursuit-sheet h3")).toContainText("Caught: Runner");
   } finally {
     await clear();
@@ -210,7 +205,7 @@ test("one press too many sets up no second fight", { tag: "@antagonist.contests.
   const { actors, scene, clear } = await stage(gm, player, "sots-extras chase fight", [{ name: "Ada", rank: 8, points: 6 }], [{ name: "Runner" }]);
   const chase = gm.locator("#sots-extras-chase");
   try {
-    await under(gm, actors, { kind: "chase", choices: { Runner: "fight" }, over: ["Ada"], rows: [{ name: "Ada", side: "b", rank: 8 }, { name: "Runner", side: "a", foe: true, out: { round: 1, why: "caught" } }] }, false);
+    await under(gm, actors, { round: 1, both: true, choices: { Runner: "fight" }, over: ["Ada"], rows: [{ name: "Ada", side: "b", rank: 8 }, { name: "Runner", side: "a", foe: true, out: { round: 1, why: "caught" } }] }, false);
     await chase.locator("[data-action=fight]").evaluate((el) => {
       const button = /** @type {HTMLButtonElement} */ (el);
       button.click();
@@ -230,26 +225,25 @@ test("one press too many sets up no second fight", { tag: "@antagonist.contests.
   }
 });
 
-test("a race shows the rounds it has, not a number it can't have, and its line grows with the longest lead", { tag: "@antagonist.contests.16" }, async ({ gm, player }) => {
+test("a race shows the rounds it has, not a number it can't have, and each lead whole", { tag: "@antagonist.contests.16" }, async ({ gm, player }) => {
   const { actors, clear } = await stage(gm, player, "sots-extras race rounds", [{ name: "Ada", rank: 8, points: 6 }], [{ name: "Runner" }]);
-  const race = gm.locator("#sots-extras-race");
+  const race = gm.locator("#sots-extras-chase");
   try {
-    await under(gm, actors, { kind: "race", round: 4, rounds: 4, rows: [{ name: "Ada", side: "a", rank: 8, last: 0, hist: { 1: 0, 2: 1, 3: 0 } }, { name: "Runner", side: "a", foe: true, last: 12, hist: { 1: 20, 2: 12, 3: 12 } }] });
-    const rounds = race.locator("[name=rounds]");
+    await under(gm, actors, { round: 4, up: "Runner", rules: [{ rule: "rounds", on: "all", n: 4 }], rows: [{ name: "Ada", side: "b", hist: { 1: 0, 2: 1, 3: 0 } }, { name: "Runner", side: "b", foe: true, hist: { 1: 20, 2: 12, 3: 12 } }] }, false);
+    await expect(line(race, "Runner").locator("[name=lead]")).toHaveValue("44");
+    await expect(line(race, "Ada").locator("[name=lead]")).toHaveValue("1");
+    await race.locator("[data-action=tab][data-tab=rules]").click();
+    const rounds = race.locator("[name='all.rounds.n']");
     await expect(rounds).toHaveValue("4");
-    for (const n of ["2", "0"]) {
+    for (const n of ["2", "0", ""]) {
       await rounds.fill(n);
       await rounds.press("Tab");
       await expect(rounds).toHaveValue("4");
     }
     await rounds.fill("6");
     await rounds.press("Tab");
-    await expect.poll(async () => (await kept(gm)).rounds).toBe(6);
+    await expect(race.locator(".window-title")).toHaveText("Chase, round 4 of 6");
     await expect(rounds).toHaveValue("6");
-    // each number stands in the room its line has
-    await expect(line(race, "Runner").locator(".sots-pursuit-track > b")).toHaveText("44");
-    await expect(line(race, "Ada").locator(".sots-pursuit-track > b")).toHaveText("1");
-    expect(await race.locator(".sots-pursuit-track > b").evaluateAll((all) => all.every((b) => b.getBoundingClientRect().right <= /** @type {HTMLElement} */ (b.parentElement).getBoundingClientRect().right + 1))).toBe(true);
   } finally {
     await clear();
   }
@@ -300,44 +294,44 @@ test("a crowd is moved by the keys alone, and stays within reach on a small scre
   };
   try {
     await gm.setViewportSize({ width: 1366, height: 768 });
-    await gm.evaluate(async () => {
-      const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href);
-      await openPursuit("chase");
-    });
-    const side = (/** @type {string} */ id, /** @type {string} */ name) => chase.locator(`.sots-pursuit-list[data-side=${id}] .sots-pursuit-name`, { hasText: name });
-    for (const name of ["Prowler 1", "Prowler 2"]) {
-      await press(chase.locator(".sots-pursuit-caught [data-who]", { hasText: name }));
-      await press(chase.getByRole("button", { name: "Runs", exact: true }));
-      await expect(side("a", name)).toHaveCount(1);
-    }
-    await press(line(chase, "Prowler 2").locator("[data-action=pick]"));
-    await press(chase.getByRole("button", { name: "Goes with Prowler 1", exact: true }));
-    await expect(chase.locator(".sots-pursuit-link")).toHaveCount(1);
-    await press(line(chase, "Prowler 2").locator("[data-action=pick]"));
-    await press(chase.getByRole("button", { name: "Goes alone" }));
-    await expect(chase.locator(".sots-pursuit-link")).toHaveCount(0);
-    await press(line(chase, "Prowler 2").locator("[data-action=pick]"));
-    await press(chase.getByRole("button", { name: "Leave out" }));
-    await expect(side("a", "Prowler 2")).toHaveCount(0);
+    await openBoard(gm);
+    /** Picks someone up, and puts them where that button is. */
+    const move = async (/** @type {string} */ name, /** @type {Locator} */ to) => {
+      await press(line(chase, name).locator("[data-action=pick]"));
+      await press(to);
+    };
+    const box = (/** @type {string} */ name) => chase.getByRole("button", { name: `Put in: ${name}`, exact: true });
+    await press(chase.locator("[data-action=tab][data-tab=rules]"));
+    await press(chase.locator(".sots-chase-chip[data-rule=link]"));
+    await press(box("Everyone"));
+    await press(chase.locator("[data-action=tab][data-tab=who]"));
+    for (const name of ["Prowler 1", "Prowler 2"]) await move(name, box("Quarry"));
+    await expect(names(chase, "a")).toHaveText(["Prowler 1", "Prowler 2"]);
+    await press(chase.locator("[data-side=a] [data-mark=link]").first());
+    await move("Prowler 2", line(chase, "Prowler 1").locator("[data-action=pick]"));
+    await expect(chase.locator(".sots-chase-who.is-with")).toHaveCount(1);
+    // pressed again, the link parts them
+    await press(chase.locator("[data-side=a] [data-mark=link]").first());
+    await expect(chase.locator(".sots-chase-who.is-with")).toHaveCount(0);
+    await move("Prowler 2", box("Not in it"));
+    await expect(names(chase, "a")).toHaveText(["Prowler 1"]);
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-chase").close().then(() => undefined));
     await expect(chase).toHaveCount(0);
 
     // six a side, and the turn of the foe with the most to show
     const six = (/** @type {string} */ name, /** @type {"a"|"b"} */ s) => Array.from({ length: 5 }, (_, i) => ({ name: `${name} ${i + 1}`, of: "Prowler 1", side: s, rank: i + 1, foe: true }));
-    await under(gm, actors, { kind: "chase", act: 2, bolt: long, rows: [{ name: "Ada", side: "b", rank: 8 }, ...six("Chaser", "b"), ...six("Prowler", "a"), { name: long, side: "a", rank: 9, foe: true }] });
+    await under(gm, actors, { rules: [{ rule: "fail", on: "all" }, { rule: "bolt", on: "a" }], rows: [{ name: "Ada", side: "b", rank: 8 }, ...six("Chaser", "b"), ...six("Prowler", "a"), { name: long, side: "a", rank: 9, foe: true, bolt: true }] });
     const turn = chase.locator(".sots-pursuit-turn");
     await expect(turn.locator(".sots-board-head")).toContainText(long);
     await turn.locator("[data-action=other]").click();
     await turn.locator("[data-action=modifier]").click();
     await expect(turn.locator("[name=mod]")).toBeVisible();
-    for (const part of [turn.locator(".sots-odds [data-action=roll]"), turn.locator(".is-meet b"), turn.locator("[name=mod]"), chase.locator(".sots-pursuit-caught"), chase.locator("[data-action=end]")]) {
+    for (const part of [turn.locator(".sots-odds [data-action=roll]"), turn.locator(".is-meet b"), turn.locator("[name=mod]"), chase.locator("[data-action=end]")]) {
       await part.scrollIntoViewIfNeeded();
       await expect(part).toBeInViewport({ ratio: 1 });
     }
-    const board = chase.locator(".sots-pursuit-board");
-    await board.scrollIntoViewIfNeeded();
-    await expect(chase.locator(".sots-pursuit-unit.is-up .sots-pursuit-face")).toBeInViewport({ ratio: 1 });
-    const over = await chase.evaluate((el) => [".window-content", ".sots-pursuit-board", ".sots-pursuit-unit.is-up .sots-pursuit-who"].map((at) => {
+    await expect(chase.locator(".sots-chase-who.is-up")).toBeInViewport({ ratio: 1 });
+    const over = await chase.evaluate((el) => [".window-content", ".sots-chase-lists", ".sots-chase-who.is-up"].map((at) => {
       const x = /** @type {HTMLElement} */ (el.querySelector(at));
       return x.scrollWidth - x.clientWidth;
     }));

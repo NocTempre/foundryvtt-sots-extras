@@ -9,6 +9,7 @@
  * and take the books out again.
  */
 import fs from "node:fs";
+import { begin as start, goes, kept, put, rule } from "./chase-board.mjs";
 import { dragCoin, giveFirst } from "./fight-stage.mjs";
 import { expect, test } from "./fixtures.mjs";
 import { cleanup, importBook, moveTo } from "./lf.mjs";
@@ -369,25 +370,18 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
       }, [one, two]);
       await press(gm, "Chase");
       const chase = gm.locator("#sots-extras-chase");
-      await expect(chase.locator(".sots-pursuit-who", { hasText: runner })).toHaveCount(1);
-      await chase.locator("[data-action=begin]").click();
-      await expect(chase.locator(".sots-pursuit-board")).toBeVisible();
+      await put(chase, runner, "a");
+      for (const name of [ONE, TWO]) await put(chase, name, "b");
+      await rule(chase, "key", "all", { key: "athletics" });
+      await rule(chase, "fail", "all");
+      await start(chase);
       await shot(gm, player, "lf-4-chase");
-      const kept = () => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "contest"));
       for (let i = 0; i < 12; i++) {
-        const now = await kept();
+        const now = await kept(gm);
         if (now.over || now.ask || !now.up) break;
         // the heroes keep up; the runner does for two rounds, then stumbles
-        const passes = now.rows.find((/** @type {any} */ r) => r.id === now.up).name !== runner || now.round < 3;
-        const start = chase.locator(".sots-pursuit-turn [name=difficulty]");
-        await start.fill(passes ? "1" : "40");
-        await start.press("Tab");
-        await expect.poll(async () => (await kept()).rows.find((/** @type {any} */ r) => r.id === now.up).difficulty).toBe(passes ? 1 : 40);
-        await chase.locator(".sots-odds [data-action=roll]").click();
-        await expect.poll(async () => {
-          const then = await kept();
-          return then.up !== now.up || then.round !== now.round || Boolean(then.ask) || Boolean(then.over);
-        }).toBe(true);
+        const { name } = now.rows.find((/** @type {any} */ r) => r.id === now.up);
+        await goes(gm, name, name !== runner || now.round < 3 ? 1 : 40);
       }
       if (await chase.locator("[data-action=stay]").count()) await chase.locator("[data-action=stay]").first().click();
       await expect(chase.locator(".sots-pursuit-sheet h3")).toContainText("Caught");

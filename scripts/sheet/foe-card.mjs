@@ -254,6 +254,7 @@ export function foeCard(actor, { editable, edit = false, notesOpen = false }) {
     ...defeatOf(actor),
     seen: seenNow(),
     ...villainOf(foe),
+    vehicle: Boolean(actor.getFlag(MODULE_ID, "vehicle")),
   };
 }
 

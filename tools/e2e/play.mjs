@@ -191,7 +191,7 @@ async function answerAsks(gm, player, asks, shot) {
     if (ask.kind === "chase") {
       // a chase posts no card: its window opens, filled in from the beat
       const setup = gm.locator("#sots-extras-chase");
-      await expect(setup).toContainText("Filled in from this beat");
+      await expect(setup).toContainText("Filled in from");
       expect(await cards()).toEqual(before);
       await setup.screenshot({ path: `${shot}-${i}.png` });
       await setup.locator(".window-header [data-action=close]").click();

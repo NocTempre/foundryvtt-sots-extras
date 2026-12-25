@@ -207,6 +207,7 @@ export function foeIn(text) {
     guise: "",
     many: null,
     ends: null,
+    vehicle: false,
     page: 0,
     tagline: loose.filter((s) => s.startsWith("\t")).map((s) => s.trim()).join(" "),
     health: health.track,

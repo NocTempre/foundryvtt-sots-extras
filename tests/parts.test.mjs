@@ -44,6 +44,15 @@ void test("a printed table is a line a row in a note, and a table on its page", 
   });
 });
 
+void test("a chase keeps its page's numbers, one entry for each of several, and what the page leaves out unsaid", () => {
+  const [{ chase }] = beatAsksFrom([{ kind: "chase", keys: [], chase: {
+    rules: [{ rule: "back", on: "a", n: at(10), tests: at(7), times: 1 }, { rule: "key", on: "b", key: at("malus") }, { rule: "diff", on: "all" }],
+    people: [{ who: "foe1", side: "b", many: at(2) }, { who: "party", side: "a", bolt: true }],
+  } }], read);
+  assert.deepEqual(chase?.rules.map((x) => [x.rule, x.on, x.n, x.tests, x.times, x.key]), [["back", "a", 10, 7, 1, ""], ["key", "b", null, null, null, "malus"], ["diff", "all", null, null, null, ""]]);
+  assert.deepEqual(chase.people.map((p) => [p.id, p.who, p.side, p.bolt]), [["foe1", "foe1", "b", false], ["foe1.2", "foe1", "b", false], ["party", "party", "a", true]]);
+});
+
 void test("what a beat asks keeps its page's numbers, and a bare modifier is a die's", () => {
   const asks = beatAsksFrom([{ kind: "each", name: at("Hot\noven"), keys: [at("athletics")], difficulty: at(5), damage: at("+2"), track: "morale", ends: { key: at("morale"), n: at(3) } }], read);
   assert.deepEqual(asks.map((a) => [a.id, a.name, a.keys, a.difficulty, a.damage, a.track, a.endsKey, a.endsAt]), [["ask1", "Hot oven", ["athletics"], 5, "d+2", "morale", "morale", 3]]);

@@ -4,6 +4,7 @@
  * three. Made-up people and values; all it made is deleted.
  */
 import { expect, test } from "./fixtures.mjs";
+import { begin, names, openBoard, put, rule } from "./chase-board.mjs";
 import { asParty } from "./made.mjs";
 
 const RULES = { chaseTest: 4, chaseAction: 2 };
@@ -26,16 +27,14 @@ test("a token that stands for three is three in a chase, each with a token of th
   const party = await asParty(gm, [made.actors[0]]);
   try {
     await gm.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, made.scene);
-    await gm.evaluate(async (id) => {
-      const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href);
-      // the ones selected run
-      /** @type {any} */ (globalThis).canvas.tokens.get(id).control();
-      await openPursuit("chase");
-    }, made.token);
+    await openBoard(gm);
     const chase = gm.locator("#sots-extras-chase");
-    const guards = chase.locator(".sots-pursuit-name", { hasText: "Lamplighter" });
-    await expect(guards).toHaveText(["Lamplighter 1", "Lamplighter 2", "Lamplighter 3"]);
-    await chase.locator("[data-action=begin]").click();
+    const three = ["Lamplighter 1", "Lamplighter 2", "Lamplighter 3"];
+    await expect(names(chase, "")).toHaveText(["Ada", ...three]);
+    await put(chase, "Ada", "a");
+    for (const name of three) await put(chase, name, "b");
+    await rule(chase, "fail", "all");
+    await begin(chase);
     const now = () => gm.evaluate((got) => {
       const g = /** @type {any} */ (game);
       const { rows = [] } = g.settings.get("sots-extras", "contest");

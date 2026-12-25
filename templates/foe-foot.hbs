@@ -5,6 +5,7 @@
   <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Stealth"}}</span><input type="number" name="system.stats.stealth" value="{{stealth.n}}" {{#if stealth.unfilled}}placeholder="?"{{/if}}></label>
   <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.FoeCard.DefeatGives"}}</span><input type="number" min="0" name="flags.sots-extras.foe.refresh" value="{{refresh}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Refresh'}}"></label>
   {{#if guards}}<label class="sots-inline-field" data-tooltip="{{localize 'SOTS-EXTRAS.FoeCard.VillainHint'}}"><input type="checkbox" name="flags.sots-extras.foe.villain" {{checked villain}}><span>{{localize "SOTS-EXTRAS.FoeCard.Villain"}}</span></label>{{/if}}
+  {{#if isGM}}<label class="sots-inline-field" data-tooltip="{{localize 'SOTS-EXTRAS.FoeCard.VehicleHint'}}"><input type="checkbox" name="flags.sots-extras.vehicle" {{checked vehicle}}><span>{{localize "SOTS-EXTRAS.FoeCard.Vehicle"}}</span></label>{{/if}}
   {{else}}
   <span>{{localize "SOTS-EXTRAS.Foe.Alertness"}} {{#if (and alertness.unfilled (not held))}}<input type="number" data-unfilled="alertness" placeholder="?" aria-label="{{localize "SOTS-EXTRAS.Foe.Alertness"}}">{{else}}<b>{{alertness.said}}</b>{{/if}}</span>
   <span>{{localize "SOTS-EXTRAS.Foe.Stealth"}} {{#if (and stealth.unfilled (not held))}}<input type="number" data-unfilled="stealth" placeholder="?" aria-label="{{localize "SOTS-EXTRAS.Foe.Stealth"}}">{{else}}<b>{{stealth.said}}</b>{{/if}}</span>

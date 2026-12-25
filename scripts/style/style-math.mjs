@@ -45,7 +45,7 @@ export const FONT_KINDS = /** @type {const} */ (["all", "hero", "foe", "scene", 
 export const FACE_IDS = /** @type {const} */ (["book", "foundry"]);
 
 /** The spaces that grow and shrink with the space between things; the hairs below them stay. */
-export const SPACES = "4 5 6 7 8 9 10 12 14 15 16 18 20 22 24 25".split(" ").map(Number);
+export const SPACES = "4 5 6 7 8 9 10 12 14 16 18 20 22 24 25".split(" ").map(Number);
 
 /** @typedef {Record<string, string|number>} Style every value, by its key */
 

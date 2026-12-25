@@ -49,7 +49,7 @@
     "kind": "breaks",
     "case": "A pursuer who fails has no clear place on the screen: gone without a trace, or listed under Caught as if a prisoner.",
     "state": "holds",
-    "tried": "tests/chase-math.test.mjs (behind, then over with the runner as winner); drawn under 'Fell behind, back afterward', not Caught: scripts/rules/chase-draw.mjs outsOf; the runners go first: scripts/rules/chase-fight.mjs plan"
+    "tried": "tests/chase-math.test.mjs (behind, then over with the runner as winner); listed as fell behind, not caught: scripts/rules/chase-draw.mjs taleOf; the runners go first: scripts/rules/chase-fight.mjs plan"
   },
   {
     "n": 8,
@@ -79,7 +79,7 @@
     "kind": "misread",
     "case": "The list is sorted by rank but the bolter acts first from the middle of it, so people take the top row for the one to act.",
     "state": "holds",
-    "tried": "The owner asked for lowest rank on top with a band on who is acting; the mark's tooltip says 'Bolted, so tests first each round', and tests/chase-math.test.mjs has the bolter first"
+    "tried": "The owner asked for lowest rank on top with a band on who is acting; the mark's tooltip says 'Bolts and acts first', and tests/chase-math.test.mjs has the bolter first"
   },
   {
     "n": 12,
@@ -93,7 +93,7 @@
     "kind": "breaks",
     "case": "Choosing one ability for everyone goes wrong for those who do not have it.",
     "state": "holds",
-    "tried": "tools/e2e/chase.spec.mjs (everyone's ability, a boost stays with its own and comes back with it) and tests/chase-math.test.mjs; someone who lacks the ability keeps their own and the head reads 'Different ones': scripts/rules/chase.mjs switchTo"
+    "tried": "tools/e2e/chase.spec.mjs (everyone's ability, a boost stays with its own and comes back with it) and tests/chase-math.test.mjs; someone who has no pool of their own keeps their ability where the side tests with that: scripts/rules/chase-people.mjs keyFor"
   },
   {
     "n": 14,

@@ -1,363 +1,348 @@
 /**
- * The window the chase and the race are: what is picked and typed in it, and
- * its buttons. chase-draw.mjs says what it shows, chase.mjs keeps the contest.
+ * The Chase window: what is dragged, picked and typed in it, and its buttons.
+ * chase-draw.mjs and chase-turn.mjs say what it shows, chase.mjs keeps the chase.
  */
-import { actorWith } from "../find.mjs";
-import { heroesHere } from "../party.mjs";
-import { readPick } from "../pick.mjs";
-import { alone, contestFrom, crewOf, ended, goesNow, isLocked, leadSet, locking, oneMore, placed, scattered, settle, started, stays, together, toRace } from "./chase-math.mjs";
+import { MODULE_ID } from "../sheet/pack.mjs";
+import { partsOf, RedrawsParts, showPages } from "../sheet/parts.mjs";
+import { KeepsTyping } from "../sheet/writes.mjs";
+import { boardOf, gm, MORE, NOTHING, RULE, titleOf } from "./chase-draw.mjs";
+import { openFight } from "./chase-fight.mjs";
+import { alone, bothSides, contestFrom, dropped, ended, goesNow, isIn, leadSet, litOr, oneMore, ruled, scattered, started, stays, tidied, typedIn } from "./chase-math.mjs";
+import { VEHICLE, actorOf, fromBeat, onTheirOwn, people, pointsOf, synced, toBeat, usualOf } from "./chase-people.mjs";
+import { mayStand, missingOf, moved, valuesFrom } from "./chase-rules.mjs";
+import { turnOf } from "./chase-turn.mjs";
+import { boost, choose, keep, leaveBehind, pursuit, rollFor, save, testWith } from "./chase.mjs";
 import { doesOf } from "./does.mjs";
 import { wholeRow } from "./does-math.mjs";
-import { abilityName, actorOf, boost, boosted, choose, convert, keep, leaveBehind, pursuit, rankIn, rollFor, save, testWith, testing, testsWith } from "./chase.mjs";
-import { openFight } from "./chase-fight.mjs";
-import { boostOf, setBoost } from "./boost.mjs";
-import { spreadOut } from "./muster.mjs";
-import { countFor, MANY } from "./muster-math.mjs";
-import { malusOf, malusUsed } from "./malus.mjs";
-import { rulesValues } from "./rules.mjs";
-import { isFoe, isHostile } from "./sides.mjs";
+import { malusGives, malusOf } from "./malus.mjs";
 import { int, whole } from "../numbers.mjs";
-import { MODULE_ID } from "../sheet/pack.mjs";
-import { selectedActors } from "./field.mjs";
-import { opensAt } from "../window-size.mjs";
-import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
-import { KeepsTyping } from "../sheet/writes.mjs";
-import { NOTHING, betweenOf, gm, playOf, setupOf } from "./chase-draw.mjs";
 import { words } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const t = words("Pursuit");
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** @typedef {import("./chase-math.mjs").Contest} Contest */
-/** @typedef {import("./chase-math.mjs").Row} Row */
-/** @typedef {import("./chase.mjs").Turn} Turn */
-/** @typedef {import("./chase-draw.mjs").Person} Person */
-/** @typedef {import("./chase-draw.mjs").Draft} Draft */
+/** @typedef {import("./chase-people.mjs").Person} Row */
+/** @typedef {import("./chase-rules.mjs").RuleId} RuleId */
+/** @typedef {import("./chase-rules.mjs").Box} Box */
+/** @typedef {import("./group-ask-math.mjs").ChaseAsk} ChaseAsk */
+/** @typedef {{chase: ChaseAsk|undefined, title: string, keeps?: (chase: ChaseAsk) => unknown}} Beat what a beat keeps of its chase, what it is called, and, where the board is opened to change that, where it goes */
+/** @typedef {{person: string}|{rule: RuleId, from: string}} Dragged */
 
-/** How many a token stands for: a fight saved ahead keeps several on one until it begins. */
-const manyOf = (/** @type {any} */ token) => countFor(isFoe(token) ? token.getFlag(MODULE_ID, MANY) : null, heroesHere().length);
-
-/** Those who may be in it: the party, and who stands on the scene, as many as each token stands for. A lone foe runs, or the ones selected. */
-function people() {
-  const canvas = /** @type {any} */ (globalThis).canvas;
-  const picked = selectedActors();
-  const tokens = /** @type {any[]} */ (canvas?.scene?.tokens?.contents ?? []).filter((x) => x.actor?.type === "npc");
-  const lone = tokens.filter(isHostile).reduce((sum, x) => sum + manyOf(x), 0) === 1;
-  const key = "athletics";
-  const base = int(rulesValues().chaseTest);
-  const one = (/** @type {any} */ actor, /** @type {string} */ name, /** @type {any} */ who) => {
-    const foe = isFoe(who);
-    const runs = foe && (lone || picked.has(actor.uuid));
-    const malus = malusOf(actor)?.value ?? 0;
-    return { id: foundry.utils.randomID(), name, uuid: String(actor.uuid), foe, side: runs ? "a" : "b", key, ability: abilityName(key, actor), rank: rankIn(actor, key), difficulty: base, in: actor.type === "pc" || runs, extra: boostOf(actor, key), give: boostOf(actor, key) ? 0 : Math.min(malus, int(rulesValues().chaseMalus)) };
-  };
-  return [...heroesHere().map((a) => one(a, a.name, a)), ...tokens.flatMap((x) => Array.from({ length: manyOf(x) }, (_, i, all = manyOf(x)) => one(x.actor, all > 1 ? `${x.name} ${i + 1}` : x.name, x)))];
-}
-
-/**
- * Each of those in it gets a token of their own, where one stood for several.
- * @param {Person[]} rows
- */
-async function onTheirOwn(rows) {
-  /** @type {Map<string, any[]>} */
-  const each = new Map();
-  for (const x of /** @type {any[]} */ ((/** @type {any} */ (globalThis).canvas)?.scene?.tokens?.contents ?? [])) {
-    const { uuid } = x.actor ?? {};
-    if (manyOf(x) > 1 && rows.some((r) => r.uuid === uuid) && !each.has(uuid)) each.set(uuid, await spreadOut(x, manyOf(x)));
-  }
-  return rows.map((r) => {
-    const token = each.get(r.uuid)?.shift();
-    return token ? { ...r, uuid: String(token.actor.uuid), name: String(token.name) } : r;
-  });
-}
-
-/**
- * One being set up without whoever was deleted since; those who went with them go on without them.
- * @param {Draft} d
- * @returns {Draft}
- */
-const withoutGone = (d) => d.rows.filter((r) => !actorOf(r)).reduce((left, { id }) => {
-  const next = /** @type {any} */ (alone(/** @type {any} */ (left), id));
-  return { ...next, bolt: next.bolt === id ? "" : next.bolt, rows: next.rows.filter((/** @type {Person} */ r) => r.id !== id) };
-}, d);
-
-/** Someone set up to test with this ability, what stands on it for a boost with them. */
-const onTo = (/** @type {Person} */ r, /** @type {string} */ key) => ({ ...r, ...testing(actorOf(r), key), ...(boosted(r) ? { extra: boostOf(actorOf(r), key) } : {}) });
-/** Everyone who has this ability tests with it. */
-const allOnTo = (/** @type {Person[]} */ rows, /** @type {string} */ key) => rows.map((r) => (key && r.key !== key && key in testsWith(actorOf(r)) ? onTo(r, key) : r));
-
-/**
- * One being set up, filled in from what a beat keeps of its chase: the ability,
- * how each side wins and the points that come back. Whoever has to be beaten
- * stands on the side they lose with; the rest stay where they were.
- * @param {Draft} d
- * @param {import("./group-ask-math.mjs").Ask} ask
- */
-function filledFrom(d, { keys, chase }) {
-  if (!chase) return { draft: d, gone: /** @type {string[]} */ ([]) };
-  let rows = allOnTo(d.rows, keys[0] ?? "");
-  const gone = /** @type {string[]} */ ([]);
-  const winning = (/** @type {"a"|"b"} */ side) => {
-    const { beaten, ...wins } = chase.wins[side];
-    if (!beaten) return wins;
-    // a token's own foe is the one of the world it was made of
-    const row = rows.find((r) => actorWith(String(actorOf(r)?.id))?.uuid === beaten);
-    if (!row) gone.push(String(/** @type {any} */ (foundry.utils.fromUuidSync(/** @type {any} */ (beaten)))?.name ?? ""));
-    // last on their side, so that a pool of someone else there stands for it before their own
-    if (row) rows = [...rows.filter((r) => r !== row), { ...row, in: true, side: side === "a" ? "b" : "a" }];
-    return { ...wins, beaten: row?.id ?? "" };
-  };
-  const wins = { a: winning("a"), b: winning("b") };
-  return { draft: { ...d, rows, trail: chase.trail, wins, back: { ...chase.back, to: chase.back.of } }, gone };
-}
-
-const rowSet = (/** @type {Contest} */ c, /** @type {string|null} */ id, /** @type {Partial<Row>} */ change) => settle({ ...c, rows: c.rows.map((r) => (r.id === id ? { ...r, ...change } : r)) });
+const number = (/** @type {string} */ value) => (value.trim() === "" ? null : whole(value));
+const rowSet = (/** @type {Contest} */ c, /** @type {string|null} */ id, /** @type {Partial<Row>} */ change) => ({ ...c, rows: c.rows.map((r) => (r.id === id ? { ...r, ...change } : r)) });
 const actSet = (/** @type {Contest} */ c, /** @type {string|undefined} */ id, /** @type {Partial<Contest["acts"][number]>} */ change) => ({ ...c, acts: c.acts.map((a) => (a.id === id ? { ...a, ...change } : a)) });
 
-/** What each field the GM types in does to one under way: id is its row's, act the other act it is about. */
+/** Points of a foe's own pool that come to at least so many of the ability it tests. */
+function costOf(/** @type {number} */ gives, /** @type {number} */ has) {
+  for (let cost = 0; cost <= has; cost++) if (malusGives(cost, "general") >= gives) return cost;
+  return has;
+}
+
+/** Whoever was deleted since is out of it; those who went with them go on without them. */
+const withoutGone = (/** @type {Contest} */ d) => d.rows.filter((r) => !actorOf(r)).reduce((left, { id }) => {
+  const next = left.rows.filter((r) => r.aboard === id).reduce((c, r) => alone(c, r.id), alone(left, id));
+  return { ...next, rows: next.rows.filter((r) => r.id !== id) };
+}, d);
+
+/** What each field on someone's row does: id is the row's, act the other thing it is about. */
 const TYPED = /** @type {Partial<Record<string, (c: Contest, typed: {id: string, value: string, act: string|undefined}) => Contest>>} */ ({
-  difficulty: (c, { id, value }) => rowSet(c, id || c.up, { difficulty: whole(value) }),
+  difficulty: (c, { id, value }) => rowSet(c, id || c.up, { difficulty: number(value) }),
+  key: (c, { id, value }) => rowSet(c, id, { key: value, give: 0 }),
+  give: (c, { id, value }) => {
+    const r = /** @type {Row} */ (c.rows.find((x) => x.id === id));
+    return rowSet(c, id, { give: costOf(Math.max(0, int(value) - pointsOf(r).all), malusOf(actorOf(r))?.value ?? 0) });
+  },
   mod: (c, { value }) => rowSet(c, c.up, { mod: int(value) }),
-  next: (c, { id, value }) => rowSet(c, id, { next: int(value) }),
-  rank: (c, { id, value }) => rowSet(c, id, { rank: value.trim() === "" ? null : whole(value) }),
-  extra: (c, { id, value }) => ({ ...c, rows: c.rows.map((r) => (r.id === id ? { ...r, extra: whole(value), had: Math.max(r.had, int(value)) } : r)) }),
   lead: (c, { id, value }) => leadSet(c, id, int(value)),
-  rounds: (c, { value }) => ({ ...c, rounds: Math.max(c.round, int(value)) }),
   does: (c, { value, act }) => actSet(c, act, { does: /** @type {any} */ (value) }),
   by: (c, { value, act }) => actSet(c, act, { by: int(value) }),
 });
 
-/** The window both tools are. */
+/** The Chase window, for the GM to set one up in and for every seat while it runs. */
 export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
+    id: `${MODULE_ID}-chase`,
     classes: ["sots-extras", "sots-frame", "sots-pursuit"],
-    window: { resizable: true, minimizable: true },
-    position: opensAt("wide"),
+    window: { resizable: true, minimizable: true, title: "SOTS-EXTRAS.Pursuit.Chase", icon: "fa-solid fa-person-running" },
+    position: opensAt("broad"),
     actions: {
-      begin: PursuitApp.#onBegin, pick: PursuitApp.#onPick, link: PursuitApp.#onLink, roll: PursuitApp.#onRoll, point: PursuitApp.#onPoint, special: PursuitApp.#onSpecial,
-      more: PursuitApp.#onMore, modifier: PursuitApp.#onModifier, other: PursuitApp.#onOther, convert: PursuitApp.#onConvert, leave: PursuitApp.#onLeave, place: PursuitApp.#onPlace, along: PursuitApp.#onAlong, alone: PursuitApp.#onAlone,
-      now: PursuitApp.#onNow, stay: PursuitApp.#onStay, ask: PursuitApp.#onAsk, scatter: PursuitApp.#onScatter, race: PursuitApp.#onRace, broke: PursuitApp.#onBroke, again: PursuitApp.#onAgain, choose: PursuitApp.#onChoose, fight: PursuitApp.#onFight, end: PursuitApp.#onEnd, putAway: PursuitApp.#onPutAway,
+      begin: PursuitApp.#onBegin, saveBeat: PursuitApp.#onSaveBeat, need: PursuitApp.#onNeed, pick: PursuitApp.#onPick, chip: PursuitApp.#onChip, here: PursuitApp.#onHere, out: PursuitApp.#onOut, back: PursuitApp.#onBack, mark: PursuitApp.#onMark, give: PursuitApp.#onGive,
+      roll: PursuitApp.#onRoll, point: PursuitApp.#onPoint, special: PursuitApp.#onSpecial, more: PursuitApp.#onMore, modifier: PursuitApp.#onModifier, other: PursuitApp.#onOther, leave: PursuitApp.#onLeave, now: PursuitApp.#onNow,
+      stay: PursuitApp.#onStay, ask: PursuitApp.#onAsk, scatter: PursuitApp.#onScatter, broke: PursuitApp.#onBroke, again: PursuitApp.#onAgain, choose: PursuitApp.#onChoose, fight: PursuitApp.#onFight, end: PursuitApp.#onEnd, putAway: PursuitApp.#onPutAway,
     },
   });
 
-  static PARTS = partsOf("pursuit", ["setup", "bar", "track", "between", "foot", "turn"], {}, ["pursuit-who", "pursuit-every"]);
+  static PARTS = partsOf("pursuit", ["lists", "turn", "rest", "rules", "foot"], { lists: ["[data-side=b] .sots-chase-units", "[data-side=a] .sots-chase-units"] }, ["pursuit-row", "pursuit-ability"]);
 
-  /** @type {"chase"|"race"} */
-  static KIND = "chase";
+  static TABS = { primary: { initial: "who", tabs: ["who", "rules"].map((id) => ({ id, label: `SOTS-EXTRAS.Pursuit.Page.${id}` })) } };
 
-  /** @type {Draft|null} what the GM sets up, before it starts */
+  /** @type {Contest|null} what the GM sets up, before it starts */
   draft = null;
 
-  /** @type {Turn & {of: string, mod: boolean, other: string}} what this seat means to spend, and for whose turn */
+  /** @type {Beat|null} the beat it was filled in from, or is kept for */
+  #beat = null;
+
+  /** @type {import("./chase.mjs").Turn & {of: string, mod: boolean, other: string}} what this seat means to spend, and for whose turn */
   #turn = { ...NOTHING, of: "", mod: false, other: "" };
 
   /** @type {string[]} what to say of the beat it was filled in from */
-  #from = [];
+  #says = [];
 
-  /** The rounds typed for a race made of the chase. */
-  #rounds = 0;
+  /** Whose name was clicked, or which rule: the next click says where it goes. */
+  #held = "";
 
-  /** Whose row is picked, for what the GM may do with it. */
-  #picked = "";
+  /** Which list of abilities is open in full. */
+  #full = "";
 
-  /** @type {{top: string, height: string}|null} where the band stood */
-  #band = null;
+  /** @type {Dragged|null} */
+  #dragged = null;
 
-  get kind() {
-    return /** @type {typeof PursuitApp} */ (this.constructor).KIND;
+  /** @type {Promise<unknown>|null} until the button of the mouse that is down is let go */
+  #press = null;
+
+  /** What it shows: the one being set up, or the one under way. */
+  get now() {
+    return this.draft ?? pursuit();
   }
 
-  /** What it shows: the one under way, or the one being set up. */
-  get now() {
-    const c = pursuit();
-    return c?.kind === this.kind ? c : null;
+  /** @override */
+  get title() {
+    return titleOf(this.now);
   }
 
   /**
-   * Begins setting one up, blank or filled in from a beat.
-   * @param {{ask: import("./group-ask-math.mjs").Ask, title: string}|null} [beat]
+   * Begins setting one up: with nobody in it and no rule, or as a beat has it.
+   * @param {Beat|null} [beat]
    */
   setUp(beat = null) {
-    const rules = rulesValues();
-    this.draft = /** @type {any} */ ({ ...contestFrom({ kind: this.kind, rows: people(), rounds: 0, act: int(rules.chaseAction), where: "test" }) });
-    if (this.draft && this.kind === "race") this.draft.rows = this.draft.rows.map((r) => ({ ...r, side: "a" }));
-    this.#picked = "";
-    this.#from = [];
-    if (!beat || !this.draft) return;
-    const { draft, gone } = filledFrom(this.draft, beat.ask);
+    this.#held = "";
+    this.#full = "";
+    this.#says = [];
+    this.#beat = beat;
+    if (!beat?.chase) {
+      this.draft = synced(contestFrom({ rows: people() }));
+      return;
+    }
+    const { draft, gone } = fromBeat(beat.chase);
     this.draft = draft;
-    this.#from = [t("FromBeat", { name: beat.ask.name || beat.title }), ...gone.map((name) => (name ? t("NotOnScene", { name }) : t("NotInWorld")))];
+    this.#says = [...(beat.keeps ? [] : [t("FromBeat", { name: beat.title })]), ...(gone ? [t("NotInWorld", { n: gone })] : [])];
   }
 
   /** What this seat means to spend, forgotten when another is up. */
   #mine(/** @type {Contest} */ c) {
-    const of = `${c.kind}${c.round}${c.up}${c.rows.find((r) => r.id === c.up)?.key}`;
+    const of = `${c.round}${c.up}${c.rows.find((r) => r.id === c.up)?.key}`;
     if (this.#turn.of !== of) this.#turn = { ...NOTHING, of, mod: false, other: "" };
     return this.#turn;
-  }
-
-  /** What the drawing of it goes by besides the contest itself. */
-  #look() {
-    return { setUp: Boolean(this.draft), picked: this.#picked, turn: this.#turn, from: this.#from, rounds: this.#rounds };
   }
 
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const base = await super._prepareContext(options);
-    if (this.draft) {
-      this.draft = withoutGone(this.draft);
-      const inside = { ...this.draft, rows: this.draft.rows.filter((r) => r.in) };
-      return Object.assign(base, { setup: setupOf(this.#look(), this.draft), between: betweenOf(inside) });
-    }
+    if (this.draft) this.draft = withoutGone(this.draft);
     const c = this.now;
     if (!c) return base;
-    this.#mine(c);
-    return Object.assign(base, playOf(this.#look(), c));
+    const look = { held: this.#held, full: this.#full, turn: this.#mine(c), says: this.#says, beat: this.#beat?.keeps ? this.#beat.title : "" };
+    return Object.assign(base, { pages: Object.values(base.tabs ?? {}), board: true, ...boardOf(look, c), ...(c.round ? turnOf(look, c) : {}) });
+  }
+
+  /** @override */
+  async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onFirstRender(context, options);
+    const el = /** @type {HTMLElement} */ (this.element);
+    el.addEventListener("change", (event) => {
+      void this.#onChange(/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target));
+    });
+    // a press right after typing would lose its button to the redraw that the typing makes
+    el.addEventListener("pointerdown", () => {
+      this.#press = new Promise((done) => {
+        const page = el.ownerDocument;
+        for (const over of ["pointerup", "pointercancel", "dragend"]) page.addEventListener(over, () => setTimeout(done), { once: true, capture: true });
+      });
+    }, true);
+    el.addEventListener("click", (event) => {
+      this.#onPlace(/** @type {HTMLElement} */ (event.target));
+    });
+    // Firefox starts no drag from a button, so a name and a rule are made to act like one
+    el.addEventListener("keydown", (event) => {
+      const at = /** @type {HTMLElement} */ (event.target);
+      if (!["Enter", " "].includes(event.key) || !at.matches("[role=button]")) return;
+      event.preventDefault();
+      at.click();
+    });
+    el.addEventListener("dragstart", (event) => {
+      this.#onDrag(event);
+    });
+    el.addEventListener("dragover", (event) => {
+      const on = this.#dragged && this.#spotOf(/** @type {HTMLElement} */ (event.target), this.#dragged);
+      this.#mark(on ?? null);
+      if (on) event.preventDefault();
+    });
+    el.addEventListener("drop", (event) => {
+      const dragged = this.#dragged;
+      const on = dragged && this.#spotOf(/** @type {HTMLElement} */ (event.target), dragged);
+      this.#mark(null);
+      if (!dragged || !on) return;
+      event.preventDefault();
+      void this.#put(dragged, on);
+    });
+    el.addEventListener("dragend", () => {
+      this.#dragged = null;
+      this.#mark(null);
+      this.#open(null);
+    });
   }
 
   /** @override */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
-    // a link sits between the two it joins, however tall their rows are
-    for (const link of /** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll(".sots-pursuit-link"))) {
-      const above = /** @type {HTMLElement|undefined} */ (link.parentElement?.querySelectorAll(".sots-pursuit-who")[Number(link.style.getPropertyValue("--sots-extras-n"))]);
-      if (above) link.style.top = `${above.offsetTop + above.offsetHeight - link.offsetHeight / 2}px`;
-    }
-    this.element.onchange = (/** @type {Event} */ event) => {
-      void this.#onChange(/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target));
-    };
-    for (const el of /** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll("[data-who][draggable=true]"))) el.ondragstart = (event) => event.dataTransfer?.setData("text/plain", JSON.stringify({ pursuit: el.dataset.who }));
-    const over = (/** @type {DragEvent} */ event) => /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target).closest("[data-who], [data-side], .sots-pursuit-board"));
-    const main = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-pursuit-body"));
-    if (main && gm()) {
-      const mark = (/** @type {HTMLElement|null} */ on) => {
-        for (const el of main.querySelectorAll(".is-over")) el.classList.toggle("is-over", el === on);
-        on?.classList.add("is-over");
-      };
-      main.ondragover = (event) => {
-        event.preventDefault();
-        mark(over(event));
-      };
-      main.ondragleave = (event) => {
-        if (!main.contains(/** @type {Node|null} */ (event.relatedTarget))) mark(null);
-      };
-      main.ondrop = (event) => {
-        event.preventDefault();
-        const on = over(event);
-        mark(null);
-        const { pursuit: id } = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
-        if (id && on) void this.#dropped(String(id), on);
-      };
-    }
-    this.#moveBand();
+    showPages(this);
+    this.element.dataset.page = String(this.tabGroups.primary);
+    if (this.window.title) this.window.title.textContent = this.title;
+    this.#open(this.#held.startsWith(RULE) ? { rule: /** @type {RuleId} */ (this.#held.slice(RULE.length)), from: "" } : null);
+    const up = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-chase-who.is-up"));
+    if (up && options.parts.includes("lists")) up.scrollIntoView({ block: "nearest" });
+    // it is as tall as what is in it: grown past the screen's edge, it moves up
+    this.setPosition({});
   }
 
-  /** The band moves to whoever is up, and the race's list with it. */
-  #moveBand() {
-    const band = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-pursuit-band"));
-    const at = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-pursuit-rank.is-now, .sots-pursuit-race .sots-pursuit-unit.is-up"));
-    if (!band || !at) {
-      this.#band = null;
-      return;
-    }
-    const list = /** @type {HTMLElement} */ (band.parentElement);
-    const head = /** @type {HTMLElement|null} */ (list.querySelector(".sots-pursuit-scale"))?.offsetHeight ?? 0;
-    if (at.offsetTop - head < list.scrollTop) list.scrollTop = at.offsetTop - head;
-    else if (at.offsetTop + at.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = at.offsetTop + at.offsetHeight - list.clientHeight;
-    const to = { top: `${at.offsetTop}px`, height: `${at.offsetHeight}px` };
-    Object.assign(band.style, to);
-    if (this.#band && this.#band.top !== to.top && !matchMedia("(prefers-reduced-motion: reduce)").matches) band.animate([this.#band, to], { duration: 350, easing: "ease-in-out" });
-    this.#band = to;
+  /** @override */
+  changeTab(/** @type {any[]} */ ...asked) {
+    super.changeTab(...asked);
+    this.element.dataset.page = String(this.tabGroups.primary);
   }
 
-  /** Changes who goes where, in what is set up or what is under way. */
-  async #change(/** @type {(c: any) => any} */ change) {
-    if (!this.draft) {
-      await save(change);
-      return;
-    }
-    this.draft = change(this.draft);
+  /** Draws it again, once no button is held down. */
+  async #draw() {
+    await this.#press;
     await this.render();
   }
 
-  #dropped(/** @type {string} */ id, /** @type {HTMLElement} */ on) {
-    const to = on.dataset.who;
-    if (to === id) return undefined;
-    if (to && (!this.draft || this.draft.rows.find((r) => r.id === to)?.in)) return this.#along(id, to);
-    const side = on.closest("[data-side]")?.getAttribute("data-side");
-    if (this.draft && side !== null && side !== undefined) return this.#move(id, side);
-    if (!this.draft) return this.#change((c) => (isLocked(c, id) ? c : settle(alone(c, id))));
-
-    return undefined;
+  /** Changes it, set up or under way. */
+  async #change(/** @type {(c: Contest) => Contest} */ change) {
+    if (!gm()) return;
+    if (this.draft) {
+      this.draft = synced(tidied(change(this.draft)));
+      await this.#draw();
+      return;
+    }
+    await save(change);
+    // a number that can't be changes nothing: the field shows again the one that holds
+    await this.render();
   }
 
-  /** Puts someone on a side while it is set up, with all who are locked to them; "" takes them out. */
-  #move(/** @type {string} */ id, /** @type {string} */ side) {
-    return this.#change((c) => {
-      const inside = { ...c, rows: c.rows.filter((/** @type {Person} */ r) => r.in) };
-      const crew = side && isLocked(inside, id) ? crewOf(inside, id).map((r) => r.id) : [id];
-      const from = crew.length > 1 ? c : alone(c, id);
-      return { ...from, rows: from.rows.map((/** @type {Person} */ r) => (crew.includes(r.id) ? { ...r, in: Boolean(side), side: side || r.side } : r)) };
+  /** Shows what something is held over. */
+  #mark(/** @type {HTMLElement|null} */ on) {
+    for (const el of this.element.querySelectorAll(".is-over")) if (el !== on) el.classList.remove("is-over");
+    on?.classList.add("is-over");
+  }
+
+  /** Shows the boxes a rule may go in. */
+  #open(/** @type {{rule: RuleId, from: string}|null} */ held) {
+    for (const el of /** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll("[data-zone]"))) el.classList.toggle("is-open", Boolean(held && el.dataset.zone && el.dataset.zone !== held.from && mayStand(held.rule, el.dataset.zone)));
+  }
+
+  #onDrag(/** @type {DragEvent} */ event) {
+    const from = /** @type {HTMLElement} */ (event.target);
+    const rule = /** @type {HTMLElement|null} */ (from.closest("[data-rule]"));
+    const person = /** @type {HTMLElement|null} */ (from.closest("[data-row]"));
+    this.#dragged = null;
+    if (!gm() || (!rule && !person)) return;
+    this.#dragged = rule ? { rule: /** @type {RuleId} */ (rule.dataset.rule), from: rule.dataset.on ?? "" } : { person: String(person?.dataset.row) };
+    event.dataTransfer?.setData("text/plain", rule?.dataset.rule ?? person?.dataset.row ?? "");
+    if ("rule" in this.#dragged) this.#open(this.#dragged);
+  }
+
+  /** Where something may go that is held over a place, or null: a rule to a box, someone to another or to a box. */
+  #spotOf(/** @type {HTMLElement} */ at, /** @type {Dragged} */ held) {
+    if ("rule" in held) {
+      const zone = /** @type {HTMLElement|null} */ (at.closest("[data-zone]"));
+      const to = zone?.dataset.zone ?? held.from;
+      return to !== held.from && (!to || mayStand(held.rule, to)) ? zone : null;
+    }
+    const box = /** @type {HTMLElement|null} */ (at.closest("[data-side]"));
+    const row = /** @type {HTMLElement|null} */ (at.closest("[data-row]"));
+    return row && box?.dataset.side && row.dataset.row !== held.person ? row : box;
+  }
+
+  /** Puts someone or a rule where it was dropped, or where the second click was. */
+  async #put(/** @type {Dragged} */ held, /** @type {HTMLElement} */ on) {
+    this.#held = "";
+    if ("rule" in held) {
+      await this.#change((c) => ruled(c, moved(c.rules, { ...held, to: on.dataset.zone ?? "" }, { fresh: usualOf(held.rule), round: Math.max(1, c.round) })));
+      return;
+    }
+    const onto = on.dataset.row ?? "";
+    await this.#change((c) => {
+      const row = c.rows.find((r) => r.id === onto);
+      const there = row && isIn(row) ? row.side : "";
+      const to = /** @type {Box} */ (onto ? there : (on.dataset.side ?? ""));
+      return dropped(c, held.person, { to, onto });
     });
   }
 
-  #along(/** @type {string} */ id, /** @type {string} */ to) {
-    return this.#change((c) => {
-      if (!this.draft) return together(c, id, to);
-      const onto = c.rows.find((/** @type {Row} */ r) => r.id === to);
-      const inside = { ...c, rows: c.rows.filter((/** @type {Person} */ r) => r.in) };
-      const crew = isLocked(inside, id) ? crewOf(inside, id).map((r) => r.id) : [id];
-      const ready = { ...c, up: null, rows: c.rows.map((/** @type {Person} */ r) => (crew.includes(r.id) ? { ...r, in: true, side: onto.side } : r)) };
-      const next = together({ ...ready, ask: { what: "fight" } }, id, to);
-      return { ...next, ask: null };
-    });
+  /** What is picked up by a click, as a drag would hold it. */
+  get #picked() {
+    if (!this.#held) return null;
+    return /** @type {Dragged} */ (this.#held.startsWith(RULE) ? { rule: this.#held.slice(RULE.length), from: "" } : { person: this.#held });
+  }
+
+  /** A click with a name or a rule picked up says where it goes. */
+  #onPlace(/** @type {HTMLElement} */ at) {
+    if (!this.#held || !gm() || at.closest("button, input, select, label, a, [data-action]")) return;
+    const held = this.#picked;
+    const on = held && this.#spotOf(at, held);
+    if (on) void this.#put(held, on);
   }
 
   /** A field changed that any seat may: what it means to spend, and what it tests with. True when it was one. */
   async #onOwn(/** @type {string} */ name, /** @type {string} */ id, /** @type {string} */ value) {
     if (name === "spend") {
       this.#turn.spend = int(value);
-      await this.render();
+      await this.#draw();
       return true;
     }
-    if (this.draft || !(name === "key" || (name === "every" && value))) return false;
+    if (this.draft || name !== "key" || !id) return false;
     await testWith(id, value);
     return true;
   }
 
   async #onChange(/** @type {HTMLInputElement|HTMLSelectElement} */ el) {
-    const name = el.name || (el.dataset.field ?? "");
-    const id = (el.closest("[data-row]")?.getAttribute("data-row") ?? "");
-    if ((await this.#onOwn(name, id, el.value)) || !gm()) return;
-    if (el.dataset.pools) await this.#onPools(el.dataset.pools, name, el.value);
-    else if (this.draft) await this.#onDraft(name, id, el.value);
-    else if (name === "other") this.#turn.other = el.value;
-    else if (name === "raceRounds") {
-      this.#rounds = whole(el.value);
-      await this.render();
-    } else if (name === "adds") await this.#onAdds(int(el.value));
+    const { name, value } = el;
+    const id = el.closest("[data-row]")?.getAttribute("data-row") ?? "";
+    if (value === MORE && el.localName === "select") {
+      await this.#openFull(el);
+      return;
+    }
+    this.#full = "";
+    if ((await this.#onOwn(name, id, value)) || !gm() || !name) return;
+    if (name === "other") this.#turn.other = value;
+    else if (name === "adds") await this.#onAdds(int(value));
+    else if (name.includes(".")) await this.#onRule(name, value);
     else {
       const change = TYPED[name];
-      if (change) await save((c) => change(c, { id, value: el.value, act: el.dataset.act }));
-      // a number that can't be changes nothing: the field shows again the one that holds
-      await this.render();
+      if (change) await this.#change((c) => change(c, { id, value, act: el.dataset.act }));
     }
   }
 
-  /** How a side wins, or what the count of tests between two pools does. */
-  #onPools(/** @type {string} */ what, /** @type {string} */ name, /** @type {string} */ value) {
-    const n = whole(value);
-    return this.#change((c) => {
-      const withTyped = () => {
-        if (what === "back") return { ...c, back: { ...c.back, [name]: ["of", "to"].includes(name) ? value : n } };
-        return what === "made"
-          ? { ...c, made: { ...c.made, [c.back.of]: n } }
-          : { ...c, wins: { ...c.wins, [what]: { ...c.wins[what], [name]: ["wins", "beaten"].includes(name) ? value : n } } };
-      };
-      const next = withTyped();
-      return this.draft ? next : settle(next);
-    });
+  /** The list opens again with every ability in it. */
+  async #openFull(/** @type {HTMLInputElement|HTMLSelectElement} */ el) {
+    const id = el.closest("[data-row]")?.getAttribute("data-row");
+    this.#full = id ? `row.${id}` : el.name.replace(/\.key$/u, "");
+    await this.render();
+    const again = /** @type {HTMLSelectElement|null} */ (this.element.querySelector(id ? `[data-row="${id}"] select[name=key]` : `select[name="${el.name}"]`));
+    again?.focus();
+    // where the browser wants another press first, the list is ready for it
+    if (globalThis.navigator.userActivation.isActive) again?.showPicker();
+  }
+
+  /** What a rule says was typed over. */
+  #onRule(/** @type {string} */ name, /** @type {string} */ value) {
+    const [on, rule, field] = name.split(".");
+    const say = ["key", "of", "join"].includes(field) ? value : number(value);
+    return this.#change((c) => typedIn(c, { rule, on }, /** @type {import("./chase-rules.mjs").Field} */ (field), say));
   }
 
   /** What a special adds goes on the foe's own special, which is offered from then on. */
@@ -375,40 +360,17 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     await this.render();
   }
 
-  async #onDraft(/** @type {string} */ name, /** @type {string} */ id, /** @type {string} */ value) {
-    const d = /** @type {Draft} */ (this.draft);
-    const n = whole(value);
-    if (name === "every") d.rows = allOnTo(d.rows, value);
-    else if (id) {
-      d.rows = d.rows.map((r) => {
-        if (r.id !== id) return r;
-        const actor = actorOf(r);
-        if (name === "key") return onTo(r, value);
-        if (name === "rank") return { ...r, rank: value.trim() === "" ? null : n };
-        if (name === "give") return { ...r, give: Math.min(n, malusOf(actor)?.value ?? 0) };
-        return ["difficulty", "extra"].includes(name) ? { ...r, [name]: n } : r;
-      });
-    } else if (/^(?:goal|trail)/u.test(name)) {
-      const [key] = name.split(".", 1);
-      const got = Object.fromEntries([.../** @type {NodeListOf<HTMLInputElement|HTMLSelectElement>} */ (this.element.querySelectorAll(`[name^="${key}"]`))].map((x) => [x.name, x.value]));
-      const pick = readPick(got, key, []);
-      // a custom number is typed next
-      if (name === key && pick?.id === "custom") return;
-      Object.assign(d, { [key]: Math.max(0, pick?.n ?? 0) });
-    } else if (["rounds", "act"].includes(name)) Object.assign(d, { [name]: n });
-    else if (["bolt", "where"].includes(name)) Object.assign(d, { [name]: value });
-    await this.render();
-  }
-
   static #who(/** @type {HTMLElement} */ target) {
-    return (target.dataset.id ?? target.closest("[data-row]")?.getAttribute("data-row") ?? "");
+    return target.dataset.id ?? target.closest("[data-row]")?.getAttribute("data-row") ?? "";
   }
 
   /** @this {PursuitApp} */
   static async #onBegin() {
     const d = this.draft;
-    if (!d || !gm()) return;
+    if (!d || !gm() || missingOf(d.rules, d.rows)) return;
     this.draft = null;
+    // whoever is up tests there
+    this.changeTab("who", "primary");
     // what is typed until it is kept would be in neither the draft nor the chase
     const content = /** @type {HTMLElement} */ (this.element.querySelector(".window-content"));
     content.inert = true;
@@ -419,50 +381,115 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     }
   }
 
-  /** Starts what was set up. */
-  async #begin(/** @type {Draft} */ d) {
-    const inside = await onTheirOwn(d.rows.filter((r) => r.in));
-    // what a foe spends on a boost leaves its pool now
-    const rows = [];
-    for (const r of inside) {
-      // no more than buys a whole point
-      const give = malusUsed(r.give, "general");
-      const got = r.extra + (give ? await boost(r, give) : 0);
-      if (boosted(r)) await setBoost(actorOf(r), r.key, got);
-      rows.push({ ...r, extra: got, had: got });
-    }
-    this.#picked = "";
-    await keep(started({ ...d, rows }));
+  /** Starts what was set up: those in it with a token of their own, and what a foe turned of its pool now taken from it. */
+  async #begin(/** @type {Contest} */ d) {
+    const inside = await onTheirOwn(d.rows.filter((r) => r.side));
+    for (const r of /** @type {Row[]} */ (inside)) await boost(r, int(r.give));
+    this.#held = "";
+    await keep(started({ ...d, both: bothSides(d), rows: [...inside, ...d.rows.filter((r) => !r.side)].map((r) => ({ ...r, give: undefined })) }));
+  }
+
+  /** @this {PursuitApp} */
+  static async #onSaveBeat() {
+    const beat = this.#beat;
+    if (!this.draft || !beat?.keeps || !gm()) return;
+    await beat.keeps(toBeat(this.draft));
+    await this.close();
+  }
+
+  /** @this {PursuitApp} */
+  static #onNeed(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    this.changeTab(String(target.dataset.to), "primary");
   }
 
   /** @this {PursuitApp} */
   static async #onPick(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    if (!gm()) return;
+    if (!gm() || this.now?.over) return;
     const id = PursuitApp.#who(target);
-    this.#picked = this.#picked === id ? "" : id;
+    const row = /** @type {HTMLElement|null} */ (target.closest("[data-row]"));
+    if (this.#held && this.#held !== id && row) {
+      const on = this.#spotOf(row, { person: this.#held });
+      if (on) await this.#put({ person: this.#held }, on);
+      return;
+    }
+    this.#held = this.#held === id ? "" : id;
     await this.render();
   }
 
   /** @this {PursuitApp} */
-  static async #onLink(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    if (gm()) await this.#change((c) => locking(c, String(target.dataset.id)));
+  static async #onChip(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    if (!gm()) return;
+    const held = `${RULE}${target.dataset.rule}`;
+    this.#held = this.#held === held ? "" : held;
+    await this.render();
+  }
+
+  /**
+   * The name of a box says that what is picked up goes there.
+   * @this {PursuitApp}
+   */
+  static async #onHere(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const held = this.#picked;
+    const on = held && gm() && this.#spotOf(target, held);
+    if (on) await this.#put(held, on);
+  }
+
+  /** @this {PursuitApp} */
+  static async #onOut(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const { rule, on = "" } = /** @type {HTMLElement} */ (target.closest("[data-rule]")).dataset;
+    await this.#change((c) => ruled(c, moved(c.rules, { rule: /** @type {RuleId} */ (rule), from: on, to: "" }, { fresh: {} })));
+  }
+
+  /**
+   * What a beat said goes back in place of what was typed over it.
+   * @this {PursuitApp}
+   */
+  static async #onBack(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const { rule = "", on = "" } = /** @type {HTMLElement} */ (target.closest("[data-rule]")).dataset;
+    const field = /** @type {"n"|"tests"|"times"|"key"|"of"} */ (target.dataset.field);
+    await this.#change((c) => ruled(c, c.rules.map((x) => (x.rule === rule && x.on === on ? { ...x, [field]: valuesFrom(x.was)[field] } : x))));
+  }
+
+  /** @this {PursuitApp} */
+  static async #onMark(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const { id = "", mark } = target.dataset;
+    if (mark === "link") {
+      await this.#change((c) => litOr(c, id));
+      return;
+    }
+    const row = this.now?.rows.find((r) => r.id === id);
+    if (!row || !gm()) return;
+    const key = mark === "sail" || mark === "bolt" ? mark : "skull";
+    const on = !row[key];
+    await this.#change((c) => tidied(rowSet(c, id, { [key]: on })));
+    // being a vehicle is the actor's own, so that every chase opens with it
+    if (key === "sail") await actorOf(row)?.setFlag(MODULE_ID, VEHICLE, on);
+  }
+
+  /** @this {PursuitApp} */
+  static async #onGive(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const id = PursuitApp.#who(target);
+    await this.#change((c) => {
+      const r = /** @type {Row} */ (c.rows.find((x) => x.id === id));
+      return rowSet(c, id, { give: costOf(malusGives(int(r.give), "general") + 1, malusOf(actorOf(r))?.value ?? 0) });
+    });
   }
 
   /** @this {PursuitApp} */
   static async #onRoll() {
-    const c = this.now;
+    const c = pursuit();
     if (c?.up) await rollFor(c.up, { ...this.#mine(c) });
   }
 
   /** @this {PursuitApp} */
   static async #onPoint(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    this.#turn.point = (target.dataset.id ?? "");
+    this.#turn.point = target.dataset.id ?? "";
     await this.render();
   }
 
   /** @this {PursuitApp} */
   static async #onSpecial(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    this.#turn.special = (target.dataset.id ?? "");
+    this.#turn.special = target.dataset.id ?? "";
     await this.render();
   }
 
@@ -479,59 +506,21 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
 
   /** @this {PursuitApp} */
   static async #onOther(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    this.#turn.other = (target.dataset.id ?? "");
+    this.#turn.other = target.dataset.id ?? "";
     await this.render();
     /** @type {HTMLElement|null} */ (this.element.querySelector("[name=adds]"))?.focus();
-  }
-
-  /** @this {PursuitApp} */
-  static async #onConvert(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    const up = this.now?.up;
-    if (up) await convert(up, Number(target.dataset.n));
   }
 
   static async #onLeave(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
     await leaveBehind(PursuitApp.#who(target));
   }
 
-  /** @this {PursuitApp} */
-  static async #onPlace(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    if (!gm()) return;
-    const id = PursuitApp.#who(target);
-    this.#picked = "";
-    if (this.draft) {
-      await this.#move(id, (target.dataset.to ?? ""));
-      return;
-    }
-    await save((c) => placed(c, id, /** @type {import("./chase-math.mjs").Why|""} */ (target.dataset.why ?? "")));
-  }
-
-  /** @this {PursuitApp} */
-  static async #onAlong(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    if (!gm()) return;
-    const id = this.#picked;
-    this.#picked = "";
-    await this.#along(id, String(target.dataset.id));
-  }
-
-  /** @this {PursuitApp} */
-  static async #onAlone() {
-    if (!gm()) return;
-    const id = this.#picked;
-    this.#picked = "";
-    await this.#change((c) => (this.draft ? alone(c, id) : settle(alone(c, id))));
-  }
-
-  /** @this {PursuitApp} */
-  static async #onNow() {
-    if (!gm()) return;
-    const id = this.#picked;
-    this.#picked = "";
-    await save((c) => goesNow(c, id));
+  static async #onNow(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    if (gm()) await save((c) => goesNow(c, PursuitApp.#who(target)));
   }
 
   static async #onStay(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    if (gm()) await save((c) => stays(c, (target.dataset.id ?? "")));
+    if (gm()) await save((c) => stays(c, target.dataset.id ?? ""));
   }
 
   static async #onAsk(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
@@ -547,17 +536,8 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     await save((c) => scattered(c, followed));
   }
 
-  /** @this {PursuitApp} */
-  static async #onRace() {
-    const rounds = this.#rounds;
-    if (gm() && rounds > 0) {
-      this.#rounds = 0;
-      await save((c) => toRace(c, rounds));
-    }
-  }
-
   static async #onBroke(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    if (gm()) await save((c) => ended(c, /** @type {"a"|"b"|"none"} */ (target.dataset.side)));
+    if (gm()) await save((c) => ended(c, /** @type {"a"|"b"|"none"} */ (target.dataset.won)));
   }
 
   static async #onAgain() {
@@ -565,12 +545,12 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
   }
 
   static async #onChoose(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    await choose(PursuitApp.#who(target), String(target.dataset.k));
+    await choose(String(target.dataset.id), String(target.dataset.k));
   }
 
   /** @this {PursuitApp} */
   static async #onFight(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    const c = this.now;
+    const c = pursuit();
     const button = /** @type {HTMLButtonElement} */ (target);
     if (!c || !gm() || button.disabled) return;
     // a second press while the fight is made would make another

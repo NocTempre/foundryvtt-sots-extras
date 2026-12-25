@@ -1,0 +1,29 @@
+<div class="sots-chase-part">
+{{#with lead}}
+<div class="sots-pursuit-lead">
+  <b class="sots-pursuit-end">{{b}}</b>
+  <div><span class="sots-pursuit-ahead">{{#each runs}}<b>{{says}}</b>{{/each}}</span><span class="sots-pursuit-meter">{{#each runs}}<i style="--sots-extras-side: {{color}}; --sots-extras-at: {{from}}; --sots-extras-n: {{long}}"></i>{{/each}}{{#each ticks}}<small style="--sots-extras-at: {{at}}">{{n}}</small>{{/each}}</span></div>
+  <b class="sots-pursuit-end">{{a}}</b>
+</div>
+{{/with}}
+<div class="sots-chase-lists">
+{{#each lists}}
+<section class="sots-chase-list" data-side="{{side}}">
+  <header>{{#if here}}<button type="button" class="sots-pursuit-title" data-action="here" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.PutIn' box=title}}">{{title}}</button>{{else}}<b class="sots-pursuit-title">{{title}}</b>{{/if}}</header>
+  <div class="sots-chase-units" data-endless>
+    {{#if heads}}<div class="sots-chase-heads" style="--sots-extras-n: {{marks}}">{{localize "SOTS-EXTRAS.Pursuit.Difficulty"}}</div>{{/if}}
+    {{#each groups}}
+    <div class="sots-chase-band">
+      {{#with link}}<button type="button" class="sots-chase-box is-tall {{#if on}}is-on{{/if}}" data-action="mark" data-mark="{{mark}}" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#unless may}}disabled{{/unless}} aria-label="{{says}}" data-tooltip-text="{{says}}{{#if told}}. {{told}}{{/if}}"><i class="fa-solid {{icon}}" inert></i></button>{{/with}}
+      <div>{{#each units}}<div class="sots-chase-unit {{#if follows}}is-with{{/if}}">
+        {{#with sail}}<button type="button" class="sots-chase-box is-tall {{#if on}}is-on{{/if}}" data-action="mark" data-mark="{{mark}}" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#unless may}}disabled{{/unless}} aria-label="{{says}}" data-tooltip-text="{{says}}{{#if told}}. {{told}}{{/if}}"><i class="fa-solid {{icon}}" inert></i></button>{{/with}}
+        <div>{{#each rows}}{{> "modules/sots-extras/templates/pursuit-row.hbs"}}{{/each}}</div>
+      </div>{{/each}}</div>
+    </div>
+    {{else}}{{#if setup}}<p class="sots-chase-drop">{{localize "SOTS-EXTRAS.Pursuit.DragActors"}}</p>{{else if gone}}<p>{{localize "SOTS-EXTRAS.Pursuit.NobodyLeft"}}</p>{{/if}}
+    {{/each}}
+  </div>
+</section>
+{{/each}}
+</div>
+</div>

@@ -174,8 +174,8 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
     await gm.evaluate(async (names) => {
       const g = /** @type {any} */ (game);
       const [a, b] = names.map((n) => g.actors.getName(n));
-      const line = (/** @type {any} */ x, /** @type {string} */ side) => ({ id: x.id, name: x.name, uuid: x.uuid, side, difficulty: 4, extra: 0, acts: false, out: false, done: false, lead: 0, last: null });
-      await g.settings.set("sots-extras", "contest", { kind: "chase", key: "athletics", ability: "Athletics", rounds: 3, round: 2, rows: [line(a, "a"), line(b, "b")], over: null });
+      const line = (/** @type {any} */ x, /** @type {string} */ side) => ({ id: x.id, name: x.name, uuid: x.uuid, side, key: "athletics", difficulty: 4 });
+      await g.settings.set("sots-extras", "contest", { kind: "chase", both: true, round: 2, up: a.id, rows: [line(a, "a"), line(b, "b")] });
     }, [FOE, HERO]);
     await expect(gm.locator("#sots-extras-chase")).toBeVisible();
     await gm.locator("#sots-extras-chase .window-header [data-action=close]").click();

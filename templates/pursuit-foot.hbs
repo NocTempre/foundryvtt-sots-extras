@@ -1,29 +1,13 @@
-<div class="sots-pursuit-foot">
-<div class="sots-pursuit-caught">
-  <b class="sots-pursuit-title">{{out.title}}</b>
-  {{#if out.nobody}}<span>{{localize "SOTS-EXTRAS.Pursuit.NobodyYet"}}</span>{{/if}}
-  {{#each out.caught}}<button type="button" class="sots-pursuit-pair {{#if picked}}is-picked{{/if}}" data-action="pick" data-id="{{id}}" {{#unless can}}disabled{{/unless}}>
-    <span class="sots-pursuit-faces"><span class="sots-pursuit-face {{#if bars}}has-bars{{/if}}" {{#if side}}style="--sots-extras-side: {{side}}"{{/if}}><img src="{{img}}" alt=""></span>{{#each by}}<span class="sots-pursuit-face" {{#if side}}style="--sots-extras-side: {{side}}"{{/if}}><img src="{{img}}" alt=""></span>{{/each}}</span>
-    <span><b>{{name}}</b>{{#if says}}<br>{{says}}{{/if}}</span></button>{{/each}}
-  {{#if out.behind.length}}<span class="sots-pursuit-why">{{localize "SOTS-EXTRAS.Pursuit.Behind"}}</span>{{#each out.behind}}<button type="button" class="sots-pursuit-pair {{#if picked}}is-picked{{/if}}" data-action="pick" data-id="{{id}}" {{#unless can}}disabled{{/unless}}><span class="sots-pursuit-face" {{#if side}}style="--sots-extras-side: {{side}}"{{/if}}><img src="{{img}}" alt=""></span><b>{{name}}</b></button>{{/each}}{{/if}}
-  {{#if out.away.length}}<span class="sots-pursuit-why">{{localize "SOTS-EXTRAS.Pursuit.GotAway"}}</span>{{#each out.away}}<button type="button" class="sots-pursuit-pair {{#if picked}}is-picked{{/if}}" data-action="pick" data-id="{{id}}" {{#unless can}}disabled{{/unless}}><span class="sots-pursuit-face" {{#if side}}style="--sots-extras-side: {{side}}"{{/if}}><img src="{{img}}" alt=""></span><b>{{name}}</b></button>{{/each}}{{/if}}
-</div>
-{{#if picked}}
-<div class="sots-pursuit-say sots-pursuit-row" data-row="{{picked.id}}">
-  <b>{{picked.name}}</b>
-  {{#if picked.out}}<button type="button" class="sots-pursuit-press" data-action="place" data-why="">{{localize "SOTS-EXTRAS.Pursuit.BackIn"}}</button>
-  {{else}}
-  <button type="button" class="sots-pursuit-press" data-action="place" data-why="{{picked.why}}">{{picked.whySays}}</button>
-  {{#if picked.runs}}<button type="button" class="sots-pursuit-press" data-action="place" data-why="away">{{localize "SOTS-EXTRAS.Pursuit.GetsAway"}}</button>{{/if}}
-  {{#each picked.mates}}<button type="button" class="sots-pursuit-press" data-action="along" data-id="{{id}}">{{says}}</button>{{/each}}
-  {{#if picked.crewed}}<button type="button" class="sots-pursuit-press" data-action="alone">{{localize "SOTS-EXTRAS.Pursuit.GoesAlone"}}</button>{{/if}}
-  {{#if picked.now}}<button type="button" class="sots-pursuit-press" data-action="now">{{localize "SOTS-EXTRAS.Pursuit.GoesNow"}}</button>{{/if}}
-  <label>{{localize "SOTS-EXTRAS.Pursuit.Difficulty"}} <input type="number" min="0" step="1" name="difficulty" value="{{picked.difficulty}}"></label>
-  <label>{{localize "SOTS-EXTRAS.Pursuit.Next"}} <input type="number" step="1" name="next" value="{{picked.next}}"></label>
-  <label>{{localize "SOTS-EXTRAS.Pursuit.Rank"}} <input type="number" min="0" step="1" name="rank" value="{{picked.rank}}" placeholder="–" data-tooltip="{{localize 'SOTS-EXTRAS.Pursuit.RankSays'}}"></label>
-  <label>{{picked.only}} <input type="number" min="0" step="1" name="extra" value="{{picked.extra}}"></label>
-  {{#if picked.race}}<label data-row="{{picked.leadId}}">{{localize "SOTS-EXTRAS.Pursuit.Lead"}} <input type="number" min="0" step="1" name="lead" value="{{picked.lead}}"></label>{{/if}}
-  {{/if}}
-</div>
-{{else if said.length}}<div class="sots-pursuit-say" aria-live="polite">{{#each said}}<p>{{this}}</p>{{/each}}</div>{{/if}}
+<div class="sots-chase-foot">
+{{#with foot}}
+{{#if play}}
+  {{#if scatters}}<button type="button" class="sots-pursuit-press" data-action="ask" data-what="scatter">{{localize "SOTS-EXTRAS.Pursuit.Scatter"}}</button>{{/if}}
+  {{#if goes}}<button type="button" class="sots-pursuit-press" data-action="ask" data-what="fight">{{localize "SOTS-EXTRAS.Pursuit.Breaks"}}</button>{{/if}}
+  {{#if over}}<button type="button" class="sots-pursuit-press is-main" data-action="putAway">{{localize "SOTS-EXTRAS.Pursuit.CloseChase"}}</button>{{else}}<button type="button" class="sots-pursuit-press" data-action="end">{{localize "SOTS-EXTRAS.Pursuit.EndChase"}}</button>{{/if}}
+{{else}}
+  <span class="sots-chase-from">{{#each from}}<span>{{this}}</span>{{/each}}</span>
+  {{#if need}}<button type="button" class="sots-chase-need" data-action="need" data-to="{{need.tab}}">{{need.says}}</button>{{/if}}
+  {{#if begins}}<button type="button" class="sots-pursuit-press is-main" data-action="begin" {{#if need}}disabled{{/if}}>{{says}}</button>{{else}}<button type="button" class="sots-pursuit-press is-main" data-action="saveBeat" data-tooltip-text="{{title}}">{{says}}</button>{{/if}}
+{{/if}}
+{{/with}}
 </div>

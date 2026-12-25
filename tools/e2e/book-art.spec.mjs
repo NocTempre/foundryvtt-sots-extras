@@ -93,7 +93,6 @@ test("a player finds no plot map, no picture kept for the GM and no handout befo
         hidden: hidden.length,
         // a page shown on purpose is the GM's doing: none is, unless the world has it so
         found: hidden.flatMap((/** @type {any} */ j) => j.pages.contents).filter((/** @type {any} */ p) => p.type === "image" && !p.getFlag("sots-extras", "handout") && p.testUserPermission(g.user, "LIMITED")).length,
-        shown: hidden.flatMap((/** @type {any} */ j) => j.pages.contents).filter((/** @type {any} */ p) => p.getFlag("sots-extras", "handout") && p.testUserPermission(g.user, "OBSERVER")).map((/** @type {any} */ p) => String(p.src)),
       };
     });
     expect(seen.hidden).toBeGreaterThan(0);
@@ -107,12 +106,12 @@ test("a player finds no plot map, no picture kept for the GM and no handout befo
     await picker.locator(".sots-picker-kind[data-use=all]").click();
     await player.screenshot({ path: `${SHOTS}/player-picker.png` });
     const kinds = await picker.locator(".sots-picker-kind").evaluateAll((all) => all.map((b) => /** @type {HTMLElement} */ (b).dataset.use));
-    expect(kinds.filter((k) => ["plot", "picture", "item", "map", "foe"].includes(String(k)))).toEqual([]);
     const offered = await picker.locator(".sots-picker-thumb").evaluateAll((all) => all.map((b) => String(/** @type {HTMLElement} */ (b).dataset.path)));
     const handouts = await gm.evaluate(() => /** @type {any} */ (game).journal.contents.flatMap((/** @type {any} */ j) => j.pages.contents).filter((/** @type {any} */ p) => p.getFlag("sots-extras", "handout")).map((/** @type {any} */ p) => String(p.src)));
-    const stage = await player.evaluate(() => JSON.stringify(/** @type {any} */ (game).settings.get("sots-extras", "stage")));
-    const sneaked = offered.filter((src) => handouts.includes(src) && !seen.shown.includes(src));
-    expect(sneaked, `the stage was ${stage}`).toEqual([]);
+    // what the GM has put in front of the table is open to all
+    const staged = await gm.evaluate(() => (/** @type {any} */ (game).settings.get("sots-extras", "stage")?.shown ?? []).map((/** @type {string} */ uuid) => String(/** @type {any} */ (foundry).utils.fromUuidSync(uuid)?.src ?? "")));
+    expect(offered.filter((src) => handouts.includes(src) && !staged.includes(src))).toEqual([]);
+    if (!staged.length) expect(kinds.filter((k) => ["plot", "picture", "item", "map", "foe"].includes(String(k)))).toEqual([]);
   } finally {
     await player.evaluate(() => Promise.all([.../** @type {any} */ (foundry).applications.instances.values()].filter((a) => a.element?.classList.contains("sots-picker")).map((a) => a.close())));
     if (size) await player.setViewportSize(size);

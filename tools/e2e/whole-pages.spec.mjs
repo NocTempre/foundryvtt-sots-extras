@@ -136,12 +136,12 @@ test("a word half typed is kept as the pen is let go or the page turns", { tag: 
   await notes.pressSequentially("Made-up and half said");
   await pen.click();
   await expect.poll(kept).toMatchObject({ notes: "Made-up and half said" });
-  // in play the notes are read under the same word, and pressed again the attacks are back
+  // in play the notes are read under the same word, and pressed again they give way
   const read = sheet.locator("[data-action=notes]");
   if (await read.getAttribute("aria-pressed") !== "true") await read.click();
   await expect(notes).toHaveValue("Made-up and half said");
   await read.click();
-  await expect(sheet.locator(".sots-foe-does")).toBeVisible();
+  await expect(notes).toBeHidden();
   await pen.click();
   const health = sheet.locator("[name='system.resources.health.max']");
   await toPageOf(health);

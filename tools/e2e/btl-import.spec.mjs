@@ -18,6 +18,7 @@ const SHOTS = "aia-tmp/shots/btl-import";
 const held = (/** @type {Page} */ gm) =>
   gm.evaluate(async (id) => {
     const { peopleIn } = await import(new URL("/modules/sots-extras/scripts/adventure/who.mjs", location.href).href);
+    const { opensSorcery } = await import(new URL("/modules/sots-extras/scripts/rules/sorcery-track.mjs", location.href).href);
     const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
     const g = /** @type {any} */ (game);
     const ours = (/** @type {any} */ d) => d.getFlag("sots-extras", "import")?.book === id;
@@ -66,6 +67,8 @@ const held = (/** @type {Page} */ gm) =>
       people: actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "npc")).length,
       heroes: heroes.length,
       pictured: heroes.filter((/** @type {any} */ a) => a.img.includes(`${id}-art`)).length,
+      // a hero whose sheet prints another ability in Corruption's place
+      sorcery: heroes.flatMap((/** @type {any} */ a) => a.items.filter((/** @type {any} */ i) => i.getFlag("sots-extras", "imported") === "sorcery").map((/** @type {any} */ i) => [Boolean(i.name) && i.name !== "Corruption", i.system.rating, opensSorcery(i), a.items.getName("Corruption").system.rating])),
       // hits a foe's own Armor and Grit turn back on whoever dealt them
       turners: actors.filter((/** @type {any} */ a) => a.items.some((/** @type {any} */ i) => ["turnsArmor", "turnsGrit"].every((stat) => Object.values(i.system.does ?? {}).some((/** @type {any} */ d) => d.stat === stat)))).length,
       gear: gear.flat().filter((/** @type {any} */ i) => i.type === "equipment").length,
@@ -91,7 +94,7 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
       expect(first.adventures.map((/** @type {any} */ a) => a.loose)).toEqual([[], [], [], []]);
       expect(first.adventures.every((/** @type {any} */ a) => a.hidden && !a.adrift)).toBe(true);
       expect([first.foes, first.people, first.heroes, first.pictured, first.gear, first.turners]).toEqual([30, 4, 24, 24, 2, 2]);
-      expect(first.shapes).toBe(1);
+      expect([first.shapes, first.sorcery]).toEqual([1, [[true, 3, true, 0]]]);
       // with the core book imported, the foe only it prints comes filled in
       expect([first.blank, first.bare]).toEqual(core ? [0, 0] : [1, 1]);
     });

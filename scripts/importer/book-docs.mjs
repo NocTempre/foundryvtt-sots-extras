@@ -205,6 +205,19 @@ export async function itemPack(reg, alone, label, ownership = GM_ONLY) {
 }
 
 /**
+ * An ability an imported book adds to the printed ones (`writeAbility`), as its compendium holds it.
+ * @param {string} name
+ * @returns {Promise<any>} null while no such book is imported
+ */
+export async function bookAbility(name) {
+  for (const pack of /** @type {any[]} */ (game.packs?.filter((/** @type {any} */ p) => p.documentName === "Item" && p.collection.startsWith("world.sots-")) ?? [])) {
+    const found = (await pack.getIndex({ fields: [`flags.${MODULE_ID}.import.id`] })).find((/** @type {any} */ e) => String(e.flags?.[MODULE_ID]?.import?.id ?? "").endsWith(`.abilities.${keyOf(name)}`));
+    if (found) return pack.getDocument(found._id);
+  }
+  return null;
+}
+
+/**
  * Puts a book's items into its world compendium, in a folder of their kind.
  * One imported before is written again in place.
  * @param {Writing} job

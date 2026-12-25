@@ -51,6 +51,9 @@ export const awayFrom = (rows, read, shortOf) => rows.map(({ key, page, of, name
  */
 export const rewardsFrom = (rows, read) => rows.map(({ kind, n, name, when, one }) => ({ kind, all: !one, ...(one ? { who: [] } : {}), n: Number(read(n) ?? 0), ...(name ? { name: said(read, name) } : {}), when: said(read, when) }));
 
+/** Whether an adventure's rewards are still to be read off its page: none are kept, or an import before read not one number. */
+export const unreadRewards = (/** @type {{n: number}[]|undefined} */ rows) => !rows || (rows.length > 0 && rows.every((r) => !r.n));
+
 /** @typedef {{kind: import("../rules/group-ask-math.mjs").Ask["kind"], name?: Op, keys: Op[], difficulty?: Op, damage?: Op, track?: "health"|"morale", leaves?: string, against?: string, ends?: {key: Op, n: Op}, need?: Op, most?: Op, or?: {key: Op, n: Op}}} AskRow keys: picks of the sheet's abilities; leaves: one of the module's words, or an effect's key; against: the row of the foe it holds against; ends: the test that ends what a failure leaves; or: the ability that pays at a worse rate, and how many of it count as one */
 
 /** A failure's cost as printed: a Damage Modifier alone is a die's. */

@@ -68,7 +68,7 @@
     "case": "The import list has rows that read alike, so nobody can tell which picture to untick.",
     "state": "flaw",
     "test": "tools/e2e/book-art.spec.mjs",
-    "failed": "Not run on the old code yet. Seen in the live pictures of Dec 25: four rows \"Picture, p. 156\". Read from the register: two pairs of handouts too."
+    "failed": "no two rows read alike: expected [], received 7 lines, among them \"Handout p. 353\", \"Handout p. 354\" and \"Picture p. 156\" three times"
   },
   {
     "n": 11,
@@ -83,7 +83,7 @@
     "case": "The Factions tab does not follow when a faction's picture page changes.",
     "state": "flaw",
     "test": "tools/e2e/party-factions.spec.mjs",
-    "failed": "Not run on the old code yet. Read in the code: the tab listened to journals, not to their pages, and the test had to draw the sheet again itself."
+    "failed": ".sots-party-face img: expected src \"icons/svg/mystery-man.svg\", element(s) not found"
   },
   {
     "n": 13,
@@ -126,7 +126,7 @@
     "case": "The report shows a picture the GM kept as two file paths, which say nothing.",
     "state": "flaw",
     "test": "tools/e2e/book-art.spec.mjs",
-    "failed": "Not run on the old code yet. Seen in the live pictures of Dec 25: two paths side by side."
+    "failed": "Not reached on the old code: the test stops there at case 10. Seen live in the report of Dec 25: two file paths side by side, no picture"
   },
   {
     "n": 19,
@@ -141,6 +141,6 @@
     "case": "Nothing says that a click on a weapon's picture changes it.",
     "state": "flaw",
     "test": "tools/e2e/weapons.spec.mjs",
-    "failed": "Not run on the old code yet. Read in the template: the button had a name for screen readers and no tooltip."
+    "failed": "#tooltip over the picture: expected \"Picture: click to change\", received \"\""
   }
 ]

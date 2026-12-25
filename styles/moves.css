@@ -20,6 +20,11 @@
   margin-right: var(--sots-extras-space-4);
 }
 
+/* a row is no taller for them, or the rows below would move as a press takes the keys off it, and the press would miss */
+.sots-extras :is(.sots-entry, .sots-row) > .sots-moves {
+  margin-block: calc(-1 * var(--sots-extras-space-4));
+}
+
 /* over the end of an Allegiance's name, which keeps its room */
 .sots-extras .sots-line-row > .sots-moves {
   position: absolute;
@@ -61,11 +66,11 @@
 }
 
 /* beside a narrow name, and on the Party's rows, one stands on the other */
-.sots-extras :is(.sots-party-faction, .sots-pools-row, .sots-line-row, .sots-screen-name) > .sots-moves {
+.sots-extras :is(.sots-party-faction, .sots-pools-row, .sots-line-row, .sots-best-line, .sots-screen-name) > .sots-moves {
   flex-direction: column;
 }
 
-.sots-extras :is(.sots-party-faction, .sots-pools-row, .sots-line-row, .sots-screen-name) > .sots-moves > button {
+.sots-extras :is(.sots-party-faction, .sots-pools-row, .sots-line-row, .sots-best-line, .sots-screen-name) > .sots-moves > button {
   width: 1.25rem;
   height: 0.6875rem;
 }
@@ -100,12 +105,18 @@
   display: none;
 }
 
+/* what wraps in a row keeps their room, or the row would grow and push the rows below from under the pointer */
+.sots-extras .sots-best-line:not(:hover, :focus-within) > .sots-moves {
+  display: inline-flex;
+  visibility: hidden;
+}
+
 /* an Allegiance's are gone while the name they lie over is typed */
 .sots-extras .sots-line-row:has(input:focus) > .sots-moves {
   display: none;
 }
 
-/* the Party's names wrap: their room is kept, or the row would grow and push the rows below from under the pointer */
+/* so do the Party's names */
 .sots-extras :is([data-faction], [data-pool]):not(:hover, :focus-within) :is(.sots-party-faction, .sots-pools-row) > .sots-moves {
   display: inline-flex;
   visibility: hidden;

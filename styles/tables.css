@@ -165,14 +165,14 @@
 .sots-extras.sots-frame .sots-table .sots-table-list li > input[type="text"],
 .sots-extras.sots-frame .sots-table .sots-table-list li > select,
 .sots-extras.sots-frame .sots-table-items > span {
-  flex: 1 1 5rem;
+  flex: 1 1 4.5rem;
   width: auto;
   min-width: 0;
 }
 
 .sots-extras.sots-frame .sots-table .sots-table-list li > select,
 .sots-extras.sots-frame .sots-table-items > .is-choice {
-  flex-basis: 6rem;
+  flex-basis: 6.5rem;
 }
 
 /* its words whole beside a list's other fields */

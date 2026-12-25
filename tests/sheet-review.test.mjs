@@ -43,6 +43,8 @@ void test("two ringed numbers are asked about, also when the first is the hero's
 void test("a picture gives its circles alone, and its rings only as guesses", () => {
   const { rows } = review(HERO, { values: { "ability.charm": 3, "health": 12, "trueName": true }, unsure: {} }, { ...sheet, drawn: true });
   assert.deepEqual(rows.map(({ key, on, doubt }) => ({ key, on, doubt })), [{ key: "said.trueName", on: false, doubt: true }, { key: "ranks.health", on: false, doubt: true }, { key: "ranks.charm", on: true, doubt: false }]);
+  const unclear = review(HERO, { values: { "ability.charm": 3 }, unsure: { "ability.charm": [3, 4] } }, { ...sheet, drawn: true }).rows;
+  assert.deepEqual(unclear.map(({ key, on, choices }) => ({ key, on, choices })), [{ key: "ranks.charm", on: false, choices: [3, 4] }]);
 });
 
 void test("a Lifestyle the rules have no level for is left on the sheet", () => {

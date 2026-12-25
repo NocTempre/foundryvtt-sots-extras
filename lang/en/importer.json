@@ -178,6 +178,7 @@
       },
       "Field": {
         "name": "Name",
+        "prototypeToken.name": "Name on its token",
         "img": "Picture",
         "gear": "Gear",
         "weapon": "Weapon",

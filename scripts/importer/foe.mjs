@@ -27,6 +27,8 @@ export function foeFields(foe) {
     "flags.sots-extras.foe.tagline": foe.tagline,
   };
   if (!foe.name) miss("name");
+  // the players read a token's name, so one in disguise goes by its guise there
+  if (foe.guise) update["prototypeToken.name"] = foe.guise;
   for (const { key, threshold, soak } of TRACKS) {
     const track = foe[key];
     update[`flags.sots-extras.foe.none.${key}`] = track.none;

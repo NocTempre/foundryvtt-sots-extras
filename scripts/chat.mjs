@@ -4,6 +4,7 @@
  */
 import { MODULE_ID } from "./sheet/pack.mjs";
 import { closestTo } from "./find.mjs";
+import { seenName } from "./rules/sides.mjs";
 
 /** How many cards, the last ones, are drawn again. */
 const LAST = 20;
@@ -84,6 +85,15 @@ export function postCard(actor, html, { kind = "band", flags = {}, ...message } 
     ...message,
     // a card asked for under an id of its own is found by it later
   }), { keepId: "_id" in message });
+}
+
+/** A card a foe speaks goes by its token's name, not by who is behind it: Foundry takes the actor's where no token was given. */
+export function registerSpeakers() {
+  Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => {
+    const actor = message.speaker?.actor ? game.actors?.get(message.speaker.actor) : null;
+    const name = actor && message.speaker.alias === actor.name ? seenName(actor) : "";
+    if (name && name !== actor?.name) message.updateSource({ "speaker.alias": name });
+  });
 }
 
 /** The GMs, for a message only they read. */

@@ -10,7 +10,7 @@ import { seatName } from "../adventure/scene-names.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { MOST, SIZE, changed, layout, standing, threadsOf } from "./board-math.mjs";
 import { route } from "./route-math.mjs";
-import { words, startOf } from "../text.mjs";
+import { esc, words, startOf } from "../text.mjs";
 
 /** @typedef {import("./board-math.mjs").Board} Board */
 
@@ -65,6 +65,21 @@ export const flip = (field) => change((was) => (field === "give" ? { ...was, giv
 /** @param {import("./board-math.mjs").Change} what a change this seat asks for */
 export const ask = (what) => relay("board", what);
 
+/** How much of a card's text names it. */
+const NAME = 40;
+const short = (/** @type {string} */ text) => startOf(text, NAME);
+
+/** The name a seat's cards carry. */
+const writerOf = (/** @type {any} */ user) => String(user?.character?.name ?? user?.name ?? "");
+
+/** Whether a card goes: one's own at once, another's once this seat is sure. */
+export async function mayErase(/** @type {string} */ id) {
+  const note = boardNow().notes?.[id];
+  if (!note || note.by === writerOf(game.user)) return true;
+  const title = b("Erase");
+  return Boolean(await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title }, content: `<p>${esc(b("EraseSure", { name: note.by, text: short(note.text) || b("Empty") }))}</p>`, rejectClose: false })));
+}
+
 /** The Scene of the running adventure with a number. */
 const sceneAt = (/** @type {number} */ n) => (game.scenes?.contents ?? []).find((/** @type {any} */ x) => {
   const a = x.getFlag(MODULE_ID, "adventure");
@@ -73,10 +88,6 @@ const sceneAt = (/** @type {number} */ n) => (game.scenes?.contents ?? []).find(
 
 /** The last drawing: threads are laid again only when a card or a thread moved. */
 let last = { key: "", paths: /** @type {ReturnType<typeof route>} */ ([]) };
-
-/** How much of a card's text names it. */
-const NAME = 40;
-const short = (/** @type {string} */ text) => startOf(text, NAME);
 
 /**
  * The board as this seat sees it.
@@ -137,6 +148,6 @@ export function registerBoard(/** @type {() => void} */ rerender) {
     const user = /** @type {any} */ (game.users?.get(userId));
     if (!user) return undefined;
     if (what?.do === "write" && !sceneAt(what.scene)) return undefined;
-    return change((was) => changed(was, what, { id: foundry.utils.randomID(), by: String(user.character?.name ?? user.name) }));
+    return change((was) => changed(was, what, { id: foundry.utils.randomID(), by: writerOf(user) }));
   });
 }

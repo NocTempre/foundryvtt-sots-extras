@@ -16,7 +16,7 @@ const close = (/** @type {Page} */ page, /** @type {string[]} */ ids) => page.ev
 }, ids);
 const nameOf = async (/** @type {Page} */ gm) => (await call(gm, "rules/table-store.mjs", "getTable", "difficulty")).map((/** @type {any} */ r) => r.name);
 
-test("the Corruption reference leads the GM to its values, and the Health one tells of bleeding", { tag: ["@antagonist.look.3", "@antagonist.look.7"] }, async ({ gm, player }) => {
+test("the Corruption reference leads the GM to its values, and the Health one tells of bleeding", { tag: ["@antagonist.look.2", "@antagonist.look.3", "@antagonist.look.7"] }, async ({ gm, player }) => {
   const rules = await setting(gm, "rules");
   const panel = (/** @type {Page} */ page) => page.locator("#sots-extras-reference-corruption");
   const open = (/** @type {Page} */ page) => page.evaluate(async () => {
@@ -40,6 +40,12 @@ test("the Corruption reference leads the GM to its values, and the Health one te
     const bands = player.locator("#sots-extras-reference-healthBands tbody td");
     await expect(bands.nth(2)).toContainText("loses 3 Health every half hour until stabilized");
     await expect(bands.nth(1)).not.toContainText("half hour");
+    // the second one opened leaves the first to be read
+    const covered = () => player.evaluate(() => {
+      const [a, b] = ["corruption", "healthBands"].map((id) => /** @type {Element} */ (document.querySelector(`#sots-extras-reference-${id}`)).getBoundingClientRect());
+      return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    });
+    await expect.poll(covered).toBe(false);
   } finally {
     for (const page of [gm, player]) await close(page, ["sots-extras-reference-corruption", "sots-extras-reference-healthBands", "sots-extras-rules"]);
     await put(gm, "rules", rules);

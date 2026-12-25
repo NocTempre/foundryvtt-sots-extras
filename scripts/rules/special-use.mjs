@@ -29,7 +29,7 @@ import { harmId, putHarm } from "./harm.mjs";
 import { secondTurn } from "./initiative.mjs";
 import { malusOf } from "./malus.mjs";
 import { playersSee } from "./sees.mjs";
-import { isFoe } from "./sides.mjs";
+import { isFoe, seenName } from "./sides.mjs";
 import { paletteColor, paletteIcon } from "./table-store.mjs";
 import { change, onTurnBack, rowChange, tell } from "./undo.mjs";
 import { usesOf } from "./worn.mjs";
@@ -284,7 +284,7 @@ async function callTest(actor, item, row, rows) {
 }
 
 /** What a foe says of one of its specials. */
-const foeSays = (/** @type {any} */ actor, /** @type {any} */ item, /** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Foe.${key}`, { name: actor.name, special: item.name, ...data }) ?? item.name;
+const foeSays = (/** @type {any} */ actor, /** @type {any} */ item, /** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Foe.${key}`, { name: seenName(actor), special: item.name, ...data }) ?? item.name;
 
 /** How many others have to pay a special with its foe. */
 const othersFor = (/** @type {any} */ item) => Math.max(1, int(item.system.together)) - 1;
@@ -315,7 +315,7 @@ function barred(actor, item, rows, { hit, us }) {
   const has = (/** @type {string} */ stat) => rows.some((r) => r.stat === stat);
   const special = item.name;
   if (usesOf(item)?.ready === false) return t("NoUses", { special });
-  if (has("form") && formsOf(actor).length < 2) return t("OneForm", { name: actor.name, special });
+  if (has("form") && formsOf(actor).length < 2) return t("OneForm", { name: seenName(actor), special });
   if (has("dice") && !hit) return t("NoHit", { special });
   if (has("turn") && !us) return t("NoFight", { special });
   // nothing is asked where even the lower price finds too few
@@ -433,7 +433,7 @@ async function turnForm(/** @type {Use} */ use) {
   const turned = await turnTo(actor);
   if (!turned) return;
   use.turned = { on: String(actor.uuid), form: turned.from };
-  lines.push(t("Turned", { name: actor.name, form: turned.name }));
+  lines.push(t("Turned", { name: seenName(actor), form: turned.name }));
 }
 
 /** What the table says a special does, or the blank to say it in where the module does none of it. */
@@ -465,7 +465,7 @@ async function attackWith(/** @type {any} */ actor, /** @type {string[]} */ keys
   const by = bestWith(actor, keys);
   const attack = by && attackOf(by);
   if (attack) await rollFoeAttack({ actor, ...attack, ...how });
-  else warn(t("NoAttack", { name: actor.name, ability: keys.map((k) => ability(k)?.name ?? k).join(", ") }));
+  else warn(t("NoAttack", { name: seenName(actor), ability: keys.map((k) => ability(k)?.name ?? k).join(", ") }));
 }
 
 /** The rolls a special calls for once it is used: what it takes, the tests it asks, and its attacks. */
@@ -549,7 +549,7 @@ async function moved(lasts, combat) {
       for (const r of rows) {
         if (r.lasts !== when || !r.n || lacksTrack(actor, TRACK[r.stat]) || now[TRACK[r.stat]] !== was.get(actor)?.[TRACK[r.stat]]) continue;
         const up = await raise(actor, TRACK[r.stat], r.n);
-        if (up.n) await tell(actor, `<p>${esc(t("Regained", { name: actor.name, special: item.name, n: up.n, track: t(`Track.${TRACK[r.stat]}`) }))}</p>`, { changes: up.changes, gm: String(actor.name) });
+        if (up.n) await tell(actor, `<p>${esc(t("Regained", { name: seenName(actor), special: item.name, n: up.n, track: t(`Track.${TRACK[r.stat]}`) }))}</p>`, { changes: up.changes, gm: String(actor.name) });
       }
     }
   }

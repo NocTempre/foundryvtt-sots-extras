@@ -91,7 +91,9 @@ export function factionsContext(heroes, shapes) {
   const own = journal ? adventureFactions(journal) : [];
   const stand = heroes.map(heroOf);
   const { adventure: here, world } = standings(stand, { adventure: own, world: worldFactions(heroes) });
-  const rows = (/** @type {import("./standings.mjs").Row[]} */ list) => list.map((r) => ({ ...r, uuid: pageOf(r.uuid), cells: drawn(heroes, r.cells, r.name) }));
+  // one whose page is kept from this seat is no row for it, unless a hero of its own knows the faction
+  const known = (/** @type {import("./standings.mjs").Row} */ r) => !r.uuid || Boolean(pageOf(r.uuid)) || r.cells.some((points, n) => points.length > 0 && heroes[n].isOwner);
+  const rows = (/** @type {import("./standings.mjs").Row[]} */ list) => list.filter(known).map((r) => ({ ...r, uuid: pageOf(r.uuid), cells: drawn(heroes, r.cells, r.name) }));
   const ids = new Map(own.map((f) => [allegianceKey(f.name), f.id]));
   const repute = reputes(stand);
   const change = shapes && Boolean(journal);

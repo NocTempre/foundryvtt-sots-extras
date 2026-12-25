@@ -24,6 +24,13 @@ test("players read only a foe's token name, never whose face is behind it", { ta
     await face.hover();
     const page = await player.evaluate(() => document.body.outerHTML);
     expect(page).not.toContain(`${NAME} unmasked`);
+    // nor on a card of theirs
+    const card = await gm.evaluate(async (id) => {
+      const { postCard } = await import(new URL("/modules/sots-extras/scripts/chat.mjs", location.href).href);
+      return (await postCard(/** @type {any} */ (game).actors.get(id), "<p>A made-up word</p>")).id;
+    }, ids.actors.unmasked);
+    await expect.poll(() => player.evaluate((id) => /** @type {any} */ (game).messages.get(id)?.alias, card)).toBe(MASK);
+    await gm.evaluate((id) => /** @type {any} */ (game).messages.get(id).delete(), card);
   } finally {
     await strikeFight(gm, player, ids);
   }

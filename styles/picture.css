@@ -92,6 +92,7 @@
 .sots-extras.sots-dashboard .sots-screen-mapkind button[aria-pressed="true"] {
   border-color: var(--sots-extras-on-night);
   background: var(--sots-extras-on-night);
+  color: var(--sots-extras-night);
   font-weight: 600;
 }
 

@@ -2301,7 +2301,7 @@
   padding: 0;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
   border-radius: var(--sots-extras-corner-4);
-  background: var(--sots-extras-c-on-night);
+  background: var(--sots-extras-c-paper);
   color: var(--sots-extras-c-desk-text);
 }
 
@@ -2318,7 +2318,7 @@
 }
 
 .sots-extras.sots-chat-pass .message-header .message-metadata {
-  color: var(--sots-extras-c-on-night);
+  color: inherit;
   font-size: var(--sots-extras-text-13);
 }
 

@@ -43,6 +43,13 @@ void test("a style names a colour without a value of its own beside it", () => {
   assert.deepEqual(styles.filter((f) => /var\(--sots-extras-c-[\w-]+,/u.test(read(f))), []);
 });
 
+void test("where the colour of words on the night is a ground, the words on it are the night's", () => {
+  const bodies = styles.flatMap((f) => [...read(f).matchAll(/(?<names>[^{}]*)\{(?<body>[^{}]*)\}/gu)].map(({ groups }) => ({ said: `${f}: ${groups?.names.trim()}`, body: groups?.body ?? "" })));
+  const turned = bodies.filter(({ body }) => /background: var\(--sots-extras-(?:c-)?on-night\)/u.test(body));
+  assert.ok(turned.length > 0, "the rules were read");
+  assert.deepEqual(turned.filter(({ body }) => !/(?<!-)color: var\(--sots-extras-(?:c-)?night\)/u.test(body)).map(({ said }) => said), [], "a style may make both pale: take the paper, or write in the night's colour");
+});
+
 void test("only styles/frame.css styles a window's frame, and no window overrides how Foundry makes it", () => {
   const frame = /\.sots-extras(?![\w-])[^{},]*\.window-|--sots-extras-(?:banner|on-banner|subject|subject-title):/u;
   assert.deepEqual(styles.filter((f) => f !== "styles/frame.css" && frame.test(read(f))), [], "take what a window looks like to the frame");

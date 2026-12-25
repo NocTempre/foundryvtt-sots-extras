@@ -1,0 +1,1 @@
+A chase under way shows only itself and what is done on a turn. The pen in the title bar opens its setup again, to change people, rules, leads, points, the round or whose turn it is, and nothing ends until it is off. A chase waits for no one deleted on their turn: the GM goes on without them by a button.

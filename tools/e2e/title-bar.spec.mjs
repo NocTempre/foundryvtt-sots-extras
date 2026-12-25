@@ -6,7 +6,7 @@
  * Made-up names; all it made is deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, penOn, test } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -155,12 +155,12 @@ test("a journal says its name once, in its title bar", async ({ gm }) => {
   await gm.waitForTimeout(500);
   expect(await again(app)).toEqual([]);
   await app.screenshot({ path: `${SHOTS}/journal.png` });
-  const name = app.locator(".window-header input.title");
-  if (await name.count()) {
-    await name.fill(`${NAME} typed`);
-    await gm.keyboard.press("Tab");
-    await expect.poll(() => nameOf(gm, uuid)).toBe(`${NAME} typed`);
-  }
+  await penOn(app);
+  await app.locator(".window-header input.title").fill(`${NAME} typed`);
+  await gm.keyboard.press("Tab");
+  await expect.poll(() => nameOf(gm, uuid)).toBe(`${NAME} typed`);
+  // the new name draws the page again, and Foundry looks at its headings again
+  await gm.waitForTimeout(500);
 });
 
 test("a name half typed is kept when the window is closed, and an emptied one comes back", { tag: ["@antagonist.title-bars.2", "@antagonist.title-bars.8"] }, async ({ gm }) => {
@@ -247,4 +247,118 @@ test("a name half typed outlives another's change, and each part of the bar is r
   const picker = gm.locator("[id^=sots-extras-picker-]");
   await expect(picker).toBeVisible();
   await picker.locator(".window-header [data-action=close]").click();
+});
+
+/** Something made a while ago: its window opens to be read. */
+const old = (/** @type {Page} */ gm, /** @type {string} */ window) => gm.evaluate(async (id) => {
+  const app = /** @type {any} */ (foundry).applications.instances.get(id);
+  await app.close({ animate: false });
+  app.document._stats.createdTime = 0;
+  await app.render({ force: true });
+}, window);
+
+test("what was only just made opens with the pen on, and anything else with it off, all of it to be read", async ({ gm }) => {
+  for (const [kind, data] of /** @type {const} */ ([
+    ["Item", { type: "sots-extras.ability", system: { kind: "special", uses: { most: 2, back: "scene" } } }],
+    ["Item", { type: "sots-extras.clue" }],
+    ["Item", { type: "sots-extras.origin", system: { kind: "ancestry" } }],
+    ["JournalEntry", { pages: [{ name: "Example page", type: "text", text: { content: "<p>Example words.</p>" } }] }],
+  ])) {
+    const { window } = await open(gm, kind, data);
+    const app = gm.locator(`[id="${window}"]`);
+    const pen = bar(app).locator("[aria-pressed]");
+    await expect(pen).toHaveAttribute("aria-pressed", "true");
+    await expect(bar(app).locator("input:enabled")).toHaveCount(1);
+    await gm.waitForTimeout(500);
+    await old(gm, window);
+    await expect(pen).toHaveAttribute("aria-pressed", "false");
+    await expect(bar(app).locator("input:enabled")).toHaveCount(0);
+    const left = await app.locator(".window-content").evaluate((el) => [...el.querySelectorAll("[name^='system.'], [name^='own.'], [name^='piece.'], [name=note], [name=kind], [data-action=editPage], [data-action=createPage]")].filter((x) => !(/** @type {any} */ (x).disabled) && x.checkVisibility()).map((x) => x.outerHTML.slice(0, 90)));
+    expect(left, "nothing on the page can be changed").toEqual([]);
+    await gm.waitForTimeout(500);
+    await gm.evaluate((id) => /** @type {any} */ (foundry).applications.instances.get(id).close({ animate: false }), window);
+  }
+});
+
+test("a use is spent with the pen off, and a design changed before the pen went off can still be saved", async ({ gm }) => {
+  const special = await open(gm, "Item", { type: "sots-extras.ability", system: { kind: "special", uses: { most: 2, back: "scene" } } });
+  const card = gm.locator(`[id="${special.window}"]`);
+  await bar(card).locator("[aria-pressed]").click();
+  await card.locator("[data-action=uses]").nth(1).click();
+  await expect(card.locator(".sots-use-dots .sots-pip:not(.is-used)")).toHaveCount(1);
+
+  const { uuid, window } = await open(gm, "Item", { type: "sots-extras.origin", system: { kind: "ancestry" } });
+  const app = gm.locator(`[id="${window}"]`);
+  await field(app).fill(`${NAME} typed`);
+  await bar(app).locator("[aria-pressed]").click();
+  await expect(bar(app).locator("b.sots-bar-name")).toHaveText(`${NAME} typed`);
+  await app.locator("button[type=submit]").click();
+  await expect.poll(() => nameOf(gm, uuid)).toBe(`${NAME} typed`);
+  await expect(app.locator("button[type=submit]")).toHaveCount(0);
+});
+
+test("with the pen off a name is only bar, which moves the window; with it on, a framed field", async ({ gm }) => {
+  const hero = await open(gm, "Actor", { type: "pc" });
+  const foe = await open(gm, "Actor", { type: "npc" });
+  const ability = await open(gm, "Item", { type: "sots-extras.ability", system: { kind: "attack" } });
+  const clue = await open(gm, "Item", { type: "sots-extras.clue" });
+  const origin = await open(gm, "Item", { type: "sots-extras.origin", system: { kind: "ancestry" } });
+  const journal = await open(gm, "JournalEntry", { pages: [{ name: "Example page", type: "text", text: { content: "<p>Example words.</p>" } }] });
+  const leave = await asParty(gm, [hero.uuid.split(".")[1]]);
+  try {
+    const party = await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      const { sheet } = g.actors.get(g.settings.get("sots-extras", "party"));
+      await sheet.render({ force: true });
+      return String(sheet.id);
+    });
+    for (const [what, window] of /** @type {const} */ ([["hero", hero.window], ["foe", foe.window], ["party", party], ["ability", ability.window], ["clue", clue.window], ["origin", origin.window], ["journal", journal.window]])) {
+      const app = gm.locator(`[id="${window}"]`);
+      await gm.evaluate((id) => /** @type {any} */ (foundry).applications.instances.get(id).bringToFront(), window);
+      const pen = bar(app).locator("[aria-pressed]").first();
+      const typed = bar(app).locator("input:is(.sots-bar-name, .title):enabled");
+      if (await typed.count()) await pen.click();
+      const plain = bar(app).locator(":is(b.sots-bar-name, input.title:disabled)");
+      await expect(plain).toBeVisible();
+      await expect(typed).toHaveCount(0);
+      await gm.mouse.move(5, 5);
+      await app.screenshot({ path: `${SHOTS}/${what}-pen-off.png` });
+
+      // taken by its name, the window goes along
+      const [was, name] = [await app.boundingBox(), await plain.boundingBox()];
+      if (!was || !name) throw new Error("the window has gone");
+      const from = { x: name.x + name.width / 2, y: name.y + name.height / 2 };
+      const by = { x: was.x > 200 ? -60 : 60, y: 15 };
+      await gm.mouse.move(from.x, from.y);
+      await gm.mouse.down();
+      await gm.mouse.move(from.x + by.x, from.y + by.y, { steps: 6 });
+      await gm.mouse.up();
+      await expect.poll(async () => Math.round(((await app.boundingBox())?.x ?? 0) - was.x), `${what} moves by its name`).toBe(by.x);
+
+      await pen.click();
+      const framed = await typed.evaluate((el) => {
+        const { borderTopWidth, borderLeftWidth, borderTopColor, color } = getComputedStyle(el);
+        return [Number.parseFloat(borderTopWidth) >= 1, Number.parseFloat(borderLeftWidth) >= 1, borderTopColor === color];
+      });
+      expect(framed, `${what}'s name has a frame while it can be typed`).toEqual([true, true, true]);
+      // and dragging in it picks letters, not the window
+      const stood = await app.boundingBox();
+      const box = await typed.boundingBox();
+      if (!box) throw new Error("the field has gone");
+      await gm.mouse.move(box.x + 12, box.y + box.height / 2);
+      await gm.mouse.down();
+      await gm.mouse.move(box.x + 72, box.y + box.height / 2, { steps: 4 });
+      await gm.mouse.up();
+      expect(await app.boundingBox()).toEqual(stood);
+      await gm.mouse.move(5, 5);
+      await app.screenshot({ path: `${SHOTS}/${what}-pen-on.png` });
+      await pen.click();
+    }
+  } finally {
+    await gm.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      return g.actors.get(g.settings.get("sots-extras", "party"))?.sheet.close({ animate: false });
+    });
+    await leave();
+  }
 });

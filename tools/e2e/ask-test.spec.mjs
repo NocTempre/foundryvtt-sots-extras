@@ -5,7 +5,7 @@
  * compares. Invented rows.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { editReference, expect, test } from "./fixtures.mjs";
 import { asParty, clearMade } from "./made.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -77,7 +77,7 @@ test("a reference's row asks some or all of the heroes for a test", { tag: "@ant
     if (!(await entry.isVisible())) await gm.locator("#sidebar #tables .folder", { hasText: "Quick references" }).locator("header").first().click();
     await entry.locator(".entry-name").click();
     await expect(sheet(gm)).toBeVisible();
-    await sheet(gm).locator("[data-action=editTable]").click();
+    await editReference(gm, "difficulty");
     const cell = (/** @type {number} */ r, /** @type {string} */ key) => sheet(gm).locator(`[name="tables.difficulty.${r}.${key}"]`);
     for (const [r, row] of [ROWS[0], ROWS[1]].entries()) {
       await sheet(gm).locator("[data-action=addRow]").click();
@@ -113,7 +113,7 @@ test("a reference's row asks some or all of the heroes for a test", { tag: "@ant
     await expect(sheet(gm).locator("tbody tr")).toHaveCount(4);
     await sheet(gm).locator("[data-action=removeRow][data-row='3']").click();
     await expect(sheet(gm).locator("tbody tr")).toHaveCount(3);
-    await sheet(gm).locator("[data-action=editTable]").click();
+    await editReference(gm, "difficulty", false);
     await expect(sheet(gm).locator("tbody tr")).toHaveText([/2\s*Breezy/u, /4\s*Fair\s*A made-up wall in the rain/u, /7\s*Grim/u]);
     await sheet(gm).screenshot({ path: `${SHOTS}/reference.png` });
 
@@ -122,7 +122,7 @@ test("a reference's row asks some or all of the heroes for a test", { tag: "@ant
       await /** @type {any} */ (game).tables.get(t).sheet.render({ force: true });
     }, id);
     await expect(sheet(player).locator("tbody tr")).toHaveCount(3);
-    await expect(sheet(player).locator("[data-action=askTest], [data-action=editTable]")).toHaveCount(0);
+    await expect(sheet(player).locator("[data-action=askTest], input")).toHaveCount(0);
     await player.evaluate((t) => /** @type {any} */ (game).tables.get(t).sheet.close(), id);
 
     // a row opens the board at its Difficulty: whoever has a rank is picked, and one is left out by hand

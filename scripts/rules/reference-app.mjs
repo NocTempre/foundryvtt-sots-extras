@@ -3,7 +3,6 @@
  * rules values, or the rows the module starts a table with.
  */
 import { bringIn } from "../importer/bring-in.mjs";
-import { WithPen } from "../frame.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { icons, Toggled, VALUES } from "./reference-group.mjs";
 import { needs, pageOf, RulesApp } from "./rules.mjs";
@@ -39,13 +38,18 @@ function contentOf(id) {
 /** The rules values a reference shows, in its order; none for a table's rows. */
 const keysOf = (/** @type {string} */ id) => Object.values(VALUES[id]?.parts ?? {}).flatMap((lines) => Object.values(lines).flat());
 
-/** The panel of a quick reference that is no Rollable Table of the world; its pen opens the values it shows in Rules values. */
-export class ReferenceApp extends WithPen(Toggled(HandlebarsApplicationMixin(ApplicationV2)), "editValues") {
+/** Whether a reference shows values that are typed in Rules values. */
+export const editsValues = (/** @type {string} */ id) => keysOf(id).length > 0;
+
+/** Opens Rules values at those a reference shows. */
+export const editValues = (/** @type {string} */ id) => RulesApp.openOn(keysOf(id)[0] ?? "");
+
+/** The panel of a quick reference that is no Rollable Table of the world. */
+export class ReferenceApp extends Toggled(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
-    classes: ["sots-extras", "sots-frame", "sots-reference"],
-    window: { resizable: true, minimizable: true },
+    classes: ["sots-extras", "sots-frame", "sots-reference", "sots-loose"],
     position: opensAt("slim"),
-    actions: { bringIn, editValues: ReferenceApp.#onEditValues },
+    actions: { bringIn },
   });
 
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/reference.hbs` } };
@@ -56,11 +60,6 @@ export class ReferenceApp extends WithPen(Toggled(HandlebarsApplicationMixin(App
     this.key = key;
   }
 
-  /** @override */
-  get mayEdit() {
-    return Boolean(game.user?.isGM && keysOf(this.key).length);
-  }
-
   /** Where the book prints it. */
   get printed() {
     return contentOf(this.key).page;
@@ -69,10 +68,5 @@ export class ReferenceApp extends WithPen(Toggled(HandlebarsApplicationMixin(App
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     return Object.assign(await super._prepareContext(options), contentOf(this.key));
-  }
-
-  /** @this {ReferenceApp} */
-  static async #onEditValues() {
-    await RulesApp.openOn(keysOf(this.key)[0] ?? "");
   }
 }

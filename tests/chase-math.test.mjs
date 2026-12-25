@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { allOf, bestLead, chose, contestFrom, counting, crewOf, dropped, ended, givesBack, goesNow, inOrder, isFresh, isTie, leadBy, leadLine, leadSet, litOr, mayGo, oneMore, partsOf, partyOf, placed, raised, ruled, scattered, started, stays, stillStands, tested, tidied, toldApart, typedIn } from "../scripts/rules/chase-math.mjs";
+import { closed, madeSet, opened, roundSet, unspent, upSet, whySet } from "../scripts/rules/chase-edit.mjs";
 import { inBucket, joinOf, missingOf, moved, ruleFor, rulesFrom, waysOf } from "../scripts/rules/chase-rules.mjs";
 
 const row = (/** @type {string} */ id, /** @type {string} */ side, /** @type {number|null} */ rank, more = {}) => ({ id, name: id, uuid: id, side, rank, foe: rank === null, difficulty: 5, ...more });
@@ -284,4 +285,63 @@ void test("a rule taken out halfway brings nobody back, and holds for no test af
   const before = tested(tested(c, "s", 1), "p", -1);
   const after = tested(ruled(before, before.rules.filter((/** @type {any} */ x) => x.rule !== "fail")), "q", -1);
   assert.deepEqual(["p", "q"].map((id) => at(after, id).out?.why ?? "in"), ["behind", "in"]);
+});
+
+void test("with the pen on nothing goes on or ends; off, it goes on from what is there", () => {
+  const rules = [{ rule: "lead", on: "a", n: 8 }, { rule: "fail", on: "all" }];
+  const c = opened(start([row("r", "a", 1), row("p", "b", 2)], rules));
+  const typed = leadSet(c, "r", 15);
+  assert.equal(typed.over, null);
+  assert.equal(closed(leadSet(typed, "r", 5), []).over, null, "corrected before the pen is off");
+  assert.deepEqual(closed(typed, []).over, ["r"], "left standing, it wins");
+  const without = dropped(c, "r", { to: "" });
+  assert.equal(without.over, null, "a side may be empty for a while");
+  assert.equal(closed(dropped(without, "r", { to: "a" }), []).over, null);
+  assert.deepEqual(closed(without, []).over, ["p"]);
+  assert.equal(closed(c, ["b"]).over, null, "no rule asks for a pool");
+  assert.deepEqual(closed(opened(start([row("r", "a", 1), row("p", "b", 2)], [{ rule: "pool", on: "a" }])), ["b"]).over, ["r"], "a pool typed down to nothing counts");
+});
+
+void test("a turn is made anew by hand: who is up, the round and the lead go back, and the next test adds to that", () => {
+  const rules = [{ rule: "rounds", on: "all", n: 3 }];
+  // both have tested, so round 2 has begun
+  const c = run(start([row("x", "b", 1), row("y", "b", 2)], rules), ["x", 2], ["y", 3]);
+  assert.deepEqual([c.round, c.up], [2, "x"]);
+  const back = closed(leadSet(upSet(roundSet(opened(c), 1), "y"), "y", 0), []);
+  assert.deepEqual([back.round, back.up, back.rows.map((r) => r.done)], [1, "y", [true, false]]);
+  const again = tested(back, "y", 1);
+  assert.deepEqual([again.round, again.up, again.rows.map((r) => leadBy(again, r))], [2, "x", [2, 1]]);
+  // a lead typed for a round whose test is made again is added to
+  const typed = tested(closed(leadSet(upSet(opened(c), "x"), "x", 7), []), "x", 1);
+  assert.equal(leadBy(typed, typed.rows[0]), 8);
+  assert.equal(roundSet(opened(c), 9).round, 3, "no later than the last");
+  assert.equal(roundSet(opened(c), 0).round, 1);
+});
+
+void test("a lead stays what it was when the round goes back before the leads began to count", () => {
+  const c = { ...start([row("x", "b", 1)], []), round: 4, from: 3 };
+  const now = roundSet({ ...c, rows: c.rows.map((r) => ({ ...r, hist: { 1: 5, 3: 2 } })) }, 2);
+  assert.deepEqual([now.from, leadBy(now, now.rows[0])], [2, 2]);
+  // a rule that counts leads, taken out and put back under the pen, finds them; one that is new starts at 0
+  const led = opened({ ...start([row("x", "b", 1)], [{ rule: "rounds", on: "all", n: 5 }]), round: 3 });
+  const has = { ...led, rows: led.rows.map((r) => ({ ...r, hist: { 1: 5 } })) };
+  const again = ruled(ruled(has, []), led.rules);
+  assert.equal(leadBy(again, again.rows[0]), 5);
+  const fresh = ruled({ ...has, led: false, rules: [] }, led.rules);
+  assert.equal(leadBy(fresh, fresh.rows[0]), 0);
+  const none = { ...c, rows: c.rows.map((r) => ({ ...r, hist: { 1: 5 } })) };
+  assert.equal(leadBy(leadSet(opened(none), "x", 4), leadSet(opened(none), "x", 4).rows[0]), 4, "a lead typed before any counted");
+});
+
+void test("the tally can be set: tests made, a point not spent, how someone left, and who was caught comes back unasked", () => {
+  const caught = tested(start([row("r", "a", 1), row("s", "a", 2), row("p", "b", 3)], [{ rule: "fail", on: "all" }]), "r", -1, { point: "Law" });
+  assert.equal(caught.ask?.what, "stay");
+  const open = opened(caught);
+  assert.deepEqual(madeSet(open, "a", 4).made, { a: 4, b: 0 });
+  assert.deepEqual(unspent(open, "a").used, {});
+  assert.equal(whySet(open, "r", "away").rows.find((r) => r.id === "r")?.out?.why, "away");
+  const back = closed(dropped(open, "r", { to: "a" }), []);
+  assert.equal(back.ask, null);
+  assert.equal(closed(open, []).ask?.what, "stay", "else it is still asked");
+  assert.equal(closed(upSet(dropped(open, "r", { to: "a" }), "r"), []).up, "r");
 });

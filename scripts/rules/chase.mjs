@@ -15,6 +15,7 @@ import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { heroPenalty } from "./band-watch.mjs";
 import { chose, contestFrom, crewOf, givesBack, inOrder, isFresh, namesOf, partsOf, partyOf, placed, raised, settle, tested, whyOut } from "./chase-math.mjs";
+import { closed, opened } from "./chase-edit.mjs";
 import { SIDES, ruleFor } from "./chase-rules.mjs";
 import { MALUS, abilityName, abilityOf, actorOf, boughtPoint, goingCosts, isHero, pays, pointsOf, poolOf, specialsFor, synced, testsWith } from "./chase-people.mjs";
 import { fieldPenalty } from "./field.mjs";
@@ -174,7 +175,7 @@ export async function rollFor(id, turn) {
   const c = pursuit();
   const r = c?.rows.find((x) => x.id === id);
   const actor = r ? actorOf(r) : null;
-  if (!c || !r || !actor?.isOwner || c.up !== id) return;
+  if (!c || !r || !actor?.isOwner || c.up !== id || c.open) return;
   if (isHero(actor)) await rollHero(actor, r, sumOf(c, r, turn), Boolean(c.used[partyOf(c, r.id)]));
   else if (game.user?.isGM) await rollFoe(actor, r, sumOf(c, r, turn));
 }
@@ -222,6 +223,30 @@ const dryOf = (/** @type {Contest} */ c) => SIDES.filter((side) => {
   return payers.length > 0 && payers.every((r) => pointsOf(r).all <= 0);
 });
 
+/** The GM's pen, on or off: turned off, the chase goes on from how it stands. */
+export const edit = (/** @type {boolean} */ on) => save((c) => (on ? opened(c) : closed(c, dryOf(c))));
+
+/**
+ * The GM's number for what someone has left to test with, or in a foe's own pool: it goes where those points are kept, a boost last.
+ * @param {Row} r
+ * @param {string} key
+ * @param {number} typed
+ */
+export async function setPoints(r, key, typed) {
+  const n = Math.max(0, typed);
+  const actor = actorOf(r);
+  const item = abilityOf(actor, key);
+  if (item) {
+    await item.update({ "system.pool": n });
+    return;
+  }
+  const pool = poolOf(actor, key);
+  const extra = key === MALUS ? 0 : boostOf(actor, key);
+  const kept = pool ? Math.max(0, n - extra) : 0;
+  if (pool) await inTurn(actor, () => actor.setFlag(MODULE_ID, "foe", { pools: update("pools", actor.getFlag(MODULE_ID, "foe")?.pools, String(pool.id), { value: kept }) }));
+  if (key !== MALUS && n - kept !== extra) await setBoost(actor, key, n - kept);
+}
+
 /** What a boost loses, with the change for an Undo. */
 async function offBoost(/** @type {any} */ actor, /** @type {string} */ key, /** @type {number} */ n) {
   await setBoost(actor, key, boostOf(actor, key) - n);
@@ -263,7 +288,7 @@ async function sayPaid(/** @type {Paid[]} */ paid) {
 const count = (id, by, more, special = []) => inTurn(count, async () => {
   const now = pursuit();
   const lead = now?.rows.find((r) => r.id === id);
-  if (now?.up !== id || !lead) {
+  if (now?.up !== id || !lead || lead.done) {
     if (more.test) await relay("undo", { message: more.test });
     return;
   }

@@ -63,13 +63,14 @@ export function linksHtml(a, others) {
 }
 
 /**
- * The clues found in the scene, a drop target for more of them.
+ * The clues found in the scene; with the pen on, a drop target for more of them.
  * @param {{uuid: string, name: string, tag?: string}[]} rows
+ * @param {boolean} pen
  */
-export const listHtml = (rows) => `<div class="sots-scene-list" data-sots-drop="clues">
+export const listHtml = (rows, pen) => `<div class="sots-scene-list" ${pen ? 'data-sots-drop="clues"' : ""}>
   <h4>${esc(t("List.clues"))}</h4>
-  <ul>${rows.map((r) => `<li data-uuid="${esc(r.uuid)}"><a data-sots-open="${esc(r.uuid)}">${esc(r.name)}</a>${r.tag ? `<small>${esc(r.tag)}</small>` : ""}<button type="button" data-sots-remove data-uuid="${esc(r.uuid)}" data-tooltip="${esc(t("Remove"))}" aria-label="${esc(t("Remove"))}"><i class="fa-solid fa-xmark"></i></button></li>`).join("")}</ul>
-  <p class="hint">${esc(t("Drop.clues"))}</p>
+  <ul>${rows.map((r) => `<li data-uuid="${esc(r.uuid)}"><a data-sots-open="${esc(r.uuid)}">${esc(r.name)}</a>${r.tag ? `<small>${esc(r.tag)}</small>` : ""}${pen ? `<button type="button" data-sots-remove data-uuid="${esc(r.uuid)}" data-tooltip="${esc(t("Remove"))}" aria-label="${esc(t("Remove"))}"><i class="fa-solid fa-xmark"></i></button>` : ""}</li>`).join("")}</ul>
+  ${pen ? `<p class="hint">${esc(t("Drop.clues"))}</p>` : ""}
 </div>`;
 
 /**

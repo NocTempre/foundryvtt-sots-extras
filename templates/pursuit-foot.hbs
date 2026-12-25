@@ -1,9 +1,15 @@
-<div class="sots-chase-foot">
+<div class="sots-chase-foot {{#unless foot}}is-none{{/unless}}">
 {{#with foot}}
 {{#if play}}
   {{#if scatters}}<button type="button" class="sots-pursuit-press" data-action="ask" data-what="scatter">{{localize "SOTS-EXTRAS.Pursuit.Scatter"}}</button>{{/if}}
   {{#if goes}}<button type="button" class="sots-pursuit-press" data-action="ask" data-what="fight">{{localize "SOTS-EXTRAS.Pursuit.Breaks"}}</button>{{/if}}
   {{#if over}}<button type="button" class="sots-pursuit-press is-main" data-action="putAway">{{localize "SOTS-EXTRAS.Pursuit.CloseChase"}}</button>{{else}}<button type="button" class="sots-pursuit-press" data-action="end">{{localize "SOTS-EXTRAS.Pursuit.EndChase"}}</button>{{/if}}
+{{else if edits}}
+  <span class="sots-chase-from">
+    <label>{{localize "SOTS-EXTRAS.Pursuit.Edit.Round"}} <input type="number" name="round" min="1" {{#if last}}max="{{last}}"{{/if}} step="1" value="{{round}}"></label>
+    {{#each made}}<label>{{label}} <input type="number" name="made" data-act="{{side}}" min="0" step="1" value="{{n}}"></label>{{/each}}
+    {{#each used}}<span>{{says}} <button type="button" class="sots-chase-out" data-action="unspent" data-id="{{party}}" aria-label="{{off}}" data-tooltip-text="{{off}}"><i class="fa-solid fa-xmark" inert></i></button></span>{{/each}}
+  </span>
 {{else}}
   <span class="sots-chase-from">{{#each from}}<span>{{this}}</span>{{/each}}</span>
   {{#if need}}<button type="button" class="sots-chase-need" data-action="need" data-to="{{need.tab}}">{{need.says}}</button>{{/if}}

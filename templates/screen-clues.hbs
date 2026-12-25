@@ -52,11 +52,11 @@
 </div>
 <div class="tab" data-group="drawer" data-tab="table">
 <div class="sots-clue-switches" role="group" aria-label="{{localize "SOTS-EXTRAS.Dashboard.PlayersSee"}}"><span>{{localize "SOTS-EXTRAS.Dashboard.PlayersSee"}}</span><button type="button" data-action="hints" aria-pressed="{{#if showSkills}}true{{else}}false{{/if}}"><i class="fa-solid {{#if showSkills}}fa-eye{{else}}fa-eye-slash{{/if}}"></i> {{localize "SOTS-EXTRAS.Dashboard.SeeSkills"}}</button><button type="button" data-action="cores" aria-pressed="{{#if showCore}}true{{else}}false{{/if}}"><i class="fa-solid {{#if showCore}}fa-eye{{else}}fa-eye-slash{{/if}}"></i> {{localize "SOTS-EXTRAS.Dashboard.SeeCore"}}</button></div>
-    {{#if asks}}
+    {{#if (and asks (or editing asks.questions.length))}}
     <section class="sots-screen-asks" data-opening-scene="{{asks.scene}}">
       <h5>{{localize "SOTS-EXTRAS.Opening.Ask"}}</h5>
       {{#if asks.questions.length}}{{> "modules/sots-extras/templates/questions.hbs" questions=asks.questions}}{{/if}}
-      <button type="button" class="sots-screen-question-add" data-action="questionAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Opening.Add"}}</button>
+      {{#if editing}}<button type="button" class="sots-screen-question-add" data-action="questionAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Opening.Add"}}</button>{{/if}}
     </section>
     {{/if}}
 <section class="sots-scene-leads" data-sots-part="leads" {{#if edit}}data-scene-id="{{scene.id}}"{{/if}}>

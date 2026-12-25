@@ -6,7 +6,7 @@
  * since Foundry deletes none.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, penOn, test } from "./fixtures.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const NAME = "sots-extras own art";
@@ -88,6 +88,7 @@ test("a player uploads a portrait and a picture for their gear, into the world's
 
     // gear keeps its whole picture, no larger than it needs to be
     await player.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).sheet.render({ force: true }), made.item);
+    await penOn(player.locator(".sots-ability-sheet"));
     await player.locator(".sots-ability-sheet [data-action=picture]").click();
     await upload(1600, 400);
     for (const page of [gm, player]) {

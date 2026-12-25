@@ -1,5 +1,5 @@
 <div class="sots-chase-part">
-{{#if turn.waits}}<div class="sots-pursuit-sheet"><p>{{turn.waits}}</p></div>
+{{#if turn.waits}}<div class="sots-pursuit-sheet sots-pursuit-row"><p>{{turn.waits}}</p>{{#with turn.gone}}<button type="button" class="sots-pursuit-press is-end" data-action="leave" data-id="{{id}}">{{says}}</button>{{/with}}</div>
 {{else if turn}}
 <section class="sots-extras sots-roll-dialog sots-board sots-pursuit-turn" style="{{#if turn.side}}--sots-extras-side: {{turn.side}};{{/if}} --sots-extras-dot: {{turn.color}}">
   <header class="sots-board-head">{{{turn.icon}}}<b>{{turn.ability}}</b><i>{{turn.name}} {{turn.does}}</i></header>

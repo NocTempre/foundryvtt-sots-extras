@@ -155,8 +155,8 @@ function reportView() {
 export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-importer",
-    classes: ["sots-extras", "sots-frame", "sots-importer"],
-    window: { title: "SOTS-EXTRAS.Import.Title", resizable: true },
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-importer"],
+    window: { title: "SOTS-EXTRAS.Import.Title" },
     position: opensAt("wide", "tall"),
     actions: {
       addPdfs: ImporterApp.#onAddPdfs,

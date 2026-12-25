@@ -134,8 +134,13 @@ export function turnOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   const panel = () => {
     // nobody rolls until the GM has answered
     if (c.over || c.ask || !up) return null;
+    if (c.open) return { waits: t("Edit.Changing"), gone: null };
     // what others mean to spend is theirs to show
-    return mine ? panelOf(look, c, up, sumOf(c, up, look.turn)) : { waits: t("IsUp", { names: nameList(crewOf(c, up.id)) }) };
+    return mine ? panelOf(look, c, up, sumOf(c, up, look.turn)) : {
+      waits: actor ? t("IsUp", { names: nameList(crewOf(c, up.id)) }) : t("IsGone", { name: up.name }),
+      // one deleted from the world never tests: the GM goes on from here
+      gone: gm() && !actor ? { id: up.id, says: t("GoOnWithout", { name: up.name }) } : null,
+    };
   };
   return { turn: panel(), stands: standsOf(c), ask: gm() && c.ask ? askingOf(c) : null, waiting: !gm() && Boolean(c.ask), end: c.over ? overOf(c) : null };
 }

@@ -1,6 +1,6 @@
 <div class="sots-chase-part">
 {{#with rules}}
-<div class="sots-chase-lists is-three">
+<div class="sots-chase-lists">
 {{#each zones}}
 <section class="sots-chase-list" data-zone="{{zone}}">
   <header>{{#if here}}<button type="button" class="sots-pursuit-title" data-action="here" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.PutIn' box=title}}">{{title}}</button>{{else}}<b class="sots-pursuit-title">{{title}}</b>{{/if}}{{#if all}}<span>SotS p. 59</span>{{/if}}</header>
@@ -8,7 +8,7 @@
     {{#with usual}}<p class="sots-chase-rule"><span {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{says}}</span></p>{{/with}}
     {{#each rules}}
     <div class="sots-chase-rule {{#if ties}}is-tied{{/if}}" data-rule="{{rule}}" data-on="{{on}}" {{#if may}}draggable="true"{{/if}}>
-      <fieldset class="sots-gender" {{#if join.locked}}disabled{{/if}} aria-label="{{join.label}}" {{#if join.why}}data-tooltip-text="{{join.why}}"{{/if}}>{{#each join.list}}<label><input type="radio" name="{{../join.name}}" value="{{k}}" aria-label="{{says}}" {{checked on}}><span class="sots-gender-mark">{{says}}</span></label>{{/each}}</fieldset>
+      {{#if may}}<fieldset class="sots-gender" {{#if join.locked}}disabled{{/if}} aria-label="{{join.label}}" {{#if join.why}}data-tooltip-text="{{join.why}}"{{/if}}>{{#each join.list}}<label><input type="radio" name="{{../join.name}}" value="{{k}}" aria-label="{{says}}" {{checked on}}><span class="sots-gender-mark">{{says}}</span></label>{{/each}}</fieldset>{{else if join.word}}<b>{{join.word}}</b>{{/if}}
       <span class="sots-chase-says" {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{#if lead}}{{lead}} {{/if}}
         {{~#each parts~}}
         {{~#if text}}{{text}}{{/if~}}

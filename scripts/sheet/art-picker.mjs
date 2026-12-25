@@ -73,8 +73,8 @@ const open = () => library().filter((e) => game.user?.isGM || e.use === "foe");
 /** The picker's window. */
 export class ArtPicker extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
-    classes: ["sots-extras", "sots-frame", "sots-picker"],
-    window: { title: "SOTS-EXTRAS.Picker.Title", resizable: true },
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-picker"],
+    window: { title: "SOTS-EXTRAS.Picker.Title" },
     position: opensAt("page", "low"),
     actions: { kind: ArtPicker.#onKind, pick: ArtPicker.#onPick, choose: ArtPicker.#onChoose, back: ArtPicker.#onBack, use: ArtPicker.#onUse, browse: ArtPicker.#onBrowse, upload: ArtPicker.#onUpload },
   });

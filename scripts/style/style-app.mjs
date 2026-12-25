@@ -34,7 +34,7 @@ const TRACKS = /** @type {const} */ (["health", "morale"]);
 const BANDS = ["", "1", "2", "3"];
 const ART = /** @type {const} */ (["logo", "paper", "backdrop", "spirit"]);
 /** The shapes in the order the window shows them, in two columns; the fonts end the second. */
-const SHAPES = [{ frames: ["tint", "titles", "frame", "edge", "bend", "inside", "handle", "journals"], sizes: ["corner", "line", "pip", "gap"] }, { boxes: ["box", "cut", "banner"] }];
+const SHAPES = [{ frames: ["tint", "titles", "frame", "edge", "window", "bend", "inside", "handle", "journals"], sizes: ["corner", "line", "pip", "gap"] }, { boxes: ["box", "cut", "banner"] }];
 
 /**
  * The tab a value is changed on.
@@ -59,7 +59,7 @@ function fitPreview(/** @type {Element} */ room) {
 export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-style",
-    classes: ["sots-extras", "sots-frame", "sots-style"],
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-style"],
     window: { title: "SOTS-EXTRAS.Style.Title" },
     position: opensAt("broad", "tall"),
     actions: {

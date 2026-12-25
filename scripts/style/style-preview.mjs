@@ -97,7 +97,7 @@ export function previewHtml(draft, { groups, health, morale }) {
         <div class="sots-style-pair">${shown.map((g) => groupBox(draft, g)).join("")}</div>
       </div>
     </div>
-    <div class="sots-extras sots-roll-dialog sots-board sots-style-window" style="${lettered(draft, "rolls")}; ${styled(frameVars({ own: color }, wholeStyle(draft)))}">
+    <div class="sots-extras sots-roll-dialog sots-board sots-loose sots-style-window" style="${lettered(draft, "rolls")}; ${styled(frameVars({ own: color }, wholeStyle(draft)))}">
       ${bar(general?.abilities[0]?.name ?? "", { who: t("hero"), icon: String(draft[`icon-${general?.key}`] ?? "") })}
       <div class="sots-page">
         <div class="sots-odds"><strong>${esc(t("needs"))}</strong><ol>${hits}</ol></div>

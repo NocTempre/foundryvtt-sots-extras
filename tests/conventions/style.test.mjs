@@ -46,7 +46,7 @@ void test("a style names a colour without a value of its own beside it", () => {
 void test("only styles/frame.css styles a window's frame, and no window overrides how Foundry makes it", () => {
   const frame = /\.sots-extras(?![\w-])[^{},]*\.window-|--sots-extras-(?:banner|on-banner|subject|subject-title):/u;
   assert.deepEqual(styles.filter((f) => f !== "styles/frame.css" && frame.test(read(f))), [], "take what a window looks like to the frame");
-  assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => /\b_renderFrame\(|header-control/u.test(read(f))), [], "a switch goes on the title bar through _getFrameButtons");
+  assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => f !== "scripts/frame.mjs" && /\b_renderFrame\(|header-control/u.test(read(f))), [], "a switch goes on the title bar through _getFrameButtons");
 });
 
 void test("every window has the sheet's ink, paper and lettering", () => {
@@ -71,6 +71,22 @@ void test("one place says how large a window opens, draws its tabs, and gives it
   assert.deepEqual(filesIn("templates", ".hbs").filter((f) => f !== "templates/tabs.hbs" && /data-action="tab"|role="tab|sheet-tabs/u.test(read(f))), [], "draw tabs with {{> sotsTabs}}");
   assert.deepEqual(filesIn("templates", ".hbs").filter((f) => read(f).includes("data-application-part=") && read(f).includes("{{> sotsTabs}}")), [], "a frame that says which page is open redraws all it holds: {{> sotsTabs still=true}}");
   assert.deepEqual(scripts.filter((f) => f !== "scripts/frame.mjs" && read(f).includes("_getFrameButtons")), [], "the pen comes from WithPen");
+});
+
+/** The windows with a frame and no pen: they hold objects of the game in play, and are worked all the time. */
+const HOLDERS = /** @type {string[]} */ ([]);
+/** What fills the scene, and is no window. */
+const SCREEN = ["CarouselApp", "DashboardApp"];
+
+void test("a window is an object with the shared pen, a holder of objects in play, or has no frame", () => {
+  const windows = filesIn("scripts", ".mjs").flatMap((f) => read(f).split(/^(?=(?:export )?class )/mu).flatMap((body) => {
+    const { name = "", base = "" } = /^(?:export )?class (?<name>\w+) extends (?<base>[^\n]*(?:V2|PasteApp|TableSheet)[^\n]*) \{/u.exec(body)?.groups ?? {};
+    // a base for others opens no window itself
+    return name && name !== "PasteApp" ? [{ name, pen: /With(?:Item)?Pen\(|TableSheet/u.test(base), loose: body.includes('"sots-loose"') }] : [];
+  }));
+  assert.ok(windows.length > 20, "the windows were read");
+  const framed = windows.filter(({ pen, loose }) => !pen && !loose).map(({ name }) => name);
+  assert.deepEqual(framed.toSorted(), [...HOLDERS, ...SCREEN].toSorted(), 'an object takes the pen from WithPen in scripts/frame.mjs or WithItemPen in scripts/pen.mjs; what is no object takes the class "sots-loose"');
 });
 
 void test("a script takes a colour by its name, but for the tables the GM's own colours start in", () => {

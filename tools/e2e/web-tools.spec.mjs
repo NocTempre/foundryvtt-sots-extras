@@ -3,7 +3,7 @@
  * by the GM with addresses of web pages alone; and lines copied off a page
  * brought into a Rollable Table, which is the same as one typed in Foundry.
  */
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { editReference, expect, test, toPageOf } from "./fixtures.mjs";
 import { hands } from "./hand/hands.mjs";
 import { differences, look } from "./hand/look.mjs";
 import { MADE_FOE } from "./made-foe.mjs";
@@ -59,7 +59,7 @@ test("the tools on the web are links on both seats, and the GM's list to change"
     await expect(mine.locator("[data-brings=lines]")).toHaveCount(3);
     await expect(mine.locator("[data-brings=foe]")).toHaveCount(1);
     await shot(mine, "list");
-    await mine.locator("[data-action=editTable]").click();
+    await editReference(gm, "webTools");
     await shot(mine, "edit");
     const address = mine.locator("input[type=url]").first();
     // no other kind of link is kept
@@ -70,7 +70,7 @@ test("the tools on the web are links on both seats, and the GM's list to change"
     await address.press("Tab");
     await mine.locator("input[type=text]").first().fill("Example tool");
     await mine.locator("input[type=text]").first().press("Tab");
-    await mine.locator("[data-action=editTable]").click();
+    await editReference(gm, "webTools", false);
     await expect(mine.locator("a.sots-reference-web").first()).toHaveAttribute("href", "https://example.com/tool");
     // the player has the GM's list now
     const after = await open(player);

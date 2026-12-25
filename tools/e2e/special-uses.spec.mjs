@@ -5,7 +5,7 @@
  * it on their screen but that the special is used. What it made is deleted after.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, penOn, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const SHOTS = "aia-tmp/shots/special-uses";
@@ -333,6 +333,7 @@ test("every row of a special's list is typed in its own window", async ({ gm }) 
   const held = () => gm.evaluate((x) => /** @type {any} */ (game).items.get(x).toObject().system, id);
   const win = gm.locator(".sots-ability-sheet");
   try {
+    await penOn(win);
     const kinds = await gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/rules/does-math.mjs", location.href).href)).DOES);
     for (const [i, stat] of kinds.entries()) {
       await win.locator("[data-action=addDoes]").click();

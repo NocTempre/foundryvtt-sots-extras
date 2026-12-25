@@ -18,13 +18,16 @@ const { DialogV2 } = foundry.applications.api;
 export const field = (label, name, value, attrs = {}) =>
   `<div class="form-group"><label>${esc(label)}</label><input name="${name}" value="${esc(String(value))}" ${Object.entries(attrs).map(([k, v]) => `${k}="${esc(String(v))}"`).join(" ")}></div>`;
 
+/** What a board offers besides its roll, as a row of buttons at the foot of its page. */
+const menuHtml = (/** @type {any[]} */ offers) => (offers.length ? `<div class="sots-board-menu">${offers.map((m) => `<button type="button" data-menu="${m.action}"><i class="${m.icon}" inert></i> ${esc(game.i18n?.localize(m.label) ?? "")}</button>`).join("")}</div>` : "");
+
 /**
  * The numbers a roll goes by: as filled in, or as the roller leaves them in the window; null when that is closed.
  * @param {string} title
  * @param {string} content
  * @param {string} ok
  * @param {Record<string, string|undefined>} [others] other ways out of the dialog, each answered as `{<its key>: "true"}`
- * @param {{board?: boolean, typed?: Record<string, string>, menu?: any[], savers?: (got: Record<string, any>) => import("./board-save.mjs").Saver[], cls?: string, follow?: (form: HTMLFormElement) => void, many?: string[], width?: number}} [how] cls: a class of its own; follow: keeps its fields in step; many: fields with several answers, each given as a list; board: whether to open the window; typed: fields filled in as if by hand, so what follows from them follows; menu: what else the window's own menu offers; savers: what "Save changes" would save as the window stands, and whether it has that button
+ * @param {{board?: boolean, typed?: Record<string, string>, menu?: any[], savers?: (got: Record<string, any>) => import("./board-save.mjs").Saver[], cls?: string, follow?: (form: HTMLFormElement) => void, many?: string[], width?: number}} [how] cls: a class of its own; follow: keeps its fields in step; many: fields with several answers, each given as a list; board: whether to open the window; typed: fields filled in as if by hand, so what follows from them follows; menu: what else its page offers, at its foot; savers: what "Save changes" would save as the window stands, and whether it has that button
  * @returns {Promise<Partial<Record<string, string>>|null>}
  */
 export async function ask(title, content, ok, others = {}, { board: asBoard = true, typed = {}, menu = [], savers, cls = "", follow, many = [], width } = {}) {
@@ -49,21 +52,22 @@ export async function ask(title, content, ok, others = {}, { board: asBoard = tr
   for (const [action, label] of Object.entries(others)) if (label) buttons.push({ action, label, default: false, callback: (event, button) => ({ ...found(event, button), [action]: "true" }) });
   // saves what has a home of its own, and rolls nothing
   if (savers) buttons.push({ action: "save", label: game.i18n?.localize("SOTS-EXTRAS.Save.Button") ?? "", default: false, callback: (event, button) => ({ ...found(event, button), save: "true" }) });
-  /** @type {any} */
-  let open = null;
+  const offers = menu.filter((m) => m.visible());
   const result = await DialogV2.wait(/** @type {any} */ ({
-    // what its menu changes is what the window was filled in from: it closes, to be opened anew
-    window: { title, controls: menu.map((m) => ({ ...m, onClick: () => {
-      void open?.close();
-      m.onClick();
-    } })) },
+    window: { title },
     classes: ["sots-extras", "sots-roll-dialog", "sots-board", ...(cls ? [cls] : [])],
     ...(width ? { position: { width } } : {}),
-    content,
+    content: content + menuHtml(offers),
     buttons,
     rejectClose: false,
     render: (/** @type {Event} */ _event, /** @type {any} */ dialog) => {
-      open = dialog;
+      for (const button of dialog.element.querySelectorAll("[data-menu]")) {
+        button.addEventListener("click", () => {
+          // what it changes is what the window was filled in from: it closes, to be opened anew
+          void dialog.close();
+          offers.find((m) => m.action === button.dataset.menu)?.onClick();
+        });
+      }
       const track = dialog.element.querySelector("select[name=track]");
       if (track) pairTrack(track);
       const form = dialog.element.querySelector("form");

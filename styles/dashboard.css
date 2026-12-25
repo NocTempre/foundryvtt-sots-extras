@@ -1219,9 +1219,34 @@
   font-variant: small-caps;
 }
 
+/* the beat and the pen beside it; with no beat the pen stands alone */
+.sots-extras.sots-dashboard .sots-screen-now {
+  display: flex;
+  gap: var(--sots-extras-space-4);
+}
+
+.sots-extras.sots-dashboard .sots-stage-pen {
+  flex: none;
+  width: 2.125rem;
+  min-height: 2.125rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--sots-extras-paper);
+  box-shadow: 0 2px 0.5rem var(--sots-extras-shadow);
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-dashboard .sots-stage-pen[aria-pressed="true"] {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
+}
+
 /* the beat the GM is on: back, where the scene is, on */
 .sots-extras.sots-dashboard .sots-screen-beat {
   display: grid;
+  flex: 1;
+  min-width: 0;
   grid-template-columns: 2.125rem minmax(0, 1fr) 2.125rem;
   background: var(--sots-extras-paper);
   box-shadow: 0 2px 0.5rem var(--sots-extras-shadow);
@@ -1253,7 +1278,7 @@
   text-overflow: ellipsis;
 }
 
-/* its heading and note, edited where its clues are */
+/* its note, and with the pen on what kind of beat it is */
 .sots-extras.sots-dashboard .sots-screen-beatedit {
   display: flex;
   flex-wrap: wrap;
@@ -1261,16 +1286,16 @@
   margin-bottom: var(--sots-extras-space-6);
 }
 
-.sots-extras.sots-dashboard .sots-screen-beatedit .sots-screen-beat-title {
-  flex: 1 0 100%;
+.sots-extras.sots-dashboard .sots-screen-beat .sots-screen-beat-title {
+  width: 100%;
   min-width: 0;
-  height: auto;
-  padding: var(--sots-extras-space-2) 0;
-  border: 0;
-  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  border-radius: 0;
+  height: 1.5rem;
+  padding: 0 var(--sots-extras-space-4);
+  border: 2px solid var(--sots-extras-ink);
   background: transparent;
+  color: var(--sots-extras-ink);
   font-weight: 700;
+  text-align: center;
 }
 
 .sots-extras.sots-dashboard .sots-screen-beatedit .sots-screen-beat-note {

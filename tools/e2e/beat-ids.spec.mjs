@@ -2,10 +2,9 @@
  * A clue's beat is the beat's id, never its title (against the user's own
  * Losing Face PDF, named by SOTS_PDF_LF; skipped without it): the import
  * numbers each scene's beats, the clue sheet moves a clue between them and
- * picks the clue it follows, retitling a beat in the scene's settings keeps
- * its clues, and removing one hands its clues to the beat before it.
+ * picks the clue it follows, retitling a beat on the stage keeps its clues, and removing one hands its clues to the beat before it.
  */
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { expect, penOn, test, toPageOf } from "./fixtures.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
 
 test("beats have ids: clues move by id, survive a retitle, and a removed beat's clues are kept", async ({ gm }) => {
@@ -31,6 +30,7 @@ test("beats have ids: clues move by id, survive a retitle, and a removed beat's 
   // the clue's sheet picks its beat; the scene's list follows
   await gm.evaluate((id) => /** @type {any} */ (game).items.get(id).sheet.render({ force: true }), picked.clue);
   const sheet = gm.locator(".sots-clue");
+  await penOn(sheet);
   await expect(sheet.locator("select[name=beat]")).toHaveValue(picked.from);
   await toPageOf(sheet.locator("select[name=beat]"));
   await sheet.locator("select[name=beat]").selectOption(picked.to);
@@ -48,10 +48,25 @@ test("beats have ids: clues move by id, survive a retitle, and a removed beat's 
   await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).items.get(id).system.after, picked.clue)).toBe("");
   await gm.evaluate((id) => /** @type {any} */ (game).items.get(id).sheet.close(), picked.clue);
 
-  // the settings form sends ids, titles and notes; a retitle keeps the clues, a removed beat's go to the one before
+  // on the stage, reached from the scene's settings, a retitle keeps the clues, and a removed beat's go to the one before
   const was = await beats();
-  const sent = was.filter((b) => b.id !== picked.to).map((b) => ({ id: b.id, title: b.id === picked.from ? "Renamed" : b.title, note: "" }));
-  await gm.evaluate(([id, list]) => /** @type {any} */ (game).scenes.get(id).update({ "flags.sots-extras.adventure": { beatsShown: "1", sections: list } }), /** @type {const} */ ([picked.scene, sent]));
+  await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).sheet.render({ force: true }), picked.scene);
+  await gm.locator(".sots-scene-beats button").evaluate((el) => {
+    /** @type {HTMLElement} */ (el).click();
+  });
+  const stage = gm.locator("#sots-extras-dashboard");
+  await expect(stage.locator("[data-action=editStage]")).toHaveAttribute("aria-pressed", "true");
+  const step = (/** @type {string} */ id) => stage.locator(`[data-action=beatTo][data-section="${was.findIndex((b) => b.id === id)}"]`);
+  await step(picked.from).click();
+  await expect(step(picked.from)).toHaveAttribute("aria-current", "step");
+  await stage.locator("[data-beat-field=title]").fill("Renamed");
+  await stage.locator("[data-beat-field=title]").press("Tab");
+  await expect.poll(async () => (await beats()).find((b) => b.id === picked.from)?.title).toBe("Renamed");
+  await step(picked.to).click();
+  await expect(step(picked.to)).toHaveAttribute("aria-current", "step");
+  await stage.locator("[data-action=beatRemove]").click();
+  await expect.poll(async () => (await beats()).length).toBe(was.length - 1);
+  await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).sheet.close(), picked.scene);
   const now = await beats();
   const from = now.find((b) => b.id === picked.from);
   expect(from?.title).toBe("Renamed");

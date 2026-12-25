@@ -7,7 +7,7 @@
  * after; the PDF on the server stays, as Foundry offers no delete.
  */
 import fs from "node:fs";
-import { expect, test, toTab } from "./fixtures.mjs";
+import { expect, penOn, test, toTab } from "./fixtures.mjs";
 import { cluesTelling, importTicked, lookAt, runs } from "./lf.mjs";
 
 const pdf = process.env.SOTS_PDF_LF;
@@ -295,6 +295,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       return clue.id;
     });
     const clueSheet = gm.locator(".sots-clue");
+    await penOn(clueSheet);
     await expect(clueSheet.locator("textarea[name='system.gm']")).toBeVisible();
     await clueSheet.locator("textarea[name='system.text']").fill("Edited by the GM for this table.");
     await clueSheet.locator("textarea[name='system.text']").blur();

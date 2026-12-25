@@ -73,8 +73,8 @@ async function journalOf(actor) {
  */
 export class OfficialSave extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
-    classes: ["sots-extras", "sots-frame", "sots-official"],
-    window: { title: "SOTS-EXTRAS.Official.SaveTitle", resizable: true },
+    classes: ["sots-extras", "sots-frame", "sots-loose", "sots-official"],
+    window: { title: "SOTS-EXTRAS.Official.SaveTitle" },
     position: opensAt("broad", "tall"),
     actions: { sheet: OfficialSave.#onSheet, forget: OfficialSave.#onForget, points: OfficialSave.#onPoints, save: OfficialSave.#onSave },
   });

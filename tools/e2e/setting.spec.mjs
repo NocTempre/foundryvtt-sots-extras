@@ -5,7 +5,7 @@
  * hand: a clue given its place, and a page pinned to a map.
  */
 import fs from "node:fs";
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { expect, penOn, test, toPageOf } from "./fixtures.mjs";
 import { barePictures, cleanup, importBook, lostPictures } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -287,6 +287,7 @@ test("by hand: a clue takes its place from a page dropped on it, and a page drop
   try {
     fs.mkdirSync(SHOTS, { recursive: true });
     const sheet = gm.locator(".sots-clue").filter({ has: gm.locator(".sots-clue-place") });
+    await penOn(sheet);
     await toPageOf(sheet.locator(".sots-clue-place"));
     await dropPage(sheet.locator(".sots-clue-place"), page);
     const place = () => gm.evaluate((id) => /** @type {any} */ (game).items.get(id).system.place, clue);

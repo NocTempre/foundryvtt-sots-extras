@@ -144,7 +144,7 @@ export function styleVars(style, keys = Object.keys(START)) {
  * The lettering a kind of window has: the user's own choice for it, theirs for
  * everywhere, then the world's start for each.
  * @param {string} kind
- * @param {Record<string, string>} own the user's choices, by kind
+ * @param {Partial<Record<string, string>>} own the user's choices, by kind
  * @param {Style} style the world's
  */
 export function faceFor(kind, own, style) {

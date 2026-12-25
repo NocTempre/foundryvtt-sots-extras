@@ -91,6 +91,58 @@ export const spent = (/** @type {number} */ pool, /** @type {unknown} */ said) =
 export const dying = (actor) =>
   Number(actor?.system.resources?.health?.value) < 0 && ["unconscious", /** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED].every((id) => !actor.statuses.has(id)) && getTable("curse").some((r) => r.dies);
 
+/** What a curse comes to: the points, and what the table's lines that apply add or take. */
+const powerOf = (/** @type {number} */ points, /** @type {unknown[]} */ when) => {
+  const rows = getTable("curse");
+  return Math.max(0, when.map((i) => int(rows[int(i)]?.points)).reduce((a, b) => a + b, points));
+};
+
+/** Those a caster can name: the tokens in view, whoever they target first. */
+function victims() {
+  const tokens = /** @type {any[]} */ (/** @type {any} */ (globalThis).canvas?.tokens?.placeables ?? []).filter((x) => x.visible && x.actor);
+  return { tokens, aimed: /** @type {any} */ ([...(game.user?.targets ?? [])][0]) };
+}
+
+/**
+ * Asks whom a curse is for, what it does and what ends it.
+ * @param {any} item the hero's Corruption
+ * @param {number} pool
+ * @param {boolean} last whether it is a death curse
+ * @param {ReturnType<typeof victims>} those
+ */
+function askCurse(item, pool, last, { tokens, aimed }) {
+  const lines = getTable("curse").map((r, i) => (r.dies && !last ? "" : `<label class="checkbox"><input type="checkbox" name="when" value="${i}"> ${esc(String(r.name ?? ""))} <small>${signed(int(r.points))}</small></label>`));
+  return ask(
+    t("Title", { name: String(item.parent.name) }),
+    `<div class="form-group"><label>${esc(t("Victim"))}</label><input type="text" name="victim" value="${esc(aimed?.name ?? "")}" list="sots-curse-victims"><datalist id="sots-curse-victims">${[...new Set(tokens.map((x) => String(x.name)))].map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist></div>
+${stack(pool, pool)}${hallNote(item)}
+<fieldset><legend>${esc(t("When"))}</legend>${lines.join("")}</fieldset>
+<div class="form-group"><label>${esc(t("Strength"))}</label><input type="number" class="sots-curse-power" name="power" min="0" step="1"></div>${wordsField(t("Words"), "effect")}${limitLine("Curse", "effect", "escape")}${wordsField(t("Escape"), "escape")}`,
+    t("Cast"),
+    (form) => {
+      const data = new FormData(form);
+      const field = /** @type {HTMLInputElement|null} */ (form.querySelector(".sots-curse-power"));
+      // worked out for the caster, who may type another
+      if (field && !field.dataset.typed) field.value = String(powerOf(spent(pool, data.get("points")), data.getAll("when")));
+    },
+  );
+}
+
+/**
+ * What a curse's card says.
+ * @param {string} name who cast it
+ * @param {{power: number, effect: string, escape: string}} curse
+ * @param {string} victim
+ * @param {boolean} dies whether it cost the caster's life
+ */
+const curseHtml = (name, curse, victim, dies) => [
+  `<p><b>${esc(t("Says", { name, victim, n: curse.power }))}</b></p>`,
+  dies ? `<p>${esc(t("Dies", { name }))}</p>` : "",
+  curse.effect ? `<p>${esc(curse.effect)}</p>` : "",
+  curse.escape ? `<p data-sots-escape><b>${esc(t("Escape"))}:</b> ${esc(curse.escape)}</p>` : "",
+  `<button type="button" data-sots-curse>${esc(t("Lay", { victim }))}</button>`,
+].join("");
+
 /**
  * @param {any} item the hero's Corruption
  */
@@ -98,37 +150,20 @@ export async function castCurse(item) {
   const pool = poolWith(item);
   const last = dying(item?.parent);
   if (!isCorruption(item) || (pool < 1 && !last)) return;
-  const rows = getTable("curse");
-  // those a caster can name: the tokens in view, whoever they target first
-  const tokens = /** @type {any[]} */ (/** @type {any} */ (globalThis).canvas?.tokens?.placeables ?? []).filter((x) => x.visible && x.actor);
-  const aimed = /** @type {any} */ ([...(game.user?.targets ?? [])][0]);
-  const power = (/** @type {number} */ n, /** @type {unknown[]} */ when) => Math.max(0, when.map((i) => int(rows[int(i)]?.points)).reduce((a, b) => a + b, n));
-  const name = String(item.parent.name);
-  const got = await ask(
-    t("Title", { name }),
-    `<div class="form-group"><label>${esc(t("Victim"))}</label><input type="text" name="victim" value="${esc(aimed?.name ?? "")}" list="sots-curse-victims"><datalist id="sots-curse-victims">${[...new Set(tokens.map((x) => String(x.name)))].map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist></div>
-${stack(pool, pool)}${hallNote(item)}
-<fieldset><legend>${esc(t("When"))}</legend>${rows.map((r, i) => (r.dies && !last ? "" : `<label class="checkbox"><input type="checkbox" name="when" value="${i}"> ${esc(String(r.name ?? ""))} <small>${signed(int(r.points))}</small></label>`)).join("")}</fieldset>
-<div class="form-group"><label>${esc(t("Strength"))}</label><input type="number" class="sots-curse-power" name="power" min="0" step="1"></div>${wordsField(t("Words"), "effect")}${limitLine("Curse", "effect", "escape")}${wordsField(t("Escape"), "escape")}`,
-    t("Cast"),
-    (form) => {
-      const data = new FormData(form);
-      const field = /** @type {HTMLInputElement|null} */ (form.querySelector(".sots-curse-power"));
-      // worked out for the caster, who may type another
-      if (field && !field.dataset.typed) field.value = String(power(spent(pool, data.get("points")), data.getAll("when")));
-    },
-  );
+  const those = victims();
+  const got = await askCurse(item, pool, last, those);
   if (!got) return;
+  const name = String(item.parent.name);
+  const typed = (/** @type {string} */ key) => String(got[key] ?? "").trim();
   const points = spent(pool, got.points);
-  const victim = String(got.victim ?? "").trim();
-  const curse = { name: t("Name", { name }), power: got.power === "" ? power(points, got.when) : Math.max(0, int(got.power)), effect: String(got.effect ?? "").trim(), escape: String(got.escape ?? "").trim() };
-  const token = aimed?.name === victim ? aimed : tokens.find((x) => x.name === victim);
-  const who = victim || t("Someone");
+  const victim = typed("victim");
+  const curse = { name: t("Name", { name }), power: got.power === "" ? powerOf(points, got.when) : Math.max(0, int(got.power)), effect: typed("effect"), escape: typed("escape") };
+  const token = those.aimed?.name === victim ? those.aimed : those.tokens.find((x) => x.name === victim);
   const id = foundry.utils.randomID();
+  const dies = last && got.when.some((/** @type {string} */ i) => getTable("curse")[int(i)]?.dies);
   await pay(item, points, [`ChatMessage.${id}`]);
-  const dies = last && got.when.some((/** @type {string} */ i) => rows[int(i)]?.dies);
   if (dies) await mark(item.parent, /** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED, true);
-  await postCard(item.parent, `<p><b>${esc(t("Says", { name, victim: who, n: curse.power }))}</b></p>${dies ? `<p>${esc(t("Dies", { name }))}</p>` : ""}${curse.effect ? `<p>${esc(curse.effect)}</p>` : ""}${curse.escape ? `<p data-sots-escape><b>${esc(t("Escape"))}:</b> ${esc(curse.escape)}</p>` : ""}<button type="button" data-sots-curse>${esc(t("Lay", { victim: who }))}</button>`, { kind: "corruption", _id: id, flags: { curse: { ...curse, victim, uuid: String(token?.document?.uuid ?? "") } } });
+  await postCard(item.parent, curseHtml(name, curse, victim || t("Someone"), dies), { kind: "corruption", _id: id, flags: { curse: { ...curse, victim, uuid: String(token?.document?.uuid ?? "") } } });
 }
 
 /** What a glyph of this power comes to, in words: its effect's level and its Difficulties. */
@@ -183,7 +218,7 @@ async function onClick(button, message) {
   if (!game.user?.isGM) return;
   const curse = message?.getFlag(MODULE_ID, "curse");
   if (!curse || curse.laid) return;
-  const actor = /** @type {any} */ (curse.uuid ? foundry.utils.fromUuidSync(curse.uuid) : null)?.actor ?? game.actors?.getName(curse.victim);
+  const actor = /** @type {any} */ (curse.uuid ? foundry.utils.fromUuidSync(curse.uuid) : null)?.actor ?? game.actors.getName(curse.victim);
   if (!actor) {
     void ui.notifications?.warn(t("NoVictim", { name: curse.victim }));
     return;

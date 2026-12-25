@@ -44,7 +44,7 @@ async function begin(gm, player, items) {
     tab: (/** @type {string} */ name) => sheet.locator(`[data-action=tab][data-tab=${name}]`).first().click(),
     /** What the clues are checked against, on the GM's side. */
     ratings: () => gm.evaluate(async (i) => {
-      const { heroes } = await import(new URL("/modules/sots-extras/scripts/dashboard/dashboard.mjs", location.href).href);
+      const { heroes } = await import(new URL("/modules/sots-extras/scripts/dashboard/table-heroes.mjs", location.href).href);
       return heroes().find((/** @type {any} */ h) => h.id === i)?.ratings;
     }, id),
     async wear(/** @type {string} */ name, on = true) {

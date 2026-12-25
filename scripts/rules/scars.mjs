@@ -47,15 +47,15 @@ const rowOf = (n) => /** @type {Record<string, any>|undefined} */ (stages().find
 export function scarView(scene) {
   const n = scarOf(scene);
   if (!scene || (!n && !stages().length)) return null;
-  const row = n ? rowOf(n) : null;
+  const row = (n && rowOf(n)) || {};
   return {
     n,
-    effect: String(row?.effect ?? ""),
-    heals: String(row?.heals ?? ""),
-    cleanse: String(row?.cleanse ?? ""),
-    cleanses: row?.ability ? t("CleanseWith", { ability: String(row.ability) }) : t("Cleanse"),
-    enter: int(row?.loss) ? t(row?.lingers ? "Linger" : "Enter") : "",
-    ask: int(row?.cost) && row?.ability ? t("Ask") : "",
+    effect: String(row.effect ?? ""),
+    heals: String(row.heals ?? ""),
+    cleanse: String(row.cleanse ?? ""),
+    cleanses: row.ability ? t("CleanseWith", { ability: String(row.ability) }) : t("Cleanse"),
+    enter: int(row.loss) ? t(row.lingers ? "Linger" : "Enter") : "",
+    ask: int(row.cost) && row.ability ? t("Ask") : "",
   };
 }
 
@@ -95,43 +95,70 @@ function saveRow(row, now) {
  */
 const lossOf = (row, dark) => int((dark && row.dark) || row.loss);
 
-/**
- * The GM says who comes into a corrupted place, and it takes their Morale. A
- * click takes the heroes it has not hurt this scene, a right click asks.
- * @param {any} scene
- */
-export async function enterScar(scene) {
-  const right = boardAsked();
-  const n = scarOf(scene);
-  if (!game.user?.isGM || !rowOf(n)) return;
-  // the Corruption is a stage less with each range from where the sorcerer stood
+/** @typedef {{stage: number, name: string, row: Record<string, any>}} Spot a place in the scene, by its range from where the sorcerer stood, and the stage it is at */
+/** @typedef {ReturnType<typeof people>[number]} Person */
+
+/** Where in a corrupted scene someone may come in: it is a stage less with each range from where the sorcerer stood. */
+function spotsOf(/** @type {number} */ n) {
   const names = bandNames();
-  const spots = Array.from({ length: Math.min(n, Math.max(1, names.length)) }, (_, i) => ({ stage: n - i, name: names[i] ?? "", row: /** @type {Record<string, any>} */ (rowOf(n - i) ?? {}) })).filter((x) => int(x.row.loss));
-  if (!spots.length) return;
-  // Foundry's own daylight and night are 0 and 1; in between, the GM says
-  const level = Number(scene.environment?.darknessLevel ?? 0);
-  const night = level > 0;
-  const asked = right || (level > 0 && level < 1 && Boolean(int(spots[0].row.dark)));
+  /** @type {Spot[]} */
+  const spots = Array.from({ length: Math.min(n, Math.max(1, names.length)) }, (_, i) => ({ stage: n - i, name: names[i] ?? "", row: rowOf(n - i) ?? {} }));
+  return spots.filter((x) => int(x.row.loss));
+}
+
+const spotOf = (/** @type {Spot[]} */ spots, /** @type {Record<string, any>} */ got) => spots.find((x) => x.stage === Number(got.at)) ?? spots[0];
+
+/** The cell of a stage's row the board's loss stands for: that of the dark, where it has one. */
+const cellOf = (/** @type {Spot} */ { row }, /** @type {Record<string, any>} */ got) => ({ [got.dark && int(row.dark) ? "dark" : "loss"]: int(got.loss) });
+
+/** Someone in a scene, by id: a hero is one person, with or without a token here; a foe's tokens are each their own. */
+const idOf = (/** @type {Person} */ p) => String(p.hero?.id ?? p.uuid.split(".").at(-1));
+
+/** Those a place may hurt, each picked or not: the heroes it has not hurt this scene, or whoever is selected. */
+function crowdOf(/** @type {any} */ scene, /** @type {Person[]} */ all) {
   const hurt = scene.getFlag(MODULE_ID, HURT) ?? {};
-  // a hero is one person, with or without a token here; a foe's tokens are each their own
-  const idOf = (/** @type {{uuid: string, hero: any}} */ p) => String(p.hero?.id ?? p.uuid.split(".").at(-1));
-  const all = people().filter((p) => !lacksTrack(p.actor, "morale")).map((p) => ({ ...p, was: Boolean(hurt[idOf(p)]) }));
   const some = all.some((p) => p.picked);
-  const crowd = all.map((p) => ({ id: p.uuid, name: p.name, img: p.img, on: !p.was && (some ? p.picked : Boolean(p.hero)), note: p.was ? t("Already1") : "" }));
-  if (!asked && crowd.every((p) => !p.on)) {
-    void ui.notifications?.info(t("AllHurt"), { console: false });
-    return;
-  }
-  const spotOf = (/** @type {Record<string, any>} */ got) => spots.find((x) => x.stage === Number(got.at)) ?? spots[0];
-  const start = lossOf(spots[0].row, night);
-  const got = /** @type {any} */ (await ask(
+  return all.map((p) => {
+    const was = Boolean(hurt[idOf(p)]);
+    return { id: p.uuid, name: p.name, img: p.img, on: !was && (some ? p.picked : Boolean(p.hero)), note: was ? t("Already1") : "" };
+  });
+}
+
+/** Keeps the board in step with the place picked and the dark. */
+function followEnter(/** @type {HTMLFormElement} */ f, /** @type {Spot[]} */ spots) {
+  const field = (/** @type {string} */ name) => /** @type {HTMLInputElement} */ (f.elements.namedItem(name));
+  const look = (/** @type {Event} */ event) => {
+    const from = /** @type {HTMLInputElement|null} */ (event.target)?.name ?? "";
+    const { row } = spotOf(spots, { at: field("at").value });
+    if (from === "at") field("grit").checked = Boolean(row.grit);
+    if (from === "at" || from === "dark") field("loss").value = String(lossOf(row, field("dark").checked));
+    const dark = /** @type {HTMLElement|null} */ (f.querySelector("[data-dark]"));
+    if (dark) dark.hidden = !int(row.dark);
+    const says = f.querySelector(".sots-scar-does");
+    if (says) says.textContent = [row.lingers ? t("LingerDoes") : "", row.possess ? t("PossessDoes") : "", t("Once")].filter(Boolean).join(" ");
+  };
+  f.addEventListener("input", look);
+  look(new Event("open"));
+}
+
+/**
+ * Asks who comes in, where, and what it takes of them.
+ * @param {any} scene
+ * @param {Spot[]} spots
+ * @param {ReturnType<typeof crowdOf>} crowd
+ * @param {{asked: boolean, night: boolean}} how asked: whether the board is shown
+ */
+function askEnter(scene, spots, crowd, { asked, night }) {
+  const n = scarOf(scene);
+  const places = spots.map((x) => `<option value="${x.stage}">${esc(x.name ? t("Spot", { n: x.stage, range: x.name }) : t("Place", { n: x.stage }))}</option>`);
+  return ask(
     t("Place", { n }),
     `${head(scene, n)
     + sumRow({
       title: t("Morale"),
-      start: form(t("At"), `<select name="at">${spots.map((x) => `<option value="${x.stage}">${esc(x.name ? t("Spot", { n: x.stage, range: x.name }) : t("Place", { n: x.stage }))}</option>`).join("")}</select>`),
+      start: form(t("At"), `<select name="at">${places.join("")}</select>`),
       pieces: `<div class="form-group" data-dark><label>${esc(t("Dark"))}</label><input type="checkbox" name="dark" ${night ? "checked" : ""}></div>`,
-      final: form(t("Loses"), whole("loss", start)),
+      final: form(t("Loses"), whole("loss", lossOf(spots[0].row, night))),
     })
     }${form(t("Grit"), `<input type="checkbox" name="grit" ${spots[0].row.grit ? "checked" : ""}>`)}<p class="hint sots-scar-does"></p>${whoField(t("Who"), crowd)}`,
     t("Go"),
@@ -140,54 +167,71 @@ export async function enterScar(scene) {
       board: asked,
       many: ["who"],
       savers: (now) => {
-        const { row } = spotOf(now);
-        return saveRow(row, { [now.dark && int(row.dark) ? "dark" : "loss"]: int(now.loss) });
+        const spot = spotOf(spots, now);
+        return saveRow(spot.row, cellOf(spot, now));
       },
       follow: (f) => {
-        const field = (/** @type {string} */ name) => /** @type {HTMLInputElement} */ (f.elements.namedItem(name));
-        const look = (/** @type {Event} */ event) => {
-          const from = /** @type {HTMLInputElement} */ (event.target)?.name ?? "";
-          const { row } = spotOf({ at: field("at").value });
-          if (from === "at") field("grit").checked = Boolean(row.grit);
-          if (from === "at" || from === "dark") field("loss").value = String(lossOf(row, field("dark").checked));
-          const dark = /** @type {HTMLElement|null} */ (f.querySelector("[data-dark]"));
-          if (dark) dark.hidden = !int(row.dark);
-          const says = f.querySelector(".sots-scar-does");
-          if (says) says.textContent = [row.lingers ? t("LingerDoes") : "", row.possess ? t("PossessDoes") : "", t("Once")].filter(Boolean).join(" ");
-        };
-        f.addEventListener("input", look);
-        look(new Event("open"));
+        followEnter(f, spots);
       },
     },
-  ));
+  );
+}
+
+/** What a place does to one who comes in: the Morale they lose, or, where they may be possessed, the choice on a card of their own. */
+function hurts(/** @type {Person} */ p, /** @type {Spot} */ { row }, /** @type {number} */ loss, /** @type {boolean} */ grit) {
+  const soak = grit ? soakAgainst(p.actor, "morale", []) : 0;
+  const left = Math.max(0, loss - soak);
+  const chooses = Boolean(left && row.possess && p.hero);
+  const lossWord = () => {
+    if (chooses) return "Chooses";
+    return soak ? "LostGrit" : "Lost";
+  };
+  return { p, left, chooses, line: t(lossWord(), { name: p.name, n: left, loss, grit: soak }) };
+}
+
+/**
+ * The GM says who comes into a corrupted place, and it takes their Morale. A
+ * click takes the heroes it has not hurt this scene, a right click asks.
+ * @param {any} scene
+ */
+export async function enterScar(scene) {
+  const right = boardAsked();
+  const n = scarOf(scene);
+  const spots = game.user?.isGM && rowOf(n) ? spotsOf(n) : [];
+  if (!spots.length) return;
+  // Foundry's own daylight and night are 0 and 1; in between, the GM says
+  const level = Number(scene.environment?.darknessLevel ?? 0);
+  const asked = right || (level > 0 && level < 1 && Boolean(int(spots[0].row.dark)));
+  const all = people().filter((p) => !lacksTrack(p.actor, "morale"));
+  const crowd = crowdOf(scene, all);
+  if (!asked && crowd.every((p) => !p.on)) {
+    void ui.notifications?.info(t("AllHurt"), { console: false });
+    return;
+  }
+  const got = /** @type {any} */ (await askEnter(scene, spots, crowd, { asked, night: level > 0 }));
   if (!got) return;
-  const spot = spotOf(got);
+  const spot = spotOf(spots, got);
   if (got.save) {
-    await save(null, saveRow(spot.row, { [got.dark && int(spot.row.dark) ? "dark" : "loss"]: int(got.loss) }));
+    await save(null, saveRow(spot.row, cellOf(spot, got)));
     return;
   }
   const loss = int(got.loss);
   const who = all.filter((p) => got.who.includes(p.uuid));
   if (!who.length || !loss) return;
+  await comeIn(scene, spot, who.map((p) => hurts(p, spot, loss, Boolean(got.grit))), Boolean(got.dark));
+}
+
+/** Takes what a place takes of those who came in, and says so. */
+async function comeIn(/** @type {any} */ scene, /** @type {Spot} */ spot, /** @type {ReturnType<typeof hurts>[]} */ those, /** @type {boolean} */ dark) {
   const place = playerName(scene);
   /** @type {import("./undo.mjs").Change[]} */
   const changes = [];
-  /** @type {string[]} */
-  const lines = [];
-  /** @type {(() => Promise<void>)[]} */
-  const asks = [];
-  for (const p of who) {
-    const soak = got.grit ? soakAgainst(p.actor, "morale", []) : 0;
-    const left = Math.max(0, loss - soak);
-    // one who may be possessed chooses first, on a card of their own
-    if (left && spot.row.possess && p.hero) asks.push(() => reaches(p.actor, place, left));
-    else if (left) changes.push(...(await loseMorale(p.actor, left)));
-    lines.push(t(left && spot.row.possess && p.hero ? "Chooses" : soak ? "LostGrit" : "Lost", { name: p.name, n: left, loss, grit: soak }));
-  }
-  changes.push(...(await change(scene, Object.fromEntries(who.map((p) => [`flags.${MODULE_ID}.${HURT}.${idOf(p)}`, true])))));
-  const at = [spot.name, got.dark && int(spot.row.dark) ? t("Dark") : ""].filter(Boolean).join(", ");
-  await tell(null, `<p><b>${esc(place)}</b>: ${esc(t("Place", { n: spot.stage }))}${at ? ` (${esc(at)})` : ""}</p><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`, { changes });
-  for (const run of asks) await run();
+  for (const { p, left, chooses } of those) if (left && !chooses) changes.push(...(await loseMorale(p.actor, left)));
+  changes.push(...(await change(scene, Object.fromEntries(those.map(({ p }) => [`flags.${MODULE_ID}.${HURT}.${idOf(p)}`, true])))));
+  const at = [spot.name, dark && int(spot.row.dark) ? t("Dark") : ""].filter(Boolean).join(", ");
+  await tell(null, `<p><b>${esc(place)}</b>: ${esc(t("Place", { n: spot.stage }))}${at ? ` (${esc(at)})` : ""}</p><ul>${those.map((x) => `<li>${esc(x.line)}</li>`).join("")}</ul>`, { changes });
+  // one who may be possessed chooses last, on a card of their own
+  for (const { p, left, chooses } of those) if (chooses) await reaches(p.actor, place, left);
 }
 
 /**
@@ -268,7 +312,7 @@ export const scarButton = (n) => (stages().length ? `<button type="button" data-
 async function onClick(button) {
   if (!game.user?.isGM) return;
   // the table's scene is Foundry's active one
-  const scene = game.scenes?.active;
+  const scene = game.scenes.active;
   if (!scene) {
     void ui.notifications?.warn(t("NoScene"));
     return;

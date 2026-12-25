@@ -54,7 +54,7 @@ const cluesHtml = (a) =>
  * @param {any} a its flag
  */
 async function clueFolder(scene, a) {
-  const label = String(game.journal?.get(a.journal)?.name ?? a.book);
+  const label = String(game.journal?.contents.find((j) => j.id === a.journal)?.name ?? a.book);
   const root = await folderFor("Item", a.book, game.i18n?.format("SOTS-EXTRAS.Clue.Folder", { book: label }) ?? label, { kind: "clues" });
   return { root, scene: await folderFor("Item", a.book, String(scene.name), { scene: Number(a.n), parent: root, kind: "clues" }) };
 }

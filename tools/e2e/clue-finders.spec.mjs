@@ -4,7 +4,7 @@
  * Allegiance as its journal entry's uuid, and the clue sheet picks abilities and Allegiances, takes a
  * dropped journal entry, and lets the GM dismiss a name it could not link.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
 
 const OLD = "sots-extras hand clue";
@@ -81,6 +81,7 @@ test("clue finders are picks: Allegiances are uuids, the sheet picks and takes d
     await pc.sheet.render({ force: true });
     return pc.id;
   }, OLD);
+  await toTab(gm.locator(".sots-hero"), "general");
   const line = gm.locator(".sots-hero [data-entry=line1]");
   await expect(line).toBeVisible();
   const onLine = await gm.evaluateHandle((uuid) => {

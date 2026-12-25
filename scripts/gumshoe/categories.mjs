@@ -3,6 +3,7 @@
  * system's own shape, so the GM renames, adds or removes them in its settings.
  * They ship empty: no item, no value. Pure, so the unit tests check it.
  */
+import { mayHold } from "../find.mjs";
 
 /** @typedef {{name: string, type: "string"|"number"|"checkbox", default: string|number|boolean, min?: number}} Field */
 /** @typedef {{name: string, fields: Record<string, Field>}} Category */
@@ -34,8 +35,11 @@ const powers = () => ({
   wealth: number("Wealth given away that recharges it (one use, unless Uses says more)"),
 });
 
-/** What a disease or a curse does as it gets worse, a stage a field. */
-const stages = () => Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`stage${n}`, text(`Stage ${n}`)]));
+/** As many stages as the core book's diseases have. */
+const MOST_STAGES = 5;
+/** The fields of what a disease or a curse does as it gets worse, a stage a field. */
+export const STAGES = Array.from({ length: MOST_STAGES }, (_, i) => `stage${i + 1}`);
+const stages = () => Object.fromEntries(STAGES.map((id, i) => [id, text(`Stage ${i + 1}`)]));
 
 /** What one of a poison's effects goes on doing (scripts/rules/harm.mjs). */
 const harms = (/** @type {string} */ key, /** @type {string} */ name) => ({
@@ -81,7 +85,7 @@ export const isCarried = (/** @type {string} */ categoryId) => !NOT_CARRIED.has(
 export function withCategories(now) {
   const out = structuredClone(now);
   for (const [id, { name, fields }] of Object.entries(CATEGORIES)) {
-    out[id] = { name: out[id]?.name ?? name, fields: { ...structuredClone(fields), ...out[id]?.fields } };
+    out[id] = { name: mayHold(out, id)?.name ?? name, fields: { ...structuredClone(fields), ...mayHold(out, id)?.fields } };
   }
   return out;
 }

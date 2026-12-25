@@ -1426,6 +1426,15 @@
     "block":2,
     "abilities":["ridiculous-luck","vigilance","wilderness-mastery"],
     "own":{"name":{"op":"name","word":[3,4],"block":3},"text":[{"op":"text","block":16},{"op":"text","block":17}]},
+    "stands":[{"op":"text","block":4,"word":[4,-1]},{"op":"text","block":5,"word":[3,-1]},{"op":"text","block":6,"word":[2,-1]},{"op":"text","block":7,"word":[3,-1]}],
+    "pieces":[
+     {"is":"always","text":{"op":"text","block":12,"word":[0,57]}},
+     {"is":"always","text":{"op":"text","block":13,"word":[22,79]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[2,19]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[20,38]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[39,53]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[54,-1]}}
+    ],
     "note":[
      {"op":"text","block":4},
      {"op":"text","block":5},
@@ -1557,6 +1566,13 @@
     "block":2,
     "abilities":["forgotten-lore","laws-and-traditions","prophecy"],
     "own":{"name":{"op":"name","word":[3,4],"block":3},"text":[{"op":"text","block":13},{"op":"text","block":14},{"op":"text","block":15}]},
+    "stands":[{"op":"text","block":4,"word":[4,-1]},{"op":"text","block":5,"word":[3,-1]},{"op":"text","block":6,"word":[4,-1]},{"op":"text","block":7,"word":[2,-1]}],
+    "pieces":[
+     {"is":"spend","text":{"op":"text","block":15,"word":[2,21]}},
+     {"is":"spend","text":{"op":"text","block":15,"word":[22,38]}},
+     {"is":"spend","text":{"op":"text","block":15,"word":[39,58]}},
+     {"is":"spend","text":{"op":"text","block":15,"word":[59,-1]}}
+    ],
     "note":[
      {"op":"text","block":4},
      {"op":"text","block":5},
@@ -1683,6 +1699,13 @@
     "block":2,
     "abilities":["corruption","laws-and-traditions","ridiculous-luck"],
     "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":17},{"op":"text","block":18}]},
+    "stands":[{"op":"text","block":4,"word":[3,-1]},{"op":"text","block":5,"word":[2,-1]},{"op":"text","block":6,"word":[4,-1]},{"op":"text","block":7,"word":[3,-1]}],
+    "pieces":[
+     {"is":"spend","text":{"op":"text","block":18,"word":[2,30]}},
+     {"is":"spend","text":{"op":"text","block":18,"word":[31,68]}},
+     {"is":"spend","text":{"op":"text","block":18,"word":[69,86]}},
+     {"is":"spend","text":{"op":"text","block":18,"word":[87,-1]}}
+    ],
     "note":[
      {"op":"text","block":4},
      {"op":"text","block":5},
@@ -1801,6 +1824,17 @@
     "block":2,
     "abilities":["citys-secrets","felonious-intent","spot-frailty"],
     "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":16},{"op":"text","block":17},{"op":"text","block":18}]},
+    "stands":[{"op":"text","block":4,"word":[3,-1]},{"op":"text","block":5,"word":[3,-1]},{"op":"text","block":6,"word":[3,-1]},{"op":"text","block":7,"word":[3,-1]}],
+    "pieces":[
+     {"is":"always","text":{"op":"text","block":9}},
+     {"is":"always","text":{"op":"text","block":10}},
+     {"is":"spend","text":{"op":"text","block":18,"word":[2,21]}},
+     {"is":"spend","text":{"op":"text","block":18,"word":[22,34]}},
+     {"is":"spend","text":{"op":"text","block":18,"word":[35,43]}},
+     {"is":"spend","text":{"op":"text","block":18,"word":[44,59]}},
+     {"is":"spend","text":{"op":"text","block":18,"word":[60,78]}},
+     {"is":"spend","text":{"op":"text","block":18,"word":[79,-1]}}
+    ],
     "note":[
      {"op":"text","block":4},
      {"op":"text","block":5},
@@ -1947,6 +1981,15 @@
       {"op":"text","block":37}
      ]
     },
+    "stands":[{"op":"text","block":4,"word":[3,-1]},{"op":"text","block":5,"word":[2,-1]},{"op":"text","block":6,"word":[3,-1]},{"op":"text","block":7,"word":[3,-1]}],
+    "pieces":[
+     {"is":"always","text":{"op":"text","block":27,"word":[1,29]}},
+     {"is":"always","text":{"op":"text","block":27,"word":[30,52]}},
+     {"is":"always","text":{"op":"text","block":27,"word":[53,-1]}},
+     {"is":"spend","text":{"op":"text","block":26,"word":[2,30]}},
+     {"is":"spend","text":{"op":"text","block":26,"word":[31,51]}},
+     {"is":"spend","text":{"op":"text","block":26,"word":[52,-1]}}
+    ],
     "note":[
      {"op":"text","block":4},
      {"op":"text","block":5},
@@ -2084,6 +2127,17 @@
     "abilities":["felonious-intent","scurrilous-rumors","wilderness-mastery"],
     "forbidden":["liars-tell"],
     "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":14},{"op":"text","block":15},{"op":"text","block":16}]},
+    "stands":[{"op":"text","block":4,"word":[3,-1]},{"op":"text","block":5,"word":[3,-1]},{"op":"text","block":6,"word":[3,-1]},{"op":"text","block":7,"word":[3,-1]}],
+    "pieces":[
+     {"is":"always","text":{"op":"text","block":8,"word":[13,-1]}},
+     {"is":"always","text":{"op":"text","block":14,"word":[25,41]}},
+     {"is":"always","text":{"op":"text","block":15,"word":[16,32]}},
+     {"is":"always","text":{"op":"text","block":15,"word":[33,51]}},
+     {"is":"spend","text":{"op":"text","block":16,"word":[2,35]}},
+     {"is":"spend","text":{"op":"text","block":16,"word":[36,48]}},
+     {"is":"spend","text":{"op":"text","block":16,"word":[49,60]}},
+     {"is":"spend","text":{"op":"text","block":16,"word":[61,-1]}}
+    ],
     "note":[
      {"op":"text","block":4},
      {"op":"text","block":5},
@@ -2201,6 +2255,16 @@
      "name":{"op":"name","word":3,"block":3},
      "text":[{"op":"text","block":16},{"op":"text","block":17},{"op":"text","block":18},{"op":"text","block":19},{"op":"text","block":20},{"op":"text","block":21},{"op":"text","block":22}]
     },
+    "stands":[{"op":"text","block":4,"word":[3,-1]},{"op":"text","block":5,"word":[2,-1]},{"op":"text","block":6,"word":[3,-1]},{"op":"text","block":7,"word":[3,-1]}],
+    "pieces":[
+     {"is":"always","text":{"op":"text","block":22,"word":[1,-1]}},
+     {"is":"spend","text":{"op":"text","block":18,"word":[2,24]}},
+     {"is":"spend","text":{"op":"text","block":18,"word":[25,-1]}},
+     {"is":"spend","text":{"op":"text","block":19,"word":[0,17]}},
+     {"is":"spend","text":{"op":"text","block":19,"word":[18,-1]}},
+     {"is":"spend","text":{"op":"text","block":20}},
+     {"is":"spend","text":{"op":"text","block":21}}
+    ],
     "note":[
      {"op":"text","block":4},
      {"op":"text","block":5},
@@ -2342,6 +2406,15 @@
     "block":2,
     "abilities":["corruption","forgotten-lore","know-monstrosities"],
     "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":12},{"op":"text","block":13},{"op":"text","block":14}]},
+    "pieces":[
+     {"is":"always","text":{"op":"text","block":9,"word":[0,8]}},
+     {"is":"always","text":{"op":"text","block":9,"word":[9,-1]}},
+     {"is":"spend","text":{"op":"text","block":14,"word":[2,11]}},
+     {"is":"spend","text":{"op":"text","block":14,"word":[12,24]}},
+     {"is":"spend","text":{"op":"text","block":14,"word":[25,33]}},
+     {"is":"spend","text":{"op":"text","block":14,"word":[34,46]}},
+     {"is":"spend","text":{"op":"text","block":14,"word":[47,-1]}}
+    ],
     "note":[{"op":"text","block":4},{"op":"text","block":5},{"op":"text","block":6},{"op":"text","block":7},{"op":"text","block":8},{"op":"text","block":9},{"op":"text","block":10}],
     "faction":[{"op":"text","block":44},{"op":"text","block":45},{"op":"text","block":46}]
    }
@@ -2449,6 +2522,18 @@
     "block":2,
     "abilities":["forgotten-lore","scurrilous-rumors","tactics-of-death"],
     "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":14},{"op":"text","block":15},{"op":"text","block":16},{"op":"text","block":17}]},
+    "stands":[{"op":"text","block":4,"word":[3,-1]},{"op":"text","block":5,"word":[3,-1]},{"op":"text","block":6,"word":[3,-1]},{"op":"text","block":7,"word":[4,-1]}],
+    "pieces":[
+     {"is":"always","text":{"op":"text","block":10,"word":[0,14]}},
+     {"is":"always","text":{"op":"text","block":10,"word":[15,49]}},
+     {"is":"always","text":{"op":"text","block":11,"word":[0,13]}},
+     {"is":"spend","text":{"op":"text","block":16,"word":[2,17]}},
+     {"is":"spend","text":{"op":"text","block":16,"word":[18,22]}},
+     {"is":"spend","text":{"op":"text","block":16,"word":[23,48]}},
+     {"is":"spend","text":{"op":"text","block":16,"word":[49,58]}},
+     {"is":"spend","text":{"op":"text","block":16,"word":[59,-1]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[0,38]}}
+    ],
     "note":[
      {"op":"text","block":4},
      {"op":"text","block":5},
@@ -2673,6 +2758,16 @@
     "block":2,
     "abilities":["leechcraft","spirit-sight","wilderness-mastery"],
     "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":14},{"op":"text","block":15},{"op":"text","block":16},{"op":"text","block":17}]},
+    "stands":[{"op":"text","block":4,"word":[3,-1]},{"op":"text","block":5,"word":[2,-1]},{"op":"text","block":6,"word":[3,-1]},{"op":"text","block":7,"word":[3,-1]}],
+    "pieces":[
+     {"is":"always","text":{"op":"text","block":15,"word":[0,14]}},
+     {"is":"always","text":{"op":"text","block":15,"word":[15,-1]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[2,17]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[18,46]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[47,65]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[66,77]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[78,-1]}}
+    ],
     "note":[
      {"op":"text","block":4},
      {"op":"text","block":5},
@@ -2813,6 +2908,18 @@
     "block":2,
     "abilities":["citys-secrets","leechcraft","skulduggery"],
     "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":15},{"op":"text","block":16},{"op":"text","block":17},{"op":"text","block":18},{"op":"text","block":19}]},
+    "stands":[{"op":"text","block":4,"word":[3,-1]},{"op":"text","block":5,"word":[3,-1]},{"op":"text","block":6,"word":[1,-1]},{"op":"text","block":7,"word":[1,-1]}],
+    "pieces":[
+     {"is":"always","text":{"op":"text","block":18,"word":[0,15]}},
+     {"is":"always","text":{"op":"text","block":18,"word":[16,32]}},
+     {"is":"always","text":{"op":"text","block":18,"word":[33,-1]}},
+     {"is":"spend","text":{"op":"text","block":19,"word":[2,17]}},
+     {"is":"spend","text":{"op":"text","block":19,"word":[18,31]}},
+     {"is":"spend","text":{"op":"text","block":19,"word":[32,52]}},
+     {"is":"spend","text":{"op":"text","block":19,"word":[53,77]}},
+     {"is":"spend","text":{"op":"text","block":19,"word":[78,-1]}},
+     {"is":"swap","text":{"op":"text","block":26,"word":[26,48]},"abilities":["leechcraft","corruption"]}
+    ],
     "note":[
      {"op":"text","block":4},
      {"op":"text","block":5},
@@ -2942,6 +3049,14 @@
     "block":3,
     "abilities":["forgotten-lore","vigilance","wilderness-mastery"],
     "own":{"name":{"op":"name","word":[3,4],"block":4},"text":[{"op":"text","block":15},{"op":"text","block":16},{"op":"text","block":17}]},
+    "stands":[{"op":"text","block":5,"word":[4,15]},{"op":"text","block":6,"word":[2,19]},{"op":"text","block":7,"word":[2,10]},{"op":"text","block":8,"word":[2,20]}],
+    "pieces":[
+     {"is":"spend","text":{"op":"text","block":17,"word":[2,17]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[18,21]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[22,33]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[34,72]}},
+     {"is":"spend","text":{"op":"text","block":17,"word":[73,-1]}}
+    ],
     "note":[
      {"op":"text","block":5},
      {"op":"text","block":6},
@@ -3108,6 +3223,16 @@
     "block":3,
     "abilities":["prophecy","ridiculous-luck","tactics-of-death"],
     "own":{"name":{"op":"name","word":3,"block":4},"text":[{"op":"text","block":18},{"op":"text","block":19},{"op":"text","block":20},{"op":"text","block":21},{"op":"text","block":22}]},
+    "stands":[{"op":"text","block":5,"word":[3,22]},{"op":"text","block":6,"word":[2,-1]},{"op":"text","block":7,"word":[2,-1]},{"op":"text","block":8,"word":[3,23]}],
+    "pieces":[
+     {"is":"always","text":{"op":"text","block":22,"word":[1,20]}},
+     {"is":"always","text":{"op":"text","block":22,"word":[21,31]}},
+     {"is":"spend","text":{"op":"text","block":20,"word":[2,19]}},
+     {"is":"spend","text":{"op":"text","block":20,"word":[20,-1]}},
+     {"is":"spend","text":{"op":"text","block":21,"word":[0,21]}},
+     {"is":"spend","text":{"op":"text","block":21,"word":[22,51]}},
+     {"is":"spend","text":{"op":"text","block":22,"word":[32,-1]}}
+    ],
     "note":[
      {"op":"text","block":5},
      {"op":"text","block":6},
@@ -3295,6 +3420,15 @@
     "block":4,
     "abilities":["tactics-of-death","vigilance","wilderness-mastery"],
     "own":{"name":{"op":"name","word":3,"block":5},"text":[{"op":"text","block":19},{"op":"text","block":20},{"op":"text","block":21}]},
+    "stands":[{"op":"text","block":6,"word":[3,19]},{"op":"text","block":7,"word":[4,-1]},{"op":"text","block":8,"word":[2,-1]},{"op":"text","block":9,"word":[3,-1]}],
+    "pieces":[
+     {"is":"spend","text":{"op":"text","block":21,"word":[2,23]}},
+     {"is":"spend","text":{"op":"text","block":21,"word":[24,39]}},
+     {"is":"spend","text":{"op":"text","block":21,"word":[40,69]}},
+     {"is":"spend","text":{"op":"text","block":21,"word":[70,80]}},
+     {"is":"spend","text":{"op":"text","block":21,"word":[81,94]}},
+     {"is":"spend","text":{"op":"text","block":21,"word":[95,-1]}}
+    ],
     "note":[
      {"op":"text","block":6},
      {"op":"text","block":7},
@@ -3330,7 +3464,15 @@
    "journal":true
   },
   "article28":{"post":23818,"shape":"yt26jh","sort":"house","by":{"op":"text","block":0,"word":[1,-1]},"journal":true},
-  "article29":{"post":90036828,"shape":"1egixli","sort":"house","tag":"playtest","by":{"op":"text","block":0,"word":[1,-1]},"journal":true},
+  "article29":{
+   "post":90036828,
+   "shape":"1egixli",
+   "sort":"house",
+   "tag":"playtest",
+   "by":{"op":"text","block":0,"word":[1,-1]},
+   "rules":{"originAbilities":{"op":"number","block":6,"word":14},"originLeast":{"op":"number","block":19,"word":28},"originBest":{"op":"number","block":19,"word":31}},
+   "journal":true
+  },
   "article30":{
    "post":90205297,
    "shape":"16ynrdz",
@@ -3382,6 +3524,8 @@
      "block":6,
      "name":{"op":"name","block":6,"word":0},
      "text":[{"op":"text","block":6,"word":[10,-1]}],
+     "social":["taunt","intimidation","command"],
+     "pieces":[{"is":"ally","text":{"op":"text","block":6,"word":[21,-1]}}],
      "abilities":["felonious-intent","spot-frailty","tactics-of-death","wilderness-mastery"]
     },
     {
@@ -3390,6 +3534,7 @@
      "block":7,
      "name":{"op":"name","block":7,"word":0},
      "text":[{"op":"text","block":7,"word":[8,-1]}],
+     "pieces":[{"is":"ally","text":{"op":"text","block":7,"word":[8,-1]}}],
      "abilities":["citys-secrets","ridiculous-luck","scurrilous-rumors"],
      "own":["ability1"]
     },
@@ -3399,6 +3544,7 @@
      "block":8,
      "name":{"op":"name","block":8,"word":0},
      "text":[{"op":"text","block":8,"word":[6,-1]}],
+     "pieces":[{"is":"gear","text":{"op":"text","block":8,"word":[6,22]}},{"is":"swap","text":{"op":"text","block":8,"word":[23,-1]},"abilities":["prophecy","laws-and-traditions"]}],
      "abilities":["leechcraft","prophecy","spirit-sight"],
      "own":["ability2"]
     },
@@ -3408,6 +3554,7 @@
      "block":9,
      "name":{"op":"name","block":9,"word":0},
      "text":[{"op":"text","block":9,"word":[7,-1]}],
+     "pieces":[{"is":"spend","text":{"op":"text","block":9,"word":[7,-1]}}],
      "abilities":["know-monstrosities","vigilance","wilderness-mastery"],
      "own":["ability2"]
     },
@@ -3417,6 +3564,8 @@
      "block":10,
      "name":{"op":"name","block":10,"word":0},
      "text":[{"op":"text","block":10,"word":[10,-1]}],
+     "social":["taunt"],
+     "pieces":[{"is":"gear","text":{"op":"text","block":10,"word":[10,-1]}}],
      "abilities":["felonious-intent","know-monstrosities","spot-frailty","tactics-of-death"]
     },
     {
@@ -3425,6 +3574,7 @@
      "block":11,
      "name":{"op":"name","block":11,"word":0},
      "text":[{"op":"text","block":11,"word":[9,-1]}],
+     "pieces":[{"is":"always","text":{"op":"text","block":11,"word":[44,-1]}}],
      "abilities":["laws-and-traditions","spirit-sight","spot-frailty","vigilance"]
     },
     {
@@ -3433,6 +3583,8 @@
      "block":12,
      "name":{"op":"name","block":12,"word":0},
      "text":[{"op":"text","block":12,"word":[10,-1]}],
+     "social":["charm","trustworthy"],
+     "pieces":[{"is":"gear","text":{"op":"text","block":12,"word":[10,23]}},{"is":"swap","text":{"op":"text","block":12,"word":[24,49]},"abilities":["ability2","leechcraft"]}],
      "abilities":["laws-and-traditions","spirit-sight","tactics-of-death"],
      "own":["ability2"]
     },
@@ -3442,6 +3594,7 @@
      "block":13,
      "name":{"op":"name","block":13,"word":0},
      "text":[{"op":"text","block":13,"word":[7,-1]}],
+     "pieces":[{"is":"gear","text":{"op":"text","block":13,"word":[7,19]}}],
      "abilities":["forgotten-lore","prophecy","scurrilous-rumors"],
      "own":["ability1"]
     },
@@ -3451,6 +3604,7 @@
      "block":14,
      "name":{"op":"name","block":14,"word":0},
      "text":[{"op":"text","block":14,"word":[7,-1]}],
+     "pieces":[{"is":"gear","text":{"op":"text","block":14,"word":[16,21]}}],
      "abilities":["know-monstrosities","skulduggery","vigilance","wilderness-mastery"]
     },
     {
@@ -3459,6 +3613,7 @@
      "block":15,
      "name":{"op":"name","block":15,"word":0},
      "text":[{"op":"text","block":15,"word":[8,-1]}],
+     "pieces":[{"is":"swap","text":{"op":"text","block":15,"word":[14,-1]},"abilities":["scurrilous-rumors","vigilance"]}],
      "abilities":["citys-secrets","ridiculous-luck","scurrilous-rumors","skulduggery"]
     },
     {
@@ -3467,6 +3622,7 @@
      "block":16,
      "name":{"op":"name","block":16,"word":0},
      "text":[{"op":"text","block":16,"word":[7,-1]}],
+     "pieces":[{"is":"gear","text":{"op":"text","block":16,"word":[7,17]}},{"is":"gear","text":{"op":"text","block":16,"word":[38,-1]}}],
      "abilities":["corruption","forgotten-lore","ridiculous-luck"],
      "own":["ability2"]
     },
@@ -3476,9 +3632,15 @@
      "block":17,
      "name":{"op":"name","block":17,"word":0},
      "text":[{"op":"text","block":17,"word":[6,-1]}],
+     "pieces":[{"is":"gear","text":{"op":"text","block":17,"word":[6,25]}},{"is":"swap","text":{"op":"text","block":17,"word":[26,-1]},"abilities":["prophecy","tactics-of-death"]}],
      "abilities":["forgotten-lore","leechcraft","prophecy"],
      "own":["ability1"]
-    }
+    },
+    {"key":"name1","kind":"name","block":28,"name":{"op":"name","block":28,"word":[8,9]},"text":[{"op":"text","block":28,"word":[14,-1]}],"abilities":["felonious-intent"]},
+    {"key":"sphere1","kind":"sphere","block":29,"name":{"op":"name","block":29,"word":8},"text":[{"op":"text","block":29,"word":[9,15]}]},
+    {"key":"sphere2","kind":"sphere","block":29,"name":{"op":"name","block":29,"word":16},"text":[{"op":"text","block":29,"word":[17,21]}]},
+    {"key":"sphere3","kind":"sphere","block":29,"name":{"op":"name","block":29,"word":22},"text":[{"op":"text","block":29,"word":[23,27]}]},
+    {"key":"sphere4","kind":"sphere","block":29,"name":{"op":"name","block":29,"word":29},"text":[{"op":"text","block":29,"word":[30,36]}]}
    ],
    "rules":{"foeMook":{"op":"number","block":53,"word":14},"foeNamed":{"op":"number","block":53,"word":18},"foeBoss":{"op":"number","block":53,"word":29},"foeLegend":{"op":"number","block":53,"word":37}},
    "journal":true

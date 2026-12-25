@@ -38,7 +38,13 @@ export const reached = (levels, points) => levels.reduce((/** @type {Level|null}
  * @param {number} repute as the table has it
  * @returns {Repute}
  */
-export const reputeFrom = (repute) => ({ kind: repute > 0 ? "high" : repute < 0 ? "low" : "", most: Math.abs(int(repute)), now: Math.abs(int(repute)) });
+export const reputeFrom = (repute) => {
+  const highOrLow = () => {
+    if (repute > 0) return "high";
+    return repute < 0 ? "low" : "";
+  };
+  return ({ kind: highOrLow(), most: Math.abs(int(repute)), now: Math.abs(int(repute)) });
+};
 
 /**
  * A hero's Repute. A sheet from before it had a place of its own has the level picked, and a mark for each point used.

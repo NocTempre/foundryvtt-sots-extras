@@ -9,6 +9,7 @@ import { getTable, paletteColor, seedTable } from "../rules/table-store.mjs";
 import { abilityKey, roleOf } from "./abilities.mjs";
 import { CIRCLES, TRACKS, groupRows, sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
+import { houseAbility } from "../rules/option-items.mjs";
 
 seedTable("abilityGroups", groupRows);
 
@@ -67,13 +68,15 @@ export function addedAbilities() {
  */
 export async function giveTableBlanks(actor, have) {
   const known = printed();
-  const data = abilityGroups()
+  const data = await Promise.all(abilityGroups()
     .flatMap((g) => g.abilities.map((a) => ({ ...a, kind: g.kind, group: g.name })))
     .filter((a) => a.key && !have.has(a.key) && !known.has(a.key))
-    .map((a) => {
+    .map(async (a) => {
+      const house = await houseAbility(a.key);
+      if (house) return { ...house, name: a.name || house.name, system: { ...house.system, categoryId: a.group }, flags: { [MODULE_ID]: { ...house.flags[MODULE_ID], key: a.key } } };
       const general = a.kind === "general";
       return { name: a.name || a.key, type: general ? "generalAbility" : "investigativeAbility", system: { categoryId: a.group, rating: 0, pool: 0, min: 0, max: general ? CIRCLES.general : CIRCLES.investigative }, flags: { [MODULE_ID]: { key: a.key } } };
-    });
+    }));
   if (data.length) await actor.createEmbeddedDocuments("Item", data);
 }
 

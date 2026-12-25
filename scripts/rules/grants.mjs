@@ -87,7 +87,7 @@ function adventureNow() {
 
 /**
  * The rows the rules give for each reason, with the page that says so.
- * @type {Record<string, {page: string, rows: (heroes: any[]) => Grant[]}>}
+ * @type {Partial<Record<string, {page: string, rows: (heroes: any[]) => Grant[]}>>}
  */
 const REASONS = {
   begin: { page: "SotS p. 97", rows: (heroes) => [{ kind: "refill", pick: "investigative" }, ...(sanctumOf() ? [{ kind: "refill", pick: "sanctum" }] : []), { kind: "renew" }, ...unbinding(heroes)] },
@@ -197,15 +197,23 @@ function rowHtml(g, heroes, given = false) {
   const { kind, n = 1, all = !g.who, who = [], each = false, good = "", when, on = !when } = g;
   const reward = when !== undefined;
   const counted = kind in COUNTED || kind.startsWith(ABILITY);
-  const name = kind.startsWith(ABILITY) ? kind.slice(ABILITY.length) : kind ? t(`Kinds.${kind}`) : t("More");
+  const rowName = () => {
+    if (kind.startsWith(ABILITY)) return kind.slice(ABILITY.length);
+    return kind ? t(`Kinds.${kind}`) : t("More");
+  };
+  const name = rowName();
   const known = (/** @type {string} */ type) => abilities.filter((i) => i.type === type).map((i) => `<option value="${esc(ABILITY + i.name)}" ${kind === ABILITY + i.name ? "selected" : ""}>${esc(i.name)}</option>`).join("");
   const kinds = `${kind ? "" : `<option value="">${esc(t("Pick"))}</option>`}${Object.entries(KINDS).map(([group, list]) => `<optgroup label="${esc(t(`Groups.${group}`))}">${options(list, "Kinds", kind)}</optgroup>`).join("")}${["investigativeAbility", "generalAbility"].map((type) => `<optgroup label="${esc(t(`Groups.${type}`))}">${known(type)}</optgroup>`).join("")}`;
   const shares = kind === "temporary" ? `<select data-g="each" aria-label="${esc(t("Whose"))}"><option value="">${esc(t("Shared"))}</option><option value="each" ${each ? "selected" : ""}>${esc(t("Each"))}</option></select>` : "";
   const line = (/** @type {string} */ key, /** @type {string} */ label, /** @type {string} */ value) => `<label class="sots-grant-line"><b>${esc(t(label))}</b> <input type="text" data-g="${key}" value="${esc(value)}"></label>`;
-  const lines = `${reward ? line("when", "If", String(when)) : ""}${kind === "temporary" ? line("good", "Good", good) : ""}`;
-  const people = isHall(g) ? "" : shares && !each
-    ? shares
-    : `${shares}<label class="sots-grant-all"><input type="checkbox" data-g="all" ${all ? "checked" : ""}> ${esc(t("All"))}</label><span class="sots-grant-who">${heroes.map((a) => `<label><input type="checkbox" data-g="who" value="${esc(a.id)}" ${all || who.includes(a.id) ? "checked" : ""} ${all ? "disabled" : ""}> ${esc(a.name)}</label>`).join("")}</span>`;
+  const lines = `${reward ? line("when", "If", when) : ""}${kind === "temporary" ? line("good", "Good", good) : ""}`;
+  const peopleField = () => {
+    if (isHall(g)) return "";
+    return shares && !each
+      ? shares
+      : `${shares}<label class="sots-grant-all"><input type="checkbox" data-g="all" ${all ? "checked" : ""}> ${esc(t("All"))}</label><span class="sots-grant-who">${heroes.map((a) => `<label><input type="checkbox" data-g="who" value="${esc(a.id)}" ${all || who.includes(a.id) ? "checked" : ""} ${all ? "disabled" : ""}> ${esc(a.name)}</label>`).join("")}</span>`;
+  };
+  const people = peopleField();
   return `<div class="sots-grant" data-kind="${esc(kind)}" ${given ? "data-given" : ""} ${reward ? "data-reward" : ""} style="--sots-extras-dot: ${esc(colorOf(kind, abilities))}">${reward ? `<input type="checkbox" class="sots-grant-on" data-g="on" ${on ? "checked" : ""} aria-label="${esc(t("Happened", { name }))}" data-tooltip>` : ""}<div class="sots-grant-what"><select data-g="kind" aria-label="${esc(kind ? t("Instead", { name }) : t("What"))}">${kinds}</select>${detail(g)}</div><div class="sots-grant-n">${counted ? stackHtml({ name, value: Math.max(0, int(n)), max: 99, input: 'data-g="n"', pile: "disabled" }) : ""}</div><div class="sots-grant-people">${people}</div><button type="button" class="sots-grant-drop" data-grant-drop aria-label="${esc(t("Drop", { name }))}"><i class="fa-solid fa-xmark" inert></i></button>${lines}<small class="sots-grant-says">${esc(says(g, heroes))}</small></div>`;
 }
 
@@ -254,6 +262,25 @@ function rowIn(row) {
   };
 }
 
+/** The factions and the lands the heroes' sheets name, as lists to pick from. */
+function namesHtml(/** @type {any[]} */ heroes) {
+  const sheets = heroes.map((a) => a.getFlag(MODULE_ID, "sheet"));
+  const factions = [...sheets.flatMap((s) => factionsFor(s?.land)).map((f) => f.name), ...sheets.flatMap((s) => read("allegiances", s?.allegiances).map((x) => x.name))];
+  const lands = sheets.flatMap((s) => [s?.land, ...(landsOf(s)?.aside ?? []).map((x) => x.land)]);
+  const list = (/** @type {string} */ id, /** @type {string[]} */ names) => `<datalist id="${id}">${[...new Set(names.filter(Boolean))].sort((a, b) => a.localeCompare(b)).map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>`;
+  return `${list("sots-grant-factions", factions)}${list("sots-grant-lands", lands)}`;
+}
+
+/** The pick of the adventure that ends, where the world has any. */
+const adventurePick = () => (adventures().length ? `<select name="adventure" aria-label="${esc(t("Which"))}" data-tooltip><option value="">${esc(t("NoAdventure"))}</option>${adventures().map((j) => `<option value="${esc(j.id)}">${esc(j.name)}</option>`).join("")}</select>` : "");
+
+/** The window's first line: the reason, and, while no Grant button is being set up, the adventure and the buttons beside it. */
+function topHtml(/** @type {string} */ reason, /** @type {Side|""} */ side) {
+  const known = !reason || reason in REASONS;
+  const buttons = `<button type="button" class="sots-more" data-grant-keep data-tooltip="${esc(t("KeepRewards"))}">${esc(t("Keep"))}</button><button type="button" class="sots-more" data-grant-shares>${esc(t("Shares"))}</button>`;
+  return `<div class="sots-grant-top"><label for="sots-grant-reason">${esc(t("Reason"))}</label><select id="sots-grant-reason" name="reason"><option value="">${esc(t("NoReason"))}</option>${options([...Object.keys(REASONS), "custom"], "Reasons", known ? reason : "custom")}</select><input type="text" name="said" aria-label="${esc(t("Said"))}" placeholder="${esc(t("Said"))}" value="${esc(known ? "" : reason)}">${side ? "" : adventurePick()}<small class="sots-grant-page"></small>${side ? "" : buttons}</div>`;
+}
+
 /**
  * The window, for a grant of any kind.
  * @param {{who?: any[], rows?: Grant[], reason?: string, side?: Side|""}} [start] who: heroes it is opened for; side: the Grant button it sets up
@@ -265,34 +292,39 @@ export async function openGrants({ who = [], rows = [], reason = "", side = "" }
     void ui.notifications?.info(t("NoParty"));
     return;
   }
-  const whose = who.length ? { all: false, who: who.map((a) => String(a.id)) } : { all: true };
-  const factions = new Set([...heroes.flatMap((a) => factionsFor(a.getFlag(MODULE_ID, "sheet")?.land)).map((f) => f.name), ...heroes.flatMap((a) => read("allegiances", a.getFlag(MODULE_ID, "sheet")?.allegiances).map((x) => x.name))].filter(Boolean));
-  const lands = new Set(heroes.flatMap((a) => {
-    const sheet = a.getFlag(MODULE_ID, "sheet");
-    return [sheet?.land, ...(landsOf(sheet)?.aside ?? []).map((x) => x.land)];
-  }).filter(Boolean));
-  const list = (/** @type {string} */ id, /** @type {Set<string>} */ names) => `<datalist id="${id}">${[...names].sort((a, b) => a.localeCompare(b)).map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>`;
-  const known = !reason || reason in REASONS;
-  const content = `${boardHead({ name: t("Title"), who: side ? t(`Sets.${side}`) : "" })}<div class="sots-grant-top"><label for="sots-grant-reason">${esc(t("Reason"))}</label><select id="sots-grant-reason" name="reason"><option value="">${esc(t("NoReason"))}</option>${options([...Object.keys(REASONS), "custom"], "Reasons", known ? reason : "custom")}</select><input type="text" name="said" aria-label="${esc(t("Said"))}" placeholder="${esc(t("Said"))}" value="${esc(known ? "" : reason)}">${side || !adventures().length ? "" : `<select name="adventure" aria-label="${esc(t("Which"))}" data-tooltip><option value="">${esc(t("NoAdventure"))}</option>${adventures().map((j) => `<option value="${esc(j.id)}">${esc(j.name)}</option>`).join("")}</select>`}<small class="sots-grant-page"></small>${side ? "" : `<button type="button" class="sots-more" data-grant-keep data-tooltip="${esc(t("KeepRewards"))}">${esc(t("Keep"))}</button>`}${side ? "" : `<button type="button" class="sots-more" data-grant-shares>${esc(t("Shares"))}</button>`}</div>
-<div class="sots-grant-list">${rows.map((g) => rowHtml(g, heroes)).join("")}</div><button type="button" class="sots-more" data-grant-more><i class="fa-solid fa-plus" inert></i> ${esc(t("More"))}</button>${list("sots-grant-factions", factions)}${list("sots-grant-lands", lands)}`;
-  /** @type {HTMLFormElement|null} */
-  let form = null;
-  const got = await ask(t("Title"), content, t(side ? "Once" : "Give"), side ? { keep: t("Keep") } : {}, {
-    cls: "sots-grants",
-    width: WIDTHS.wide,
-    follow: (/** @type {HTMLFormElement} */ drawn) => {
-      form = drawn;
-      follow(drawn, heroes, whose);
-    },
-  });
-  if (!got || !form) return;
-  const given = rowsIn(form);
-  const said = got.reason === "custom" ? String(got.said).trim() : String(got.reason);
+  const got = await askGrants(heroes, who.length ? { all: false, who: who.map((a) => String(a.id)) } : { all: true }, { rows, reason, side });
+  if (!got) return;
+  const { rows: given, said } = got;
   if (side && got.keep) {
     await keepSetup(side, { reason: said, rows: given });
     return;
   }
-  await give({ rows: given.filter((g) => g.on !== false), heroes, reason: said, side, adventure: ENDS.includes(said) ? (/** @type {any} */ (game.journal)?.get(String(got.adventure ?? ""))?.name ?? "") : "" });
+  const ended = ENDS.includes(said) ? /** @type {any} */ (game.journal)?.get(got.adventure) : null;
+  await give({ rows: given.filter((g) => g.on !== false), heroes, reason: said, side, adventure: ended?.name ?? "" });
+}
+
+/**
+ * Shows the window and answers with what was picked: the rows, the reason in
+ * the rules' word or the GM's own, and whether to keep it for a Grant button.
+ * @param {any[]} heroes
+ * @param {Partial<Grant>} whose who a new row is for
+ * @param {{rows: Grant[], reason: string, side: Side|""}} start
+ */
+async function askGrants(heroes, whose, { rows, reason, side }) {
+  const content = `${boardHead({ name: t("Title"), who: side ? t(`Sets.${side}`) : "" })}${topHtml(reason, side)}
+<div class="sots-grant-list">${rows.map((g) => rowHtml(g, heroes)).join("")}</div><button type="button" class="sots-more" data-grant-more><i class="fa-solid fa-plus" inert></i> ${esc(t("More"))}</button>${namesHtml(heroes)}`;
+  /** @type {{form?: HTMLFormElement}} */
+  const shown = {};
+  const got = await ask(t("Title"), content, t(side ? "Once" : "Give"), side ? { keep: t("Keep") } : {}, {
+    cls: "sots-grants",
+    width: WIDTHS.wide,
+    follow: (/** @type {HTMLFormElement} */ drawn) => {
+      shown.form = drawn;
+      follow(drawn, heroes, whose);
+    },
+  });
+  if (!got || !shown.form) return null;
+  return { rows: rowsIn(shown.form), said: got.reason === "custom" ? String(got.said).trim() : String(got.reason), adventure: got.adventure ?? "", keep: Boolean(got.keep) };
 }
 
 /**
@@ -324,7 +356,7 @@ function follow(form, heroes, whose) {
     for (const row of list.querySelectorAll("[data-given], [data-reward]")) row.remove();
     const own = rewardsOf(picked()).rows ?? [];
     const rows = (REASONS[reason.value]?.rows(heroes) ?? []).filter((g) => g.kind !== "advance" || !own.some((r) => r.kind === "advance"));
-    list.insertAdjacentHTML("afterbegin", [...rows.map((g) => rowHtml({ ...g, ...whose }, heroes, true)), ...own.map((g) => rowHtml({ ...g, when: String(g.when ?? "") }, heroes))].join(""));
+    list.insertAdjacentHTML("afterbegin", [...rows.map((g) => rowHtml({ ...g, ...whose }, heroes, true)), ...own.map((g) => rowHtml({ ...g, when: (g.when ?? "") }, heroes))].join(""));
     shown();
   };
   const announce = (/** @type {HTMLElement} */ row) => {
@@ -394,104 +426,176 @@ async function keepRewards(id, rows) {
 }
 
 /**
+ * @typedef {object} Gift all that one hero is given, before any of it is written
+ * @property {any} actor the hero
+ * @property {Record<string, any>} sheet the hero's sheet as it will stand
+ * @property {Record<string, unknown>} flags what is written on the hero
+ * @property {Partial<Record<string, Record<string, unknown>>>} items what is written on each of the hero's items, by id
+ * @property {boolean} back whether the ranks spent points wore off come back with those points
+ * @property {any[]} gone items that end
+ * @property {any[]} news items to be made
+ * @property {any[]} over effects that end
+ * @property {import("./undo.mjs").Ended[]} bound bonds that end
+ */
+
+/** Writes a value on the sheet a hero will have. */
+const put = (/** @type {Gift} */ gift, /** @type {string} */ key, /** @type {unknown} */ value) => {
+  gift.sheet[key] = value;
+  gift.flags[`flags.${MODULE_ID}.sheet.${key}`] = value;
+};
+
+const putAll = (/** @type {Gift} */ gift, /** @type {Record<string, unknown>} */ values) => {
+  for (const [k, v] of Object.entries(values)) put(gift, k, v);
+};
+
+const setItem = (/** @type {Gift} */ { items }, /** @type {any} */ item, /** @type {Record<string, unknown>} */ values) => {
+  items[item.id] = { ...items[item.id], ...values };
+};
+
+/** A number of an item, with what the rows before gave it. */
+const numberAt = (/** @type {Gift} */ { items }, /** @type {any} */ item, /** @type {string} */ path) => int(items[item.id]?.[path] ?? foundry.utils.getProperty(item, path));
+
+/** Fills the pools of the abilities picked, never below what is there. */
+function fillPools(/** @type {Gift} */ gift, /** @type {(i: any) => boolean} */ which) {
+  for (const i of gift.actor.items.filter((/** @type {any} */ x) => String(x.type).endsWith("Ability") && which(x))) setItem(gift, i, { "system.pool": Math.max(numberAt(gift, i, "system.pool"), numberAt(gift, i, "system.rating") + (gift.back ? wornOff(i) : 0)) });
+}
+
+const isTrack = (/** @type {any} */ i) => Boolean(i.system.linkToResource) && ["health", "morale"].includes(i.system.resourceId);
+
+/** Ends the injuries that last. */
+function healLasting(/** @type {Gift} */ { actor, flags }) {
+  for (const k of ["health", "morale"]) if (int(actor.getFlag(MODULE_ID, "lasting")?.[k])) flags[`flags.${MODULE_ID}.lasting.${k}`] = 0;
+}
+
+/**
+ * What each refill does.
+ * @type {Partial<Record<string, (gift: Gift) => void>>}
+ */
+const REFILLS = {
+  general: (gift) => {
+    fillPools(gift, (i) => i.type === "generalAbility" && !isTrack(i));
+  },
+  tracks: (gift) => {
+    fillPools(gift, isTrack);
+  },
+  lasting: healLasting,
+  investigative: (gift) => {
+    fillPools(gift, (i) => i.type === "investigativeAbility");
+    const allies = read("allegiances", gift.sheet.allegiances);
+    if (allies.some((a) => a.pool < a.rating)) put(gift, "allegiances", allies.map((a) => ({ ...a, pool: Math.max(a.pool, a.rating) })));
+  },
+};
+
+/** Days of rest: Health and Morale come back a little, and after enough of them the lasting injuries end. */
+function restDays(/** @type {Gift} */ gift, /** @type {number} */ n) {
+  const rules = rulesValues();
+  const { items } = gift.actor;
+  for (const i of items.filter(isTrack)) setItem(gift, i, { "system.pool": Math.max(numberAt(gift, i, "system.pool"), Math.min(numberAt(gift, i, "system.rating"), numberAt(gift, i, "system.pool") + n * int(rules.restHeals))) });
+  if (int(rules.restClears) > 0 && n >= int(rules.restClears)) healLasting(gift);
+  // a day's rest, and what a blade drank that day is forgotten
+  for (const i of items) if (i.getFlag(MODULE_ID, "drunk")) setItem(gift, i, { [`flags.${MODULE_ID}.drunk`]: 0 });
+}
+
+/** A new adventure: what gear lends comes back with the hero's own points, and what works once an adventure works again. */
+function renewAll(/** @type {Gift} */ gift) {
+  const { actor, sheet, flags } = gift;
+  for (const i of actor.items) {
+    const givenBack = USED.filter((k) => i.getFlag(MODULE_ID, k) && (k !== "used" || usesOf(i)?.renews));
+    if (givenBack.length) setItem(gift, i, Object.fromEntries(givenBack.map((k) => [`flags.${MODULE_ID}.${k}`, ["lent", "used", "reputeUsed"].includes(k) ? 0 : false])));
+  }
+  gift.over = endingAnew(actor);
+  if (namesOf(actor).used) flags[`flags.${MODULE_ID}.names.used`] = false;
+  const best = read("best", sheet.best);
+  if (best.some((b) => b.mark)) put(gift, "best", best.map((b) => ({ ...b, mark: false })));
+}
+
+/** What ends with an adventure: bonds, a Lifestyle, glyphs, or the abilities that were for it alone. */
+function endWith(/** @type {Gift} */ gift, /** @type {string|undefined} */ pick) {
+  if (pick === "bonds") gift.bound = bondsOf([gift.actor]);
+  else if (pick === "lifestyle") putAll(gift, { lifestyleLevel: 0, lifestylePaid: [], repute: reputeFrom(0) });
+  else gift.gone.push(...(pick === "glyphs" ? fading(gift.actor) : temporariesOf(gift.actor)));
+}
+
+/** Ranks in an ability, with their points; a hero without it gets it as another hero's sheet has it. */
+function giveRanks(/** @type {Gift} */ gift, /** @type {string} */ ability, /** @type {number} */ n) {
+  const has = gift.actor.items.find((/** @type {any} */ i) => i.name === ability && i.type.endsWith("Ability") && !temporaryOf(i));
+  if (has) {
+    const [to, max] = [numberAt(gift, has, "system.rating") + n, int(has.system.max)];
+    setItem(gift, has, { "system.rating": to, "system.pool": numberAt(gift, has, "system.pool") + n, ...(max > 0 && max < to ? { "system.max": to } : {}) });
+    return;
+  }
+  // another hero's sheet has it: this one gets the same, with these ranks alone
+  const from = abilitiesOf(partyHeroes()).find((i) => i.name === ability)?.toObject();
+  if (from) gift.news.push({ type: from.type, name: from.name, img: from.img, flags: from.flags, system: { ...from.system, rating: n, pool: n } });
+}
+
+/**
+ * What a row of each kind gives a hero.
+ * @type {Partial<Record<string, (gift: Gift, g: Grant, n: number) => void>>}
+ */
+const GIVES = {
+  refill: (gift, { pick = "" }) => {
+    REFILLS[pick]?.(gift);
+  },
+  days: (gift, _g, n) => {
+    if (n) restDays(gift, n);
+  },
+  renew: renewAll,
+  ends: (gift, { pick }) => {
+    endWith(gift, pick);
+  },
+  // the ranks stay whole under the land they are of; home is the one with no name
+  aside: (gift, { name }) => {
+    putAll(gift, comeTo(gift.sheet, name || t("Abroad")));
+  },
+  back: (gift) => {
+    putAll(gift, comeTo(gift.sheet, ""));
+  },
+  advance: (gift, _g, n) => {
+    if (n) put(gift, "advanceEarned", Math.max(0, int(gift.sheet.advanceEarned)) + n);
+  },
+  temporary: (gift, { id, name = "", pick }, n) => {
+    gift.news.push(temporaryItem(gift.actor, { id: String(id), name, group: String(pick), ranks: n }, n));
+  },
+  wealth: (gift, _g, n) => {
+    if (n) put(gift, "wealth", wealthOf(gift.sheet.wealth) + n);
+  },
+};
+
+/** Gives a hero what one row says. */
+function giveRow(/** @type {Gift} */ gift, /** @type {Grant} */ g) {
+  const { kind, name } = g;
+  const n = int(g.n);
+  if (kind in GIVES) GIVES[kind]?.(gift, g, n);
+  else if (kind in OWES && n && name) put(gift, "allegiances", owe(gift.sheet.allegiances, foundry.utils.randomID(), { name, ...OWES[/** @type {keyof typeof OWES} */ (kind)], points: n, uuid: factionLink(name) }, allegianceKey));
+  else if (kind.startsWith(ABILITY) && n) giveRanks(gift, kind.slice(ABILITY.length), n);
+}
+
+/** Writes all a hero is given; what it answers is for the Undo. */
+async function writeGift(/** @type {Gift} */ { actor, flags, items, gone, news, over, bound }) {
+  const kept = Object.entries(items).filter(([id]) => gone.every((i) => i.id !== id));
+  const changes = [...(Object.keys(flags).length ? await change(actor, flags) : []), ...(await changeItems(actor, kept.map(([id, u]) => ({ _id: id, ...u }))))];
+  const ended = [...gone.map((i) => ({ on: String(actor.uuid), type: "Item", data: i.toObject() })), ...over.map((e) => ({ on: String(actor.uuid), data: e.toObject() })), ...bound];
+  await endBonds(bound);
+  if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone.map((i) => i.id));
+  if (over.length) await actor.deleteEmbeddedDocuments("ActiveEffect", over.map((e) => e.id));
+  const made = news.length ? (await actor.createEmbeddedDocuments("Item", news)).map((/** @type {any} */ i) => String(i.uuid)) : [];
+  return { changes, ended, made };
+}
+
+/**
  * Everything a hero is given, worked out before any of it is written.
  * @param {any} actor
  * @param {Grant[]} rows
  * @param {Side|""} side
  */
 async function giveTo(actor, rows, side) {
-  const rules = rulesValues();
-  const sheet = foundry.utils.deepClone(actor.getFlag(MODULE_ID, "sheet") ?? {});
-  /** @type {Record<string, unknown>} */
-  const flags = {};
-  const put = (/** @type {string} */ key, /** @type {unknown} */ value) => {
-    sheet[key] = value;
-    flags[`flags.${MODULE_ID}.sheet.${key}`] = value;
-  };
-  /** @type {Record<string, Record<string, unknown>>} */
-  const items = {};
-  const set = (/** @type {any} */ item, /** @type {Record<string, unknown>} */ values) => {
-    items[item.id] = { ...items[item.id], ...values };
-  };
-  const at = (/** @type {any} */ item, /** @type {string} */ path) => int(items[item.id]?.[path] ?? foundry.utils.getProperty(item, path));
-  const fill = (/** @type {(i: any) => boolean} */ which) => {
-    for (const i of actor.items.filter((/** @type {any} */ x) => String(x.type).endsWith("Ability") && which(x))) set(i, { "system.pool": Math.max(at(i, "system.pool"), at(i, "system.rating") + (back ? wornOff(i) : 0)) });
-  };
-  // the ranks spent points wore off come back with those points
-  const back = rows.some((r) => r.kind === "refill" && r.pick === "investigative");
-  const track = (/** @type {any} */ i) => Boolean(i.system.linkToResource) && ["health", "morale"].includes(i.system.resourceId);
-  const heal = () => {
-    for (const k of ["health", "morale"]) if (int(actor.getFlag(MODULE_ID, "lasting")?.[k])) flags[`flags.${MODULE_ID}.lasting.${k}`] = 0;
-  };
-  const owes = (/** @type {{name: string, side: "for"|"against", points: number, ranks: boolean, uuid: string}} */ o) => {
-    put("allegiances", owe(sheet.allegiances, foundry.utils.randomID(), o, allegianceKey));
-  };
-  /** @type {any[]} */
-  const gone = [];
-  /** @type {any[]} */
-  const news = [];
-  /** @type {any[]} */
-  let over = [];
-  /** @type {import("./undo.mjs").Ended[]} */
-  let bound = [];
-  /** @type {string[]} */
-  const gained = [];
-  for (const g of rows) {
-    const { kind, pick, name = "" } = g;
-    const n = int(g.n);
-    if (kind === "refill") {
-      if (pick === "general") fill((i) => i.type === "generalAbility" && !track(i));
-      if (pick === "tracks") fill(track);
-      if (pick === "lasting") heal();
-      if (pick === "investigative") {
-        fill((i) => i.type === "investigativeAbility");
-        if (read("allegiances", sheet.allegiances).some((a) => a.pool < a.rating)) put("allegiances", read("allegiances", sheet.allegiances).map((a) => ({ ...a, pool: Math.max(a.pool, a.rating) })));
-      }
-    } else if (kind === "days" && n) {
-      for (const i of actor.items.filter(track)) set(i, { "system.pool": Math.max(at(i, "system.pool"), Math.min(at(i, "system.rating"), at(i, "system.pool") + n * int(rules.restHeals))) });
-      if (int(rules.restClears) > 0 && n >= int(rules.restClears)) heal();
-      // a day's rest, and what a blade drank that day is forgotten
-      for (const i of actor.items) if (i.getFlag(MODULE_ID, "drunk")) set(i, { [`flags.${MODULE_ID}.drunk`]: 0 });
-    } else if (kind === "renew") {
-      // what gear lends comes back with the hero's own points
-      for (const i of actor.items) {
-        const givenBack = USED.filter((k) => i.getFlag(MODULE_ID, k) && (k !== "used" || usesOf(i)?.renews));
-        if (givenBack.length) set(i, Object.fromEntries(givenBack.map((k) => [`flags.${MODULE_ID}.${k}`, ["lent", "used", "reputeUsed"].includes(k) ? 0 : false])));
-      }
-      over = endingAnew(actor);
-      if (namesOf(actor).used) flags[`flags.${MODULE_ID}.names.used`] = false;
-      if (read("best", sheet.best).some((b) => b.mark)) put("best", read("best", sheet.best).map((b) => ({ ...b, mark: false })));
-    } else if (kind === "ends" && pick === "bonds") bound = bondsOf([actor]);
-    else if (kind === "ends" && pick === "lifestyle") for (const [k, v] of Object.entries({ lifestyleLevel: 0, lifestylePaid: [], repute: reputeFrom(0) })) put(k, v);
-    else if (kind === "ends") gone.push(...(pick === "glyphs" ? fading(actor) : temporariesOf(actor)));
-    // the ranks stay whole under the land they are of; home is the one with no name
-    else if (kind === "aside" || kind === "back") for (const [k, v] of Object.entries(comeTo(sheet, kind === "back" ? "" : name || t("Abroad")))) put(k, v);
-    else if (kind === "advance" && n) put("advanceEarned", Math.max(0, int(sheet.advanceEarned)) + n);
-    else if (kind === "temporary") news.push(temporaryItem(actor, { id: String(g.id), name, group: String(pick), ranks: n }, n));
-    else if (kind === "wealth" && n) put("wealth", wealthOf(sheet.wealth) + n);
-    else if (kind in OWES && n && name) owes({ name, ...OWES[/** @type {keyof typeof OWES} */ (kind)], points: n, uuid: factionLink(name) });
-    else if (kind.startsWith(ABILITY) && n) {
-      const has = actor.items.find((/** @type {any} */ i) => i.name === kind.slice(ABILITY.length) && i.type.endsWith("Ability") && !temporaryOf(i));
-      if (has) {
-        const [to, max] = [at(has, "system.rating") + n, int(has.system.max)];
-        set(has, { "system.rating": to, "system.pool": at(has, "system.pool") + n, ...(max > 0 && max < to ? { "system.max": to } : {}) });
-      } else {
-        // another hero's sheet has it: this one gets the same, with these ranks alone
-        const from = abilitiesOf(partyHeroes()).find((i) => i.name === kind.slice(ABILITY.length))?.toObject();
-        if (from) news.push({ type: from.type, name: from.name, img: from.img, flags: from.flags, system: { ...from.system, rating: n, pool: n } });
-      }
-    }
-    if (isGain(g)) gained.push(wordsOf(g));
-  }
+  /** @type {Gift} */
+  const gift = { actor, sheet: foundry.utils.deepClone(actor.getFlag(MODULE_ID, "sheet") ?? {}), flags: {}, items: {}, back: rows.some((r) => r.kind === "refill" && r.pick === "investigative"), gone: [], news: [], over: [], bound: [] };
+  for (const g of rows) giveRow(gift, g);
   // the GM's own share, so that a Grant button gives it once
-  if (side) put("given", { ...sheet.given, [side]: int(sheet.given?.[side]) + rows.reduce((sum, g) => sum + (g.kind === side ? int(g.n) : 0), 0) });
-  const changes = [...(Object.keys(flags).length ? await change(actor, flags) : []), ...(await changeItems(actor, Object.entries(items).filter(([id]) => gone.every((i) => i.id !== id)).map(([id, u]) => ({ _id: id, ...u }))))];
-  const ended = [...gone.map((i) => ({ on: String(actor.uuid), type: "Item", data: i.toObject() })), ...over.map((e) => ({ on: String(actor.uuid), data: e.toObject() })), ...bound];
-  await endBonds(bound);
-  if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone.map((i) => i.id));
-  if (over.length) await actor.deleteEmbeddedDocuments("ActiveEffect", over.map((e) => e.id));
-  const made = news.length ? (await actor.createEmbeddedDocuments("Item", news)).map((/** @type {any} */ i) => String(i.uuid)) : [];
-  return { changes, ended, made, gained };
+  if (side) put(gift, "given", { ...gift.sheet.given, [side]: int(gift.sheet.given?.[side]) + rows.reduce((sum, g) => sum + (g.kind === side ? int(g.n) : 0), 0) });
+  return { ...(await writeGift(gift)), gained: rows.filter(isGain).map(wordsOf) };
 }
 
 /** Whether a row is for the journal: what a hero keeps, and Allegiances out of reach and back; a refill or a rest is not. */
@@ -516,61 +620,88 @@ const shared = (/** @type {Grant} */ g) => isHall(g) || (g.kind === "temporary" 
 /** Whether a row gives anything at all: a kind picked, a number that is not 0, a faction with a name. */
 const counts = (/** @type {Grant} */ { kind, n, name }) => Boolean(kind) && (kind in COUNTED || kind.startsWith(ABILITY) ? int(n) > 0 : true) && (kind in OWES || kind === "temporary" ? Boolean(name) : true);
 
+/** Whether a row is for this hero. */
+const forHero = (/** @type {Grant} */ g, /** @type {any} */ a) => !shared(g) && (Boolean(g.all) || Boolean(g.who?.includes(String(a.id))));
+
+/** The rows that give anything, to anyone here; an ability for one adventure gets its id. */
+const givable = (/** @type {Grant[]} */ rows, /** @type {any[]} */ heroes) => rows.filter(counts).map((g) => (g.kind === "temporary" ? { ...g, id: foundry.utils.randomID() } : g)).filter((g) => shared(g) || g.all || g.who?.some((id) => heroes.some((a) => a.id === id)));
+
+/** Gives each hero their own rows, one after another; what it answers is for the Undo. */
+async function giveHeroes(/** @type {any[]} */ reached, /** @type {Grant[]} */ kept, /** @type {string} */ why, /** @type {Side|""} */ side) {
+  const all = {
+    changes: /** @type {import("./undo.mjs").Change[]} */ ([]),
+    ended: /** @type {import("./undo.mjs").Ended[]} */ ([]),
+    made: /** @type {string[]} */ ([]),
+    lines: /** @type {{on: string, id: string}[]} */ ([]),
+  };
+  for (const actor of reached) {
+    const did = await inTurn(actor, () => giveTo(actor, kept.filter((g) => forHero(g, actor)), side));
+    all.changes.push(...did.changes);
+    all.ended.push(...did.ended);
+    all.made.push(...did.made);
+    const id = await granted(actor, { why, what: did.gained });
+    if (id) all.lines.push({ on: String(actor.uuid), id });
+  }
+  return all;
+}
+
+/**
+ * Keeps the party's list of abilities for this adventure, which are the party's to share.
+ * @param {Grant[]} kept
+ * @param {any[]} heroes
+ * @param {ReturnType<typeof temporaries>} had the list before
+ */
+async function listTemporaries(kept, heroes, had) {
+  const added = kept.filter((g) => g.kind === "temporary");
+  if (added.length && !partyActor() && heroes[0]) await setMember(String(heroes[0].id), true);
+  const party = partyActor();
+  const over = kept.some((g) => g.kind === "ends" && g.pick === "temporary");
+  // what a hero left out still has stays on the list
+  const stays = over ? had.filter((e) => heroes.some((a) => temporariesOf(a).some((/** @type {any} */ i) => temporaryOf(i) === e.id))) : had;
+  const now = added.reduce((list, g) => add(TEMPORARY, list, String(g.id), { name: g.name, group: g.pick, ranks: int(g.n), each: g.each, good: g.good }), stays);
+  return party && (added.length || now.length !== had.length) ? change(party, { [`flags.${MODULE_ID}.${TEMPORARY}`]: now }) : [];
+}
+
+/** What the rows of the sanctum give it. */
+async function giveHall(/** @type {Grant[]} */ kept) {
+  const points = kept.filter((g) => g.kind === "sanctum").reduce((sum, g) => sum + int(g.n), 0);
+  return [...(points ? await givePoints(points) : []), ...(kept.some((g) => isHall(g) && g.kind === "refill") ? await renewHall() : [])];
+}
+
+/** Whom a row went to, in words. */
+function whom(/** @type {Grant} */ g, /** @type {any[]} */ reached) {
+  if (isHall(g)) return listOf(sanctumNames());
+  if (shared(g)) return t("Shared");
+  return g.all ? t("All") : reached.filter((a) => forHero(g, a)).map((a) => a.name).join(", ");
+}
+
 /**
  * Gives what the rows say, and says so on a card.
  * @param {{rows: Grant[], heroes: any[], reason?: string, side?: Side|"", adventure?: string}} what reason: one of the rules' own, or words; adventure: the name of the one that ends
  */
 async function give({ rows, heroes, reason = "", side = "", adventure = "" }) {
-  const kept = rows.filter(counts).map((g) => (g.kind === "temporary" ? { ...g, id: foundry.utils.randomID() } : g)).filter((g) => shared(g) || g.all || g.who?.some((id) => heroes.some((a) => a.id === id)));
+  const kept = givable(rows, heroes);
   if (!kept.length) {
     void ui.notifications?.info(t("Nothing"));
     return;
   }
   const why = [reason in REASONS ? t(`Reasons.${reason}`) : reason, adventure].filter(Boolean).join(": ");
-  const forHero = (/** @type {Grant} */ g, /** @type {any} */ a) => !shared(g) && (g.all || Boolean(g.who?.includes(String(a.id))));
-  /** @type {import("./undo.mjs").Change[]} */
-  const changes = [];
-  /** @type {import("./undo.mjs").Ended[]} */
-  const ended = [];
-  /** @type {string[]} */
-  const made = [];
-  /** @type {{on: string, id: string}[]} */
-  const lines = [];
   const had = temporaries();
   const reached = heroes.filter((a) => kept.some((g) => forHero(g, a)));
-  for (const actor of reached) {
-    const did = await inTurn(actor, () => giveTo(actor, kept.filter((g) => forHero(g, actor)), side));
-    changes.push(...did.changes);
-    ended.push(...did.ended);
-    made.push(...did.made);
-    const id = await granted(actor, { why, what: did.gained });
-    if (id) lines.push({ on: String(actor.uuid), id });
-  }
-  // abilities for this adventure are the party's to share; what a hero left out still has stays on its list
-  const added = kept.filter((g) => g.kind === "temporary");
-  if (added.length && !partyActor() && heroes[0]) await setMember(String(heroes[0].id), true);
-  const party = partyActor();
-  const over = kept.some((g) => g.kind === "ends" && g.pick === "temporary");
-  const now = added.reduce((list, g) => add(TEMPORARY, list, String(g.id), { name: g.name, group: g.pick, ranks: int(g.n), each: g.each, good: g.good }), over ? had.filter((e) => heroes.some((a) => temporariesOf(a).some((/** @type {any} */ i) => temporaryOf(i) === e.id))) : had);
-  if (party && (added.length || now.length !== had.length)) changes.push(...(await change(party, { [`flags.${MODULE_ID}.${TEMPORARY}`]: now })));
-  const points = kept.filter((g) => g.kind === "sanctum").reduce((sum, g) => sum + int(g.n), 0);
-  if (points) changes.push(...(await givePoints(points)));
-  if (kept.some((g) => isHall(g) && g.kind === "refill")) changes.push(...(await renewHall()));
+  const { changes, ended, made, lines } = await giveHeroes(reached, kept, why, side);
+  changes.push(...(await listTemporaries(kept, heroes, had)), ...(await giveHall(kept)));
   // a rest's tokens come once, however long it lasts
   const n = kept.filter((g) => g.kind === "tokens").reduce((sum, g) => sum + int(g.n) * reached.filter((a) => forHero(g, a)).length, 0);
   if (n) await changeRefresh((pool) => ({ value: pool.value + n }));
   const pool = refreshPool();
-  const whom = (/** @type {Grant} */ g) => (isHall(g) ? listOf(sanctumNames()) : shared(g) ? t("Shared") : g.all ? t("All") : reached.filter((a) => forHero(g, a)).map((a) => a.name).join(", "));
-  const sayings = [
-    ...kept.map((g) => t("Did.row", { what: wordsOf(g), who: whom(g) })),
-  ];
-  await tell(null, `${why ? `<p><b>${esc(why)}</b></p>` : ""}${sayings.map((s) => `<p>${esc(s)}</p>`).join("")}`, { changes, made, ended, lines, tokens: n && pool ? { pool: pool.id, n } : null, by: t("Title") });
+  const said = kept.map((g) => `<p>${esc(t("Did.row", { what: wordsOf(g), who: whom(g, reached) }))}</p>`).join("");
+  await tell(null, `${why ? `<p><b>${esc(why)}</b></p>` : ""}${said}`, { changes, made, ended, lines, tokens: n && pool ? { pool: pool.id, n } : null, by: t("Title") });
   // a disease that moves in the time gone by asks for its test
   if (["end", "momentous"].includes(reason)) await askResist(reached, "adventure");
   for (const g of kept.filter((x) => x.kind === "days")) await askResist(reached.filter((a) => forHero(g, a)), "day", int(g.n));
 }
 
-/** @returns {Record<string, {reason: string, rows: Grant[]}>} what each Grant button gives */
+/** @returns {Partial<Record<string, {reason: string, rows: Grant[]}>>} what each Grant button gives */
 const setups = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, SETUPS) ?? {};
 
 /** The GM's share of each side, by the rules value that holds it. */
@@ -631,13 +762,13 @@ export async function openShares() {
     const typed = Object.fromEntries(keys.map((k) => [k, /** @type {HTMLInputElement} */ (form.elements.namedItem(k)).value]).filter(([, v]) => v !== "").map(([k, v]) => [k, Math.max(0, int(v))]));
     if (Object.keys(typed).length) await setRules(typed);
   };
-  /** @type {HTMLFormElement|null} */
-  let form = null;
+  /** @type {{form?: HTMLFormElement}} */
+  const shown = {};
   const got = await ask(t("Shares"), content, t("Keep"), {}, {
     cls: "sots-grant-shares",
     width: WIDTHS.note,
     follow: (/** @type {HTMLFormElement} */ drawn) => {
-      form = drawn;
+      shown.form = drawn;
       const sideOf = (/** @type {Event} */ e) => /** @type {Side|undefined} */ (/** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest("[data-grant-side]"))?.dataset.grantSide);
       drawn.addEventListener("click", (e) => {
         const side = sideOf(e);
@@ -651,7 +782,7 @@ export async function openShares() {
       });
     },
   });
-  if (got && form) await save(form);
+  if (got && shown.form) await save(shown.form);
 }
 
 export function registerGrants() {

@@ -41,7 +41,13 @@ export const rangesOf = (combat) => fieldOf(combat?.getFlag(MODULE_ID, FLAG));
  */
 export function aroundOf(combat) {
   return {
-    people: combat.combatants.filter((/** @type {any} */ c) => c.actor).map((/** @type {any} */ c) => ({ id: String(c.id), side: c.actor.type === "pc" ? "hero" : isFoe(c) ? "foe" : "ally" })),
+    people: combat.combatants.filter((/** @type {any} */ c) => c.actor).map((/** @type {any} */ c) => {
+      const whichSide = () => {
+        if (c.actor.type === "pc") return "hero";
+        return isFoe(c) ? "foe" : "ally";
+      };
+      return ({ id: String(c.id), side: whichSide() });
+    }),
     up: String(combat.combatant?.id ?? ""),
     also: actsWith(combat.combatant).slice(1).map((/** @type {any} */ c) => String(c.id)),
     at: `${combat.round}.${combat.turn}${againOf(combat) ? `.${againOf(combat)}` : ""}`,
@@ -107,7 +113,7 @@ function startsField(/** @type {any} */ app, /** @type {HTMLElement} */ element)
   const now = Number(combat.getFlag(MODULE_ID, STARTS)) || 0;
   const label = document.createElement("label");
   label.className = "sots-extras sots-fight-range";
-  label.innerHTML = `${esc(game.i18n?.localize("SOTS-EXTRAS.Maps.Apart") ?? "")} <select><option value="0">${esc(game.i18n?.localize("SOTS-EXTRAS.Maps.Later") ?? "")}</option>${names.map((name, i) => (name ? `<option value="${i + 1}" ${now === i + 1 ? "selected" : ""}>${esc(name)}</option>` : "")).join("")}</select>`;
+  label.innerHTML = `${esc(game.i18n.localize("SOTS-EXTRAS.Maps.Apart"))} <select><option value="0">${esc(game.i18n.localize("SOTS-EXTRAS.Maps.Later"))}</option>${names.map((name, i) => (name ? `<option value="${i + 1}" ${now === i + 1 ? "selected" : ""}>${esc(name)}</option>` : "")).join("")}</select>`;
   label.querySelector("select")?.addEventListener("change", (event) => {
     void combat.setFlag(MODULE_ID, STARTS, Number(/** @type {HTMLSelectElement} */ (event.target).value));
   });

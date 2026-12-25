@@ -24,7 +24,7 @@ export const namesIn = (/** @type {unknown} */ said) => textOf(said).split(/,|\b
 
 /**
  * What one of a poison's two effects goes on doing, by the fields of its item; null for nothing the rules count.
- * @param {Record<string, any>} fields
+ * @param {Record<string, any>|undefined} fields
  * @param {"minor"|"severe"} effect
  * @returns {Harm|null}
  */

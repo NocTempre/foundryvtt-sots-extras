@@ -45,3 +45,10 @@ export const trimmed = (/** @type {unknown} */ value) => (typeof value === "stri
  * @returns {string}
  */
 export const listOf = (names, type = "conjunction") => /** @type {any} */ (game.i18n).getListFormatter({ type }).format(names);
+
+/**
+ * The start of a longer text, ending on a whole word.
+ * @param {string} text
+ * @param {number} most how many letters, at most
+ */
+export const startOf = (text, most) => (text.length > most ? `${text.slice(0, most).replace(/\s+\S*$/u, "")}…` : text);

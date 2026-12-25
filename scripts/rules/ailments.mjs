@@ -57,9 +57,11 @@ export function registerAilments() {
     const wakes = effect === "severe" ? whole(now.system.fields.severeWakes) : 0;
     const none = { formula: "", rounds: null, more: 0, lower: [], adds: 0, long: false };
     const on = harm || wakes ? await putHarm(now.parent, { from: now.id, name: now.name, icon: now.img, harm: harm ?? none, bare: true, wakes }) : null;
-    const says = effect
-      ? `${t(`Field.${effect}`)}: ${lines.find((l) => l.field === effect)?.text ?? ""}`
-      : stage ? `${t("Stage", { n: stage, most: stages })}: ${stageText}` : t("Clear");
+    const lineOf = () => {
+      if (effect) return `${t(`Field.${effect}`)}: ${lines.find((l) => l.field === effect)?.text ?? ""}`;
+      return stage ? `${t("Stage", { n: stage, most: stages })}: ${stageText}` : t("Clear");
+    };
+    const says = lineOf();
     await tell(now.parent, `<p>${esc(t(passed ? "Held" : "Gave", { name: now.parent.name, item: now.name }))}</p><p>${esc(says)}</p>`, { changes, made: on ? [on.uuid] : [] });
   });
 }

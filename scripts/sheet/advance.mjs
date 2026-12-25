@@ -31,7 +31,8 @@ const PRICES = { general: "advanceGeneral", track: "advanceTrack", investigative
  */
 const moveCost = (/** @type {number} */ earned) => {
   const n = /** @type {unknown} */ (rulesValues().advanceMove);
-  return typeof n !== "number" ? null : earned <= int(rulesValues().advancePoints) ? 0 : Math.max(0, int(n));
+  if (typeof n !== "number") return null;
+  return earned <= int(rulesValues().advancePoints) ? 0 : Math.max(0, int(n));
 };
 
 /** Whether there is anything to raise a rank with: a price the rules hold, or ranks the party shares. */
@@ -46,9 +47,13 @@ export function advanceRow(sheet) {
   const { left } = advancement(sheet);
   const size = Math.max(0, int(rulesValues().advanceInvestigative));
   const { groups, short } = inGroups(left, size);
+  const whichSays = () => {
+    if (!size) return "";
+    return groups ? t(groups === 1 ? "Ready" : "ReadyMany", { n: groups }) : t("ToNext", { n: short });
+  };
   return {
     pips: groupedPips({ n: left, size, color: paletteColor("advance"), label: t("LeftSays", { n: left }) }),
-    says: !size ? "" : groups ? t(groups === 1 ? "Ready" : "ReadyMany", { n: groups }) : t("ToNext", { n: short }),
+    says: whichSays(),
   };
 }
 
@@ -96,7 +101,13 @@ const mine = (actor, id) => actor.items.find((/** @type {any} */ i) => temporary
 const movable = (actor) =>
   [...actor.items]
     .filter((i) => ["generalAbility", "investigativeAbility"].includes(i.type) && !temporaryOf(i))
-    .map((i) => ({ id: i.id, name: i.name, color: i.system.linkToResource ? paletteColor(i.system.resourceId) : groupColor(groupOf(i)), rating: int(i.system.rating), kind: i.type === "investigativeAbility" ? "investigative" : i.system.linkToResource ? "track" : "general" }))
+    .map((i) => {
+      const whichKind = () => {
+        if (i.type === "investigativeAbility") return "investigative";
+        return i.system.linkToResource ? "track" : "general";
+      };
+      return ({ id: i.id, name: i.name, color: i.system.linkToResource ? paletteColor(i.system.resourceId) : groupColor(groupOf(i)), rating: int(i.system.rating), kind: whichKind() });
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
 
 /**
@@ -109,78 +120,100 @@ function rankBy(item, by) {
   return change(item, { "system.rating": to, "system.pool": by > 0 ? pool + by : Math.min(pool, to), ...(max > 0 && max < to ? { "system.max": to } : {}) });
 }
 
+/**
+ * @typedef {object} Taken what a hero took
+ * @property {import("../rules/undo.mjs").Change[]} changes what it changed on the sheet
+ * @property {string[]} made what it added, by uuid
+ * @property {{text: string, cost: number}[]} paid each thing paid for with points, and its cost
+ * @property {string[]} shared what came off the party's temporary abilities
+ * @property {{id: string, n: number}[]} sides the Allegiances that move, and by how many ranks
+ */
+
+/**
+ * Takes one line of what a hero could.
+ * @param {any} actor
+ * @param {import("./advance-board.mjs").Line|undefined} line
+ * @param {{key: string, n: number, cost: number}} rise
+ * @param {Taken} taken
+ */
+async function takeRise(actor, line, { key, n: asked, cost }, taken) {
+  const [kind, id] = key.split(":", 2);
+  const temporary = kind === TEMPORARY;
+  const entry = temporary ? temporaries().find((e) => e.id === id) : null;
+  // another hero may have taken some while the window was open
+  const n = temporary ? Math.min(asked, entry ? leftOf(entry) : 0) : asked;
+  if (!line || !n) return;
+  const text = `${line.name} ${line.have} → ${line.have + n * line.step}`;
+  if (temporary) taken.shared.push(text);
+  else taken.paid.push({ text, cost });
+  const item = temporary ? mine(actor, id) : actor.items.get(id);
+  if (item) taken.changes.push(...(await rankBy(item, n)));
+  else if (entry) taken.made.push(...(await takeTemporary(actor, entry, n)));
+  else if (kind === "ally" || kind === "enemy") taken.sides.push({ id, n: n * line.step });
+}
+
+/** Moves ranks between a hero's abilities, all for one price. */
+async function moveRanks(/** @type {any} */ actor, /** @type {{id: string, by: number}[]} */ changed, /** @type {number} */ cost, /** @type {Taken} */ { paid, changes }) {
+  if (!changed.length) return;
+  const moves = changed.map(({ id, by }) => ({ item: actor.items.get(id), by }));
+  paid.push({ text: moves.map(({ item, by }) => `${item.name} ${int(item.system.rating)} → ${int(item.system.rating) + by}`).join(", "), cost });
+  for (const { item, by } of moves) changes.push(...(await rankBy(item, by)));
+}
+
+/** The hero's Allegiances once some have moved. */
+function alliesAfter(/** @type {any} */ list, /** @type {Taken["sides"]} */ sides) {
+  let allies = list;
+  for (const { id, n } of sides) {
+    const now = read("allegiances", allies).find((a) => a.id === id);
+    if (id === "new") allies = add("allegiances", allies, foundry.utils.randomID(), { name: t("NewAllyName"), side: "for", rating: n, pool: n });
+    else if (now) allies = update("allegiances", allies, id, { rating: now.rating + n, pool: Math.max(0, now.pool + n) });
+  }
+  return allies;
+}
+
+/** Writes on the hero's sheet what the points went on, and the Allegiances that moved. */
+const writeAdvance = (/** @type {any} */ actor, /** @type {Taken} */ { paid, sides, changes }) =>
+  inTurn(actor, async () => {
+    const sheet = actor.getFlag(MODULE_ID, "sheet") ?? {};
+    const at = `flags.${MODULE_ID}.sheet`;
+    const spent = paid.reduce((list, p) => add("advances", list, foundry.utils.randomID(), p), sheet.advances);
+    changes.push(...(await change(actor, { ...(sides.length ? { [`${at}.allegiances`]: alliesAfter(sheet.allegiances, sides) } : {}), [`${at}.advances`]: spent })));
+  });
+
 /** @param {any} actor the hero */
 export async function spendAdvance(actor) {
+  const info = (/** @type {string} */ key, /** @type {Record<string, any>} */ data) => {
+    void ui.notifications?.info(t(key, data));
+  };
   const { left, earned } = advancement(actor.getFlag(MODULE_ID, "sheet"));
   const lines = linesOf(actor, left);
   const [cost, abilities] = [moveCost(earned), movable(actor)];
   if (!lines.length && cost === null) {
-    void ui.notifications?.info(t("TooFew", { n: left }));
+    info("TooFew", { n: left });
     return;
   }
   const got = await askRises({ name: actor.name, left, lines, move: cost === null ? null : { cost, abilities } });
   if (!got) return;
   const { changed, short } = movedRanks(abilities, got.moves);
   if (short) {
-    void ui.notifications?.info(t("MoveShort", { name: short }));
+    info("MoveShort", { name: short });
     return;
   }
   if (!got.rises.length && !changed.length) return;
   const total = got.rises.reduce((sum, r) => sum + r.cost, changed.length ? got.moveCost : 0);
   if (total > advancement(actor.getFlag(MODULE_ID, "sheet")).left) {
-    void ui.notifications?.info(t("TooDear", { n: left, cost: total }));
+    info("TooDear", { n: left, cost: total });
     return;
   }
-  /** @type {import("../rules/undo.mjs").Change[]} */
-  const changes = [];
-  /** @type {string[]} */
-  const made = [];
-  /** @type {{text: string, cost: number}[]} */
-  const paid = [];
-  /** @type {string[]} */
-  const shared = [];
-  /** @type {{kind: string, id: string, n: number}[]} */
-  const sides = [];
-  for (const { key, n: asked, cost: price } of got.rises) {
-    const line = lines.find((x) => x.key === key);
-    const [kind, id] = key.split(":", 2);
-    const entry = kind === TEMPORARY ? temporaries().find((e) => e.id === id) : null;
-    // another hero may have taken some while the window was open
-    const n = kind === TEMPORARY ? Math.min(asked, entry ? leftOf(entry) : 0) : asked;
-    if (!line || !n) continue;
-    const text = `${line.name} ${line.have} → ${line.have + n * line.step}`;
-    if (kind === TEMPORARY) shared.push(text);
-    else paid.push({ text, cost: price });
-    const item = kind === TEMPORARY ? mine(actor, id) : actor.items.get(id);
-    if (item) {
-      changes.push(...(await rankBy(item, n)));
-    } else if (entry) made.push(...(await takeTemporary(actor, entry, n)));
-    else if (kind === "ally" || kind === "enemy") sides.push({ kind, id, n: n * line.step });
-  }
-  if (changed.length) {
-    paid.push({ text: changed.map(({ id, by }) => {
-      const item = actor.items.get(id);
-      return `${item.name} ${int(item.system.rating)} → ${int(item.system.rating) + by}`;
-    }).join(", "), cost: got.moveCost });
-  }
-  for (const { id, by } of changed) changes.push(...(await rankBy(actor.items.get(id), by)));
-  if (paid.length) {
-    await inTurn(actor, async () => {
-      const sheet = actor.getFlag(MODULE_ID, "sheet") ?? {};
-      let allies = sheet.allegiances;
-      for (const { id, n } of sides) {
-        const now = read("allegiances", allies).find((a) => a.id === id);
-        if (id === "new") allies = add("allegiances", allies, foundry.utils.randomID(), { name: t("NewAllyName"), side: "for", rating: n, pool: n });
-        else if (now) allies = update("allegiances", allies, id, { rating: now.rating + n, pool: Math.max(0, now.pool + n) });
-      }
-      const at = `flags.${MODULE_ID}.sheet`;
-      const spent = paid.reduce((list, p) => add("advances", list, foundry.utils.randomID(), p), sheet.advances);
-      changes.push(...(await change(actor, { ...(sides.length ? { [`${at}.allegiances`]: allies } : {}), [`${at}.advances`]: spent })));
-    });
-  }
+  /** @type {Taken} */
+  const taken = { changes: [], made: [], paid: [], shared: [], sides: [] };
+  for (const rise of got.rises) await takeRise(actor, lines.find((x) => x.key === rise.key), rise, taken);
+  await moveRanks(actor, changed, got.moveCost, taken);
+  const { paid, shared, changes, made } = taken;
+  if (paid.length) await writeAdvance(actor, taken);
   const said = [
     ...(paid.length ? [t("Did", { name: actor.name, n: total, what: paid.map((p) => p.text).join(", ") })] : []),
     ...(shared.length ? [t("DidShare", { name: actor.name, what: shared.join(", ") })] : []),
   ];
-  if (said.length) await tell(actor, said.map((s) => `<p>${esc(s)}</p>`).join(""), { changes, made });
+  if (said.length) await tell(actor, said.map((x) => `<p>${esc(x)}</p>`).join(""), { changes, made });
 }

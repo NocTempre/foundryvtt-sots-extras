@@ -35,7 +35,7 @@ export const gmHere = () => Boolean(game.users?.activeGM);
 export async function relay(kind, data) {
   const gm = /** @type {any} */ (game.users?.activeGM);
   if (gm?.isSelf) {
-    await handlers.get(kind)?.(data, String(game.user?.id ?? ""));
+    await handlers.get(kind)?.(data, (game.user?.id ?? ""));
     return;
   }
   if (!gm) {
@@ -50,7 +50,7 @@ export async function relay(kind, data) {
   try {
     await gm.query(QUERY, { kind, data }, { timeout: TIMEOUT });
   } catch {
-    ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "No GM");
+    ui.notifications?.warn(game.i18n.localize("SOTS-EXTRAS.Relay.NoGM"));
   }
 }
 
@@ -78,7 +78,7 @@ export function onAskGm(kind, handler) {
  */
 export async function askGm(kind, data) {
   const gm = /** @type {any} */ (game.users?.activeGM);
-  if (gm?.isSelf) return (await askers.get(kind)?.(data, String(game.user?.id ?? ""))) ?? null;
+  if (gm?.isSelf) return (await askers.get(kind)?.(data, (game.user?.id ?? ""))) ?? null;
   if (!gm || !game.user?.hasPermission(/** @type {any} */ ("QUERY_USER"))) {
     ui.notifications?.warn(game.i18n?.localize(`SOTS-EXTRAS.Relay.${gm ? "NoQuery" : "NoGM"}`) ?? "");
     return null;

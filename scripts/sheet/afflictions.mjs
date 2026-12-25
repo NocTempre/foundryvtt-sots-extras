@@ -5,7 +5,7 @@
  * and is not just carried, and which effect it settled into are flags on the hero's copy; every word and number
  * is the item's own. Pure, so the unit tests check it without Foundry.
  */
-import { isCarried } from "../gumshoe/categories.mjs";
+import { isCarried, STAGES } from "../gumshoe/categories.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { int, whole } from "../numbers.mjs";
 import { trimmed } from "../text.mjs";
@@ -46,6 +46,12 @@ export function resistOf(said, track) {
  */
 export const atStage = (said, stage) => whole(trimmed(said).split(",")[stage - 1]);
 
+/** Whether passing its test only keeps it from getting worse. */
+const holdsOf = (/** @type {string} */ kind, /** @type {any} */ fields) => kind === "disease" && fields.holds === true;
+
+/** What the GM lets the players read of a curse; all of anything else. */
+const showsOf = (/** @type {string} */ kind, /** @type {any} */ fields) => ({ stages: kind !== "curse" || fields.showsStages === true, escape: kind !== "curse" || fields.showsEscape === true });
+
 /**
  * One affliction as the sheet shows it.
  * @param {any} item
@@ -53,15 +59,23 @@ export const atStage = (said, stage) => whole(trimmed(said).split(",")[stage - 1
 export function affliction(item) {
   const fields = item.system?.fields ?? {};
   const kind = String(item.system?.categoryId ?? "");
-  const stages = STAGED.has(kind) ? ["stage1", "stage2", "stage3", "stage4", "stage5"].map((f) => trimmed(fields[f])) : [];
+  const stages = STAGED.has(kind) ? STAGES.map((f) => trimmed(fields[f])) : [];
   while (stages.length && !stages.at(-1)) stages.pop();
   const stage = Math.max(0, Math.min(stages.length, int(flag(item, "stage"))));
   const settled = kind === "poison" ? trimmed(flag(item, "effect")) : "";
   const effect = settled === "minor" || settled === "severe" ? settled : "";
+  const shownFields = () => {
+    if (kind === "poison") return effect ? [effect] : ["onset", "test", "minor", "severe"];
+    return kind === "curse" ? ["effect", "duration", "escape"] : ["moves", "special"];
+  };
   /** the lines under the name, each the field it is and what it says; of a poison that took hold, the effect it has */
-  const lines = (kind === "poison" ? (effect ? [effect] : ["onset", "test", "minor", "severe"]) : kind === "curse" ? ["effect", "duration", "escape"] : ["moves", "special"]).map((field) => ({ field, text: trimmed(fields[field]) })).filter((l) => l.text);
+  const lines = shownFields().map((field) => ({ field, text: trimmed(fields[field]) })).filter((l) => l.text);
   const now = (/** @type {string} */ field) => (kind === "disease" && stage ? atStage(fields[field], stage) : 0);
   const harder = kind === "disease" ? whole(fields.harder) : 0;
+  const whichResist = () => {
+    if (kind === "disease") return resistOf(Number(fields.difficulty) || 0, fields.resist);
+    return kind === "poison" && !effect ? resistOf(fields.test) : null;
+  };
   return {
     id: item.id,
     uuid: item.uuid,
@@ -70,14 +84,12 @@ export function affliction(item) {
     power: kind === "curse" ? whole(fields.power) : 0,
     stages: stages.length,
     stage,
-    /** whether passing its test only keeps it from getting worse */
-    holds: kind === "disease" && fields.holds === true,
-    /** what the GM lets the players read of a curse */
-    shows: { stages: kind !== "curse" || fields.showsStages === true, escape: kind !== "curse" || fields.showsEscape === true },
+    holds: holdsOf(kind, fields),
+    shows: showsOf(kind, fields),
     stageText: stage ? stages[stage - 1] : "",
     effect,
     antidotes: kind === "poison" ? whole(fields.antidotes) : 0,
-    resist: kind === "disease" ? resistOf(Number(fields.difficulty) || 0, fields.resist) : kind === "poison" && !effect ? resistOf(fields.test) : null,
+    resist: whichResist(),
     lines,
     /** how often it goes a stage better or worse */
     moves: kind === "disease" ? trimmed(fields.moves) : "",
@@ -114,7 +126,7 @@ export const asPlayer = (ail) => ({
 export function hiddenFields(item) {
   if (item?.type !== "equipment" || item.system?.categoryId !== "curse") return [];
   const { shows, stage } = affliction(item);
-  const later = [1, 2, 3, 4, 5].filter((n) => !shows.stages || n > stage).map((n) => `stage${n}`);
+  const later = STAGES.filter((_, i) => !shows.stages || i >= stage);
   return [...later, ...(shows.escape ? [] : ["escape"]), "showsStages", "showsEscape"];
 }
 

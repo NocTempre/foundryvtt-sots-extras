@@ -31,6 +31,7 @@ import { ghostOffered, ghostRanksOf, playGhost } from "../rules/fate.mjs";
 import { openGrants } from "../rules/grants.mjs";
 import { freeNow, pickedTracks, setFree, trackChoice } from "../rules/sorcery-track.mjs";
 import { outOfPlay } from "../rules/options.mjs";
+import { barredBy, otherTalent } from "../rules/option-play.mjs";
 import { effectChoices } from "../rules/effect-form.mjs";
 import { swap } from "../rules/effects.mjs";
 import { harmId } from "../rules/harm.mjs";
@@ -69,7 +70,8 @@ import { LIFE_ACTIONS, lifeContext, listenLife } from "./lifestyle.mjs";
 import { factionLink, factionsFor } from "./factions.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
 import { reload, toLoad } from "../rules/loading.mjs";
-import { giveOrigin, isOrigin } from "./origin.mjs";
+import { changedInto, grantedBy, isOrigin, originOf, takeOrigin } from "./origin.mjs";
+import { dropOrigin } from "./origin-give.mjs";
 import { takeShown, takeToken } from "../rules/refresh.mjs";
 import { noteOf as pageNote, noteUnder, ownNote, refNote } from "./notes.mjs";
 import { copyOf, isAbilityItem, weaponOf } from "./ability-item.mjs";
@@ -115,9 +117,8 @@ export function abilitiesByKey(actor) {
  * @returns {(item: any, key: string) => string}
  */
 export function grantedColors(actor) {
-  const origin = actor.items.find(isOrigin);
-  const granted = new Set(origin?.system.kind === "ancestry" ? origin.system.abilities : []);
-  return (item, key) => (roleOf(item, MODULE_ID).corruption ? paletteColor("corruption") : [key, item.getFlag(MODULE_ID, "source"), item._stats?.compendiumSource, item._stats?.duplicateSource].some((x) => x && granted.has(x)) ? paletteColor("ancestry") : "");
+  const granted = grantedBy([changedInto(actor), originOf(actor)].find((o) => o?.system.kind === "ancestry"));
+  return (item, key) => (roleOf(item, MODULE_ID).corruption ? paletteColor("corruption") : granted(item, key) ? paletteColor("ancestry") : "");
 }
 
 /**
@@ -172,15 +173,16 @@ const placed = (actor, type) =>
  */
 function talentView(item, gender) {
   // the Talent's name is the system's unlock, as the GM edits it; a linked Talent item gives its page
-  const name = talentIn(String(item.system.unlocks?.[0]?.description || ability(abilityKey(item, MODULE_ID))?.talent || ""), gender);
+  const other = otherTalent(abilityKey(item, MODULE_ID));
+  const name = other?.name ?? talentIn(String(item.system.unlocks?.[0]?.description || ability(abilityKey(item, MODULE_ID))?.talent || ""), gender);
   if (!name) return null;
   const role = roleOf(item, MODULE_ID);
   // the Talent's circle: the rules' rank, else the rank the ability item keeps
   const at = Number(rulesValues().talentRank ?? item.system.unlocks?.[0]?.rating ?? TALENT_CIRCLE);
   const open = numbers(item).rating >= at;
-  const use = role.talentUse === "dodge" ? "card" : role.talentUse === "heal" || role.talentUse === "pocket" ? role.talentUse : role.hurts.length > 0 ? "attack" : "announce";
+  const use = other ? (role.heals === "health" ? "heal" : "announce") : role.talentUse === "dodge" ? "card" : role.talentUse === "heal" || role.talentUse === "pocket" ? role.talentUse : role.hurts.length > 0 ? "attack" : "announce";
   const hint = open ? t(`Talent.${use}`) : t("Talent.At", { ability: item.name, n: String(at) });
-  return { id: item.id, name, ability: item.name, note: refNote(talentOf(item)?.system?.ref) ?? noteUnder(item, name) ?? null, at, open, use, rolls: use === "attack" || use === "pocket", usable: open && use !== "card", hint, label: `${name}: ${hint}` };
+  return { id: item.id, name, ability: item.name, note: other ? `<p>${esc(other.note)}</p>` : (refNote(talentOf(item)?.system?.ref) ?? noteUnder(item, name) ?? null), at, open, use, rolls: use === "attack" || use === "pocket", usable: open && use !== "card", hint, label: `${name}: ${hint}` };
 }
 
 /**
@@ -530,7 +532,8 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     const byKey = abilitiesByKey(actor);
     const sheet = actor.getFlag(MODULE_ID, SHEET) ?? {};
     // the hero's origin item, a copy of a Profession or Ancestry the GM keeps (origin.mjs)
-    const originItem = actor.items.find(isOrigin);
+    const originItem = originOf(actor);
+    const became = changedInto(actor);
     // what an Ancestry grants stays in its own group, its dots in the Ancestry's colour
     const grantedOf = grantedColors(actor);
     const grantedColor = (/** @type {any} */ r) => grantedOf(r.item, r.key);
@@ -545,7 +548,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     const placedIn = /** @type {{group: string, printed: boolean, rows: any[]}[]} */ (groupAbilities(investigative, abilityGroups("investigative").map((g) => g.name)));
     // a hero with an Ancestry has a box for its own ability, empty until it is added or dropped in
     const ancestry = (originItem?.system.kind ?? sheet.origin) === "ancestry";
-    if (ancestry && placedIn.every((g) => g.printed)) placedIn.push({ group: t("Ancestry"), printed: false, rows: [] });
+    if ((ancestry || became) && placedIn.every((g) => g.printed)) placedIn.push({ group: t("Ancestry"), printed: false, rows: [] });
     const ranks = ranksNow(actor);
     const groups = placedIn.map((g) => ({
       ...g,
@@ -611,6 +614,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
         // an Ancestry stands where the Profession is printed (the playtest Ancestry rules); an origin item decides it once there is one
         origin: ancestry ? "ancestry" : "profession",
         originItem: originItem ? { id: originItem.id, name: String(originItem.name) } : null,
+        changed: became ? { id: became.id, name: String(became.name) } : null,
         adjectives: sheet.adjectives ?? "",
         learned: sheet.learned ?? "",
         best: read("best", sheet.best),
@@ -1116,9 +1120,15 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
    * @override
    */
   async _onDropItem(event, item) {
+    // what an optional rule brings takes that rule; what a hero has already may be moved about
+    const barred = /** @type {any} */ (item).parent?.uuid === this.document.uuid ? null : barredBy(item);
+    if (barred) {
+      ui.notifications?.warn(game.i18n?.format("SOTS-EXTRAS.Options.Barred", { name: String(item.name), rule: game.i18n.localize(`SOTS-EXTRAS.Options.${barred}.Name`) }) ?? "", { console: false });
+      return null;
+    }
     if (isOrigin(item)) {
-      // an origin dropped anywhere on the sheet becomes the hero's, in place of any other
-      if (this.isEditable && /** @type {any} */ (item).parent?.uuid !== this.document.uuid) await giveOrigin(this.document, item);
+      // an origin dropped anywhere on the sheet becomes the hero's; an Ancestry asks how, once in play
+      if (this.isEditable && /** @type {any} */ (item).parent?.uuid !== this.document.uuid) await dropOrigin(this.document, item);
       return null;
     }
     const onTalent = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.("[data-talent-drop]"));
@@ -1271,8 +1281,8 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
   }
 
   /** @this {HeroSheet} */
-  static async #onOpenOrigin() {
-    await /** @type {any} */ (this.document).items.find(isOrigin)?.sheet?.render(true);
+  static async #onOpenOrigin(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await /** @type {any} */ (this.document).items.get(target.closest("[data-origin]")?.getAttribute("data-origin") ?? "")?.sheet?.render(true);
   }
 
   /** The hero's true name is called on, once an adventure. */
@@ -1283,8 +1293,9 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
 
   /** Takes the origin item off; the typed Profession or Ancestry line stays. */
   /** @this {HeroSheet} */
-  static async #onRemoveOrigin() {
-    await /** @type {any} */ (this.document).items.find(isOrigin)?.delete();
+  static async #onRemoveOrigin(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (this.document).items.get(target.closest("[data-origin]")?.getAttribute("data-origin") ?? "");
+    if (item) await takeOrigin(this.document, [item]);
   }
 
   /** @this {HeroSheet} */

@@ -5,6 +5,7 @@
  * the same as one made by hand. Nothing of an article stands here, only its key.
  */
 import { expect, test } from "./fixtures.mjs";
+import { design } from "./hand/design.mjs";
 import { hands } from "./hand/hands.mjs";
 import { takeOut } from "./lf.mjs";
 import { differences, look } from "./hand/look.mjs";
@@ -12,8 +13,8 @@ import { clearSite } from "./site.mjs";
 
 const COPY = "By hand";
 const SITE = "web-pelgrane";
-/** One on starting ranks, one on a sanctum, one with Professions and abilities, one on dice. */
-const HOUSE = ["article27", "article30", "article31", "article32"];
+/** One on starting ranks, one on Ancestries, one on a sanctum, one with Professions and abilities, one on dice. */
+const HOUSE = ["article27", "article29", "article30", "article31", "article32"];
 const PICKED = [...HOUSE, "article40"];
 /** What the site has left in the world. */
 const left = (/** @type {import("@playwright/test").Page} */ gm) => gm.evaluate((book) => {
@@ -23,8 +24,8 @@ const left = (/** @type {import("@playwright/test").Page} */ gm) => gm.evaluate(
   const packs = g.packs.filter((/** @type {any} */ p) => p.collection.startsWith(`world.sots-${book}-`));
   return { names: [...docs, ...folders, ...packs].map((/** @type {any} */ d) => d.name ?? d.title), said: book in g.settings.get("sots-extras", "rulesBooks"), noted: book in g.settings.get("sots-extras", "books") };
 }, SITE);
-/** The rules values the four name between them. */
-const NUMBERS = ["buildAllies", "buildEnemies", "foeMook", "foeNamed", "foeBoss", "foeLegend", "heroDice", "heroDiceMore", "sanctumAdventure", "sanctumLife", "sanctumWealth", "sanctumGeneral", "sanctumGeneralMost", "sanctumRank", "sanctumRankMost", "sanctumRaise", "sanctumMost"];
+/** The rules values the five name between them. */
+const NUMBERS = ["buildAllies", "buildEnemies", "foeMook", "foeNamed", "foeBoss", "foeLegend", "heroDice", "heroDiceMore", "sanctumAdventure", "sanctumLife", "sanctumWealth", "sanctumGeneral", "sanctumGeneralMost", "sanctumRank", "sanctumRankMost", "sanctumRaise", "sanctumMost", "originAbilities", "originLeast", "originBest"];
 const BROUGHT = { profession: 12, houseAbility: 2, houseTalent: 2 };
 
 test("articles of house rules bring numbers, Professions, abilities, Talents and their text", async ({ gm }, info) => {
@@ -65,31 +66,24 @@ test("articles of house rules bring numbers, Professions, abilities, Talents and
     const of = (/** @type {string} */ kind) => got.items.filter((/** @type {any} */ i) => i.kind === kind);
     for (const [kind, n] of Object.entries(BROUGHT)) expect(of(kind), kind).toHaveLength(n);
 
-    const { clear, create, open, type, drop, paste, page } = hands(gm);
+    const { clear, create, open, type, paste, page } = hands(gm);
     // a Profession with an ability of the article's own among its four
     const one = of("profession").find((/** @type {any} */ i) => i.system.abilities[0].includes("."));
     if (!one) throw new Error("no Profession brings an ability of the article's own");
     const origin = await create("items", COPY, "sots-extras.origin");
     const form = await open(origin);
-    await type(form.locator("[name='system.kind']"), "profession");
-    const [own, ...printed] = one.system.abilities;
-    await drop(form.locator("[data-drop=abilities]"), { type: "Item", uuid: own });
-    await expect(form.locator("[data-drop=abilities] .sots-origin-link")).toHaveCount(1);
-    for (const [n, key] of printed.entries()) {
-      await form.locator("[data-drop=abilities] select.sots-origin-key").selectOption(key);
-      await form.locator("[data-drop=abilities] [data-action=addKey]").click();
-      await expect(form.locator("[data-drop=abilities] .sots-origin-link")).toHaveCount(Number(n) + 2);
-    }
-    await type(form.locator("[name='system.note']"), one.system.note);
+    await design(hands(gm), form, one.system);
+    await expect(form.locator(".window-title")).toHaveText("Design a Profession");
     await form.screenshot({ path: info.outputPath("3-profession.png") });
-    expect(differences(await look(gm, one.uuid), await look(gm, origin))).toEqual([]);
+    await expect.poll(async () => differences(await look(gm, one.uuid), await look(gm, origin))).toEqual([]);
+    await clear();
 
     const [talent] = of("houseTalent");
     const copy = await create("items", COPY, talent.type);
     const win = await open(copy);
     await type(win.locator("[name='system.kind']"), "talent");
     await type(win.locator("[name='system.note']"), talent.system.note);
-    expect(differences(await look(gm, talent.uuid), await look(gm, copy))).toEqual([]);
+    await expect.poll(async () => differences(await look(gm, talent.uuid), await look(gm, copy))).toEqual([]);
 
     const [text] = got.journals;
     const journal = await create("journal", COPY);

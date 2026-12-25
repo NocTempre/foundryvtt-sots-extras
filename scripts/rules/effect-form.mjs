@@ -9,7 +9,7 @@ import { partyHeroes } from "../party.mjs";
 import { effectColumns, putOn, readyMades, readyOf } from "./effects.mjs";
 import { counts, onAbility, onFoe, onPerson, settled, spiritSide, takesFoe } from "./effect-math.mjs";
 import { foesHere } from "./frailty.mjs";
-import { heroes } from "../dashboard/dashboard.mjs";
+import { heroes } from "../dashboard/table-heroes.mjs";
 import { CUSTOM } from "../pick-math.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { esc } from "../text.mjs";
@@ -33,7 +33,7 @@ const ofField = (/** @type {any} */ actor, on = false) => row("Effects.Form.Of",
 const foeField = (on = false) => row("Effects.Form.Foe", `<select name="foe">${foesHere().map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("")}</select>`, on);
 
 /** The people an effect may be about: the other heroes, and the foes here. */
-const peopleFor = (/** @type {any} */ actor) => [...heroes().map(({ id, name }) => ({ id: String(id), name: String(name) })), ...foesHere()].filter((p) => p.id !== actor.id);
+const peopleFor = (/** @type {any} */ actor) => [...heroes().map(({ id, name }) => ({ id, name })), ...foesHere()].filter((p) => p.id !== actor.id);
 
 /** Which person an effect is about. */
 const personField = (/** @type {any} */ actor, on = false) => row("Effects.Form.Person", `<select name="person">${peopleFor(actor).map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>`, on);
@@ -116,7 +116,9 @@ export async function addEffect(actor, pick) {
     const got = await foundry.applications.api.DialogV2.input(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: t("InEffect.Add") }, content: head(t("InEffect.Add"), actor) + customFields(actor), ok: { label: t("Effects.Form.Put") } }));
     if (got) ready = forOne(readCustom(/** @type {any} */ (got)), actor, /** @type {any} */ (got));
   } else if (ready && (onAbility(ready.stat) || onFoe(ready.stat) || onPerson(ready.stat))) {
-    const field = onAbility(ready.stat) ? ofField(actor, true) : onPerson(ready.stat) ? personField(actor, true) : foeField(true);
+    let field = foeField(true);
+    if (onAbility(ready.stat)) field = ofField(actor, true);
+    else if (onPerson(ready.stat)) field = personField(actor, true);
     const got = /** @type {any} */ (await foundry.applications.api.DialogV2.input(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: ready.name }, content: head(ready.name, actor) + field, ok: { label: t("Effects.Form.Put") } })));
     ready = got ? forOne(ready, actor, got) : null;
   } else if (ready?.stat === "bond") {

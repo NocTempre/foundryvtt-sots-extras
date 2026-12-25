@@ -184,7 +184,7 @@ export async function moveSanctum(party, id) {
   const got = await ask(t("Move"), content, t("Claim"), { cancel: t("Cancel") }, { cls: "sots-put", many: ["places"], follow: (form) => {
     followNew(form, s, holdOf(party).sites.length);
   } });
-  const name = got?.cancel ? "" : (got?.name.trim() ?? "");
+  const name = got?.cancel ? "" : (got?.name?.trim() ?? "");
   if (!got || !name) return "";
   const made = foundry.utils.randomID();
   await askSanctum(party, "claim", { id: s.id, made, name, wealth: whole(got.wealth), keep: got.open === "keep", out: outSaid(got) });

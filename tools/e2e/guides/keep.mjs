@@ -1,7 +1,7 @@
 /** What puts a world back after a guide walk, worked out apart from Foundry (page.mjs reads and writes). */
 import { isDeepStrictEqual } from "node:util";
 
-export const EMPTY = { rules: {}, rulesBooks: {}, books: {}, readings: [], library: [], art: {}, themeArt: "", dashboard: {}, stage: {}, board: {}, fonts: {}, style: {}, officialSheets: { shared: false, list: [] }, contest: {}, grantSetups: {}, party: "" };
+export const EMPTY = { rules: {}, rulesBooks: {}, books: {}, readings: [], library: [], art: {}, themeArt: "", dashboard: {}, stage: {}, board: {}, fonts: {}, style: {}, officialSheets: { shared: false, list: [] }, contest: {}, grantSetups: {}, party: "", ownProfessions: false };
 
 /** @typedef {{id: string, name: string, folder?: string}} Doc `folder`: the name of the folder it is in */
 /** @typedef {{settings: Record<string, unknown>, docs: Record<string, Doc[]>, characters: Record<string, string>, scene: string}} World `characters`: each user's hero */

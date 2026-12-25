@@ -13,7 +13,7 @@ void test("columnsOf: specs become columns; choices and item columns attach by k
   const [key, kind, abilities] = columnsOf(GROUPS);
   assert.deepEqual(key, { key: "key", type: "string" });
   assert.deepEqual(kind, { key: "kind", type: "choice", choices: ["investigative", "general"] });
-  assert.deepEqual(abilities?.items, [{ key: "key", type: "string" }, { key: "talent", type: "string" }]);
+  assert.deepEqual(abilities.items, [{ key: "key", type: "string" }, { key: "talent", type: "string" }]);
 });
 
 void test("columnProblems: a sound set has none; bad keys, types, choices and nesting are named", () => {
@@ -24,7 +24,6 @@ void test("columnProblems: a sound set has none; bad keys, types, choices and ne
 
 void test("fits: blank always fits; each type checks its own; a list checks every entry", () => {
   const [key, kind, abilities] = columnsOf(GROUPS);
-  assert.ok(key && kind && abilities);
   assert.ok(fits(key, "") && fits(kind, null) && fits(abilities, undefined));
   assert.ok(fits(kind, "general") && !fits(kind, "other"));
   assert.ok(fits({ key: "n", type: "integer" }, 3) && !fits({ key: "n", type: "integer" }, 2.5));

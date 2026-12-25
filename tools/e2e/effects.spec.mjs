@@ -208,7 +208,7 @@ test("what is in effect shows on the hero's sheet and on their tile on the scene
     }, `${NAME} map`);
     expect(await lasting(ids[1])).toEqual(["Grit 2"]);
     await gm.evaluate(async (n) => {
-      const { sceneInPlay } = await import(new URL("/modules/sots-extras/scripts/dashboard/dashboard.mjs", location.href).href);
+      const { sceneInPlay } = await import(new URL("/modules/sots-extras/scripts/dashboard/table-record.mjs", location.href).href);
       const [id] = sceneInPlay().split(".", 1);
       const g = /** @type {any} */ (game);
       const all = g.settings.get("sots-extras", "dashboard");

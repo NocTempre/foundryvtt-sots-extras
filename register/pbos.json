@@ -5004,7 +5004,7 @@
      "x":324,
      "y":641.9,
      "finders":[{"op":"name","word":[7,11],"split":true},{"op":"name","word":[4,5],"split":true},{"op":"name","word":[0,1],"split":true},{"op":"name","word":6,"split":true},{"op":"name","word":3,"split":true}],
-     "text":{"op":"text","word":[10,-1]}
+     "text":{"op":"text","word":[8,-1]}
     },
     {"key":"clue172","is":"clue","page":145,"x":54,"y":174.9,"finders":[{"op":"name","word":[3,4],"split":true},{"op":"name","word":[1,2],"split":true}],"text":{"op":"text","word":[4,-1]}},
     {"key":"clue173","is":"clue","page":145,"x":54,"y":210.9,"finders":[{"op":"name","word":1,"split":true},{"op":"name","word":2,"split":true}],"text":{"op":"text","word":[2,-1]}},
@@ -5225,7 +5225,7 @@
      "page":163,
      "x":54,
      "y":183.9,
-     "finders":[{"op":"name","word":[5,6]},{"op":"name","word":8},{"op":"name","page":124,"box":{"x0":310,"y0":535,"x1":575,"y1":549},"word":[0,4]}],
+     "finders":[{"op":"name","word":[5,6]},{"op":"name","word":8},{"op":"name","page":124,"box":{"x0":310,"y0":535,"x1":575,"y1":549},"word":[1,5]}],
      "text":{"op":"text"}
     },
     {"key":"beat290","is":"beat","page":163,"x":54,"y":245.9,"name":{"op":"text","word":[1,-1]}},

@@ -362,7 +362,7 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     // its first round shows the players every foe in it, the saved one and the one the chase brought
     await gm.evaluate(() => /** @type {any} */ (game).combats.getName("Saved").startCombat());
     await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).combats.getName("Saved").combatants.filter((/** @type {any} */ x) => x.actor?.type === "npc").map((/** @type {any} */ x) => x.hidden))).toEqual([false, false]);
-    // with none saved for them, a new one is made, and it is the one every seat sees
+    // with none saved for them, a new one is made, and it is the one every seat sees; who surrendered is not in it
     await gm.evaluate(async (c) => {
       const g = /** @type {any} */ (game);
       const own = g.combats.getName("Saved");
@@ -371,9 +371,10 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
       await /** @type {any} */ (globalThis).ui.combat.render({ combat: g.combats.getName("Another") });
       const { openFight } = await import(new URL("/modules/sots-extras/scripts/rules/chase-fight.mjs", location.href).href);
       await openFight(c, "open");
-    }, over);
+    }, asIs);
     for (const page of [gm, player]) await expect.poll(() => seen(page)).toMatchObject({ name: "", active: true });
     await expect.poll(async () => (await seen(gm)).people).toBeGreaterThan(2);
+    expect(await gm.evaluate(() => /** @type {any} */ (globalThis).ui.combat.viewed.combatants.filter((/** @type {any} */ x) => x.actor?.type === "npc").map((/** @type {any} */ x) => x.token?.name ?? x.name))).toEqual([expect.stringContaining("Runner")]);
     await expect(chase).toHaveCount(0);
     await expect(theirs).toHaveCount(0);
 

@@ -7,7 +7,7 @@ import fs from "node:fs";
 import { expect } from "./fixtures.mjs";
 import { cleanup } from "./lf.mjs";
 import { asParty } from "./made.mjs";
-import { SURE, answer, party, playScenes } from "./play.mjs";
+import { SURE, answer, party, playScenes, stillCanvas } from "./play.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /**
@@ -87,6 +87,12 @@ async function putBack(gm, player, was, user) {
       const made = x.tokens.map((/** @type {any} */ t) => t.id).filter((/** @type {string} */ t) => !before.tokens.includes(t));
       if (made.length) await x.deleteEmbeddedDocuments("Token", made);
     }
+  }, /** @type {const} */ ([was, user]));
+  // what that took off the foes floats off their tokens on both seats, once each has heard of it
+  await player.waitForFunction((foes) => foes.every((f) => /** @type {any} */ (game).actors.get(f._id)?.effects.every((/** @type {any} */ e) => f.effects.includes(e.id)) ?? true), was.foes);
+  for (const page of [gm, player]) await stillCanvas(page);
+  await gm.evaluate(async (before) => {
+    const g = /** @type {any} */ (game);
     if (before.scene) await g.scenes.get(before.scene)?.activate();
     // a card deleted while another seat still slides it in breaks core's notification
     await new Promise((r) => {
@@ -94,7 +100,7 @@ async function putBack(gm, player, was, user) {
     });
     for (const m of g.messages.filter((/** @type {any} */ x) => !before.messages.includes(x.id))) await m.delete();
     for (const [k, v] of Object.entries(before.kept)) await g.settings.set("sots-extras", k, v);
-  }, /** @type {const} */ ([was, user]));
+  }, was);
   await gm.evaluate(async (name) => {
     for (const a of /** @type {any} */ (game).actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
   }, HERO);

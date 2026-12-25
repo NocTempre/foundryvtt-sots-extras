@@ -1,16 +1,9 @@
 /**
- * The full strict lint rules, for every file. The files in LEFT leave out those in LATER until they
- * are brought up to them; then both go.
+ * The full strict lint rules, for every file.
  */
 import js from "@eslint/js";
 import stylistic from "@stylistic/eslint-plugin";
 import tseslint from "typescript-eslint";
-
-/** The files still to be brought up to LATER. None is added: the list only shrinks, and goes with LATER when it is empty. */
-export const LEFT = [
-  "scripts/rules/references.mjs",
-  "scripts/rules/table-store.mjs",
-];
 
 /**
  * The rules of a published set, its parts merged in order.
@@ -63,17 +56,6 @@ export const FULL = {
   // a subsystem's `register…` is all its file's first words describe
   "jsdoc/require-jsdoc": ["error", { publicOnly: true, require: { ClassDeclaration: true, FunctionDeclaration: false }, contexts: ["FunctionDeclaration[id.name!=/^register/]"] }],
 };
-
-/**
- * What a file in LEFT still breaks: size and shape, and guards the
- * types call needless while Foundry's documents have no types to prove it. A rule leaves the list once every file keeps it.
- * @type {import("eslint").Linter.RulesRecord}
- */
-export const LATER = Object.fromEntries([
-  "@typescript-eslint/no-unnecessary-condition", "@typescript-eslint/no-unnecessary-type-conversion",
-  "complexity", "max-classes-per-file", "max-depth", "max-lines", "max-lines-per-function", "max-params",
-  "max-statements", "no-bitwise", "no-magic-numbers", "no-nested-ternary",
-].map((rule) => [rule, "off"]));
 
 /**
  * A test's own figures are its data, and it runs long. What it hands the page keeps its name there.

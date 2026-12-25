@@ -130,7 +130,7 @@ void test("every colour that means something has an icon, and no two share one",
 const ONE = new Map([
   ["scripts/importer/foe-window.mjs", "one text to paste, never drawn again while it is open"],
   ["scripts/fonts.mjs", "a short form that is never drawn again while it is open"],
-  ["scripts/rules/references.mjs", "one table to read, with nothing to type or scroll"],
+  ["scripts/rules/reference-app.mjs", "one table to read, with nothing to type or scroll"],
   ["scripts/style/icon-picker.mjs", "draws its own tiles, and is never drawn whole again while it is open"],
 ]);
 

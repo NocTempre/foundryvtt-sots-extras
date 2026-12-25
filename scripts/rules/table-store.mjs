@@ -52,6 +52,13 @@ export const RULES_SETTING = "rules";
 /** Every rules table, by id. */
 export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, heroTiers, heroTemplates, languages, sorcerySources, ranges, wards, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, hazards, burns, lifestyle, fees, effects, coins, abilityGroups, factions, ownValues, palette, webTools });
 
+/**
+ * What a table is by its id, or nothing for an id no table has.
+ * @param {string} id
+ * @returns {TableSpec|undefined}
+ */
+export const specOf = (id) => TABLES[id];
+
 /** @type {Map<string, () => unknown[]>} */
 const SEEDS = new Map();
 
@@ -165,7 +172,7 @@ const filled = (row) => Object.values(row).some((v) => (Array.isArray(v) ? v.len
  * @returns {Record<string, any>[]}
  */
 export function rowsOf(id, rows) {
-  const table = TABLES[id];
+  const table = specOf(id);
   if (!table || !Array.isArray(rows)) return [];
   const columns = columnsOf(table);
   if (!table.fixed) return rows.map((r) => rowOf(columns, r)).filter(filled);
@@ -178,7 +185,7 @@ export function rowsOf(id, rows) {
 
 /** A table's rows as they are kept, or undefined while the world has none. */
 function kept(/** @type {string} */ id) {
-  const spec = TABLES[id];
+  const spec = specOf(id);
   if (!spec || !isDoc(spec)) return storedRules().tables?.[id];
   const doc = docOf(id);
   return doc ? rowsIn(doc, spec) : undefined;
@@ -255,7 +262,7 @@ export function mergeTables(tables) {
   /** @type {{spec: TableSpec, rows: Record<string, any>[]|null}[]} */
   const docs = [];
   for (const [id, rows] of Object.entries(tables)) {
-    const spec = TABLES[id];
+    const spec = specOf(id);
     if (!spec) continue;
     const next = rows === null ? null : rowsOf(id, rows);
     // rows the same as the seed stay the seed, so a later module seed still reaches the world

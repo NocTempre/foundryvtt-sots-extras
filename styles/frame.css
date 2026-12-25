@@ -232,6 +232,10 @@
   border: 0;
 }
 
+.sots-extras.sots-bar-whole p {
+  margin: var(--sots-extras-space-4) 0 0;
+}
+
 .sots-extras.application > .window-header .sots-bar-picture {
   flex: none;
   width: var(--sots-extras-bar-picture, 1.75rem);

@@ -50,6 +50,7 @@ test("rooms stand in the row and on the map, and a path waits for its clue", { t
 
     // the rooms are made by hand on the picture, named, given their key, and dragged to their place
     await expect(dash.locator("[data-action=beatAdd]")).toHaveCount(0);
+    await expect(map.locator(".sots-screen-picture-frame")).toBeVisible();
     await stagePen(gm);
     await drawer(gm, "notes");
     // a first part with no name of its own says so: the scene's name is not the one changed here

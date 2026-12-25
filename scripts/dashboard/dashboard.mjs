@@ -381,6 +381,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       return journal ? this.#viewed(journal) : null;
     },
     draw: () => this.render(),
+    onPicture: () => modeOf(this.#mode ?? stageNow().mode) === "map" && !this.#graph,
   });
 
   /** The height the GM dragged the beat note to, kept for the next draw. */

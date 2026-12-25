@@ -30,13 +30,13 @@ export class FociHand {
   /** The part this GM opened to read, by id, and its Scene; none while the card follows the party. */
   #card = { scene: "", id: "" };
 
-  /** @type {{journal: () => any, scene: () => any, draw: () => Promise<any>}} */
+  /** @type {{journal: () => any, scene: () => any, draw: () => Promise<any>, onPicture: () => boolean}} */
   #seat;
 
   /** @type {{id: string, here: string}} the part on the card and the one the party is at, by id, as last drawn */
   at = { id: "", here: "" };
 
-  /** @param {{journal: () => any, scene: () => any, draw: () => Promise<any>}} seat the adventure and the typed scene on the screen, and how it is drawn again */
+  /** @param {{journal: () => any, scene: () => any, draw: () => Promise<any>, onPicture: () => boolean}} seat the adventure and the typed scene on the screen, how it is drawn again, and whether the stage is on its picture */
   constructor(seat) {
     this.#seat = seat;
   }
@@ -184,7 +184,7 @@ export class FociHand {
         const now = shown?.[n] ?? [];
         return { shown: { ...shown, [n]: now.includes(id) ? now.filter((x) => x !== id) : [...now, id] } };
       }),
-      beatAdd: () => this.#add(Boolean(target.closest(".sots-dashboard")?.querySelector(".sots-screen-picture"))),
+      beatAdd: () => this.#add(this.#seat.onPicture() && Boolean(this.#doc?.getFlag(MODULE_ID, "picture")?.src)),
       beatRemove: () => this.#remove(),
       beatMove: () => this.edit((list, at) => withEndings(movedBeat(list, at, at + Number(by)))),
       beatPin: () => this.editOne((b) => this.#pin(b)),

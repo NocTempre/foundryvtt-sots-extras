@@ -49,6 +49,7 @@
     "styles/importer.css",
     "styles/board.css",
     "styles/refresh.css",
+    "styles/reminders.css",
     "styles/chase.css",
     "styles/foe-card.css",
     "styles/dashboard.css",
@@ -225,6 +226,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/web-tools.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/reminders.json"
     }
   ],
   "packs": [

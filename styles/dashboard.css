@@ -15,6 +15,7 @@
 .sots-extras.sots-dashboard,
 .sots-extras.sots-clue-manager,
 .sots-extras.sots-refresh-stack,
+.sots-extras.sots-reminders,
 .sots-extras.sots-carousel {
   --sots-extras-night: var(--sots-extras-c-night);
   --sots-extras-night-soft: var(--sots-extras-c-night-soft);

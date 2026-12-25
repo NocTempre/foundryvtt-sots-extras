@@ -55,10 +55,11 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", {
     await track("Health", -6);
     await fail("Health two");
     const bleeding = card(player, "until stabilized");
-    await expect(bleeding.locator("[data-sots-bleed]")).toHaveCount(0);
     await expect.poll(async () => (await combatant("hero")).marks).toEqual(["bleeding", "dead", "unconscious"]);
     await expect(bleeding).toContainText("They lose 1 Health every 10 minutes until stabilized.");
-    await card(gm, "until stabilized").locator("[data-sots-bleed]").click();
+    // time passes at the GM's word, on the reminder bar
+    const lose = gm.locator("#sots-extras-reminders .sots-reminder", { hasText: "injury check hero" }).locator("[data-reminder=lose]");
+    await lose.click();
     await expect.poll(health).toBe(-7);
     // both numbers are on the hero's own effect: the GM changes them there, and the card follows on both seats
     const effect = () => gm.evaluate((id) => {
@@ -74,7 +75,8 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", {
       return e.update({ system: { changes: e.system.toObject().changes.map((/** @type {any} */ c) => ({ ...c, value: c.key.endsWith("bleedEvery") ? 25 : 2 })) } });
     }, ids.actors.hero);
     for (const page of [gm, player]) await expect(card(page, "until stabilized")).toContainText("They lose 2 Health every 25 minutes until stabilized.");
-    await card(gm, "until stabilized").locator("[data-sots-bleed]").click();
+    await expect(lose).toHaveText("Lose 2 Health");
+    await lose.click();
     await expect.poll(health).toBe(-8);
     await expect(card(gm, "After 25 minutes, sots-extras injury check hero loses 2 Health.")).toBeVisible();
     // the token's own icon takes the effect off, and puts the same one on

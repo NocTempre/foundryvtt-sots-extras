@@ -106,11 +106,11 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
 
     // half on the villain while the Mook stands, and all of it once it has fallen
     await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.update({ "system.stats.hitThreshold": 2 }), ids.tokens.villain);
-    const takes = async () => {
-      await gm.evaluate(async ([a, uuid]) => {
+    const takes = async (/** @type {"health"|"morale"} */ track = "health") => {
+      await gm.evaluate(async ([a, uuid, track]) => {
         const { post } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
-        await post(/** @type {any} */ (game).actors.get(a), "7", "hit", { kind: "damage", ability: "warfare", tracks: ["health"], targets: [{ uuid, name: "villain" }] });
-      }, [ids.actors.hero, ids.tokens.villain]);
+        await post(/** @type {any} */ (game).actors.get(a), "7", "hit", { kind: "damage", ability: "warfare", tracks: [track], targets: [{ uuid, name: "villain" }] });
+      }, [ids.actors.hero, ids.tokens.villain, track]);
       return String(await gm.locator("#sidebar .chat-message").last().locator("[data-sots-apply]").first().textContent());
     };
     expect(await takes()).toContain("7");
@@ -125,6 +125,7 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
     await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.sheet.close(), ids.tokens.villain);
     expect(await takes()).toContain("3");
     await expect(gm.locator("#sidebar .chat-message").last()).toContainText("half while Mooks guard the villain");
+    expect(await takes("morale")).toBe("Apply 3 to Morale");
     await gm.evaluate(([c, t]) => /** @type {any} */ (game).combats.get(c).combatants.get(t).update({ defeated: true }), [ids.combat, ids.turns.mook]);
     expect(await takes()).toContain("7");
     await turn("mooksGuard", false);

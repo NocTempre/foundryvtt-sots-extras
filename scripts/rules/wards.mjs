@@ -157,7 +157,7 @@ export async function weaveWard(actor, points = 0) {
   const open = offered.findLast((w) => w.points <= points);
   const names = bandNames();
   const people = near(actor).map((p) => ({ ...p, note: p.at ? names[p.at - 1] ?? "" : "", data: `data-at="${p.at}" data-ours="${p.ours ? 1 : ""}"` }));
-  const says = (/** @type {Weave} */ w) => t(w.most === 1 ? "One" : "All", { points: w.points, uses: w.uses, range: names[w.band - 1] ?? "" });
+  const says = (/** @type {Weave} */ w) => t(w.most === 1 ? "One" : "All", { points: w.points, uses: w.uses, range: names[w.band - 1] ? ` (${names[w.band - 1]})` : "" });
   const answers = /** @type {any} */ (await ask(
     t("Title", { name: nameNow(actor) }),
     `${boardHead({ name: t("Title", { name: nameNow(actor) }), category: lore.system.categoryId })}<div class="form-group"><label>${esc(t("Points", { name: lore.name }))}</label><select name="points">${offered.map((w) => `<option value="${w.points}" data-band="${w.band}" data-most="${w.most}">${esc(says(w))}</option>`).join("")}</select></div>${people.some((p) => p.at) ? "" : `<p class="hint">${esc(t("NoRanges"))}</p>`}${whoField(t("Who"), people)}`,

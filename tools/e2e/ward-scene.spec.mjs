@@ -23,20 +23,30 @@ test("a ward lasts for the scene, in a fight or out of one", { tag: ["@core.76.2
     await postHarm({ name: "A made-up fall", formula: "6", on: /** @type {any} */ (game).actors.get(id), track: "health" });
   }, hero);
   try {
-    await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
-    // the fight is over before the ward is woven
-    await gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).delete(), ids.combat);
-    await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).combat?.started ?? false)).toBe(false);
-    void player.evaluate(async (id) => {
+    const open = () => player.evaluate(async (id) => {
       const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
       void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Forgotten Lore"), { board: true });
     }, hero);
-    const board = player.locator(".sots-roll-dialog button[data-action=ward]");
-    await expect(board).toHaveText("Weave a ward");
+    const board = player.locator(".sots-roll-dialog");
+    // with no wards in the rules, none is offered
+    await open();
+    await expect(board.locator("button[data-action=ok]")).toBeVisible();
+    await expect(board.locator("button[data-action=ward]")).toHaveCount(0);
+    await board.locator("[data-action=close]").first().click();
+    await expect(board).toHaveCount(0);
+    await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
+    await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").wardDivisor)).toBe(2);
+    // the fight is over before the ward is woven
+    await gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).delete(), ids.combat);
+    await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).combat?.started ?? false)).toBe(false);
+    await open();
+    const button = board.locator("button[data-action=ward]");
+    await expect(button).toHaveText("Weave a ward");
     await player.screenshot({ path: `${SHOTS}/board.png` });
-    await board.click();
+    await button.click();
     const weave = player.locator(".sots-ward-dialog");
     await expect(weave.locator(`[name=who][value="Actor.${hero}"]`)).toBeChecked();
+    await expect(weave.locator("[name=points] option")).toHaveText(["1: everyone chosen, uses 2"]);
     await player.screenshot({ path: `${SHOTS}/weave.png` });
     await weave.locator("button[data-action=ok]").click();
     await expect.poll(left).toEqual([2]);

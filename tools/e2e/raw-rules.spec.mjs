@@ -11,7 +11,7 @@ import { stageFight, strikeFight } from "./fight-stage.mjs";
 /** @typedef {import("@playwright/test").Page} Page */
 
 const SHOTS = "aia-tmp/shots/raw-rules";
-const RULES = { wardDivisor: 2, tables: { wards: [1, 2, 3].map((uses) => ({ uses, band: 1, most: null })), ranges: ["Nose", "Room"].map((name) => ({ name, distance: null })) } };
+const RULES = { wardDivisor: 2, tables: { wards: [1, 2, 3].map((uses) => ({ uses, band: 1, most: uses === 1 ? 1 : null })), ranges: ["Nose", "Room"].map((name) => ({ name, distance: null })) } };
 
 /**
  * Two heroes in a scene with no fight on, and what a test needs to ask of them.
@@ -67,7 +67,7 @@ test("one use of a ward halves one hit, however many draw on it at once", { tag:
 });
 
 test("the ward window opens on the points typed, and says when no range is known", { tag: ["@antagonist.raw-rules.15", "@antagonist.raw-rules.16", "@core.76.2"] }, async ({ gm, player }) => {
-  const { ids, one } = await quiet(gm, player, "sots-extras ward points");
+  const { ids, one, two } = await quiet(gm, player, "sots-extras ward points");
   try {
     void player.evaluate(async (id) => {
       const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
@@ -80,7 +80,15 @@ test("the ward window opens on the points typed, and says when no range is known
     await expect(weave.locator("[name=points]")).toHaveValue("3");
     await expect(weave).toContainText("No ranges are set here");
     await player.screenshot({ path: `${SHOTS}/weave.png` });
-    await weave.locator("[data-action=close]").first().click();
+    // one point covers one, whoever that is, and nobody ticked is no ward
+    await weave.locator("[name=points]").selectOption("1");
+    await expect(weave.locator("[name=who]:checked")).toHaveCount(1);
+    await weave.locator(`[name=who][value="Actor.${two}"]`).check();
+    await expect(weave.locator("[name=who]:checked")).toHaveCount(1);
+    await expect(weave.locator(`[name=who][value="Actor.${two}"]`)).toBeChecked();
+    await weave.locator(`[name=who][value="Actor.${two}"]`).uncheck();
+    await weave.locator("button[data-action=ok]").click();
+    await expect(weave).toHaveCount(0);
     expect(await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Forgotten Lore").system.pool, one)).toBe(3);
   } finally {
     await strikeFight(gm, player, ids);

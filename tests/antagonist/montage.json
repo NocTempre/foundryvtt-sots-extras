@@ -27,7 +27,7 @@
     "case": "A kind renamed or deleted damages rounds, or leaves a blank pick; and a kind taken out says it was never imported.",
     "state": "flaw",
     "test": "tools/e2e/montage.spec.mjs",
-    "failed": "PENDING"
+    "failed": ".sots-montage h4: expected to contain \"Not in Rules values\", received \"Montage Not imported yet\""
   },
   {
     "n": 5,
@@ -137,7 +137,7 @@
     "case": "Long names push controls out of reach at the smallest screen.",
     "state": "flaw",
     "test": "tools/e2e/montage.spec.mjs",
-    "failed": "the heading's word stood on 3 lines, not 1, on a page with the module's own styles"
+    "failed": "lines the heading's own word takes: expected 1, received 2"
   },
   {
     "n": 20,
@@ -145,6 +145,6 @@
     "case": "A hero deleted since is shown as the GM, and a round told is dropped at one click.",
     "state": "flaw",
     "test": "tools/e2e/montage.spec.mjs",
-    "failed": "PENDING"
+    "failed": "[data-montage=who] option:checked: expected \"Someone no longer in the world\", received \"The GM\""
   }
 ]

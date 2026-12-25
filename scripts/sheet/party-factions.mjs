@@ -101,7 +101,7 @@ export function factionsContext(heroes, shapes) {
     legend: /** @type {Kind[]} */ (["ally", "enemy", "favor", "grudge"]).map((kind) => ({ name: t(kind), pips: kindPips({ kind, now: 1, most: 1 }, "") })),
     parts: [
       ...(here.length || change ? [{ part: "adventure", title: t("In", { adventure: String(titleScene(journal)?.name ?? journal.name) }), rows: rows(here).map((r) => (change ? { ...r, id: ids.get(allegianceKey(r.name)) } : r)), add: change ? addList(world.map((r) => r.name)) : "" }] : []),
-      ...(world.length ? [{ part: "world", title: here.length || change ? t("World") : "", rows: rows(world) }] : []),
+      ...(world.some(known) ? [{ part: "world", title: here.length || change ? t("World") : "", rows: rows(world) }] : []),
       ...(repute.some((c) => c.length) ? [{ part: "repute", title: t("Repute"), rows: [{ name: t("HighLow"), uuid: "", none: false, cells: drawn(heroes, repute, "") }] }] : []),
     ],
   };

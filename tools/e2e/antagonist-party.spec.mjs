@@ -228,7 +228,7 @@ test("a point spent on two seats at once is two points, and the sheet says what 
 
     // a shaded row says why, and a row of pips how many of how many
     const tip = gm.locator("#tooltip");
-    await factions(gm).locator("tbody th", { hasText: "Lamp lighters" }).hover();
+    await factions(gm).locator("tbody th[scope=row]", { hasText: "Lamp lighters" }).hover();
     await expect(tip).toHaveText("Shaded: no hero has an Ally or a Favor here");
     await open(gm, "abilities");
     const grid = sheet(gm).locator("[data-tab=abilities].tab");

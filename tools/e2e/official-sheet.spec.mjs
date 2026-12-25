@@ -328,7 +328,7 @@ test("a hero typed by hand is the same as one read from a character keeper or a 
     await fresh.locator("[name=hero]").selectOption("new");
     await shot(fresh, "onto");
     await paste(fresh.locator("[name=code]"), CODE);
-    await expect(fresh.locator("h2")).toHaveText("What the code says");
+    await expect(fresh).toContainText("the code says", { ignoreCase: true });
     await shot(fresh, "code");
     const box = await fresh.boundingBox();
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(768);

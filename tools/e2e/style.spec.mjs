@@ -13,6 +13,8 @@ const HERO = "sots-extras style hero";
 const SHOTS = "aia-tmp/e2e";
 /** A cut corner, as the browser gives it back. */
 const BEVEL = "superellipse(0)";
+/** A round one, by either of its names. */
+const ROUND = /^(?:round|superellipse\(1\))$/u;
 const KEYS = ["rules", "style", "art", "themeArt"];
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -112,10 +114,10 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     await expect.poll(() => hero.locator(".sots-box").first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("14px");
     // a window's corners are cut, and its frame with them
     expect(await hero.evaluate((el) => [getComputedStyle(el).borderTopLeftRadius, getComputedStyle(el).getPropertyValue("corner-top-left-shape")])).toEqual(["12px", BEVEL]);
-    for (const [shape, size, corner] of [["square", "0px", "round"], ["round", "12px", "round"], ["cut", "12px", BEVEL]]) {
+    for (const [shape, size, corner] of [["square", "0px", ROUND], ["round", "12px", ROUND], ["cut", "12px", BEVEL]]) {
       await app.locator(`[data-shape=window][data-value=${shape}]`).click();
       if (await app.locator("[data-action=save]").isEnabled()) await app.locator("[data-action=save]").click();
-      await expect.poll(() => hero.evaluate((el) => [getComputedStyle(el).borderBottomRightRadius, getComputedStyle(el).getPropertyValue("corner-bottom-right-shape")])).toEqual([size, corner]);
+      await expect.poll(() => hero.evaluate((el) => [getComputedStyle(el).borderBottomRightRadius, getComputedStyle(el).getPropertyValue("corner-bottom-right-shape")])).toEqual([size, corner instanceof RegExp ? expect.stringMatching(corner) : corner]);
       await hero.screenshot({ path: `${SHOTS}/corners-${shape}.png` });
     }
     // the player's own font stands over the GM's start

@@ -95,7 +95,12 @@ async function seated(gm) {
     await clear();
     await sit();
   });
-  return () => gm.evaluate(() => /** @type {any} */ (globalThis).__sotsStand());
+  return () => gm.evaluate(async () => {
+    const g = /** @type {any} */ (globalThis);
+    if (g.__sotsStand) await g.__sotsStand();
+    // a test that loaded the page anew took that with it, and left the Party
+    else for (const party of g.game.actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "seated"))) await party.delete();
+  });
 }
 
 /** @type {import("@playwright/test").Fixtures<TestSeats, WorkerSeats, import("@playwright/test").PlaywrightTestArgs & import("@playwright/test").PlaywrightTestOptions, import("@playwright/test").PlaywrightWorkerArgs & import("@playwright/test").PlaywrightWorkerOptions>} */

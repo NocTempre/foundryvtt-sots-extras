@@ -62,7 +62,7 @@
         "sizes": "Corners, lines, pips and space",
         "fonts": "Lettering to start with"
       },
-      "FramesNote": "A hero, foe, party, ability, clue, origin or journal has a frame, and so have the Chase, the Contest and the clue manager. A question, a quick reference, a tool or its settings has none.",
+      "FramesNote": "What is in play has a frame, from a hero to a journal to the Chase. A question, a quick reference or a tool has none.",
       "FontsNote": "Each player can still choose their own under Fonts.",
       "Row": {
         "hero": "Heroes",

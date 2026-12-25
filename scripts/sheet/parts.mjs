@@ -6,6 +6,7 @@
  * and whatever is half typed in them. A window whose parts stand side by side, one to a tab, says so in `FRAMED`.
  */
 import { MODULE_ID } from "./pack.mjs";
+import { fieldAt, placeOf } from "./writes.mjs";
 
 /** @typedef {{inner: string, attributes: [string, string][]}} Drawn */
 
@@ -21,6 +22,19 @@ function agree(fresh, live) {
   const own = (/** @type {HTMLElement} */ root) => /** @type {HTMLInputElement[]} */ ([...root.querySelectorAll(CONTROLS)].filter((el) => el.closest("[data-application-part]") === root));
   const [a, b] = [own(fresh), own(live)];
   return a.length === b.length && a.every((el, i) => b[i].matches(":focus") || (el.type === "checkbox" || el.type === "radio" ? el.checked === b[i].checked : el.value === b[i].value));
+}
+
+/** @typedef {{content: HTMLElement, place: NonNullable<ReturnType<typeof placeOf>>}} Keys the button in a window that the keys are on */
+
+/**
+ * The button the keys are on; a field is seen to by writes.mjs.
+ * @param {HTMLElement} content
+ * @returns {Keys|null}
+ */
+function keysOn(content) {
+  const at = /** @type {HTMLElement|null} */ (content.ownerDocument.activeElement);
+  const place = at && content.contains(at) && !at.matches(CONTROLS) ? placeOf(content, at) : null;
+  return place && { content, place };
 }
 
 /** Gives an element these attributes, and no other it was drawn with. */
@@ -61,6 +75,18 @@ export const RedrawsParts = (Base) =>
 
     /** @type {WeakMap<HTMLElement, Drawn>} what each part in the page was drawn as, before anything else touched it */
     #drawn = new WeakMap();
+
+    /** @type {Keys|null} the button the keys were on as a redraw took it away */
+    #keys = null;
+
+    async _postRender(/** @type {any} */ context, /** @type {any} */ options) {
+      await super._postRender(context, options);
+      const keys = this.#keys;
+      this.#keys = null;
+      // Foundry finds a button again only by its id, and none in a part whose frame is new
+      if (!keys || keys.content.ownerDocument.activeElement !== keys.content.ownerDocument.body) return;
+      fieldAt(keys.content, keys.place)?.focus();
+    }
 
     async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
       await super._onFirstRender(context, options);
@@ -109,6 +135,7 @@ export const RedrawsParts = (Base) =>
         const of = () => (at ? find(content, id)?.querySelector(at) : find(content, id));
         return { of, top: of()?.scrollTop ?? 0, left: of()?.scrollLeft ?? 0 };
       }));
+      this.#keys = keysOn(content) ?? this.#keys;
       super._replaceHTML(next, content, options);
       for (const { of, top, left } of scrolled) {
         const el = of();

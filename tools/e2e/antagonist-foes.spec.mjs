@@ -164,6 +164,7 @@ test("a foe's rows are put in another order, its numbers say what they are, and 
     expect(await names(".sots-special")).toEqual(["Made-up jump", "Made-up hop", "Made-up skip"]);
 
     // the pool that paid is gone: the special says it has none, and is not used for nothing
+    await sheet.locator(".sots-foe-pools [data-entry=r]").hover();
     await sheet.locator(".sots-foe-pools [data-entry=r] [data-action=removePool]").click();
     await expect.poll(pools).toEqual(["Malus 9"]);
     await expect(sheet.locator(".sots-special").last().locator("[data-item-field=pool]")).toHaveValue("");

@@ -157,14 +157,14 @@ test("an Undo leaves a later change alone, and a spend is answered once", { tag:
     await expect(undo()).toHaveCount(0);
 
     // both answers pressed at once: the first one stands
-    for (const [first, says, left] of /** @type {const} */ ([["Accept", "The GM accepts.", 2], ["Refuse", "The GM refuses", 3]])) {
+    for (const [first, says, left] of /** @type {const} */ ([["Accept", "The GM accepts.", 2], ["Refuse: point back", "The GM refuses", 3]])) {
       await setPool(gm, hero, "Charm", 3);
       await gm.evaluate(async (id) => {
         const { change, tell } = await import(new URL("/modules/sots-extras/scripts/rules/undo.mjs", location.href).href);
         const actor = /** @type {any} */ (game).actors.get(id);
         await tell(actor, "<p>A made-up spend</p>", { changes: await change(actor.items.getName("Charm"), { "system.pool": 2 }), told: { asks: true, text: "Someone made up helps out" } });
       }, hero);
-      await expect(last(gm).locator("button")).toHaveText(["Accept", "Refuse"]);
+      await expect(last(gm).locator("button")).toHaveText(["Accept", "Refuse: point back"]);
       await last(gm).evaluate((el, one) => {
         const both = [...el.querySelectorAll("button")];
         for (const b of both.toSorted((x, y) => Number(y.textContent === one) - Number(x.textContent === one))) b.click();

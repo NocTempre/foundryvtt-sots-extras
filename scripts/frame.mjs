@@ -48,13 +48,22 @@ function askFrame(/** @type {any} */ app, /** @type {any} */ _context, /** @type
   if (!isSized(app) && typeof width === "number") sizeForFont(app, options, { width, height: height ?? "auto" });
 }
 
-/** Holds a window as tall as what is in it to the most a window opens at, until its user sizes it. */
+/** Holds a window as tall as what is in it to the most a window opens at, and on the screen as it grows, until its user sizes it. */
 function holdHeight(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
   if (app.position.height !== "auto" || element.style.maxHeight) return;
   element.style.maxHeight = TALLEST;
+  staysIn(app, element);
   element.querySelector(":scope > .window-resize-handle")?.addEventListener("pointerdown", () => {
     element.style.maxHeight = "none";
   }, { once: true });
+}
+
+/** Moves a window as tall as what is in it up as it grows, so that none of it hangs below the screen. */
+function staysIn(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
+  new ResizeObserver(() => {
+    const over = element.getBoundingClientRect().bottom - window.innerHeight;
+    if (over > 0 && app.position.height === "auto") app.setPosition({ top: Math.max(0, app.position.top - over) });
+  }).observe(element);
 }
 
 /** Tells the frame's style how small its user may make it. */

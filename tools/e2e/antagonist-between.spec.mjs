@@ -144,7 +144,7 @@ test("days of rest add up to clear a lasting rise, until the next bad wound", { 
 
 test("a second Lifestyle is undone before the first, and an Ally pays up to its limit", { tag: ["@antagonist.between.9", "@antagonist.between.10"] }, async ({ gm, player }) => {
   const ids = await stageFight(gm, player, "sots-extras lives twice", [
-    { key: "hero", name: "Mira", type: "pc", own: true, flags: { "sots-extras": { sheet: { wealth: 7, allegiances: [{ id: "a", name: "Kite flyers", side: "for", rating: 1, pool: 1 }] } } } },
+    { key: "hero", name: "Mira", type: "pc", own: true, abilities: { Health: 10 }, flags: { "sots-extras": { sheet: { wealth: 7, allegiances: [{ id: "a", name: "Kite flyers", side: "for", rating: 1, pool: 1 }] } } } },
   ]);
   const { hero } = ids.actors;
   const now = () => gm.evaluate((id) => {

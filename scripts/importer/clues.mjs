@@ -300,7 +300,7 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
     }
     // those whose blocks stand under the scene's own heading fight beside those it brings from elsewhere
     const own = scene.fights.find((f) => f.title === scene.title);
-    const [brought] = fightOf(row, scene.title);
+    const brought = fightOf(row, scene.title).at(0);
     const fights = brought ? [...scene.fights.filter((f) => f !== own), { ...brought, foes: [...(own?.foes ?? []), ...brought.foes] }] : scene.fights;
     return { ...scene, fights, sections: kept.map(({ key: _, ...x }) => x) };
   });

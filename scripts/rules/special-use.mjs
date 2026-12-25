@@ -31,7 +31,7 @@ import { malusOf } from "./malus.mjs";
 import { playersSee } from "./sees.mjs";
 import { isFoe } from "./sides.mjs";
 import { paletteColor, paletteIcon } from "./table-store.mjs";
-import { change, onTurnBack, tell } from "./undo.mjs";
+import { change, onTurnBack, rowChange, tell } from "./undo.mjs";
 import { usesOf } from "./worn.mjs";
 import { messageOf, onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
@@ -122,18 +122,23 @@ async function raise(/** @type {any} */ actor, /** @type {Track} */ track, /** @
   return next === now.value ? { n: 0, changes: [] } : { n: next - now.value, changes: await change(now.doc, { [now.path]: next }) };
 }
 
+/** Adds points to one of a foe's pools, and says what its Undo takes back: those points, whatever else the pool has done since. */
+const addTo = (/** @type {any} */ actor, /** @type {string} */ id, /** @type {number} */ n) => inTurn(actor, async () => {
+  const pools = actor.getFlag(MODULE_ID, "foe")?.pools;
+  const was = read("pools", pools).find((p) => p.id === id)?.value ?? 0;
+  await actor.update({ [POOLS]: update("pools", pools, id, { value: was + n }) });
+  return [rowChange(actor, POOLS, id, "value", { was, now: was + n })];
+});
+
 /** Gives an ally points of its own pool back, no more than its most. */
 export async function refill(/** @type {any} */ ally, /** @type {number} */ n) {
   const pool = malusOf(ally);
   const up = Math.min(n, Math.max(0, int(pool?.max) - int(pool?.value)));
-  return !pool || !up ? { n: 0, changes: [] } : { n: up, changes: await inTurn(ally, () => change(ally, { [POOLS]: update("pools", ally.getFlag(MODULE_ID, "foe")?.pools, pool.id, { value: pool.value + up }) })) };
+  return !pool || !up ? { n: 0, changes: [] } : { n: up, changes: await addTo(ally, pool.id, up) };
 }
 
 /** Takes points out of one of a foe's pools. */
-const pay = (/** @type {any} */ actor, /** @type {string} */ id, /** @type {number} */ n) => inTurn(actor, () => {
-  const pools = actor.getFlag(MODULE_ID, "foe")?.pools;
-  return change(actor, { [POOLS]: update("pools", pools, id, { value: (read("pools", pools).find((p) => p.id === id)?.value ?? 0) - n }) });
-});
+const pay = (/** @type {any} */ actor, /** @type {string} */ id, /** @type {number} */ n) => addTo(actor, id, -n);
 
 /** The foe's best attack with one of some abilities. */
 const bestWith = (/** @type {any} */ actor, /** @type {string[]} */ keys) => /** @type {any[]} */ (actor.items.contents).filter((i) => isAbilityItem(i, "attack") && keys.includes(i.system.ability)).sort((a, b) => b.system.bonus - a.system.bonus)[0];

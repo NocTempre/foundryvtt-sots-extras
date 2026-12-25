@@ -69,6 +69,8 @@ test("spending Corruption is addressed inward or outward", { tag: ["@core.101.18
     await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.name === "Corruption").update({ "system.pool": 3 }), HERO);
     await spend();
     await answer(gm, { spend: "1" });
+    // the card before this one is answered: its button is off
+    await expect(card().locator("[data-sots-corruption=inward]")).toHaveText("Inward: a Difficulty 4 Health test");
     await card().locator("[data-sots-corruption=inward]").click({ button: "right" });
     await answer(gm, { spend: "0", difficulty: "20" });
     const change = gm.locator("#sidebar .chat-message", { hasText: "The Corruption shows on" }).last();

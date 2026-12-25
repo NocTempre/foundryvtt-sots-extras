@@ -22,7 +22,7 @@
 .sots-extras.sots-clue-manager select,
 .sots-extras.sots-clue-manager textarea {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: inherit;
   font-size: var(--sots-extras-text-16);
@@ -33,7 +33,7 @@
   height: auto;
   min-height: 1.75rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: inherit;
   font-size: var(--sots-extras-text-16);
@@ -88,7 +88,7 @@
   margin: 0;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
   border-collapse: collapse;
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   table-layout: fixed;
 }
 
@@ -375,7 +375,7 @@
   padding: 0 var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   border-radius: var(--sots-extras-corner-12);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   font-size: var(--sots-extras-text-13);
   line-height: 1.125rem;
   white-space: nowrap;

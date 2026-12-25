@@ -116,12 +116,16 @@ void test("no two colours that mean something look alike, as marks or as window 
 });
 
 void test("the plain style's colours can be read and stand clear of those that mean something, by the Style window's own check", () => {
-  const ours = Object.fromEntries(marks.map(({ name, color }) => [name, color]));
+  const inGroup = new Set(groups.map(({ name }) => name));
+  const ours = Object.fromEntries([...marks.map(({ name, color }) => [inGroup.has(name) ? `group-${name}` : name, color]), ...rows.filter(({ name }) => SHADE.test(name)).map(({ name, color }) => [name.slice(2), String(color)])]);
   const strange = Object.entries(FOUNDRY).filter(([key, value]) => !fitsStyle(key, value) && !(key in ours && isColor(value)));
   assert.deepEqual(strange, []);
   const plain = { ...ours, ...Object.fromEntries(Object.entries(FOUNDRY).filter(([key]) => key in ours).map(([key, value]) => [key, String(value)])) };
   // compared with no start, so that every colour is looked at
-  assert.deepEqual(styleWarnings(plain, {}, wholeStyle(FOUNDRY)), {});
+  const clear = Object.fromEntries(Object.entries(plain).filter(([key]) => !SHADE.test(`c-${key}`)));
+  assert.deepEqual(styleWarnings(clear, {}, wholeStyle(FOUNDRY)), {});
+  const paper = String(FOUNDRY.paper);
+  assert.deepEqual(Object.entries(plain).filter(([key, color]) => key !== "bar" && contrast(color, paper) < OUTLINED).map(([key]) => key), [], "what marks something can be seen on the paper");
 });
 
 const icons = [

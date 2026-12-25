@@ -111,7 +111,7 @@
   margin-left: var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
   border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   text-align: center;
   opacity: 1;

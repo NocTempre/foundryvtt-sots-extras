@@ -33,7 +33,7 @@
   min-width: 0;
   height: 1.75rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: inherit;
   font-size: inherit;
@@ -330,7 +330,7 @@
   height: auto;
   padding: var(--sots-extras-space-4);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-ink);
   font-weight: 600;
   line-height: 1.25;

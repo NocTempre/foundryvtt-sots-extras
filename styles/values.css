@@ -181,6 +181,7 @@
   --sots-extras-shape-banner: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%, 0.5rem 50%);
   --sots-extras-shape-cross: polygon(20% 0, 50% 30%, 80% 0, 100% 20%, 70% 50%, 100% 80%, 80% 100%, 50% 70%, 20% 100%, 0 80%, 30% 50%, 0 20%);
   --sots-extras-shape-frame: 3px double;
+  --sots-extras-shape-scheme: light; /* which of the browser's own fields and scroll bars go with the page */
 
   /* A window's frame: how much of its subject's colour it takes, whether its title is in the letters of the text (empty) or not (initial), and its corner */
   --sots-extras-shape-tint: 100%;

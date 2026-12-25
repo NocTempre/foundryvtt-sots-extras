@@ -14,7 +14,7 @@
   padding: 0 var(--sots-extras-space-4);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
   border-radius: var(--sots-extras-corner-3);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   cursor: pointer;
 }
 
@@ -101,7 +101,7 @@
 .sots-extras.sots-refresh-stack .sots-refresh-ask > button {
   width: auto;
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-ink);
 }
 

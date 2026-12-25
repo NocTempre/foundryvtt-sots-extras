@@ -60,6 +60,23 @@
   resize: none;
 }
 
+/* a tick box and a round one: an outline while empty and filled once ticked, whatever interface Foundry wears */
+.sots-extras.application > .window-content :is(input[type="checkbox"], input[type="radio"]) {
+  --checkbox-font-weight: unset;
+  --checkbox-background-color: var(--sots-extras-ink);
+  --checkbox-checked-color: var(--sots-extras-ink);
+  --checkbox-checkmark-color: var(--sots-extras-paper);
+}
+
+.sots-extras.application > .window-content :is(input[type="checkbox"], input[type="radio"]):disabled {
+  --checkbox-background-color: var(--sots-extras-c-quiet);
+  --checkbox-checked-color: var(--sots-extras-c-quiet);
+}
+
+.sots-extras.application > .window-content .form-fields > label {
+  color: inherit;
+}
+
 /* and those for a table, which stands on the paper it is on */
 .sots-extras.sots-frame > .window-content table,
 .sots-extras.sots-dressed > .window-content table {

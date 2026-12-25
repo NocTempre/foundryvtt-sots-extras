@@ -11,7 +11,7 @@ import { heroesHere, partyHeroes } from "../party.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { ability } from "../sheet/abilities.mjs";
 import { groupColor } from "../sheet/ability-groups.mjs";
-import { trackName } from "../sheet/cards.mjs";
+import { trackName, worseNow } from "../sheet/cards.mjs";
 import { bindsOn, breakFree } from "../sheet/maneuver-effects.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { pipsHtml } from "../sheet/pips.mjs";
@@ -19,7 +19,7 @@ import { inTurn } from "../sheet/writes.mjs";
 import { esc, listOf, words } from "../text.mjs";
 import { able, idOf, rolledBy, testsOf } from "./ask-test.mjs";
 import { onFoe } from "./effect-math.mjs";
-import { givable, kindOf, notedAs, putOn, readyOf } from "./effects.mjs";
+import { givable, kindOf, notedAs, onNow, putOn, readyOf } from "./effects.mjs";
 import { followTest, onFollowed } from "./follow.mjs";
 import { harmFormula } from "./harm-math.mjs";
 import { postHarm } from "./harm.mjs";
@@ -130,6 +130,12 @@ function tryLine(/** @type {Call} */ call, /** @type {import("./group-ask-math.m
   return `<span>${esc(said)}</span>${bind && left.parent.isOwner ? `<button type="button" data-sots-group-free="${esc(x.effect)}" data-board>${esc(`${bind.ability} ${bind.difficulty}`)}</button>` : ""}`;
 }
 
+/** Whether a hero has what points buy on them already, other than from this card. */
+function hasBought(/** @type {any} */ hero, /** @type {Call} */ call, /** @type {number} */ at) {
+  const ready = call.ask.kind === "buy" && mayPay(call, at, "") ? leftBy(call.ask) : null;
+  return Boolean(ready && onNow(hero, ready.id));
+}
+
 /** A hero's line: what they did, then what they may do. */
 function heroLine(/** @type {Call} */ call, /** @type {number} */ at) {
   const { ask, heroes } = call;
@@ -139,7 +145,8 @@ function heroLine(/** @type {Call} */ call, /** @type {number} */ at) {
   const did = isPaid(ask)
     ? paidOf(call).filter((x) => x.at === at).map((x) => paidLine(ask, x))
     : triesOf(call).filter((x) => x.at === at).map((x) => tryLine(call, x));
-  if (mine && mayPay(call, at, round.id)) did.push(act(at, paysOf(hero, ask).map(({ item, n }) => ({ item, label: t("PayWith", { n, ability: item.name }) })), t("Pay")));
+  if (hasBought(hero, call, at)) did.push(`<em>${esc(t("Has"))}</em>`);
+  else if (mine && mayPay(call, at, round.id)) did.push(act(at, paysOf(hero, ask).map(({ item, n }) => ({ item, label: t("PayWith", { n, ability: item.name }) })), t("Pay")));
   if (mine && mayTry(call, at)) did.push(act(at, rollsOf(hero, ask).map((item) => ({ item, label: String(item.name) })), t("Roll")));
   return (did.length ? did : [""]).map((html, i) => `<li><b>${i ? "" : esc(heroes[at].name)}</b>${html}</li>`).join("");
 }
@@ -189,7 +196,7 @@ async function count(/** @type {any} */ card, /** @type {number} */ at, /** @typ
   const { ask, title } = call;
   const formula = harmFormula(ask.damage);
   const fails = ask.kind === "each" && !passed;
-  const hurts = fails && formula ? { hurts: await postHarm({ name: title, formula, on: item.parent, track: ask.track }) } : {};
+  const hurts = fails && formula ? { hurts: await postHarm({ name: title, formula, on: item.parent, track: ask.track, flags: { worse: worseNow(item.parent, ask.track) } }) } : {};
   const left = fails ? await leave(item.parent, ask) : {};
   await card.setFlag(MODULE_ID, FLAG, { tries: { [foundry.utils.randomID()]: { at, order: triesOf(call).length, name: String(item.name), total, passed, ...hurts, ...left } } });
 }
@@ -200,7 +207,13 @@ async function pay(/** @type {any} */ card, /** @type {number} */ at, /** @type 
   if (!call) return;
   const round = roundOf(call).id;
   const part = paysOf(item.parent, call.ask).find((x) => x.item === item);
-  if (!part || !mayPay(call, at, round)) return;
+  if (!part || !mayPay(call, at, round) || hasBought(item.parent, call, at)) return;
+  // what was asked for may have changed or gone since: nobody pays for nothing
+  const wants = lacks(call.ask);
+  if (wants) {
+    ui.notifications?.warn(t(wants));
+    return;
+  }
   const bought = call.ask.kind === "buy" ? await leave(item.parent, call.ask) : {};
   const changes = [
     ...(await change(item, { "system.pool": int(item.system.pool) - part.n })),
@@ -262,6 +275,10 @@ export function registerGroupAsk() {
       redrawFor(String(effect.uuid));
     });
   }
+  // points spent or refreshed elsewhere change who can pay
+  Hooks.on("updateItem", (/** @type {any} */ item, /** @type {any} */ changed) => {
+    if (item.parent?.type === "pc" && changed.system?.pool !== undefined) redrawFor("");
+  });
   Hooks.on("updateCombat", (/** @type {any} */ _combat, /** @type {any} */ changed) => {
     if ("round" in changed) redrawFor("");
   });
@@ -271,6 +288,6 @@ export function registerGroupAsk() {
 const redrawFor = (/** @type {string} */ effect) => {
   redrawCards((message) => {
     const call = callOf(message);
-    return call && (effect ? [...triesOf(call), ...paidOf(call)].some((x) => x.effect === effect) : call.ask.kind === "points");
+    return call && (effect ? call.ask.kind === "buy" || triesOf(call).some((x) => x.effect === effect) : isPaid(call.ask) && !isMet(call));
   });
 };

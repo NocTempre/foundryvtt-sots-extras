@@ -49,6 +49,8 @@ const foes = () => (game.actors?.contents ?? []).filter((/** @type {any} */ a) =
 function givesPick(/** @type {Ask} */ ask, /** @type {[string, string][]} */ own) {
   const effects = askEffects();
   const list = effects.map((r) => /** @type {[string, string]} */ ([r.id, r.n === null ? r.name : `${r.name} ${r.how === "add" ? signed(r.n) : r.n}`]));
+  // one the GM took out of the rules values since says so, and is not lost by looking
+  if (ask.leaves && [...own, ...list].every(([id]) => id !== ask.leaves)) list.push([ask.leaves, t("Gone")]);
   const against = onFoe(effects.find((r) => r.id === ask.leaves)?.stat ?? "") ? `<span class="sots-ask-phrase">${esc(t("Against"))}${select("against", t("AgainstWhom"), [["", t("PickFoe")], ...foes()], ask.against)}</span>` : "";
   return select("leaves", t("LeavesWith"), [none(), ...own, ...list], ask.leaves) + against;
 }

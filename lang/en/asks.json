@@ -23,6 +23,7 @@
         "stunned": "and stunned until",
         "hurt": "and counts as Hurt until"
       },
+      "Gone": "Gone from the rules values",
       "Costs": "Costs",
       "Cost": "Points each of them pays",
       "Gives": "Gives them",
@@ -55,7 +56,7 @@
       "Points": "{n} points of {ability}.",
       "PointsMost": "{n} points of {ability}, at most {most} a round.",
       "OrPoints": "{n} of {ability} count as 1.",
-      "Buys": "{n} {ability} each: {what}.",
+      "Buys": "Any hero may pay {n} {ability} for {what}.",
       "OfPassed": "{n}/{need} passed",
       "OfPaid": "{n}/{need} paid",
       "Met": "Done",
@@ -77,6 +78,7 @@
       "SumPassed": "{ability} {n}: passed",
       "SumFailed": "{ability} {n}: failed",
       "PaidLine": "{n} {ability}, round {round}",
+      "Has": "has it already",
       "Bought": "{n} {ability}: {what}",
       "Pays": "{name} pays {n} {ability}: {what}."
     }

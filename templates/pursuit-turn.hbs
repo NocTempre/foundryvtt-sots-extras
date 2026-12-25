@@ -64,7 +64,7 @@
   {{#each losers}}<div class="sots-pursuit-row sots-pursuit-loser" data-row="{{id}}" role="group" aria-label="{{name}}"><span class="sots-pursuit-face" {{#if side}}style="--sots-extras-side: {{side}}"{{/if}}><img src="{{img}}" alt=""></span><b>{{name}}</b>{{#each list}}<button type="button" class="sots-pursuit-press" data-action="choose" data-k="{{k}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{says}}</button>{{/each}}</div>{{/each}}
   {{#with fight}}
   <p>{{first}}{{#if who}} {{who}}{{/if}}{{#if ranged}} {{from}}{{/if}}</p>
-  <div class="sots-pursuit-row">{{#if ranged}}{{#each rows}}<label><span class="sots-pursuit-face"><img src="{{img}}" alt=""></span>{{name}} <select data-range="{{id}}">{{selectOptions bands selected=at}}</select></label>{{/each}}{{/if}}<button type="button" class="sots-pursuit-press is-main" data-action="fight">{{localize "SOTS-EXTRAS.Pursuit.SetFight"}}</button></div>
+  <div class="sots-pursuit-row">{{#if ranged}}{{#each rows}}<label><span class="sots-pursuit-face"><img src="{{img}}" alt=""></span>{{name}} <select data-range="{{id}}">{{selectOptions bands blank="–"}}</select></label>{{/each}}{{/if}}<button type="button" class="sots-pursuit-press is-main" data-action="fight">{{localize "SOTS-EXTRAS.Pursuit.SetFight"}}</button></div>
   {{/with}}
 </div>
 {{/with}}

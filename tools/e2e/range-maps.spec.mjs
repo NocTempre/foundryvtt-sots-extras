@@ -46,8 +46,13 @@ test("everyone's range from each hero is seen and moved on the maps", { tag: ["@
     await expect(coin(gm, "hero", "one")).toHaveAttribute("data-at", "0");
     await gm.locator("[data-range-do=apart]", { hasText: "Street" }).click();
     for (const who of ["one", "two", "three"]) await at("hero", who, 3);
-    await at("hero", "second", 2);
+    // no book says how far apart heroes start: the player says it for their own
+    await at("hero", "second", 0);
     await gm.screenshot({ path: `${SHOTS}/start.png` });
+    await dragCoin(player, coin(player, "hero", "second"), map(player, "hero").locator("[data-map-zone][data-n='2']"));
+    await at("hero", "second", 2);
+    await at("second", "hero", 2);
+    await at("hero", "one", 3);
 
     // one foe dropped on another: they stand together, and move together
     await dragCoin(gm, coin(gm, "hero", "two"), coin(gm, "hero", "one"));

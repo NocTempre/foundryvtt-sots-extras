@@ -186,7 +186,7 @@
   width: 1.5rem;
   margin: 0;
   border: var(--sots-extras-size-line-thin) solid color-mix(in srgb, currentcolor 35%, transparent);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   line-height: 1.5rem;
   text-align: center;
   opacity: 0.6;
@@ -223,7 +223,7 @@
 .sots-extras.sots-board input[type="text"],
 .sots-extras.sots-board select {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
@@ -316,7 +316,7 @@
   display: block;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line) solid var(--sots-extras-said, var(--sots-extras-ink));
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-text);
 }
 
@@ -384,7 +384,7 @@
   margin: 0;
   padding: var(--sots-extras-space-4) 0 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   border-top: var(--sots-extras-size-line-thin) solid color-mix(in srgb, currentcolor 25%, transparent);
 }
 
@@ -524,7 +524,7 @@
   gap: var(--sots-extras-space-12);
   padding: var(--sots-extras-space-6) var(--sots-extras-space-12);
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink-soft, currentcolor);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras.sots-roll-dialog .sots-stack-left > span {
@@ -627,7 +627,7 @@
 .sots-extras.sots-board .sots-roll-levels button,
 .sots-extras.sots-board .sots-roll-switch button {
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
 }
 
@@ -666,7 +666,7 @@
   color: var(--sots-extras-ink);
   font-family: var(--sots-extras-serif);
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   font-size: var(--sots-extras-text-17);
 }
@@ -695,7 +695,7 @@
 /* words to write, and the table of who is in a contest, on the same paper */
 .sots-extras.sots-board textarea {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: var(--sots-extras-serif);
@@ -725,6 +725,7 @@
   margin: 0 0 var(--sots-extras-space-8);
   padding: var(--sots-extras-space-4) var(--sots-extras-space-10) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras.sots-advancing .sots-rises legend {
@@ -804,7 +805,7 @@
   justify-self: start;
   width: auto;
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
   font-family: var(--sots-extras-serif);
@@ -839,6 +840,7 @@
   flex: none;
   width: auto;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: transparent;
   color: var(--sots-extras-ink);
   white-space: nowrap;
@@ -956,7 +958,7 @@
   width: 0.75rem;
   height: 1.5rem;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: linear-gradient(var(--sots-extras-ink), var(--sots-extras-ink)) center / 0.1875rem 100% no-repeat;
 }
 
@@ -975,6 +977,7 @@
   width: 2.5rem;
   height: 1.5rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   opacity: 1;

@@ -289,6 +289,7 @@
 .sots-extras .sots-party-made input,
 .sots-extras .sots-party-made select {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
@@ -380,7 +381,7 @@
 .sots-extras .sots-party-pools input {
   height: 2rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
@@ -402,7 +403,7 @@
   min-height: 2rem;
   padding: var(--sots-extras-space-3) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-ink);
   text-align: center;

@@ -21,6 +21,7 @@
 
 .sots-extras .sots-claim input {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
@@ -75,7 +76,7 @@
   display: inline-flex;
   align-items: center;
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
 }
 
@@ -127,7 +128,7 @@
 .sots-extras .sots-party-sanctum .sots-hall-plan {
   padding: var(--sots-extras-space-4) var(--sots-extras-space-12);
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
   font-weight: var(--sots-extras-weight-bold);
 }

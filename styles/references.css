@@ -120,6 +120,7 @@
   min-height: 0;
   padding: var(--sots-extras-space-3) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
   font: var(--sots-extras-text-14) var(--sots-extras-serif);

@@ -84,7 +84,7 @@
   width: 100%;
   height: 1.625rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: inherit;

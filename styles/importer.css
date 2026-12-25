@@ -53,7 +53,7 @@
   margin: 0;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-12);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
   font-family: var(--sots-extras-serif);
@@ -227,6 +227,7 @@
   grid-column: 1 / -1;
   height: 0.875rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-paper);
 }
 
@@ -342,6 +343,7 @@
 .sots-extras.sots-importer .sots-importer-look select {
   width: 17rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-leaf);
   color: var(--sots-extras-text);
 }
@@ -449,6 +451,7 @@
   width: 0.75rem;
   height: 0.75rem;
   border: var(--sots-extras-size-line-strong) solid var(--sots-extras-box, var(--sots-extras-c-slate));
+  border-radius: var(--sots-extras-corner-4);
   content: "";
 }
 
@@ -542,7 +545,7 @@
 .sots-extras.sots-importer .sots-importer-reading textarea,
 .sots-extras.sots-importer .sots-importer-reading select {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }

@@ -445,6 +445,14 @@ export async function fight(gm, player, heroName, n, { shots, bands }) {
       const form = theirs.locator(`.sots-foe-forms [data-form="${id}"]`);
       await form.click();
       await expect(form).toHaveAttribute("aria-pressed", "true");
+      // the switch shows before the form's own attacks have come, and a press on one of the last form's does nothing
+      await expect.poll(() => gm.evaluate(async () => {
+        const { inTurn } = await import(new URL("/modules/sots-extras/scripts/sheet/writes.mjs", location.href).href);
+        const { actor } = /** @type {any} */ (game).combat.combatant;
+        await inTurn(actor, () => null);
+        const shown = [...document.querySelectorAll("#sots-extras-carousel .is-card.is-now.is-foe [data-action=attack]")];
+        return shown.every((el) => actor.items.has(el.closest("[data-entry]")?.getAttribute("data-entry") ?? ""));
+      })).toBe(true);
     }
   }
   const posted = () => gm.evaluate(() => /** @type {any} */ (game).messages.size);

@@ -3,7 +3,7 @@
  * a book's words or art, on Foundry's own pictures. Taken on a release's final
  * build and never as part of another run:
  *
- *   PROMO=1 E2E_SHOTS=1 npx playwright test -c tools/e2e/guides/playwright.config.mjs promo
+ *   PROMO=1 E2E_SHOTS=1 npx playwright test -c tools/e2e/guides/playwright.config.mjs guides/promo
  *
  * Every picture goes to aia-tmp/promo at twice the pixels; the ones the
  * website's home page shows (tools/site.mjs) also go to docs/promo. The
@@ -33,14 +33,14 @@ const PDFS = (process.env.PROMO_PDFS ?? "").split("|").filter(Boolean);
 const PEOPLE = "icons/environment/people";
 const HEROES = [
   { name: "The Duelist", img: `${PEOPLE}/spearfighter.webp`, adjectives: "Quick, proud, loyal", ranks: { "Warfare": 8, "Athletics": 6, "Taunt": 3, "Charm": 2, "Vigilance": 1, "Spot Frailty": 2, "Tactics of Death": 2, "Health": 10, "Morale": 8 }, health: 8 },
-  { name: "The Scholar", img: `${PEOPLE}/cleric.webp`, adjectives: "Patient, curious", ranks: { "Sorcery": 6, "Forgotten Lore": 3, "Liar’s Tell": 2, "Corruption": 2, "Spirit Sight": 1, "Health": 8, "Morale": 10 }, health: 6 },
+  { name: "The Scholar", img: `${PEOPLE}/cleric-orange.webp`, adjectives: "Patient, curious", ranks: { "Sorcery": 6, "Forgotten Lore": 3, "Liar’s Tell": 2, "Corruption": 2, "Spirit Sight": 1, "Health": 8, "Morale": 10 }, health: 6 },
   { name: "The Smuggler", img: `${PEOPLE}/commoner.webp`, adjectives: "Wry, light-fingered", ranks: { "Burglary": 7, "Stealth": 5, "Skulduggery": 2, "City’s Secrets": 3, "Scurrilous Rumors": 1, "Health": 8, "Morale": 8 }, health: 7 },
 ];
 const FOES = [
   { name: "Stone Guardian", img: "icons/creatures/magical/construct-golem-stone-blue.webp", health: 12, morale: 8 },
   { name: "Hired Blade", img: `${PEOPLE}/archer.webp`, health: 6, morale: 5 },
 ];
-const SPEAKER = { name: "Dock Warden", img: `${PEOPLE}/infantry-shield.webp` };
+const SPEAKER = { name: "Dock Warden", img: `${PEOPLE}/infantry.webp` };
 const PAINTING = "ui/backgrounds/setup.webp";
 const PICTURE = "icons/environment/settlement/watchtower-cliff.webp";
 const SCENES = [
@@ -76,7 +76,7 @@ async function take(page, name, of) {
   // the shelf and the report name the books, as the importer may (docs/IP.md); nothing else does
   if (name !== "importer") await holdsNoBook(where);
   const broken = await where.evaluate((root) => [...root.querySelectorAll("img")].filter((i) => i.checkVisibility() && i.complete && !i.naturalWidth).map((i) => i.getAttribute("src")));
-  expect(broken, "pictures that are not there").toEqual([]);
+  expect.soft(broken, "pictures that are not there").toEqual([]);
   fs.mkdirSync(ALL, { recursive: true });
   const file = path.join(ALL, `${name}.png`);
   await (of ?? page).screenshot({ path: file, animations: "disabled" });

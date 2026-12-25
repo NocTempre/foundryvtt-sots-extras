@@ -4,7 +4,7 @@
  * stepped through and what they ask is answered, its clues found, its rooms
  * walked and its foes fought.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 import { giveFirst } from "./fight-stage.mjs";
 import { drawer, moveTo, navTo, rail } from "./lf.mjs";
 
@@ -110,6 +110,7 @@ export async function answer(asks, seen, count) {
   await expect(asks.locator(".sots-screen-questions li")).toHaveCount(count);
   if (!count) return;
   const field = asks.locator("[data-question='0'] textarea[data-opening=answer]");
+  await toPageOf(field);
   await field.fill(ANSWER);
   await field.blur();
   await expect(seen.locator("[data-question='0'] .sots-screen-answer")).toHaveText(ANSWER);
@@ -128,6 +129,8 @@ export async function investigate(gm, hero, clues) {
   const keys = await dash.locator(".sots-dashboard-section li[data-clue]").evaluateAll((all) => all.map((e) => String(e.getAttribute("data-clue"))));
   const faceOf = (/** @type {string} */ id) => dash.locator(`button.sots-screen-face[data-action="look"][data-hero="${id}"]`);
   let looking = "";
+  // the drawer may stand on its page for the table, where the questions are
+  await toPageOf(dash.locator("[data-pane=clues] .tab[data-tab=clues]"));
   const isFound = (/** @type {string} */ key) => gm.evaluate((k) => Object.values(/** @type {Record<string, any>} */ (/** @type {any} */ (game).settings.get("sots-extras", "dashboard"))).some((x) => k in (x.found ?? {})), key);
   for (const key of keys) {
     if (await isFound(key)) continue;

@@ -1,0 +1,147 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Two warded people draw on a ward's last use at once, and both get half damage.",
+    "state": "flaw",
+    "test": "tools/e2e/raw-rules.spec.mjs",
+    "failed": "Expected 1 card with '3 applied to Health (ward)', received 2."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "A ward woven outside a fight does not survive a fight, or does not end with the scene.",
+    "state": "holds",
+    "tried": "tools/e2e/ward-scene.spec.mjs"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "The lasting rise is lost by healing in the same round, or an Undo takes one that an earlier fall set.",
+    "state": "holds",
+    "tried": "tools/e2e/bands.spec.mjs"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "The rises of a wound and of the adventure, or of the two tracks, are added together.",
+    "state": "holds",
+    "tried": "tools/e2e/bands.spec.mjs"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Six or more points of Corruption give the wrong dice for the ranges, or a blank cell gives dice.",
+    "state": "holds",
+    "tried": "tests/corruption-math.test.mjs"
+  },
+  {
+    "n": 6,
+    "kind": "misread",
+    "case": "The damage line of a Sorcery attack does not say whether it is added or the whole.",
+    "state": "holds",
+    "tried": "tools/e2e/area.spec.mjs: the line reads 'more damage' for the target and 'damage to each' for a range"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "A world that already had the Mooks rule on stops halving, as no foe is marked.",
+    "state": "declined",
+    "reason": "Nothing carries over from older worlds (the owner: no migrations); the release note and the rule's own text say to mark the villain."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "The mark lands on another copy of the foe than the one in the fight.",
+    "state": "holds",
+    "tried": "tools/e2e/options.spec.mjs: ticked on the token's own sheet, and that token's hits are halved"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Halving goes on after the last Mook is out, or a Mook brought back by an Undo does not count.",
+    "state": "holds",
+    "tried": "tools/e2e/options.spec.mjs, and tools/e2e/injury.spec.mjs for a foe that stands again once its hit is undone"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "A villain's Morale damage is not halved.",
+    "state": "holds",
+    "tried": "tools/e2e/options.spec.mjs"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Armor comes off after the half, or a half is rounded up.",
+    "state": "holds",
+    "tried": "tools/e2e/field.spec.mjs: 7 at Armor 1 is 6, or 3 with the ward"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "One attack on several warded heroes spends the wrong number of uses.",
+    "state": "holds",
+    "tried": "tools/e2e/raw-rules.spec.mjs: the hit left over is offered at full, and tools/e2e/field.spec.mjs: an Undo gives the use back"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "One point covers more than one person, or a ward over nobody costs points.",
+    "state": "holds",
+    "tried": "tools/e2e/raw-rules.spec.mjs"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Undoing the weaving after a use gives the points back while the halved damage stands.",
+    "state": "holds",
+    "tried": "tools/e2e/roll-undo.spec.mjs: refused until the use is given back"
+  },
+  {
+    "n": 15,
+    "kind": "misread",
+    "case": "The points typed before 'Weave a ward' are taken to carry over, and do not.",
+    "state": "flaw",
+    "test": "tools/e2e/raw-rules.spec.mjs",
+    "failed": "Expected the ward window to open on 3 points, received 1."
+  },
+  {
+    "n": 16,
+    "kind": "misread",
+    "case": "Outside a fight the window looks as if it had checked who is in range.",
+    "state": "flaw",
+    "test": "tools/e2e/raw-rules.spec.mjs",
+    "failed": "The test stopped on case 15 before this check; that build had no line about ranges in the window."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Under two wards the card does not say whose is drawn on.",
+    "state": "flaw",
+    "test": "tools/e2e/raw-rules.spec.mjs",
+    "failed": "Expected a button for Bram's ward and one for Isolde's, received one that read 'With the ward: 3 to Health'."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "A ward that was up already is offered to someone who could not foresee it, or a failed test costs points.",
+    "state": "holds",
+    "tried": "tools/e2e/fight-rules.spec.mjs"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "With no wards in the rules, one is offered all the same.",
+    "state": "holds",
+    "tried": "tools/e2e/ward-scene.spec.mjs"
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "The x beside the rise for the adventure is clicked by a slip, and there is no way back.",
+    "state": "flaw",
+    "test": "tools/e2e/raw-rules.spec.mjs",
+    "failed": "Expected a line in the chat that the rise is gone, received the card of the turn before."
+  }
+]

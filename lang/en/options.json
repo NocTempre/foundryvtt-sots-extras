@@ -12,9 +12,9 @@
         "More": "A hero adds General points to a test once the die is seen, instead of before."
       },
       "mooksGuard": {
-        "Name": "Mooks guard the others",
-        "Hint": "Hits on other foes are halved while a Mook stands",
-        "More": "While any foe a single hit fells still stands in a fight, every hit on the other foes is halved."
+        "Name": "Mooks guard the villain",
+        "Hint": "Hits on the villain you mark are halved while a Mook stands",
+        "More": "While any foe a single hit fells still stands in a fight, every hit on the villain is halved. Mark the villain on its sheet, with Edit pressed."
       },
       "noMelee": {
         "Name": "Heroes without bloodshed",

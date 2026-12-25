@@ -1,8 +1,8 @@
 /**
  * The optional rules, each a switch that is off until the GM turns it on in
  * their one window (options-app.mjs), opened from the module settings. The books': a maneuver resisted by a test, General
- * points added once the die is seen, foes hard to hurt while their Mooks
- * stand, heroes who cannot hurt Health, and heroes without Corruption. The
+ * points added once the die is seen, a villain hard to hurt while the
+ * Mooks stand, heroes who cannot hurt Health, and heroes without Corruption. The
  * online articles': a best thing in life rolls a die again, an attack's points
  * raise the lowest damage die, no test on entering a band, healing oneself as
  * well as others, more Refresh tokens a foe, more dice for heroes and named
@@ -72,11 +72,12 @@ const most = (/** @type {any} */ actor) => Math.max(...["health", "morale"].map(
 export const isMook = (/** @type {any} */ actor) => actor?.type === "npc" && most(actor) === 1;
 
 /**
- * Whether Mooks still stand between the heroes and this foe.
+ * Whether Mooks still stand between the heroes and this foe: one the GM marked
+ * on its sheet as the villain they guard (core p. 154), and no other.
  * @param {any} actor
  */
 export function guarded(actor) {
-  if (!optionOn("mooksGuard") || actor?.type !== "npc" || isMook(actor)) return false;
+  if (!optionOn("mooksGuard") || actor?.type !== "npc" || !actor.getFlag(MODULE_ID, "foe")?.villain) return false;
   const people = /** @type {any[]} */ (/** @type {any} */ (game).combat?.combatants?.contents ?? []);
   return people.some((c) => c.actor === actor) && people.some((c) => !c.isDefeated && isMook(c.actor));
 }
@@ -152,8 +153,8 @@ export function registerOptions() {
         onChange: () => {
           Hooks.callAll(/** @type {any} */ (OPTION_HOOK), key);
           redrawCards();
-          // and the open sheets, and the walk through making a hero, show the abilities it leaves
-          for (const app of /** @type {any} */ (foundry).applications.instances.values()) if ((app.document ?? app.hero)?.type === "pc" || app.document?.type === "party") void app.render();
+          // and the open sheets, and the walk through making a hero, show the abilities it leaves; a foe's, the villain's mark
+          for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (["pc", "npc", "party"].includes((app.document ?? app.hero)?.type)) void app.render();
         },
       }));
     }

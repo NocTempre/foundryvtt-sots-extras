@@ -1,49 +1,30 @@
-<div class="sots-importer-body">
-  {{#if shelf}}
-  <header class="sots-importer-band"><h2>{{localize "SOTS-EXTRAS.Import.Shelf"}}</h2><span>{{localize "SOTS-EXTRAS.Import.Own"}}</span></header>
-  <div data-application-part="shelf"></div>
-  <p class="sots-importer-note">{{localize "SOTS-EXTRAS.Import.ShelfNote"}}</p>
-  <header class="sots-importer-band"><h2>{{localize "SOTS-EXTRAS.Import.Web.Title"}}</h2><span>{{localize "SOTS-EXTRAS.Import.Web.Free"}}</span></header>
-  <div data-application-part="sites"></div>
-  <p class="sots-importer-note">{{localize "SOTS-EXTRAS.Import.Web.Note"}}</p>
-  {{else}}
-  <div data-application-part="head"></div>
-  <div data-application-part="steps"></div>
-  {{#if choosing}}
-  {{#if groups.length}}
-  <div data-application-part="list"></div>
-  <p class="sots-importer-note">{{localize "SOTS-EXTRAS.Import.Web.PlaytestNote"}}</p>
-  {{/if}}
-  {{else if step.[1]}}
-  <div data-application-part="pick"></div>
-  {{/if}}
-  <div data-application-part="status"></div>
-  {{#if canSave}}{{#unless step.[1]}}
-  <div data-application-part="save"></div>
-  {{/unless}}{{/if}}
-  {{#if step.[2]}}
-  <p class="sots-importer-note">{{localize "SOTS-EXTRAS.Import.EditionNote"}}</p>
-  {{/if}}
-  {{#if step.[3]}}
-  <div class="sots-importer-review">
-    <div class="sots-divider sots-divider-list" data-divider="import-list" data-target=".sots-importer-list" data-grow="end" data-min="120" data-max="480"></div>
-    <div class="sots-divider sots-divider-lands" data-divider="import-lands" data-target=".sots-importer-lands" data-grow="start" data-min="120" data-max="480"></div>
-    <div class="sots-divider sots-divider-height" data-divider="import-height" data-target=".sots-importer-review" data-axis="y" data-min="200" data-max="1400"></div>
-    <div data-application-part="list"></div>
-    <div data-application-part="page"></div>
-    <div data-application-part="lands"></div>
+<div class="sots-importer-file">
+  <div data-application-part="tabs"></div>
+  {{#if on.books}}
+  <div class="sots-importer-body">
+    <div data-application-part="shelf"></div>
+    <div data-application-part="sites"></div>
   </div>
-  {{/if}}
-  {{#if step.[4]}}
-  {{#if own.length}}
-  <h3 class="sots-importer-heading">{{localize "SOTS-EXTRAS.Import.Kept.Title"}}</h3>
-  <p class="sots-importer-note">{{localize "SOTS-EXTRAS.Import.Kept.Note"}}</p>
-  <div data-application-part="own"></div>
-  {{/if}}
-  {{#if results.length}}
-  <div data-application-part="results"></div>
-  {{/if}}
-  {{/if}}
-  {{#if (or choosing step.[2] step.[3] step.[4])}}<div data-application-part="foot"></div>{{/if}}
+  <div data-application-part="foot"></div>
+  {{else if on.report}}
+  <div class="sots-importer-body">
+    <div data-application-part="progress"></div>
+    <div data-application-part="kept"></div>
+    <div data-application-part="left"></div>
+  </div>
+  {{else}}
+  <div class="sots-importer-body is-inspect">
+    <div data-application-part="look"></div>
+    {{#if ready}}
+    <div class="sots-importer-review">
+      <div class="sots-divider sots-divider-list" data-divider="import-list" data-target=".sots-importer-list" data-grow="end" data-min="120" data-max="480"></div>
+      <div class="sots-divider sots-divider-lands" data-divider="import-lands" data-target=".sots-importer-lands" data-grow="start" data-min="120" data-max="480"></div>
+      <div data-application-part="list"></div>
+      <div data-application-part="page"></div>
+      <div data-application-part="lands"></div>
+    </div>
+    {{/if}}
+  </div>
+  <div data-application-part="foot"></div>
   {{/if}}
 </div>

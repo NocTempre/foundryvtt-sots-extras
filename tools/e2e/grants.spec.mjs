@@ -5,6 +5,7 @@
  */
 import fs from "node:fs";
 import { expect, test, toPageOf } from "./fixtures.mjs";
+import { poolsBack, poolsNow, setPools, tokensNow } from "./pools.mjs";
 
 const NAME = "sots-extras grants check";
 const RULES = { restHeals: 3, restClears: 4, restTokens: 2, advancePoints: 5, advanceMomentous: 2, allyLifestyle: "plain", allyGrudge: 1, advanceGeneral: 1, advanceTrack: 2, advanceAlly: 4, advanceEnemy: 90, thresholdRank: 9, thresholdHigh: 6, thresholdLow: 5, tables: { lifestyle: [{ name: "Plain", cost: 2, repute: 0 }, { name: "Grand", cost: 4, repute: 1 }] } };
@@ -12,11 +13,12 @@ const RULES = { restHeals: 3, restClears: 4, restTokens: 2, advancePoints: 5, ad
 test("a party rests, ends an adventure and begins the next, and a hero advances", { tag: ["@core.18.9", "@core.34.13", "@core.86.19", "@core.97.17", "@core.98.7", "@core.98.8", "@core.98.14", "@core.98.15", "@core.98.17", "@core.99.7", "@core.130.5", "@core.219.2", "@core.220.9"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/grants", { recursive: true });
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
+  const pools = await poolsNow(gm);
+  await setPools(gm, [{ id: "party", value: 0 }]);
   const got = await gm.evaluate(async ([name, user, rules]) => {
     const g = /** @type {any} */ (game);
-    const was = { rules: g.settings.get("sots-extras", "rules"), setups: g.settings.get("sots-extras", "grantSetups"), pools: g.settings.get("sots-extras", "partyPools") };
+    const was = { rules: g.settings.get("sots-extras", "rules"), setups: g.settings.get("sots-extras", "grantSetups") };
     await g.settings.set("sots-extras", "rules", rules);
-    await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "", value: 0, max: 0 }]);
     const actor = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 0, [String(user)]: 3 } });
     for (let i = 0; i < 100 && actor.items.size < 35; i++) {
       await new Promise((r) => {
@@ -32,12 +34,12 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await actor.createEmbeddedDocuments("Item", ["day", "adventure"].map((moves) => ({ name: `The ${moves} cough`, type: "equipment", system: { categoryId: "disease", fields: { difficulty: 4, resist: "Health", stage1: "You cough.", moves } }, flags: { "sots-extras": { stage: 1 } } })));
     return { id: actor.id, was };
   }, /** @type {const} */ ([NAME, playerId, RULES]));
-  const now = () => gm.evaluate((id) => {
+  const now = async () => ({ ...(await gm.evaluate((id) => {
     const a = /** @type {any} */ (game).actors.get(id);
     const s = a.getFlag("sots-extras", "sheet");
     const pool = (/** @type {string} */ n) => a.items.getName(n).system.pool;
-    return { health: pool("Health"), burglary: pool("Burglary"), charm: pool("Charm"), lasting: a.getFlag("sots-extras", "lasting")?.health, wealth: Number(s.wealth), ally: s.allegiances[0].pool, best: s.best[0].mark, earned: Number(s.advanceEarned ?? 0), level: Number(s.lifestyleLevel ?? 0), tokens: /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].value };
-  }, got.id);
+    return { health: pool("Health"), burglary: pool("Burglary"), charm: pool("Charm"), lasting: a.getFlag("sots-extras", "lasting")?.health, wealth: Number(s.wealth), ally: s.allegiances[0].pool, best: s.best[0].mark, earned: Number(s.advanceEarned ?? 0), level: Number(s.lifestyleLevel ?? 0) };
+  }, got.id)), tokens: await tokensNow(gm) });
   const dialog = gm.locator(".sots-grants");
   /**
    * @param {string} kind
@@ -288,10 +290,10 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await gm.evaluate(async ({ id, was }) => {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "rules", was.rules);
-      await g.settings.set("sots-extras", "partyPools", was.pools);
       await g.settings.set("sots-extras", "grantSetups", was.setups);
       await (await /** @type {any} */ (foundry).utils.fromUuid(String(g.actors.get(id)?.getFlag("sots-extras", "journal") ?? "")))?.delete();
       await g.actors.get(id)?.delete();
     }, got);
+    await poolsBack(gm, pools);
   }
 });

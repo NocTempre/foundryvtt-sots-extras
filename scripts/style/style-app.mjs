@@ -6,12 +6,13 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { pickWorldArt } from "../sheet/art-picker.mjs";
-import { iconHtml, iconSrc } from "../sheet/icons.mjs";
+import { iconHtml } from "../sheet/icons.mjs";
 import { abilityGroups } from "../sheet/ability-groups.mjs";
 import { seedOf } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
 import { changedKeys, groupKey, saveDraft, startingDraft, worldDraft } from "./style-draft.mjs";
-import { FACE_IDS, FONT_KINDS, PAGE, PICKS, SIZES, START, isColor, styleWarnings, wholeStyle } from "./style-math.mjs";
+import { FACE_IDS, FONT_KINDS, PAGE, PICKS, SIZES, START, isColor, styleWarnings, twinOf, wholeStyle } from "./style-math.mjs";
+import { pickIcon } from "./icon-picker.mjs";
 import { previewHtml, previewVars } from "./style-preview.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
@@ -27,7 +28,7 @@ const t = words("Style");
 const MARKS = {
   who: ["hero", "foe", "ally", "enemy", "ancestry", "spirit"],
   points: ["corruption", "talent", "advance", "temporary", "wealth", "lifestyle", "refresh", "uses"],
-  page: ["ink", "turn", "good", "link"],
+  page: ["ink", "bar", "turn", "good", "link", "sanctum"],
 };
 const TRACKS = /** @type {const} */ (["health", "morale"]);
 const BANDS = ["", "1", "2", "3"];
@@ -94,9 +95,27 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     return this.#groups().find((g) => g.key === key)?.name ?? t(`Row.${key}`);
   }
 
+  /** The keys of everything that has a colour and an icon. */
+  #marks() {
+    return [...TRACKS, ...this.#groups().map((g) => g.key), ...Object.values(MARKS).flat()];
+  }
+
+  /** The name of the meaning that has an icon already, or empty. */
+  #twin(/** @type {string} */ key, /** @type {string} */ icon) {
+    const other = twinOf(key, icon, Object.fromEntries(this.#marks().map((k) => [k, String(this.#draft[`icon-${k}`] ?? "")])));
+    return other ? this.#nameOf(other) : "";
+  }
+
+  /** What is wrong with a changed icon. */
+  #iconSays(/** @type {string} */ key, inside = false) {
+    const icon = String(this.#draft[`icon-${key}`] ?? "");
+    const name = icon === this.#start[`icon-${key}`] ? "" : this.#twin(key, icon);
+    return name ? t(inside ? "Inside.Same" : "Same", { name }) : "";
+  }
+
   /** What is wrong with the draft's colours, by key. */
   #warnings() {
-    const keys = [...TRACKS, ...this.#groups().map((g) => g.key), ...Object.values(MARKS).flat()];
+    const keys = this.#marks();
     const colors = (/** @type {Draft} */ from) => Object.fromEntries(keys.filter((key) => isColor(from[key])).map((key) => [key, String(from[key])]));
     return styleWarnings(colors(this.#draft), colors(this.#start), wholeStyle(this.#draft));
   }
@@ -120,7 +139,8 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
   /** What the foot says of the unsaved changes, and the first of the warnings. */
   #foot() {
     const n = this.unsaved;
-    const warned = Object.entries(this.#warnings()).map(([key, warning]) => t("Warned", { name: this.#nameOf(key), warning: this.#says(warning, true) }));
+    const said = [...Object.entries(this.#warnings()).map(([key, warning]) => [key, this.#says(warning, true)]), ...this.#marks().map((key) => [key, this.#iconSays(key, true)])];
+    const warned = said.filter(([, warning]) => warning).map(([key = "", warning = ""]) => t("Warned", { name: this.#nameOf(key), warning }));
     const [first = "", ...more] = warned;
     const says = n === 1 ? t("One") : t("Many", { n });
     const warns = more.length > 0 ? t("More", { first, n: more.length }) : t("Only", { first });
@@ -143,7 +163,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     const draft = this.#draft;
     const warnings = /** @type {Record<string, Warning>} */ (this.#warnings());
     const base = (/** @type {string} */ key, name = this.#nameOf(key)) => ({ key, name, value: draft[key], changed: this.#isChanged(key) });
-    const row = (/** @type {string} */ key, /** @type {boolean} */ icons) => ({ ...base(key), warning: this.#says(warnings[key]), icons, icon: iconHtml(draft[`icon-${key}`]) });
+    const row = (/** @type {string} */ key, /** @type {boolean} */ icons) => ({ ...base(key), warning: [this.#says(warnings[key]), icons ? this.#iconSays(key) : ""].filter(Boolean).join(". "), icons, icon: iconHtml(draft[`icon-${key}`], draft[key], wholeStyle(draft)) });
     const shape = (/** @type {string} */ key) => {
       if (key in PICKS) return { ...base(key), options: PICKS[/** @type {keyof typeof PICKS} */ (key)].map((id) => ({ id, label: t(`Shape.${id}`), on: id === draft[key] })) };
       return { ...base(key), ...SIZES[/** @type {keyof typeof SIZES} */ (key)] };
@@ -281,21 +301,23 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
   }
 
   /**
-   * Opens Foundry's file browser where the icon is.
    * @this {StyleApp}
    * @param {PointerEvent} _event
    * @param {HTMLElement} target
    */
-  static async #onIcon(_event, target) {
-    const key = `icon-${String(target.dataset.icon)}`;
-    const Picker = /** @type {any} */ (foundry).applications.apps.FilePicker.implementation;
-    await new Picker({
-      type: "image",
-      current: iconSrc(this.#draft[key]),
-      callback: (/** @type {string} */ path) => {
-        this.#put(key, path);
+  static #onIcon(_event, target) {
+    const key = String(target.dataset.icon);
+    void pickIcon({
+      key,
+      name: this.#nameOf(key),
+      color: String(this.#draft[key]),
+      style: wholeStyle(this.#draft),
+      current: String(this.#draft[`icon-${key}`] ?? ""),
+      twin: (icon) => this.#twin(key, icon),
+      use: (icon) => {
+        this.#put(`icon-${key}`, icon);
       },
-    }).browse();
+    });
   }
 
   /**

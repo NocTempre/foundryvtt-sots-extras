@@ -1,230 +1,264 @@
 /**
- * The importer's window: the GM picks their own PDF, checks what is read of it, and has it written into the world.
+ * The importer's window: one button brings in every book the GM has the PDF
+ * of and every online article. Its report says what came in, what stayed as
+ * the table has it and what was left out; the inspection sets each entry of
+ * one source against its page, for when something looks wrong.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { BOOKS_SOLD } from "./books.mjs";
-import { articleItems, articleOf, entryItems, readArticles, readingOf, sites, sourceOfSite, writeArticles } from "./article-import.mjs";
-import { valueOf, withReading } from "./readings.mjs";
-import { Keeper } from "./keep.mjs";
-import { pagePreview } from "./pdf.mjs";
-import { library } from "../sheet/art.mjs";
-import { hasBookRules } from "../rules/rules.mjs";
+import { sites, sourceOfSite } from "./article-import.mjs";
+import { BOOKS, books } from "./book-import.mjs";
+import { recognise, registers } from "./book-pages.mjs";
+import { READINGS } from "./book-read.mjs";
+import { elsewhere, everything, goOn, importEverything, picked, registerRun, runImport, running, stopRun, unwatch, watch } from "./import-run.mjs";
+import { Inspection } from "./inspection.mjs";
 import { SCHEMA } from "./register.mjs";
-import { SHELF, picker } from "./shelf.mjs";
+import { dropSource, registerReport, report, swapKept } from "./report.mjs";
+import { held, keepPdf } from "./shelf.mjs";
 import { takeOut } from "./take-out.mjs";
-import { mayHold } from "../find.mjs";
-import { words } from "../text.mjs";
-import { opensAt } from "../window-size.mjs";
-import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
-import { registers, recognise } from "./book-pages.mjs";
-import { READINGS, readings } from "./book-read.mjs";
-import { printedAt, asText, nameOf, reviewBook } from "./book-review.mjs";
-import { importBook, BOOKS, books } from "./book-import.mjs";
+import { library } from "../sheet/art.mjs";
 import { OPTION_HOOK } from "../rules/options.mjs";
-import { openOptions, rulesOf, turnOff } from "../rules/options-app.mjs";
+import { openOptions, turnOff } from "../rules/options-app.mjs";
+import { hasBookRules } from "../rules/rules.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
+import { opensAt } from "../window-size.mjs";
+import { words } from "../text.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = words("Import");
 
-/** @typedef {import("./book-review.mjs").ReviewItem} ReviewItem */
-/** @typedef {import("./book-pages.mjs").Register} Register */
+/** @typedef {Awaited<ReturnType<typeof readShelf>>} Shelf */
 
-/** What a book's file ends in. */
-const PDF = ".pdf";
-/** How many steps an import has. */
-const STEPS = 4;
+/** How long a swap keeps its buttons off, in milliseconds: the second click of a double one must not undo the first. */
+const DOUBLE = 500;
+/** How long the window waits before it draws an import's next steps, in milliseconds. */
+const PACE = 100;
 
-/** Pixels a point in the review's page preview. */
-const PREVIEW = 1.5;
+/** A count of things, in words. */
+const counted = (/** @type {string} */ what, /** @type {number} */ n) => t(n === 1 ? `Run.${what}One` : `Run.${what}`, { n: String(n) });
 
-/** @returns {Promise<Map<string, string>>} the server's path of each book PDF it holds, by book id */
-export async function held() {
-  try {
-    const { files } = await picker().browse("data", SHELF);
-    return new Map(/** @type {string[]} */ (files).map((p) => [decodeURIComponent(p.split("/").pop() ?? "").toLowerCase(), p]).filter(([n]) => n.endsWith(PDF)).map(([n, p]) => [n.slice(0, -PDF.length), p]));
-  } catch {
-    return new Map(); // no folder yet
+/** What can be imported, and which PDFs there are. */
+async function readShelf() {
+  const [regs, webs, there, all] = await Promise.all([registers(), sites(), held(), everything()]);
+  return { registers: regs.filter((r) => r.schema === SCHEMA), sites: webs, held: there, jobs: all.jobs };
+}
+
+/** The picture a book shows once it is imported. */
+function coverOf(/** @type {string} */ id) {
+  const art = library().filter((e) => e.book === id);
+  return (art.find((e) => e.use === "ribbon") ?? art.find((e) => e.use === "cover"))?.path ?? "";
+}
+
+/** Where a book's PDF is, in words. */
+function placeOf(/** @type {Shelf} */ shelf, /** @type {string} */ id) {
+  if (shelf.held.has(id)) return t("Held");
+  return t(picked.has(id) ? "Added" : "NeedsPdf");
+}
+
+/** Every book the game has, each with where to get it until its PDF is there. */
+function booksOn(/** @type {Shelf} */ shelf) {
+  const done = /** @type {Partial<ReturnType<typeof books>>} */ (books());
+  return BOOKS_SOLD.map(({ id, label, buy, free }) => {
+    const last = done[id];
+    const pdf = shelf.held.has(id) || picked.has(id);
+    return {
+      id,
+      label,
+      pdf,
+      state: placeOf(shelf, id),
+      cover: last ? coverOf(id) : "",
+      summary: last ? t("Summary", { art: String(last.art), foes: String(last.foes), heroes: String(last.heroes) }) : "",
+      when: last ? t("When", { date: new Date(last.at).toLocaleDateString() }) : "",
+      out: Boolean(last) || hasBookRules(id),
+      buy: pdf ? "" : buy,
+      buyTip: t(free ? "BuyFree" : "BuyTip"),
+    };
+  });
+}
+
+/** Each site's articles, and how many of them came in. */
+function sitesOn(/** @type {Shelf} */ shelf) {
+  const done = /** @type {Partial<ReturnType<typeof books>>} */ (books());
+  return shelf.sites.map((s) => {
+    const { site: { id, label, host }, articles, reading = [] } = s;
+    const book = sourceOfSite(s).book.id;
+    const n = done[book]?.articles?.length ?? 0;
+    const of = Object.keys(articles).length;
+    return { id: book, label, url: `https://${host}/`, about: t(`Web.About.${id}`), out: n > 0, count: n ? t("Web.Imported", { n, of }) : t("Web.Count", { n: of }), read: reading.length ? t("Web.ToRead", { n: reading.length }) : "" };
+  });
+}
+
+/** Whether what a row is about still stands; what lies in a compendium cannot be told at once. */
+const stands = (/** @type {string} */ uuid) => !uuid || uuid.startsWith("Compendium.") || Boolean(foundry.utils.fromUuidSync(uuid, { strict: false }));
+
+/** What the report says of one source. */
+function saysOf(/** @type {import("./report.mjs").SourceRow} */ row, /** @type {ReturnType<typeof running>} */ run) {
+  switch (row.state) {
+    case "done": return counted("Brought", row.n);
+    case "failed": return row.why;
+    case "skipped": return t("Run.NoPdf");
+    case "now": return run?.doing ?? t("Run.Halfway");
+    default:
+      if (run) return t("Run.Waiting");
+      return row.n ? t("Run.Part", { n: String(row.n) }) : t("Run.NotStarted");
   }
 }
 
-/**
- * The GM's window. A shelf of the books the importer knows, each with what
- * its last import brought; then, for one book, four steps in order: choose
- * the PDF, check it is the edition the importer measured, review every entry
- * against its page, and write what was kept to the world.
- */
+/** The report as its tab draws it: how far the import is, or what it did. */
+function reportView() {
+  const run = running();
+  const said = report();
+  const sources = run?.sources ?? said.sources;
+  const names = new Map(sources.map((s) => [s.id, s.label]));
+  const named = (/** @type {{source: string}} */ row) => names.get(row.source) ?? "";
+  const kept = said.kept.filter((k) => stands(k.uuid)).map((k) => ({ ...k, from: named(k), used: Boolean(k.back) }));
+  const mine = kept.filter((k) => !k.used).length;
+  const other = !run && elsewhere();
+  const stopped = !run && !other && sources.some((s) => s.state === "wait" || s.state === "now");
+  const failed = sources.filter((s) => s.state === "failed").length;
+  const brought = sources.reduce((sum, s) => sum + s.n, 0);
+  const headline = () => {
+    if (run) return t("Run.Now", { name: sources[run.at]?.label ?? "", n: String(run.at + 1), of: String(sources.filter((s) => s.state !== "skipped").length) });
+    if (other) return t("Run.Elsewhere");
+    if (stopped) return t("Run.Stopped");
+    return `${t("Run.Finished", { n: String(brought), kept: String(mine), left: String(said.left.filter((l) => !l.uuid).length) })}${failed ? t("Run.AndFailed", { n: String(failed) }) : ""}`;
+  };
+  return {
+    running: Boolean(run),
+    stopping: run?.stopping ?? false,
+    percent: run?.percent ?? 0,
+    stopped,
+    headline: headline(),
+    sources: sources.map((s) => ({ ...s, says: saysOf(s, run), again: !run && !other && s.state === "failed" })),
+    kept: run ? [] : kept,
+    swapAll: mine ? t("Kept.TakeAll", { n: String(mine) }) : t("Kept.BackAll", { n: String(kept.length) }),
+    swapTo: mine > 0,
+    left: run ? [] : said.left.map((l) => ({ ...l, from: named(l) })),
+  };
+}
+
+/** The window, for the GM. */
 export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-importer",
     classes: ["sots-extras", "sots-frame", "sots-importer"],
     window: { title: "SOTS-EXTRAS.Import.Title", resizable: true },
-    position: opensAt("wide"),
-    actions: { begin: ImporterApp.#onBegin, fetch: ImporterApp.#onFetch, save: ImporterApp.#onSave, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, toggleAll: ImporterApp.#onToggleAll, choose: ImporterApp.#onChoose, read: ImporterApp.#onRead, import: ImporterApp.#onImport, take: ImporterApp.#onTake, openPack: ImporterApp.#onOpenPack, takeOut: ImporterApp.#onTakeOut, seeRules: ImporterApp.#onSeeRules },
+    position: opensAt("wide", "tall"),
+    actions: {
+      addPdfs: ImporterApp.#onAddPdfs,
+      importAll: ImporterApp.#onImportAll,
+      importOne: ImporterApp.#onImportOne,
+      takeOut: ImporterApp.#onTakeOut,
+      stop: ImporterApp.#onStop,
+      goOn: ImporterApp.#onGoOn,
+      swap: ImporterApp.#onSwap,
+      swapAll: ImporterApp.#onSwapAll,
+      inspect: ImporterApp.#onInspect,
+      select: ImporterApp.#onSelect,
+      toggle: ImporterApp.#onToggle,
+      toggleAll: ImporterApp.#onToggleAll,
+      importTicked: ImporterApp.#onImportTicked,
+      seeRules: ImporterApp.#onSeeRules,
+    },
   });
 
-  static PARTS = partsOf("importer", ["shelf", "sites", "head", "steps", "pick", "status", "save", "list", "page", "lands", "own", "results", "foot"], { list: [""] });
+  static PARTS = partsOf("importer", ["tabs", "shelf", "sites", "progress", "kept", "left", "look", "list", "page", "lands", "foot"], { list: [""] });
 
-  /** @type {Register[]} */
-  #registers = [];
-  /** @type {string} the book being imported, or "" on the shelf */
-  #book = "";
-  /** @type {import("./article-import.mjs").Site[]} */
-  #sites = [];
-  /** @type {import("./article-import.mjs").Site|null} the site whose articles are being imported, in place of a book */
-  #site = null;
-  /** @type {import("./article-import.mjs").Read[]} its articles, and once they are read only the picked ones */
-  #articles = [];
-  /** @type {import("./article.mjs").Post[]} the site's articles with nothing to import */
-  #reading = [];
-  #step = 1;
-  /** @type {{reg: Register, pdf: Awaited<ReturnType<typeof import("./pdf.mjs").openPdf>>}|null} */
-  #found = null;
+  static TABS = { primary: { initial: "books", tabs: ["books", "report", "inspect"].map((id) => ({ id, label: `SOTS-EXTRAS.Import.Tab.${id}` })) } };
+
+  /** @type {Shelf|null} read again whenever it may have changed */
+  #shelf = null;
+  /** What the shelf says of the PDFs last added. */
   #status = "";
-  /** @type {ReviewItem[]} */
-  #items = [];
-  /** @type {Set<string>} */
-  #skip = new Set();
-  #selected = "";
-  /** @type {Map<number, {src: string, width: number, height: number}>} */
-  #previews = new Map();
-  /** @type {{name: string, misses: string[]}[]} */
-  #results = [];
-  /** @type {import("./keep.mjs").Kept[]} what the import left as the table has it */
-  #kept = [];
+  /** Whether a PDF added goes on the server. */
+  #keeps = true;
   #busy = false;
-  /** @type {Map<string, string>} the book PDFs the server holds, read on the shelf */
-  #held = new Map();
-  /** @type {File|null} the PDF picked from this computer, kept to save to the server */
-  #file = null;
+  #inspection = new Inspection();
+  /** What the inspection is doing, or why it could not. */
+  #looks = "";
   #address = "";
+  #addressOf = "";
+  #timer = 0;
+  /** Whether the report opens as soon as the import just asked for stands. */
+  #follows = false;
 
-  /** The short name of the book being imported, which its pages are (page-links.mjs). */
+  /** An import moved on: drawn at a steady pace, however fast its steps are. */
+  #moved = () => {
+    if (this.#timer) return;
+    this.#timer = window.setTimeout(() => {
+      this.#timer = 0;
+      if (!running()) this.#shelf = null;
+      if (!this.rendered) return;
+      if (this.#follows && running()) {
+        this.#follows = false;
+        this.changeTab("report", "primary");
+      } else void this.render();
+    }, PACE);
+  };
+
+  /** The short name of the book looked at, which its pages are (page-links.mjs). */
   get printed() {
-    return this.#registers.find((r) => r.book.id === this.#book)?.book.short ?? "";
+    return this.tabGroups.primary === "inspect" ? this.#inspection.short : "";
   }
 
-  /** The picked PDF's own address, for as long as it is picked; empty for one the server holds. */
+  /** The address of the PDF picked on this computer for the book looked at; empty for one the server holds. */
   get picked() {
-    if (!this.#file) return "";
-    this.#address ||= URL.createObjectURL(this.#file);
+    const id = this.#inspection.job?.id ?? "";
+    const file = picked.get(id);
+    if (!file) return "";
+    if (this.#addressOf !== id) {
+      URL.revokeObjectURL(this.#address);
+      this.#address = URL.createObjectURL(file);
+      this.#addressOf = id;
+    }
     return this.#address;
   }
 
   /** @override */
-  async _prepareContext(options) {
+  async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);
-    if (!this.#registers.length) this.#registers = (await registers()).filter((r) => r.schema === SCHEMA);
-    if (!this.#sites.length) this.#sites = await sites();
-    if (!this.#book) this.#held = await held();
-    const done = books();
-    const art = library();
-    const ready = new Map(this.#registers.map((r) => {
-      const last = mayHold(done, r.book.id);
-      const cover = art.find((e) => e.book === r.book.id && e.use === "ribbon") ?? art.find((e) => e.book === r.book.id && e.use === "cover");
-      return [r.book.id, { id: r.book.id, ready: true, label: r.book.label, cover: last ? (cover?.path ?? "") : "", imported: Boolean(last), held: this.#held.has(r.book.id), summary: last ? t("Summary", { art: String(last.art), foes: String(last.foes), heroes: String(last.heroes) }) : "", date: last ? new Date(last.at).toLocaleDateString() : "" }];
-    }));
-    // every book the game has, the ones the importer does not read yet too; each says where to get it until its PDF is on the server
-    const sold = new Map(BOOKS_SOLD.map((b) => [b.id, b]));
-    const shelf = [...new Set([...sold.keys(), ...ready.keys()])].map((id) => {
-      const b = sold.get(id);
-      return { id, label: b?.label ?? "", held: this.#held.has(id), rules: hasBookRules(id), ...ready.get(id), buy: this.#held.has(id) ? "" : (b?.buy ?? ""), buyTip: t(b?.free ? "BuyFree" : "BuyTip") };
-    });
-    const reg = this.#registers.find((r) => r.book.id === this.#book);
-    const site = this.#site;
-    const choosing = Boolean(site) && this.#step === 1;
-    const selected = this.#items.find((i) => i.key === this.#selected) ?? null;
-    const groups = [...new Set(this.#items.map((i) => i.group))].map((group) => {
-      const items = this.#items.filter((i) => i.group === group);
-      return { group, label: items[0]?.heading ?? t(`Group.${group}`), colour: items[0]?.colour ?? "", ...this.#ticked(items), items: items.map((i) => ({ ...i, kept: !this.#skip.has(i.key), on: i.key === this.#selected, rules: choosing ? this.#rulesAt(i.key) : null })) };
-    });
-    const kept = this.#items.filter((i) => !this.#skip.has(i.key)).length;
+    if (options.isFirstRender && running()) this.tabGroups.primary = "report";
+    this.#shelf ??= await readShelf();
+    const shelf = this.#shelf;
+    const run = running();
+    const nothing = !run && !report().sources.length;
+    const tabs = Object.values(this._prepareTabs("primary")).map((tab) => ({ ...tab, off: tab.id === "report" && nothing }));
+    const open = String(this.tabGroups.primary);
+    const { job } = this.#inspection;
+    Object.assign(context, { tabs, on: { [open]: true }, busy: this.#busy, running: Boolean(run) || elsewhere() });
+    if (open === "report") return Object.assign(context, { report: reportView() });
+    if (open === "inspect") return Object.assign(context, { looks: this.#looks, ready: this.#inspection.ready, ...this.#inspection.view(), jobs: shelf.jobs.map((j) => ({ ...j, on: j.id === job?.id })) });
+    const webs = shelf.jobs.filter((j) => j.site);
     return Object.assign(context, {
-      shelf: !reg && !site,
-      sites: this.#sites.map((s) => {
-        const { site: { id, label, host }, articles, reading = [] } = s;
-        const book = sourceOfSite(s).book.id;
-        const n = mayHold(done, book)?.articles?.length ?? 0;
-        const of = Object.keys(articles).length;
-        return { id, book, label, url: `https://${host}/`, about: t(`Web.About.${id}`), imported: n > 0, count: n ? t("Web.Imported", { n, of }) : t("Web.Count", { n: of }), read: reading.length ? t("Web.ToRead", { n: reading.length }) : "" };
-      }),
-      site: Boolean(site),
-      choosing,
-      readLabel: t(kept === 1 ? "Web.ReadOne" : "Web.Read", { n: kept }),
-      reading: choosing ? this.#reading : [],
-      books: shelf,
-      book: reg?.book.label ?? site?.site.label ?? "",
-      steps: Array.from({ length: STEPS }, (_, i) => i + 1).map((n) => ({ n, label: t(`${site ? "Web.Step" : "Step"}.${n}`), on: n === this.#step, done: n < this.#step })),
-      step: { [this.#step]: true },
+      books: booksOn(shelf),
+      sites: sitesOn(shelf),
       status: this.#status,
-      busy: this.#busy,
-      found: Boolean(this.#found),
-      held: this.#held.has(this.#book),
-      canSave: Boolean(this.#file) && !this.#held.has(this.#book),
-      groups,
-      all: this.#ticked(this.#items),
-      tally: t(choosing ? "Web.Picked" : "Checked", { n: String(kept), of: String(this.#items.length) }),
-      kept,
-      selected: selected && this.#selection(selected),
-      own: this.#kept,
-      yesNo: { false: t("Kept.No"), true: t("Kept.Yes") },
-      results: this.#results.map((r) => ({ ...r, misses: r.misses.join(", ") })),
+      keeps: this.#keeps,
+      all: `${counted("Books", shelf.jobs.length - webs.length)}, ${counted("Articles", webs.reduce((n, j) => n + j.size, 0))}`,
     });
   }
 
-  /** How the optional rules of an article in the list stand; null for one that brings none. */
-  #rulesAt(/** @type {string} */ key) {
-    const from = this.#articles.find((a) => a.key === key);
-    return from ? rulesOf(from) : null;
-  }
-
-  /**
-   * Opens the importer on a book, or on the list of a site's articles with one of them ticked.
-   * @param {string} book the id its import is noted under
-   * @param {string} [article]
-   */
-  static async openOn(book, article = "") {
-    const app = /** @type {ImporterApp} */ (foundry.applications.instances.get("sots-extras-importer") ?? new ImporterApp());
-    await app.render({ force: true });
-    app.bringToFront();
-    // an import under way is not dropped for it
-    if (app.#busy) return;
-    const site = app.#sites.find((s) => sourceOfSite(s).book.id === book);
-    if (!site) {
-      await app.#begin(book);
-      return;
-    }
-    await app.#choose(site);
-    if (app.#items.some((i) => i.key === article && !i.off) && app.#skip.delete(article)) await app.render();
-    app.element.querySelector(`[data-key="${article}"]`)?.scrollIntoView({ block: "center" });
-  }
-
-  /**
-   * @param {Event} _event
-   * @param {HTMLElement} target
-   */
-  static async #onSeeRules(_event, target) {
-    await openOptions(target.dataset.from);
-  }
-
-  /**
-   * How much of a list is ticked, for the box that ticks all of it.
-   * @param {ReviewItem[]} items
-   */
-  #ticked(items) {
-    const open = items.filter((i) => !i.off);
-    const kept = open.filter((i) => !this.#skip.has(i.key)).length;
-    const every = kept > 0 && kept === open.length;
-    const some = kept > 0 && !every;
-    return { every, some, state: some ? "mixed" : String(every) };
+  /** @override */
+  async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onFirstRender(context, options);
+    watch(this.#moved);
   }
 
   /** @override */
   _attachPartListeners(/** @type {string} */ id, /** @type {HTMLElement} */ part, /** @type {any} */ options) {
     super._attachPartListeners(id, part, options);
-    const input = /** @type {HTMLInputElement|null} */ (part.querySelector("input[type=file]"));
-    input?.addEventListener("change", () => {
-      void this.#pick(input.files?.[0]);
+    const files = /** @type {HTMLInputElement|null} */ (part.querySelector("input[type=file]"));
+    files?.addEventListener("change", () => {
+      void this.#add([...(files.files ?? [])]);
+    });
+    const keep = /** @type {HTMLInputElement|null} */ (part.querySelector("[name=keep]"));
+    keep?.addEventListener("change", () => {
+      this.#keeps = keep.checked;
+    });
+    const source = /** @type {HTMLSelectElement|null} */ (part.querySelector("[name=source]"));
+    source?.addEventListener("change", () => {
+      void this.inspect(source.value);
     });
     for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[data-reading]"))) {
       el.addEventListener("change", () => {
@@ -242,80 +276,133 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     this.element.querySelector(".sots-importer-read")?.scrollIntoView({ block: "start" });
   }
 
-  /**
-   * The selected entry with its page, and the box it reads as shares of the page.
-   * @param {ReviewItem} item
-   */
-  #selection(item) {
-    const reg = this.#registers.find((r) => r.book.id === this.#book);
-    const page = this.#previews.get(item.page);
-    const pct = (/** @type {number} */ n, /** @type {number} */ of) => `${((n / of) * 100).toFixed(2)}%`;
-    return {
-      ...item,
-      misses: item.misses.map((m) => (m.includes(" ") ? m : nameOf(m))),
-      article: this.#site && articleOf(this.#site, this.#articles, item),
-      printed: printedAt(item.page, reg),
-      preview: page?.src ?? "",
-      box: page && item.box && { left: pct(item.box.x0, page.width), top: pct(item.box.y0, page.height), width: pct(item.box.x1 - item.box.x0, page.width), height: pct(item.box.y1 - item.box.y0, page.height) },
-    };
+  /** @override */
+  changeTab(/** @type {any} */ tab, /** @type {any} */ group, /** @type {any} */ options = {}) {
+    if (tab === "report" && !running() && !report().sources.length) return;
+    super.changeTab(tab, group, options);
+    if (this.rendered) void this.render();
   }
 
   /**
-   * Keeps what the GM typed over a reading; a blank field goes back to the book's.
-   * @param {HTMLInputElement} el
+   * Opens one book or site beside its pages.
+   * @param {string} id
+   * @param {string} [key] the entry to look at
    */
-  async #type(el) {
-    const item = this.#items.find((i) => i.key === this.#selected);
-    const field = item?.fields?.find((f) => f.key === el.dataset.reading);
-    if (!item || !field) return;
-    const value = valueOf(field.kind, el.value);
-    if (value === null && el.value.trim()) ui.notifications?.warn(t("NotNumber", { field: field.key }), { console: false });
-    const own = value !== null && asText(value) !== field.read ? value : null;
-    await game.settings?.set(MODULE_ID, READINGS, /** @type {any} */ (withReading(readings(), this.#site ? sourceOfSite(this.#site).book.id : this.#book, item.key, field.key, own)));
-    field.said = own === null ? field.read : asText(own);
-    if (item.judge) {
-      item.misses = item.judge();
-      item.low = item.misses.length > 0;
+  async inspect(id, key) {
+    if (this.#busy) return;
+    this.#shelf ??= await readShelf();
+    const job = this.#shelf.jobs.find((j) => j.id === id);
+    if (this.tabGroups.primary !== "inspect") this.changeTab("inspect", "primary");
+    if (job && this.#inspection.job?.id === id && this.#inspection.ready) {
+      await this.#inspection.show(key);
+      await this.render();
+      return;
     }
+    this.#looks = job ? t("Looking", { name: job.label }) : "";
+    this.#busy = true;
+    await this.render();
+    try {
+      if (job) await this.#inspection.open(job, key);
+      else await this.#inspection.close();
+      this.#looks = "";
+    } catch (error) {
+      this.#looks = job?.site ? t("Web.Failed", { site: job.label }) : /** @type {Error} */ (error).message;
+    } finally {
+      this.#busy = false;
+      await this.render();
+    }
+  }
+
+  /**
+   * Opens the importer where a rule can be had: at its book, or on its article with nothing else ticked.
+   * @param {string} source the id its import is noted under
+   * @param {string} [article]
+   */
+  static async openOn(source, article = "") {
+    const app = /** @type {ImporterApp} */ (foundry.applications.instances.get("sots-extras-importer") ?? new ImporterApp());
+    await app.render({ force: true });
+    app.bringToFront();
+    // an import under way is not left for it
+    if (app.#busy || running() || elsewhere()) return;
+    if (article) {
+      await app.inspect(source);
+      await app.#inspection.only(article);
+      await app.render();
+      app.element.querySelector(".sots-importer-item.is-on")?.scrollIntoView({ block: "center" });
+      return;
+    }
+    if (app.tabGroups.primary !== "books") app.changeTab("books", "primary");
+    app.element.querySelector(`[data-book="${source}"]`)?.scrollIntoView({ block: "center" });
+  }
+
+  async #type(/** @type {HTMLInputElement} */ el) {
+    await this.#inspection.type(String(el.dataset.reading), el.value);
     await this.render();
   }
 
-  /** @param {Blob|undefined} file a File picked here keeps, to save to the server */
-  async #pick(file) {
-    if (!file) return;
-    await this.#release();
-    this.#status = t("Reading");
-    await this.render();
-    const got = await recognise(file);
-    if ("problem" in got) this.#status = got.problem;
-    else if (got.reg.book.id !== this.#book) {
-      await got.pdf.release();
-      this.#status = t("Other", { book: got.reg.book.label, want: this.#registers.find((r) => r.book.id === this.#book)?.book.label ?? "" });
-    } else {
-      this.#found = got;
-      this.#file = file instanceof File ? file : null;
-      this.#step = 2;
-      this.#status = t("Found", { book: got.reg.book.label });
+  /**
+   * Names each PDF picked, and keeps it on the server if asked to.
+   * @param {File[]} files
+   */
+  async #add(files) {
+    if (!files.length || this.#busy) return;
+    this.#busy = true;
+    /** @type {string[]} */
+    const says = [];
+    try {
+      for (const file of files) {
+        this.#status = t("Checking", { name: file.name });
+        await this.render();
+        says.push(await this.#addOne(file));
+      }
+    } finally {
+      this.#busy = false;
+      this.#shelf = null;
+      this.#status = says.join(" ");
+      await this.render();
     }
-    await this.render();
   }
 
-  async #release() {
-    await this.#found?.pdf.release();
-    this.#found = null;
-    this.#file = null;
-    URL.revokeObjectURL(this.#address);
-    this.#address = "";
-    for (const item of this.#items) if (item.thumb) URL.revokeObjectURL(item.thumb);
-    this.#items = [];
-    this.#site = null;
-    this.#articles = [];
-    this.#reading = [];
-    this.#skip = new Set();
-    this.#previews = new Map();
-    this.#selected = "";
-    this.#results = [];
-    this.#kept = [];
+  /**
+   * @param {File} file
+   * @returns {Promise<string>} what became of it
+   */
+  async #addOne(file) {
+    const got = await recognise(file).catch(() => ({ problem: t("Unknown") }));
+    if ("problem" in got) return `${file.name}: ${got.problem}`;
+    const { id, label } = got.reg.book;
+    await got.pdf.release();
+    picked.set(id, file);
+    if (!this.#keeps) return t("AddedHere", { book: label });
+    return t((await keepPdf(id, file)) ? "Saved" : "SaveFailed", { book: label });
+  }
+
+  /**
+   * Shows the report while an import runs; another click meanwhile changes nothing.
+   * @param {() => Promise<void>} start
+   */
+  async #run(start) {
+    if (this.#busy || running() || elsewhere()) return;
+    this.#follows = true;
+    await start();
+    // one over before the window drew it still ends on its report
+    this.#follow();
+  }
+
+  /** Turns to the report of the import just asked for, once. */
+  #follow() {
+    if (this.#follows && this.rendered) this.changeTab("report", "primary");
+    this.#follows = false;
+  }
+
+  /** @this {ImporterApp} */
+  static #onAddPdfs() {
+    /** @type {HTMLInputElement|null} */ (this.element.querySelector("input[type=file]"))?.click();
+  }
+
+  /** @this {ImporterApp} */
+  static async #onImportAll() {
+    await this.#run(importEverything);
   }
 
   /**
@@ -323,16 +410,37 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
    * @param {Event} _event
    * @param {HTMLElement} target
    */
-  static async #onBegin(_event, target) {
-    await this.#begin(String(target.dataset.book));
+  static async #onImportOne(_event, target) {
+    const job = this.#shelf?.jobs.find((j) => j.id === target.dataset.source);
+    if (job) await this.#run(() => runImport([job]));
   }
 
-  async #begin(/** @type {string} */ book) {
-    await this.#release();
-    this.#book = book;
-    this.#step = 1;
-    this.#status = "";
-    await this.render();
+  /** @this {ImporterApp} */
+  static async #onImportTicked() {
+    const { job, skip } = this.#inspection;
+    if (job) await this.#run(() => runImport([{ ...job, skip: new Set(skip) }]));
+  }
+
+  /**
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onSeeRules(_event, target) {
+    await openOptions(target.dataset.from);
+  }
+
+  static #onStop() {
+    stopRun();
+  }
+
+  /**
+   * Goes on with a stopped import, or tries again what failed.
+   * @this {ImporterApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onGoOn(_event, target) {
+    await this.#run(() => goOn(target.dataset.source));
   }
 
   /**
@@ -343,10 +451,12 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
    * @param {HTMLElement} target
    */
   static async #onTakeOut(_event, target) {
-    const id = String(target.dataset.book);
-    const book = [...this.#registers, ...this.#sites.map(sourceOfSite)].find((r) => r.book.id === id)?.book.label ?? id;
-    const left = await takeOut(id, book);
+    if (running() || elsewhere()) return;
+    const id = String(target.dataset.source);
+    const label = this.#shelf?.jobs.find((j) => j.id === id)?.label ?? BOOKS_SOLD.find((b) => b.id === id)?.label ?? id;
+    const left = await takeOut(id, label);
     if (left === null) return;
+    await dropSource(id);
     // with nothing of it left, the shelf offers it as new
     if (!left) await game.settings?.set(MODULE_ID, BOOKS, Object.fromEntries(Object.entries(books()).filter(([k]) => k !== id)));
     // a rule with nothing left to say it is no longer played by
@@ -354,53 +464,19 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     await this.render();
   }
 
-  /** @this {ImporterApp} */
-  static async #onShelf() {
-    await this.#release();
-    this.#book = "";
-    this.#status = "";
-    await this.render();
-  }
-
   /**
-   * Reads the book's PDF from the server, then as if picked.
-   * @this {ImporterApp}
+   * Puts the book's word over what the table changed, or the table's own back.
+   * @param {boolean} book
+   * @param {string} [id] one row; without it, all of them
    */
-  static async #onFetch() {
-    const path = this.#held.get(this.#book);
-    if (!path || this.#busy) return;
-    this.#status = t("Reading");
-    await this.render();
-    const blob = await fetch(foundry.utils.getRoute(path)).then((r) => (r.ok ? r.blob() : null), () => null);
-    if (blob) {
-      await this.#pick(blob);
-      return;
-    }
-    this.#status = t("FetchFailed");
-    await this.render();
-  }
-
-  /**
-   * Puts the picked PDF in the server's book folder, as the GM could by hand.
-   * @this {ImporterApp}
-   */
-  static async #onSave() {
-    if (!this.#file || this.#busy) return;
+  async #swap(book, id) {
+    if (this.#busy || running() || elsewhere()) return;
     this.#busy = true;
-    this.#status = t("Saving");
     await this.render();
     try {
-      try {
-        await picker().createDirectory("data", SHELF);
-      } catch {
-        // it is there already
-      }
-      const res = await picker().upload("data", SHELF, new File([this.#file], `${this.#book}.pdf`, { type: "application/pdf" }), {}, { notify: false });
-      if (!res?.path) throw new Error("not saved");
-      this.#held.set(this.#book, res.path);
-      this.#status = t("Saved");
-    } catch {
-      this.#status = t("SaveFailed");
+      await Promise.all([swapKept(book, id), new Promise((go) => {
+        setTimeout(go, DOUBLE);
+      })]);
     } finally {
       this.#busy = false;
       await this.render();
@@ -408,32 +484,30 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
   }
 
   /**
-   * Reads the book without writing, for the review.
    * @this {ImporterApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
    */
-  static async #onReview() {
-    if (!this.#found || this.#busy) return;
-    this.#busy = true;
-    this.#status = t("Reading");
-    await this.render();
-    try {
-      this.#items = await reviewBook(this.#found.reg, this.#found.pdf);
-      // a low match is left unchecked, so nothing doubtful is written silently
-      this.#skip = new Set(this.#items.filter((i) => i.low).map((i) => i.key));
-      this.#step = 3;
-      this.#status = "";
-      await this.#show(this.#items.find((i) => i.low) ?? this.#items[0]);
-    } finally {
-      this.#busy = false;
-      await this.render();
-    }
+  static async #onSwap(_event, target) {
+    await this.#swap(target.dataset.to === "book", target.closest("[data-kept]")?.getAttribute("data-kept") ?? "");
   }
 
-  /** @param {ReviewItem|undefined} item */
-  async #show(item) {
-    if (item) this.#selected = item.key;
-    if (!item || !this.#found) return;
-    if (!this.#previews.has(item.page)) this.#previews.set(item.page, await pagePreview(this.#found.pdf.doc, item.page, PREVIEW));
+  /**
+   * @this {ImporterApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onSwapAll(_event, target) {
+    await this.#swap(target.dataset.to === "book");
+  }
+
+  /**
+   * @this {ImporterApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onInspect(_event, target) {
+    await this.inspect(String(target.dataset.source), target.dataset.key);
   }
 
   /**
@@ -442,37 +516,17 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
    * @param {HTMLElement} target
    */
   static async #onSelect(_event, target) {
-    await this.#show(this.#items.find((i) => i.key === target.closest("[data-key]")?.getAttribute("data-key")));
+    await this.#inspection.show(target.closest("[data-key]")?.getAttribute("data-key") ?? "");
     await this.render();
   }
 
   /**
-   * @this {ImporterApp}
-   * @param {Event} event
-   * @param {HTMLElement} target
-   */
-  static async #onToggle(event, target) {
-    event.stopPropagation();
-    const key = String(target.closest("[data-key]")?.getAttribute("data-key"));
-    if (this.#skip.has(key)) this.#skip.delete(key);
-    else this.#skip.add(key);
-    await this.render();
-  }
-
-  /**
-   * Ticks a whole list, or one group of it; with all of it ticked, clears it.
    * @this {ImporterApp}
    * @param {Event} _event
    * @param {HTMLElement} target
    */
-  static async #onToggleAll(_event, target) {
-    const { group } = target.dataset;
-    const items = this.#items.filter((i) => !i.off && (group === undefined || i.group === group));
-    const { every } = this.#ticked(items);
-    for (const { key } of items) {
-      if (every) this.#skip.add(key);
-      else this.#skip.delete(key);
-    }
+  static async #onToggle(_event, target) {
+    this.#inspection.toggle(String(target.closest("[data-key]")?.getAttribute("data-key")));
     await this.render();
   }
 
@@ -481,102 +535,24 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
    * @param {Event} _event
    * @param {HTMLElement} target
    */
-  static async #onChoose(_event, target) {
-    const site = this.#sites.find((s) => s.site.id === target.dataset.site);
-    if (site && !this.#busy) await this.#choose(site);
-  }
-
-  /**
-   * Lists a site's articles: those imported before are ticked, or the first
-   * time all but the ones marked playtest or optional.
-   * @param {import("./article-import.mjs").Site} site
-   */
-  async #choose(site) {
-    await this.#release();
-    this.#book = "";
-    this.#site = site;
-    this.#step = 1;
-    this.#busy = true;
-    this.#status = t("Web.Listing", { site: site.site.label });
-    await this.render();
-    try {
-      [this.#articles, this.#reading] = [await readArticles(site), await readingOf(site)];
-      this.#items = articleItems(this.#articles);
-      const had = mayHold(books(), sourceOfSite(site).book.id)?.articles ?? [];
-      this.#skip = new Set(this.#articles.filter((a) => !a.read || (had.length ? !had.includes(a.key) : a.article.tag)).map((a) => a.key));
-      this.#status = "";
-    } catch {
-      this.#status = t("Web.Failed", { site: site.site.label });
-    } finally {
-      this.#busy = false;
-      await this.render();
-    }
-  }
-
-  /**
-   * Reads the ticked articles for the review.
-   * @this {ImporterApp}
-   */
-  static async #onRead() {
-    if (!this.#site || this.#busy) return;
-    this.#articles = this.#articles.filter((a) => !this.#skip.has(a.key));
-    this.#items = entryItems(this.#site, this.#articles);
-    this.#skip = new Set(this.#items.filter((i) => i.low).map((i) => i.key));
-    this.#step = 3;
-    await this.#show(this.#items.find((i) => i.low) ?? this.#items[0]);
-    await this.render();
-  }
-
-  /** @this {ImporterApp} */
-  static async #onImport() {
-    const found = this.#found;
-    const site = this.#site;
-    if (!(found || site) || this.#busy) return;
-    this.#busy = true;
-    this.#step = 4;
-    this.#status = t("Importing", { book: found?.reg.book.label ?? site?.site.label });
-    await this.render();
-    try {
-      const keeper = new Keeper();
-      if (found) this.#results = await importBook(found.reg, found.pdf, this.#skip, keeper);
-      else if (site) this.#results = await writeArticles(site, this.#articles, this.#skip, keeper);
-      this.#kept = keeper.kept;
-      this.#status = t("Done", { n: this.#results.length });
-    } finally {
-      this.#busy = false;
-      await this.render();
-    }
-  }
-
-  /**
-   * @param {Event} _event
-   * @param {HTMLElement} target
-   */
-  static async #onOpenPack(_event, target) {
-    await /** @type {any} */ (game.packs?.get(String(target.dataset.pack)))?.render(true);
-  }
-
-  /**
-   * Puts the book's word over a value the table changed.
-   * @this {ImporterApp}
-   * @param {Event} _event
-   * @param {HTMLElement} target
-   */
-  static async #onTake(_event, target) {
-    const row = this.#kept.find((k) => k.id === target.closest("[data-kept]")?.getAttribute("data-kept"));
-    if (!row || row.taken) return;
-    await row.take();
+  static async #onToggleAll(_event, target) {
+    this.#inspection.toggleAll(target.dataset.group);
     await this.render();
   }
 
   /** @override */
   async _onClose(/** @type {any} */ options) {
-    await this.#release();
+    unwatch(this.#moved);
+    URL.revokeObjectURL(this.#address);
+    this.#addressOf = "";
+    await this.#inspection.close();
     return super._onClose(options);
   }
 }
 
 export function registerImporter() {
+  registerReport();
+  registerRun();
   // a rule turned on or off shows on its article's line
   Hooks.on(/** @type {any} */ (OPTION_HOOK), () => {
     void foundry.applications.instances.get("sots-extras-importer")?.render();

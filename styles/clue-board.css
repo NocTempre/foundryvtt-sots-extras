@@ -48,7 +48,7 @@
 
 .sots-extras.sots-dashboard .sots-board-bar button[aria-pressed="true"] {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-dashboard .sots-board-wall {

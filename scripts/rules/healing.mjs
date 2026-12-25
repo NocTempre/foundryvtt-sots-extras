@@ -42,7 +42,8 @@ const FULL = { health: "leechcraft", morale: "trustworthy" };
 export function pointHeals(key) {
   const rules = rulesValues();
   if (typeof rules.spendHeal !== "number" || typeof rules.spendHealLow !== "number") return null;
-  return key === FULL.health ? "health" : key === FULL.morale ? "morale" : null;
+  if (key === FULL.health) return "health";
+  return key === FULL.morale ? "morale" : null;
 }
 
 /**
@@ -95,14 +96,14 @@ async function bolster(item, patients, { pool, skill, cost, work }) {
   const total = (/** @type {{points: number}[]} */ rows) => rows.reduce((n, r) => n + r.points, 0);
   const got = /** @type {any} */ (await ask(
     t("Title", { name: item.name }),
-    `${boardHead({ name: item.name, who: healer.name, category: groupOf(item) })}<div class="sots-bolster"><span></span><b>${esc(t("PointsEach"))}</b><b>${esc(t("Amount", { track: t("morale") }))}</b>${patients.map((p, i) => `<span>${esc(p.name)}</span><input name="points${i}" type="number" min="0" max="${pool}" step="1" value="0" aria-label="${esc(p.name)}"><input name="amount${i}" type="number" min="0" step="1" value="0" aria-label="${esc(p.name)}">`).join("")}</div>${skill ? `<div class="form-group"><label>${esc(t("Full", { name: skill.name, n: cost }))}</label><input type="checkbox" name="full"></div>` : ""}<p class="hint sots-heal-works"></p>`,
+    `${boardHead({ name: item.name, who: healer.name, category: groupOf(item) })}<div class="sots-bolster"><span></span><b>${esc(t("PointsEach"))}</b><b>${esc(t("Amount", { track: t("morale") }))}</b>${patients.map((p, i) => `<span>${esc(p.name)}</span><input name="points${i}" type="number" min="0" max="${pool}" step="1" value="0" aria-label="${esc(p.name)}"><input name="amount${i}" type="number" min="0" step="1" value="0" aria-label="${esc(p.name)}">`).join("")}</div>${fullBox(skill, cost)}<p class="hint sots-heal-works"></p>`,
     t("Heal"),
     {},
     { follow: (/** @type {HTMLFormElement} */ form) => {
       const typed = new Set();
       const follow = (/** @type {Event} */ event) => {
-        const el = /** @type {HTMLInputElement} */ (event.target);
-        if (el?.name?.startsWith("amount")) typed.add(el.name);
+        const el = /** @type {HTMLInputElement|null} */ (event.target);
+        if (el?.name.startsWith("amount")) typed.add(el.name);
         const rows = lines(Object.fromEntries(new FormData(form).entries()));
         for (const r of rows) if (!typed.has(`amount${r.i}`)) /** @type {HTMLInputElement} */ (form.elements.namedItem(`amount${r.i}`)).value = String(r.points ? r.sum.n : 0);
         const line = form.querySelector(".sots-heal-works");
@@ -122,9 +123,7 @@ async function bolster(item, patients, { pool, skill, cost, work }) {
   /** @type {import("./undo.mjs").Change[]} */
   let once = [];
   if (rows.some((r) => r.full)) {
-    const was = int(skill.system.pool);
-    await skill.system.spendAbility(cost);
-    once = [{ uuid: String(skill.uuid), path: "system.pool", was, now: int(skill.system.pool) }];
+    once = [await payFull(skill, cost)];
   }
   for (const r of rows) {
     const typed = Math.max(0, int(got[`amount${r.i}`]));
@@ -141,45 +140,79 @@ async function bolster(item, patients, { pool, skill, cost, work }) {
 }
 
 /**
- * Asks whom to heal and with how many points, then heals.
- * @param {any} item Bind Wounds or Sway, or the Investigative ability a point of which heals
- * @param {string} [as] the key of the ability the point is spent as
+ * @typedef {{uuid: string, name: string}} Patient
+ * @typedef {{patient?: unknown, points?: unknown, full?: unknown}} Answers
+ * @typedef {object} Facts what is known before anyone is asked
+ * @property {any} item what heals
+ * @property {any} healer who heals
+ * @property {"health"|"morale"} track what it heals
+ * @property {boolean} byPoint whether an Investigative point heals by itself
+ * @property {number} pool the points there are to spend
+ * @property {Patient[]} patients whom it may heal
+ * @property {boolean} choking whether the healer has no air to heal their own wounds with
+ * @property {any} skill the ability whose point heals the badly hurt at the full rate, where it may
+ * @property {number} cost of that
  */
-export async function healWith(item, as = "") {
-  const byPoint = item?.type === "investigativeAbility" ? pointHeals(as || waysOf(item)[0].key) : null;
-  const track = byPoint ?? healsTrack(item);
-  const healer = item?.parent;
-  if (!track || !healer) return;
-  const pool = poolWith(item);
-  if (pool < 1) {
-    ui.notifications?.info(t("Empty", { name: item.name }));
-    return;
-  }
-  // the healer, unless they have no air to heal their own wounds with, whoever the user targets, and the other heroes
-  const choking = track === "health" && isSuffocating(healer);
+
+/**
+ * Whom it may heal: the healer, unless they have no air to heal their own wounds with, whoever the user targets, and the other heroes.
+ * @param {any} healer
+ * @param {boolean} choking
+ * @returns {Patient[]}
+ */
+function patientsFor(healer, choking) {
   const all = [{ uuid: healer.uuid, name: healer.name }, ...[...(game.user?.targets ?? [])].map((/** @type {any} */ tok) => ({ uuid: tok.actor?.uuid, name: tok.name || tok.actor?.name })), ...heroes().map((/** @type {any} */ h) => ({ uuid: `Actor.${h.id}`, name: h.name }))];
-  const patients = all.filter((p, i) => p.uuid && !(choking && p.uuid === healer.uuid) && all.findIndex((o) => o.uuid === p.uuid) === i);
-  if (!patients.length) {
-    void ui.notifications?.info(t("NoAir", { name: healer.name }));
-    return;
-  }
-  // a point of the right Investigative ability heals the badly hurt at the full rate
-  const cost = int(rulesValues().healFull);
-  const inSecond = (/** @type {any} */ p) => heroBands(/** @type {any} */ (foundry.utils.fromUuidSync(String(p.uuid)))).find((b) => b.track === track)?.band === 2;
-  const skill = !byPoint && cost > 0 && patients.some(inSecond) ? payerOf(healer, FULL[track], cost) : null;
-  // only Bind Wounds' Talent heals the healer at the full rate, unless an optional rule gives it to all
+  return all.filter((p, i) => p.uuid && !(choking && p.uuid === healer.uuid) && all.findIndex((o) => o.uuid === p.uuid) === i);
+}
+
+/** The band a patient's track is in. */
+const bandOf = (/** @type {any} */ patient, /** @type {string} */ track) => heroBands(patient).find((b) => b.track === track)?.band;
+
+/**
+ * The Investigative ability a point of which heals the badly hurt at the full rate, where one of them is and the healer has it.
+ * @param {any} healer
+ * @param {"health"|"morale"} track
+ * @param {Patient[]} patients
+ * @param {number} cost
+ */
+const fullPayer = (healer, track, patients, cost) => (cost > 0 && patients.some((p) => bandOf(foundry.utils.fromUuidSync(p.uuid), track) === 2) ? payerOf(healer, FULL[track], cost) : null);
+
+/**
+ * Whether the healer's Talent heals the healer at the full rate too: Bind Wounds' alone, unless an optional rule gives it to all.
+ * @param {Facts} facts
+ */
+function talentHeals({ item, track, byPoint }) {
+  if (byPoint || track !== "health") return false;
   const rank = rulesValues().talentRank;
-  const talent = track === "health" && (optionOn("healSame") || (!optionOn("otherTalents") && typeof rank === "number" && int(item.system.rating) >= rank));
+  return optionOn("healSame") || (!optionOn("otherTalents") && typeof rank === "number" && int(item.system.rating) >= rank);
+}
+
+/**
+ * The values it heals by.
+ * @param {Facts} facts
+ */
+function ratesFor({ healer, track, byPoint }) {
+  const rules = rulesValues();
+  if (!byPoint) return rules;
   // a point heals an ally at the higher rate only for someone who can heal without one
   const trained = healer.items.some((/** @type {any} */ i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).heals === track && int(i.system.rating) > 0);
-  const rates = byPoint ? { ...rulesValues(), healOther: trained ? rulesValues().spendHeal : rulesValues().spendHealLow, healSelf: rulesValues().spendHealLow } : rulesValues();
-  /** what the answers come to by the rules */
-  const work = (/** @type {{patient?: unknown, points?: unknown, full?: unknown}} */ answers) => {
+  return { ...rules, healOther: trained ? rules.spendHeal : rules.spendHealLow, healSelf: rules.spendHealLow };
+}
+
+/**
+ * What the answers come to by the rules.
+ * @param {Facts} facts
+ */
+function workingFor(facts) {
+  const { healer, track, byPoint, pool, skill } = facts;
+  const talent = talentHeals(facts);
+  const rates = ratesFor(facts);
+  return (/** @type {Answers} */ answers) => {
     const patient = /** @type {any} */ (foundry.utils.fromUuidSync(String(answers.patient)));
     const points = Math.max(0, Math.min(pool, int(answers.points)));
-    const full = Boolean(skill && answers.full && inSecond(patient));
-    const band = full || byPoint ? 0 : heroBands(patient).find((b) => b.track === track)?.band ?? 0;
-    const sum = healWorking({ points, self: patient?.uuid === healer.uuid, talent: !byPoint && talent, band }, rates);
+    const full = Boolean(skill && answers.full && bandOf(patient, track) === 2);
+    const band = full || byPoint ? 0 : bandOf(patient, track) ?? 0;
+    const sum = healWorking({ points, self: patient?.uuid === healer.uuid, talent, band }, rates);
     const says = t(sum.divisor > 1 ? "WorksCut" : "Works", sum);
     // a poison that keeps wounds from closing (core p. 90; rounded down: an inference), by nothing while the value is blank
     const { healsLess, healsNone } = nowOf(patient);
@@ -188,15 +221,23 @@ export async function healWith(item, as = "") {
     if (healsLess && by > 1) return { patient, points, full, sum: { ...sum, n: Math.floor(sum.n / by) }, says: `${says}. ${t("PoisonCut", { by, n: Math.floor(sum.n / by) })}` };
     return { patient, points, full, sum, says };
   };
-  if (track === "morale" && !byPoint && patients.length > 1) {
-    await bolster(item, patients, { pool, skill, cost, work });
-    return;
-  }
-  const got = /** @type {any} */ (await DialogV2.prompt(/** @type {any} */ ({
+}
+
+/** The box that has a point of the right ability heal the badly hurt at the full rate. */
+const fullBox = (/** @type {any} */ skill, /** @type {number} */ cost) => (skill ? `<div class="form-group"><label>${esc(t("Full", { name: skill.name, n: cost }))}</label><input type="checkbox" name="full"></div>` : "");
+
+/**
+ * Asks whom to heal, with how many points, and for how much.
+ * @param {Facts} facts
+ * @param {ReturnType<typeof workingFor>} work
+ * @returns {Promise<any>}
+ */
+function askHeal({ item, healer, track, pool, patients, choking, skill, cost }, work) {
+  return DialogV2.prompt(/** @type {any} */ ({
     window: { title: t("Title", { name: item.name }) },
     classes: ["sots-extras", "sots-roll-dialog", "sots-board"],
     content: `${boardHead({ name: item.name, who: healer.name, category: groupOf(item) })}<div class="form-group"><label>${esc(t("Patient"))}</label><select name="patient">${patients.map((p) => `<option value="${esc(p.uuid)}">${esc(p.name)}</option>`).join("")}</select></div>
-${pointsRow({ name: "points", value: 1, min: 1, max: pool, category: groupOf(item) })}${hallNote(item)}${skill ? `<div class="form-group"><label>${esc(t("Full", { name: skill.name, n: cost }))}</label><input type="checkbox" name="full"></div>` : ""}
+${pointsRow({ name: "points", value: 1, min: 1, max: pool, category: groupOf(item) })}${hallNote(item)}${fullBox(skill, cost)}
 ${stackField({ name: "amount", label: t("Amount", { track: t(track) }), value: 0, color: paletteColor(track) })}<p class="hint sots-heal-works"></p>${choking ? `<p class="hint">${esc(t("NoAir", { name: healer.name }))}</p>` : ""}`,
     render: (/** @type {any} */ _e, /** @type {any} */ dialog) => {
       const form = /** @type {HTMLFormElement} */ (dialog.element.querySelector("form"));
@@ -219,9 +260,57 @@ ${stackField({ name: "amount", label: t("Amount", { track: t(track) }), value: 0
     },
     ok: { label: t("Heal"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },
     rejectClose: false,
-  })));
-  if (!got) return;
-  const { patient, points, full, sum, says } = work(got);
+  }));
+}
+
+/**
+ * Asks whom to heal and with how many points, then heals.
+ * @param {any} item Bind Wounds or Sway, or the Investigative ability a point of which heals
+ * @param {string} [as] the key of the ability the point is spent as
+ */
+export async function healWith(item, as = "") {
+  const byPoint = item?.type === "investigativeAbility" ? pointHeals(as || waysOf(item)[0].key) : null;
+  const track = byPoint ?? healsTrack(item);
+  const healer = item?.parent;
+  if (!track || !healer) return;
+  const pool = poolWith(item);
+  if (pool < 1) {
+    ui.notifications?.info(t("Empty", { name: item.name }));
+    return;
+  }
+  const choking = track === "health" && isSuffocating(healer);
+  const patients = patientsFor(healer, choking);
+  if (!patients.length) {
+    void ui.notifications?.info(t("NoAir", { name: healer.name }));
+    return;
+  }
+  const cost = int(rulesValues().healFull);
+  const skill = byPoint ? null : fullPayer(healer, track, patients, cost);
+  /** @type {Facts} */
+  const facts = { item, healer, track, byPoint: Boolean(byPoint), pool, patients, choking, skill, cost };
+  const work = workingFor(facts);
+  if (track === "morale" && !byPoint && patients.length > 1) {
+    await bolster(item, patients, { pool, skill, cost, work });
+    return;
+  }
+  const got = await askHeal(facts, work);
+  if (got) await healBy(facts, got, work(got));
+}
+
+/** Pays the points of the ability that heals at the full rate, for an Undo to give back. */
+async function payFull(/** @type {any} */ skill, /** @type {number} */ cost) {
+  const was = int(skill.system.pool);
+  await skill.system.spendAbility(cost);
+  return { uuid: String(skill.uuid), path: "system.pool", was, now: int(skill.system.pool) };
+}
+
+/**
+ * Pays, and restores what the answers come to or was typed over it.
+ * @param {Facts} facts
+ * @param {{amount?: unknown}} got
+ * @param {ReturnType<ReturnType<typeof workingFor>>} worked
+ */
+async function healBy({ item, healer, track, skill, cost }, got, { patient, points, full, sum, says }) {
   if (!patient || !points) return;
   const now = trackOf(patient, track);
   const amount = got.amount === "" ? sum.n : Math.max(0, int(got.amount));
@@ -232,11 +321,7 @@ ${stackField({ name: "amount", label: t("Amount", { track: t(track) }), value: 0
     return;
   }
   const spent = await payWith(item, points);
-  if (full) {
-    const was = int(skill.system.pool);
-    await skill.system.spendAbility(cost);
-    spent.push({ uuid: String(skill.uuid), path: "system.pool", was, now: int(skill.system.pool) });
-  }
+  if (full) spent.push(await payFull(skill, cost));
   const working = amount === sum.n ? says : `${says}. ${t("Typed", { n: amount })}`;
   if (patient.isOwner) await restore(healer, patient, track, n, { spent, working });
   else await relay("heal", { healer: healer.uuid, patient: patient.uuid, track, n, spent, working });

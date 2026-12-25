@@ -78,10 +78,8 @@
       },
       "Tokens": {
         "Title": "Tokens",
-        "Party": "The party's",
-        "Own": "This hero's",
         "Value": "tokens",
-        "Max": "most (0 for no limit)",
+        "Max": "most (0 or empty for no limit)",
         "Refill": "Refill to the most",
         "Add": "Add a bucket"
       },
@@ -560,15 +558,17 @@
       "More": "One token more",
       "OnStack": "on the stack",
       "NoRate": "Set how many points a Refresh token restores in the rules values first.",
-      "HeldNow": "{n} held until the chase is over",
+      "HeldNow": "Refresh tokens held until the chase is over: {n}",
       "Release": "Let them use these now",
-      "SolvedTitle": "They met a trap, a riddle or another challenge",
+      "SolvedTitle": "Met a trap, a riddle or another challenge",
       "Other": "Another number of tokens",
       "Add": "Add",
-      "AddN": "Add {n}",
       "QuietTitle": "No fight, but they spent a lot",
-      "Each": "{n} each",
-      "EachOther": "Another number for each hero"
+      "EachOther": "Another number for each hero",
+      "Counted": "Active in this scene, so counted. Press to leave them out",
+      "LeftOut": "Not counted. Press if they were active in this scene",
+      "AddEach": "+{n}, {each} each",
+      "AddForEach": "Add for each"
     },
     "Heal": {
       "PointsEach": "Points",

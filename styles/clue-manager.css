@@ -41,7 +41,7 @@
 
 .sots-extras.sots-clue-manager .sots-manage-head button[aria-pressed="true"] {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-clue-manager h2 {
@@ -412,7 +412,7 @@
 
 .sots-extras.sots-clue-manager .sots-chains-panel button[aria-pressed="true"] {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-clue-manager .sots-chains-row {

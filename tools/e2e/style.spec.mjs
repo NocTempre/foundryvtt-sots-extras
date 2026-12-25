@@ -151,11 +151,38 @@ test("the window's icon and picture buttons open where the choice is", async ({ 
   const app = gm.locator("#sots-extras-style");
   try {
     await app.locator("[data-row=foe] [data-action=icon]").click();
+    const icons = gm.locator("#sots-extras-icons");
+    const tiles = icons.locator(".sots-icons-tile");
+    // every icon is there to scroll to, and no row lies over the next
+    await expect(tiles.nth(20)).toBeVisible();
+    const boxes = await tiles.evaluateAll((els) => els.slice(0, 20).map((el) => el.getBoundingClientRect()).map(({ left, top, bottom }) => ({ left, top, bottom })));
+    const under = boxes.find(({ left, top }) => left === boxes[0]?.left && top > (boxes[0]?.top ?? 0));
+    expect(under?.top).toBeGreaterThanOrEqual(boxes[0]?.bottom ?? 0);
+    const drawn = await tiles.count();
+    await icons.locator(".sots-icons-grid").evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await expect.poll(() => tiles.count()).toBeGreaterThan(drawn);
+    // found by name; one that another meaning has is warned of, here and in the row, and can still be used
+    await icons.locator("input[type=search]").fill("check mark");
+    await tiles.and(gm.locator("[data-icon=check-mark]")).click();
+    await expect(icons.locator(".sots-icons-twin")).not.toBeEmpty();
+    await gm.screenshot({ path: `${SHOTS}/style-icons.png` });
+    await icons.locator("[data-action=use]").click();
+    await expect(icons).toHaveCount(0);
+    const warned = app.locator("[data-row=foe] .fa-triangle-exclamation");
+    await expect(warned).toHaveCount(1);
+    await app.locator("[data-restore=foe]").click();
+    await expect(warned).toHaveCount(0);
+    // a picture of the GM's own comes from Foundry's file browser
+    await app.locator("[data-row=foe] [data-action=icon]").click();
+    await icons.locator("[data-action=browse]").click();
     const files = gm.locator(".application.file-picker, .application.filepicker, #file-picker").first();
     await expect(files).toBeVisible();
     await gm.evaluate(async () => {
       for (const x of [.../** @type {any} */ (foundry).applications.instances.values()]) if (x instanceof /** @type {any} */ (foundry).applications.apps.FilePicker) await x.close();
     });
+    await icons.locator("[data-action=close]").first().click();
     await app.locator("[data-tab=paper]").click();
     await app.locator("[data-picture=logo] [data-action=art]").click();
     await expect(gm.locator("#sots-extras-picker-logo")).toBeVisible();

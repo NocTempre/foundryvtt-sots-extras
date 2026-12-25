@@ -22,7 +22,7 @@ void test("the corner of a box is cut, round or square", () => {
 });
 
 void test("only the values asked for are set, and space scales with the gap", () => {
-  assert.deepEqual(styleVars({ ...START, paper: "#ffffff" }, ["paper"]), { "--sots-extras-c-paper": "#ffffff" });
+  assert.deepEqual(styleVars({ ...START, paper: "#ffffff" }, ["paper"]), { "--sots-extras-c-paper": "#ffffff", "--sots-extras-size-pale": "0.3" });
   const wide = styleVars({ ...START, gap: 16 }, ["gap"]);
   assert.equal(wide["--sots-extras-space-8"], "1rem");
   assert.equal(wide["--sots-extras-space-4"], "0.5rem");
@@ -43,10 +43,10 @@ void test("a player's lettering stands over the world's start", () => {
 });
 
 void test("a changed colour is warned of when it looks like another or is hard to read, one left alone never", () => {
-  const started = { ink: "#6c1f17", foe: "#721449", good: "#526e57" };
+  const started = { ink: "#6c1f17", foe: "#721449", good: "#526e57", bar: "#2c3536" };
   assert.deepEqual(styleWarnings(started, started, START), {});
   assert.deepEqual(styleWarnings({ ...started, good: "#701448" }, started, START), { good: { near: "foe" } });
-  assert.deepEqual(styleWarnings(started, started, { ...START, bar: "#711548" }), { bar: { near: "foe" } });
+  assert.deepEqual(styleWarnings({ ...started, bar: "#711548" }, started, START), { bar: { near: "foe" } });
   assert.deepEqual(styleWarnings(started, started, { ...START, paper: "#40302a" }), { paper: { read: true } });
   assert.deepEqual(styleWarnings({ ...started, ink: "#e0c8c0" }, started, { ...START, cream: "#f0f0f0" }), { cream: { read: true } });
 });

@@ -90,7 +90,7 @@
 .sots-extras.sots-options input[role="switch"]:checked {
   border-color: var(--sots-extras-c-good);
   background: var(--sots-extras-c-good);
-  color: var(--sots-extras-c-white);
+  color: var(--sots-extras-on-good, var(--sots-extras-c-cream));
 }
 
 .sots-extras.sots-options input[role="switch"]:checked::after {
@@ -98,24 +98,21 @@
 }
 
 /* in the importer's list: whether an article's rule is on, and the way to it */
-.sots-extras.sots-importer .sots-importer-item.is-played {
-  background: color-mix(in srgb, var(--sots-extras-c-good) 16%, transparent);
-}
-
 .sots-extras.sots-importer .sots-importer-rules {
   flex: none;
   width: auto;
   height: auto;
   min-height: 1.5rem;
+  margin-left: auto;
   padding: 0 var(--sots-extras-space-8);
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-quiet);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-on-night);
   background: none;
-  color: var(--sots-extras-c-quiet);
+  color: var(--sots-extras-c-on-night);
   font-size: var(--sots-extras-text-13);
 }
 
 .sots-extras.sots-importer .sots-importer-rules.is-on {
   border-color: var(--sots-extras-c-good);
   background: var(--sots-extras-c-good);
-  color: var(--sots-extras-c-white);
+  color: var(--sots-extras-on-good, var(--sots-extras-c-cream));
 }

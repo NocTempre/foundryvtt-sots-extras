@@ -46,10 +46,7 @@
 }
 
 .sots-extras .sots-party-group .sots-extras-icon {
-  width: 1.125rem;
-  height: 1.125rem;
   margin-right: var(--sots-extras-space-6);
-  vertical-align: -0.1875rem;
 }
 
 .sots-extras .sots-party-empty {
@@ -179,7 +176,7 @@
 }
 
 .sots-extras .sots-party-page .sots-party-group th {
-  color: color-mix(in srgb, var(--sots-extras-dot) 80%, black);
+  color: var(--sots-extras-text);
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -315,6 +312,138 @@
 .sots-extras .sots-party-page .sots-party-more {
   color: var(--sots-extras-ink);
   font-weight: 700;
+}
+
+/* the pools: the pile and what adds to it side by side, over the party's other pools */
+.sots-extras .sots-pools-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-12) 0;
+  padding: var(--sots-extras-space-12) 0;
+}
+
+.sots-extras .sots-pools-top > section {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--sots-extras-space-6);
+  min-width: 14rem;
+  padding: 0 var(--sots-extras-space-12);
+}
+
+.sots-extras .sots-pools-top > section + section {
+  border-left: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+}
+
+.sots-extras .sots-pools-top > .sots-pools-pile {
+  flex: none;
+  align-items: center;
+  min-width: 0;
+}
+
+.sots-extras .sots-pools-pile input[type="text"] {
+  width: 9rem;
+}
+
+.sots-extras .sots-pools-pile .sots-coin {
+  box-shadow: 0 0 0 1.5px var(--sots-extras-lines);
+}
+
+.sots-extras .sots-pools-top h3 {
+  margin: 0;
+  border: 0;
+  color: var(--sots-extras-text);
+  font: 700 var(--sots-extras-text-16)/1.2 var(--sots-extras-serif);
+}
+
+.sots-extras .sots-pools-row,
+.sots-extras .sots-pools-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sots-extras-space-6);
+}
+
+.sots-extras .sots-pools-strip {
+  margin: 0;
+  padding: var(--sots-extras-space-8) var(--sots-extras-space-12);
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  background: var(--sots-extras-paper);
+}
+
+.sots-extras .sots-pools-strip.is-asking {
+  background: color-mix(in srgb, var(--sots-extras-c-turn) 40%, white);
+}
+
+.sots-extras .sots-pools-strip b {
+  flex: 1;
+}
+
+.sots-extras .sots-pools-strip .sots-coin {
+  --sots-extras-coin-size: 2.25rem;
+
+  border: var(--sots-extras-size-line-strong) dashed var(--sots-extras-text);
+  background: none;
+  color: var(--sots-extras-text);
+}
+
+.sots-extras .sots-party-pools input {
+  height: 2rem;
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-2);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras .sots-party-pools input[type="number"] {
+  width: 3.5rem;
+  text-align: center;
+}
+
+.sots-extras.sots-party .sots-party-pools table button {
+  justify-content: start;
+  width: auto;
+  container-type: normal;
+}
+
+.sots-extras.sots-party .sots-party-pools :is(.sots-pools-top, .sots-pools-strip) button {
+  box-sizing: border-box;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: var(--sots-extras-space-3) var(--sots-extras-space-8);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-2);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-ink);
+  text-align: center;
+}
+
+.sots-extras.sots-party .sots-party-pools :is(.sots-pools-top, .sots-pools-strip) button:is(.is-main, [aria-pressed="true"]) {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
+}
+
+.sots-extras.sots-party .sots-party-pools :is(.sots-pools-top, .sots-pools-strip) button:disabled {
+  opacity: var(--sots-extras-shape-off);
+  cursor: default;
+}
+
+.sots-extras .sots-party-pools table {
+  border-top: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+}
+
+.sots-extras.sots-party .sots-party-pools tr:not(.sots-party-group) > * {
+  height: 2.25rem;
+}
+
+.sots-extras .sots-party-pools td .sots-pip-row {
+  justify-content: start;
+}
+
+.sots-extras.sots-party .sots-party-pools td .sots-pools-pips {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  align-items: center;
 }
 
 /* the page tabs, over whichever grid is open */

@@ -1,23 +1,57 @@
-/* An icon from the rules tables, drawn in the colour of what it marks: the
-   picture (white on black) is a luminance mask over that colour. */
+/* An icon from the rules tables: the picture (white on black) is a luminance
+   mask over the colour of the words round it. */
 .sots-extras .sots-extras-icon {
   display: inline-block;
   flex: none;
   width: 1em;
   height: 1em;
   margin-right: 0.25em;
-  background: var(--sots-extras-dot, currentcolor);
+  background: currentcolor;
   vertical-align: -0.125em;
   mask: var(--sots-extras-icon) center / contain no-repeat luminance;
 }
 
-/* a banner's icon takes the banner's own text colour */
-.sots-extras .sots-banner .sots-extras-icon {
+/* a heading that has no icon of its own has the headings' */
+.sots-extras :is(.sots-banner, .sots-boxtitle):not(:has(.sots-extras-icon, .sots-best-icon))::before,
+.sots-extras.sots-dressed :is(.journal-page-header, .journal-page-content) :is(h1, h2, h3, h4, h5, h6)::before {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.25em;
   background: currentcolor;
+  mask: var(--sots-extras-icon-ink, linear-gradient(transparent, transparent)) center / contain no-repeat luminance;
+  content: "";
+}
+
+/* on a disc of the colour it marks (scripts/sheet/icons.mjs), with a line round it that stands out on paper */
+.sots-extras .sots-extras-icon.is-disc {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--sots-extras-disc-size, 1.5rem);
+  height: var(--sots-extras-disc-size, 1.5rem);
+  border: var(--sots-extras-size-line) solid var(--sots-extras-c-text);
+  border-radius: 50%;
+  background: var(--sots-extras-disc);
+  vertical-align: middle;
+  mask: none;
+}
+
+.sots-extras .sots-extras-icon.is-disc::before {
+  width: 72%;
+  height: 72%;
+  background: var(--sots-extras-on);
+  mask: var(--sots-extras-icon) center / contain no-repeat luminance;
+  content: "";
+}
+
+/* no taller than the line it stands in */
+.sots-extras :is(.sots-use-dots, .sots-advance > summary) {
+  --sots-extras-disc-size: 1.125rem;
 }
 
 /* a track's label makes room for its icon on one line */
 .sots-extras .sots-track .sots-label:has(.sots-extras-icon) {
-  width: 6rem;
+  width: 6.5rem;
   white-space: nowrap;
 }

@@ -6,6 +6,7 @@
  * console on both seats.
  */
 import { expect, test, toTab, toPageOf } from "./fixtures.mjs";
+import { closeParty, poolsBack, poolsNow, setPools } from "./pools.mjs";
 
 /**
  * Types a row's most (its rating, a track's maximum) in its X / Y, waits for it
@@ -45,9 +46,7 @@ async function answer(page, fields) {
 
 test("phase 0: enter, roll and track a hero and a foe, and it all persists", { tag: ["@core.314.9"] }, async ({ gm }) => {
   // what the world had, put back at the end
-  const before = await gm.evaluate(() => ({
-    pools: /** @type {any} */ (game).settings.get("sots-extras", "partyPools"),
-  }));
+  const before = await poolsNow(gm);
   const factionUuid = await gm.evaluate(async ([hero, foe, faction]) => {
     const g = /** @type {any} */ (game);
     // sheets other specs left open would match this spec's locators
@@ -58,7 +57,6 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
       setTimeout(r, 600);
     });
     for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero || x.speaker?.alias === foe)) await m.delete();
-    await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "", value: 3, max: 0 }, { id: "jar", name: "", value: 3, max: 0 }]);
     for (const j of g.journal.filter((/** @type {any} */ x) => x.name === faction)) await j.delete();
     const journal = await /** @type {any} */ (foundry.documents.JournalEntry).create({ name: faction });
     const Actor = /** @type {any} */ (foundry.documents.Actor);
@@ -71,6 +69,7 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
     await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 980 } });
     return journal.uuid;
   }, /** @type {const} */ ([HERO, FOE, FACTION]));
+  await setPools(gm, [{ id: "party", name: "", value: 3, max: 0 }, { id: "jar", name: "", value: 3, max: 0 }]);
   const hero = gm.locator(".sots-hero:not(.sots-foe)");
   await expect(hero.locator(".is-missing")).toHaveCount(0);
 
@@ -204,26 +203,28 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
   await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-action=damage]").click({ button: "right" });
   await answer(gm, { dice: "1d6", modifier: "1" });
 
-  // spend a point of the party's second pool, since the first is on the stack: clicks faster than a save must each count
-  await hero.locator("[data-pool=jar]").evaluate((pool) => {
-    const step = (/** @type {string} */ n) => {
-      /** @type {HTMLElement} */ (pool.querySelector(`[data-action=partyPool][data-step='${n}']`)).click();
-    };
-    step("-1");
-    step("-1");
-    step("1");
-    step("1");
+  // spend a point of the party's second pool, on the Party sheet: clicks faster than a save must each count
+  await gm.locator("#sots-extras-refresh button").click();
+  const party = gm.locator(".sots-party .sots-party-pools");
+  const jar = party.locator("[data-pool=jar]");
+  await jar.locator("[data-do=spend]").evaluate((pips) => {
+    const press = (/** @type {string} */ type, /** @type {number} */ button) => pips.dispatchEvent(new MouseEvent(type, { button, bubbles: true, cancelable: true }));
+    press("click", 0);
+    press("click", 0);
+    press("contextmenu", 2);
+    press("contextmenu", 2);
   });
-  await hero.locator("[data-pool=jar] [data-action=partyPool][data-step='-1']").click();
-  // and rename that pool, then add a second and take it away
-  await hero.locator("[data-pool=jar] .sots-pool-name").fill("Gate tokens");
-  await hero.locator("[data-pool=jar] .sots-pool-name").press("Tab");
-  await expect(hero.locator("[data-pool=jar]")).toHaveAttribute("data-name", "Gate tokens");
-  await hero.locator("[data-action=addPartyPool]").click();
-  await expect(hero.locator("[data-pool]")).toHaveCount(2);
-  await hero.locator("[data-pool]").last().hover();
-  await hero.locator("[data-pool]").last().locator("[data-action=removePartyPool]").click();
-  await expect(hero.locator("[data-pool]")).toHaveCount(1);
+  await jar.locator("[data-do=spend]").click();
+  await expect.poll(async () => (await poolsNow(gm)).pools[1].value).toBe(2);
+  // and rename that pool, then add another and take it away
+  await jar.locator("[data-pool-field=name]").fill("Gate tokens");
+  await jar.locator("[data-pool-field=name]").press("Tab");
+  await expect.poll(async () => (await poolsNow(gm)).pools[1].name).toBe("Gate tokens");
+  await party.locator(".sots-party-more").click();
+  await expect(party.locator("[data-pool]")).toHaveCount(2);
+  await party.locator("[data-pool]").last().locator("[data-do=remove]").click();
+  await expect(party.locator("[data-pool]")).toHaveCount(1);
+  await closeParty(gm);
 
   // a foe by hand
   await gm.evaluate(async (foe) => {
@@ -283,8 +284,9 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
   await gm.locator("#sidebar").screenshot({ path: "aia-tmp/shots/chat-cards.png" });
   await fold(false);
 
-  const read = () =>
-    gm.evaluate(([heroName, foeName]) => {
+  const read = async () => ({
+    party: (await poolsNow(gm)).pools.map((p) => [p.name, p.value]),
+    ...(await gm.evaluate(([heroName, foeName]) => {
       const g = /** @type {any} */ (game);
       const pc = g.actors.getName(heroName);
       const npc = g.actors.getName(foeName);
@@ -304,11 +306,11 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
         lines: sheet.allegiances.length,
         gear: pc.items.filter((/** @type {any} */ i) => i.type === "equipment").map((/** @type {any} */ i) => i.name),
         sphere: [sheet.spheres[0].name, sheet.spheres[0].health, sheet.spheres[0].morale],
-        party: g.settings.get("sots-extras", "partyPools").map((/** @type {any} */ p) => [p.name, p.value]),
         foe: [npc.system.resources.health.value, npc.system.resources.health.max, npc.system.stats.hitThreshold, npc.items.find((/** @type {any} */ i) => i.system?.ability === "sway")?.system.bonus, npc.getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => [p.name, p.value, p.max])],
         chat: g.messages.filter((/** @type {any} */ m) => m.speaker?.alias === heroName || m.speaker?.alias === foeName).length,
       };
-    }, [HERO, FOE]);
+    }, [HERO, FOE])),
+  });
   const expected = {
     warfare: [6, 3],
     taunt: 2,
@@ -346,7 +348,7 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
   await gm.evaluate(() => document.fonts.ready);
   await sheet.screenshot({ path: "aia-tmp/shots/hero-filled.png" });
 
-  await gm.evaluate(async ([heroName, foeName, factionName, was]) => {
+  await gm.evaluate(async ([heroName, foeName, factionName]) => {
     const g = /** @type {any} */ (game);
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
     // a card deleted while another seat still slides it in breaks core's notification
@@ -356,6 +358,6 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
     for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === heroName || x.speaker?.alias === foeName)) await m.delete();
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name === heroName || x.name === foeName)) await a.delete();
     for (const j of g.journal.filter((/** @type {any} */ x) => x.name === factionName)) await j.delete();
-    await g.settings.set("sots-extras", "partyPools", was.pools);
-  }, /** @type {const} */ ([HERO, FOE, FACTION, before]));
+  }, /** @type {const} */ ([HERO, FOE, FACTION]));
+  await poolsBack(gm, before);
 });

@@ -1,15 +1,18 @@
-<ul class="sots-importer-sites">
-  {{#each sites}}
-  <li class="sots-importer-site sots-importer-card">
-    <b>{{label}}</b>
-    <small>{{about}}</small>
-    <small {{#if imported}}class="sots-importer-when"{{/if}}>{{count}}</small>
-    {{#if read}}<small>{{read}}</small>{{/if}}
-    <div class="sots-importer-ways">
-      <button type="button" class="sots-importer-go" data-action="choose" data-site="{{id}}">{{localize "SOTS-EXTRAS.Import.Web.Choose"}}</button>
-      {{#if imported}}<button type="button" class="sots-importer-back" data-action="takeOut" data-book="{{book}}">{{localize "SOTS-EXTRAS.Import.Web.TakeOut"}}</button>{{/if}}
-      <a class="sots-importer-buy" href="{{url}}" target="_blank" rel="noopener">{{localize "SOTS-EXTRAS.Import.Web.Visit"}}</a>
-    </div>
-  </li>
-  {{/each}}
-</ul>
+<section class="sots-importer-part">
+  <header class="sots-importer-heading"><h2>{{localize "SOTS-EXTRAS.Import.Web.Title"}}</h2></header>
+  <ul class="sots-importer-sites">
+    {{#each sites}}
+    <li class="sots-importer-site sots-importer-card" data-book="{{id}}">
+      <b>{{label}}</b>
+      <small>{{about}}</small>
+      <small {{#if out}}class="sots-importer-when"{{/if}}>{{count}}</small>
+      {{#if read}}<small>{{read}}</small>{{/if}}
+      <div class="sots-importer-ways">
+        <button type="button" data-action="importOne" data-source="{{id}}" {{#if (or @root.busy @root.running)}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.Import"}}</button>
+        {{#if out}}<button type="button" data-action="takeOut" data-source="{{id}}" {{#if @root.running}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.Web.TakeOut"}}</button>{{/if}}
+        <a class="sots-importer-buy" href="{{url}}" target="_blank" rel="noopener">{{localize "SOTS-EXTRAS.Import.Web.Visit"}}</a>
+      </div>
+    </li>
+    {{/each}}
+  </ul>
+</section>

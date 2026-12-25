@@ -75,7 +75,7 @@
   grid-template-columns: var(--sots-extras-size-tap) var(--sots-extras-size-tap) minmax(0, 1fr) 4.375rem var(--sots-extras-size-tap);
   align-items: center;
   gap: 0 var(--sots-extras-space-6);
-  min-height: 1.75rem;
+  min-height: 1.6875rem;
   line-height: 1.1;
 }
 
@@ -154,9 +154,8 @@
   background: none;
 }
 
-.sots-extras.sots-style .sots-style-icon .sots-extras-icon {
-  width: 1.1875rem;
-  height: 1.1875rem;
+.sots-extras.sots-style .sots-style-icon .sots-extras-icon,
+.sots-extras.sots-icons .sots-icons-all .sots-extras-icon {
   margin: 0;
 }
 
@@ -231,7 +230,7 @@
 .sots-extras.sots-style .sots-style-switch button[aria-pressed="true"],
 .sots-extras.sots-style .sots-style-foot button.is-main {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-style .sots-style-size {
@@ -405,7 +404,7 @@
 
 .sots-extras .sots-style-button.is-main {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 /* a box to type in, with the keyboard on it */
@@ -483,4 +482,94 @@
 
 .sots-extras .sots-style-face.is-turn {
   box-shadow: 0 0 0 3px var(--sots-extras-c-turn);
+}
+
+/* The icon browser: what the icon is for, the search, every icon found on its disc, and what to do with it */
+.sots-extras.sots-icons .sots-icons-all {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.sots-extras.sots-icons .sots-icons-head,
+.sots-extras.sots-icons .sots-icons-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sots-extras-space-10);
+}
+
+.sots-extras.sots-icons .sots-icons-head {
+  --sots-extras-disc-size: 2rem;
+
+  padding-bottom: var(--sots-extras-space-10);
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-quiet);
+}
+
+.sots-extras.sots-icons .sots-icons-head input {
+  flex: 1;
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-icons .sots-icons-grid {
+  --sots-extras-disc-size: 2.75rem;
+
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+  grid-auto-rows: max-content;
+  gap: var(--sots-extras-space-6);
+  align-content: start;
+  overflow-y: auto;
+  min-height: 0;
+  padding: var(--sots-extras-space-10) 0;
+}
+
+.sots-extras.sots-icons .sots-icons-tile {
+  display: grid;
+  gap: var(--sots-extras-space-3);
+  align-content: start;
+  justify-items: center;
+  height: auto;
+  padding: var(--sots-extras-space-6) var(--sots-extras-space-2);
+  border: 0;
+  background: none;
+  color: var(--sots-extras-text);
+  font: 400 var(--sots-extras-text-14)/1.1 var(--sots-extras-serif);
+  white-space: normal;
+}
+
+.sots-extras.sots-icons .sots-icons-tile:hover {
+  background: var(--sots-extras-paper-deep);
+  box-shadow: none;
+}
+
+.sots-extras.sots-icons .sots-icons-tile[aria-pressed="true"] {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
+}
+
+.sots-extras.sots-icons .sots-icons-foot {
+  padding-top: var(--sots-extras-space-10);
+  padding-right: var(--sots-extras-space-16); /* clear of the corner that sizes the window */
+  border-top: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-quiet);
+}
+
+.sots-extras.sots-icons .sots-icons-twin {
+  flex: 1;
+}
+
+.sots-extras.sots-icons .sots-icons-foot button {
+  flex: none;
+  width: auto;
+  border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  background: none;
+  color: var(--sots-extras-ink);
+  font: 400 var(--sots-extras-text-16)/1.4 var(--sots-extras-serif);
+}
+
+.sots-extras.sots-icons .sots-icons-foot button.is-main {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
 }

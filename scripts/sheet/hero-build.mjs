@@ -178,7 +178,8 @@ export function factsOf(actor) {
   const stats = actor.system.stats ?? {};
   const { spheres, languages, short } = countsOf(actor);
   const sorcery = sorceryOf(actor);
-  const origin = game.i18n?.localize(String(/** @type {any} */ (CONFIG.Actor.typeLabels)?.pc ?? "")) ?? "";
+  const labels = /** @type {Partial<Record<string, string>>|undefined} */ (CONFIG.Actor.typeLabels);
+  const origin = game.i18n?.localize(labels?.pc ?? "") ?? "";
   const name = String(actor.name ?? "").trim();
   return {
     profession: professionOf(actor),

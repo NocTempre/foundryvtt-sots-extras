@@ -35,6 +35,10 @@ const WINDOWS = /** @type {Record<string, {subject: string, open: (ids: Ids) => 
     const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.style");
     return new Window().render({ force: true });
   } },
+  icons: { subject: "c-bar", open: async () => {
+    const [{ pickIcon }, { styleOf }] = await Promise.all(["icon-picker", "style"].map((file) => import(`/modules/sots-extras/scripts/style/${file}.mjs`)));
+    void pickIcon({ key: "health", name: "Health", color: "#8f1d1d", style: styleOf(), current: "hearts", twin: () => "", use: String });
+  } },
   options: { subject: "c-bar", open: () => {
     const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.options");
     return new Window().render({ force: true });

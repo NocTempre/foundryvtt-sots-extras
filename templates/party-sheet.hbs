@@ -33,7 +33,7 @@
         <th scope="row">
           {{#if ../shapes}}
           <span class="sots-party-made">
-            {{> sotsTemporary}}<input type="text" data-field="name" value="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Name'}}">
+            <input type="text" data-field="name" value="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Name'}}">
             <button type="button" data-action="removeTemporary" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Remove' name=name}}" data-tooltip><i class="fa-solid fa-xmark" inert></i></button>
           </span>
           <span class="sots-party-made">
@@ -41,7 +41,7 @@
             <input type="number" min="0" step="1" data-field="ranks" value="{{ranks}}" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Ranks'}}" {{#if each}}disabled{{/if}}>
           </span>
           <span class="sots-party-made"><input type="text" data-field="good" value="{{good}}" placeholder="{{localize 'SOTS-EXTRAS.Temporary.Good'}}" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Good'}}"></span>
-          {{else}}{{> sotsTemporary}}{{name}}{{/if}}
+          {{else}}{{name}}{{/if}}
           <small>{{#if each}}{{localize "SOTS-EXTRAS.Temporary.Each" n=ranks}}{{else}}{{localize "SOTS-EXTRAS.Temporary.LeftOf" n=left of=ranks}}{{/if}}{{#unless ../shapes}}{{#if good}} {{localize "SOTS-EXTRAS.Temporary.GoodFor" what=good}}{{/if}}{{/unless}}</small>
         </th>
         {{#each cells}}

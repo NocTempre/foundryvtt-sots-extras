@@ -156,13 +156,13 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
       });
       const app = gm.locator("#sots-extras-importer");
       await gm.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas.loading));
-      await app.locator("[data-action=takeOut][data-book=btl]").click();
+      await app.locator("[data-action=takeOut][data-source=btl]").click();
       const list = gm.locator(".sots-take-out");
       await expect(list.locator("li input").first()).toBeAttached();
       await gm.screenshot({ path: `${SHOTS}/take-out.png` });
       await expect(list.locator("li input:not(:checked)")).toHaveCount(0);
       await list.locator("button[data-action=ok]").click();
-      await expect(app.locator("[data-action=takeOut][data-book=btl]")).toHaveCount(0, { timeout: 120_000 });
+      await expect(app.locator("[data-action=takeOut][data-source=btl]")).toHaveCount(0, { timeout: 120_000 });
       const left = await held(gm);
       expect([left.adventures.length, left.foes, left.people, left.gear, left.heroes]).toEqual([0, 0, 0, 0, 24]);
       await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());

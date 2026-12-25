@@ -20,7 +20,6 @@ import { namesView } from "../rules/names.mjs";
 import { heroPage, linesOf } from "./hero-journal.mjs";
 import { read } from "./lists.mjs";
 import { groupAbilities } from "./groups.mjs";
-import { otherPools } from "./pools.mjs";
 import { landsOf } from "./lands.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { lessStack, planShown } from "./board.mjs";
@@ -594,7 +593,6 @@ export async function heroContext(app) {
     ...listsContext(app, sheet),
     life: lifeContext(app),
     isGM: Boolean(game.user?.isGM),
-    partyPools: otherPools(),
     mini: minis()[actor.id] ? smallView(actor) : null,
     clues: cluesFound(actor),
     ...(await journalContext(app)),

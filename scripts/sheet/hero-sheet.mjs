@@ -17,9 +17,7 @@
  * - a circle clicked sets the current value (the pool, the track's mark), a
  *   circle right-clicked refills the row to its most, and the most (the rating,
  *   the track's maximum) is typed, never clicked, since it rarely changes;
- *   every row of circles also takes both typed, as X / Y;
- * - the party's pools of tokens are a world list the GM names, adds and
- *   removes (pools.mjs).
+ *   every row of circles also takes both typed, as X / Y.
  *
  * Phase 0: values are entered, rolled and tracked; no rule effect is
  * automated. Rolls go through the system's own test and spend.
@@ -43,7 +41,6 @@ import { callName } from "../rules/names.mjs";
 import { addLine, changePage, makeJournal, removeLine } from "./hero-journal.mjs";
 import { add, isList, read, remove, update } from "./lists.mjs";
 import { sortAfter } from "./groups.mjs";
-import { addTokens, changePartyPools, partyPools } from "./pools.mjs";
 import { RedrawsParts, showPages } from "./parts.mjs";
 import { noteOwn } from "./threshold.mjs";
 import { inTurn, KeepsTyping, saidOnly } from "./writes.mjs";
@@ -249,9 +246,6 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
       mark: HeroSheet.guard(HeroSheet.#onMark),
       pickTrack: HeroSheet.shape(HeroSheet.#onPickTrack),
       endFree: HeroSheet.guard(HeroSheet.#onEndFree),
-      partyPool: HeroSheet.#onPartyPool,
-      addPartyPool: HeroSheet.#onAddPartyPool,
-      removePartyPool: HeroSheet.#onRemovePartyPool,
       allegiance: HeroSheet.guard(HeroSheet.#onAllegiance),
       owed: HeroSheet.guard(HeroSheet.#onOwed),
       addEntry: HeroSheet.shape(HeroSheet.#onAddEntry),
@@ -273,7 +267,6 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
       fold: HeroSheet.#onFold,
       bucket: HeroSheet.guard(HeroSheet.#onBucket),
       refillBucket: HeroSheet.guard(HeroSheet.#onRefillBucket),
-      refillPartyPool: HeroSheet.#onRefillPartyPool,
       openClue: HeroSheet.#onOpenClue,
       takeClue: HeroSheet.#onTakeClue,
       openJournal: HeroSheet.#onOpenJournal,
@@ -484,14 +477,6 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
     const entry = read("buckets", this.#sheet().buckets).find((e) => e.id === id);
     if (entry?.max) await this.changeList("buckets", (now) => update("buckets", now, id, { value: entry.max }));
-  }
-
-  /** A party pool back to its most; only a GM moves the party's pools. */
-  static async #onRefillPartyPool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    if (!game.user?.isGM) return;
-    const id = target.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
-    const pool = partyPools().find((p) => p.id === id);
-    if (pool?.max) await changePartyPools((pools) => update("pools", pools, id, { value: pool.max }));
   }
 
   /** @this {HeroSheet} */
@@ -958,23 +943,6 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     await actor.setFlag(MODULE_ID, SHEET, sheet);
   }
 
-  /** A party pool steps by one; the pools are a world setting, so only a GM moves them. */
-  static async #onPartyPool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    if (!game.user?.isGM) return;
-    const id = target.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
-    if (partyPools().some((p) => p.id === id)) await addTokens(id, Number(target.dataset.step));
-  }
-
-  /** A new party pool, named by the GM. */
-  static async #onAddPartyPool() {
-    if (game.user?.isGM) await changePartyPools((pools) => add("pools", pools, foundry.utils.randomID(), { name: t("NewPool") }));
-  }
-
-  static async #onRemovePartyPool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    const id = target.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
-    if (game.user?.isGM) await changePartyPools((pools) => remove("pools", pools, id));
-  }
-
   /** @override */
   _processFormData(event, form, formData) {
     return noteOwn(this.document, saidOnly(this.document, form, super._processFormData(event, form, formData)));
@@ -1019,7 +987,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     HeroSheet.redraw(shows);
   }
 
-  /** The party pools move often and from other seats: every open sheet shows them as they are. */
+  /** The Refresh tokens move often and from other seats: every open sheet offers them as they are. */
   static showPartyPools() {
     HeroSheet.redraw();
   }

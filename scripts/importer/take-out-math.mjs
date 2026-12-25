@@ -25,7 +25,8 @@ export function still(v) {
 /** What 2026.12.23 marked: every field a document had. */
 export const wholeOf = (/** @type {any} */ source) => print(still(source));
 
-const isObject = (/** @type {any} */ v) => v !== null && typeof v === "object" && !Array.isArray(v);
+/** @returns {v is Record<string, any>} whether a value has parts of its own, by name */
+export const isObject = (/** @type {any} */ v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 /**
  * What is written in a value that has no blank to hold it against.

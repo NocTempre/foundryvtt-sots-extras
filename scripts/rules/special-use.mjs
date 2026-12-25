@@ -190,7 +190,7 @@ function numberFields(/** @type {any} */ actor, /** @type {any} */ item, /** @ty
 function askSpecial(/** @type {any} */ actor, /** @type {any} */ item, /** @type {string[]} */ parts, /** @type {any} */ pool) {
   const { cost, asks, note } = item.system;
   const works = (/** @type {number} */ times) => (cost ? t("Works", { each: cost, pool: pool?.name ?? "", all: cost * times, left: int(pool?.value) - cost * times }) : "");
-  const head = boardHead({ name: item.name, who: actor.name, color: paletteColor("foe"), icon: paletteIcon("foe") || "icons/svg/skull.svg" });
+  const head = boardHead({ name: item.name, who: actor.name, color: paletteColor("foe"), icon: paletteIcon("foe") });
   // the book's own words on a cost that depends on how it is used
   const said = asks && note ? `<p class="hint">${esc(note)}</p>` : "";
   return ask(item.name, head + parts.join("") + said, t("UseOk"), {}, {

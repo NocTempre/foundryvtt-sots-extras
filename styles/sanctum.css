@@ -98,7 +98,7 @@
 
 .sots-extras .sots-party-sanctum .sots-hall-site.is-open {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 /* what a name is dragged by to another place in their row */
@@ -141,7 +141,7 @@
 
 .sots-extras .sots-party-sanctum .sots-hall-main {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras .sots-party-sanctum .sots-hall-more:disabled {

@@ -1,8 +1,6 @@
 # Importing from your books
 
-The importer reads your own PDF, or articles from their own sites, and fills your world from it: rules values,
-heroes and foes, scenes and clues, gear, and journals. Nothing it reads comes
-with the module, and all of it stays in your world.
+The importer reads your own PDF, or articles from their own sites, and fills your world from it: rules values, heroes and foes, scenes and clues, gear, and journals. Nothing it reads comes with the module, and all of it stays in your world.
 
 ## Open the importer
 
@@ -13,54 +11,57 @@ with the module, and all of it stays in your world.
 
 **Buy here** opens the page of a book you don't have yet.
 
+## Add your PDFs
+
+1. Untick **Keep them on the server**.
+2. Choose your PDF under **Add PDFs**.
+3. You see **PDF added**.
+
+Pick several at once, and the importer says which book each one is. Left ticked, they stay on your server for the next import, in any world.
+
+## Import all
+
+1. Press **Import all**. You see **Import finished**.
+
+Every book whose PDF is there and every online article comes in, one after another. **Stop** ends it after the entry it is on; closing the window does not. The **Report** tab then lists what came in, what you had changed, and what was left out or not read in full. After a reload halfway, **Go on** brings in the rest.
+
 ## Bring in a book
 
-Use a book of your own in place of **Losing Face**.
-
-1. Press **Import** on **Losing Face**. Choose your PDF under **Your PDF**.
-2. Press **Read it for review**.
-3. Press **Write … items to this world**. You see **Back to your books**.
-
-The importer says which book it found before it reads it. In the review every
-entry stands beside the page it came from. An entry whose box is clear is not
-written, and one marked **(low match)** needs a closer look. A value you type
-over there is written in place of the book's.
+1. Press **Import** on **Losing Face**. You see **Import finished**.
 
 The core book's setting comes as journals, a page a place, and its two maps as scenes whose pins open the pages. Players see a page, and its pins, once you show it to them; the people there and the plot hooks at its foot stay yours. By hand, drag a page onto a map for a pin, or a clue or character into a page.
-
-**Save to server** keeps the PDF on your server for the next import, in any world.
 
 ## Bring in an online article
 
 1. Open the **Compendium Packs** sidebar tab. Press **Import books**.
-2. Press **Choose articles** on **Critical Hits**. You see **Heroes and foes**.
-3. Press **Read 1 article**.
-4. Press **Write … items to this world**. You see **Back to your books**.
-
-What you can only read stands under the rest, each a link to its own site.
-**Select all** ticks a whole list, or clears it.
+2. Press **Import** on **Critical Hits**. You see **Import finished**.
 
 ## Bring it in again
 
-What you changed since the last import stays yours, listed beside the book's.
+1. Open the **Compendium Packs** sidebar tab. Press **Import books**.
+2. Press **Import** on **Losing Face**. You see **Kept as you have them**.
+3. Press **Use the book's**. You see **(now used)**.
+
+What you changed since the last import stays yours until you press that. **Put mine back** undoes it, until the next import. One button above the list does either for all of them.
+
+## Look closely at one
+
+When something looks wrong, check it against its page.
 
 1. Open the **Compendium Packs** sidebar tab. Press **Import books**.
-2. Press **Import again** on **Losing Face**. Choose your PDF under **Your PDF**.
-3. Press **Read it for review**. Press **Write … items to this world**.
-4. You see **Kept as you have them**. Press **Use the book's**.
+2. Open the **Inspect** tab. Pick **Critical Hits** under **Look closely at**.
+3. Press **Import what is ticked**. You see **Import finished**.
+
+Every entry stands beside the page it came from. One marked **(low match)** was not read in full and starts unticked. A value you type over is written in place of the book's, now and in every later import. What an online site has only to read stands under the rest, each a link.
 
 ## Take it back out
 
-A book can be taken out with what it brought: scenes, journals, clues, foes and
-gear. What you have worked on since the import is not ticked, and says why.
-Heroes always stay.
+A book can be taken out with what it brought: scenes, journals, clues, foes and gear. What you have worked on since the import is not ticked, and says why. Heroes always stay.
 
 1. Open the **Compendium Packs** sidebar tab. Press **Import books**.
 2. Press **Take this book out** on **Losing Face**.
 3. Press **Take these out**.
 
-What is ticked is deleted for good. Importing the book again makes it anew.
-Online articles go the same way: press **Take these articles out** on their site.
+What is ticked is deleted for good. Importing the book again makes it anew. Online articles go the same way: press **Take these articles out** on their site.
 
-Everything the importer fills in can also be typed by hand; start with
-[rules values](rules-values.md).
+Everything the importer fills in can also be typed by hand; start with [rules values](rules-values.md).

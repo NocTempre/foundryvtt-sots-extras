@@ -278,7 +278,11 @@ test("every window wears the one frame, in the colour of what it is about", { ta
         const win = gm.locator(`[id="${id}"]`);
         // with all it has to change on it
         if (["clue", "item", "origin", "journal"].includes(name)) await penOn(win);
-        await expect.poll(async () => (await win.evaluate(frameOf)).fits, "it opens inside the screen").toBe(true);
+        // the bar's buttons fall into place just after it opens
+        await expect.poll(async () => {
+          const { fits, last } = await win.evaluate(frameOf);
+          return [fits, last];
+        }, "it opens inside the screen, close at the end of its bar").toEqual([true, "close"]);
         const frame = await win.evaluate(frameOf);
         // a button that has just turned its colour is still on its way there
         await win.evaluate((el) => Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)));

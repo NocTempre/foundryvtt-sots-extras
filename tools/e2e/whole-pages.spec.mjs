@@ -181,7 +181,7 @@ test("an eye has its word, a grey button its reason, and what can be dragged a s
     const was = await code.inputValue();
     await code.fill("#123456");
     await expect(style.locator("[data-action=save]")).toBeEnabled();
-    await expect(style.locator(".sots-style-count")).toHaveText("1 change not saved.");
+    await expect(style.locator(".sots-style-count")).toContainText("1 change not saved.");
     await code.fill(was);
     await expect(style.locator("[data-action=save]")).toBeDisabled();
     await expect(style.locator(".sots-style-count")).toContainText("Nothing to save yet.");

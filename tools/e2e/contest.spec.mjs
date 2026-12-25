@@ -171,6 +171,10 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     await roll.click({ button: "right" });
     await expect(player.locator("#notifications")).toContainText("still waits on its card");
     await expect(own).toHaveCount(0);
+    // the board off the chat
+    await player.evaluate(() => {
+      /** @type {any} */ (foundry).applications.instances.get("sots-extras-chase").setPosition({ left: 20, top: 5 });
+    });
     await short.locator("[data-sots-best]").click();
     await player.locator("#context-menu .context-item", { hasText: "Plum brandy" }).click();
     await expect.poll(now).toEqual([2, 0, [made, false, true], [0, false, false]]);

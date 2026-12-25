@@ -2,7 +2,7 @@
   "SOTS-EXTRAS": {
     "Official": {
       "SaveTitle": "Save on an official sheet",
-      "ReadTitle": "Read an official sheet",
+      "ReadTitle": "Read a sheet or a code",
       "SaveHead": "Save on the official sheet",
       "ReadHead": "What the sheet says",
       "Sheets": "Your saved sheets",
@@ -32,14 +32,16 @@
       "Preview": "The sheet, filled in",
       "Page": "The sheet as it was read",
       "File": "The filled-in sheet",
-      "Drop": "Drop a PDF or a picture here, or",
+      "Drop": "Drop a PDF, a picture or a CSV file here, or",
       "Choose": "choose one",
-      "What": "It reads a sheet saved from here, one filled in with a PDF program, or a page of ready-made heroes in a book. On a scan or a photo it reads the filled circles, no writing. Nothing changes on the hero until you have checked it.",
+      "What": "On a scan or a photo it reads the filled circles, no writing.",
       "Unknown": "This is not an official sheet the module knows.",
       "How": {
         "fields": "A sheet with this module's form fields. Press a line to see its place on the page.",
         "place": "Filled in with another program and read by place. Press a line to see its place on the page.",
-        "scan": "A scan or a photo: only the circles are read, and rings and crosses are guesses to check. Press a line to see its place on the page."
+        "scan": "A scan or a photo: only the circles are read, and rings and crosses are guesses to check. Press a line to see its place on the page.",
+        "code": "From the hero generator. It gives no Thresholds.",
+        "keeper": "From the character keeper. Weapons, the kind of armor and what an Allegiance is about stay behind."
       },
       "WhichPage": "Page",
       "Doubt": "Look at these",
@@ -50,19 +52,19 @@
       "HeroHas": "the hero has",
       "SheetSays": "the sheet says",
       "NotOnHero": "not on the hero",
-      "TakeOff": "not on the sheet: take it off the hero",
+      "TakeOff": "not there: take it off the hero",
       "Or": "or {n}",
-      "Take": "Take this from the sheet: {what}",
+      "Take": "Take this: {what}",
       "Same": "The same on both",
       "More": "{n} more",
-      "Absent": "Not on this sheet",
+      "Absent": "Not said here",
       "AbsentHint": "stays as the hero has it",
-      "NoDifference": "The sheet and the hero say the same.",
-      "Another": "Choose another PDF",
+      "NoDifference": "This and the hero say the same.",
+      "Another": "Choose another",
       "Change": "Change {n} things on {name}",
       "ChangeOne": "Change 1 thing on {name}",
       "ChangeNone": "Nothing is ticked",
-      "Did": "{name} was changed from an official sheet: {n} things.",
+      "Did": "{name} was changed from what was read: {n} things.",
       "Yes": "yes",
       "No": "no",
       "Blank": "blank",
@@ -98,7 +100,18 @@
         "owed": "Favors and Grudges",
         "others": "Other abilities",
         "journal": "Journal"
-      }
+      },
+      "ReadOnto": "Read onto the hero",
+      "CodeHead": "What the code says",
+      "CodeSays": "the code says",
+      "Onto": "Hero",
+      "NewHero": "A new hero",
+      "Code": "Or a code from the web",
+      "Paste": "Paste the code here",
+      "CodeHint": "It is the first box on the hero generator's Import/Export tab, or all the cells of a hero's tab in the character keeper. Nothing changes on the hero until you have checked it.",
+      "HeroGone": "{name} is not yours to change any more, so nothing was changed.",
+      "HeroChanged": "{name} was changed since this list was made. Nothing is written yet: look at the list again.",
+      "NotWhole": "This is not a whole code. Copy all of the first box, or all the cells of the tab, again."
     }
   }
 }

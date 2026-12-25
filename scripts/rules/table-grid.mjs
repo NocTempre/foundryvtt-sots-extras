@@ -5,7 +5,7 @@
  */
 import { allegianceChoices } from "../adventure/allegiances.mjs";
 import { words } from "../text.mjs";
-import { columnsOf } from "./table-schema.mjs";
+import { columnsOf, isAddress } from "./table-schema.mjs";
 
 const t = words("Rules");
 
@@ -52,6 +52,7 @@ const cellOf = (column, value, name, label) => ({
   step: column.type === "integer" ? 1 : "any",
   boolean: column.type === "boolean",
   color: column.type === "color",
+  url: column.type === "url",
   choices: picksOf(column, value),
 });
 
@@ -154,5 +155,18 @@ export function wholeNumbers(form, name) {
   if (!part) return true;
   ui.notifications?.warn(t("Whole", { label: part.labels?.[0]?.textContent ?? part.getAttribute("aria-label") ?? part.name }), { console: false });
   part.focus();
+  return false;
+}
+
+/**
+ * Whether an address typed is one of a page on the web: any other is refused and said to be, never kept as a link that does nothing.
+ * @param {HTMLFormElement} form
+ * @param {string} name the field's form name
+ */
+export function webAddress(form, name) {
+  const field = [.../** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("input[type=url]"))].find((i) => i.name === name);
+  if (!field?.value || isAddress(field.value)) return true;
+  ui.notifications?.warn(t("Address"), { console: false });
+  field.focus();
   return false;
 }

@@ -1,7 +1,7 @@
 # Quick references
 
 Small windows that show the tables your world holds, for you and your players.
-Each is a Foundry rollable table, filled by an import or by hand.
+Each is a Foundry rollable table, filled by an import or by hand. **Tools on the web** links to sites for the game: **Bring in a hero** reads one onto a hero, and **Bring in a foe** makes a foe of a copied stat block, and **Bring in lines** puts names, plot hooks or cards you copied in a rollable table or a journal.
 
 ## Open a reference
 

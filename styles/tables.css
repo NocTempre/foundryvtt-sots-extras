@@ -44,6 +44,10 @@
   min-width: 3.5em;
 }
 
+.sots-extras.sots-frame .sots-table td input[type="url"] {
+  min-width: 16em;
+}
+
 .sots-extras.sots-frame .sots-table td {
   padding: var(--sots-extras-space-2);
   vertical-align: top;
@@ -98,6 +102,18 @@
 .sots-extras.sots-table-sheet .sots-table td {
   border: 0;
   text-align: start;
+}
+
+/* the way to add a row stays in sight below a long table */
+.sots-extras.sots-table-sheet .sots-table > .sots-table-add {
+  position: sticky;
+  bottom: 0;
+  background: var(--sots-extras-paper);
+  box-shadow: 0 0 0 var(--sots-extras-space-4) var(--sots-extras-paper);
+}
+
+.sots-extras.sots-table-sheet .sots-table > .sots-table-add:hover {
+  background: var(--sots-extras-ink);
 }
 
 /* a number's column is as narrow as its head, and a button's as the button; the words share the rest */

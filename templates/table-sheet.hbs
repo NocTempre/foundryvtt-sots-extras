@@ -2,6 +2,7 @@
 {{#if editing}}
 {{#if changed}}<p class="sots-rules-book">{{localize "SOTS-EXTRAS.Rules.TableChanged"}} <button type="button" data-action="useBook">{{localize "SOTS-EXTRAS.Rules.UseBook"}}</button></p>{{/if}}
 <div data-application-part="grid"></div>
+{{#if gone}}<p class="sots-rules-book"><button type="button" data-action="bringBack">{{gone}}</button></p>{{/if}}
 {{#if grid.page}}<p class="sots-reference-page">{{grid.page}}</p>{{/if}}
 {{else}}
 <div data-application-part="read"></div>

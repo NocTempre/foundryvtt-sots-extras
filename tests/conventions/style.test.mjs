@@ -104,6 +104,7 @@ void test("icons and the names of the ability groups stand out from the paper, b
 
 /** The windows of one part, and why. */
 const ONE = new Map([
+  ["scripts/importer/foe-window.mjs", "one text to paste, never drawn again while it is open"],
   ["scripts/fonts.mjs", "a short form that is never drawn again while it is open"],
   ["scripts/rules/references.mjs", "one table to read, with nothing to type or scroll"],
 ]);

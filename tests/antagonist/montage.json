@@ -5,7 +5,7 @@
     "case": "Off on a beat reads as no montage or as the scene's, and the two can't be told apart.",
     "state": "flaw",
     "test": "tools/e2e/montage.spec.mjs",
-    "failed": "PENDING"
+    "failed": "[data-beat-field=montage] option:checked: expected \"As the scene: Made-up round\", received \"Off\""
   },
   {
     "n": 2,
@@ -70,7 +70,7 @@
     "case": "Words just typed are missing from the card asked for at once, or lost.",
     "state": "flaw",
     "test": "tools/e2e/montage.spec.mjs",
-    "failed": "PENDING"
+    "failed": "the last card's blockquote: expected \"A <b>made-up</b> flood.\", element(s) not found"
   },
   {
     "n": 11,
@@ -129,7 +129,7 @@
     "case": "The cross of a kind and that of its first part look alike, and neither says what it takes out.",
     "state": "flaw",
     "test": "tools/e2e/montage.spec.mjs",
-    "failed": "PENDING"
+    "failed": "[data-action=removeRow] data-tooltip: expected \"\", received null"
   },
   {
     "n": 19,

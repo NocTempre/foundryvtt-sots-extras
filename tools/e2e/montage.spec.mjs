@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import { expect, test, toPageOf } from "./fixtures.mjs";
 import { drawer } from "./lf.mjs";
-import { clearMade, KINDS, makeAdventure, withKinds } from "./made.mjs";
+import { asParty, clearMade, KINDS, makeAdventure, withKinds } from "./made.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 
@@ -52,11 +52,12 @@ const bare = (/** @type {any[]} */ rows) => rows.map((r) => ({ key: r.key, name:
 const roundsNow = (/** @type {Page} */ gm, /** @type {string} */ scene) => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "montage") ?? [], scene);
 
 /**
- * The GM's notes open on a made-up scene told as the made-up round, with two heroes.
+ * The GM's notes open on a made-up scene told as the made-up round, with two heroes as the whole party.
  * @param {Page} gm
  * @param {(at: {scene: string, heroes: string[], montage: import("@playwright/test").Locator, pick: import("@playwright/test").Locator}) => Promise<void>} work
+ * @param {typeof KINDS} [kinds]
  */
-async function onRoad(gm, work) {
+async function onRoad(gm, work, kinds = KINDS) {
   const was = await gm.evaluate(() => {
     const g = /** @type {any} */ (game);
     return { set: ["stage", "dashboard"].map((key) => [key, g.settings.get("sots-extras", key)]), active: g.scenes.active?.id ?? "" };
@@ -65,7 +66,8 @@ async function onRoad(gm, work) {
     for (const h of HEROES) await clearMade(gm, NAME, h);
   };
   await clean();
-  const putBack = await withKinds(gm, KINDS);
+  const putBack = await withKinds(gm, kinds);
+  let leave = () => Promise.resolve();
   try {
     const { scenes: [scene] } = await makeAdventure(gm, NAME, [{ n: 1, title: "Example road", clues: [] }]);
     const heroes = await gm.evaluate(async ([id, names]) => {
@@ -76,11 +78,13 @@ async function onRoad(gm, work) {
       await doc.activate();
       return made;
     }, /** @type {const} */ ([scene, HEROES]));
+    leave = await asParty(gm, heroes);
     const dash = gm.locator("#sots-extras-dashboard");
     await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "1");
     await drawer(gm, "notes");
     await work({ scene, heroes, montage: dash.locator(".sots-montage"), pick: dash.locator("[data-beat-field=montage]") });
   } finally {
+    await leave();
     await putBack();
     await clean();
     await gm.evaluate(async (w) => {
@@ -244,7 +248,6 @@ test("a hero deleted since keeps the turn, and a round told goes only once the G
 
 test("a kind with a very long name leaves the heading's own word whole", { tag: ["@antagonist.montage.19"] }, async ({ gm }) => {
   await onRoad(gm, async ({ montage }) => {
-    await withKinds(gm, [{ ...KINDS[0], name: "A made-up kind of montage with a name as long as a sentence" }, KINDS[1]]);
     await expect(montage.locator("h4")).toContainText("as long as a sentence");
     const lines = await montage.locator("h4").evaluate((el) => {
       const word = document.createRange();
@@ -253,16 +256,26 @@ test("a kind with a very long name leaves the heading's own word whole", { tag: 
     });
     expect(lines).toBe(1);
     expect(await montage.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  }, [{ ...KINDS[0], name: "A made-up kind of montage with a name as long as a sentence" }, KINDS[1]]);
+});
+
+test("a kind out of the table says so", { tag: ["@antagonist.montage.4"] }, async ({ gm }) => {
+  await onRoad(gm, async ({ montage, pick }) => {
+    const table = await openTable(gm);
+    await table.locator("[data-action=removeRow]").first().click();
+    await gm.locator("#sots-extras-rules button[type=submit]").click();
+    await expect(gm.locator("#sots-extras-rules")).toHaveCount(0);
+    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").render({ force: true }));
+    await expect(montage.locator("h4")).toContainText("Not in Rules values");
+    await expect(pick.locator("option:checked")).toHaveText("As the scene: Not in Rules values");
   });
 });
 
-test("a kind out of the table says so, and a cross says what it takes out", { tag: ["@antagonist.montage.4", "@antagonist.montage.18"] }, async ({ gm }) => {
-  await onRoad(gm, async ({ montage }) => {
+test("a cross in a rules table says what it takes out", { tag: ["@antagonist.montage.18"] }, async ({ gm }) => {
+  await onRoad(gm, async () => {
     const table = await openTable(gm);
     await expect(table.locator("[data-action=removeRow]").first()).toHaveAttribute("data-tooltip", "");
     await expect(table.locator("[data-action=removeEntry]").first()).toHaveAttribute("data-tooltip", "");
-    await table.locator("[data-action=removeRow]").first().click();
-    await gm.locator("#sots-extras-rules button[type=submit]").click();
-    await expect(montage.locator("h4")).toContainText("Not in Rules values");
+    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules")?.close({ force: true }));
   });
 });

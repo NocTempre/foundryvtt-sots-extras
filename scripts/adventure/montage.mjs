@@ -15,6 +15,7 @@ import { partWho } from "./montage-pick.mjs";
 import { playerName } from "./scene-names.mjs";
 import { esc, words } from "../text.mjs";
 import { actorWith } from "../find.mjs";
+import { inTurn } from "../sheet/writes.mjs";
 
 /** @typedef {import("./montage-math.mjs").Part} Part */
 /** @typedef {import("./montage-math.mjs").Round} Round */
@@ -24,23 +25,11 @@ const t = words("Montage");
 
 const roundsOf = (/** @type {any} */ scene) => roundsFrom(scene?.getFlag(MODULE_ID, "montage"));
 
-/** The last change begun: each waits for the one before it, so none is made to a montage read before that was stored. */
-let last = Promise.resolve();
-
-/** @param {() => Promise<unknown>|undefined} change */
-function inTurn(change) {
-  const done = last.then(async () => {
-    await change();
-  });
-  last = done.catch(() => undefined);
-  return done;
-}
-
 /**
  * @param {any} scene
  * @param {(rounds: Round[]) => Round[]} change
  */
-const keep = (scene, change) => inTurn(() => scene?.setFlag(MODULE_ID, "montage", change(roundsOf(scene))));
+const keep = (scene, change) => inTurn(scene, () => scene?.setFlag(MODULE_ID, "montage", change(roundsOf(scene))));
 
 const gone = () => String(game.i18n?.localize("SOTS-EXTRAS.Scene.Missing"));
 
@@ -122,7 +111,7 @@ function toldIn(/** @type {any} */ scene, /** @type {string} */ beat) {
  * @param {string} beat the beat's id, empty for the scene
  * @param {(parts: Part[]) => Part[]} change
  */
-export const editParts = (scene, beat, change) => inTurn(() => {
+export const editParts = (scene, beat, change) => inTurn(scene, () => {
   const parts = change(toldIn(scene, beat).montageParts ?? []);
   const sections = beatsOf(scene?.getFlag(MODULE_ID, "adventure"));
   return beat ? scene?.setFlag(MODULE_ID, "adventure.sections", sections.map((b) => (b.id === beat ? { ...b, montageParts: parts } : b))) : scene?.setFlag(MODULE_ID, "adventure.montageParts", parts);
@@ -157,7 +146,7 @@ export const editTurn = (scene, at, turn, key, value) => keep(scene, (rounds) =>
  */
 export async function askTurn(scene, at, turn) {
   // what was just typed first
-  await last;
+  await inTurn(scene, () => undefined);
   const round = roundsOf(scene).at(at);
   const part = round?.parts.at(turn);
   if (!round || !part) return;

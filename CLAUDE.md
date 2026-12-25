@@ -34,6 +34,9 @@ shared parts it lists. It is the only style guide; a new rule goes there.
   live world does.
 - Unit tests cover pure math only (`node:test`, no mocked Foundry globals). A
   check written to prove one change is run and deleted.
+- An update keeps every world made since 2026.12.25 whole, with nothing to import
+  again (owner, 2026-12-25): never drop or rename what a world stores
+  (`tests/conventions/world.test.mjs`).
 - One lang file per subsystem under `lang/en/`; Foundry merges every file a
   package lists for a language.
 - Write JSON with node or the editor, never PowerShell.

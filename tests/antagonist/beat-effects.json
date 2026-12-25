@@ -1,0 +1,148 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "The loss of the failed test itself is raised by the effect that comes with it.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-beat-effects.spec.mjs",
+    "failed": "Morale after the loss: expected 5, received 3."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "The effect that makes Morale damage worse raises Health damage too, or only the damage of the beat's own card.",
+    "state": "holds",
+    "tried": "read in the code: every loss adds what the effect gives its own track (worseNow in scripts/sheet/cards.mjs)"
+  },
+  {
+    "n": 3,
+    "kind": "misread",
+    "case": "A GM puts the effect on every hero, or only on those who failed, and the page means the other.",
+    "state": "declined",
+    "reason": "The page can be read both ways: it goes on those who failed, and the GM can put it on the others by hand."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "The bought effect lowers only one of the foe's two Thresholds, or lowers them for heroes who did not pay.",
+    "state": "holds",
+    "tried": "tools/e2e/beat-asks.spec.mjs: both go from 5 and 4 to 3 and 2 for the hero who paid; the number is read off the attacker alone (thresholdAgainst)"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "A player finds the foe's name through the effect on their hero.",
+    "state": "declined",
+    "reason": "The card and the effect hold no name (tools/e2e/beat-asks.spec.mjs); Foundry itself sends every actor to every seat."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "The bought effect does nothing against the foe's token, which is an unlinked copy of the actor.",
+    "state": "holds",
+    "tried": "read in the code: an effect holds against a token's own id, else its actor's (againstFoe in scripts/rules/sides.mjs)"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "A hero buys the same effect twice, from a card posted again.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-beat-effects.spec.mjs",
+    "failed": "The card after the first payment: expected \"has it already\", received \"Ada1 Charm\"; the hero's button: expected count 0, received 1."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "A hero who fails the same test twice has the effect twice.",
+    "state": "holds",
+    "tried": "read in the code: an effect goes on in place of the same one from before (putOn in scripts/rules/effects.mjs)"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "The Undo of a failed test's damage leaves the effect on the hero.",
+    "state": "declined",
+    "reason": "As for everything an ask leaves: the GM deletes the effect on the hero. The Undo of a payment takes both back."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "The effect meant for the adventure ends with the scene or the fight.",
+    "state": "holds",
+    "tried": "read in the code: each effect ends at the moment its own row names (ENDS in scripts/rules/effects.mjs)"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "The player and the GM press the same hero's button together, and the points go twice.",
+    "state": "holds",
+    "tried": "read in the code: the GM's client takes the presses of a card one after another, and looks again before it takes a point (inTurn and pay in scripts/rules/group-ask.mjs)"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "An effect deleted from the rules values reads as Nothing in the editor.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-beat-effects.spec.mjs",
+    "failed": "The pick: expected \"Gone from the rules values\", received \"Nothing\"."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "The foe is deleted after the card is posted, and a hero pays for nothing.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-beat-effects.spec.mjs",
+    "failed": "The notice: expected \"which foe\", received \"\"; Charm: expected 2, received 1."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "The GM changes the number on a hero's effect, and the old one still counts.",
+    "state": "holds",
+    "tried": "read in the code: what counts is what Foundry makes of the effect's own number (nowOf in scripts/rules/effects.mjs); a changed row of the rules values holds from the next one put on"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "The card does not follow a hero's pool: with points back there is still no button.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-beat-effects.spec.mjs",
+    "failed": "With the pool filled again, the hero's button on the card: expected visible, element(s) not found."
+  },
+  {
+    "n": 16,
+    "kind": "misread",
+    "case": "The card's line reads as an order that each hero pays.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-beat-effects.spec.mjs",
+    "failed": "Expected \"Any hero may pay 1 Charm for Made-up insight.\", received \"1 Charm each: Made-up insight.\""
+  },
+  {
+    "n": 17,
+    "kind": "misread",
+    "case": "The card does not say how long the effect lasts.",
+    "state": "declined",
+    "reason": "No card of an effect does: how long it lasts stands on the hero's effect, and beside it in the editor."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "An ask is posted with an effect against a foe and no foe picked, and heroes pay for nothing.",
+    "state": "holds",
+    "tried": "read in the code: it is not posted, and the GM is told to pick one (lacks in scripts/rules/group-ask.mjs)"
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "The number behind the effect's name reads as its cost or its level.",
+    "state": "declined",
+    "reason": "The owner approved the drawing with it, and every effect is named so; the Threshold on the attack's card says what it takes off."
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "Two asks of one beat have no name, and the GM cannot tell the buttons apart.",
+    "state": "holds",
+    "tried": "read in the code: each button and card names its own abilities and Difficulty (says in scripts/adventure/beat-asks.mjs)"
+  }
+]

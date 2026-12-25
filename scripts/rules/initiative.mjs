@@ -15,12 +15,14 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { onRelay, relay } from "../relay.mjs";
-import { bandNames } from "./field.mjs";
+import { bandNames, combatantOf } from "./field.mjs";
 import { boardHead, faceOf, whoField } from "../sheet/board-parts.mjs";
 import { ask } from "../sheet/rolls.mjs";
 import { isOn, muster } from "./muster.mjs";
 import { isFoe } from "./sides.mjs";
 import { placedByGM } from "./unrated.mjs";
+import { inTurn } from "../sheet/writes.mjs";
+import { SOON } from "../soon.mjs";
 import { gmIds, onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 
@@ -239,9 +241,24 @@ export function registerInitiative() {
     // whoever Begin brings is there before the card names them
     void (opens ? muster(combat) : spendWith(combat)).then(() => turnCard(combat));
   });
+  // who may act changes with their turns left, with who falls or stands up, and with who is there and in sight;
+  // Foundry counts them again only after it has told of the change
+  const soon = foundry.utils.debounce((/** @type {any} */ combat) => {
+    if (combat && game.users?.activeGM?.isSelf) void redraw(combat);
+  }, SOON);
   Hooks.on("updateCombatant", (/** @type {any} */ c, /** @type {any} */ changes) => {
-    if (changes.system && game.users?.activeGM?.isSelf) void redraw(c.parent);
+    if (["system", "defeated", "hidden"].some((key) => key in changes)) soon(c.parent);
   });
+  for (const hook of ["createCombatant", "deleteCombatant"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ c) => {
+      soon(c.parent);
+    });
+  }
+  for (const hook of ["createActiveEffect", "deleteActiveEffect"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ effect) => {
+      if (effect.statuses.has(/** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED)) soon(combatantOf(effect.parent)?.parent);
+    });
+  }
   // only the one who has the turn sees the buttons live, and a card goes dead when its turn or its fight ends
   onCard(liven);
   for (const hook of ["updateCombat", "deleteCombat"]) {
@@ -255,13 +272,16 @@ export function registerInitiative() {
   onRelay("pass", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const pass = message?.getFlag(MODULE_ID, "pass");
-    const combat = pass ? game.combats?.get(pass.combat) : null;
-    if (!combat || !mayPass(game.users?.get(userId), combat, pass)) return undefined;
+    const combat = /** @type {any} */ (pass ? game.combats?.get(pass.combat) : null);
+    if (!combat) return undefined;
     const user = /** @type {any} */ (game.users?.get(userId));
-    if (!user?.isGM && placedByGM(combat.combatants.get(String(data?.to))?.actor)) return undefined;
-    // a next round only from the card of a round's last turn
-    const round = Boolean(data?.round) && !canAct(combat).length;
-    return giveTurn(combat, String(data?.to), round);
+    // one press at a time: a second one at the same moment finds the turn passed
+    return inTurn(combat, () => {
+      const to = combat.combatants.get(String(data?.to));
+      if (!mayPass(user, combat, pass) || !to || to.isDefeated || (!user?.isGM && placedByGM(to.actor))) return undefined;
+      // a next round only from the card of a round's last turn
+      return giveTurn(combat, to.id, Boolean(data?.round) && !canAct(combat).length);
+    });
   });
   onPress("[data-sots-pass]", onClick);
 }

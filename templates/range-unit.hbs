@@ -11,7 +11,7 @@
         {{#if icons.length}}<span class="sots-range-effects" data-tooltip-html="{{effects.tooltip}}">{{#each icons}}<img src="{{img}}" alt="{{name}}" draggable="false">{{/each}}</span>{{/if}}
       </span>
       {{/if}}
-      {{#unless ../many}}<span class="sots-carousel-name">{{name}}</span>{{/unless}}
+      {{#unless ../many}}<span class="sots-carousel-name{{#if numbered}} is-numbered{{/if}}">{{#if numbered}}<span>{{numbered.stem}}</span><b> {{numbered.nth}}</b>{{else}}{{name}}{{/if}}</span>{{/unless}}
       {{> "modules/sots-extras/templates/marks.hbs" this}}
       {{#if hidden}}{{#if @root.isGM}}<button type="button" class="sots-carousel-in" data-action="bringIn">{{localize "SOTS-EXTRAS.Carousel.BringIn"}}</button>{{/if}}{{/if}}
     </div>

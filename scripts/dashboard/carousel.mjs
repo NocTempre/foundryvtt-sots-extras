@@ -124,6 +124,8 @@ async function portraitOf(combat, c, i, targets) {
   const ward = wardsOf(c.actor).at(0);
   return {
     ...turn,
+    // the number that tells foes of one kind apart stands outside what a long name loses
+    numbered: /^(?<stem>.*\S)\s+(?<nth>\d+)$/u.exec(String(c.name))?.groups,
     ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null,
     foe: isFoe(c),
     state,
@@ -416,6 +418,14 @@ export class CarouselApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     }
     this.element.onclick = pass;
     this.element.ondblclick = pass;
+    // a portrait or a coin is a button to the keys too
+    this.element.onkeydown = (event) => {
+      const el = /** @type {HTMLElement} */ (event.target);
+      if (!["Enter", " "].includes(event.key) || !el.matches("[role=button][data-combatant-id]")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) el.click();
+    };
     // a pointer still over the row as the fight ends or the tracker turns to another: it looks only for whom its own fight has
     this.element.onpointerover = (event) => {
       const id = closestTo(event.target, "[data-combatant-id]")?.getAttribute("data-combatant-id");

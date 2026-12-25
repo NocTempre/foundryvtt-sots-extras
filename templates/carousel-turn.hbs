@@ -43,7 +43,7 @@
     {{/if}}
   </div>
   {{else}}
-  <span class="sots-carousel-name">{{name}}</span>
+  <span class="sots-carousel-name{{#if numbered}} is-numbered{{/if}}">{{#if numbered}}<span>{{numbered.stem}}</span><b> {{numbered.nth}}</b>{{else}}{{name}}{{/if}}</span>
   {{#if aim}}<button type="button" class="sots-carousel-target" data-action="aim" aria-pressed="{{#if targeted}}true{{else}}false{{/if}}" data-tooltip="{{aim}}" aria-label="{{aim}}"><i class="fa-solid fa-crosshairs"></i></button>{{/if}}
   {{#if ward}}<span class="sots-carousel-ward" data-tooltip="{{ward.label}}" aria-label="{{ward.label}}"><i class="fa-solid fa-shield-halved"></i> {{ward.left}}</span>{{/if}}
   {{> "modules/sots-extras/templates/marks.hbs" this}}

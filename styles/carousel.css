@@ -99,6 +99,22 @@
   text-overflow: ellipsis;
 }
 
+/* a long name is cut short before its number */
+.sots-extras.sots-carousel .sots-carousel-name.is-numbered {
+  display: flex;
+}
+
+.sots-extras.sots-carousel .is-numbered span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sots-extras.sots-carousel .is-numbered b {
+  flex: none;
+  font-weight: inherit;
+  white-space: pre;
+}
+
 .sots-extras.sots-carousel .is-foe .sots-carousel-face {
   border-color: var(--sots-extras-foe-soft);
 }

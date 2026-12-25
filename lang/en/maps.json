@@ -62,8 +62,8 @@
       },
       "SideSays": {
         "none": "Could anyone be caught off guard? If the two sides saw or heard each other coming, nobody is.",
-        "heroes": "The foes were hidden. Each hero tests Stealth to notice them in time.",
-        "foes": "The heroes sneak up. One hero tests Stealth for all of them, against each foe's Alertness."
+        "heroes": "The heroes might be caught off guard: the foes were hidden. Each hero tests Stealth to notice them in time.",
+        "foes": "The foes might be caught off guard: the heroes sneak up. One hero tests Stealth for all of them, against each foe's Alertness."
       },
       "Strong": "Well hidden: a Vigilance point makes the roll easier, and no longer avoids it",
       "Lead": "Who leads the way",

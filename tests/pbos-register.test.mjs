@@ -89,3 +89,40 @@ void test("the way to the ship asks for a test by day, by night, past the watche
 void test("the vampire waits in his box, in a fight apart from the raid on the warehouse", { tags: ["@antagonist.adv-pbos-a.19"] }, () => {
   assert.deepEqual(fightsAt("adventure1", "scene6"), { beat27: ["foe1"], scene6: ["foe5", "foe6", "standin1"] });
 });
+
+void test("a clue's notes for the GM stay with the GM in the last two adventures", { tags: ["@antagonist.adv-pbos-b.3"], todo: "the fix" }, () => {
+  keepsFromPlayers("adventure4", {
+    clue127: [[0, 1], [42, LAST]], clue128: [[2, 3]], clue130: [[2, 11], [56, LAST]], clue133: [[18, LAST]], clue138: [[7, 8]], clue140: [[2, 3], [14, LAST]],
+    clue141: [[40, LAST]], clue142: [[29, LAST]], clue144: [[6, 7]], clue145: [[28, 31], [39, 40]], clue155: [[0, 17]],
+  });
+  keepsFromPlayers("adventure5", {
+    clue159: [[0, 7]], clue163: [[33, 48]], clue166: [[22, 27]], clue168: [[36, LAST]], clue172: [[7, 9]], clue181: [[17, 18], [80, LAST]],
+    clue182: [[17, 20], [25, LAST]], clue185: [[1, 3], [45, LAST]], clue187: [[14, LAST]], clue189: [[8, 9]], clue192: [[8, 9], [22, LAST]], clue193: [[29, 30]],
+  });
+});
+
+void test("a core clue printed in the running text is a clue, and says where it leads", { tags: ["@antagonist.adv-pbos-b.1"], todo: "the fix" }, () => {
+  const leads = (/** @type {string} */ key, /** @type {string} */ beat) => read(key).flatMap((s) => s.sections).find((x) => x.title === beat)?.clues.filter((c) => c.core && c.text && (c.scenes ?? c.beats)).length;
+  assert.deepEqual([["adventure2", "beat38"], ["adventure2", "beat44"], ["adventure4", "beat141"], ["adventure4", "beat145"], ["adventure4", "beat151"], ["adventure4", "beat187"], ["adventure5", "beat285"]].filter(([key, beat]) => !leads(key, beat)), []);
+  // and the vision that a point buys is one as well
+  assert.equal(read("adventure5").flatMap((s) => s.sections).find((x) => x.title === "beat276")?.clues.length, 1);
+});
+
+void test("the battle at sea has its warlord, his stand-in and each foe of its table in a fight of their own", { tags: ["@antagonist.adv-pbos-b.7", "@antagonist.adv-pbos-b.13"], todo: "the fix" }, () => {
+  assert.deepEqual(fightsAt("adventure5", "scene41"), { beat278: ["foe54", "foe55", "foe56", "standin11"], beat283: ["foe46"], beat284: ["foe1", "foe35"] });
+  assert.deepEqual(read("adventure5").find((s) => s.n === 6)?.fights.map((f) => Boolean(/** @type {any} */ (f).apart)), [true, false, true]);
+});
+
+void test("the last fight has the leaders and their guards, and the demon waits apart", { tags: ["@antagonist.adv-pbos-b.8"], todo: "the fix" }, () => {
+  assert.deepEqual(fightsAt("adventure4", "scene34"), { beat191: ["foe31"], beat202: ["foe30"], scene34: ["foe20", "foe21", "standin6"] });
+});
+
+void test("Armor that lasts one round is the foe's other Armor, for the GM to tick", { tags: ["@antagonist.adv-pbos-b.14"], todo: "the fix" }, () => {
+  const foe = Object.values(entries).filter((e) => e.kind === "foes").flatMap((e) => e.rows).find((r) => r.key === "foe21");
+  assert.deepEqual([Boolean(foe.fields.armor), Boolean(foe.alt?.armor?.n && foe.alt.armor.when)], [false, true]);
+});
+
+void test("the larger Advancement of the fourth adventure adds one as well", { tags: ["@antagonist.adv-pbos-b.18"], todo: "the fix" }, () => {
+  const [one, more] = entries.adventure4.rewards.rows.filter((/** @type {any} */ r) => r.kind === "advance");
+  assert.deepEqual([one.when, more.n], [undefined, one.n]);
+});

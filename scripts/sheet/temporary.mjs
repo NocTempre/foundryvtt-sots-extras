@@ -42,15 +42,15 @@ const isGeneral = (/** @type {string} */ group) => group === "General" || abilit
 /**
  * The pick list for the group one stands in: every group of the table, the
  * Ancestry's, any other the party's heroes have, and Custom with a name of its own.
- * @param {{group: string, field: string, own: string, custom?: boolean, disabled?: boolean, label: string}} pick field and own: the attributes that mark the list and the box for a name; custom: Custom is picked and waits for its name
+ * @param {{group: string, field: string, own: string, custom?: boolean, label: string}} pick field and own: the attributes that mark the list and the box for a name; custom: Custom is picked and waits for its name
  */
-export function groupPick({ group, field, own, custom = false, disabled = false, label }) {
+export function groupPick({ group, field, own, custom = false, label }) {
   const theirs = partyHeroes().flatMap((/** @type {any} */ a) => a.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility").map(groupOf));
   const names = [...new Set([...abilityGroups().map((g) => g.name), "General", game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry") ?? "", ...theirs])].filter(Boolean);
   const now = custom || (group && !names.includes(group)) ? CUSTOM : group;
   const option = (/** @type {string} */ id, /** @type {string} */ text) => `<option value="${esc(id)}" ${id === now ? "selected" : ""}>${esc(text)}</option>`;
   const name = esc(game.i18n?.localize("SOTS-EXTRAS.Pick.Name") ?? "");
-  return `<span class="sots-pick sots-group-pick"><select ${field} aria-label="${esc(label)}" ${disabled ? "disabled" : ""}>${names.map((n) => option(n, n)).join("")}${option(CUSTOM, game.i18n?.localize("SOTS-EXTRAS.Pick.Custom") ?? "")}</select><input type="text" class="sots-pick-own" ${own} value="${now === CUSTOM && !custom ? esc(group) : ""}" placeholder="${name}" aria-label="${name}" ${disabled ? "disabled" : ""}></span>`;
+  return `<span class="sots-pick sots-group-pick"><select ${field} aria-label="${esc(label)}">${names.map((n) => option(n, n)).join("")}${option(CUSTOM, game.i18n?.localize("SOTS-EXTRAS.Pick.Custom") ?? "")}</select><input type="text" class="sots-pick-own" ${own} value="${now === CUSTOM && !custom ? esc(group) : ""}" placeholder="${name}" aria-label="${name}"></span>`;
 }
 
 /** What a temporary ability's points are good for, in the GM's words, or "". */
@@ -84,4 +84,24 @@ export function temporaryItem(actor, entry, ranks) {
 export async function takeTemporary(actor, entry, ranks) {
   const made = await actor.createEmbeddedDocuments("Item", [temporaryItem(actor, entry, ranks)]);
   return made.map((/** @type {any} */ i) => String(i.uuid));
+}
+
+/**
+ * What a hero has of one follows what the GM changed of it: its name, the group
+ * it stands in, and the ranks where each hero was given their own.
+ * @param {any} item the hero's
+ * @param {import("./lists.mjs").Temporary} entry as it is now
+ * @param {Partial<Record<string, string>>} change what changed
+ */
+export async function followTemporary(item, entry, change) {
+  const { rating, pool } = item.system;
+  const made = temporaryItem(item.parent, entry, entry.each && change.ranks !== undefined ? entry.ranks : rating);
+  const now = { ...made.system, pool: Math.max(0, Math.min(made.system.rating, pool + Math.max(0, made.system.rating - rating))) };
+  if (made.type !== item.type) {
+    // General and Investigative are two types of item
+    await item.parent.createEmbeddedDocuments("Item", [{ ...made, system: now }]);
+    await item.delete();
+    return;
+  }
+  await item.update({ "name": made.name, "system.categoryId": now.categoryId, "system.rating": now.rating, "system.pool": now.pool, "system.max": now.max });
 }

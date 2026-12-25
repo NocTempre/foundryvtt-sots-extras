@@ -5,12 +5,24 @@
       "Open": "Open the Style window",
       "Hint": "The colours, icons, paper, pictures, shapes and starting fonts of everything this module shows, for the whole table.",
       "Restore": "Restore the original",
-      "RestoreAll": "Restore the original look",
-      "RestoreAllHint": "Colours, icons, shapes and fonts. Your pictures stay.",
+      "Sheet": "Style window",
+      "Socket": "The style in use",
+      "SocketHint": "Press a style below, or drag one in, from here or from Foundry's list of tables. It is for everyone once you save.",
+      "Name": "The style's name",
+      "NoStyle": "Only one of this world's styles goes in here.",
+      "Gone": "The style that was in use is gone. This is the original look.",
+      "Made": "{name}, changed",
+      "Again": "{name} {n}",
+      "Makes": "Saving makes a style of your own, “{name}”.",
+      "Changes": "Saving changes “{name}” itself.",
+      "Not": "“{name}” is not in use yet: save to give it to everyone.",
+      "Shipped": {
+        "own": "Swords of the Serpentine",
+        "foundry": "Foundry default"
+      },
       "Save": "Save for everyone",
       "Unsaved": "Changed, not saved",
       "None": "Nothing to save yet.",
-      "Original": "This is the original look.",
       "One": "1 change not saved.",
       "Many": "{n} changes not saved.",
       "More": "{first}, and {n} more.",
@@ -62,7 +74,7 @@
         "sizes": "Corners, lines, pips and space",
         "fonts": "Lettering to start with"
       },
-      "FramesNote": "A hero, foe, party, ability, clue, origin or journal has a frame, and so have the Chase, the Contest and the clue manager. A question, a quick reference, a tool or its settings has none.",
+      "FramesNote": "What is in play has a frame, from a hero to a journal to the Chase. A question, a quick reference or a tool has none.",
       "FontsNote": "Each player can still choose their own under Fonts.",
       "Row": {
         "hero": "Heroes",
@@ -113,6 +125,7 @@
         "inside": "Space inside a window",
         "handle": "Corner that sizes a window",
         "journals": "Journals in this look",
+        "pictures": "Paper and backdrop",
         "pip": "Size of a pip",
         "gap": "Space between things"
       },
@@ -123,6 +136,8 @@
         "text": "As the text",
         "lines": "Lines",
         "dots": "Dots",
+        "shown": "Shown",
+        "plain": "Left out",
         "every": "Every journal",
         "module": "Books’, adventures’ and heroes’",
         "cut": "Cut",
@@ -135,6 +150,7 @@
         "single": "Single",
         "none": "None"
       },
+      "PicturesNote": "These belong to the world: another style shows the same ones, and none goes along with a style.",
       "Art": {
         "logo": "Wordmark",
         "paper": "Paper",

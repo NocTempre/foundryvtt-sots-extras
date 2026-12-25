@@ -6,7 +6,7 @@
  * the ability groups' icon column), so the GM picks them; a full image path
  * works too. With the module off, a name draws nothing.
  */
-import { getTable, paletteColor, paletteIcon, paletteRows } from "../rules/table-store.mjs";
+import { groupRowsNow, paletteColor, paletteIcon, paletteRows } from "../rules/table-store.mjs";
 import { STYLE_HOOK, styleOf } from "../style/style.mjs";
 import { isColor, standsOn } from "../style/style-math.mjs";
 import { esc, textOf } from "../text.mjs";
@@ -63,7 +63,7 @@ export function registerIcons() {
   Hooks.on(/** @type {any} */ (STYLE_HOOK), wearIcons);
   hbs().registerHelper("sotsIcon", (/** @type {any} */ options) => {
     const { palette, group, bare } = options?.hash ?? {};
-    const row = palette ? { icon: paletteIcon(String(palette)), color: paletteColor(String(palette)) } : getTable("abilityGroups").find((r) => r.name === group);
+    const row = palette ? { icon: paletteIcon(String(palette)), color: paletteColor(String(palette)) } : groupRowsNow().find((r) => r.name === group);
     return new (hbs().SafeString)(iconHtml(row?.icon, bare ? "" : row?.color));
   });
 }

@@ -1,0 +1,130 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A roll whose window was open when the pen went on still lands and spends points.",
+    "state": "declined",
+    "reason": "A test already begun is a test: it counts only if it is still that person's turn, it ends nothing before the pen is off, and Undo on its card gives the points back."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "The first side fails its first test and the other is still asked to test before it wins.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: the contest is over with the failure that leaves a side with nobody"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "A foe with no points in the contest's ability but some Malus can't spend, or spends it at a wrong rate.",
+    "state": "holds",
+    "tried": "It tests with Malus itself, by the rate the Rules values hold, as in a chase; seen in the window drawn outside Foundry"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A player can work out a foe's points from the chat, a tooltip or a limit.",
+    "state": "holds",
+    "tried": "The row is the Chase's own: tools/e2e/chase.spec.mjs finds no coin of a foe's on a player's seat, and what it spends is told to the GM alone"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "The one who tests next is taken out under the pen, and it is nobody's turn.",
+    "state": "holds",
+    "tried": "The next in the order who has not tested is up once the pen is off, tests/chase-math.test.mjs"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "A tie or a foe with no rank puts the hero first.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: a foe with no rank goes first; tools/e2e/antagonist-contests.spec.mjs"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "A Difficulty of 6 for one side changes the other's, or falls back after one test.",
+    "state": "holds",
+    "tried": "Each row keeps its own until it is typed over"
+  },
+  {
+    "n": 8,
+    "kind": "misread",
+    "case": "A number on the board reads as points toward a win.",
+    "state": "holds",
+    "tried": "No lead, tally or bar is shown for a contest; each side's box says when it wins"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "A number typed with the pen is wiped by the next roll or an Undo.",
+    "state": "holds",
+    "tried": "The round, the turn and who is in it are set with the pen, and the roll made after goes on from them, tools/e2e/contest.spec.mjs"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "The same person stands on both sides, or twice.",
+    "state": "holds",
+    "tried": "There is one row for each person, which moves"
+  },
+  {
+    "n": 11,
+    "kind": "misread",
+    "case": "With several on a side nobody can tell whether one failure ends it.",
+    "state": "holds",
+    "tried": "The Rules page says it: whoever fails is out, and a side wins when nobody is left on the other; Groups makes one test for all"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "A name stays picked up unseen, and the next press moves the wrong person.",
+    "state": "holds",
+    "tried": "A name picked up is lit, and a second press puts it down"
+  },
+  {
+    "n": 13,
+    "kind": "misread",
+    "case": "The arrow at the end of a row reads as roll.",
+    "state": "holds",
+    "tried": "It rolls and spends nothing, lights the row at once, and its name for a pointer and a screen reader is that this person tests next"
+  },
+  {
+    "n": 14,
+    "kind": "misread",
+    "case": "Nothing says why the foe is up first.",
+    "state": "declined",
+    "reason": "The order is the book's, the same as in a chase, and the guide says it; whoever is up stands in the yellow frame."
+  },
+  {
+    "n": 15,
+    "kind": "misread",
+    "case": "Whoever lost stands under Not in it with only the word out.",
+    "state": "flaw",
+    "test": "tools/e2e/contest.spec.mjs",
+    "failed": "Seen in the window drawn outside Foundry: only 'out'. It now says by how much they failed, in a chase too."
+  },
+  {
+    "n": 16,
+    "kind": "misread",
+    "case": "The box with +3 has no title, and Off looks like a button to press.",
+    "state": "declined",
+    "reason": "It is the Chase's own box, as the owner approved it."
+  },
+  {
+    "n": 17,
+    "kind": "misread",
+    "case": "A rule that stands alone starts with an and/or switch.",
+    "state": "declined",
+    "reason": "It is the Chase's own: it is locked, and says why."
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "With the pen on, names under Not in it carry numbers that nothing explains.",
+    "state": "flaw",
+    "test": "tools/e2e/contest.spec.mjs",
+    "failed": "Seen in the window drawn outside Foundry: a number field beside each. They test nothing, so they have none now, in a chase too."
+  }
+]

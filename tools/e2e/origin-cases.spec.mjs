@@ -96,7 +96,11 @@ const whole = async (/** @type {Page} */ gm, /** @type {string} */ id) => {
 };
 
 /** Puts ranks in an ability a hero has, by a part of its name. */
-const rank = (/** @type {Page} */ gm, /** @type {string} */ id, /** @type {string} */ part, /** @type {number} */ n) => gm.evaluate(([a, p, to]) => /** @type {any} */ (game).actors.get(a).items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && i.name.includes(p)).update({ "system.rating": to, "system.pool": to }), /** @type {const} */ ([id, part, n]));
+const rank = async (/** @type {Page} */ gm, /** @type {string} */ id, /** @type {string} */ part, /** @type {number} */ n) => {
+  // an Ancestry's own ability comes after the Ancestry
+  await gm.waitForFunction(([a, p]) => /** @type {any} */ (game).actors.get(a).items.some((/** @type {any} */ i) => i.type === "investigativeAbility" && i.name.includes(p)), [id, part]);
+  await gm.evaluate(([a, p, to]) => /** @type {any} */ (game).actors.get(a).items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && i.name.includes(p)).update({ "system.rating": to, "system.pool": to }), /** @type {const} */ ([id, part, n]));
+};
 
 const show = (/** @type {Page} */ page, /** @type {string} */ id) => page.evaluate((a) => /** @type {any} */ (game).actors.get(a).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 900 } }), id);
 

@@ -19,6 +19,7 @@ import { itemsFor, readItems } from "./option-items.mjs";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const ID = `${MODULE_ID}-options`;
 const t = words("Options");
+const locks = words("Lock.Why");
 
 /** Whether what a rule comes from is in this world. */
 const here = (/** @type {From} */ { book, article }) => {
@@ -88,7 +89,7 @@ class OptionsApp extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))
         imported,
         rows: f.options.map((key) => {
           const name = nameOf(key);
-          return { key, name, hint: t(`${key}.Hint`), more: game.i18n?.has(`SOTS-EXTRAS.Options.${key}.More`) ? t(`${key}.More`) : "", on: optionOn(key), turn: t("Turn", { name }), imported };
+          return { key, name, hint: t(`${key}.Hint`), more: game.i18n?.has(`SOTS-EXTRAS.Options.${key}.More`) ? t(`${key}.More`) : "", on: optionOn(key), turn: t("Turn", { name }), why: imported ? "" : locks("noImport") };
         }),
       };
     });

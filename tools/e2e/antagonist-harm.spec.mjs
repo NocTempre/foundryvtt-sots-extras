@@ -225,7 +225,7 @@ test("a disease that is over asks no more, and a ghost gives up no more ranks th
     }, hero);
     const parting = gm.locator(".sots-ghost-board");
     await expect(parting).toBeVisible();
-    for (const slider of await parting.locator("input[type=range]").all()) await slider.fill("0");
+    for (const slider of await parting.locator("input[type=range]:enabled").all()) await slider.fill("0");
     await expect(parting.locator(".sots-soul-count")).toHaveText(/^(?<n>\d+) \/ \k<n> General ranks lost for good\.$/u);
     await parting.locator("[data-action=close]").click();
     await expect(parting).toHaveCount(0);

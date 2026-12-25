@@ -9,6 +9,8 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { docOf, isDoc, rowsIn, tableOf } from "./table-docs.mjs";
 import { columnsOf, rowOf } from "./table-schema.mjs";
+import { lookOf } from "../style/style-doc.mjs";
+import { isColor } from "../style/style-math.mjs";
 import { allegianceChoices } from "../adventure/allegiances.mjs";
 import abilityGroups from "./tables/abilityGroups.mjs";
 import buildPoints from "./tables/buildPoints.mjs";
@@ -43,6 +45,7 @@ import montage from "./tables/montage.mjs";
 import moraleBands from "./tables/moraleBands.mjs";
 import ownValues from "./tables/ownValues.mjs";
 import palette from "./tables/palette.mjs";
+import style from "./tables/style.mjs";
 import sorcerySteps from "./tables/sorcerySteps.mjs";
 import webTools from "./tables/webTools.mjs";
 
@@ -53,7 +56,7 @@ import webTools from "./tables/webTools.mjs";
 export const RULES_SETTING = "rules";
 
 /** Every rules table, by id. */
-export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, heroTiers, heroTemplates, languages, sorcerySources, ranges, wards, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, hazards, burns, lifestyle, fees, effects, coins, abilityGroups, factions, montage, ownValues, palette, webTools, chaseAbilities, chaseRules });
+export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, heroTiers, heroTemplates, languages, sorcerySources, ranges, wards, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, hazards, burns, lifestyle, fees, effects, coins, abilityGroups, factions, montage, ownValues, palette, style, webTools, chaseAbilities, chaseRules });
 
 /**
  * What a table is by its id, or nothing for an id no table has.
@@ -130,18 +133,38 @@ seedTable("webTools", () => TOOLS.map(([key, url, gives]) => {
 }));
 
 /**
- * The palette whole: the GM's rows, and the start for one they lack or a
- * colour or an icon they left blank, so every meaning always has both.
+ * Rows in the colours and icons a style gives them.
+ * @param {Record<string, any>[]} rows
+ * @param {(row: Record<string, any>) => string} keyOf each row's key in a style
+ * @param {import("../style/style-doc.mjs").Look} look
+ */
+const dressed = (rows, keyOf, { values, icons }) => rows.map((r) => {
+  const own = values[keyOf(r)];
+  return { ...r, color: isColor(own) ? own : r.color, icon: icons[keyOf(r)] || r.icon };
+});
+
+/** An ability group's key in a style. */
+export const groupKey = (/** @type {Record<string, any>} */ row) => `group-${row.key || row.name}`;
+
+/**
+ * Every meaning that has a colour, as a style has it.
+ * @param {import("../style/style-doc.mjs").Look} [look] the style in use where none is given
  * @returns {Record<string, any>[]}
  */
-export function paletteRows() {
-  const own = getTable("palette");
-  const first = seedOf("palette");
-  const whole = own.map((r) => {
-    const start = first.find((x) => x.key === r.key);
-    return { ...r, color: r.color || start?.color, icon: r.icon || start?.icon };
-  });
-  return [...whole, ...first.filter((r) => !own.some((x) => x.key === r.key))];
+export const paletteRows = (look = lookOf()) => dressed(seedOf("palette"), (r) => String(r.key), look);
+
+/**
+ * The ability groups in a style's colours and icons. A group of the module's
+ * own starts as the module has it, one of the GM's as its row has it.
+ * @param {import("../style/style-doc.mjs").Look} [look] the style in use where none is given
+ * @returns {Record<string, any>[]}
+ */
+export function groupRowsNow(look = lookOf()) {
+  const first = seedOf("abilityGroups");
+  return dressed(getTable("abilityGroups").map((r) => {
+    const start = first.find((x) => groupKey(x) === groupKey(r));
+    return start ? { ...r, color: start.color, icon: start.icon } : r;
+  }), groupKey, look);
 }
 
 const paletteRow = (/** @type {string} */ key) => paletteRows().find((r) => r.key === key);

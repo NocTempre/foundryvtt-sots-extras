@@ -9,6 +9,17 @@
   {{> code}}{{> restore}}
 </div>
 {{/inline}}
+{{#*inline "line"}}
+<div class="sots-style-line {{#if changed}}is-changed{{/if}}" data-row="{{key}}">
+  <span>{{name}}</span>
+  {{#if options}}
+  <div class="sots-style-switch" role="group" aria-label="{{name}}">{{#each options}}<button type="button" id="sots-style-{{../key}}-{{id}}" data-action="shape" data-shape="{{../key}}" data-value="{{id}}" aria-pressed="{{on}}">{{label}}</button>{{/each}}</div>
+  {{else}}
+  <div class="sots-style-size"><input type="range" id="sots-style-{{key}}" data-key="{{key}}" min="{{min}}" max="{{max}}" step="{{step}}" value="{{value}}" aria-label="{{name}}"><input type="number" id="sots-style-{{key}}-n" class="sots-style-code" data-key="{{key}}" min="{{min}}" max="{{max}}" step="{{step}}" value="{{value}}" aria-label="{{localize 'SOTS-EXTRAS.Style.Number' name=name}}"></div>
+  {{/if}}
+  {{> restore}}
+</div>
+{{/inline}}
 {{#*inline "sides"}}
 <div class="sots-style-two">
   {{#each this}}
@@ -34,6 +45,7 @@
   {{else if (eq id "pictures")}}
   <fieldset>
     <legend>{{localize "SOTS-EXTRAS.Style.Group.pictures"}}</legend>
+    <p class="hint">{{localize "SOTS-EXTRAS.Style.PicturesNote"}}</p>
     <div class="sots-style-pictures">
       {{#each ../art}}
       <div data-picture="{{id}}">
@@ -45,6 +57,7 @@
       </div>
       {{/each}}
     </div>
+    {{#with ../under}}{{> line}}{{/with}}
     {{#with ../title}}{{> row}}{{/with}}
   </fieldset>
   {{else}}
@@ -56,15 +69,7 @@
         <legend>{{title}}</legend>
         {{#if note}}<p class="hint">{{note}}</p>{{/if}}
         {{#each rows}}
-        <div class="sots-style-line {{#if changed}}is-changed{{/if}}" data-row="{{key}}">
-          <span>{{name}}</span>
-          {{#if options}}
-          <div class="sots-style-switch" role="group" aria-label="{{name}}">{{#each options}}<button type="button" id="sots-style-{{../key}}-{{id}}" data-action="shape" data-shape="{{../key}}" data-value="{{id}}" aria-pressed="{{on}}">{{label}}</button>{{/each}}</div>
-          {{else}}
-          <div class="sots-style-size"><input type="range" id="sots-style-{{key}}" data-key="{{key}}" min="{{min}}" max="{{max}}" step="{{step}}" value="{{value}}" aria-label="{{name}}"><input type="number" id="sots-style-{{key}}-n" class="sots-style-code" data-key="{{key}}" min="{{min}}" max="{{max}}" step="{{step}}" value="{{value}}" aria-label="{{localize 'SOTS-EXTRAS.Style.Number' name=name}}"></div>
-          {{/if}}
-          {{> restore}}
-        </div>
+        {{> line}}
         {{/each}}
       </fieldset>
       {{/each}}

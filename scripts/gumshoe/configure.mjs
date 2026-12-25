@@ -39,7 +39,7 @@ const t = words("Gumshoe");
 /** Hands the system the theme in the world's style. */
 function dress() {
   const style = styleOf();
-  investigator()?.installTheme?.(THEME_ID, sotsTheme({ art: (game.settings?.get(MODULE_ID, ART) ?? ""), color: (key) => String(paletteColor(key) || style[key] || style.text) }));
+  investigator()?.installTheme?.(THEME_ID, sotsTheme({ art: style.pictures === "plain" ? "" : (game.settings?.get(MODULE_ID, ART) ?? ""), color: (key) => String(paletteColor(key) || style[key] || style.text) }));
 }
 
 /** The same once the style changes, with the system's open sheets drawn again in it. */

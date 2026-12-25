@@ -403,10 +403,23 @@
   order: 1;
 }
 
-.sots-extras.application > .window-header > .header-control[aria-pressed="true"] {
+.sots-extras.application > .window-header .header-control[aria-pressed="true"] {
   border-radius: var(--sots-extras-corner-2);
   background: var(--sots-extras-on-banner);
   color: var(--sots-extras-banner);
+}
+
+/* the same, locked: its reason stands beside it on the bar */
+.sots-extras.application > .window-header > .sots-lock {
+  flex: none;
+  flex-wrap: nowrap;
+  order: 1;
+}
+
+.sots-extras.application > .window-header > .sots-lock > :is(small, .sots-lock-key) {
+  color: var(--sots-extras-on-banner);
+  font-family: var(--sots-extras-serif);
+  white-space: nowrap;
 }
 
 /* The page */

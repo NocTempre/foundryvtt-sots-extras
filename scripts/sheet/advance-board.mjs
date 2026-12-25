@@ -10,6 +10,7 @@ import { stackHtml } from "./stack.mjs";
 import { temporaryIcon } from "./temporary.mjs";
 import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { esc, words } from "../text.mjs";
+import { hold, settle } from "../locks.mjs";
 import { whole } from "../numbers.mjs";
 import { WIDTHS } from "../window-size.mjs";
 
@@ -107,7 +108,8 @@ function followMoves(part, { price: full, abilities }) {
     // General ranks go to General abilities, Investigative to Investigative
     const to = /** @type {HTMLSelectElement|null} */ (field.name === "moveFrom" ? field.parentElement?.querySelector("[name=moveTo]") : null);
     const kind = abilities.find((a) => a.id === field.value)?.kind;
-    for (const g of to?.querySelectorAll("optgroup") ?? []) g.disabled = Boolean(kind) && g.dataset.kind !== kind;
+    for (const g of to?.querySelectorAll("optgroup") ?? []) hold(g, kind && g.dataset.kind !== kind ? words("Lock.Why")("otherKind") : "");
+    if (to) settle(to);
     if (to?.selectedOptions.item(0)?.closest("optgroup")?.disabled) to.value = "";
     const line = /** @type {HTMLElement|null} */ (/^move(?:From|To)$/u.test(field.name) ? field.closest(".sots-move-line") : null);
     if (line) drawMove(line, abilities, true);
@@ -173,7 +175,7 @@ export async function askRises({ name, left, lines, move }) {
   const [from, to, stays] = ["moveFrom", "moveTo", "moveStays"].map((k) => /** @type {string[]} */ (/** @type {any} */ (got)[k]));
   return {
     rises: lines.map((x) => ({ key: x.key, n: Math.min(x.most, whole(got[`n:${x.key}`])), cost: whole(got[`c:${x.key}`]) })).filter((r) => r.n),
-    moves: from.map((id, i) => ({ from: id, to: to[i], points: Math.max(0, (move?.abilities.find((a) => a.id === id)?.rating ?? 0) - whole(stays[i])) })),
+    moves: from.map((id, i) => ({ from: id, to: to[i], points: Math.max(0, (move?.abilities.find((a) => a.id === id)?.rating ?? 0) - whole(stays[i])), forced: Boolean(got["forced.moveTo"]) })),
     moveCost: whole(got.moveCost),
     finished: whole(got.finished),
   };

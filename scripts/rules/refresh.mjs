@@ -17,7 +17,7 @@ import { changeRefresh, refreshPool, undoTokens } from "../sheet/pools.mjs";
 import { drawStack, leftHtml, stackHtml } from "../sheet/stack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
-import { chasing } from "./contest.mjs";
+import { chasing } from "./chase.mjs";
 import { namesOf } from "./names.mjs";
 import { given, joined, refilled, released } from "./refresh-math.mjs";
 import { isMook, optionOn } from "./options.mjs";

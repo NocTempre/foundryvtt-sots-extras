@@ -4,12 +4,13 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { WithPen } from "../frame.mjs";
+import { LOCK_EVENT, holdControl } from "../locks.mjs";
 import { partsOf, RedrawsParts, showPages } from "../sheet/parts.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { boardOf, gm, mayRegroup, MORE, NOTHING, RULE, titleOf } from "./chase-draw.mjs";
 import { madeSet, roundSet, unspent, upSet, whySet } from "./chase-edit.mjs";
 import { openFight } from "./chase-fight.mjs";
-import { alone, bothSides, contestFrom, dropped, ended, goesNow, isIn, leadSet, litOr, oneMore, ruled, scattered, started, stays, tidied, typedIn } from "./chase-math.mjs";
+import { alone, bothSides, byHand, contestFrom, dropped, ended, goesNow, isIn, leadSet, litOr, oneMore, ruled, scattered, started, stays, tidied, typedIn } from "./chase-math.mjs";
 import { VEHICLE, actorOf, fromBeat, onTheirOwn, people, pointsOf, synced, toBeat, usualOf } from "./chase-people.mjs";
 import { mayStand, missingOf, moved, valuesFrom } from "./chase-rules.mjs";
 import { turnOf } from "./chase-turn.mjs";
@@ -17,11 +18,13 @@ import { boost, choose, edit, keep, leaveBehind, pursuit, rollFor, save, setPoin
 import { doesOf } from "./does.mjs";
 import { wholeRow } from "./does-math.mjs";
 import { malusGives, malusOf } from "./malus.mjs";
+import { closestTo } from "../find.mjs";
 import { int, whole } from "../numbers.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 
 const t = words("Pursuit");
+const whyLocked = words("Lock.Why");
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -129,16 +132,17 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   }
 
   /**
-   * Begins setting one up: with nobody in it and no rule, or as a beat has it.
+   * Begins setting one up: with nobody in it, and no rule but the one a contest is, or as a beat has it.
    * @param {Beat|null} [beat]
+   * @param {import("./chase-rules.mjs").Kind} [kind]
    */
-  setUp(beat = null) {
+  setUp(beat = null, kind = "chase") {
     this.#held = "";
     this.#full = "";
     this.#says = [];
     this.#beat = beat;
     if (!beat?.chase) {
-      this.draft = synced(contestFrom({ rows: people() }));
+      this.draft = synced(contestFrom({ kind, rows: people(), rules: kind === "contest" ? [{ rule: "fail", on: "all" }] : [] }));
       return;
     }
     const { draft, gone } = fromBeat(beat.chase);
@@ -169,6 +173,10 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const el = /** @type {HTMLElement} */ (this.element);
     el.addEventListener("change", (event) => {
       void this.#onChange(/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target));
+    });
+    el.addEventListener(LOCK_EVENT, (event) => {
+      const { rule = "", on = "" } = closestTo(event.target, "[data-rule]")?.dataset ?? {};
+      if (rule) void this.#change((c) => byHand(c, { rule, on }, /** @type {CustomEvent} */ (event).detail.open));
     });
     // a press right after typing would lose its button to the redraw that the typing makes
     el.addEventListener("pointerdown", () => {
@@ -216,14 +224,24 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     showPages(this);
     this.element.dataset.page = String(this.tabGroups.primary);
     if (this.window.title) this.window.title.textContent = this.title;
+    const contest = this.now?.kind === "contest";
+    const icon = /** @type {HTMLElement|undefined} */ (/** @type {any} */ (this.window).icon);
+    icon?.classList.toggle("fa-scale-balanced", contest);
+    icon?.classList.toggle("fa-person-running", !contest);
     this.#open(this.#held.startsWith(RULE) ? { rule: /** @type {RuleId} */ (this.#held.slice(RULE.length)), from: "" } : null);
-    // the pen is for one under way: one being set up can always be changed, and one that is over no more
+    // the pen is for one under way: one being set up can always be changed, and one that is over only by the GM's hand
     const pen = /** @type {HTMLButtonElement|null} */ (this.element.querySelector(":scope > .window-header [data-action=editBoard]"));
-    if (pen) pen.disabled = Boolean(this.draft ?? this.now?.over);
+    if (pen) holdControl(pen, this.#whyHeld, { fixed: Boolean(this.draft) });
     // it is as tall as what is in it: grown past the screen's edge, it moves up
     this.setPosition({});
     const up = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-chase-who.is-up"));
     if (up && (options.parts.includes("lists") || options.parts.includes("turn"))) up.scrollIntoView({ block: "nearest" });
+  }
+
+  /** Why the pen can't be turned now, or nothing. */
+  get #whyHeld() {
+    if (this.draft) return whyLocked("setUp");
+    return this.now?.over ? whyLocked("over") : "";
   }
 
   /** @override */
@@ -402,7 +420,7 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   /** @this {PursuitApp} */
   static async #onBegin() {
     const d = this.draft;
-    if (!d || !gm() || missingOf(d.rules, d.rows)) return;
+    if (!d || !gm() || missingOf(d.rules, d.rows, d.kind)) return;
     this.draft = null;
     // whoever is up tests there
     this.changeTab("who", "primary");
@@ -429,7 +447,7 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
    * @this {PursuitApp}
    */
   static async #onPen() {
-    if (!gm() || this.draft || this.now?.over) return;
+    if (!gm() || this.draft) return;
     this.#held = "";
     this.#full = "";
     await edit(!this.editing);

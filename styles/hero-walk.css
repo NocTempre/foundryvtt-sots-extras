@@ -16,6 +16,7 @@
 
 .sots-extras .sots-walk-pick {
   display: flex;
+  min-width: 0;
   gap: var(--sots-extras-space-6);
   align-items: center;
 }

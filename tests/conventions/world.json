@@ -203,7 +203,8 @@
     "HeroSheet",
     "OriginSheet",
     "PartySheet",
-    "ReferenceSheet"
+    "ReferenceSheet",
+    "StyleSheet"
   ],
   "rules": [
     "addedEvery",
@@ -603,6 +604,11 @@
     "sorcerySteps": [
       "part:text",
       "text:text"
+    ],
+    "style": [
+      "icon:string",
+      "key:string",
+      "value:text"
     ],
     "wards": [
       "band:integer",

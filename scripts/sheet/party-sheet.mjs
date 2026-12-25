@@ -23,7 +23,7 @@ import { optionOn } from "../rules/options.mjs";
 import { askSanctum } from "../rules/sanctum.mjs";
 import { add, read, remove, update } from "./lists.mjs";
 import { grantedColors } from "./hero-view.mjs";
-import { groupPick, leftOf, TEMPORARY, temporaryOf } from "./temporary.mjs";
+import { followTemporary, groupPick, leftOf, TEMPORARY, temporaryOf } from "./temporary.mjs";
 import { makeParty, partyActor } from "../party.mjs";
 import { CLUE } from "../adventure/clue.mjs";
 import { STAGE } from "../dashboard/table-record.mjs";
@@ -31,11 +31,14 @@ import { CUSTOM } from "../pick-math.mjs";
 import { onRules, paletteColor } from "../rules/table-store.mjs";
 import { inTurn, KeepsTyping } from "./writes.mjs";
 import { whole } from "../numbers.mjs";
-import { esc } from "../text.mjs";
+import { esc, words } from "../text.mjs";
+import { LOCK_EVENT, lockHtml } from "../locks.mjs";
 import { closestTo } from "../find.mjs";
 import { SOON } from "../soon.mjs";
 import { opensAt, sizeForFont } from "../window-size.mjs";
 import { RedrawsParts } from "./parts.mjs";
+
+const locks = words("Lock.Why");
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -107,6 +110,9 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
 
   /** The temporary ability whose Custom group waits for its name. */
   #custom = "";
+
+  /** @type {Map<string, string>} the locked fields of temporary abilities the GM changes by hand, by id and field, and what each held before */
+  #forced = new Map();
 
   /** The temporary ability or pool just added, until it is drawn. */
   #added = "";
@@ -228,7 +234,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
         return { hero: h.id, item: item?.id, by: h.name, rating, pool, pips: pipsHtml({ rating, pool, label: e.name }) };
       });
       const taken = cells.some((c) => c.rating);
-      return { ...e, cells, taken, left: leftOf(e), color: groupColor(e.group), pick: groupPick({ group: e.group, field: 'data-field="group"', own: 'data-field="own"', custom: this.#custom === e.id, disabled: taken, label: game.i18n?.localize("SOTS-EXTRAS.Temporary.Group") ?? "" }) };
+      return { ...e, cells, taken, left: leftOf(e), color: groupColor(e.group), pick: lockHtml(groupPick({ group: e.group, field: 'data-field="group"', own: 'data-field="own"', custom: this.#custom === e.id, label: game.i18n?.localize("SOTS-EXTRAS.Temporary.Group") ?? "" }), taken ? locks("ranksTaken") : "", { open: this.#forced.has(`${e.id} group`) }), own: e.each ? locks("each") : "", ranksOpen: this.#forced.has(`${e.id} ranks`) };
     });
     return Object.assign(context, {
       temporary,
@@ -315,6 +321,17 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       if (field !== "own") void this.#changeTemporary(id, { [field]: input.value });
       else if (input.value.trim()) void this.#changeTemporary(id, { group: input.value.trim() });
     });
+    this.element.addEventListener(LOCK_EVENT, (/** @type {any} */ event) => {
+      const id = event.target.closest("[data-temporary]")?.dataset.temporary;
+      const entry = /** @type {any} */ (this.#temporary.find((e) => e.id === id));
+      const field = event.target.querySelector("[data-field]")?.dataset.field;
+      if (!entry || !field) return;
+      const key = `${id} ${field}`;
+      const was = this.#forced.get(key);
+      if (event.detail.open) this.#forced.set(key, String(entry[field]));
+      else this.#forced.delete(key);
+      if (!event.detail.open && was !== undefined && was !== String(entry[field])) void this.#changeTemporary(id, { [field]: was });
+    });
     this.element.addEventListener("dragstart", (event) => {
       const handle = closestTo(event.target, ".sots-handle");
       for (const [what, type] of [["faction", FACTION_DRAG], ["pool", POOL_DRAG], ["sanctum", SANCTUM_DRAG]]) {
@@ -355,7 +372,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   }
 
   /**
-   * Changes one of them, and the name of what heroes have of it.
+   * Changes one of them, and what heroes have of it.
    * @param {string} id
    * @param {Record<string, string>} change
    */
@@ -370,8 +387,8 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   async #saveTemporary(id, change) {
     if (!this.isEditable) return;
     await /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, update(TEMPORARY, this.#temporary, id, change));
-    if (!change.name) return;
-    for (const i of this.#heldOf(id)) await i.update({ name: change.name });
+    const now = this.#temporary.find((e) => e.id === id);
+    if (now) for (const i of this.#heldOf(id)) await followTemporary(i, now, change);
   }
 
   /** @override */

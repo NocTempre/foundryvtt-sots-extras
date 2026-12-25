@@ -56,7 +56,7 @@ test("an attack item dropped on Warfare is the hero's weapon, and its modifier i
     await expect(sheet.locator("[data-action=picture] img")).toHaveAttribute("src", PICTURE);
     // which says what a click on it does
     await sheet.locator("[data-action=picture]").hover();
-    await expect(gm.locator("#tooltip")).toHaveText("Picture: click to change");
+    await expect(gm.locator("#tooltip")).toHaveText("Change the picture");
     await toPageOf(sheet.locator("[name='system.damage.modifier']"));
     await sheet.locator("[name='system.damage.modifier']").fill("3");
     await sheet.locator("[name='system.damage.modifier']").press("Tab");

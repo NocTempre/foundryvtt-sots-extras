@@ -5,7 +5,7 @@
  * order; a hero given the sheet's abilities gets each in the group a row
  * names it in. Ratings, roles and links stay on each hero's items.
  */
-import { getTable, paletteColor, paletteIcon, seedTable } from "../rules/table-store.mjs";
+import { groupRowsNow, paletteColor, paletteIcon, seedTable } from "../rules/table-store.mjs";
 import { abilityKey, roleOf } from "./abilities.mjs";
 import { CIRCLES, TRACKS, groupRows, sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
@@ -19,7 +19,7 @@ seedTable("abilityGroups", groupRows);
  * @returns {{key: string, name: string, kind: string, color: string, icon: string, abilities: {key: string, name: string}[]}[]}
  */
 export function abilityGroups(kind) {
-  const rows = /** @type {any[]} */ (getTable("abilityGroups")).map((r) => ({ key: String(r.key ?? ""), name: String(r.name ?? ""), kind: String(r.kind ?? ""), color: String(r.color ?? ""), icon: String(r.icon ?? ""), abilities: (Array.isArray(r.abilities) ? r.abilities : []).map((/** @type {any} */ a) => ({ key: String(a.key ?? ""), name: String(a.name ?? "") })) }));
+  const rows = /** @type {any[]} */ (groupRowsNow()).map((r) => ({ key: String(r.key ?? ""), name: String(r.name ?? ""), kind: String(r.kind ?? ""), color: String(r.color ?? ""), icon: String(r.icon ?? ""), abilities: (Array.isArray(r.abilities) ? r.abilities : []).map((/** @type {any} */ a) => ({ key: String(a.key ?? ""), name: String(a.name ?? "") })) }));
   return kind ? rows.filter((r) => r.kind === kind) : rows;
 }
 

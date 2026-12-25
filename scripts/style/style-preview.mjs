@@ -66,7 +66,7 @@ export function previewVars(draft, marks) {
     ...styleVars(wholeStyle(draft)),
     ...frameVars(Object.fromEntries(marks.map((key) => [key, String(draft[key])])), wholeStyle(draft)),
     "--sots-extras-art-logo": url(draft["art-logo"]),
-    "--sots-extras-art-paper": url(draft["art-paper"]),
+    "--sots-extras-art-paper": url(draft.pictures === "plain" ? "" : draft["art-paper"]),
   };
 }
 

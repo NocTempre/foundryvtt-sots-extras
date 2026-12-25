@@ -7,10 +7,18 @@ import { finalOf } from "./how-math.mjs";
 import { levelOf } from "../rules/levels.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { hold, settle } from "../locks.mjs";
 import { closestTo } from "../find.mjs";
 
 const t = words("Roll");
 const board = words("Board");
+const locks = words("Lock.Why");
+
+/** Points of one's own Corruption are locked while the Sphere is an item's. */
+function holdCorruption(/** @type {HTMLSelectElement} */ point, /** @type {boolean} */ lent) {
+  for (const o of point.options) hold(o, "corruption" in o.dataset && lent ? locks("ownSphere") : "");
+  settle(point);
+}
 
 /**
  * Points an item lends go with its own Spheres, and no one's own Corruption with those: picking one picks the other.
@@ -28,8 +36,7 @@ function pairPoints(changed) {
       sphere.dispatchEvent(new Event("change", { bubbles: true }));
     }
   }
-  const own = "own" in (sphere.selectedOptions.item(0)?.dataset ?? {});
-  for (const o of point.options) o.disabled = "corruption" in o.dataset && own;
+  holdCorruption(point, "own" in (sphere.selectedOptions.item(0)?.dataset ?? {}));
   const stray = item(point) !== item(sphere) && [...sphere.options].some((o) => o.dataset.item && o.dataset.item === item(point));
   if (point.selectedOptions.item(0)?.disabled || stray) point.value = "";
 }
@@ -82,7 +89,12 @@ export function pairTrack(changed) {
   const can = [...track.options].filter((o) => !sphere.tracks || sphere.tracks.split(",").includes(o.value));
   // a track the rules keep shut is left out while the Sphere can do another
   const left = can.filter((o) => "free" in sphere || !("shut" in o.dataset));
-  for (const o of track.options) o.disabled = !(left.length ? left : can).includes(o);
+  const why = (/** @type {HTMLOptionElement} */ o) => {
+    if ((left.length ? left : can).includes(o)) return "";
+    return locks(can.includes(o) ? "shut" : "sphere");
+  };
+  for (const o of track.options) hold(o, why(o));
+  settle(track);
   if (changed.name === "sphere" || track.selectedOptions.item(0)?.disabled) track.value = (left[0] ?? can[0]).value;
   priceTrack(form, "free" in sphere || !("price" in pickedData(track)), "own" in sphere);
 }
@@ -100,8 +112,15 @@ function priceTrack(form, free, lent) {
   // a point paid for the choice is not there for the roll
   const paid = !free && /** @type {HTMLInputElement} */ (row.querySelector("input")).checked ? Number(row.dataset.price) : 0;
   const point = /** @type {HTMLSelectElement|null} */ (form.querySelector("select[name=point]"));
-  for (const o of point?.options ?? []) if ("corruption" in o.dataset) o.disabled = lent || Number(o.value.split(":", 2)[1]) > Number(row.dataset.left) - paid;
-  if (point?.selectedOptions.item(0)?.disabled) point.value = "";
+  if (!point) return;
+  const rest = Number(row.dataset.left) - paid;
+  const why = (/** @type {HTMLOptionElement} */ o) => {
+    if (lent) return locks("ownSphere");
+    return Number(o.value.split(":", 2)[1]) > rest ? locks("left", { n: Math.max(0, rest) }) : "";
+  };
+  for (const o of point.options) if ("corruption" in o.dataset) hold(o, why(o));
+  settle(point);
+  if (point.selectedOptions.item(0)?.disabled) point.value = "";
 }
 
 /**

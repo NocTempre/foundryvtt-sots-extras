@@ -25,6 +25,8 @@ export const PICKS = /** @type {const} */ ({
   handle: ["lines", "dots"],
   journals: ["every", "module", "none"],
   window: ["round", "cut", "square"],
+  // the world's pictures under a sheet's paper and behind GUMSHOE's sheets
+  pictures: ["shown", "plain"],
 });
 
 /** The shapes that are a number of pixels, at Foundry's usual font size. */
@@ -58,6 +60,28 @@ export const START = /** @type {Style} */ ({
   ...Object.fromEntries(Object.entries(PICKS).map(([key, [first]]) => [key, first])),
   ...Object.fromEntries(Object.entries(SIZES).map(([key, { start }]) => [key, start])),
   ...Object.fromEntries(FONT_KINDS.map((kind) => [`font-${kind}`, kind === "all" ? "book" : ""])),
+});
+
+/**
+ * The plain look, beside other systems: Foundry's own light sheets, dark
+ * interface and letters, straight boxes, no frame in the colour of what a
+ * window is about. The colours that mean something in the rules stay. The
+ * colours are Foundry's own of v14, by the names of its style sheet.
+ */
+export const FOUNDRY = /** @type {Style} */ ({
+  // --background-color of its light sheets, --color-border-light-secondary, --color-light-1
+  "paper": "#d9d8c8", "paper-deep": "#c9c7b8", "field": "#f7f3e8",
+  // --color-text-dark-primary, --color-text-dark-tertiary, --color-light-1
+  "text": "#191813", "quiet": "#4b4a44", "cream": "#f7f3e8",
+  // --color-cool-5, --color-cool-4, --color-light-2
+  "night": "#0b0a13", "night-soft": "#302831", "on-night": "#efe6d8",
+  // --color-warm-2, --color-border-highlight
+  "on-bar": "#f7f3e8", "focus": "#c9593f", "title": "#ff6400",
+  // headings and buttons: --color-border of its light theme
+  "ink": "#303260",
+  "box": "square", "banner": "straight", "tint": "neutral", "titles": "text", "frame": "none", "journals": "none", "window": "round", "pictures": "plain",
+  "bend": 6, "corner": 4, "line": 1, "edge": 1,
+  "font-all": "foundry",
 });
 
 /** Whether a text is a colour as the tables keep it. */

@@ -1,0 +1,42 @@
+{
+  "SOTS-EXTRAS": {
+    "Lock": {
+      "Open": "Locked. Change it anyway",
+      "Back": "Changed by hand. Put it back",
+      "ByHand": "by hand",
+      "Line": "{name} ({why})",
+      "How": "By hand, though locked: {what}",
+      "What": {
+        "weapon": "the weapon",
+        "point": "the points",
+        "track": "what it hurts",
+        "freeTrack": "the free choice",
+        "who": "who is in reach"
+      },
+      "Why": {
+        "reload": "to reload",
+        "reloadMore": "{n} actions to reload",
+        "sphere": "not this Sphere",
+        "shut": "not this hero’s",
+        "ownSphere": "not with this Sphere",
+        "left": "{n} left",
+        "tooFew": "{n} left",
+        "far": "out of reach",
+        "has": "has it",
+        "ranksTaken": "ranks are taken",
+        "ruleOff": "the rule is off",
+        "advanced": "the hero has advanced",
+        "otherKind": "another kind",
+        "stays": "all stay",
+        "noImport": "not imported",
+        "each": "each hero has their own",
+        "rounds": "ends it alone",
+        "either": "either side can",
+        "first": "nothing above it",
+        "beside": "always holds",
+        "setUp": "until it starts",
+        "over": "it is over"
+      }
+    }
+  }
+}

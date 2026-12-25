@@ -29,11 +29,7 @@
       "Join": {
         "and": "and",
         "or": "or",
-        "label": "How it joins the line above",
-        "beside": "Always and: it holds beside every other rule",
-        "rounds": "Always or: it ends the chase by itself",
-        "either": "Always or: either side can also win this way",
-        "first": "Locked: no other way to win stands above it"
+        "label": "How it joins the line above"
       },
       "Rule": {
         "lead": {
@@ -144,7 +140,8 @@
         "someone": "Put someone in",
         "empty": "{box}: fill in the empty box",
         "skull": "{box}: mark a skull",
-        "win": "{box}: add a way to win"
+        "win": "{box}: add a way to win",
+        "side": "{box}: put someone in"
       },
       "Start": "Start",
       "SaveToBeat": "Save to the beat",
@@ -292,7 +289,43 @@
       "PointsLater": "Points go on after the die is seen",
       "InFight": "In the fight: {names}.",
       "NoneLeft": "{side}: no points left.",
-      "Stands": "{names} still stands, so nobody has won yet."
+      "Stands": "{names} still stands, so nobody has won yet.",
+      "InContest": {
+        "Tool": "Contest of two sides",
+        "Chase": "Contest",
+        "Round": "Contest, round {n}",
+        "Side": {
+          "b": "One side",
+          "a": "The other side"
+        },
+        "Usual": {
+          "b": "Win when nobody is left on the other side",
+          "a": "Win when nobody is left on the other side"
+        },
+        "Rule": {
+          "fail": {
+            "says": "Whoever fails is out of the contest"
+          }
+        },
+        "Missing": {
+          "win": "{box}: add that whoever fails is out"
+        },
+        "Acts": {
+          "a": "tests",
+          "b": "tests"
+        },
+        "Edit": {
+          "Changing": "The GM is changing the contest. It goes on from there."
+        },
+        "EndChase": "End the contest",
+        "CloseChase": "Close the contest",
+        "Paid": "Points spent on the contest: {names}.",
+        "End": {
+          "a": "They win: {names}.",
+          "b": "They win: {names}.",
+          "nobody": "Nobody is left in the contest."
+        }
+      }
     },
     "Special": {
       "AddsN": "What it adds to the die"

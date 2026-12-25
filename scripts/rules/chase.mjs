@@ -17,7 +17,7 @@ import { heroPenalty } from "./band-watch.mjs";
 import { chose, contestFrom, crewOf, givesBack, inOrder, isFresh, namesOf, partsOf, partyOf, placed, raised, settle, tested, whyOut } from "./chase-math.mjs";
 import { closed, opened } from "./chase-edit.mjs";
 import { SIDES, ruleFor } from "./chase-rules.mjs";
-import { MALUS, abilityName, abilityOf, actorOf, boughtPoint, goingCosts, isHero, pays, pointsOf, poolOf, specialsFor, synced, testsWith } from "./chase-people.mjs";
+import { MALUS, abilityName, abilityOf, actorOf, boughtPoint, goingCosts, isHero, pays, pointsOf, poolOf, specialsFor, synced, testsWith, wordsFor } from "./chase-people.mjs";
 import { fieldPenalty } from "./field.mjs";
 import { answersFor, followTest, isFollowed, onFollowed } from "./follow.mjs";
 import { malusGives, malusOf, malusUsed, spendMalus } from "./malus.mjs";
@@ -43,13 +43,22 @@ const KIND = "pursuit";
 const t = words("Pursuit");
 
 /**
- * The chase under way, or null.
+ * The chase or contest under way, or null.
  * @returns {Contest|null}
  */
 export function pursuit() {
   const kept = /** @type {any} */ (game.settings?.get(MODULE_ID, /** @type {any} */ (SETTING)));
-  return kept?.rows && kept.kind === "chase" ? synced(contestFrom(kept)) : null;
+  return kept?.rows ? synced(contestFrom(kept)) : null;
 }
+
+/** Whether a chase is on: Refresh tokens wait for its end. */
+export const chasing = () => {
+  const now = /** @type {any} */ (game.settings?.get(MODULE_ID, /** @type {any} */ (SETTING)));
+  return now?.kind === "chase" && !now.over;
+};
+
+/** Whether the rules hold a Difficulty for a contest or a chase. */
+export const contestsOffered = () => int(rulesValues().chaseTest) > 0;
 
 const write = (/** @type {object} */ c) => game.settings?.set(MODULE_ID, /** @type {any} */ (SETTING), /** @type {any} */ (c));
 
@@ -61,13 +70,14 @@ const say = (/** @type {string} */ html) => postCard(null, `<p>${html}</p>`);
 /** How it ended, in a line. */
 export function endingOf(/** @type {Contest} */ c) {
   const won = c.rows.filter((r) => c.over?.includes(r.id));
+  const says = wordsFor(c);
   if (c.fight) return t("End.fight");
-  if (!won.length) return t("End.nobody");
+  if (!won.length) return says("End.nobody");
   if (new Set(won.map((r) => r.side)).size > 1) return t("End.stopped");
   if (!c.both) return t(new Set(won.map((r) => r.ride || r.aboard || r.id)).size > 1 ? "End.tie" : "End.won", { names: namesOf(won) });
   const caught = c.rows.filter((r) => r.side === "a" && r.out?.why === "caught");
   const away = c.rows.filter((r) => r.side === "a" && r.out?.why === "away");
-  return [t(`End.${won[0].side}`, { names: namesOf(won) }), caught.length ? t("End.caught", { names: namesOf(caught) }) : "", away.length ? t("End.away", { names: namesOf(away) }) : ""].filter(Boolean).join(" ");
+  return [says(`End.${won[0].side}`, { names: namesOf(won) }), caught.length ? t("End.caught", { names: namesOf(caught) }) : "", away.length ? t("End.away", { names: namesOf(away) }) : ""].filter(Boolean).join(" ");
 }
 
 /**
@@ -90,7 +100,7 @@ export const save = (changes) =>
  * @param {string} id
  * @param {string} key
  */
-const switchTo = (id, key) => save((c) => (isFresh(c) && c.rows.some((r) => r.id === id && key in testsWith(actorOf(r))) ? { ...c, up: null, rows: c.rows.map((r) => (r.id === id ? { ...r, key } : r)) } : c));
+const switchTo = (id, key) => save((c) => (isFresh(c) && c.rows.some((r) => r.id === id && key in testsWith(c, actorOf(r))) ? { ...c, up: null, rows: c.rows.map((r) => (r.id === id ? { ...r, key } : r)) } : c));
 
 /** The same, asked by whoever plays them or by the GM. */
 export const testWith = (/** @type {string} */ id, /** @type {string} */ key) => (game.user?.isGM ? switchTo(id, key) : relay(KIND, { do: "ability", row: id, key }));
@@ -116,7 +126,7 @@ export function sumOf(c, r, turn) {
   // what their own state does to it, which the test itself adds
   const held = [...(item ? heroPenalty(actor) : []), ...fieldPenalty(actor, [], r.key).filter((x) => item || x.key === "tactics")];
   const malus = malusOf(actor);
-  const special = specialsFor(r).find((s) => s.id === turn.special && s.can) ?? null;
+  const special = specialsFor(c, r).find((s) => s.id === turn.special && s.can) ?? null;
   const taken = special && special.poolId === malus?.id ? special.cost : 0;
   const asked = c.used[partyOf(c, r.id)] ? null : pointOf(actor, turn.point);
   const point = asked && taken + asked.cost <= (malus?.value ?? 0) ? asked : null;
@@ -136,18 +146,18 @@ export function sumOf(c, r, turn) {
 const extraLine = (/** @type {number} */ extra) => (extra ? [{ key: "pursuitExtra", n: -extra, text: t("Part.extra", { n: signed(-extra) }) }] : []);
 
 /** A hero's test, on its own card; the player's client tells the GM's how it went. */
-async function rollHero(/** @type {any} */ actor, /** @type {Row} */ r, /** @type {ReturnType<typeof sumOf>} */ sum, /** @type {boolean} */ pointless) {
+async function rollHero(/** @type {any} */ actor, /** @type {Row} */ r, /** @type {ReturnType<typeof sumOf>} */ sum, /** @type {{pointless: boolean, label: string}} */ { pointless, label }) {
   const item = abilityOf(actor, r.key);
   if (!item) {
     void ui.notifications?.warn(t("NoAbility", { name: r.name, ability: abilityName(r.key) }), { console: false });
     return;
   }
   rolled.set(item.uuid, r.id);
-  await followTest(item, int(r.difficulty), { kind: KIND, row: r.id }, { pointless, on: { label: t("Chase"), rows: sum.parts }, typed: { spend: String(sum.own), ...(sum.point ? { point: `${sum.point.item.id}:1` } : {}) } });
+  await followTest(item, int(r.difficulty), { kind: KIND, row: r.id }, { pointless, on: { label, rows: sum.parts }, typed: { spend: String(sum.own), ...(sum.point ? { point: `${sum.point.item.id}:1` } : {}) } });
 }
 
 /** A foe's test, with the special and the point picked for it, which are then paid for. */
-async function rollFoe(/** @type {any} */ actor, /** @type {Row} */ r, /** @type {ReturnType<typeof sumOf>} */ sum) {
+async function rollFoe(/** @type {any} */ actor, /** @type {Row} */ r, /** @type {ReturnType<typeof sumOf>} */ sum, /** @type {string} */ label) {
   const { special, point } = sum;
   const bonus = int(rulesValues().generalSpendBonus);
   const rows = [
@@ -157,7 +167,7 @@ async function rollFoe(/** @type {any} */ actor, /** @type {Row} */ r, /** @type
   ];
   // what weighs on them is the roll's own to count
   const meet = sum.meet - sum.held.reduce((n, x) => n + int(x.n), 0);
-  const total = await rollFoeTest({ actor, name: abilityName(r.key, actor), ability: r.key, difficulty: meet, on: { label: t("Chase"), rows }, flags: { [KIND]: r.id }, typed: { pool: poolOf(actor, r.key)?.id ?? "", spend: String(sum.own) } });
+  const total = await rollFoeTest({ actor, name: abilityName(r.key, actor), ability: r.key, difficulty: meet, on: { label, rows }, flags: { [KIND]: r.id }, typed: { pool: poolOf(actor, r.key)?.id ?? "", spend: String(sum.own) } });
   if (total === null) return;
   const paid = special?.cost ? await payPool(actor, special.poolId, special.cost) : [];
   if (point) paid.push(...(await spendMalus(actor, point.cost)).changes);
@@ -176,8 +186,9 @@ export async function rollFor(id, turn) {
   const r = c?.rows.find((x) => x.id === id);
   const actor = r ? actorOf(r) : null;
   if (!c || !r || !actor?.isOwner || c.up !== id || c.open) return;
-  if (isHero(actor)) await rollHero(actor, r, sumOf(c, r, turn), Boolean(c.used[partyOf(c, r.id)]));
-  else if (game.user?.isGM) await rollFoe(actor, r, sumOf(c, r, turn));
+  const label = wordsFor(c)("Chase");
+  if (isHero(actor)) await rollHero(actor, r, sumOf(c, r, turn), { pointless: Boolean(c.used[partyOf(c, r.id)]), label });
+  else if (game.user?.isGM) await rollFoe(actor, r, sumOf(c, r, turn), label);
 }
 
 /** @type {Map<string, string>} the abilities this seat rolls for it, by uuid, each with the row it is for */
@@ -268,10 +279,10 @@ async function fareOf(/** @type {Row} */ r, /** @type {number} */ n) {
 }
 
 /** Says what a test took: the heroes' line is for everyone, a foe's for those who may see its points. */
-async function sayPaid(/** @type {Paid[]} */ paid) {
+async function sayPaid(/** @type {Contest} */ c, /** @type {Paid[]} */ paid) {
   for (const foes of [false, true]) {
     const on = paid.filter(({ r }) => (actorOf(r)?.type === "npc") === foes);
-    if (on.length) await tell(actorOf(on[0].r), `<p>${esc(t("Paid", { names: on.map(({ r, n }) => `${r.name} (${n})`).join(", ") }))}</p>`, { changes: on.flatMap((x) => x.changes), gm: foes && !playersSee("malus") ? on[0].r.name : "" });
+    if (on.length) await tell(actorOf(on[0].r), `<p>${esc(wordsFor(c)("Paid", { names: on.map(({ r, n }) => `${r.name} (${n})`).join(", ") }))}</p>`, { changes: on.flatMap((x) => x.changes), gm: foes && !playersSee("malus") ? on[0].r.name : "" });
   }
 }
 
@@ -305,7 +316,7 @@ const count = (id, by, more, special = []) => inTurn(count, async () => {
   if (back) await comesBack(lead, back);
   const dry = dryOf(now);
   await save((c) => tested(c, id, by, { ...seen, dry }));
-  await sayPaid(paid);
+  await sayPaid(now, paid);
 });
 
 /**
@@ -341,14 +352,14 @@ function rolledBy(/** @type {any} */ message, /** @type {any} */ actor) {
 }
 
 /**
- * Anything else whoever is up rolls on their turn, which the board counts.
+ * Anything else whoever is up rolls on their turn, which the board of a chase counts.
  * @param {any} message
  */
 function otherThing(message) {
   const c = pursuit();
   const r = c?.rows.find((x) => x.id === c.up);
   const actor = r ? actorOf(r) : null;
-  if (!c || !r || !actor || message.getFlag(MODULE_ID, KIND) || !message.rolls?.length) return;
+  if (c?.kind !== "chase" || !r || !actor || message.getFlag(MODULE_ID, KIND) || !message.rolls?.length) return;
   const by = rolledBy(message, actor);
   if (!by) return;
   const base = message.system?.difficulty?.base;
@@ -386,6 +397,15 @@ const ASKED = {
 };
 
 export function registerPursuit() {
+  Hooks.once("init", () => {
+    game.settings?.register(MODULE_ID, /** @type {any} */ (SETTING), /** @type {any} */ ({
+      scope: "world", config: false, type: Object, default: {},
+      // the scene's tools offer the one under way on every seat
+      onChange: () => {
+        if (ui.controls) void /** @type {any} */ (ui.controls).render({ reset: true });
+      },
+    }));
+  });
   onFollowed(KIND, (/** @type {any} */ what, /** @type {{message: any}} */ { message }) => relay(KIND, { do: "test", row: what.row, test: message.id }));
   // its own test says so on its card, or the board would count it as something else done
   Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => {

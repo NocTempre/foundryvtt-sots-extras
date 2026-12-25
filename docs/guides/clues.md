@@ -22,8 +22,7 @@ through; finding one of a scene's is enough.
 
 ## Find what a clue lacks
 
-The manager marks a clue with no text, nobody to find it, or no place in a
-scene.
+The manager marks a clue with no text, nobody to find it, or no scene.
 
 1. Open the **Stage Manager** scene controls. Press **Clue manager**.
 2. Press **Only clues that need a look**. You see **Names nobody to find it: you reveal it by hand**.
@@ -110,8 +109,7 @@ scene. A card of your own holds a question or a guess.
 1. Open the **Stage Manager** scene controls. Press the **Clue board** tool.
 2. Press **Write a card**. Type `Example question` under **Write here**.
 
-Everyone at the table sees the same board, and anyone may change it. **Notes**
-holds longer notes the whole table shares.
+The whole table sees the board and may change it. **Notes** holds longer notes.
 
 ## Tie two cards together
 
@@ -129,11 +127,9 @@ holds longer notes the whole table shares.
 
 ## Choose what goes on the clue board
 
-When the GM opens the board, it opens for the whole table.
-
-**Draw the links for the players** shows the links you set in the Clue manager,
-once both their clues are found. **Put found clues on the board** starts on;
-turned off, the board holds only the cards the players write.
+When the GM opens the board, it opens for the whole table. **Draw the links for
+the players** shows the links you set, once both their clues are found. With
+**Put found clues on the board** off, it holds only the players' own cards.
 
 1. Open the **Stage Manager** scene controls. Press the **Clue board** tool.
 2. Press **Draw the links for the players**. Press **Put found clues on the board**.

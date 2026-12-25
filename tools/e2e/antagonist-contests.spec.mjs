@@ -5,7 +5,7 @@
  * cannot be, a foe's rank in a contest, and a crowd on a small screen. Made-up
  * people and values; all it made is deleted.
  */
-import { begin, goes, kept, names, openBoard, pen, put, rowOf as line, rule } from "./chase-board.mjs";
+import { begin, goes, kept, names, openBoard, pen, put, rowOf as line, rule, typed } from "./chase-board.mjs";
 import { cardsIn, expect, test } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 
@@ -266,31 +266,34 @@ test("a race shows the rounds it has, not a number it can't have, and each lead 
 
 test("in a contest the lowest rank goes first, a foe's too, and the number to meet says so", { tag: ["@antagonist.contests.17", "@antagonist.contests.18"] }, async ({ gm, player }) => {
   const { clear } = await stage(gm, player, "sots-extras contest order", [{ name: "Ada", rank: 3, points: 3 }], [{ name: "Guard", pools: [run(8)] }, { name: "Stranger" }]);
-  const [gms, theirs] = [gm, player].map((page) => page.locator("#sots-extras-contest"));
+  const [gms, theirs] = [gm, player].map((page) => page.locator("#sots-extras-chase"));
   try {
-    await gm.evaluate(async () => {
-      const { openContest } = await import(new URL("/modules/sots-extras/scripts/rules/contest.mjs", location.href).href);
-      void openContest();
-    });
-    const start = gm.locator(".sots-contest-dialog");
-    for (const name of ["Guard", "Stranger"]) await start.locator("tbody tr", { hasText: name }).locator("select").selectOption("a");
-    await start.locator("tbody tr", { hasText: "Ada" }).locator("select").selectOption("b");
-    await expect(start.locator("[name=key]")).toHaveValue("athletics");
-    await start.locator("button[data-action=ok]").click();
+    await openBoard(gm, "contest");
+    // it can't begin with nobody on a side, and says so
+    await expect(gms.locator("[data-action=begin]")).toBeDisabled();
+    for (const name of ["Guard", "Stranger"]) await put(gms, name, "a");
+    await expect(gms.locator("[data-action=begin]")).toBeDisabled();
+    await expect(gms.locator(".sots-chase-need")).toHaveText("One side: put someone in");
+    await put(gms, "Ada", "b");
+    await rule(gms, "key", "all", { key: "athletics" });
+    await begin(gms);
     // no rank listed, then 3, then 8
-    await expect(theirs.locator("tbody tr td:first-child b")).toHaveText(["Stranger", "Ada", "Guard"]);
-
-    for (const app of [gms, theirs]) await expect(app.locator("th").nth(2)).toHaveText(/Difficulty/u);
-    const stranger = gms.locator("tbody tr", { hasText: "Stranger" });
-    await stranger.locator("[data-field=extra]").fill("30");
-    await stranger.locator("[data-field=extra]").press("Tab");
-    await expect(theirs.locator("tbody tr", { hasText: "Stranger" }).locator(".sots-contest-this")).toHaveText("34");
-    // what is added stands before what it comes to, with its sign
-    await expect(stranger.locator(".sots-contest-this")).toHaveText(/^\s*\+\s*=\s*34\s*$/u);
-    expect(await gms.evaluate((el) => {
-      const content = /** @type {HTMLElement} */ (el.querySelector(".window-content"));
-      return content.scrollWidth - content.clientWidth;
-    })).toBeLessThanOrEqual(0);
+    for (const name of ["Stranger", "Ada", "Guard"]) {
+      await expect(theirs.locator(".sots-chase-who.is-up .sots-chase-name > b")).toHaveText(name);
+      if (name === "Stranger") {
+        // what is added stands before what it comes to
+        await gms.locator("[data-action=modifier]").click();
+        await typed(gms.locator("[name=mod]"), 30);
+        await expect(gms.locator(".sots-pursuit-turn .is-meet b")).toHaveText("34");
+        await expect(line(theirs, "Stranger")).toContainText("needs 34");
+        expect(await gms.evaluate((el) => {
+          const content = /** @type {HTMLElement} */ (el.querySelector(".window-content"));
+          return content.scrollWidth - content.clientWidth;
+        })).toBeLessThanOrEqual(0);
+        await typed(gms.locator("[name=mod]"), 0);
+      }
+      if (name !== "Guard") await goes(gm, name, 1);
+    }
   } finally {
     await clear();
   }

@@ -1,1 +1,0 @@
-The pen in the title bar of a contest of two sides opens its start again while it runs, to change the ability, who is on which side, a Difficulty, the round, what a last test came to or who tests next. Nothing ends until it is off.

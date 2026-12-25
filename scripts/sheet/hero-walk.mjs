@@ -33,6 +33,7 @@ import { inTurn, KeepsTyping } from "./writes.mjs";
 import { WithPen } from "../frame.mjs";
 import { mayHold } from "../find.mjs";
 import { words } from "../text.mjs";
+import { LOCK_EVENT } from "../locks.mjs";
 import { whole } from "../numbers.mjs";
 import { sheetOf } from "./homes.mjs";
 import { opensAt } from "../window-size.mjs";
@@ -48,6 +49,7 @@ const HERE = "sots-walk-here";
 const NEW = "new";
 
 const t = words("Walk");
+const locks = words("Lock.Why");
 const built = words("Homes.Build");
 
 /** Where each check's boxes stand on the sheet: its tab, and the boxes. */
@@ -386,21 +388,25 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
   }
 
   /** Whether an Ancestry may be picked: once the hero is in play, by the GM alone. */
-  #picksAncestry() {
-    return optionOn("ancestries") && (!this.hero || Boolean(game.user?.isGM) || !advanced(this.hero));
+  #heldAncestry() {
+    if (!optionOn("ancestries")) return locks("ruleOff");
+    return this.hero && !game.user?.isGM && advanced(this.hero) ? locks("advanced") : "";
   }
+
+  /** Whether the GM picks the Ancestry by hand, though it is locked. */
+  #forced = false;
 
   /** The hero's Ancestry, and those there are to pick; Human alone while the optional rule is off. */
   async #ancestry() {
     const { hero } = this;
     const origin = hero && originOf(hero);
     const now = origin?.system.kind === "ancestry" ? origin : null;
-    const list = await originChoices("ancestry");
+    const list = await originChoices("ancestry", Boolean(game.user?.isGM));
     const source = String(now?.getFlag(MODULE_ID, "source") ?? "");
     // the hero keeps one that is not to be picked any more
     const gone = now && !list.some((x) => x.uuid === source) ? [{ uuid: source || String(now.uuid), name: String(now.name), group: "" }] : [];
     const options = [{ uuid: OFF, name: t("Human"), group: "" }, ...gone, ...list].map((x) => ({ id: x.uuid, name: x.name, group: x.group, on: now ? x.uuid === (source || String(now.uuid)) : x.uuid === OFF }));
-    return { runs: runsOf(options), locked: !this.#picksAncestry(), gives: now ? givenBy(now.system) : [], design: this.#editing && this.#designs() };
+    return { runs: runsOf(options), locked: this.#heldAncestry(), forced: this.#forced, off: OFF, gives: now ? givenBy(now.system) : [], design: this.#editing && this.#designs() };
   }
 
   /** The step before the first: the hero's Ancestry, and the ways to start, the one picked open on what there is to start from. */
@@ -498,6 +504,10 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     await super._onFirstRender(context, options);
     this.element.addEventListener("change", (/** @type {Event} */ event) => {
       void this.#onChange(/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target));
+    });
+    // the Ancestry is the walk's only locked pick
+    this.element.addEventListener(LOCK_EVENT, (/** @type {any} */ event) => {
+      this.#forced = event.detail.open;
     });
   }
 

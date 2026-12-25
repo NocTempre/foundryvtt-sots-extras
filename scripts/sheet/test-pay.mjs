@@ -19,6 +19,7 @@ import { WAYS } from "../rules/twice.mjs";
 import { setFree } from "../rules/sorcery-track.mjs";
 import { alliesOf } from "../rules/teamwork.mjs";
 import { words } from "../text.mjs";
+import { forcedIn } from "../locks.mjs";
 import { int } from "../numbers.mjs";
 import { inWords, oneTarget } from "./board-says.mjs";
 import { damageExtra, damageRows, diceTyped } from "./damage-roll.mjs";
@@ -38,6 +39,9 @@ const eases = (/** @type {Tally} */ tally, /** @type {number} */ n, /** @type {s
 
 /** The words of a box, less the number they end with. */
 const bare = (/** @type {string} */ label) => label.replace(/ [+−-]\d+$/u, "");
+
+/** What the GM changed by hand though it was locked, for the card to say. */
+const forcedRows = (/** @type {Got} */ got) => forcedIn(got).map((text) => ({ text }));
 
 /**
  * What was picked: with which weapon and Sphere, at which track, helped by whose points.
@@ -59,6 +63,8 @@ export function pickedOn(at, got) {
     ownSphere: sphere ? null : at.ownSpheres.find((s) => `own:${s.id}` === got.sphere),
     track,
     weapon,
+    /** the locked points the GM lets pay: the pool stops at 0 */
+    forced: Boolean(got["forced.point"]),
     maneuver: (got.maneuver ?? "").trim(),
     aid: at.aids.find((w) => w.id === got.aid),
     /** what the target stands behind and how far off it is */
@@ -80,7 +86,7 @@ export function pickedOn(at, got) {
 async function payTrack({ actor, combat, may }, { sphere, track }, got, tally) {
   if (!combat || sphere?.track || may.open.includes(track) || !may.price || !got.freeTrack) return;
   tally.corruption += may.price;
-  tally.paid.push(...(await change(may.corruption, { "system.pool": Number(may.corruption.system.pool) - may.price })));
+  tally.paid.push(...(await change(may.corruption, { "system.pool": Math.max(0, Number(may.corruption.system.pool) - may.price) })));
   const free = await setFree(actor, true);
   tally.made.push(...free.made);
   tally.ended.push(...free.ended);
@@ -93,13 +99,13 @@ async function payTrack({ actor, combat, may }, { sphere, track }, got, tally) {
  * @param {Tally} tally
  * @returns {Promise<string>} the id of the item that lent them, if one did
  */
-async function payPoints({ actor, points, halls, lends, pointBonus }, { pointId, count, sphere }, tally) {
+async function payPoints({ actor, points, halls, lends, pointBonus }, { pointId, count, sphere, forced }, tally) {
   const each = Number(pointBonus);
-  const point = points.find((i) => i.id === pointId && !(sphere?.own && isCorruption(i)));
+  const point = points.find((i) => i.id === pointId && (forced || !(sphere?.own && isCorruption(i))));
   if (point) {
-    const n = Math.min(Number(point.system.pool), count);
+    const n = forced ? count : Math.min(Number(point.system.pool), count);
     eases(tally, n * each, how("Of", { n, name: point.name }), point.uuid);
-    tally.paid.push(...(await change(point, { "system.pool": Number(point.system.pool) - n })));
+    tally.paid.push(...(await change(point, { "system.pool": Math.max(0, Number(point.system.pool) - n) })));
     if (isCorruption(point)) tally.corruption += n;
   }
   const shared = halls.find((h) => h.entry === pointId);
@@ -344,6 +350,7 @@ export function howMade(at, { got, pick, paid, met, ready }, { row, dice }) {
       ...paid.rows,
       ...(against - bonus + penalty < sent ? [{ text: how("Floor"), foe: true }] : []),
       ...dieKind(),
+      ...forcedRows(got),
       ...dice,
       ...(combat && !pick.maneuver ? damageRows(weapon, weaponDamage(at, weapon, ready), int(got.damageModifier), paid.struck) : []),
     ],

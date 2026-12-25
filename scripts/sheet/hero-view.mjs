@@ -162,6 +162,12 @@ function talentView(item, gender) {
   return { id: item.id, name, ability: item.name, note, at, open, use, rolls: use === "attack" || use === "pocket", usable: open && use !== "card", hint, label: `${name}: ${hint}` };
 }
 
+/** The open Talent of a hero's ability: its name, and the page or words on it; null before the rank opens it. */
+export function openTalent(/** @type {any} */ actor, /** @type {any} */ item) {
+  const view = talentView(item, String(actor.getFlag(MODULE_ID, SHEET)?.gender ?? ""));
+  return view?.open ? { name: view.name, tip: view.note ?? "" } : null;
+}
+
 /**
  * The small view of a hero, over the hotbar and as the shrunk sheet: Health
  * and Morale with the band each is in, and the trained abilities, each open

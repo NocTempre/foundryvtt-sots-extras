@@ -98,7 +98,7 @@ function saysOf(/** @type {import("./report.mjs").SourceRow} */ row, /** @type {
     case "done": return counted("Brought", row.n);
     case "failed": return row.why;
     case "skipped": return t("Run.NoPdf");
-    case "now": return run?.doing ?? "";
+    case "now": return run?.doing ?? t("Run.Halfway");
     default:
       if (run) return t("Run.Waiting");
       return row.n ? t("Run.Part", { n: String(row.n) }) : t("Run.NotStarted");
@@ -115,14 +115,14 @@ function reportView() {
   const kept = said.kept.filter((k) => stands(k.uuid)).map((k) => ({ ...k, from: named(k), used: Boolean(k.back) }));
   const mine = kept.filter((k) => !k.used).length;
   const other = !run && elsewhere();
-  const stopped = !run && !other && sources.some((s) => s.state === "wait");
+  const stopped = !run && !other && sources.some((s) => s.state === "wait" || s.state === "now");
   const failed = sources.filter((s) => s.state === "failed").length;
   const brought = sources.reduce((sum, s) => sum + s.n, 0);
   const headline = () => {
     if (run) return t("Run.Now", { name: sources[run.at]?.label ?? "", n: String(run.at + 1), of: String(sources.filter((s) => s.state !== "skipped").length) });
     if (other) return t("Run.Elsewhere");
     if (stopped) return t("Run.Stopped");
-    return `${t("Run.Finished", { n: String(brought), kept: String(mine), left: String(said.left.length) })}${failed ? t("Run.AndFailed", { n: String(failed) }) : ""}`;
+    return `${t("Run.Finished", { n: String(brought), kept: String(mine), left: String(said.left.filter((l) => !l.uuid).length) })}${failed ? t("Run.AndFailed", { n: String(failed) }) : ""}`;
   };
   return {
     running: Boolean(run),

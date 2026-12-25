@@ -27,7 +27,7 @@
 <div class="tab" data-group="drawer" data-tab="clues">
 {{#if way}}<p class="{{#if way.open}}sots-dashboard-clear{{else}}sots-dashboard-owed{{/if}}" role="status">{{way.text}}{{#if way.wild}} {{way.wild}}{{/if}}</p>{{/if}}
 {{#if table.length}}
-<div class="sots-clue-looks" role="group" aria-label="{{localize "SOTS-EXTRAS.Dashboard.WhoLooks"}}">{{#each table}}<button type="button" data-action="look" data-hero="{{id}}" aria-pressed="{{looking}}" aria-label="{{name}}" aria-description="{{localize "SOTS-EXTRAS.Dashboard.HasFound" name=name n=finds}}" data-tooltip-text="{{localize "SOTS-EXTRAS.Dashboard.HasFound" name=name n=finds}}"><img src="{{img}}" alt="">{{#if finds}}<b>{{finds}}</b>{{/if}}</button>{{/each}}</div>
+<div class="sots-clue-looks" role="group" aria-label="{{localize "SOTS-EXTRAS.Dashboard.WhoLooks"}}">{{#each table}}<button type="button" data-action="look" data-hero="{{id}}" aria-pressed="{{looking}}" aria-label="{{name}}" aria-description="{{localize "SOTS-EXTRAS.Dashboard.HasFound" name=name n=finds}}" data-tooltip-text="{{localize "SOTS-EXTRAS.Dashboard.HasFound" name=name n=finds}}">{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}{{#if finds}}<b>{{finds}}</b>{{/if}}</button>{{/each}}</div>
 {{/if}}
 {{#each scene.sections}}
 <section class="sots-dashboard-section {{#if open}}is-open{{/if}}" data-section="{{index}}">

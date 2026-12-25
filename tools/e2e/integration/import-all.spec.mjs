@@ -1,6 +1,7 @@
 /**
  * What the antagonist found in Import all: a site that is slow or has lost an
- * article, a value typed again after the book's was taken, and a second GM. A site's answers are made up here; no book is read.
+ * article, a value typed again after the book's was taken, a second GM, a page
+ * reloaded halfway, and long names. A site's answers are made up here; no book is read.
  */
 import { expect, test } from "./page.mjs";
 import { openImporter, shutImporter } from "../lf.mjs";
@@ -150,6 +151,82 @@ test("while one GM imports, another cannot start a second import", { tag: ["@ant
     await answer();
     await shutImporter(gm);
     await clearSite(gm, SITE);
+    await putReport(gm, was);
+  }
+});
+
+test("a page reloaded halfway can go on at once", { tag: ["@antagonist.import-all.6"] }, async ({ gm }) => {
+  const was = await report(gm);
+  await gm.route(POSTS, () => {
+    // never answered: the reload breaks it off
+  });
+  try {
+    const app = await openImporter(gm);
+    await app.locator(`[data-action=importOne][data-source=${SITE}]`).click();
+    await expect(app.locator(`.sots-importer-source[data-source=${SITE}]`)).toHaveAttribute("data-state", "now");
+    await gm.reload();
+    await gm.waitForFunction(() => /** @type {any} */ (globalThis).game?.ready);
+    const again = await openImporter(gm);
+    await again.locator("[data-action=tab][data-tab=report]").click();
+    await expect(again.locator(".sots-importer-progress [role=status]")).toHaveText("Stopped. What came in stays.");
+    await expect(again.locator(`.sots-importer-source[data-source=${SITE}]`)).toContainText("Stopped partway");
+    await expect(again.locator(".sots-importer-progress [data-action=goOn]")).toBeEnabled();
+  } finally {
+    await gm.unroute(POSTS);
+    await shutImporter(gm);
+    await clearSite(gm, SITE);
+    await putReport(gm, was);
+  }
+});
+
+test("a book whose PDF is gone stays in the report as one that needs it", { tag: ["@antagonist.import-all.6"] }, async ({ gm }) => {
+  const was = await report(gm);
+  // a source the shelf cannot read, as a book is once its PDF is gone
+  await putReport(gm, { at: Date.now(), sources: [{ id: "check", label: "Check", state: "wait", n: 0, why: "" }], kept: [], left: [] });
+  try {
+    const app = await openImporter(gm);
+    await app.locator("[data-action=tab][data-tab=report]").click();
+    await app.locator(".sots-importer-progress [data-action=goOn]").click();
+    await expect(app.locator(".sots-importer-source[data-source=check]")).toHaveAttribute("data-state", "skipped");
+    await expect(app.locator(".sots-importer-source[data-source=check]")).toContainText("Skipped, it needs your PDF");
+  } finally {
+    await shutImporter(gm);
+    await putReport(gm, was);
+  }
+});
+
+test("an entry that came in with something missing opens itself, not another in Inspect", { tag: ["@antagonist.import-all.1"] }, async ({ gm }) => {
+  const was = await report(gm);
+  const row = { source: "check", uuid: "", why: "Not found: Text" };
+  await putReport(gm, { at: Date.now(), sources: [{ id: "check", label: "Check", state: "done", n: 1, why: "" }], kept: [], left: [{ ...row, id: "one", key: "", name: "No entry" }, { ...row, id: "two", key: "entry", name: "An entry" }] });
+  try {
+    const app = await openImporter(gm);
+    await app.locator("[data-action=tab][data-tab=report]").click();
+    await expect(app.locator(".sots-importer-out")).toHaveCount(2);
+    await expect(app.locator(".sots-importer-out").first().locator("[data-action=inspect]")).toHaveCount(0);
+    await expect(app.locator(".sots-importer-out").last().locator("[data-action=inspect]")).toBeVisible();
+  } finally {
+    await shutImporter(gm);
+    await putReport(gm, was);
+  }
+});
+
+test("a long name stays in its own column of the kept list", { tag: ["@antagonist.import-all.19"] }, async ({ gm }) => {
+  const was = await report(gm);
+  const foe = await gm.evaluate(async (name) => (await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "npc" })).uuid, "An Example With a Name of Some Ninety Letters That Goes On and On Until It Has No Room Left");
+  await putReport(gm, { at: Date.now(), sources: [{ id: "check", label: "Check", state: "done", n: 1, why: "" }], left: [], kept: [{ id: "one", source: "check", uuid: foe, name: "An Example With a Name of Some Ninety Letters That Goes On and On Until It Has No Room Left", label: "Tagline", yours: "mine", book: "printed", way: {} }] });
+  try {
+    const app = await openImporter(gm);
+    await app.locator("[data-action=tab][data-tab=report]").click();
+    const [what, yours] = await app.locator("[data-kept=one] > span").evaluateAll((cells) => cells.map((c) => {
+      const range = document.createRange();
+      range.selectNodeContents(c);
+      return { left: range.getBoundingClientRect().left, right: range.getBoundingClientRect().right };
+    }));
+    expect(what.right).toBeLessThanOrEqual(yours.left);
+  } finally {
+    await shutImporter(gm);
+    await gm.evaluate(async (uuid) => (await /** @type {any} */ (foundry).utils.fromUuid(uuid))?.delete(), foe);
     await putReport(gm, was);
   }
 });

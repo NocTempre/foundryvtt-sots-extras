@@ -23,7 +23,7 @@ Pick several at once, and the importer says which book each one is. Left ticked,
 
 1. Press **Import all**. You see **Import finished**.
 
-Every book whose PDF is there and every online article comes in, one after another. **Stop** ends it after the entry it is on; closing the window does not. The **Report** tab then lists what came in, what you had changed, and what was left out because it could not be read in full.
+Every book whose PDF is there and every online article comes in, one after another. **Stop** ends it after the entry it is on; closing the window does not. The **Report** tab then lists what came in, what you had changed, and what was left out or not read in full. After a reload halfway, **Go on** brings in the rest.
 
 ## Bring in a book
 

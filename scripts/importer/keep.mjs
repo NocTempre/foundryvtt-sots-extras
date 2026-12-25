@@ -53,7 +53,8 @@ export const changedSince = (/** @type {any} */ doc, /** @type {string} */ key) 
   const left = marksOf(doc).get(key);
   return left !== undefined && left !== mark(foundry.utils.getProperty(doc.toObject(), key));
 };
-const isEmpty = (/** @type {unknown} */ v) => blank(v) || (typeof v === "string" && v === /** @type {any} */ (CONST).DEFAULT_TOKEN);
+/** Whether a value is as good as none: a picture that Foundry or the game system gives every new document is nobody's choice. */
+const isEmpty = (/** @type {unknown} */ v) => blank(v) || (typeof v === "string" && (v === /** @type {any} */ (CONST).DEFAULT_TOKEN || v.replace(/^\//u, "").startsWith(`systems/${game.system?.id}/`)));
 
 /** The documents a value may link to. */
 const UUIDS = ["Actor", "Item", "JournalEntry", "Scene"];

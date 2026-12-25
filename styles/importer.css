@@ -283,7 +283,9 @@
 }
 
 .sots-extras.sots-importer .sots-importer-rows .content-link {
+  overflow-wrap: anywhere;
   padding: 0;
+  white-space: normal;
   border: 0;
   background: none;
   color: var(--sots-extras-ink);

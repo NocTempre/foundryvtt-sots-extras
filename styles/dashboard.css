@@ -674,6 +674,11 @@
   font: 400 var(--sots-extras-text-24) var(--sots-extras-display);
 }
 
+.sots-extras.sots-dashboard .sots-clue-looks .sots-screen-initial {
+  border-radius: 50%;
+  font-size: var(--sots-extras-text-15);
+}
+
 .sots-extras.sots-dashboard .sots-screen-handout h3 {
   margin: 0;
   padding: var(--sots-extras-space-10) var(--sots-extras-space-14) 0;

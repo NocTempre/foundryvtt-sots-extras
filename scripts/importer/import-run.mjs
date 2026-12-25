@@ -51,36 +51,48 @@ export const running = () => now.run && { sources: now.run.sources, at: now.run.
 
 /** The world setting that says which GM's page imports now, for the others. */
 const UNDER_WAY = "importUnderWay";
-/** This page's own name there. */
-const PAGE = foundry.utils.randomID();
+/** This page's own name there, the same after a reload: the import it broke off then holds nobody up. */
+const PAGE = (() => {
+  const kept = `${MODULE_ID}.page`;
+  const [visit] = /** @type {PerformanceNavigationTiming[]} */ (performance.getEntriesByType("navigation"));
+  // a second tab may start with the first one's notes, but it was not reloaded
+  const name = (visit.type === "reload" && sessionStorage.getItem(kept)) || foundry.utils.randomID();
+  sessionStorage.setItem(kept, name);
+  return name;
+})();
 /** How often it says it still runs, and how long its word holds: a page behind another may speak once a minute. */
 const BEAT = 15_000;
 const HOLDS = 90_000;
 const clock = () => game.time?.serverTime ?? Date.now();
 const wait = { timer: 0 };
 
+const said = () => /** @type {{page?: string, at?: number}} */ (game.settings?.get(MODULE_ID, UNDER_WAY) ?? {});
+/** How long the word of the page that imports still holds. */
+const holds = () => (said().at ?? 0) + HOLDS - clock();
+
 /** Whether another page imports into this world now. */
 export function elsewhere() {
-  const { page = "", at = 0 } = /** @type {{page?: string, at?: number}} */ (game.settings?.get(MODULE_ID, UNDER_WAY) ?? {});
-  return page !== "" && page !== PAGE && clock() - at < HOLDS;
+  const { page = "" } = said();
+  return page !== "" && page !== PAGE && holds() > 0;
 }
 
 /** Tells the windows how another page's import stands, and once more when its word has run out. */
 function heard() {
   clearTimeout(wait.timer);
-  if (elsewhere()) wait.timer = window.setTimeout(heard, HOLDS);
+  if (elsewhere()) wait.timer = window.setTimeout(heard, holds() + 1);
   tell();
 }
 
 const say = (/** @type {{page?: string, at?: number}} */ value) => game.settings?.set(MODULE_ID, UNDER_WAY, value);
 const speak = () => say({ page: PAGE, at: clock() });
-const leaving = () => {
-  void say({});
-};
 
 export function registerRun() {
   Hooks.once("init", () => {
     game.settings?.register(MODULE_ID, UNDER_WAY, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: heard }));
+  });
+  Hooks.once("ready", () => {
+    if (said().page === PAGE) void say({});
+    else heard();
   });
 }
 
@@ -109,11 +121,11 @@ const whyOf = (/** @type {string[]} */ misses) => t("Missed", { fields: missedOf
 const leave = (left, items) => left.push(...items.map((i) => ({ key: i.key, name: i.label, uuid: "", why: whyOf(i.misses) })));
 
 /**
- * What an import wrote with something missing, or says is still to do, for the list of what was left out.
+ * What an import wrote with something missing, which its link opens, or says is still to do, for the list of what was left out.
  * @param {string} source
  * @param {import("./book-pages.mjs").Result[]} results
  */
-const short = (source, results) => results.filter((r) => r.misses.length || r.note).map((r) => (r.note ? { key: "", name: source, uuid: "", why: r.name } : { key: "", name: r.name, uuid: r.uuid ?? "", why: whyOf(r.misses) }));
+const short = (source, results) => results.filter((r) => r.misses.length || r.note).map((r) => (r.note ? { key: "", name: source, uuid: "", why: r.name } : { key: "", name: r.name, uuid: r.uuid ?? "", why: r.uuid ? t("Partly", { fields: missedOf(r.misses).join(", ") }) : whyOf(r.misses) }));
 
 /** A book's PDF: the one picked here, or else the server's. */
 export async function pdfOf(/** @type {string} */ id) {
@@ -210,6 +222,8 @@ async function bring(run, at) {
     return !run.stop;
   };
   try {
+    // noted before it begins, so a page left halfway says where it was
+    await noteReport(run.sources, [], { kept: [], left: [] });
     const { site } = job;
     const got = await (site ? bringSite({ ...job, site }, keeper, step) : bringBook(job, keeper, step));
     ({ left } = got);
@@ -243,15 +257,12 @@ export async function runImport(jobs, others = []) {
   const beat = setInterval(() => {
     void speak();
   }, BEAT);
-  // a page closed or reloaded halfway holds nobody up
-  window.addEventListener("pagehide", leaving);
   try {
     await speak();
     await noteReport(run.sources, jobs.map((j) => j.id), { kept: [], left: [] });
     for (let at = before.length; at < run.jobs.length && !run.stop; at++) await bring(run, at);
   } finally {
     clearInterval(beat);
-    window.removeEventListener("pagehide", leaving);
     await say({});
     now.run = null;
     tell();
@@ -272,5 +283,10 @@ export async function goOn(id) {
   const { sources } = report();
   const again = new Set(sources.filter((s) => (id === undefined ? s.state === "wait" || s.state === "now" : s.id === id)).map((s) => s.id));
   const { jobs } = await everything();
-  await runImport(jobs.filter((j) => again.has(j.id)), sources.filter((s) => !again.has(s.id)));
+  const ready = new Set(jobs.map((j) => j.id));
+  // a book whose PDF is gone since stays in the report, as one that needs it
+  const others = sources.filter((s) => !again.has(s.id) || !ready.has(s.id)).map((s) => (again.has(s.id) ? { ...s, state: /** @type {const} */ ("skipped"), n: 0, why: "" } : s));
+  const todo = jobs.filter((j) => again.has(j.id));
+  if (todo.length) await runImport(todo, others);
+  else await noteReport(others, [], { kept: [], left: [] });
 }

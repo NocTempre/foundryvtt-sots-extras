@@ -91,7 +91,9 @@ export function factionsContext(heroes, shapes) {
   const own = journal ? adventureFactions(journal) : [];
   const stand = heroes.map(heroOf);
   const { adventure: here, world } = standings(stand, { adventure: own, world: worldFactions(heroes) });
-  const rows = (/** @type {import("./standings.mjs").Row[]} */ list) => list.map((r) => ({ ...r, uuid: pageOf(r.uuid), cells: drawn(heroes, r.cells, r.name) }));
+  // one whose page is kept from this seat is no row for it, unless a hero of its own knows the faction
+  const known = (/** @type {import("./standings.mjs").Row} */ r) => !r.uuid || Boolean(pageOf(r.uuid)) || r.cells.some((points, n) => points.length > 0 && heroes[n].isOwner);
+  const rows = (/** @type {import("./standings.mjs").Row[]} */ list) => list.filter(known).map((r) => ({ ...r, uuid: pageOf(r.uuid), cells: drawn(heroes, r.cells, r.name) }));
   const ids = new Map(own.map((f) => [allegianceKey(f.name), f.id]));
   const repute = reputes(stand);
   const change = shapes && Boolean(journal);
@@ -99,7 +101,7 @@ export function factionsContext(heroes, shapes) {
     legend: /** @type {Kind[]} */ (["ally", "enemy", "favor", "grudge"]).map((kind) => ({ name: t(kind), pips: kindPips({ kind, now: 1, most: 1 }, "") })),
     parts: [
       ...(here.length || change ? [{ part: "adventure", title: t("In", { adventure: String(titleScene(journal)?.name ?? journal.name) }), rows: rows(here).map((r) => (change ? { ...r, id: ids.get(allegianceKey(r.name)) } : r)), add: change ? addList(world.map((r) => r.name)) : "" }] : []),
-      ...(world.length ? [{ part: "world", title: here.length || change ? t("World") : "", rows: rows(world) }] : []),
+      ...(world.some(known) ? [{ part: "world", title: here.length || change ? t("World") : "", rows: rows(world) }] : []),
       ...(repute.some((c) => c.length) ? [{ part: "repute", title: t("Repute"), rows: [{ name: t("HighLow"), uuid: "", none: false, cells: drawn(heroes, repute, "") }] }] : []),
     ],
   };

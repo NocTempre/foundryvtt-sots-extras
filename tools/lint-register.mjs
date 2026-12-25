@@ -277,7 +277,7 @@ const placedOk = (/** @type {string} */ where, /** @type {any[]} */ boxes) => {
 const foeOk = (where, row, isSpecial, form = false) => {
   foeKeysOk(where, row, form);
   placedOk(where, row.boxes ?? []);
-  only(`${where} fields`, row.fields, ["name"], ["called", "tagline", "healthPerHero", "moralePerHero", ...FOE_NUMBERS]);
+  only(`${where} fields`, row.fields, ["name"], ["called", "guise", "tagline", "healthPerHero", "moralePerHero", ...FOE_NUMBERS]);
   const opsFor = (/** @type {string} */ field) => {
     if (FOE_NUMBERS.includes(field)) return ["number"];
     return field.endsWith("PerHero") ? ["flag"] : TEXT;

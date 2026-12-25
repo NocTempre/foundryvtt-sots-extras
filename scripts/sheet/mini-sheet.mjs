@@ -7,7 +7,7 @@
 import { MODULE_ID } from "./pack.mjs";
 import { HeroSheet } from "./hero-sheet.mjs";
 import { smallView } from "./hero-view.mjs";
-import { placeStack } from "./refresh-stack.mjs";
+import { cardsLeft, placeStack } from "./refresh-stack.mjs";
 import { onRules } from "../rules/table-store.mjs";
 import { closestTo } from "../find.mjs";
 
@@ -75,14 +75,14 @@ export async function showMini() {
 }
 
 /**
- * Sits the small view just above the hotbar, clear of the sidebar and inside the window; where the room is narrower than
+ * Sits the small view just above the hotbar, clear of the sidebar and the chat cards beside it, and inside the window; where the room is narrower than
  * the view (the sidebar open at Foundry's smallest window), it is drawn smaller to fit.
  * @param {HTMLElement} el
  */
 function place(el) {
   const hotbar = document.getElementById("hotbar")?.getBoundingClientRect();
   if (!hotbar) return;
-  const room = (document.getElementById("sidebar")?.getBoundingClientRect().left ?? window.innerWidth) - GAP;
+  const room = cardsLeft() - GAP;
   const scale = Math.min(1, room / el.offsetWidth);
   el.style.scale = String(scale);
   el.style.left = `${Math.max(0, Math.min(hotbar.left, room - el.offsetWidth * scale))}px`;
@@ -137,6 +137,11 @@ export function registerMiniSheet() {
     if (el) place(el);
   };
   window.addEventListener("resize", again);
+  // the cards that slide in beside a closed sidebar
+  Hooks.once("ready", () => {
+    const cards = document.getElementById("chat-notifications");
+    if (cards) new MutationObserver(again).observe(cards, { childList: true, subtree: true });
+  });
   // the sidebar slides open and shut, and the hotbar with it
   Hooks.on("collapseSidebar", again);
   document.addEventListener("transitionend", (event) => {

@@ -44,6 +44,9 @@ test("what a surprise leaves open ends with the first round", { tag: "@antagonis
     await expect.poll(now).toEqual([3, -1]);
     await next();
     await expect.poll(now).toEqual([0, 0]);
+    // a new round starts with nobody up: the hero's card is opened from their portrait
+    await expect(card).toHaveCount(0);
+    await player.locator(`#sots-extras-carousel [data-combatant-id="${ids.turns.hero}"]`).first().click();
     // nobody was surprised: standing in the open lasts until it is changed
     await cover.selectOption("-1");
     await expect.poll(now).toEqual([0, -1]);
@@ -256,7 +259,15 @@ test("foes who come later stay hidden as a fight begins, until the GM shows them
     const config = gm.locator(".application.token-config");
     await expect(config.locator('[name="flags.sots-extras.waits"]')).toBeChecked();
     await config.locator("[data-action=close]").first().click();
-    await expect(player.locator("#sidebar #combat")).not.toContainText("Boatswain");
+    await player.evaluate(() => {
+      const { sidebar } = /** @type {any} */ (globalThis).ui;
+      sidebar.expand();
+      sidebar.changeTab("combat", "primary");
+    });
+    const listed = player.locator("#sidebar #combat .combatant");
+    await expect(listed.filter({ hasText: "Deckhand" })).toBeVisible();
+    // the tracker keeps the hidden in the page, undisplayed
+    await expect(listed.filter({ hasText: "Boatswain" })).toBeHidden();
   } finally {
     await gm.evaluate(async ([name, scene]) => {
       const g = /** @type {any} */ (game);

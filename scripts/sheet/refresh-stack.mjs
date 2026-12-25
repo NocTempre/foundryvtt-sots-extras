@@ -69,6 +69,13 @@ export async function showStack() {
   placeStack();
 }
 
+/** Where the room for a small view ends at the right: the chat cards beside the sidebar while there are any, else the sidebar. */
+export function cardsLeft() {
+  const side = document.getElementById("sidebar")?.getBoundingClientRect().left ?? window.innerWidth;
+  const cards = document.getElementById("chat-notifications");
+  return cards?.querySelector(".chat-message") ? Math.min(side, cards.getBoundingClientRect().left) : side;
+}
+
 /** Sits the stack at the right, clear of the sidebar and the chat cards beside it, above the hotbar and the small hero view. */
 export function placeStack() {
   const el = document.getElementById(ID);

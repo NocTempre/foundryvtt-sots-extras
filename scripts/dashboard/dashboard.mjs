@@ -21,7 +21,7 @@ import { allegianceName } from "../adventure/allegiances.mjs";
 import { coreOwed, freeLeads, halves, lookWith } from "./clue-state.mjs";
 import { recordFor, stateOf as clueState, withFacts, writtenLeads } from "./clue-flow.mjs";
 import { crossOver, haunt, lookOf } from "./spirit.mjs";
-import { ask, boardNow, boardView, flip, registerBoard } from "./board.mjs";
+import { ask, boardNow, boardView, flip, mayErase, registerBoard } from "./board.mjs";
 import { CLUE, openClue } from "../adventure/clue.mjs";
 import { threadEnds, threadKey } from "./board-math.mjs";
 import { actorWith } from "../find.mjs";
@@ -36,6 +36,8 @@ import { RAIL, beginAdventure, beginScene, curateNavigation, fightNow, leaving, 
 import { cluesIn, standing } from "./standing.mjs";
 import { gmView } from "./gm-view.mjs";
 import { idOf } from "../adventure/scenes.mjs";
+import { peopleIn } from "../adventure/who.mjs";
+import { seenName } from "../rules/sides.mjs";
 import { wireAsks } from "../adventure/beat-asks.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
 import { addRound, askTurn, dropRound, editTurn } from "../adventure/montage.mjs";
@@ -960,7 +962,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     }
     if (this.#prep != null) return;
     const actor = /** @type {any} */ (foundry.utils).fromUuidSync(uuid);
-    if (actor) await setStage({ speaker: { uuid, name: String(actor.name), img: art(actor.img), initial: initial(actor.name), line: "", fight: fightNow() } });
+    // by the name its token goes by, as its place in the bar does
+    const name = peopleIn(game.scenes?.viewed).find((p) => p.uuid === uuid)?.name ?? seenName(actor);
+    if (actor) await setStage({ speaker: { uuid, name, img: art(actor.img), initial: initial(name), line: "", fight: fightNow() } });
   }
 
   /**
@@ -1217,8 +1221,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /** @this {DashboardApp} */
-  static #onBoardErase(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    void ask({ do: "erase", id: String(target.closest("[data-entry]")?.getAttribute("data-entry")) });
+  static async #onBoardErase(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const id = String(target.closest("[data-entry]")?.getAttribute("data-entry"));
+    if (await mayErase(id)) void ask({ do: "erase", id });
   }
 
   /** @this {DashboardApp} */

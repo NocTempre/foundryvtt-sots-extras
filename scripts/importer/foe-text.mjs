@@ -204,6 +204,7 @@ export function foeIn(text) {
   const foe = {
     name,
     called: name,
+    guise: "",
     many: null,
     ends: null,
     page: 0,

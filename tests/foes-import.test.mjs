@@ -40,6 +40,12 @@ void test("a stat block is read by its places", () => {
   assert.deepEqual([foe.pools, foe.notes], [[{ name: "Reserve", n: 9 }], ["it hoots and hoots"]]);
 });
 
+void test("a foe in disguise has its token go by the name it borrows", () => {
+  const { update } = foeFields(foeAt({ ...ROW, fields: { ...ROW.fields, guise: on("name", 1, [3, 4]) } }, read));
+  assert.deepEqual([update.name, update["prototypeToken.name"]], ["Mill Owl (six)", "the night"]);
+  assert.ok(!("prototypeToken.name" in foeFields(foeAt(ROW, read)).update));
+});
+
 void test("a place with nothing on it is a miss, and is left unwritten", () => {
   const { update, misses } = foeFields(foeAt({ ...ROW, fields: { ...ROW.fields, health: on("number", 40), refresh: on("number", 41) } }, read));
   assert.deepEqual(misses, ["health", "refresh"]);

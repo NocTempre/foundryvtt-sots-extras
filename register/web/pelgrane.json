@@ -1062,6 +1062,7 @@
      "block":108,
      "fields":{
       "name":{"op":"name"},
+      "guise":{"op":"name","word":[0,1]},
       "tagline":{"op":"text","block":109},
       "hitThreshold":{"op":"number","word":5,"block":110},
       "health":{"op":"number","word":11,"block":110},

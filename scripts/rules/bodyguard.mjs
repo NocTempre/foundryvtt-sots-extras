@@ -13,7 +13,7 @@ import { secondTurn } from "./initiative.mjs";
 import { within } from "./range-math.mjs";
 import { aroundOf, rangesOf } from "./range-moves.mjs";
 import { rulesValues } from "./rules.mjs";
-import { isFoe } from "./sides.mjs";
+import { isFoe, seenName } from "./sides.mjs";
 import { tell } from "./undo.mjs";
 import { esc, words } from "../text.mjs";
 
@@ -100,11 +100,11 @@ export function registerBodyguard() {
     const actor = mine(data, userId);
     const blow = actor ? blowsFor(actor).find((b) => b.id === data.blow) : null;
     const changes = blow ? await take(actor, blow) : [];
-    if (blow && changes.length) await tell(actor, `<p>${esc(t("Took", { name: actor.name, whom: blow.whom }))}</p>`, { changes });
+    if (blow && changes.length) await tell(actor, `<p>${esc(t("Took", { name: seenName(actor), whom: blow.whom }))}</p>`, { changes });
   });
   onRelay("again", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const actor = mine(data, userId);
     const us = actor ? combatantOf(actor) : null;
-    if (passes(us)) await tell(actor, `<p>${esc(t("Again", { name: actor.name }))}</p>`, { changes: await secondTurn(us) });
+    if (passes(us)) await tell(actor, `<p>${esc(t("Again", { name: seenName(actor) }))}</p>`, { changes: await secondTurn(us) });
   });
 }

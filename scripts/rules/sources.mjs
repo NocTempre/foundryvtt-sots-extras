@@ -19,6 +19,9 @@ const rank = (/** @type {string} */ id) => (ORDER.indexOf(id) + ORDER.length + 1
  */
 const ranked = (books) => Object.keys(books).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).map((id) => /** @type {[string, Said]} */ ([id, books[id]]));
 
+/** The cells of a row its book says something in: a stored row has the others too, as null. */
+const told = (/** @type {Record<string, unknown>|undefined} */ row) => Object.fromEntries(Object.entries(row ?? {}).filter(([, cell]) => cell !== null));
+
 /**
  * What the books say together: each value, and each table cell of a book's
  * rows, from the first book that has it. A book's table stands whole unless
@@ -38,7 +41,7 @@ export function saidBy(books, fixed) {
     for (const [id, rows] of Object.entries(said.tables)) {
       const have = mayHold(tables, id);
       if (!have) tables[id] = rows.map((r) => ({ ...r }));
-      else if (fixed(id)) rows.forEach((row, i) => (have[i] = { ...row, ...have[i] }));
+      else if (fixed(id)) rows.forEach((row, i) => (have[i] = { ...row, ...told(have[i]) }));
       else have.push(...rows.filter((r) => typeof r.key === "string" && r.key.startsWith(`${book}-`)).map((r) => ({ ...r })));
     }
   }

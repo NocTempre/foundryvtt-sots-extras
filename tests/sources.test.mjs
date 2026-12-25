@@ -13,6 +13,12 @@ void test("the core book stands over another, whichever came first; a fixed tabl
   assert.deepEqual([pageIn({ lf, core }, "a"), pageIn({ lf, core }, "b"), pageIn({ lf }, "bands"), pageIn({}, "a")], ["SotS p. 10", "", "LF p. 2", ""]);
 });
 
+void test("a cell one book leaves blank in a fixed table is another's", () => {
+  const blank = { ...core, tables: { bands: [{ name: null, edge: 6 }, { name: null, edge: null }] } };
+  const more = { ...lf, tables: { bands: [{ name: "One", edge: 4 }, { name: "Two", edge: 8 }] } };
+  assert.deepEqual(saidBy({ lf: more, core: blank }, fixed).tables.bands, [{ name: "One", edge: 6 }, { name: "Two", edge: 8 }]);
+});
+
 void test("a book's own rows, their keys begun with its id, stand beside another's table", () => {
   const own = { key: "xyz-effect1" };
   const xyz = { values: {}, tables: { levels: [own, { key: "effect1" }] } };

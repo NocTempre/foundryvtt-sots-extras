@@ -53,8 +53,8 @@ export function findLayout(layouts, runs) {
 const PEN = 140;
 /** The part of a circle's middle that is ink when it is filled. */
 const FILLED = 0.5;
-/** The part that is ink when it may be: a light pencil's, or a mark that misses the middle. */
-const FAINT = 0.3;
+/** The part that is ink when it may be: a light pencil's, a tick's, or a mark that misses the middle. An empty one has none. */
+const FAINT = 0.15;
 /** The part of a box to cross that is ink when it is crossed. */
 const CROSSED = 0.05;
 /** How much more ink than its row a ringed number has round it, as a part of the ring. */

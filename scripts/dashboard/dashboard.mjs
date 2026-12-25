@@ -82,6 +82,13 @@ const s = words("Screen");
 /** What the middle shows: the stage, unless told the map or the clue board. */
 const modeOf = (/** @type {string|null|undefined} */ mode) => (mode === "map" || mode === "board" ? mode : "stage");
 
+/** Fits the screen to its room once Foundry's sidebar and list of scenes stand still: a busy machine slides them for longer than it says. */
+async function slid() {
+  const slides = ["#sidebar", "#scene-navigation"].flatMap((at) => document.querySelector(at)?.getAnimations({ subtree: true }) ?? []).filter((a) => a instanceof CSSTransition);
+  await Promise.allSettled(slides.map((a) => a.finished));
+  screen()?.refit();
+}
+
 /** Whose card something on the bar is in. */
 const actorOn = (/** @type {HTMLElement} */ target) => game.actors?.get(String(target.closest(".sots-screen-tile")?.getAttribute("data-id")));
 
@@ -1439,7 +1446,11 @@ export function registerDashboard() {
   Hooks.on("renderSceneControls", syncRail);
   // the frame's tools moving or folding move the room the screen has
   // the navigation's list and the sidebar slide: the screen makes room once they have
-  for (const hook of /** @type {const} */ (["collapseSceneNavigation", "collapseSidebar"])) Hooks.on(hook, () => setTimeout(() => screen()?.refit(), SLIDES));
+  for (const hook of /** @type {const} */ (["collapseSceneNavigation", "collapseSidebar"])) {
+    Hooks.on(hook, () => setTimeout(() => {
+      void slid();
+    }, SLIDES));
+  }
   for (const hook of ["collapseSidebar", "collapseSceneNavigation", "renderSceneNavigation", "renderSceneControls", "renderHotbar", `${MODULE_ID}.carousel`, `${MODULE_ID}.mini`, `${MODULE_ID}.reminders`]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
   // a scene opened from Foundry's navigation brings its own view: the screen for an adventure's scene, the canvas for any other
   // the GM viewing an adventure's scene that is not the table's prepares it there

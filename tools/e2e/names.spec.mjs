@@ -133,6 +133,7 @@ test("a curse, a glyph, and a true name", { tag: ["@core.121.10", "@core.122.6",
     await gm.evaluate((uuid) => {
       void /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.sheet.render({ force: true });
     }, ids.tokens.brute);
+    await gm.locator(".sots-foe nav [data-tab=notes]").click();
     await expect(gm.locator(".sots-foe [name='flags.sots-extras.names.own']")).toHaveValue("Grête Holm");
     await gm.locator(".sots-foe .sots-names").screenshot({ path: "aia-tmp/shots/names/foe.png" });
     await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.sheet.close(), ids.tokens.brute);

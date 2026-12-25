@@ -48,9 +48,14 @@ function askFrame(/** @type {any} */ app, /** @type {any} */ _context, /** @type
   if (!isSized(app) && typeof width === "number") sizeForFont(app, options, { width, height: height ?? "auto" });
 }
 
-/** Holds a window as tall as what is in it to the most a window opens at, and on the screen as it grows, until its user sizes it. */
-export function holdHeight(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
-  if (app.position.height !== "auto" || element.style.maxHeight) return;
+/**
+ * Holds a window as tall as what is in it to the most a window opens at, and on the screen as it grows, until its user sizes it.
+ * @param {any} app
+ * @param {HTMLElement} element
+ * @param {number|"auto"} [height] what its height is about to be: Foundry sizes a new window after the hook of its first draw
+ */
+export function holdHeight(app, element, height = app.position.height) {
+  if (height !== "auto" || element.style.maxHeight) return;
   element.style.maxHeight = TALLEST;
   staysIn(app, element);
   element.querySelector(":scope > .window-resize-handle")?.addEventListener("pointerdown", () => {
@@ -120,12 +125,12 @@ export function registerFrame() {
   // Foundry's keys listen on the window, one step further out
   document.addEventListener("keydown", keepSpace);
   Hooks.on(/** @type {any} */ ("preRenderApplicationV2"), askFrame);
-  Hooks.on(/** @type {any} */ ("renderApplicationV2"), (/** @type {any} */ app) => {
+  Hooks.on(/** @type {any} */ ("renderApplicationV2"), (/** @type {any} */ app, /** @type {unknown} */ _element, /** @type {unknown} */ _context, /** @type {any} */ options) => {
     if (!isOurs(app)) return;
     const element = /** @type {HTMLElement} */ (app.element);
     // in a browser window of its own the document's is another one
     element.addEventListener("keydown", keepSpace);
-    holdHeight(app, element);
+    holdHeight(app, element, options?.position?.height);
     holdLeast(element);
     if (app instanceof foundry.applications.api.DialogV2) raiseHead(element);
     if (element.matches(".sots-ability-sheet")) colour(element, itemColor(app.document), itemIcon(app.document));

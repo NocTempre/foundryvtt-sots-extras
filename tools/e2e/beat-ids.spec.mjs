@@ -5,7 +5,7 @@
  * picks the clue it follows, retitling a beat in the scene's settings keeps
  * its clues, and removing one hands its clues to the beat before it.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
 
 test("beats have ids: clues move by id, survive a retitle, and a removed beat's clues are kept", async ({ gm }) => {
@@ -32,11 +32,13 @@ test("beats have ids: clues move by id, survive a retitle, and a removed beat's 
   await gm.evaluate((id) => /** @type {any} */ (game).items.get(id).sheet.render({ force: true }), picked.clue);
   const sheet = gm.locator(".sots-clue");
   await expect(sheet.locator("select[name=beat]")).toHaveValue(picked.from);
+  await toPageOf(sheet.locator("select[name=beat]"));
   await sheet.locator("select[name=beat]").selectOption(picked.to);
   await expect.poll(async () => (await beats()).find((b) => b.id === picked.to)?.clues.includes(picked.key)).toBe(true);
   expect((await beats()).find((b) => b.id === picked.from)?.clues).not.toContain(picked.key);
   // and which clue of its scene it follows from, by key
   const other = (await beats()).flatMap((b) => b.clues).find((k) => k !== picked.key);
+  await toPageOf(sheet.locator("multi-select[name=opens]"));
   await sheet.locator("multi-select[name=opens] select").selectOption(String(other));
   await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).items.get(id).system.after, picked.clue)).toBe(other);
   await sheet.locator("multi-select[name=opens] .tag .remove").first().click();

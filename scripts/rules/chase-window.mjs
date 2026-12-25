@@ -409,6 +409,18 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     const d = this.draft;
     if (!d || !gm()) return;
     this.draft = null;
+    // what is typed until it is kept would be in neither the draft nor the chase
+    const content = /** @type {HTMLElement} */ (this.element.querySelector(".window-content"));
+    content.inert = true;
+    try {
+      await this.#begin(d);
+    } finally {
+      content.inert = false;
+    }
+  }
+
+  /** Starts what was set up. */
+  async #begin(/** @type {Draft} */ d) {
     const inside = await onTheirOwn(d.rows.filter((r) => r.in));
     // what a foe spends on a boost leaves its pool now
     const rows = [];

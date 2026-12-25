@@ -172,14 +172,15 @@ export function refreshOdds(form) {
   const value = (/** @type {string} */ name) => /** @type {HTMLInputElement|null} */ (form.querySelector(`[name=${name}]`))?.value ?? "";
   const final = value("final");
   const spend = comesTo(Number(value("spend")) + Number(value("sanctum")), Number(/** @type {HTMLInputElement|null} */ (form.querySelector("[name=spend]"))?.dataset.each ?? 1));
-  const need = final === "" ? null : needs(Number(final), spend + onDie(form));
+  const adds = spend + onDie(form);
+  const need = final === "" ? null : needs(Number(final), adds);
   const needSays = () => {
     if (need === null) return t("Blank");
     if (need <= 1) return t("Any");
     return need > FACES ? t("Never", { n: need - FACES }) : t("Needs", { n: need });
   };
   strong.textContent = needSays();
-  span.textContent = spend ? t("Spend", { n: spend }) : "";
+  span.textContent = adds > 0 ? t("Spend", { n: adds }) : "";
   for (const [i, li] of [...band.querySelectorAll("li")].entries()) li.classList.toggle("is-hit", need !== null && i + 1 >= need);
 }
 

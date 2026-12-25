@@ -53,6 +53,9 @@ export function rankedIn(actor, key) {
   return n ? { name: nameOf(actor, key), uuid: String(abilityOf(actor, key)?.uuid ?? ""), n } : null;
 }
 
+/** The points a test may take from an ability now: a track's down to its least. */
+export const poolNow = (/** @type {any} */ item) => Math.max(0, Number(item.system.pool ?? 0) - (item.system.linkToResource ? Number(item.system.min) || 0 : 0));
+
 /**
  * What a hero's Vigilance takes off the Difficulty of noticing something: its ranks, and what a point bought for the scene.
  * @param {any} actor
@@ -250,7 +253,7 @@ export function testFacts(item, options) {
   return {
     ...at,
     // what may be spent: a hero strains Health and Morale below 0 on their own tests, down to the track's Min (core pp. 77 and 81)
-    pool: Math.max(0, Number(item.system.pool ?? 0) - (at.linked ? Number(item.system.min) || 0 : 0)),
+    pool: poolNow(item),
     ...armed,
     // the hero's bands raise every General test but Health's and Morale's own; the dialog says by how much
     bands: at.linked ? [] : heroPenalty(actor),

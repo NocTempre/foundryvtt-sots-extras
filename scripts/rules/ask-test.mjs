@@ -18,6 +18,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { pipsHtml } from "../sheet/pips.mjs";
 import { ask, levelPicks, thanUsual } from "../sheet/rolls.mjs";
 import { inTurn } from "../sheet/writes.mjs";
+import { onBest } from "../sheet/best-thing.mjs";
 import { esc, words } from "../text.mjs";
 import { askForHelp, mayAsk } from "./assist.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
@@ -27,7 +28,7 @@ import { sync } from "./undo.mjs";
 import { WIDTHS } from "../window-size.mjs";
 
 /** @typedef {{item: string, name: string}} Asked item: the hero's ability, by uuid; name: the hero's */
-/** @typedef {{ability: string, n: number, level: string, words: string, targets: Asked[], done?: Record<number, boolean>}} Call words: what the players read in place of the number, or empty; done: who passed, by place */
+/** @typedef {{ability: string, n: number, level: string, words: string, targets: Asked[], done?: Record<number, boolean>, tests?: Record<number, string>}} Call words: what the players read in place of the number, or empty; done: who passed, by place; tests: the message of each one's test */
 
 const FLAG = "askedTest";
 const t = words("AskTest");
@@ -183,6 +184,14 @@ export function registerAskTest() {
     if (item?.parent?.isOwner) void followTest(item, call?.n ?? 0, { kind: FLAG, card: message.id, at }, { words: call?.words });
   });
   onCard(draw);
+  // a best thing in life used on a test that had counted
+  onBest((test) => {
+    const message = /** @type {any} */ (game.messages?.get(test));
+    for (const card of /** @type {any[]} */ (game.messages?.contents ?? [])) {
+      const at = Object.entries(card.getFlag(MODULE_ID, FLAG)?.tests ?? {}).find(([, id]) => id === test)?.[0];
+      if (at !== undefined) void inTurn(card, () => card.setFlag(MODULE_ID, FLAG, { done: { [at]: int(message.rolls[0]?.total) >= Number(message.system.difficulty.base) } }));
+    }
+  });
   onFollowed(FLAG, ({ card, at }, { message }) => relay(FLAG, { card, at, test: message?.id ?? "" }));
   onRelay(FLAG, (/** @type {any} */ data, /** @type {string} */ userId) => {
     const card = /** @type {any} */ (game.messages?.get(String(data?.card)));
@@ -192,7 +201,7 @@ export function registerAskTest() {
     const rolled = rolledBy(userId, String(data?.test));
     if (!asked || rolled?.item.uuid !== asked.item) return undefined;
     return inTurn(card, async () => {
-      if (card.getFlag(MODULE_ID, FLAG).done?.[at] === undefined) await card.setFlag(MODULE_ID, FLAG, { done: { [at]: rolled.passed } });
+      if (card.getFlag(MODULE_ID, FLAG).done?.[at] === undefined) await card.setFlag(MODULE_ID, FLAG, { done: { [at]: rolled.passed }, tests: { [at]: String(data.test) } });
     });
   });
 }

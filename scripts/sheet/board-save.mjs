@@ -33,7 +33,7 @@ export function saveValue(doc, path, typed, label) {
   const was = foundry.utils.getProperty(doc ?? {}, path);
   const n = Math.trunc(Number(typed));
   if (!doc?.isOwner || typed === "" || typed === undefined || !Number.isFinite(n) || n === was) return [];
-  return [{ says: t("Value", { name: doc.name, label, n }), run: async () => ({ changes: await change(doc, { [path]: n }) }) }];
+  return [{ says: t("Value", { name: doc.name, label, n }), run: async () => ({ changes: (await change(doc, { [path]: n })).map((c) => ({ ...c, set: true })) }) }];
 }
 
 /**
@@ -59,7 +59,7 @@ async function keepRange(a, b, n) {
   const path = `flags.${MODULE_ID}.field.ranges.${pairKey(one.id, two.id)}`;
   const was = foundry.utils.getProperty(combat, path);
   await setRange({ a: one.id, b: two.id, n });
-  return { changes: [{ uuid: String(combat.uuid), path, was, now: n }] };
+  return { changes: [{ uuid: String(combat.uuid), path, was, now: n, set: true }] };
 }
 
 /** What stands in the fight that a pick of a board changes: the cover, the range, or something in effect. */

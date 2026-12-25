@@ -1395,6 +1395,15 @@
   font-family: inherit;
 }
 
+/* a Difficulty that stands reads as a number, not as a list to pick from */
+.sots-extras.sots-chat .investigator-ability-test select:where(:disabled) {
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 1;
+  appearance: none;
+}
+
 /* the header: portrait, name; the band runs full width under it */
 .sots-extras.sots-chat .message-header {
   align-items: center;

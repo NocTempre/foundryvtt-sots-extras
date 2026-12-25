@@ -1,0 +1,1 @@
+- The Undo of a value saved from a roll's window leaves the value alone when it was changed again since, and says so.

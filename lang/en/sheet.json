@@ -214,6 +214,7 @@
       "Roll": "Roll",
       "SpendOk": "Spend",
       "NoPoints": "{name} has no points left to spend.",
+      "Fewer": "{name} has fewer points left than that.",
       "NoTarget": "Nobody is targeted. Target someone, or set the Difficulty to meet.",
       "PlanHint": "+ puts a point on the stack, − takes one back. Click the stack to roll with it, right click to change the roll first.",
       "Dice": "Dice",

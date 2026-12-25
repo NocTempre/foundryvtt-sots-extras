@@ -239,7 +239,7 @@ const offers = (/** @type {HTMLElement} */ target) => {
   }
   const message = messageOf(target);
   return message?.isOwner ? unusedBest(rollerOf(message)).map((e) => item(e.text, false, () => {
-    void useBest(message, e.id);
+    void inTurn(message, () => useBest(message, e.id));
   })) : [];
 };
 

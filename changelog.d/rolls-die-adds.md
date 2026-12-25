@@ -1,0 +1,1 @@
+- A roll's window counts a best thing in life, and all else on the die, in what it says is added to the die.

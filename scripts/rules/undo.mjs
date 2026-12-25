@@ -1,9 +1,9 @@
 /**
  * A line in the chat for what the module changed on someone's sheet, with an
  * Undo. A number goes back by what was added or taken, so what play did to it
- * since stays; any other value goes back only while nobody has changed it
- * since. The GM may undo any line, a player one that changed only what is
- * theirs; the GM's client makes the writes (relay.mjs).
+ * since stays; one that was set, and any other value, goes back only while
+ * nobody has changed it since. The GM may undo any line, a player one that
+ * changed only what is theirs; the GM's client makes the writes (relay.mjs).
  *
  * A roll's own card has one too, for the points the roll took: they go back to
  * what paid them, and the roll stays as it fell. Deleting the roll gives them
@@ -22,7 +22,7 @@ import { gmIds, onCard, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
-/** @typedef {{uuid: string, path: string, was?: unknown, now?: unknown, row?: string, field?: string, boost?: string, chase?: string}} Change one value of one document, before and after; none for a value that was not there; row and field: for a list, the number in one entry of it; boost: in place of a path, the ability whose boost it is (boost.mjs); chase: the row of a hero whose points for that ability alone, given by the GM, it is (chase.mjs) */
+/** @typedef {{uuid: string, path: string, was?: unknown, now?: unknown, row?: string, field?: string, set?: boolean, boost?: string, chase?: string}} Change one value of one document, before and after; none for a value that was not there; row and field: for a list, the number in one entry of it; set: a number typed in place of another, not added to it; boost: in place of a path, the ability whose boost it is (boost.mjs); chase: the row of a hero whose points for that ability alone, given by the GM, it is (chase.mjs) */
 /** @typedef {{pool: string, n: number, held?: boolean}} Tokens what a party pool gained, or lost below 0; held: earned in a chase */
 /** @typedef {{text?: string, page?: string, blank?: boolean, asks?: boolean, answer?: "yes"|"no"}} Told what the table says a line does: in whose words, the page that allows it, and whether the GM may refuse it, which undoes the line */
 /** @typedef {{on: string, data: Record<string, any>, type?: "Item"}} Ended a temporary effect that was ended, or an item taken off, whole, and the uuid of whose it was */
@@ -172,9 +172,9 @@ export const onTurnBack = (/** @type {typeof turnBack} */ turn) => {
  * @param {Record<string, unknown>} update what the document is updated with so far, by path
  * @returns {boolean} whether it could be: false where it has changed since
  */
-function valueBack(doc, { path, was, now }, update) {
+function valueBack(doc, { path, was, now, set }, update) {
   const at = update[path] ?? valueOf(doc, path);
-  if (typeof was === "number" && typeof now === "number" && typeof at === "number") {
+  if (!set && typeof was === "number" && typeof now === "number" && typeof at === "number") {
     // points spent since they came are gone: a pool goes no lower than it can
     const next = at - now + was;
     update[path] = within(doc, path, at, was, path === "system.pool" ? Math.max(Math.min(at, Number(doc.system.min) || 0), next) : next);
@@ -453,6 +453,9 @@ function drawUndo(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
   if (shown) drawStanding(message, card, undo, told);
 }
 
+/** Whether what a line asks the GM has its answer. */
+const answered = (/** @type {any} */ message) => Boolean(message.getFlag(MODULE_ID, "told")?.answer || message.getFlag(MODULE_ID, "undo")?.done);
+
 export function registerUndo() {
   Hooks.on("preCreateChatMessage", stampPaid);
   // the options of a deletion are shared by all it takes, and Foundry does not say in them that the chat was cleared
@@ -468,6 +471,8 @@ export function registerUndo() {
     const user = game.users?.get(userId);
     if (undo && mayUndo(user) && stands(undo) && !landed(message)) {
       return inTurn(message, async () => {
+        // another GM may have answered first
+        if (data.refused && answered(message)) return;
         if (data.refused) await message.update({ [`flags.${MODULE_ID}.told.answer`]: "no" });
         await putBack(message);
       });
@@ -478,7 +483,7 @@ export function registerUndo() {
   onRelay("answer", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const user = /** @type {any} */ (game.users?.get(userId));
-    if (user?.isGM && message?.getFlag(MODULE_ID, "told")?.asks) return message.update({ [`flags.${MODULE_ID}.told.answer`]: "yes" });
+    if (user?.isGM && message?.getFlag(MODULE_ID, "told")?.asks) return inTurn(message, () => (answered(message) ? undefined : message.update({ [`flags.${MODULE_ID}.told.answer`]: "yes" })));
 
     return undefined;
   });

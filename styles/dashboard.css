@@ -668,6 +668,10 @@
   color: var(--sots-extras-live);
 }
 
+.sots-extras.sots-dashboard .sots-screen-speaker textarea::placeholder {
+  color: color-mix(in srgb, var(--sots-extras-on-night) 80%, transparent);
+}
+
 /* what the players read a hidden speaker as */
 .sots-extras.sots-dashboard .sots-speaks-as {
   display: flex;
@@ -679,6 +683,7 @@
   width: auto;
   padding: 0 var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid currentcolor;
+  background: none;
   color: inherit;
 }
 

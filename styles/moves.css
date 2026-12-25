@@ -56,11 +56,11 @@
 }
 
 /* beside a narrow name one stands on the other */
-.sots-extras :is(.sots-party-faction, .sots-line-row) > .sots-moves {
+.sots-extras :is(.sots-party-faction, .sots-line-row, .sots-screen-name) > .sots-moves {
   flex-direction: column;
 }
 
-.sots-extras :is(.sots-party-faction, .sots-line-row) > .sots-moves > button {
+.sots-extras :is(.sots-party-faction, .sots-line-row, .sots-screen-name) > .sots-moves > button {
   width: 1.25rem;
   height: 0.6875rem;
 }
@@ -73,20 +73,12 @@
   white-space: nowrap;
 }
 
-/* on a scene card they stand at the ends of its name, which wraps between them */
+/* on a scene card they stand at the end of its name, which wraps beside them */
 .sots-extras .sots-screen-tile:is(:hover, :focus-within) .sots-screen-name:has(.sots-moves) {
   display: block;
 }
 
 .sots-extras .sots-screen-name > .sots-moves {
-  display: contents;
-}
-
-.sots-extras .sots-screen-name > .sots-moves > button {
-  float: left;
-}
-
-.sots-extras .sots-screen-name > .sots-moves > button:last-child {
   float: right;
 }
 

@@ -16,6 +16,7 @@ import { print } from "./keep-math.mjs";
 import { keepAwake } from "./pack-awake.mjs";
 import { planOf, still, wholeOf, writtenOf } from "./take-out-math.mjs";
 import { bookIn } from "./scope.mjs";
+import { typeless } from "../sheet/art-math.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { esc, words } from "../text.mjs";
 import { removal } from "../sheet/writes.mjs";
@@ -50,8 +51,8 @@ function writtenIn(cls, source) {
   return { ...writtenOf(own, blankOf(cls, source.type)), ...Object.fromEntries(held.map(([name, at]) => [at, source[at].map((/** @type {any} */ x) => writtenIn(/** @type {any} */ (CONFIG)[name].documentClass, x))])) };
 }
 
-/** The mark of how a document looks now. */
-export const markOf = (/** @type {any} */ doc) => hash(print(writtenIn(doc.constructor, still(doc.toObject()))));
+/** The mark of how a document looks now; a picture whose file has another type looks the same. */
+export const markOf = (/** @type {any} */ doc) => hash(typeless(print(writtenIn(doc.constructor, still(doc.toObject())))));
 
 /** The clue fields that came after 2026.12.23, whose marks held every field there was. */
 const LATER = ["costs", "meant", "place"];

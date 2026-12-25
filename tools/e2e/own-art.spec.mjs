@@ -185,10 +185,13 @@ test("a picture an optimizer gave another type and size shows wherever it was, i
         return [keeper.kept.length, doc.img === img];
       };
       const first = await bring(before, true);
+      // nor does taking the book out leave it for someone's own work
+      const { markOf } = await import(new URL("/modules/sots-extras/scripts/importer/take-out.mjs", location.href).href);
+      const looks = markOf(doc);
       await doc.update({ img: src });
-      return [first, await bring(before), await bring(src)];
+      return [first, [0, markOf(doc) === looks], await bring(before), await bring(src)];
     }, /** @type {const} */ ([made[1], was, now]));
-    expect(again).toEqual([[0, true], [0, true], [0, true]]);
+    expect(again).toEqual([[0, true], [0, true], [0, true], [0, true]]);
 
     // one that changes the type on the way in says where the file went
     const told = await gm.evaluate(async () => {

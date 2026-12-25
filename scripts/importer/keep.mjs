@@ -10,7 +10,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { blank, judge, print } from "./keep-math.mjs";
 import { keepAwake } from "./pack-awake.mjs";
 import { runMake } from "./makers.mjs";
-import { mark, untouched, updateOf, wayBack } from "./report-math.mjs";
+import { isMarkOf, mark, untouched, updateOf, wayBack } from "./report-math.mjs";
 import { rulesNames, rulesValues, setRules } from "../rules/rules.mjs";
 import { storedTables } from "../rules/table-store.mjs";
 import { removal } from "../sheet/writes.mjs";
@@ -52,7 +52,7 @@ export const markedKeys = (/** @type {any} */ doc) => [...marksOf(doc).keys()];
 /** Whether a value an import wrote was changed since; not known for one with no mark. */
 export const changedSince = (/** @type {any} */ doc, /** @type {string} */ key) => {
   const left = marksOf(doc).get(key);
-  return left !== undefined && left !== mark(foundry.utils.getProperty(doc.toObject(), key));
+  return left !== undefined && !isMarkOf(left, foundry.utils.getProperty(doc.toObject(), key));
 };
 /** Whether a value is as good as none: a picture that Foundry or the game system gives every new document is nobody's choice. */
 const isEmpty = (/** @type {unknown} */ v) => blank(v) || (typeof v === "string" && (v === /** @type {any} */ (CONST).DEFAULT_TOKEN || v.replace(/^\//u, "").startsWith(`systems/${game.system?.id}/`)));
@@ -139,7 +139,7 @@ export class Keeper {
       const now = field.read(source);
       const book = field.change ? field.read(wanted) : field.book;
       const left = marks.get(field.key);
-      const how = judge({ left, now: mark(now), book: mark(book), empty: isEmpty(now) && !field.firm });
+      const how = judge({ left: isMarkOf(left, now) ? mark(now) : left, now: mark(now), book: mark(book), empty: isEmpty(now) && !field.firm });
       // before the marks began, the same words in other tags are the book's
       if (how === "same" && typeof now === "string" && now !== book) return { field, how: "write", now, book }; // the same picture, its file of another type
       return { field, how: how === "keep" && left === undefined && typeof now === "string" && plain(now) === plain(book) ? "same" : how, now, book };

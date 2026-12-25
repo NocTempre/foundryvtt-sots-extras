@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { follow, stemOf, typeless } from "../scripts/sheet/art-math.mjs";
-import { mark } from "../scripts/importer/report-math.mjs";
+import { hash } from "../scripts/hash.mjs";
+import { isMarkOf, mark } from "../scripts/importer/report-math.mjs";
 
 const AT = "worlds/one/sots-extras/core-art1";
 
@@ -26,4 +27,11 @@ void test("an import knows its own picture by another type, and no other picture
   assert.equal(mark(`${AT}.webp`), mark(`${AT}.avif`));
   assert.notEqual(mark(`${AT}.webp`), mark(`${AT}2.webp`));
   assert.notEqual(mark("icons/svg/book.svg"), mark("icons/svg/book.webp"));
+});
+
+void test("a mark 2026.12.23 left on a picture is still that picture's, and no other's", () => {
+  const old = hash(JSON.stringify(`${AT}.webp`));
+  assert.ok(isMarkOf(old, `${AT}.webp`));
+  assert.ok(!isMarkOf(old, `${AT}2.webp`));
+  assert.ok(isMarkOf(mark(`${AT}.webp`), `${AT}.avif`));
 });

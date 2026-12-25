@@ -6,21 +6,25 @@
  * file, in our own words.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { RULES } from "./schema.mjs";
+import { RULE_PAGES, RULES } from "./schema.mjs";
 import { changesOf, pageIn, saidBy } from "./sources.mjs";
 import { isDoc, writeDocs } from "./table-docs.mjs";
-import { asRows, EDITS, gridOf, placeOf, wholeNumbers } from "./table-grid.mjs";
+import { asRows, EDITS, gridOf, partNumber, placeOf, wholeNumbers } from "./table-grid.mjs";
 import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, storedTables, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
-import { mayHold } from "../find.mjs";
+import { closestTo, mayHold } from "../find.mjs";
 import { OUT } from "./bands.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts, showPages } from "../sheet/parts.mjs";
+import { AsksToClose } from "../sheet/leaving.mjs";
+import { KeepsTyping } from "../sheet/writes.mjs";
 
 export { RULES, RULES_SETTING };
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = words("Rules");
+const tStyle = words("Style");
 
 const stored = storedRules;
 
@@ -186,18 +190,21 @@ function withStyled(id, typed, before) {
   });
 }
 
+/** What stands under the groups of values: the tables with a sheet of their own, and what a blank value turns off. */
+const LAST = ["sheets", "off"];
+
 /**
  * The table as a form: each value, what it does, its page, and the book's
  * word where the table's differs; blank turns its automation off. A player
  * reads it and changes nothing.
  */
-export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-rules",
     tag: "form",
     classes: ["sots-extras", "sots-frame", "sots-rules"],
     window: { title: "SOTS-EXTRAS.Rules.Title", resizable: true },
-    position: opensAt("note"),
+    position: opensAt("wide", "tall"),
     form: { handler: RulesApp.#onSubmit },
     actions: {
       useBook: RulesApp.#onUseBook,
@@ -209,6 +216,9 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     },
   });
 
+  /** The values and rows as the window opened on them: what differs from them is this GM's own change. */
+  #start = /** @type {{values: Record<string, any>, tables: Record<string, any[]>}} */ ({ values: {}, tables: {} });
+
   /** What the GM has typed and not saved, kept over a re-render: the values, and each table's rows. */
   #draft = /** @type {{values: Record<string, any>, tables: Record<string, any[]>} | null} */ (null);
 
@@ -216,7 +226,10 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #capture() {
     const form = /** @type {HTMLFormElement|null} */ (this.element instanceof HTMLFormElement ? this.element : null);
     if (!form) {
-      this.#draft ??= { values: { ...rulesValues(), ...rulesNames() }, tables: Object.fromEntries(FORM_TABLES.map((id) => [id, getTable(id)])) };
+      if (!this.#draft) {
+        this.#draft = { values: { ...rulesValues(), ...rulesNames() }, tables: Object.fromEntries(FORM_TABLES.map((id) => [id, getTable(id)])) };
+        this.#start = foundry.utils.deepClone(this.#draft);
+      }
       return this.#draft;
     }
     const object = /** @type {any} */ (foundry.utils.expandObject(new foundry.applications.ux.FormDataExtended(form).object));
@@ -263,38 +276,115 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     void this.render();
   }
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/rules.hbs` } };
+  /** The frame, then a part to each group down the side: a row added to a table draws its group alone. */
+  static PARTS = {
+    ...partsOf("rules", ["sheets", "off"]),
+    ...Object.fromEntries(RULE_PAGES.map(({ id }) => [id, { template: `modules/${MODULE_ID}/templates/rules-side.hbs`, scrollable: [""] }])),
+  };
+
+  static TABS = {
+    primary: { initial: "fights", tabs: [...RULE_PAGES.map(({ id }) => id), ...LAST].map((id) => ({ id, label: `SOTS-EXTRAS.Rules.Side.${id}` })) },
+    ...Object.fromEntries(RULE_PAGES.map(({ id, pages }) => [id, { initial: pages[0]?.id, tabs: pages.map((page) => ({ id: page.id, label: `SOTS-EXTRAS.Rules.Page.${page.id}` })) }])),
+  };
 
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const draft = this.#draft ?? this.#capture();
-    /** @type {Record<string, number|string>} */
-    const values = draft.values;
-    /** @type {Record<string, any[]>} */
-    const groups = {};
     const said = bookWord();
     const all = { ...storedTables(), ...draft.tables };
     const gm = Boolean(game.user?.isGM);
-    // what the GM builds and runs foes by is the GM's to read
-    const shown = RULES.filter((r) => gm || r.group !== "foes");
-    for (const r of shown) {
-      const value = values[r.key] ?? "";
+    /** One value's line in the form. */
+    const row = (/** @type {typeof RULES[number]} */ r) => {
+      const value = /** @type {number|string} */ (draft.values[r.key] ?? "");
       const book = mayHold(said.values, r.key);
-      (groups[r.group] ??= []).push({ key: r.key, page: pageOf(r.key), text: Boolean(r.text), picks: r.row ? rowPicks(all[r.row], String(value)) : null, label: labelOf(r.key, all), value, book: book !== undefined && String(book) !== String(value) ? t("BookSays", { value: String(book) }) : "" });
-    }
-    const off = Object.values(groups).flat().filter((r) => r.value === "").map(({ key, label }) => ({ key, label }));
-    const tables = FORM_TABLES.map((id) => ({ ...gridOf(/** @type {import("./table-store.mjs").TableSpec} */ (TABLES[id]), draft.tables[id] ?? [], pageOf(id)), changed: Boolean(said.tables[id]) && !sameRows(id, draft.tables[id], said.tables[id]) }));
-    const sheets = gm ? Object.keys(TABLES).filter((id) => isDoc(TABLES[id])).map((id) => ({ id, title: t(`Table.${id}.Title`), changed: Boolean(said.tables[id]) && !sameRows(id, all[id], said.tables[id]) })) : [];
-    return Object.assign(context, { gm, off, offSays: t("Off", { n: off.length }), groups: Object.entries(groups).map(([g, rows]) => ({ title: t(`Group.${g}`), rows })), tables, sheets });
+      return { key: r.key, page: pageOf(r.key), text: Boolean(r.text), picks: r.row ? rowPicks(all[r.row], String(value)) : null, label: labelOf(r.key, all), value, book: book !== undefined && String(book) !== String(value) ? t("BookSays", { value: String(book) }) : "" };
+    };
+    const isChanged = (/** @type {string} */ id) => Boolean(said.tables[id]) && !sameRows(id, all[id], said.tables[id]);
+    const group = (/** @type {string} */ id) => ({ title: t(`Group.${id}`), rows: RULES.filter((r) => r.group === id).map(row) });
+    const table = (/** @type {string} */ id) => ({ ...gridOf(/** @type {import("./table-store.mjs").TableSpec} */ (TABLES[id]), draft.tables[id] ?? [], pageOf(id)), changed: isChanged(id) });
+    const nav = this._prepareTabs("primary");
+    // what the GM builds and runs foes by is the GM's to read, and a table's own sheet the GM's to open
+    const sides = [
+      ...RULE_PAGES.map(({ id, pages }) => {
+        const tabs = this._prepareTabs(id);
+        return { ...nav[id], pages: pages.filter((page) => gm || page.id !== "foes").map((page) => ({ ...tabs[page.id], groups: (page.groups ?? []).map(group), tables: (page.tables ?? []).map(table), named: (page.groups ?? []).length > 1 })) };
+      }),
+      ...LAST.filter((id) => gm || id !== "sheets").map((id) => nav[id]),
+    ];
+    const off = sides.flatMap((/** @type {any} */ side) => (side.pages ?? []).flatMap((/** @type {any} */ page) => page.groups.flatMap((/** @type {any} */ g) => g.rows).filter((/** @type {any} */ r) => r.value === "").map(({ key, label }) => ({ key, label, on: `${game.i18n?.localize(side.label)}, ${game.i18n?.localize(page.label)}` }))));
+    const sheets = Object.keys(TABLES).filter((id) => isDoc(TABLES[id])).map((id) => ({ id, title: t(`Table.${id}.Title`), changed: isChanged(id) }));
+    return Object.assign(context, { gm, sides, off, offSays: t("Off", { n: off.length }), sheets });
+  }
+
+  /** @override */
+  async _preparePartContext(/** @type {string} */ partId, /** @type {any} */ context, /** @type {any} */ options) {
+    const part = await super._preparePartContext(partId, context, options);
+    return { ...part, side: context.sides.find((/** @type {any} */ side) => side.id === partId) };
+  }
+
+  /** @override */
+  async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onFirstRender(context, options);
+    // the browser can't point at a field on a page that is shut, and then says nothing: the window checks its fields itself
+    this.element.setAttribute("novalidate", "");
+    this.element.addEventListener("input", foundry.utils.debounce(() => {
+      if (this.rendered) this.#showUnsaved();
+    }, 100));
+    // a blank value's line opens the page it is on, and the browser then enters it
+    this.element.addEventListener("click", (/** @type {Event} */ event) => {
+      const line = closestTo(event.target, ".sots-rules-off label");
+      if (line instanceof HTMLLabelElement) this.#turnTo(line.control);
+    });
+  }
+
+  /** Opens the pages a field stands on. */
+  #turnTo(/** @type {HTMLElement|null} */ field) {
+    for (let page = field?.closest(".tab"); page instanceof HTMLElement; page = page.parentElement?.closest(".tab")) this.changeTab(String(page.dataset.tab), String(page.dataset.group));
   }
 
   /** @override */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
-    if (game.user?.isGM) return;
+    showPages(this);
+    if (game.user?.isGM) {
+      this.#showUnsaved();
+      return;
+    }
     for (const f of this.element.querySelectorAll("fieldset")) f.disabled = true;
     for (const b of this.element.querySelectorAll(".sots-rules-body button")) b.remove();
+  }
+
+  /** What this GM changed since the window opened: the values, and the tables. */
+  #changes() {
+    const { values, tables } = this.#capture();
+    return {
+      typed: new Set(RULES.filter(({ key }) => String(values[key] ?? "") !== String(this.#start.values[key] ?? "")).map((r) => r.key)),
+      changed: new Set(FORM_TABLES.filter((id) => !sameRows(id, tables[id], this.#start.tables[id]))),
+    };
+  }
+
+  /** How many changes wait for the Save button. */
+  get unsaved() {
+    if (!game.user?.isGM) return 0;
+    const { typed, changed } = this.#changes();
+    return typed.size + changed.size;
+  }
+
+  /** Says how much is typed and not saved, with a dot on the pages it is on. */
+  #showUnsaved() {
+    if (!game.user?.isGM) return;
+    const { typed, changed } = this.#changes();
+    const n = typed.size + changed.size;
+    const says = this.element.querySelector(".form-footer [role=status]");
+    const waiting = n === 1 ? tStyle("One") : tStyle("Many", { n });
+    if (says) says.textContent = n === 0 ? "" : waiting;
+    const dot = (/** @type {string} */ group, /** @type {string} */ id, /** @type {boolean} */ dirty) => this.element.querySelector(`.sots-tabs [data-group="${group}"][data-tab="${id}"]`)?.classList.toggle("is-dirty", dirty);
+    for (const side of RULE_PAGES) {
+      const dirty = side.pages.filter((page) => RULES.some((r) => page.groups?.includes(r.group) && typed.has(r.key)) || page.tables?.some((id) => changed.has(id)));
+      for (const page of side.pages) dot(side.id, page.id, dirty.includes(page));
+      dot("primary", side.id, dirty.length > 0);
+    }
   }
 
   /**
@@ -305,10 +395,13 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   static async #onSubmit(_event, form, data) {
     if (!game.user?.isGM) return;
+    this.#turnTo(partNumber(form) ?? null);
     if (!wholeNumbers(form)) return;
+    // only what this GM changed: another may have saved since the window opened
+    const { typed, changed } = this.#changes();
     /** @type {Record<string, number|string|null>} */
     const values = {};
-    for (const { key, text } of RULES) {
+    for (const { key, text } of RULES.filter((r) => typed.has(r.key))) {
       const raw = String(data.object[key] ?? "").trim();
       const typedValue = () => {
         if (raw === "") return null;
@@ -316,7 +409,8 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
       };
       values[key] = typedValue();
     }
-    await setRules(values, this.#capture().tables);
+    const { tables } = this.#capture();
+    await setRules(values, Object.fromEntries([...changed].map((id) => [id, tables[id]])));
     await this.close();
   }
 }

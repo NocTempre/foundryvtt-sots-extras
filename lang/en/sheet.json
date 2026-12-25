@@ -62,6 +62,7 @@
         "Used": "{name} uses {talent} ({ability})."
       },
       "Tab": {
+        "hero": "Hero",
         "abilities": "Investigative",
         "general": "General",
         "inventory": "Inventory",
@@ -69,7 +70,7 @@
       },
       "Layout": {
         "Setting": "Hero sheet layout",
-        "Hint": "Page tabs under the hero's name, portrait and tracks, or every box on one page as printed. The sheet's header switches it too.",
+        "Hint": "Page tabs under Health and Morale, or every box on one page as printed. The sheet's header switches it too.",
         "Tabbed": "Page tabs",
         "Full": "Full sheet",
         "ToTabs": "Page tabs",
@@ -636,6 +637,10 @@
     },
     "Special": {
       "Sheet": "Ability: attack, special or Talent",
+      "Page": {
+        "does": "Ability",
+        "attack": "Attack"
+      },
       "Open": "Open this special",
       "Ref": "Rules page",
       "RefHint": "Drop a journal page here to say what it does.",

@@ -1,37 +1,14 @@
 <div class="sots-rules-body">
-  <p class="sots-rules-hint">{{localize "SOTS-EXTRAS.Rules.Intro"}}</p>
-  {{#if off}}
-  <details class="sots-rules-off">
-    <summary>{{offSays}}</summary>
-    <ul>{{#each off}}<li><label for="sots-rules-{{key}}">{{label}}</label></li>{{/each}}</ul>
-  </details>
-  {{/if}}
-  {{#each groups}}
-  <fieldset>
-    <legend>{{title}}</legend>
-    {{#each rows}}
-    <div class="form-group {{#if book}}is-changed{{/if}}">
-      <label for="sots-rules-{{key}}">{{label}}</label>
-      <span class="sots-rules-page">{{page}}</span>
-      {{#if picks}}<select id="sots-rules-{{key}}" name="{{key}}"><option value="">{{localize "SOTS-EXTRAS.Pick.Off"}}</option>{{#each picks}}<option value="{{name}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>{{else if text}}<input id="sots-rules-{{key}}" type="text" name="{{key}}" value="{{value}}">{{else}}<input id="sots-rules-{{key}}" type="number" step="1" name="{{key}}" value="{{value}}">{{/if}}
-      {{#if book}}<p class="sots-rules-book">{{book}} <button type="button" data-action="useBook" data-key="{{key}}">{{localize "SOTS-EXTRAS.Rules.UseBook"}}</button></p>{{/if}}
+  <div class="sots-sided">
+    {{> sotsTabs tabs=sides still=true side=true}}
+    <div class="sots-rules-sides">
+      {{#each sides}}
+      <section class="tab sots-tab sots-rules-side" data-group="{{group}}" data-tab="{{id}}">
+        {{#if pages}}{{> sotsTabs tabs=pages still=true}}{{/if}}
+        <div data-application-part="{{id}}"></div>
+      </section>
+      {{/each}}
     </div>
-    {{/each}}
-  </fieldset>
-  {{/each}}
-  {{#each tables}}
-  <fieldset class="sots-table" data-table="{{id}}">
-    <legend>{{title}} <span class="sots-rules-page">{{page}}</span></legend>
-    {{#if changed}}<p class="sots-rules-book">{{localize "SOTS-EXTRAS.Rules.TableChanged"}} <button type="button" data-action="useBook" data-table="{{id}}">{{localize "SOTS-EXTRAS.Rules.UseBook"}}</button></p>{{/if}}
-    {{> sotsTableGrid}}
-  </fieldset>
-  {{/each}}
-  {{#if sheets}}
-  <fieldset class="sots-rules-sheets">
-    <legend>{{localize "SOTS-EXTRAS.Reference.Title"}}</legend>
-    <p class="sots-rules-hint">{{localize "SOTS-EXTRAS.Rules.Sheets"}}</p>
-    <ul>{{#each sheets}}<li><button type="button" data-action="openTable" data-table="{{id}}">{{title}}</button>{{#if changed}} <small>{{localize "SOTS-EXTRAS.Rules.TableChanged"}}</small>{{/if}}</li>{{/each}}</ul>
-  </fieldset>
-  {{/if}}
-  {{#if gm}}<footer class="form-footer"><button type="submit">{{localize "SOTS-EXTRAS.Rules.Save"}}</button></footer>{{/if}}
+  </div>
+  {{#if gm}}<footer class="form-footer"><span role="status"></span><button type="submit">{{localize "SOTS-EXTRAS.Rules.Save"}}</button></footer>{{/if}}
 </div>

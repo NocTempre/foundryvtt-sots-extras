@@ -1,0 +1,5 @@
+<footer class="sots-style-foot">
+  <span><span class="sots-style-count" role="status">{{foot.says}}</span> <em class="sots-style-warns">{{foot.warns}}</em></span>
+  <button type="button" data-action="restoreAll" data-tooltip="{{localize 'SOTS-EXTRAS.Style.RestoreAllHint'}}" {{#if foot.original}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Style.RestoreAll"}}</button>
+  <button type="button" class="is-main" data-action="save" {{#unless foot.dirty}}disabled{{/unless}}>{{localize "SOTS-EXTRAS.Style.Save"}}</button>
+</footer>

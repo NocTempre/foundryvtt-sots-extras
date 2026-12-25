@@ -3,7 +3,7 @@
  * is the same element in the page before and after, on the hero sheet, the
  * foe sheet and the scene screen.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 
 const NAME = "sots-extras parts check";
 
@@ -54,8 +54,9 @@ test("a change redraws only the parts that show it", async ({ gm }) => {
     expect(all, "the hero sheet's parts").toBe(19);
 
     // a rating typed on a General ability: that box alone
-    await mark(gm, hero);
     const rating = sheet.locator("[data-application-part=general] [data-field=rating]").first();
+    await toPageOf(rating);
+    await mark(gm, hero);
     await rating.fill("3");
     await rating.blur();
     await expect.poll(() => redrawn(gm, hero)).toEqual(["general"]);
@@ -63,6 +64,7 @@ test("a change redraws only the parts that show it", async ({ gm }) => {
     // text half typed in one part stays, with its field, while another part is redrawn
     const words = sheet.locator("[name='flags.sots-extras.sheet.adjectives']");
     await mark(gm, hero);
+    await toPageOf(words);
     await words.pressSequentially("half a thou");
     await gm.evaluate(async (u) => /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u))).setFlag("sots-extras", "sheet.wealth", 4), made.hero);
     await expect(sheet.locator("[name='flags.sots-extras.sheet.wealth']")).toHaveValue("4");

@@ -40,6 +40,15 @@ void test("only styles/frame.css styles a window's frame, and no window override
   assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => /\b_renderFrame\(|header-control/u.test(read(f))), [], "a switch goes on the title bar through _getFrameButtons");
 });
 
+void test("every window has the sheet's ink, paper and lettering", () => {
+  const scripts = filesIn("scripts", ".mjs");
+  const rules = styles.flatMap((f) => [...read(f).matchAll(/(?<names>[^{}]*)\{(?<body>[^{}]*)\}/gu)].map(({ groups }) => ({ names: groups?.names ?? "", body: groups?.body ?? "" })));
+  const has = new Set(rules.filter(({ body }) => body.includes("--sots-extras-ink:")).flatMap(({ names }) => [...names.matchAll(/\.(?<name>sots-(?!extras\b)[\w-]+)/gu)].map((m) => m[1])));
+  const windows = scripts.flatMap((f) => [...read(f).matchAll(/classes: \["sots-extras", (?<names>[^\]]+)\]/gu)].map(({ groups }) => ({ f, names: [...(groups?.names ?? "").matchAll(/"(?<name>[^"]+)"/gu)].map((m) => m[1]) })));
+  assert.ok(windows.length > 15, "the windows were read");
+  assert.deepEqual(windows.filter(({ names }) => !names.some((name) => has.has(name))), [], 'give it the class "sots-frame"');
+});
+
 void test("one place says how large a window opens, draws its tabs, and gives it the edit pen", () => {
   const scripts = filesIn("scripts", ".mjs");
   const own = "scripts/window-size.mjs";
@@ -91,4 +100,34 @@ void test("icons and the names of the ability groups stand out from the paper, b
   const pale = (/** @type {{name: string, color: string}[]} */ list, /** @type {number} */ least) => list.filter(({ color }) => contrast(color, String(START.paper)) < least).map(({ name }) => name);
   assert.deepEqual(pale(marks.filter(({ name }) => !OUTLINED.has(name)), CLEAR.icon), PALE.icons);
   assert.deepEqual(pale(groups, CLEAR.words), PALE.names);
+});
+
+/** The windows of one part, and why. */
+const ONE = new Map([
+  ["scripts/importer/foe-window.mjs", "one text to paste, never drawn again while it is open"],
+  ["scripts/fonts.mjs", "a short form that is never drawn again while it is open"],
+  ["scripts/rules/references.mjs", "one table to read, with nothing to type or scroll"],
+]);
+
+void test("a window draws again only the parts that changed", () => {
+  const drawn = filesIn("scripts", ".mjs").filter((f) => read(f).includes("static PARTS"));
+  const whole = drawn.filter((f) => !/\bRedrawsParts\(/u.test(read(f)));
+  assert.deepEqual(whole.filter((f) => !ONE.has(f)), [], "give it a frame and parts (scripts/sheet/parts.mjs)");
+  assert.deepEqual([...ONE.keys()].filter((f) => !whole.includes(f)), [], "take it off the list");
+});
+
+void test("a window's frame has a place for each of its parts, and no other", () => {
+  const wrong = filesIn("scripts", ".mjs").flatMap((f) => [...read(f).matchAll(/partsOf\("(?<name>[\w-]+)", \[(?<ids>[^\]]*)\]/gu)].flatMap(({ groups }) => {
+    const { name = "", ids = "" } = groups ?? {};
+    const named = [...ids.matchAll(/"(?<id>\w+)"/gu)].map((m) => String(m.groups?.id)).toSorted();
+    const places = [...new Set([...read(`templates/${name}.hbs`).matchAll(/data-application-part="(?<id>\w+)"/gu)].map((m) => String(m.groups?.id)))].toSorted();
+    // a frame that takes its places from a list has one for each part by its make
+    return read(`templates/${name}.hbs`).includes('data-application-part="{{') || JSON.stringify(named) === JSON.stringify(places) ? [] : [`${name}: ${named.join(" ")} / ${places.join(" ")}`];
+  }));
+  assert.deepEqual(wrong, []);
+});
+
+void test("a button that can't be pressed is dimmed by the one value for it", () => {
+  const own = filesIn("styles", ".css").flatMap((f) => [...read(f).matchAll(/(?<selector>[^{}]*):disabled[^{}]*\{[^{}]*opacity: 0?\.\d/gu)].map((m) => `${f}: ${String(m.groups?.selector).trim()}`));
+  assert.deepEqual(own, [], "opacity: var(--sots-extras-shape-off) (styles/values.css)");
 });

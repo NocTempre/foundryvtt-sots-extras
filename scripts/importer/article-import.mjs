@@ -23,7 +23,13 @@ import { writeTable } from "./roll-table.mjs";
 import { extraValues, numbersKey, pageOf, typedExtra, typedNumbers } from "./extras.mjs";
 import { foeFields } from "./foe.mjs";
 import { heroValues, typedHero } from "./hero.mjs";
-import { allegianceUuid, fieldFor, foeReview, noteImport, putAdventure, putFoes, putHero, putItems, reportRules, SHEET_ABILITIES, tellingItems, typedFoe, typedFor, writeFactions, writeJournal, writeNpc } from "./importer.mjs";
+import { allegianceUuid, putItems, writeJournal } from "./book-docs.mjs";
+import { putFoes, writeNpc } from "./book-foes.mjs";
+import { putAdventure } from "./book-adventure.mjs";
+import { putHero } from "./book-hero.mjs";
+import { noteImport, reportRules, writeFactions } from "./book-import.mjs";
+import { SHEET_ABILITIES, typedFoe, typedFor } from "./book-read.mjs";
+import { fieldFor, foeReview, tellingItems } from "./book-review.mjs";
 import { Keeper } from "./keep.mjs";
 import { workedOn } from "./take-out.mjs";
 
@@ -32,8 +38,8 @@ const t = words("Import");
 /** @typedef {{post: number, shape: string, sort?: "adventure"|"ancestry"|"house"|"setting", tag?: "playtest"|"optional", by?: any, foes?: any[], heroes?: any[], ancestry?: import("./ancestry.mjs").AncestryRow, extras?: import("./extras.mjs").ExtraRow[], rules?: Record<string, any>, journal?: boolean, adventure?: import("./story.mjs").Adventure}} Article sort: the list it stands in; rules: the numbers it gives, by rules key; journal: whether its text comes in as a journal; tag: why it is not picked for the GM */
 /** @typedef {{schema: string, site: {id: string, label: string, host: string, by?: string}, reading?: number[], articles: Record<string, Article>}} Site a site's register, register/web/; reading: its posts with nothing to import */
 /** @typedef {{key: string, title: string, link: string, by: string, article: Article, blocks: import("./article.mjs").Block[], read: ReturnType<typeof articleAt>, story: import("./story.mjs").Story|null}} Read an article as fetched, with the adventure it tells; read is null where it has changed since it was measured */
-/** @typedef {import("./importer.mjs").ReviewItem} ReviewItem */
-/** @typedef {import("./importer.mjs").Source} Source */
+/** @typedef {import("./book-review.mjs").ReviewItem} ReviewItem */
+/** @typedef {import("./book-pages.mjs").Source} Source */
 
 /** The lists the articles stand in, in order, each in the colour of what it brings. */
 const SORTS = { folk: "hero", adventure: "ink", ancestry: "ancestry", house: "link", setting: "link" };
@@ -280,7 +286,7 @@ const paragraph = (text) => `<p>${esc(text)}</p>`;
  */
 async function putAncestries(source, list, keeper) {
   const { label } = source.book;
-  const abilities = await putItems(source, KIN.ability, t("Web.AncestryAbilities"), list.map((a) => ({ key: a.key, name: t("AncestryAbility", { name: a.ability }), type: "investigativeAbility", page: 0, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating: 0, pool: 0, min: 0, max: CIRCLES.investigative, notes: a.text.map(paragraph).join("") } })), keeper);
+  const abilities = await putItems({ reg: source, keeper }, { id: KIN.ability, label: t("Web.AncestryAbilities") }, list.map((a) => ({ key: a.key, name: t("AncestryAbility", { name: a.ability }), type: "investigativeAbility", page: 0, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating: 0, pool: 0, min: 0, max: CIRCLES.investigative, notes: a.text.map(paragraph).join("") } })));
   const peoples = list.filter((a) => a.faction.length);
   const factions = peoples.length ? [await writeFactions(source, KIN.origin, peoples.map((a) => ({ name: a.name, html: a.faction.map(paragraph).join("") })), keeper)] : [];
   const rows = [];
@@ -289,7 +295,7 @@ async function putAncestries(source, list, keeper) {
     const people = a.faction.length ? await allegianceUuid(source, a.name) : "";
     rows.push({ key: a.key, name: a.name, type: ORIGIN, page: 0, system: { kind: "ancestry", abilities: [...(own ? [own.uuid] : []), ...a.abilities], forbidden: a.forbidden, factions: people ? [people] : [], stands: a.stands, pieces: a.pieces, note: a.note } });
   }
-  return [abilities, ...factions, await putItems(source, KIN.origin, t("Web.AncestriesPack", { site: label }), rows, keeper, "ancestries", {})];
+  return [abilities, ...factions, await putItems({ reg: source, keeper }, { id: KIN.origin, label: t("Web.AncestriesPack", { site: label }), alone: "ancestries", ownership: {} }, rows)];
 }
 
 /** The kinds the other entries are stamped with. */
@@ -304,16 +310,17 @@ const EXTRA = { profession: "profession", ability: "houseAbility", talent: "hous
  * @param {Keeper} keeper
  */
 async function putExtras(source, list, keeper) {
+  const job = { reg: source, keeper };
   const of = (/** @type {import("./extras.mjs").Extra["kind"]} */ kind) => list.filter((x) => x.kind === kind);
   const results = [];
   const abilities = of("ability").map((x) => ({ key: x.key, name: x.name, type: "investigativeAbility", page: 0, role: roleFrom(Object.fromEntries(x.does.map((flag) => [flag, true]))), system: { categoryId: printed("corruption")?.group ?? "", rating: 0, pool: 0, min: 0, max: CIRCLES.investigative, notes: x.text.split("\n\n").map(paragraph).join("") } }));
-  if (abilities.length) results.push(await putItems(source, EXTRA.ability, t("Web.OwnAbilities"), abilities, keeper));
+  if (abilities.length) results.push(await putItems(job, { id: EXTRA.ability, label: t("Web.OwnAbilities") }, abilities));
   const talents = of("talent").map((x) => ({ key: x.key, name: x.name, type: ABILITY_ITEM, page: 0, system: { kind: "talent", note: x.text } }));
-  if (talents.length) results.push(await putItems(source, EXTRA.talent, t("Web.Talents"), talents, keeper));
+  if (talents.length) results.push(await putItems(job, { id: EXTRA.talent, label: t("Web.Talents") }, talents));
   const spheres = of("sphere").map((x) => ({ key: x.key, name: x.name, type: "equipment", page: 0, system: { categoryId: "sphere", fields: {}, notes: paragraph(x.text) } }));
-  if (spheres.length) results.push(await putItems(source, EXTRA.sphere, CATEGORIES.sphere.name, spheres, keeper));
+  if (spheres.length) results.push(await putItems(job, { id: EXTRA.sphere, label: CATEGORIES.sphere.name }, spheres));
   const names = of("name").map((x) => ({ key: x.key, name: x.name, type: ABILITY_ITEM, page: 0, system: { kind: "talent", ability: x.abilities[0], note: x.text } }));
-  if (names.length) results.push(await putItems(source, EXTRA.name, t("Web.Names"), names, keeper));
+  if (names.length) results.push(await putItems(job, { id: EXTRA.name, label: t("Web.Names") }, names));
   const rows = [];
   for (const x of of("profession")) {
     const own = await Promise.all(x.own.map((key) => stampedItem(source, EXTRA.ability, key)));
@@ -321,7 +328,7 @@ async function putExtras(source, list, keeper) {
     const linked = (/** @type {string} */ key) => own[x.own.indexOf(key)]?.uuid ?? key;
     rows.push({ key: x.key, name: x.name, type: ORIGIN, page: 0, system: { kind: "profession", abilities: [...own.filter(Boolean).map((i) => i.uuid), ...x.abilities], social: x.social, pieces: x.pieces.map((piece) => ({ ...piece, abilities: piece.abilities.map(linked) })), note: x.text } });
   }
-  if (rows.length) results.push(await putItems(source, EXTRA.profession, t("ProfessionsPack", { book: source.book.label }), rows, keeper, "professions", {}));
+  if (rows.length) results.push(await putItems(job, { id: EXTRA.profession, label: t("ProfessionsPack", { book: source.book.label }), alone: "professions", ownership: {} }, rows));
   return results;
 }
 
@@ -417,7 +424,7 @@ export async function writeArticles(site, articles, skip = new Set(), keeper = n
   results.push(...(await putTables(site, source, articles, picked, keeper)));
   for (const a of articles.filter((x) => x.read && x.article.journal && picked(x.key))) {
     const credit = creditOf(site, a);
-    await writeJournal(source, a.key, a.title, [{ name: a.title, type: "text", text: { content: credit + pageOf(a.blocks, esc) }, flags: { [MODULE_ID]: { article: a.key } } }], "article", keeper);
+    await writeJournal({ reg: source, keeper }, a.key, a.title, [{ name: a.title, type: "text", text: { content: credit + pageOf(a.blocks, esc) }, flags: { [MODULE_ID]: { article: a.key } } }], { flag: "article" });
     results.push({ name: a.title, misses: [] });
   }
   for (const tag of new Set(articles.map((a) => a.article.tag ?? ""))) {
@@ -427,13 +434,13 @@ export async function writeArticles(site, articles, skip = new Set(), keeper = n
     if (foes.length) results.push(...(await putFoes(from, foes, [], keeper)));
     for (const { article, read } of ours) {
       const people = await kinOf(source, article.ancestry?.key);
-      for (const hero of read?.heroes ?? []) if (!skip.has(hero.key)) results.push(await putHero(from, hero.key, typedHero(hero, typedFor(source, hero.key)), keeper, people));
+      for (const hero of read?.heroes ?? []) if (!skip.has(hero.key)) results.push(await putHero({ reg: from, keeper }, hero.key, typedHero(hero, typedFor(source, hero.key)), people));
     }
   }
   for (const a of articles) {
     const { adventure } = a.article;
     if (!adventure || !a.story || !picked(adventure.key)) continue;
-    for (const person of a.story.people.filter((p) => picked(p.key))) results.push(await writeNpc(source, person.key, { kind: "npc", scene: person.scene, adventure: adventure.key }, typedPerson(source, person), [], keeper));
+    for (const person of a.story.people.filter((p) => picked(p.key))) results.push(await writeNpc({ reg: source, keeper }, person.key, { kind: "npc", scene: person.scene, adventure: adventure.key }, typedPerson(source, person)));
     const foes = foesHere(source, a);
     const links = adventure.rows.flatMap((r) => (r.foe ? [{ page: r.block, x: 0, y: 0, uuid: foes.get(r.foe)?.uuid ?? "" }] : [])).filter((l) => l.uuid);
     results.push(await putAdventure(source, adventure.key, { title: a.title, blocks: a.story.blocks, links, scenes: a.story.scenes, foes, misses: a.story.unread, credit: creditOf(site, a) }, skip, keeper));

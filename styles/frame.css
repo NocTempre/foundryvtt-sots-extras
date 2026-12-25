@@ -22,6 +22,17 @@
   border-radius: var(--sots-extras-size-bend);
 }
 
+/* the names Foundry's own rules read for a field, set on the field as Foundry's dark interface does, so none is dark on the paper */
+.sots-extras.sots-frame > .window-content :is(input, select, textarea),
+.sots-extras.sots-dressed > .window-content :is(input, select, textarea) {
+  --input-background-color: var(--sots-extras-c-field);
+  --input-text-color: var(--sots-extras-text);
+  --input-border-color: var(--sots-extras-ink);
+  --input-placeholder-color: var(--sots-extras-c-quiet);
+
+  color-scheme: light;
+}
+
 .sots-extras.sots-hero,
 .sots-extras.sots-party,
 .sots-extras.sots-official:not(.sots-foe-text, .sots-lines),
@@ -196,6 +207,15 @@
   }
 }
 
+/* the last button and the last list stand clear of the corner that sizes the window */
+.sots-extras.application > .window-content .form-footer {
+  margin-right: var(--sots-extras-space-16);
+}
+
+.sots-extras.application.sots-fonts > .window-content {
+  padding-bottom: var(--sots-extras-size-tap);
+}
+
 /* one that keeps a head or its buttons in sight: a part of it scrolls, never the whole */
 .sots-extras.application:is(.sots-party, .sots-style, .sots-walk, .sots-roll-dialog, .sots-dressed) > .window-content,
 .sots-extras.application.sots-hero:not(.sots-foe) > .window-content {
@@ -236,4 +256,9 @@
 
 .sots-extras.application.sots-pursuit > .window-resize-handle {
   color: var(--sots-extras-cream);
+}
+
+/* a part's own element, where what is in it is laid out by the window round it */
+.sots-extras .sots-part {
+  display: contents;
 }

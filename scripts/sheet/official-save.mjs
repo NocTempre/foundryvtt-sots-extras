@@ -12,6 +12,7 @@ import { findLayout } from "../importer/sheet-places.mjs";
 import { openPdf, pagePreview, pageRuns } from "../importer/pdf.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "./parts.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -70,7 +71,7 @@ async function journalOf(actor) {
 /**
  *
  */
-export class OfficialSave extends HandlebarsApplicationMixin(ApplicationV2) {
+export class OfficialSave extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-official"],
     window: { title: "SOTS-EXTRAS.Official.SaveTitle", resizable: true },
@@ -78,7 +79,7 @@ export class OfficialSave extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: { sheet: OfficialSave.#onSheet, forget: OfficialSave.#onForget, points: OfficialSave.#onPoints, save: OfficialSave.#onSave },
   });
 
-  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/official-save.hbs`, scrollable: [".sots-official-side", ".sots-official-page"] } };
+  static PARTS = partsOf("official-save", ["page", "sheets", "choices", "foot"], { frame: [".sots-official-side"], page: [""] });
 
   /** @type {any} */
   #actor;

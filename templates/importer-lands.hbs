@@ -1,0 +1,16 @@
+<aside class="sots-importer-lands">
+  {{#if selected.thumb}}<img src="{{selected.thumb}}" alt="">{{/if}}
+  <b>{{selected.label}}</b>
+  {{#each selected.fields}}
+  <label class="sots-importer-reading">
+    <span>{{label}}</span>
+    {{#if flag}}<select data-reading="{{key}}">{{selectOptions @root.yesNo selected=said}}</select>
+    {{else if long}}<textarea data-reading="{{key}}" rows="3">{{said}}</textarea>
+    {{else}}<input type="{{type}}" {{#if (eq type "number")}}step="1"{{/if}} data-reading="{{key}}" value="{{said}}">{{/if}}
+    {{#if (ne said read)}}<small>{{#if read}}{{localize "SOTS-EXTRAS.Import.ReadAs" read=read}}{{else}}{{localize "SOTS-EXTRAS.Import.NotRead"}}{{/if}}</small>{{/if}}
+  </label>
+  {{/each}}
+  {{#each selected.lines}}<small>{{this}}</small>{{/each}}
+  {{#if selected.misses.length}}<small class="sots-importer-misses">{{localize "SOTS-EXTRAS.Import.Missed" fields=selected.misses}}</small>{{/if}}
+  <p class="sots-importer-note">{{#if site}}{{localize "SOTS-EXTRAS.Import.Web.EditAfter"}}{{else}}{{localize "SOTS-EXTRAS.Import.EditAfter"}}{{/if}}</p>
+</aside>

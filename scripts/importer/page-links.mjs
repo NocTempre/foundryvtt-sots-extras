@@ -9,7 +9,8 @@
  * view, and a quick reference's is the page's it is printed on.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { held, ImporterApp, registers } from "./importer.mjs";
+import { registers } from "./book-pages.mjs";
+import { held, ImporterApp } from "./importer.mjs";
 import { pageRefs } from "./page-refs.mjs";
 import { bookIn } from "./scope.mjs";
 import { onCard } from "../chat.mjs";

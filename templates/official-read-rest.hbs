@@ -1,0 +1,11 @@
+<section>
+  {{#if same.length}}
+  <details class="sots-official-same"><summary><h3>{{localize "SOTS-EXTRAS.Official.Same"}} <small>{{sameCount}} <i class="fa-solid fa-caret-right" aria-hidden="true"></i></small></h3></summary>
+    <ul>{{#each same}}<li><b>{{label}}</b> {{value}}</li>{{/each}}</ul>
+  </details>
+  {{/if}}
+  {{#if absent}}
+  <h3>{{localize "SOTS-EXTRAS.Official.Absent"}} <small>{{localize "SOTS-EXTRAS.Official.AbsentHint"}}</small></h3>
+  <p>{{absent}}</p>
+  {{/if}}
+</section>

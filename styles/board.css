@@ -35,7 +35,7 @@
 }
 
 .sots-extras .sots-stack button.sots-stack-step:disabled {
-  opacity: 0.35;
+  opacity: var(--sots-extras-shape-off);
 }
 
 /* the pile: each token a little above the one under it, the count on the top one */
@@ -284,7 +284,7 @@
 }
 
 .sots-extras.sots-board .sots-who input:disabled + img {
-  opacity: 0.2;
+  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras.sots-board .sots-who input:focus-visible + img {
@@ -592,6 +592,11 @@
   font: 400 var(--sots-extras-text-17)/1.4 var(--sots-extras-display);
 }
 
+.sots-extras.sots-board .sots-sum .sots-sum-final input::placeholder {
+  color: inherit;
+  opacity: 0.85;
+}
+
 .sots-extras.sots-board .sots-sum .sots-sum-final input {
   border-color: var(--sots-extras-ink);
   background: var(--sots-extras-ink);
@@ -653,7 +658,7 @@
 }
 
 .sots-extras.sots-board .form-footer button:disabled {
-  opacity: 0.5;
+  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras.sots-board .form-footer button[data-action="ok"],

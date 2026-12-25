@@ -64,6 +64,10 @@
   gap: var(--sots-extras-space-2);
 }
 
+.sots-extras.sots-frame .sots-rules-book button {
+  font: inherit;
+}
+
 .sots-extras.sots-frame .sots-rules-book button,
 .sots-extras.sots-frame .sots-rules-sheets button,
 .sots-extras.sots-frame .sots-table-add,

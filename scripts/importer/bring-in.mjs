@@ -7,6 +7,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { OfficialRead } from "../sheet/official-read.mjs";
 import { heroes, mayMake } from "../sheet/own-heroes.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 import { tableOf } from "../rules/table-docs.mjs";
 import { esc, trimmed, words } from "../text.mjs";
 import { FoeTextApp } from "./foe-window.mjs";
@@ -59,7 +60,7 @@ async function writeJournal(journal, name, content) {
 }
 
 /** Lines pasted, checked, and added to a table or kept in a journal. */
-class LinesApp extends PasteApp {
+class LinesApp extends RedrawsParts(PasteApp) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: `${MODULE_ID}-lines`,
     classes: ["sots-extras", "sots-frame", "sots-official", "sots-lines"],
@@ -68,7 +69,7 @@ class LinesApp extends PasteApp {
     actions: { another: LinesApp.#onAnother, add: LinesApp.#onAdd },
   });
 
-  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/lines.hbs`, scrollable: [".sots-lines-list"] } };
+  static PARTS = partsOf("lines", ["ask", "into", "list", "foot"], { list: [".sots-lines-list"] });
 
   /** @type {{text: string, on: boolean}[]} */
   #lines = [];

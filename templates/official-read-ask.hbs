@@ -1,0 +1,12 @@
+<section class="sots-official-ask">
+  {{#if heroes.length}}
+  <label class="sots-official-onto"><b>{{localize "SOTS-EXTRAS.Official.Onto"}}</b> <select name="hero">{{#each heroes}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+  {{/if}}
+  <h3>{{localize "SOTS-EXTRAS.Official.File"}}</h3>
+  <label class="sots-official-drop {{#if busy}}is-busy{{/if}}"><span>{{localize "SOTS-EXTRAS.Official.Drop"}} <u>{{localize "SOTS-EXTRAS.Official.Choose"}}</u></span><input type="file" name="sheet" accept="application/pdf,.pdf,image/*,text/csv,.csv" {{#if busy}}disabled{{/if}}></label>
+  <p class="sots-official-how">{{localize "SOTS-EXTRAS.Official.What"}}</p>
+  <h3 id="sots-official-code">{{localize "SOTS-EXTRAS.Official.Code"}}</h3>
+  <textarea class="sots-official-code" name="code" rows="3" placeholder="{{localize "SOTS-EXTRAS.Official.Paste"}}" aria-labelledby="sots-official-code" {{#if busy}}disabled{{/if}}>{{code}}</textarea>
+  <p class="sots-official-how">{{localize "SOTS-EXTRAS.Official.CodeHint"}}</p>
+  {{#if status}}<p class="sots-official-note" role="status">{{status}}</p>{{/if}}
+</section>

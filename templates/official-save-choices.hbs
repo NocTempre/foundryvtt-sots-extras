@@ -1,0 +1,17 @@
+<section>
+  <h3>{{localize "SOTS-EXTRAS.Official.Points"}} <small>{{localize "SOTS-EXTRAS.Official.PointsHint"}}</small></h3>
+  <div class="sots-official-switch" role="group" aria-label="{{localize "SOTS-EXTRAS.Official.Points"}}">
+    <button type="button" data-action="points" data-now="" aria-pressed="{{rested}}">{{localize "SOTS-EXTRAS.Official.Rested"}}</button>
+    <button type="button" data-action="points" data-now="now" aria-pressed="{{now}}">{{localize "SOTS-EXTRAS.Official.Now"}}</button>
+  </div>
+  {{#if more.length}}
+  <h3>{{localize "SOTS-EXTRAS.Official.NoRoom"}} <small>{{localize "SOTS-EXTRAS.Official.NoRoomHint"}}</small></h3>
+  {{#each more}}
+  <label class="sots-official-more"><input type="checkbox" name="more" value="{{key}}" {{#if on}}checked{{/if}}><b>{{label}}</b><span>{{text}}</span></label>
+  {{/each}}
+  {{/if}}
+  {{#if picture}}
+  <h3>{{localize "SOTS-EXTRAS.Official.Also"}}</h3>
+  <label class="sots-official-more"><input type="checkbox" name="picture" {{#if pictured}}checked{{/if}}><b>{{localize "SOTS-EXTRAS.Official.Picture"}}</b><span>{{localize "SOTS-EXTRAS.Official.PictureHint"}}</span></label>
+  {{/if}}
+</section>

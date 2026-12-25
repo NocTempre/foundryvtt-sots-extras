@@ -8,6 +8,11 @@
   min-width: 0;
 }
 
+.sots-extras .sots-official-ask {
+  display: grid;
+  gap: var(--sots-extras-space-8);
+}
+
 .sots-extras .sots-official-head {
   display: flex;
   align-items: center;
@@ -81,7 +86,8 @@
   font: 400 var(--sots-extras-text-18) var(--sots-extras-display);
 }
 
-.sots-extras .sots-official-side > :first-child {
+.sots-extras .sots-official-side > :first-child,
+.sots-extras .sots-official-side > section:first-child > :first-child {
   margin-top: 0;
 }
 

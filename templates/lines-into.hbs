@@ -1,0 +1,7 @@
+<section>
+  <h3 id="sots-lines-into">{{localize "SOTS-EXTRAS.WebTools.Into"}}</h3>
+  <div class="sots-lines-into">
+    <select name="table" aria-labelledby="sots-lines-into">{{#each news}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}{{#each had}}<optgroup label="{{label}}">{{#each picks}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</optgroup>{{/each}}</select>
+    {{#if fresh}}<input type="text" name="name" value="{{name}}" aria-label="{{localize "SOTS-EXTRAS.WebTools.TableName"}}">{{/if}}
+  </div>
+</section>

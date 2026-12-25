@@ -408,7 +408,7 @@ async function keepEntry(job, key, entry) {
  * @returns {Promise<Result[]>}
  */
 export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper(), step = () => Promise.resolve(true)) {
-  const worked = await workedOn(reg.book.id);
+  const worked = await workedOn(reg.book.id, keeper.asLeft);
   /** @type {Job} */
   const job = { reg, pdf, pages: new Map(), art: [], lines: [], skip, keeper };
   /** @type {Result[]} */

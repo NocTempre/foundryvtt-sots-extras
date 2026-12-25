@@ -32,6 +32,20 @@ export const cardsIn = (page) => page.evaluate(async () => {
   }
 });
 
+/**
+ * Puts the table on the stage, the map or the board: a world may have been
+ * left on any, and a test that needs another than the stage says so itself.
+ * @param {import("@playwright/test").Page} gm
+ * @param {string|undefined} mode none for a world that has never left the stage
+ * @returns {Promise<string|undefined>} where it stood
+ */
+const tableOn = (gm, mode) => gm.evaluate(async (to) => {
+  const { settings } = /** @type {any} */ (game);
+  const { mode: was, ...stage } = settings.get("sots-extras", "stage") ?? {};
+  if ((was ?? "stage") !== (to ?? "stage")) await settings.set("sots-extras", "stage", { ...stage, mode: to });
+  return was;
+}, mode);
+
 /** @type {import("@playwright/test").Fixtures<TestSeats, WorkerSeats, import("@playwright/test").PlaywrightTestArgs & import("@playwright/test").PlaywrightTestOptions, import("@playwright/test").PlaywrightWorkerArgs & import("@playwright/test").PlaywrightWorkerOptions>} */
 const fixtures = {
   seats: [async ({ browser }, use) => {
@@ -49,7 +63,9 @@ const fixtures = {
     await drawn(seats);
     const from = seats.gm.problems.length;
     const chat = await seats.gm.page.evaluate(() => /** @type {any} */ (game).messages.map((/** @type {any} */ m) => m.id));
+    const stood = await tableOn(seats.gm.page, "stage");
     await use(seats.gm.page);
+    await tableOn(seats.gm.page, stood);
     for (const seat of Object.values(seats)) await cardsIn(seat.page);
     // the system reports a card whose actor is gone on every later load: a test leaves none behind
     await seats.gm.page.evaluate(async (had) => {

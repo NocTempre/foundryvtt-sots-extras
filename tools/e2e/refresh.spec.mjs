@@ -200,6 +200,11 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
     await gm.screenshot({ path: `${SHOTS}/gm-ended.png` });
     await tab.locator("[data-do=endScene]").first().click();
     await expect.poll(pool).toBe(0);
+    // the 0 in the empty place is written like the word under it, light on the scene
+    const zero = stack(gm).locator(".sots-tower i").last();
+    await expect(zero).toHaveText("0");
+    const colorOf = (/** @type {Element} */ e) => getComputedStyle(e).color;
+    await expect.poll(async () => await zero.evaluate(colorOf) === await stack(gm).locator("small").last().evaluate(colorOf)).toBe(true);
     const own = () => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "names").tokens, HERO);
     expect(await own()).toBe(0);
     // its card is posted after the tokens are gone

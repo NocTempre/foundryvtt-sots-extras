@@ -120,7 +120,8 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     await openBoard(gm, "contest");
     const [gms, theirs] = [gm, player].map((page) => page.locator("#sots-extras-chase"));
     const [LEAD, HELPER, FOE] = [`${NAME} lead`, `${NAME} helper`, "runner"];
-    await expect(names(gms, "")).toHaveCount(4);
+    // the three heroes, the one who came late, and the foe
+    await expect(names(gms, "")).toHaveCount(5);
     await expect(gms.locator("[data-action=begin]")).toBeDisabled();
     await put(gms, FOE, "a");
     await put(gms, LEAD, "b");

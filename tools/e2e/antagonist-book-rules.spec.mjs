@@ -132,16 +132,18 @@ test("the lowest rank tests first in a contest unless the GM says otherwise, and
     await setRules(gm, { chaseTest: 4 });
     await openBoard(gm, "contest");
     const app = gm.locator("#sots-extras-chase");
+    // the board calls a hero what the sheet does
+    const HERO = `${NAME} contest hero`;
     await put(app, "Runner", "a");
-    await put(app, "Ada", "b");
+    await put(app, HERO, "b");
     const up = app.locator(".sots-chase-who.is-up .sots-chase-name > b");
     await begin(app);
     // no rank puts the foe first; nobody bolts in a contest, but the pen says who tests next
     await expect(up).toHaveText("Runner");
     await pen(app, true);
-    await light(app, "Ada", "up");
+    await light(app, HERO, "up");
     await pen(app, false);
-    await expect(up).toHaveText("Ada");
+    await expect(up).toHaveText(HERO);
     await gm.evaluate(async () => {
       await /** @type {any} */ (game).settings.set("sots-extras", "contest", null);
       const { openAskTest } = await import(new URL("/modules/sots-extras/scripts/rules/ask-test.mjs", location.href).href);

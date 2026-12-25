@@ -35,6 +35,9 @@ export const esc = (value) => foundry.utils.escapeHTML(textOf(value));
  */
 export const escPlain = (text) => text.replaceAll(/[&<>"']/gu, (c) => `&#${c.charCodeAt(0)};`);
 
+/** A length of time in the reader's language, such as "10 minutes". */
+export const minutesSaid = (/** @type {number} */ n) => new Intl.NumberFormat(game.i18n?.lang, { style: "unit", unit: "minute", unitDisplay: "long" }).format(n);
+
 /** What was typed, without the space around it; anything but text gives an empty string. */
 export const trimmed = (/** @type {unknown} */ value) => (typeof value === "string" ? value.trim() : "");
 

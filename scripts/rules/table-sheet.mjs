@@ -6,7 +6,7 @@
  */
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { WithPen } from "../frame.mjs";
-import { listOf, words } from "../text.mjs";
+import { listOf, minutesSaid, words } from "../text.mjs";
 import { openAskTest } from "./ask-test.mjs";
 import { bandColumns } from "./bands.mjs";
 import { bringIn, mayBring } from "../importer/bring-in.mjs";
@@ -53,7 +53,7 @@ function bandLines(track, rows) {
     if (penalty) says.push(t("Band.penalty", { n: String(penalty) }));
     if (band === 2 && v.healDivisor !== undefined) says.push(t("Band.heal", { n: String(v.healDivisor) }));
     if (band === 2 && v[`${track}Lasting`] !== undefined) says.push(t("Band.lasting", { n: String(v[`${track}Lasting`]) }));
-    if (band === 2 && track === "health" && v.bleedLoss) says.push(t("Band.bleed", { n: String(v.bleedLoss) }));
+    if (band === 2 && track === "health" && v.bleedLoss) says.push(v.bleedEvery ? t("Band.bleedEvery", { n: String(v.bleedLoss), time: minutesSaid(v.bleedEvery) }) : t("Band.bleed", { n: String(v.bleedLoss) }));
     if (band === OUT) says.push(t("Band.out"));
     const does = String(rows[band]?.does ?? "");
     return { name, range: rangeOf(from, to), says: does ? [does] : says };

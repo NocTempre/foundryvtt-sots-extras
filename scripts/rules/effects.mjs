@@ -16,14 +16,14 @@ import { bandPenalty } from "./bands.mjs";
 import { standingOn } from "./does.mjs";
 import { withStanding } from "./does-math.mjs";
 import { blindStatus } from "./blind.mjs";
-import { bareName, changesOf, costOf, fixedId, isTold, LEAST, NOW, onAbility, onFoe, onPerson, readyMade, spiritSide, takesFoe } from "./effect-math.mjs";
+import { bareName, changesOf, costOf, fixedId, EVERY, isTold, LEAST, NOW, onAbility, onFoe, onPerson, readyMade, spiritSide, takesFoe } from "./effect-math.mjs";
 import { rulesValues } from "./rules.mjs";
 import { seesFoe } from "./sees.mjs";
 import { getTable, onRules } from "./table-store.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { change, tell } from "./undo.mjs";
 import table from "./tables/effects.mjs";
-import { esc } from "../text.mjs";
+import { esc, minutesSaid } from "../text.mjs";
 
 /** @typedef {NonNullable<ReturnType<typeof readyMade>> & {of?: string, harm?: {more: number, adds: number, lower: string[]}, changes?: ReturnType<typeof changesOf>, special?: string, quiet?: boolean}} Ready quiet: only the GM knows of it; changes: all it makes, where it makes more than its stat's; special: the id of the foe's special it is of; harm: what goes on besides (harm.mjs); of: the key of the one ability it is for, or the id of the one foe it is against */
 
@@ -51,6 +51,8 @@ const STATES = [
   // what a failed test a beat asks for leaves (group-ask.mjs)
   ["askStunned", "daze", "harder", "add", "maneuverDaze", "removed"],
   ["askHurt", "blood", "climate", "add", "hurtRaise", "removed"],
+  // Foundry's own status, with what it does (defeat.mjs)
+  ["bleeding", "blood", "bleeds", "least", "bleedLoss", "removed"],
 ];
 
 /**
@@ -62,6 +64,8 @@ export const stateRows = () => STATES.map(([key, icon, stat, how, rule, lasts]) 
 /** The moment each length ends at, by Foundry's name for it. Foundry fires its own when a fight ends; the rest are the module's to tell. */
 const ENDS = /** @type {Record<string, string|null>} */ ({ attack: "sotsextras.attack", round: "sotsextras.round", next: "sotsextras.next", fight: "combatEnd", scene: "sotsextras.scene", adventure: "sotsextras.adventure", removed: null });
 const STATUS = "sots-";
+/** The one that is Foundry's own status, under its own icon: the token's menu puts on the same effect. */
+export const BLEEDS = "bleeding";
 /** Foundry's own statuses that a few of them are too, so its rules and the module's for blindness know them. */
 const ALSO = /** @type {Record<string, string>} */ ({ blinded: blindStatus(), held: "restrain", strangled: "silence", prone: "prone" });
 
@@ -70,6 +74,9 @@ export const effectColumns = () => /** @type {Record<string, string[]>} */ (Obje
 
 /** Foundry's list of effects waiting on a moment. */
 const waiting = () => /** @type {any} */ (foundry.documents.ActiveEffect).registry;
+
+/** An effect's data as Foundry's own status alone, before the rules say what it does. */
+let bare = /** @type {any} */ (null);
 
 /** The hook that says some lengths are over: for a fight's, with the fight. */
 export const OVER = `${MODULE_ID}.over`;
@@ -147,6 +154,12 @@ export const isQuiet = (/** @type {any} */ effect) => effect?.showIcon === iconO
 /** Shows the players an effect, or keeps it to the GM. */
 export const setQuiet = (/** @type {any} */ effect, /** @type {boolean} */ quiet) => effect.update({ showIcon: iconOf(quiet) });
 
+/** The statuses an effect marks: its own, and Foundry's where it is one too. */
+function statusesOf(/** @type {Ready} */ { id, special, stat }) {
+  if (special || stat === "boost") return [];
+  return id === BLEEDS ? [BLEEDS] : [STATUS + id, ...(ALSO[id] ? [ALSO[id]] : [])];
+}
+
 /**
  * An effect's data, for an actor or for Foundry's status icons.
  * @param {Ready} ready
@@ -158,7 +171,7 @@ const dataOf = (ready, paid = {}) => ({
   name: ready.n === null ? ready.name : `${ready.name} ${ready.how === "add" && ready.n > 0 ? "+" : ""}${ready.n}`,
   img: ready.icon || "icons/svg/aura.svg",
   // a foe's special in use, and what its ability is boosted by, are the GM's to tell: its card shows them, its token does not
-  statuses: ready.special || ready.stat === "boost" ? [] : [STATUS + ready.id, ...(ALSO[ready.id] ? [ALSO[ready.id]] : [])],
+  statuses: statusesOf(ready),
   showIcon: iconOf(Boolean(ready.special) || ready.stat === "boost" || Boolean(ready.quiet)),
   duration: { expiry: ENDS[ready.lasts] ?? null },
   system: { changes: ready.changes ?? changesOf(ready) },
@@ -180,7 +193,9 @@ export const shownOn = (actor) => /** @type {any[]} */ ([...(actor?.effects ?? [
   // a bond says whose it is in its name
   const from = e.system.changes.some((/** @type {any} */ c) => c.key === `${NOW}.bond`) ? "" : e.getFlag(MODULE_ID, "from");
   const who = from ? /** @type {any} */ (foundry.utils.fromUuidSync(from, { strict: false }))?.name : "";
-  return { id: e.id, name: e.name, img: e.img, color: colorOf(e.getFlag(MODULE_ID, "ability")), ends: who ? (game.i18n?.format("SOTS-EXTRAS.Effects.From", { ends: endOf(e), name: who }) ?? "") : endOf(e), n: numberOf(e) };
+  const every = Number(e.system.changes.find((/** @type {any} */ c) => c.key === EVERY)?.value) || 0;
+  const ends = every ? (game.i18n?.format("SOTS-EXTRAS.Effects.Every", { time: minutesSaid(every), ends: endOf(e) }) ?? "") : endOf(e);
+  return { id: e.id, name: e.name, img: e.img, color: colorOf(e.getFlag(MODULE_ID, "ability")), ends: who ? (game.i18n?.format("SOTS-EXTRAS.Effects.From", { ends, name: who }) ?? "") : ends, n: numberOf(e) };
 });
 
 /** What the effects on an actor come to, with what a foe's specials always do: each stat's number, or true. */
@@ -260,7 +275,7 @@ export async function changeEffect(actor, id, n) {
   }
   const was = numberOf(effect);
   if (was === null) return;
-  await effect.update({ name: `${bareName(effect)} ${/ [+]\d+$/u.test(effect.name) && n > 0 ? "+" : ""}${n}`, system: { changes: effect.system.toObject().changes.map((/** @type {any} */ c) => (c.key.startsWith(`${NOW}.`) && Number(c.value) === was ? { ...c, value: n } : c)) } });
+  await effect.update({ name: `${bareName(effect)} ${/ [+]\d+$/u.test(effect.name) && n > 0 ? "+" : ""}${n}`, system: { changes: effect.system.toObject().changes.map((/** @type {any} */ c) => (c.key.startsWith(`${NOW}.`) && c.key !== EVERY && Number(c.value) === was ? { ...c, value: n } : c)) } });
 }
 
 /**
@@ -293,9 +308,13 @@ function listStatuses() {
   // one that is for a single ability, foe or hero asks which: an icon cannot
   // what a maneuver leaves is Foundry's own to show, or on the card
   const left = new Set(boughtFor("maneuver").map((r) => r.id));
-  const made = readyMades().filter((r) => !left.has(r.id) && r.stat !== "bond" && !spiritSide(r.stat) && !onAbility(r.stat) && !onFoe(r.stat) && !onPerson(r.stat)).map((r, i, all) => ({ ...dataOf(r), id: STATUS + r.id, order: i - all.length, hud: { actorTypes: ["pc", "npc"] } }));
+  const made = readyMades().filter((r) => !left.has(r.id) && r.id !== BLEEDS && r.stat !== "bond" && !spiritSide(r.stat) && !onAbility(r.stat) && !onFoe(r.stat) && !onPerson(r.stat)).map((r, i, all) => ({ ...dataOf(r), id: STATUS + r.id, order: i - all.length, hud: { actorTypes: ["pc", "npc"] } }));
   for (const { id } of [...list]) if (String(id).startsWith(STATUS) && made.every((e) => e.id !== id)) Reflect.deleteProperty(list, id);
   for (const e of made) list[e.id] = e;
+  bare ??= [...list].find((/** @type {any} */ e) => e.id === BLEEDS);
+  const bleeds = kindOf(BLEEDS);
+  // under one id with the numbers or without, so a click takes off what an earlier one put on
+  if (bare) list[BLEEDS] = { ...bare, ...(bleeds ? dataOf(bleeds) : { _id: fixedId(BLEEDS) }) };
 }
 
 /**

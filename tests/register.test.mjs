@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bulletsIn, countDots, isBook, linesIn, numberIn, runOp, stands, wordsIn } from "../scripts/importer/register.mjs";
+import { bulletsIn, countDots, isBook, linesIn, minutesIn, numberIn, runOp, stands, wordsIn } from "../scripts/importer/register.mjs";
 
 const run = (x, y, str, w = str.length * 5) => ({ x, y, w, h: 10, str });
 const BOX = { x0: 0, y0: 0, x1: 300, y1: 100 };
@@ -36,6 +36,11 @@ void test("a number keeps its sign only where that is asked, and may be a word",
   assert.deepEqual([numberIn("twice a day"), numberIn("two of 5"), numberIn("1,200 coins"), numberIn("many")], [2, 5, 1200, null]);
   assert.deepEqual([numberIn("two dozen guards"), numberIn("a dozen"), numberIn("dozen")], [24, 12, 12]);
   assert.deepEqual(wordsIn("lose 4-6 half-eaten pies"), ["lose", "4", "6", "half-eaten", "pies"]);
+});
+
+void test("a length of time comes in minutes, and anything else is a miss", () => {
+  assert.deepEqual(["10 minutes", "two hours", "each hour", "half an hour,", "every half-hour", "a quarter of an hour", "two rounds"].map(minutesIn), [10, 120, 60, 30, 30, 15, null]);
+  assert.equal(runOp({ op: "number", minutes: true, box: BOX, word: [1, 2] }, [run(0, 10, "lose 3"), run(0, 22, "minutes")]), 3);
 });
 
 void test("a text runs on from box to box and page to page, and a narrow column's hyphens can go", () => {

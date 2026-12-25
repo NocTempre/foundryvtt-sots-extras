@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
+import { setPools, tokensNow } from "./pools.mjs";
 
 const NAME = "sots-extras allies check";
 const tracks = { resources: { health: { min: -12, value: 5, max: 5 }, morale: { min: -12, value: 5, max: 5 } } };
@@ -14,7 +15,6 @@ const flags = { "sots-extras": { foe: { refresh: 3 } } };
 
 test("a Friendly token fights on the heroes' side", async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/allies", { recursive: true });
-  const pools = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools"));
   const ids = await stageFight(gm, player, NAME, [
     { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Warfare: 8 } },
     { key: "ally", name: "Ally", type: "npc", system: tracks, flags },
@@ -32,14 +32,14 @@ test("a Friendly token fights on the heroes' side", async ({ gm, player }) => {
     const shot = { ability: "warfare", reach: [] };
     return { helps: names(alliesOf(g.actors.get(hero))), helpsAlly: names(alliesOf(F.fromUuidSync(ally).actor)), swept: names(alsoNear(g.actors.get(hero), "health", shot, { actor: F.fromUuidSync(foe).actor, threshold: 99 }, [foe])), foeSweeps: names(alsoNear(F.fromUuidSync(foe).actor, "health", shot, { actor: g.actors.get(hero), threshold: 99 }, [])) };
   }, /** @type {const} */ ([ids.actors.hero, ids.tokens.ally, ids.tokens.foe]));
-  const tokens = () => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].value);
+  const tokens = () => tokensNow(gm);
   const falls = (/** @type {string} */ key) => gm.evaluate(([combat, id]) => /** @type {any} */ (game).combats.get(combat).combatants.get(id).update({ defeated: true }), /** @type {const} */ ([ids.combat, ids.turns[key]]));
   try {
     await gm.evaluate(async () => {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "rules", { teamDice: 1 });
-      await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "", value: 0, max: 0 }]);
     });
+    await setPools(gm, [{ id: "party", value: 0 }]);
     for (const key of ["ally", "foe", "other"]) await disposition(key, "HOSTILE");
     await expect(side(1).locator("[data-combatant-id]")).toHaveCount(3);
     await disposition("ally", "FRIENDLY");
@@ -59,6 +59,5 @@ test("a Friendly token fights on the heroes' side", async ({ gm, player }) => {
     await expect(turn(gm, "other")).toHaveClass(/is-foe/u);
   } finally {
     await strikeFight(gm, player, ids);
-    await gm.evaluate((was) => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", was), pools);
   }
 });

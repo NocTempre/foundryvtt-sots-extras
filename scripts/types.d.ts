@@ -5,7 +5,6 @@ declare module "@league-of-foundry-developers/foundry-vtt-types/configuration" {
   interface SettingConfig {
     "sots-extras.gumshoePresetVersion": number;
     "sots-extras.themeArt": string;
-    "sots-extras.partyPools": import("./sheet/lists.mjs").Pool[];
     "sots-extras.art": Record<string, string>;
     "sots-extras.rules": Record<string, number>;
     "sots-extras.rulesBooks": Record<string, import("./rules/sources.mjs").Said>;

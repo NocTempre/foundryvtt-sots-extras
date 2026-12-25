@@ -6,6 +6,7 @@
 import { expect, test } from "./fixtures.mjs";
 import { giveFirst } from "./fight-stage.mjs";
 import { drawer, moveTo, navTo } from "./lf.mjs";
+import { closeParty, tokensNow } from "./pools.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{n: number, outs: number[], beats: number, places?: boolean[], clues: number, foes: number}} Played a scene as the module's own list has it */
@@ -39,9 +40,6 @@ export async function savedFight(gm) {
   });
   await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).combat?.combatants.size ?? 0)).toBeGreaterThanOrEqual(1);
 }
-/** @param {Page} gm */
-export const party = (gm) => gm.evaluate(() => Number(/** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].value));
-
 /**
  * Shows every handout and line of the scene, and has each of its people speak.
  * @param {Page} gm
@@ -129,11 +127,10 @@ export async function fight(gm, player, heroName, n, shots) {
     return { fight: c.parent.id, combatant: c.id, token: c.tokenId, name: c.name, health: c.actor.system.resources.health.value, least: Number(c.actor.system.resources.health.min ?? 0), refresh: Number(c.actor.getFlag("sots-extras", "foe")?.refresh ?? 0) };
   });
   const health = () => gm.evaluate((id) => /** @type {any} */ (game).combat.combatants.get(id).actor.system.resources.health.value, foe.combatant);
-  const pool = await party(gm);
-  // the Refresh tokens window that a new scene opens is put away, as a GM would
-  const tokens = gm.locator("#sots-extras-refresh-panel");
-  if (await tokens.isVisible()) await tokens.locator("header [data-action=close]").click();
-  await expect(tokens).toHaveCount(0);
+  const pool = await tokensNow(gm);
+  // the Party sheet that a new scene opens to ask about its tokens is put away
+  await closeParty(gm);
+  await expect(gm.locator(".sots-party")).toHaveCount(0);
   await sidebar(gm, "combat");
   const tracker = gm.locator("#sidebar #combat");
   const offers = gm.locator("#sidebar #chat .chat-message .sots-pass-card", { hasText: "Who goes first?" });
@@ -213,7 +210,7 @@ export async function fight(gm, player, heroName, n, shots) {
   const entry = tracker.locator(`.combatant[data-combatant-id="${foe.combatant}"]`);
   await entry.hover();
   await entry.locator("[data-action=toggleDefeated]").click();
-  await expect.poll(() => party(gm)).toBe(pool + foe.refresh);
+  await expect.poll(() => tokensNow(gm)).toBe(pool + foe.refresh);
   await tracker.locator('button[title="End Combat"]').click();
   await gm.locator("dialog.application button[data-action=yes]").click();
   // the scene's other fights stay, not begun

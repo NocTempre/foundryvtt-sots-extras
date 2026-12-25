@@ -1,6 +1,6 @@
 /*
- * Refresh tokens: the stack every screen shows, the button that takes one and
- * the GM's panel. The token itself is the shared one (sheet.css).
+ * Refresh tokens: the stack every screen shows and the button that takes one; the
+ * GM gives and discards them on the Party sheet (party.css). The token itself is the shared one (sheet.css).
  */
 .sots-extras button.sots-take {
   display: inline-flex;
@@ -98,89 +98,4 @@
   border: var(--sots-extras-size-line-strong) dashed var(--sots-extras-coin);
   background: var(--sots-extras-night);
   color: var(--sots-extras-coin);
-}
-
-/* the GM's panel */
-
-/* shrunk to its title bar, it is as wide as its title, in any font */
-.sots-extras.sots-refresh-panel.minimized {
-  min-width: max-content;
-}
-
-.sots-extras.sots-refresh-panel section {
-  padding: var(--sots-extras-space-7) 0;
-  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-paper-deep);
-}
-
-.sots-extras.sots-refresh-panel .is-asking {
-  margin: calc(-1 * var(--sots-extras-space-8)) calc(-1 * var(--sots-extras-space-8)) 0;
-  padding: var(--sots-extras-space-8);
-  background: color-mix(in srgb, var(--sots-extras-c-turn) 40%, white);
-}
-
-.sots-extras.sots-refresh-panel h3 {
-  margin: 0 0 var(--sots-extras-space-4);
-  border: 0;
-  color: var(--sots-extras-text);
-  font: 700 var(--sots-extras-text-16)/1.2 var(--sots-extras-serif);
-}
-
-.sots-extras.sots-refresh-panel .sots-refresh-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sots-extras-space-6);
-  align-items: center;
-}
-
-.sots-extras.sots-refresh-panel .sots-refresh-row + .sots-refresh-row {
-  margin-top: var(--sots-extras-space-6);
-}
-
-.sots-extras.sots-refresh-panel .sots-refresh-body button {
-  width: auto;
-  min-width: 2rem;
-  min-height: 2rem;
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
-  color: var(--sots-extras-ink);
-  font-family: var(--sots-extras-serif);
-  font-size: var(--sots-extras-text-16);
-}
-
-.sots-extras.sots-refresh-panel .sots-refresh-body button:disabled {
-  opacity: var(--sots-extras-shape-off);
-}
-
-.sots-extras.sots-refresh-panel .sots-refresh-body button.is-main,
-.sots-extras.sots-refresh-panel .sots-refresh-body button[aria-pressed="true"] {
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
-}
-
-.sots-extras.sots-refresh-panel input {
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
-  color: var(--sots-extras-text);
-  font-family: var(--sots-extras-serif);
-}
-
-.sots-extras.sots-refresh-panel input[type="number"] {
-  width: 3.5rem;
-  text-align: center;
-}
-
-.sots-extras.sots-refresh-panel .hint {
-  margin: var(--sots-extras-space-4) 0 0;
-  color: var(--sots-extras-text);
-}
-
-.sots-extras.sots-refresh-panel .sots-refresh-name {
-  display: flex;
-  gap: var(--sots-extras-space-8);
-  align-items: center;
-  padding-top: var(--sots-extras-space-7);
-}
-
-.sots-extras.sots-refresh-panel .sots-refresh-name span {
-  white-space: nowrap;
 }

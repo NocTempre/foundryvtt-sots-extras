@@ -5,13 +5,12 @@
 
 import { changePage, setLine } from "./hero-journal.mjs";
 import { isList, update } from "./lists.mjs";
-import { changePartyPools } from "./pools.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { typeProfession } from "./hero-build.mjs";
 import { factionLink } from "./factions.mjs";
 import { words } from "../text.mjs";
-import { int, whole } from "../numbers.mjs";
+import { int } from "../numbers.mjs";
 import { FOLDED, foldedGroups } from "./hero-view.mjs";
 
 const t = words("Sheet");
@@ -62,13 +61,6 @@ function changeAbility(app, el) {
 }
 
 /**
- * A party pool's name or size; the pools are a world setting, so only a GM changes them.
- * @param {HTMLElement} el
- * @param {{name: string}|{max: number|null}} change
- */
-const changePool = (el, change) => (game.user?.isGM ? changePartyPools((pools) => update("pools", pools, rowId(el, "pool"), change)) : undefined);
-
-/**
  * What each kind of field changes, by its `data-list`.
  * @type {Record<string, (app: HeroSheet, el: HTMLInputElement) => any>}
  */
@@ -83,8 +75,6 @@ const FIELDS = {
   },
   ability: changeAbility,
   gear: (app, el) => /** @type {any} */ (app.document).items.get(rowId(el, "gear"))?.update({ name: el.value.trim() || t("NewGear") }),
-  partyPoolMax: (_app, el) => changePool(el, { max: whole(el.value) }),
-  partyPool: (_app, el) => changePool(el, { name: el.value }),
 };
 
 /**

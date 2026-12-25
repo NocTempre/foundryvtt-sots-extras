@@ -10,7 +10,7 @@
  */
 import { HeroWalk, registerHeroWalk, WALK } from "../sheet/hero-walk.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { openFactions } from "../sheet/party-sheet.mjs";
+import { openParty } from "../sheet/party-sheet.mjs";
 import { needs, pageOf } from "./rules.mjs";
 import { docOf, writeDocs } from "./table-docs.mjs";
 import { isWide, panelId, TableSheet } from "./table-sheet.mjs";
@@ -156,7 +156,7 @@ function group(controls) {
   }])));
   if (game.user?.isGM) {
     tools.factions = { name: "factions", title: "SOTS-EXTRAS.Party.Factions.Tool", icon: "fa-solid fa-people-arrows", order: Object.keys(tools).length, button: true, onChange: () => {
-      void openFactions();
+      void openParty("factions");
     } };
   }
   controls[GROUP] = { name: GROUP, title: "SOTS-EXTRAS.Reference.Title", icon: "fa-solid fa-table-list", order: 100, visible: true, tools };

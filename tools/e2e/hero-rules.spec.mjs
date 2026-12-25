@@ -7,6 +7,7 @@
  */
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 import { bring, expect, test, toTab } from "./fixtures.mjs";
+import { setPools } from "./pools.mjs";
 
 const bands = (/** @type {number[]} */ rises) => [{ name: "Fine" }, { name: "Sore", edge: 1, penalty: rises[0] }, { name: "Bad", edge: 6, penalty: rises[1] }, { name: "Gone", edge: 11 }];
 const RULES = {
@@ -20,7 +21,6 @@ test("ranks count with an empty pool, and points help where the book says", { ta
     { key: "foe", name: "brute", type: "npc", system: { stats: { hitThreshold: 1, armor: 0, alertness: 3 }, resources: { health: { min: -12, value: 30, max: 30 } } } },
     { key: "thug", name: "thug", type: "npc", system: { stats: { hitThreshold: 1, armor: 0 }, resources: { health: { min: -12, value: 30, max: 30 } } } },
   ]);
-  const pools = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools"));
   const set = (/** @type {Record<string, number>} */ to) => gm.evaluate(async ([id, list]) => {
     const a = /** @type {any} */ (game).actors.get(id);
     await a.updateEmbeddedDocuments("Item", Object.entries(list).map(([k, n]) => ({ "_id": a.items.getName(k).id, "system.pool": n })));
@@ -56,8 +56,8 @@ test("ranks count with an empty pool, and points help where the book says", { ta
     await gm.evaluate(async (rules) => {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "rules", rules);
-      await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "Tokens", value: 4, max: 0 }]);
     }, RULES);
+    await setPools(gm, [{ id: "party", value: 4 }]);
 
     // a rank with nothing left in the pool still rolls its die
     await set({ Athletics: 0 });
@@ -173,7 +173,6 @@ test("ranks count with an empty pool, and points help where the book says", { ta
     await expect(note).toBeHidden();
     await close();
   } finally {
-    await gm.evaluate((v) => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", v), pools);
     await strikeFight(gm, player, ids);
   }
 });

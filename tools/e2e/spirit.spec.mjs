@@ -9,6 +9,7 @@
 import { expect, test } from "./fixtures.mjs";
 import { onFaces } from "./layout.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
+import { closeParty, setPools } from "./pools.mjs";
 
 const NAME = "sots-extras spirit";
 const SHOTS = "aia-tmp/shots/spirit";
@@ -25,7 +26,7 @@ const look = (/** @type {Page} */ page) => root(page).evaluate((el) => ["is-spir
 test("heroes cross into the spirit world and back, and each seat sees its own hero's side", { tag: ["@core.24.15.2"] }, async ({ gm, player }) => {
   const seat = await player.evaluate(() => /** @type {any} */ (game).user.id);
   const sizes = [gm.viewportSize(), player.viewportSize()];
-  const was = await gm.evaluate((id) => ({ character: /** @type {any} */ (game).users.get(id).character?.id ?? null, active: /** @type {any} */ (game).scenes.active?.id ?? null, stage: /** @type {any} */ (game).settings.get("sots-extras", "stage"), pools: /** @type {any} */ (game).settings.get("sots-extras", "partyPools"), rules: /** @type {any} */ (game).settings.get("sots-extras", "rules") }), seat);
+  const was = await gm.evaluate((id) => ({ character: /** @type {any} */ (game).users.get(id).character?.id ?? null, active: /** @type {any} */ (game).scenes.active?.id ?? null, stage: /** @type {any} */ (game).settings.get("sots-extras", "stage"), rules: /** @type {any} */ (game).settings.get("sots-extras", "rules") }), seat);
   /** @type {null | (() => Promise<void>)} */
   let party = null;
   /** @type {string[]} */
@@ -49,7 +50,7 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
       await g.scenes.get(scene).activate();
     }, /** @type {const} */ ([journal, scenes[0]]));
     for (const page of [gm, player]) await expect(root(page).locator(".sots-screen-tile.is-hero")).toHaveCount(3);
-    await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", [{ id: "p1", name: "Tokens", value: 5, max: 0 }]));
+    await setPools(gm, [{ id: "p1", value: 5 }]);
     const shoot = async (/** @type {string} */ name) => {
       for (const [who, page] of Object.entries({ gm, player })) {
         await page.mouse.move(700, 300);
@@ -287,13 +288,12 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
       await g.users.get(user).update({ character: before.character });
       await g.scenes.get(before.active)?.activate();
       await g.settings.set("sots-extras", "stage", before.stage);
-      await g.settings.set("sots-extras", "partyPools", before.pools);
       await g.settings.set("sots-extras", "rules", before.rules);
-      // the new scene asked about the tokens left
-      await /** @type {any} */ (foundry).applications.instances.get("sots-extras-refresh-panel")?.close();
       for (const id of ids) await g.actors.get(id)?.delete();
       for (const clerk of g.actors.filter((/** @type {any} */ a) => a.name === "Example clerk")) await clerk.delete();
     }, /** @type {const} */ ([heroes, seat, was]));
+    // the new scene asked about the tokens left
+    await closeParty(gm);
     await party?.();
     await clearMade(gm, NAME);
     for (const [i, page] of [gm, player].entries()) {

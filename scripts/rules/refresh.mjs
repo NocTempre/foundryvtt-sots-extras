@@ -2,7 +2,7 @@
  * Refresh tokens. A foe carries the tokens its stat block gives; when the GM
  * marks it defeated in the combat tracker (or from its sheet), they go onto
  * the party's stack, once per foe. The GM adds those for a challenge or a
- * scene without a fight from the stack's panel (refresh-stack.mjs). A hero
+ * scene without a fight on the Party sheet (party-pools.mjs). A hero
  * takes one with a click beside a spent General ability, the hero's own first;
  * the GM's client moves them (relay.mjs), since it keeps the world's pools.
  * Tokens earned in a chase wait until it ends; when a new scene begins, the GM
@@ -44,7 +44,9 @@ export const heroes = () => /** @type {any[]} */ (game.actors?.contents ?? []).f
  */
 async function put(n) {
   const held = chasing();
-  await changeRefresh((pool) => given(pool, n, held));
+  const left = unused();
+  // a question about tokens that were all used since is not one about these
+  await changeRefresh((pool) => ({ ...given(pool, n, held), ...(left ? {} : { ended: false }) }));
   return { pool: String(refreshPool()?.id), n, ...(held ? { held } : {}) };
 }
 
@@ -125,11 +127,11 @@ export async function release() {
   await tell(null, `<p>${esc(t("Released", { n }))}</p>`);
 }
 
-/** Tokens left on the stack and on the heroes. */
-export const unused = () => {
-  const pool = refreshPool();
-  return whole(pool?.value) + whole(pool?.held) + heroes().reduce((sum, a) => sum + namesOf(a).tokens, 0);
-};
+/** Tokens left on the stack and on the heroes; those a chase holds back are not left over, since nobody could use them yet. */
+export const unused = () => whole(refreshPool()?.value) + heroes().reduce((sum, a) => sum + namesOf(a).tokens, 0);
+
+/** Whether the GM is to say what happens to the last scene's tokens: some are still there. */
+export const asking = () => Boolean(refreshPool()?.ended) && unused() > 0;
 
 /**
  * The scene is over: what nobody used is discarded, or kept for the next.
@@ -148,8 +150,8 @@ export async function endScene(keep) {
   /** @type {import("./undo.mjs").Change[]} */
   const changes = [];
   for (const actor of heroes()) if (namesOf(actor).tokens) changes.push(...(await change(actor, { [OWN]: 0 })));
-  const gone = whole(pool.value) + whole(pool.held);
-  await changeRefresh(() => ({ value: 0, held: 0, ended: false }));
+  const gone = whole(pool.value);
+  await changeRefresh(() => ({ value: 0, ended: false }));
   await tell(null, `<p>${esc(t("Discarded", { n }))}</p>`, { changes, ...(gone ? { tokens: { pool: pool.id, n: -gone } } : {}) });
 }
 
@@ -269,7 +271,7 @@ async function take({ item, n, points: typed }) {
   await before.message.update({ content: `<div class="sots-extras sots-band-card">${html}</div>`, [`flags.${MODULE_ID}.took`]: took, [`flags.${MODULE_ID}.undo`]: { ...before.undo, changes: joined(before.undo.changes, changes), tokens } });
 }
 
-/** A new scene has begun: with tokens left from the one before, the stack's panel asks the GM about them. */
+/** A new scene has begun: with tokens left from the one before, the Party sheet asks the GM about them. */
 async function sceneBegan() {
   if (unused()) await changeRefresh(() => ({ ended: true }));
 }

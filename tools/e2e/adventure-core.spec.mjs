@@ -7,7 +7,8 @@
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { cleanup, importBook } from "./lf.mjs";
-import { SURE, party, playScenes } from "./play.mjs";
+import { SURE, playScenes } from "./play.mjs";
+import { poolsBack, poolsNow, setPools, tokensNow } from "./pools.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const file = process.env.SOTS_PDF_CORE;
@@ -37,9 +38,10 @@ test("the core book's adventure plays from its first scene to its last", { tag: 
   const had = await gm.evaluate(() => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") && j.getFlag("sots-extras", "import")?.book === "core"));
   fs.mkdirSync(SHOTS, { recursive: true });
   const playerId = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
+  const pools = await poolsNow(gm);
   const was = await gm.evaluate((id) => {
     const g = /** @type {any} */ (game);
-    const kept = Object.fromEntries(["dashboard", "stage", "art", "themeArt", "rules", "partyPools"].map((k) => [k, g.settings.get("sots-extras", k)]));
+    const kept = Object.fromEntries(["dashboard", "stage", "art", "themeArt", "rules"].map((k) => [k, g.settings.get("sots-extras", k)]));
     const ids = (/** @type {any} */ c) => c.map((/** @type {any} */ x) => x.id);
     return { kept, scene: g.scenes.active?.id ?? null, character: g.users.get(id).character?.id ?? null, combats: ids(g.combats), left: ids(g.combats.filter((/** @type {any} */ c) => c.started || !c.getFlag("sots-extras", "import"))), messages: ids(g.messages), tokens: g.scenes.contents.flatMap((/** @type {any} */ x) => ids(x.tokens)), foes: g.actors.filter((/** @type {any} */ a) => a.type === "npc").map((/** @type {any} */ a) => ({ _id: a.id, resources: a.toObject().system.resources, effects: ids(a.effects), refreshed: a.getFlag("sots-extras", "foe")?.refreshed ?? false, given: a.getFlag("sots-extras", "foe")?.given ?? null })) };
   }, playerId);
@@ -50,8 +52,8 @@ test("the core book's adventure plays from its first scene to its last", { tag: 
     await gm.evaluate(async () => {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "dashboard", {});
-      await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "Tokens", value: 0, max: 0 }]);
     });
+    await setPools(gm, [{ id: "party", value: 0 }]);
     if (!had) await importBook(gm, { id: "core", label: "Swords of the Serpentine", file });
     const { hero, scenes } = await gm.evaluate(async ([id, sure, name]) => {
       const g = /** @type {any} */ (game);
@@ -88,7 +90,7 @@ test("the core book's adventure plays from its first scene to its last", { tag: 
     expect(end).toEqual({ visited: scenes.map((s) => s.n), clues: played.clues });
     expect(played.fights).toBe(scenes.filter((s) => s.foes).length);
     expect(played.shown).toBeGreaterThan(0);
-    expect(await party(gm)).toBe(played.refresh);
+    expect(await tokensNow(gm)).toBe(played.refresh);
   } finally {
     await player.evaluate(async () => {
       const F = /** @type {any} */ (foundry);
@@ -125,6 +127,7 @@ test("the core book's adventure plays from its first scene to its last", { tag: 
       for (const m of g.messages.filter((/** @type {any} */ x) => !before.messages.includes(x.id))) await m.delete();
       for (const [k, v] of Object.entries(before.kept)) await g.settings.set("sots-extras", k, v);
     }, /** @type {const} */ ([was, playerId]));
+    await poolsBack(gm, pools);
     await gm.evaluate(async (name) => {
       for (const a of /** @type {any} */ (game).actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
     }, HERO);

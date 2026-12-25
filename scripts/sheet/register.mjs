@@ -23,7 +23,7 @@ import { MODULE_ID } from "./pack.mjs";
 import { birthFlags } from "./abilities.mjs";
 import { linkNotes, notePages } from "./notes.mjs";
 import { placeOf } from "./ability-groups.mjs";
-import { PARTY_POOLS } from "./pools.mjs";
+import { POOLS } from "./pools.mjs";
 import { TEMPORARY } from "./temporary.mjs";
 import { registerThresholds } from "./threshold.mjs";
 import { PRESET_ID } from "../gumshoe/preset.mjs";
@@ -84,17 +84,6 @@ export function registerSheets() {
       default: [],
       onChange: redrawHeroes,
     }));
-    game.settings?.register(MODULE_ID, PARTY_POOLS, {
-      scope: "world",
-      config: false,
-      type: Array,
-      default: [{ id: "party", name: "", value: 0, max: 0 }],
-      onChange: () => {
-        HeroSheet.showPartyPools();
-        void showMini();
-        followTokens();
-      },
-    });
     const { DocumentSheetConfig } = foundry.applications.apps;
     // the system's actor types are not in fvtt-types
     DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, HeroSheet, { types: /** @type {any} */ (["pc"]), makeDefault: true, label: "SOTS-EXTRAS.Sheet.HeroLabel" });
@@ -105,6 +94,7 @@ export function registerSheets() {
       sotsGroup: `modules/${MODULE_ID}/templates/hero-group.hbs`,
       sotsSwords: `modules/${MODULE_ID}/templates/swords.hbs`,
       sotsPlan: `modules/${MODULE_ID}/templates/plan.hbs`,
+      sotsTower: `modules/${MODULE_ID}/templates/tower.hbs`,
       sotsTemporary: `modules/${MODULE_ID}/templates/temporary.hbs`,
       sotsTake: `modules/${MODULE_ID}/templates/take.hbs`,
       sotsSame: `modules/${MODULE_ID}/templates/same.hbs`,
@@ -160,6 +150,21 @@ export function registerSheets() {
       HeroSheet.showJournal(page.parent);
     });
   }
+  // what shows the party's tokens, or offers them, follows the Party that keeps them
+  const pooled = () => {
+    HeroSheet.showPartyPools();
+    void showMini();
+    followTokens();
+  };
+  Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => {
+    if (actor.type === "party" && changes.flags?.[MODULE_ID]?.[POOLS]) pooled();
+  });
+  for (const hook of ["createActor", "deleteActor"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ actor) => {
+      if (actor.type === "party") pooled();
+    });
+  }
+  Hooks.on(/** @type {any} */ ("sotsExtrasParty"), pooled);
   // what a temporary ability's points are good for stands on the party's list
   Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => {
     if (actor.type === "party" && changes.flags?.[MODULE_ID]?.[TEMPORARY]) redrawHeroes();

@@ -345,3 +345,32 @@ void test("the tally can be set: tests made, a point not spent, how someone left
   assert.equal(closed(open, []).ask?.what, "stay", "else it is still asked");
   assert.equal(closed(upSet(dropped(open, "r", { to: "a" }), "r"), []).up, "r");
 });
+
+/** A contest of two sides, begun. */
+const contest = (/** @type {any[]} */ ...rows) => started(contestFrom({ kind: "contest", rules: [all("fail")], rows }));
+
+void test("a contest of two sides: in turn by rank, a foe first with none, until whoever fails leaves a side with nobody", () => {
+  let c = contest(row("ada", "b", 3), row("guard", "a", 8, { foe: true }), row("stranger", "a", null));
+  assert.deepEqual(order(c), ["stranger", "ada", "guard"]);
+  c = run(c, ["stranger", 0], ["ada", 2], ["guard", -1]);
+  assert.deepEqual([at(c, "guard").out.why, c.ask, c.over, c.round, c.up], ["out", null, null, 2, "stranger"]);
+  c = run(c, ["stranger", -3]);
+  assert.deepEqual(c.over, ["ada"]);
+  assert.equal(chose(c, "guard", "fight"), c, "nobody was chased, so nobody says what they do now");
+});
+
+void test("a contest needs someone on each side, and offers only the rules it has", () => {
+  assert.deepEqual(missingOf(rulesFrom([all("fail")]), [], "contest")?.key, "someone");
+  const single = contestFrom({ kind: "contest", rules: [all("fail")], rows: [row("ada", "b", 3)] });
+  assert.deepEqual(missingOf(single.rules, single.rows, "contest"), { key: "side", box: "a", tab: "who" });
+  assert.equal(missingOf(single.rules, contestFrom({ rows: [row("ada", "b", 3), row("sly", "a", 1)] }).rows, "contest"), null);
+  assert.deepEqual(inBucket(single.rules, "contest"), ["key", "diff", "link"]);
+});
+
+void test("everyone put on one side is no win in a contest: the pen stays on until the other has someone", () => {
+  const open = opened(contest(row("ada", "b", 3), row("sly", "a", 1)));
+  const gone = dropped(open, "sly", { to: "b" });
+  assert.equal(closed(gone, []), gone);
+  assert.deepEqual([closed(dropped(gone, "sly", { to: "a" }), []).open, closed(dropped(gone, "sly", { to: "a" }), []).over], [false, null]);
+  assert.deepEqual(closed(dropped(open, "sly", { to: "" }), []).over, ["ada"], "taken out is out of it");
+});

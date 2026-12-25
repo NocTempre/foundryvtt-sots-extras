@@ -1,5 +1,6 @@
 /**
- * How a chase goes: who tests next, who goes together, who is out, how far
+ * How a chase goes, or a contest of two sides, which is one without leads or
+ * anyone to catch: who tests next, who goes together, who is out, how far
  * ahead each is, and when it ends. What the GM runs it by are its rules
  * (chase-rules.mjs); a race is a chase with everyone on one side and a round
  * limit. It goes round by round: whoever bolts, then the lowest rank.
@@ -24,8 +25,9 @@ import { int } from "../numbers.mjs";
 /** @typedef {{id: string, text: string, won: boolean, does: ""|"harder"|"own", by: number}} Act something else done on this turn: its card, whether it worked, and what it does here */
 /** @typedef {{key: string, data: Record<string, string|number>}} Said a line to show, by its key in the lang file */
 /** @typedef {{what: "stay", id: string}|{what: "scatter"}|{what: "fight"}} Ask what the GM has to say before it goes on */
+/** @typedef {import("./chase-rules.mjs").Kind} Kind */
 /**
- * @typedef {{kind: "chase", round: number, rules: Rule[], both: boolean, from: number, up: string|null, begun: boolean, more: number, acts: Act[], used: Record<string, string>, ask: Ask|null, fight: ""|Side|"none", choices: Record<string, string>, said: Said[], rows: Row[], over: string[]|null, made: Record<Side, number>, dry: Side[], open: boolean, led: boolean}} Contest
+ * @typedef {{kind: Kind, round: number, rules: Rule[], both: boolean, from: number, up: string|null, begun: boolean, more: number, acts: Act[], used: Record<string, string>, ask: Ask|null, fight: ""|Side|"none", choices: Record<string, string>, said: Said[], rows: Row[], over: string[]|null, made: Record<Side, number>, dry: Side[], open: boolean, led: boolean}} Contest
  * round: 0 while it is set up; both: whether it began with someone on each side, so that a side wins once nobody is left on the other; from: the round leads count from;
  * more: other things done with no card; used: each side's Investigative point this round; fight: who won, where it ended in one;
  * choices: what each of the losers does, by row; over: the winners; made: the tests each side made; dry: whose points were gone after the last;
@@ -43,7 +45,7 @@ const PERSON = { id: "", name: "", uuid: "", foe: false, side: "", key: "", abil
  * @param {any} c
  * @returns {Contest}
  */
-export const contestFrom = (c) => ({ ...BLANK, ...c, kind: "chase", rules: rulesFrom(c?.rules), rows: (Array.isArray(c?.rows) ? c.rows : []).map((/** @type {any} */ r) => ({ ...PERSON, ...r, out: r?.out && typeof r.out === "object" ? r.out : null })) });
+export const contestFrom = (c) => ({ ...BLANK, ...c, kind: c?.kind === "contest" ? "contest" : "chase", rules: rulesFrom(c?.rules), rows: (Array.isArray(c?.rows) ? c.rows : []).map((/** @type {any} */ r) => ({ ...PERSON, ...r, out: r?.out && typeof r.out === "object" ? r.out : null })) });
 
 export const rowOf = (/** @type {Contest} */ c, /** @type {string|null} */ id) => c.rows.find((r) => r.id === id);
 
@@ -71,6 +73,9 @@ export const isIn = (/** @type {Row} */ r) => Boolean(r.side) && !r.out;
 
 /** Whether each side has someone in it. */
 export const bothSides = (/** @type {{rows: Row[]}} */ { rows }) => SIDES.every((side) => rows.some((r) => isIn(r) && r.side === side));
+
+/** Whether a contest has a side nobody was ever put on: that is no win for the other. */
+export const isShort = (/** @type {Contest} */ c) => c.kind === "contest" && !SIDES.every((side) => c.rows.some((r) => r.side === side));
 
 /**
  * @param {Contest} c
@@ -306,7 +311,7 @@ function drop(c, id, why, by) {
 
 /** What leaving it is called, by who does and whether anyone is after them. */
 export const whyOut = (/** @type {Contest} */ c, /** @type {Row} */ r) => {
-  if (!c.both) return /** @type {const} */ ("out");
+  if (!c.both || c.kind === "contest") return /** @type {const} */ ("out");
   return /** @type {Why} */ (r.side === "a" ? "caught" : "behind");
 };
 
@@ -548,7 +553,7 @@ export function scattered(c, followed) {
 
 /** Those who lost a chase, and so say what they do: the caught, else whoever pursued. */
 export const losersOf = (/** @type {Contest} */ c) => {
-  if (!c.both) return [];
+  if (!c.both || c.kind === "contest") return [];
   const caught = c.rows.filter((r) => r.side === "a" && r.out?.why === "caught");
   return caught.length ? caught : c.rows.filter((r) => r.side === "b");
 };

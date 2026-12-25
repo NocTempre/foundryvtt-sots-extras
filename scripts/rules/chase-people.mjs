@@ -34,9 +34,12 @@ import { int } from "../numbers.mjs";
 export const MALUS = "malus";
 /** The flag that marks an actor as a vehicle. */
 export const VEHICLE = "vehicle";
-const PREPARED = "preparedness";
+export const PREPARED = "preparedness";
 const USUAL = "athletics";
 const t = words("Pursuit");
+
+/** The words of the board: a contest has its own for some, under InContest. */
+export const wordsFor = (/** @type {{kind: string}|null} */ c) => (/** @type {string} */ key, /** @type {Record<string, any>} */ data = {}) => t(c?.kind === "contest" && game.i18n?.has(`SOTS-EXTRAS.Pursuit.InContest.${key}`) ? `InContest.${key}` : key, data);
 
 seedTable("chaseAbilities", () => [USUAL, "burglary", PREPARED, "sorcery"].map((key) => ({ key, name: registered(key)?.name ?? key })));
 
@@ -60,22 +63,34 @@ export const rankIn = (/** @type {any} */ actor, /** @type {string} */ key) => {
   return key === MALUS ? null : (poolOf(actor, key)?.max ?? null);
 };
 
-/** Every ability someone may test with, by key, their own pool last. */
-export function testsWith(/** @type {any} */ actor) {
+/** Whether a foe has points in an ability, its own or a boost. */
+const hasIn = (/** @type {any} */ actor, /** @type {string} */ key) => Boolean(poolOf(actor, key)) || boostOf(actor, key) > 0;
+
+/**
+ * Every ability someone may test with, by key, their own pool last. A foe turns that pool into an ability before a chase begins; in a
+ * contest it pays from it as it tests, so there it has only those with points of their own beside it (SotS p. 158).
+ * @param {Contest} c
+ * @param {any} actor
+ */
+export function testsWith(c, actor) {
   const all = isHero(actor)
     ? /** @type {any[]} */ (actor.items.contents).filter((i) => i.type === "generalAbility" && !i.system.linkToResource).map((i) => [abilityKey(i, MODULE_ID), i.name])
-    : getTable("abilityGroups").filter((g) => g.kind === "general").flatMap((g) => /** @type {any[]} */ (g.abilities ?? [])).map((a) => [a.key, a.name]);
+    : getTable("abilityGroups").filter((g) => g.kind === "general").flatMap((g) => /** @type {any[]} */ (g.abilities ?? [])).map((a) => [a.key, a.name]).filter(([key]) => !paysAsItGoes(c, actor) || hasIn(actor, key));
   return /** @type {Record<string, string>} */ (Object.fromEntries([...all.filter(([key]) => key), ...(malusOf(actor) ? [[MALUS, abilityName(MALUS, actor)]] : [])]));
 }
 
 /** Whether the books list an ability for a chase: the short list the GM keeps in the Rules values. */
 export const isListed = (/** @type {string} */ key) => key === MALUS || getTable("chaseAbilities").some((row) => row.key === key);
 
+/** Whether someone is a foe that pays for its tests from its own pool. */
+const paysAsItGoes = (/** @type {Contest} */ c, /** @type {any} */ actor) => c.kind === "contest" && !isHero(actor) && Boolean(malusOf(actor));
+
 /** What someone tests with: the one ability for their side, where they have it, else their own pick. */
 const keyFor = (/** @type {Contest} */ c, /** @type {Row} */ r) => {
   const key = ruleFor(c.rules, "key", r.side)?.key ?? "";
-  if (key && (key !== MALUS || malusOf(actorOf(r)))) return key;
-  return r.key || USUAL;
+  const actor = actorOf(r);
+  const picked = key && (key !== MALUS || malusOf(actor)) ? key : r.key || USUAL;
+  return paysAsItGoes(c, actor) && !hasIn(actor, picked) ? MALUS : picked;
 };
 
 /**
@@ -122,11 +137,11 @@ const specialsOf = (/** @type {Row} */ r) => {
   }).filter((s) => !s.only);
 };
 
-/** Those that say how much they add. */
-export const specialsFor = (/** @type {Row} */ r) => specialsOf(r).filter((s) => s.n > 0);
+/** Those that say how much they add: to a chase, so none does in a contest. */
+export const specialsFor = (/** @type {Contest} */ c, /** @type {Row} */ r) => (c.kind === "chase" ? specialsOf(r).filter((s) => s.n > 0) : []);
 
 /** Those that do not say yet: the GM may, on the foe's own special. */
-export const specialsBlank = (/** @type {Row} */ r) => specialsOf(r).filter((s) => s.n <= 0);
+export const specialsBlank = (/** @type {Contest} */ c, /** @type {Row} */ r) => (c.kind === "chase" ? specialsOf(r).filter((s) => s.n <= 0) : []);
 
 /** The fewest of a foe's own points that come to one Investigative point; null where it has too few, or none. */
 export function boughtPoint(/** @type {any} */ actor) {

@@ -98,12 +98,6 @@
   object-position: top;
 }
 
-/* what a roll was, under it in a contest */
-.sots-extras.sots-contest td i {
-  display: block;
-  font-size: var(--sots-extras-text-14);
-}
-
 /* a tool on the web: a link in the page's own ink, for the link colour is a book's page */
 .sots-extras.sots-reference .sots-reference-web {
   color: inherit;
@@ -130,108 +124,6 @@
   color: var(--sots-extras-ink);
   font: var(--sots-extras-text-14) var(--sots-extras-serif);
   white-space: nowrap;
-}
-
-/* a contest, chase or race under way */
-.sots-extras.sots-contest .sots-contest-round {
-  margin: 0 0 var(--sots-extras-space-6);
-  font-size: var(--sots-extras-text-18);
-  font-variant: small-caps;
-}
-
-.sots-extras.sots-contest .sots-contest-over {
-  margin: 0 0 var(--sots-extras-space-6);
-  color: var(--sots-extras-ink);
-  font-size: var(--sots-extras-text-18);
-  font-weight: 600;
-}
-
-.sots-extras.sots-contest input[type="number"] {
-  width: 3rem;
-  background: none;
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  color: inherit;
-  text-align: center;
-}
-
-.sots-extras.sots-contest .sots-reference-body button[data-action] {
-  display: inline-flex;
-  width: auto;
-  min-height: 1.75rem;
-  background: var(--sots-extras-cream);
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  color: var(--sots-extras-text);
-}
-
-.sots-extras.sots-contest .sots-reference-body {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.sots-extras.sots-contest .sots-contest-rows {
-  flex: 0 1 auto;
-  min-height: 0;
-}
-
-.sots-extras.sots-contest .sots-contest-set {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sots-extras-space-8);
-  align-items: center;
-}
-
-.sots-extras.sots-contest .sots-contest-set input[type="number"] {
-  height: 1.75rem;
-  font-size: var(--sots-extras-text-16);
-}
-
-.sots-extras.sots-contest select {
-  width: auto;
-  height: 1.75rem;
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
-  color: var(--sots-extras-text);
-}
-
-.sots-extras.sots-contest td > select {
-  display: block;
-  margin-inline: auto;
-}
-
-.sots-extras.sots-contest .sots-reference-body button[data-action="up"] {
-  width: 1.75rem;
-  padding: 0;
-}
-
-.sots-extras.sots-contest .sots-reference-body button[data-action="up"][aria-pressed="true"] {
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-on-fill);
-}
-
-.sots-extras.sots-contest .sots-reference-body button[data-action="roll"] {
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-on-fill);
-}
-
-.sots-extras.sots-contest .sots-contest-this,
-.sots-extras.sots-contest .sots-contest-do {
-  white-space: nowrap;
-}
-
-.sots-extras.sots-contest tr.is-out td {
-  opacity: 0.55;
-}
-
-.sots-extras.sots-contest tr.is-now td {
-  background: var(--sots-extras-paper-deep);
-}
-
-.sots-extras.sots-contest .sots-contest-end {
-  flex: none;
-  align-self: flex-start;
-  margin-top: var(--sots-extras-space-8);
 }
 
 .sots-extras .sots-assist-card button {

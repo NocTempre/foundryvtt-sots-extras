@@ -129,16 +129,17 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   }
 
   /**
-   * Begins setting one up: with nobody in it and no rule, or as a beat has it.
+   * Begins setting one up: with nobody in it, and no rule but the one a contest is, or as a beat has it.
    * @param {Beat|null} [beat]
+   * @param {import("./chase-rules.mjs").Kind} [kind]
    */
-  setUp(beat = null) {
+  setUp(beat = null, kind = "chase") {
     this.#held = "";
     this.#full = "";
     this.#says = [];
     this.#beat = beat;
     if (!beat?.chase) {
-      this.draft = synced(contestFrom({ rows: people() }));
+      this.draft = synced(contestFrom({ kind, rows: people(), rules: kind === "contest" ? [{ rule: "fail", on: "all" }] : [] }));
       return;
     }
     const { draft, gone } = fromBeat(beat.chase);
@@ -216,6 +217,10 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     showPages(this);
     this.element.dataset.page = String(this.tabGroups.primary);
     if (this.window.title) this.window.title.textContent = this.title;
+    const contest = this.now?.kind === "contest";
+    const icon = /** @type {HTMLElement|undefined} */ (/** @type {any} */ (this.window).icon);
+    icon?.classList.toggle("fa-scale-balanced", contest);
+    icon?.classList.toggle("fa-person-running", !contest);
     this.#open(this.#held.startsWith(RULE) ? { rule: /** @type {RuleId} */ (this.#held.slice(RULE.length)), from: "" } : null);
     // the pen is for one under way: one being set up can always be changed, and one that is over no more
     const pen = /** @type {HTMLButtonElement|null} */ (this.element.querySelector(":scope > .window-header [data-action=editBoard]"));
@@ -402,7 +407,7 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   /** @this {PursuitApp} */
   static async #onBegin() {
     const d = this.draft;
-    if (!d || !gm() || missingOf(d.rules, d.rows)) return;
+    if (!d || !gm() || missingOf(d.rules, d.rows, d.kind)) return;
     this.draft = null;
     // whoever is up tests there
     this.changeTab("who", "primary");

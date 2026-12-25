@@ -9,7 +9,7 @@ import { SHOWS } from "../sheet/board-parts.mjs";
 import { crewNames, gm, iconOf, sideColor } from "./chase-draw.mjs";
 import { openFight } from "./chase-fight.mjs";
 import { crewOf, inOrder, isTie, losersOf, otherActs, partyOf, stillStands } from "./chase-math.mjs";
-import { MALUS, abilityOf, actorOf, boughtPoint, goingCosts, isHero, nameList, pays, specialsBlank, specialsFor } from "./chase-people.mjs";
+import { MALUS, abilityOf, actorOf, boughtPoint, goingCosts, isHero, nameList, pays, specialsBlank, specialsFor, wordsFor } from "./chase-people.mjs";
 import { ruleFor } from "./chase-rules.mjs";
 import { malusOf } from "./malus.mjs";
 import { endingOf, sumOf } from "./chase.mjs";
@@ -60,8 +60,8 @@ function extrasOf(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type 
   const short = (/** @type {{can: boolean, cost: number, poolId: string}} */ s) => (s.can && s.poolId === pool?.id && s.cost + (sum.point?.cost ?? 0) > pool.value ? t("NotBoth", { pool: pool.name }) : "");
   return {
     points: bonus && !used ? pointsFor(actor, sum.point ? look.turn.point : "", taken) : [], noPoint: !sum.point, bonus: signed(bonus), pointed: Boolean(bonus) && (hero || !gm() || Boolean(boughtPoint(actor)) || Boolean(used)), used: used ? t("PointUsed", { name: used }) : "",
-    specials: specialsFor(r).map((s) => ({ ...s, n: signed(s.n), short: short(s), on: sum.special?.id === s.id, says: specialName(s) })), noSpecial: !sum.special, malus: paletteColor("foe"),
-    blank: gm() && !hero ? specialsBlank(r).map((s) => ({ id: s.id, name: specialName(s), on: look.turn.other === s.id })) : [], other: Boolean(look.turn.other),
+    specials: specialsFor(c, r).map((s) => ({ ...s, n: signed(s.n), short: short(s), on: sum.special?.id === s.id, says: specialName(s) })), noSpecial: !sum.special, malus: paletteColor("foe"),
+    blank: gm() && !hero ? specialsBlank(c, r).map((s) => ({ id: s.id, name: specialName(s), on: look.turn.other === s.id })) : [], other: Boolean(look.turn.other),
     ...meetOf(sum, bonus),
   };
 }
@@ -84,7 +84,7 @@ function panelOf(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {
   const payers = others.filter((x) => pays(x));
   const own = r.key === MALUS;
   return {
-    side: sideColor(r, actor), color: own ? paletteColor("foe") : groupColor(item ? groupOf(item) : "General"), icon: own ? '<span class="sots-coin" inert></span>' : iconOf(item, true), ability: r.ability, name: r.name, does: t(`Acts.${c.both ? r.side : "race"}`),
+    side: sideColor(r, actor), color: own ? paletteColor("foe") : groupColor(item ? groupOf(item) : "General"), icon: own ? '<span class="sots-coin" inert></span>' : iconOf(item, true), ability: r.ability, name: r.name, does: wordsFor(c)(`Acts.${c.both ? r.side : "race"}`),
     need: needSays(sum.need), faces: SHOWS.map((n) => ({ n, hit: n >= sum.need })),
     stack: stackHtml({ name: r.ability, value: sum.spend, max: sum.most, input: 'name="spend"', pile: 'data-action="roll" data-board' }), noPoints: !sum.most, later: hero && optionOn("pointsAfter") ? t("PointsLater") : "",
     payers: payers.length ? t("PayToo", { names: nameList(payers), n: goingCosts() }) : "",
@@ -134,7 +134,7 @@ export function turnOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   const panel = () => {
     // nobody rolls until the GM has answered
     if (c.over || c.ask || !up) return null;
-    if (c.open) return { waits: t("Edit.Changing"), gone: null };
+    if (c.open) return { waits: wordsFor(c)("Edit.Changing"), gone: null };
     // what others mean to spend is theirs to show
     return mine ? panelOf(look, c, up, sumOf(c, up, look.turn)) : {
       waits: actor ? t("IsUp", { names: nameList(crewOf(c, up.id)) }) : t("IsGone", { name: up.name }),

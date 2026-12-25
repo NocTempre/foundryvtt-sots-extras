@@ -4,6 +4,7 @@
  * chase-math.mjs. Pure, so the unit tests check it without Foundry.
  */
 
+/** @typedef {"chase"|"contest"} Kind a contest of two sides is run on the same board, by the few rules the books have for it (SotS p. 58) */
 /** @typedef {"a"|"b"} Side "a" is the quarry, "b" the pursuers */
 /** @typedef {""|Side} Box where someone stands: on a side, or not in it */
 /** @typedef {"all"|Side} Zone where a rule stands: Everyone, or the box of one side */
@@ -14,21 +15,21 @@
 
 /**
  * Every rule, in the order the boxes and the bucket list them.
- * win: a way to win; only: the one box it may stand in; fields: what it has to say.
- * @type {Record<RuleId, {win?: boolean, only?: Zone, fields: Field[]}>}
+ * win: a way to win; only: the one box it may stand in; plain: whether a contest has it too; fields: what it has to say.
+ * @type {Record<RuleId, {win?: boolean, only?: Zone, plain?: boolean, fields: Field[]}>}
  */
 export const RULES = {
   lead: { win: true, fields: ["n"] },
   pool: { win: true, fields: [] },
   foe: { win: true, fields: ["n"] },
   rounds: { only: "all", fields: ["n"] },
-  fail: { fields: [] },
+  fail: { plain: true, fields: [] },
   beat: { fields: ["n"] },
-  key: { fields: ["key"] },
-  diff: { fields: ["n"] },
+  key: { plain: true, fields: ["key"] },
+  diff: { plain: true, fields: ["n"] },
   act: { fields: ["of", "n"] },
   back: { fields: ["n", "tests", "times"] },
-  link: { fields: [] },
+  link: { plain: true, fields: [] },
   sail: { fields: [] },
   bolt: { fields: [] },
 };
@@ -68,7 +69,7 @@ export const ruleIn = (/** @type {Rule[]} */ rules, /** @type {string} */ rule, 
 export const ruleFor = (/** @type {Rule[]} */ rules, /** @type {RuleId} */ rule, /** @type {string} */ side) => (side ? (ruleIn(rules, rule, "all") ?? ruleIn(rules, rule, side)) : null);
 
 /** The rules still in the bucket: those with a box left to go in. */
-export const inBucket = (/** @type {Rule[]} */ rules) => RULE_IDS.filter((x) => !ruleIn(rules, x, "all") && (RULES[x].only || !SIDES.every((side) => ruleIn(rules, x, side))));
+export const inBucket = (/** @type {Rule[]} */ rules, /** @type {Kind} */ kind = "chase") => RULE_IDS.filter((x) => (kind === "chase" || RULES[x].plain) && !ruleIn(rules, x, "all") && (RULES[x].only || !SIDES.every((side) => ruleIn(rules, x, side))));
 
 /**
  * Puts a rule in a box, or back in the bucket.
@@ -135,18 +136,21 @@ export function waysOf(rules, side, both) {
   return ways;
 }
 
-/** @typedef {{key: "someone"|"empty"|"skull"|"win", box: Zone|"", tab: "who"|"rules"}} Missing */
+/** @typedef {{key: "someone"|"side"|"empty"|"skull"|"win", box: Zone|"", tab: "who"|"rules"}} Missing */
 
 /**
  * What still has to be said before it can start, or nothing.
  * @param {Rule[]} rules
  * @param {{side: Box, skull: boolean, difficulty: number|null, ride: string, aboard: string}[]} rows
+ * @param {Kind} [kind] a contest needs someone on each side
  * @returns {Missing|null}
  */
-export function missingOf(rules, rows) {
+export function missingOf(rules, rows, kind = "chase") {
   const on = (/** @type {Side} */ side) => rows.filter((r) => r.side === side);
   const both = SIDES.every((side) => on(side).length);
   if (!SIDES.some((side) => on(side).length)) return { key: "someone", box: "", tab: "who" };
+  const bare = SIDES.find((side) => !on(side).length);
+  if (bare && kind === "contest") return { key: "side", box: bare, tab: "who" };
   for (const x of rules) if (RULES[x.rule].fields.some((f) => x[f] === null || x[f] === "")) return { key: "empty", box: x.on, tab: "rules" };
   for (const side of SIDES) if (on(side).some((r) => !r.ride && !r.aboard && r.difficulty === null)) return { key: "empty", box: side, tab: "who" };
   for (const x of rules.filter((r) => r.rule === "foe")) {

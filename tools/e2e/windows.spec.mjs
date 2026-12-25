@@ -80,10 +80,7 @@ const WINDOWS = /** @type {Record<string, {subject: string, open: (ids: Ids) => 
     const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/ask-test.mjs"));
     void it.openAskTest(4);
   } },
-  contest: { subject: "group", open: async () => {
-    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/contest.mjs"));
-    void it.openContest();
-  } },
+  contest: { subject: "c-bar", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit(null, "contest") },
   shares: { subject: "c-bar", open: async () => {
     const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/grants.mjs"));
     void it.openShares();

@@ -556,6 +556,17 @@
   align-items: center;
 }
 
+/* a Talent as the hero's sheet draws it, in line with the name */
+.sots-extras .sots-chase-fact.sots-talent.is-open {
+  --sots-extras-paper: var(--sots-extras-c-card);
+
+  position: relative;
+  top: auto;
+  left: auto;
+  isolation: isolate;
+  transform: none;
+}
+
 /* points that may be typed on their token */
 .sots-extras .sots-pursuit-body input.sots-chase-fill[type="number"] {
   flex: none;

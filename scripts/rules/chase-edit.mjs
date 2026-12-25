@@ -5,7 +5,7 @@
  * turned off, the chase goes on from what is there, or ends by it.
  * Pure, so the unit tests check it without Foundry.
  */
-import { counts, inOrder, isIn, lastRound, leadBy, rowOf, settle } from "./chase-math.mjs";
+import { counts, inOrder, isIn, isShort, lastRound, leadBy, rowOf, settle } from "./chase-math.mjs";
 
 /** @typedef {import("./chase-math.mjs").Contest} Contest */
 /** @typedef {import("./chase-math.mjs").Why} Why */
@@ -14,12 +14,12 @@ import { counts, inOrder, isIn, lastRound, leadBy, rowOf, settle } from "./chase
 export const opened = (/** @type {Contest} */ c) => (!c.round || c.over || c.open ? c : { ...c, open: true, led: counts(c) });
 
 /**
- * The pen goes off.
+ * The pen goes off; in a contest only once each side has someone.
  * @param {Contest} c
  * @param {import("./chase-math.mjs").Side[]} dry whose points are gone by now
  */
 export function closed(c, dry) {
-  if (!c.open) return c;
+  if (!c.open || isShort(c)) return c;
   // nobody has to say who stays with someone who was put back in
   const asked = c.ask?.what === "stay" ? rowOf(c, c.ask.id) : null;
   return settle({ ...c, open: false, led: false, dry, ask: asked && isIn(asked) ? null : c.ask });

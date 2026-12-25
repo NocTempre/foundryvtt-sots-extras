@@ -5,7 +5,7 @@
  * writes what has a home of its own and can be undone. Invented names and numbers.
  */
 import fs from "node:fs";
-import { bring, expect, test } from "./fixtures.mjs";
+import { bring, expect, test, toPageOf } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const SHOTS = "aia-tmp/shots/boards";
@@ -151,6 +151,7 @@ test("each value on a board can be changed for the roll, and saved where it live
     await threshold(4);
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true }), ids.actors.hero);
     await expect(player.locator(".sots-hero .sots-best .sots-best-icon")).toHaveAttribute("aria-label", /one to a roll it relates to: \+1 on the die/u);
+    await toPageOf(player.locator(".sots-hero .sots-best"));
     await player.locator(".sots-hero .sots-best").first().screenshot({ path: `${SHOTS}/best-sheet.png` });
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), ids.actors.hero);
 

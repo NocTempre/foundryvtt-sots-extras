@@ -15,7 +15,7 @@ The importer reads your own PDF, or articles from their own sites, and fills you
 
 1. Untick **Keep them on the server**.
 2. Choose your PDF under **Add PDFs**.
-3. You see **PDF added**.
+3. You see **Losing Face can be read until you reload**.
 
 Pick several at once, and the importer says which book each one is. Left ticked, they stay on your server for the next import, in any world.
 

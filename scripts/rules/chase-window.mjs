@@ -47,6 +47,16 @@ function people() {
   return [...heroesHere().map((a) => one(a, a.name, a)), ...tokens.map((x) => one(x.actor, x.name, x))];
 }
 
+/**
+ * One being set up without whoever was deleted since; those who went with them go on without them.
+ * @param {Draft} d
+ * @returns {Draft}
+ */
+const withoutGone = (d) => d.rows.filter((r) => !actorOf(r)).reduce((left, { id }) => {
+  const next = /** @type {any} */ (alone(/** @type {any} */ (left), id));
+  return { ...next, bolt: next.bolt === id ? "" : next.bolt, rows: next.rows.filter((/** @type {Person} */ r) => r.id !== id) };
+}, d);
+
 const rowSet = (/** @type {Contest} */ c, /** @type {string|null} */ id, /** @type {Partial<Row>} */ change) => settle({ ...c, rows: c.rows.map((r) => (r.id === id ? { ...r, ...change } : r)) });
 const actSet = (/** @type {Contest} */ c, /** @type {string|undefined} */ id, /** @type {Partial<Contest["acts"][number]>} */ change) => ({ ...c, acts: c.acts.map((a) => (a.id === id ? { ...a, ...change } : a)) });
 
@@ -126,7 +136,10 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const base = await super._prepareContext(options);
-    if (this.draft) return Object.assign(base, { setup: setupOf(this.#look(), this.draft) });
+    if (this.draft) {
+      this.draft = withoutGone(this.draft);
+      return Object.assign(base, { setup: setupOf(this.#look(), this.draft) });
+    }
     const c = this.now;
     if (!c) return base;
     this.#mine(c);

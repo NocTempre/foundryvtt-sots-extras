@@ -81,7 +81,7 @@ test("importer: bring in a book, then again, and take it out", async ({ gm }) =>
   const before = await shared(gm, null);
   try {
     await walkGuide(gm, "importer", "open-the-importer");
-    await walkGuide(gm, "importer", "add-your-pdfs", LONG);
+    await walkGuide(gm, "importer", "add-your-pdfs", { wait: 180_000 });
     await walkGuide(gm, "importer", "bring-in-a-book", LONG);
     await expect.poll(() => foe(gm)).not.toBe("");
     const printed = await foe(gm);

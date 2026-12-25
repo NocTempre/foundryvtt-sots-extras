@@ -51,7 +51,7 @@ test("a hero with the Athletics Talent dodges a Warfare hit", { tag: ["@core.37.
       for (const t of /** @type {any} */ (globalThis).canvas.tokens.placeables) t.setTarget(t.name === n, { releaseOthers: false });
     }, HERO);
     // the foe's Warfare attack always reaches Health Threshold 1
-    await gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).sheet.render({ force: true, position: { left: 920, top: 10, width: 900, height: 680 } }), FOE);
+    await gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 680 } }), FOE);
     const count = await gm.locator("#sidebar .chat-message").count();
     await gm.locator(".sots-foe [data-action=toggleLock]").click();
     await gm.locator(".sots-foe [data-attack=warfare] [data-action=attack]").click({ button: "right" });

@@ -144,10 +144,10 @@ function sideColor(/** @type {Row} */ r, /** @type {any} */ actor) {
   return actor?.type === "pc" ? "" : paletteColor("ally");
 }
 
-function iconOf(/** @type {any} */ item) {
+function iconOf(/** @type {any} */ item, bare = false) {
   const name = item ? groupOf(item) : "General";
   const row = getTable("abilityGroups").find((g) => g.name === name);
-  return iconHtml(row?.icon, row?.color);
+  return iconHtml(row?.icon, bare ? "" : row?.color);
 }
 
 /** The ability they all test with, and the ones the GM may pick for everyone. */
@@ -315,7 +315,7 @@ export function panelOf(/** @type {Look} */ look, /** @type {Contest} */ c, /** 
   const points = hero && bonus ? pointsFor(actor, look.turn.point) : [];
   const { need } = sum;
   return {
-    foe: r.foe, side: sideColor(r, actor), color: groupColor(item ? groupOf(item) : "General"), icon: iconOf(item), ability: r.ability, img: actor.img, name: r.name, does: t(doesWord(c, r)),
+    foe: r.foe, side: sideColor(r, actor), color: groupColor(item ? groupOf(item) : "General"), icon: iconOf(item, true), ability: r.ability, img: actor.img, name: r.name, does: t(doesWord(c, r)),
     need: needSays(need), faces: SHOWS.map((n) => ({ n, hit: n >= need })),
     stack: stackHtml({ name: r.ability, value: sum.spend, max: p.all, input: 'name="spend"', pile: 'data-action="roll" data-board' }), noPoints: !p.all, later: hero && optionOn("pointsAfter") ? t("PointsLater") : "",
     payers: payers.length ? t("PayToo", { names: nameList(payers) }) : "",

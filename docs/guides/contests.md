@@ -75,7 +75,5 @@ Two sides test the same ability in turn until one fails.
    ![](shots/contest-round.png)
 
 **Drop out** takes someone out of it or brings them back. The pen in the title bar opens
-the start again on the contest under way: the ability, who is on which side, each
-Difficulty, and the round, what each last test came to and who tests next. Someone new
-tests from the next round on, and nobody rolls until you press the pen again. **End it**
-puts it away.
+the start again, with the round, each last test and who tests next. Someone new tests from
+the next round on, and nobody rolls until you press the pen again. **End it** puts it away.

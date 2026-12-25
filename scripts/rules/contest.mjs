@@ -15,7 +15,7 @@ import { boardHead } from "../sheet/board-parts.mjs";
 import { ask, rollFoeTest } from "../sheet/rolls.mjs";
 import { inTurn, KeepsTyping } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
-import { against, closed, inOrder, joined, lastSet, mayTest, opened, raised, settle, tested, upSet } from "./contest-math.mjs";
+import { against, closed, inOrder, isTwoSided, joined, lastSet, mayTest, opened, raised, settle, tested, upSet } from "./contest-math.mjs";
 import { rankIn } from "./chase-people.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
 import { rulesValues } from "./rules.mjs";
@@ -164,7 +164,7 @@ const sideSet = (id, side) => save((c) => {
 
 /** What each field does with what is typed in it: id is the row's. */
 const TYPED = /** @type {Record<string, (id: string, value: string) => Promise<void>>} */ ({
-  difficulty: (id, value) => row(id, () => ({ difficulty: int(value) })),
+  difficulty: (id, value) => row(id, () => ({ difficulty: Math.max(1, int(value)) })),
   extra: (id, value) => row(id, () => ({ extra: int(value) })),
   last: (id, value) => save((c) => lastSet(c, id, value.trim() ? int(value) : null)),
   side: sideSet,
@@ -197,6 +197,9 @@ class ContestApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationM
     await super._onRender(context, options);
     const pen = /** @type {HTMLButtonElement|null} */ (this.element.querySelector(":scope > .window-header [data-action=editBoard]"));
     if (pen) pen.disabled = Boolean(contest()?.over);
+    // nothing ends while the pen is on
+    const end = /** @type {HTMLButtonElement|null} */ (this.element.querySelector("[data-action=end]"));
+    if (end) end.disabled = this.editing;
   }
 
   /** @override */
@@ -231,7 +234,8 @@ class ContestApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationM
     super._attachPartListeners(id, part, options);
     for (const el of /** @type {NodeListOf<HTMLInputElement|HTMLSelectElement>} */ (part.querySelectorAll("[data-field]"))) {
       el.addEventListener("change", () => {
-        void TYPED[String(el.dataset.field)](String(el.closest("[data-row]")?.getAttribute("data-row")), el.value);
+        // drawn again also where nothing changed, so that a box shows what is kept
+        void TYPED[String(el.dataset.field)](String(el.closest("[data-row]")?.getAttribute("data-row")), el.value).then(() => this.render());
       });
     }
   }
@@ -271,7 +275,10 @@ class ContestApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationM
   }
 
   static async #onPen() {
-    if (game.user?.isGM) await save((c) => (c.open ? closed(c) : opened(c)));
+    const c = contest();
+    if (!c || !game.user?.isGM) return;
+    if (c.open && !isTwoSided(c)) void ui.notifications?.warn(t("NeedsSides"), { console: false });
+    else await save((now) => (now.open ? closed(now) : opened(now)));
   }
 
   static async #onEnd() {

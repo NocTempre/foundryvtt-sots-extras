@@ -59,8 +59,11 @@ export function raised(c, test, n) {
 /** The pen goes on, while it runs. */
 export const opened = (/** @type {Contest} */ c) => (c.over || c.open ? c : { ...c, open: true });
 
-/** The pen goes off: it goes on from how it stands, or ends by it. */
-export const closed = (/** @type {Contest} */ c) => (c.open ? settle({ ...c, open: false }) : c);
+/** Whether there is someone on each side to test, out of it or not. */
+export const isTwoSided = (/** @type {Contest} */ c) => new Set(c.rows.map((r) => r.side)).size > 1;
+
+/** The pen goes off: it goes on from how it stands, or ends by it. It stays on while a side has nobody, for that is no win. */
+export const closed = (/** @type {Contest} */ c) => (c.open && isTwoSided(c) ? settle({ ...c, open: false }) : c);
 
 /** Someone tests next, back in it if they were out: those before them have tested this round, and nobody after them has. */
 export function upSet(/** @type {Contest} */ c, /** @type {string} */ id) {

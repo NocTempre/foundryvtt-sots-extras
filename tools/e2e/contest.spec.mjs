@@ -12,7 +12,7 @@ const NAME = "sots-extras contest check";
 // a test a hero always passes (the die and the points), and one a foe's bare die never does
 const RULES = { piggyback: 3, helpLost: 1, chaseTest: 5, chaseAction: 4 };
 
-test("heroes work together on a test, and a contest runs on both seats", { tag: ["@core.58.9", "@core.58.13", "@core.58.17", "@core.59.3"] }, async ({ gm, player }) => {
+test("heroes work together on a test, and a contest runs on both seats", { tag: ["@core.58.9", "@core.58.13", "@core.58.17", "@core.59.3", "@antagonist.contest-pen.7", "@antagonist.contest-pen.9"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/contest", { recursive: true });
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
   const ids = await gm.evaluate(async ([name, user, rules]) => {
@@ -183,6 +183,19 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     await expect(row(theirs, "runner")).toContainText("failed by 1");
     await expect(theirs.locator(".sots-contest-over")).toHaveCount(0);
     await typed(row(gms, "runner").locator("[data-field=last]"), String(before[0][1]));
+    // emptied or senseless numbers show what is kept
+    await typed(gms.locator("[data-field=round]"), "0");
+    await expect(gms.locator("[data-field=round]")).toHaveValue("1");
+    await typed(gms.locator("[data-field=round]"), "2");
+    // a side with nobody is no win: the pen stays on
+    await row(gms, "runner").locator("[data-field=side]").selectOption("b");
+    await expect(row(theirs, "runner")).toContainText("the other side");
+    await pen.click();
+    await expect(gm.locator("#notifications")).toContainText("Each side needs someone");
+    await expect(pen).toHaveAttribute("aria-pressed", "true");
+    await expect(gms.locator("[data-action=end]")).toBeDisabled();
+    await row(gms, "runner").locator("[data-field=side]").selectOption("a");
+    await expect(row(theirs, "runner")).toContainText("one side");
     // someone comes in, and leaves again
     await row(gms, "helper").locator("[data-field=side]").selectOption("b");
     await expect(row(theirs, "helper")).toHaveCount(1);

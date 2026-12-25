@@ -27,7 +27,7 @@ void test("a test raised once it had counted says so, and one that is not in it 
   assert.equal(raised(c, "t3", 1), c);
 });
 
-void test("with the pen on nothing goes on or ends, and a turn is made anew by hand", () => {
+void test("with the pen on nothing goes on or ends, and a turn is made anew by hand", { tags: ["@antagonist.contest-pen.6"] }, () => {
   // both have tested, so round 2 has begun
   const c = tested(tested(start(row("x", "a"), row("y", "b")), "x", 1), "y", 2);
   const back = closed(upSet({ ...opened(c), round: 1 }, "y"));
@@ -38,6 +38,8 @@ void test("with the pen on nothing goes on or ends, and a turn is made anew by h
   assert.equal(closed(lastSet(lost, "y", 3)).over, null, "corrected before the pen is off");
   assert.deepEqual(closed(lost).over, ["x"]);
   assert.equal(closed(upSet(lost, "y")).rows[1].out, false, "whoever tests next is in it");
+  const alone = { ...opened(c), rows: c.rows.map((r) => ({ ...r, side: /** @type {"a"} */ ("a") })) };
+  assert.equal(closed(alone), alone, "nobody wins for want of another side");
   assert.equal(opened(closed(lost)).open, false, "one that is over stays so");
 });
 

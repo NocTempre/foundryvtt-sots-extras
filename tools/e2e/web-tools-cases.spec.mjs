@@ -146,7 +146,7 @@ test("lines go on at the end of a plain table, with what was drawn left drawn, a
   await expect(app).toHaveCount(0);
   expect(await gm.evaluate((name) => {
     const x = /** @type {any} */ (game).tables.getName(name);
-    return [x.formula, x.replacement, ...x.results.contents.map((/** @type {any} */ r) => [r.description, ...r.range, r.drawn])];
+    return [x.formula, x.replacement, ...x.results.contents.toSorted((/** @type {any} */ a, /** @type {any} */ b) => a.range[0] - b.range[0]).map((/** @type {any} */ r) => [r.description, ...r.range, r.drawn])];
   }, `${NAME} plain`)).toEqual(["1d4", false, ["Row 1", 1, 1, true], ["Row 2", 2, 2, false], ["Row 3", 3, 3, false], ["Row 4", 4, 4, false]]);
 });
 

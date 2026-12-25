@@ -858,8 +858,8 @@
      "y":349.5,
      "id":"s2-8keees",
      "finders":[{"op":"name","word":[0,1]},{"op":"name","word":2},{"op":"name","word":[4,5]}],
-     "text":{"op":"text","word":[[6,7],[14,71]]},
-     "gm":[{"op":"text","word":[8,13]},{"op":"text","word":[72,-1]}],
+     "text":{"op":"text","word":[[6,7],[19,71]]},
+     "gm":[{"op":"text","word":[8,18]},{"op":"text","word":[72,-1]}],
      "to":["scene4"]
     },
     {

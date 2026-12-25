@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import { expect, test, toTab } from "./fixtures.mjs";
-import { importTicked, lookAt, runs } from "./lf.mjs";
+import { cluesTelling, importTicked, lookAt, runs } from "./lf.mjs";
 
 const pdf = process.env.SOTS_PDF_LF;
 
@@ -285,6 +285,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).scenes.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf").every((/** @type {any} */ x) => x.navigation))).toBe(true);
     expect(docs.clues).toBe(adventure.scenes.reduce((n, /** @type {any[]} */ x) => n + x[1], 0));
     expect(docs.named).toBe(true);
+    expect(await cluesTelling(gm), "clues that tell players what is the GM's").toEqual([]);
     expect(docs.own, "clues sit in the clue folders, never among the foe specials").toBe(true);
     // the GM edits a clue on its sheet, and the scene reads it edited
     const clueId = await gm.evaluate(async () => {
@@ -342,9 +343,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     expect(adventure.kinds).toBeGreaterThanOrEqual(adventure.scenes.filter((/** @type {any[]} */ x) => x[0] > 0).length - 1);
     expect(adventure.first).toBe("image");
     expect(adventure.handouts).toBe(3);
-    // the dashboard's scenes: every scene with clues has a core one and its page
-    expect(adventure.scenes.length).toBeGreaterThanOrEqual(3);
-    for (const [, clues, core, page] of adventure.scenes.filter((/** @type {any[]} */ x) => x[1])) expect([clues > 0, core, page]).toEqual([true, true, true]);
+    // the dashboard's scenes with clues, each with its page: the first three have the book's core ones, and the fourth's only clue is none
+    expect(adventure.scenes.filter((/** @type {any[]} */ x) => x[1]).map((/** @type {any[]} */ [n, , core, page]) => [n, core, page])).toEqual([[1, true, true], [2, true, true], [3, true, true], [4, false, true]]);
     // the book's pictures reach the sheets and the theme
     const set = await gm.evaluate(() => ({ sheet: /** @type {any} */ (game).settings.get("sots-extras", "art"), theme: /** @type {any} */ (game).settings.get("sots-extras", "themeArt"), logo: getComputedStyle(document.documentElement).getPropertyValue("--sots-extras-art-logo") }));
     expect(set.sheet.logo).toMatch(/lf-art\d\.webp$/u);

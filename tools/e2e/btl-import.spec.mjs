@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { barePictures, cleanup, importBook, lostPictures } from "./lf.mjs";
+import { barePictures, cleanup, cluesTelling, importBook, lostPictures } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const BOOK = { id: "btl", label: "Brought to Light", file: process.env.SOTS_PDF_BTL };
@@ -88,10 +88,11 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
     const first = await held(gm);
     fs.writeFileSync(`${SHOTS}/held.json`, JSON.stringify({ ...first, ids: first.ids.length }, null, 2));
 
-    await test.step("every scene, clue, foe and hero is there", () => {
+    await test.step("every scene, clue, foe and hero is there, and no clue tells players what is the GM's", async () => {
       expect(first.adventures.map((/** @type {any} */ a) => a.scenes)).toEqual([[0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [0, 1, 2, 3, 4, 5, 6]]);
       expect(first.adventures.map((/** @type {any} */ a) => a.clues)).toEqual([24, 39, 55, 28]);
       expect(first.adventures.map((/** @type {any} */ a) => a.loose)).toEqual([[], [], [], []]);
+      expect(await cluesTelling(gm)).toEqual([]);
       expect(first.adventures.every((/** @type {any} */ a) => a.hidden && !a.adrift)).toBe(true);
       expect([first.foes, first.people, first.heroes, first.pictured, first.gear, first.turners]).toEqual([30, 4, 24, 24, 2, 2]);
       expect([first.shapes, first.sorcery]).toEqual([1, [[true, 3, true, 0]]]);

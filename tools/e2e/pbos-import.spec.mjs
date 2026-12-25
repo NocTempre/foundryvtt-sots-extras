@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { barePictures, cleanup, importBook, lostPictures, takeOut } from "./lf.mjs";
+import { barePictures, cleanup, cluesTelling, importBook, lostPictures, takeOut } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const BOOK = { id: "pbos", label: "Pillars Built on Sand", file: process.env.SOTS_PDF_PBOS };
@@ -44,8 +44,6 @@ const held = (/** @type {Page} */ gm) =>
         return {
           scenes: scenes.length,
           clues: clues.length,
-          // what a player would read of the book's words to the GM: a page to turn to, or the mark of a core clue
-          told: clues.filter((/** @type {any} */ c) => /\bp\.\s?\d|\bcore (?:clue|lead)\b/iu.test(c.system.text)).map((/** @type {any} */ c) => c.system.key),
           tests: beats.flatMap((/** @type {any} */ b) => (b.asks ?? []).map((/** @type {any} */ a) => a.difficulty)),
           asks: beats.flatMap((/** @type {any} */ b) => (b.asks ?? []).map((/** @type {any} */ a) => a.kind)).sort(),
           // what points buy each hero, and against whom
@@ -118,8 +116,8 @@ test("Pillars Built on Sand brings five adventures with their maps, tables and r
       expect(await barePictures(gm, BOOK.id)).toEqual([]);
     });
 
-    await test.step("a clue tells players nothing the book tells the GM, and a beat's tests have their numbers", () => {
-      expect(first.adventures.slice(0, 3).flatMap((/** @type {any} */ a) => a.told)).toEqual([]);
+    await test.step("a clue tells players nothing the book tells the GM, and a beat's tests have their numbers", async () => {
+      expect(await cluesTelling(gm)).toEqual([]);
       expect(first.adventures[0].tests).toEqual([10, 4, 8, 4]);
       expect(each("buys")).toEqual([[], [], [], [], [["prophecy", 1, "pbos-effect1", true]]]);
       expect(each("chases")).toEqual([[], [[["athletics"], 3, "", 0, "", "", "b", 0, 0]], [], [], [[[], 0, "lead", 15, "empty", true, "a", 7, 10]]]);

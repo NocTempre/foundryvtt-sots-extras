@@ -189,7 +189,7 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     await app.locator("[data-action=begin]").click();
     const bars = [app, player.locator("#sots-extras-chase")].map((x) => x.locator(".sots-pursuit-lead"));
     for (const bar of bars) {
-      await expect(bar.locator(".sots-pursuit-ahead")).toHaveText("Runner: total lead 0 of 60");
+      await expect(bar.locator(".sots-pursuit-ahead")).toHaveText("Runners: total lead 0 of 60");
       await expect(bar.locator(".sots-pursuit-end")).toHaveText(["Caught", "Got away"]);
       await expect(bar.locator("small").first()).toHaveText("0");
       await expect(bar.locator("small").last()).toHaveText("60");
@@ -198,7 +198,7 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     await goes("Ada", 1);
     // what the pursuer made takes nothing off it, and it grows from the start toward the runners' end
     for (const bar of bars) {
-      await expect(bar.locator(".sots-pursuit-ahead")).toHaveText(`Runner: total lead ${rolled} of 60`);
+      await expect(bar.locator(".sots-pursuit-ahead")).toHaveText(`Runners: total lead ${rolled} of 60`);
       expect(await bar.locator(".sots-pursuit-meter i").evaluateAll((all) => all.map((el) => ["at", "n"].map((k) => Number(getComputedStyle(el).getPropertyValue(`--sots-extras-${k}`)).toFixed(3))))).toEqual([["0.000", (rolled / 60).toFixed(3)]]);
     }
     await app.screenshot({ path: "aia-tmp/shots/chase-lead.png" });

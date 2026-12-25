@@ -1,0 +1,88 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Only the party gets the thick bar with a scene, while other abstract actors keep a thin one.",
+    "state": "holds",
+    "tried": "The actor sheets the module has, read one by one: hero, foe and party. A faction, a place and a sanctum have rows and pages, no window of their own. Any window that gives a `scene` gets the bar."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "A name typed in the title bar is lost when the window is closed while the cursor is still in it.",
+    "state": "holds",
+    "tried": "tools/e2e/title-bar.spec.mjs: typed on a foe and a clue, closed at once by the bar's button; the name is kept."
+  },
+  {
+    "n": 3,
+    "kind": "misread",
+    "case": "The origin window looks like the clue and ability windows, but keeps nothing until Save is pressed.",
+    "state": "holds",
+    "tried": "Closing it with a change not saved asks first, the name among them, and an unsaved copy leaves the original its name (scripts/sheet/origin-sheet.mjs `close`; tools/e2e/origin-cases.spec.mjs)."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A very long name pushes the edit switch, menu or close button out of the bar.",
+    "state": "holds",
+    "tried": "tools/e2e/title-bar.spec.mjs: a name of about 130 letters on a foe, a hero and a clue, in play and edited; every button stays whole and in sight."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "With a long name there is no bare bar left to move the window by.",
+    "state": "flaw",
+    "test": "tools/e2e/title-bar.spec.mjs",
+    "failed": "room between the name and the first button: expected >= 24, received 8"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Someone who may only look can type the name or change the picture.",
+    "state": "holds",
+    "tried": "tools/e2e/title-bar.spec.mjs: a player with observer rights on a foe and a clue gets the name as text, with no field and no button."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "A change made by another redraws the bar and wipes a name half typed.",
+    "state": "holds",
+    "tried": "tools/e2e/title-bar.spec.mjs: a foe changed from code while its name is half typed; the cursor and the letters stay, and the rest typed is saved."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "The name is cleared, and the window ends with an empty title or an error.",
+    "state": "flaw",
+    "test": "tools/e2e/title-bar.spec.mjs",
+    "failed": "input.sots-bar-name: expected \"sots-extras title bar\", received \"\"; the GM's seat logged DataModelValidationError, name: may not be undefined"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "The scene's picture is gone, and the party's bar is left blank.",
+    "state": "holds",
+    "tried": "Drawn offline with a picture that is not there: the bar keeps its own colour, the name and the buttons on it as before."
+  },
+  {
+    "n": 10,
+    "kind": "misread",
+    "case": "The small picture in the hero's bar looks like the foe's, which is a button while edited.",
+    "state": "declined",
+    "reason": "Only a picture that is a button has an outline and the pointer of one; the hero's portrait box, with its button, stands large on the first page, which the owner's printed sheet has."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "With the keyboard alone the name or the picture cannot be reached.",
+    "state": "holds",
+    "tried": "tools/e2e/title-bar.spec.mjs: from the name back to the picture by Shift+Tab, and Enter opens the picker."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Some window was forgotten and still says its own name twice.",
+    "state": "holds",
+    "tried": "tools/e2e/title-bar.spec.mjs: hero, foe, ability, clue, origin and journal looked through for their name; tests/conventions/style.test.mjs refuses a name field on any page."
+  }
+]

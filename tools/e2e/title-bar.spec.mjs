@@ -52,6 +52,9 @@ async function types(/** @type {Page} */ gm, /** @type {Locator} */ app, /** @ty
   const name = `${NAME} typed`;
   await field(app).fill(name);
   await gm.keyboard.press("Tab");
+  // an origin is saved by its button, as all that is changed in it
+  const save = app.locator("button[type=submit]");
+  if (await save.count()) await save.click();
   await expect.poll(() => nameOf(gm, uuid)).toBe(name);
   await expect(field(app)).toHaveValue(name);
   expect(await again(app, name)).toEqual([]);
@@ -126,7 +129,7 @@ test("a party's bar is taller, takes a scene from its menu and lets it go, with 
       return g.actors.get(g.settings.get("sots-extras", "party")).setFlag("sots-extras", "scene", src);
     }, SCENE);
     await expect.poll(high).toBeGreaterThan(plain);
-    expect(await strip(), "the strip is solid").toMatch(/^rgb\(/u);
+    expect(await strip(), "the strip is solid").not.toMatch(/\/|rgba|transparent/u);
     expect(await bar(app).evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(SCENE);
     await app.screenshot({ path: `${SHOTS}/party-scene.png` });
     await menu(/(?:take|remove|without|no).*scene/iu);

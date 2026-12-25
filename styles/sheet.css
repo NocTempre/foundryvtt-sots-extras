@@ -251,7 +251,7 @@
   column-gap: var(--sots-extras-space-6);
 }
 
-.sots-extras.sots-ability-sheet label input[type="checkbox"],
+.sots-extras.sots-clue label input[type="checkbox"],
 .sots-extras.sots-foe .sots-foe-ends input[type="checkbox"],
 .sots-extras.sots-design .sots-design-foot input[type="checkbox"],
 .sots-extras.sots-hero .sots-truename input[type="checkbox"],
@@ -267,14 +267,14 @@
   accent-color: var(--sots-extras-ink);
 }
 
-.sots-extras.sots-ability-sheet label input[type="checkbox"]::before,
+.sots-extras.sots-clue label input[type="checkbox"]::before,
 .sots-extras.sots-foe .sots-foe-ends input[type="checkbox"]::before,
 .sots-extras.sots-design .sots-design-foot input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::before,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::before,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::before,
-.sots-extras.sots-ability-sheet label input[type="checkbox"]::after,
+.sots-extras.sots-clue label input[type="checkbox"]::after,
 .sots-extras.sots-foe .sots-foe-ends input[type="checkbox"]::after,
 .sots-extras.sots-design .sots-design-foot input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::after,
@@ -284,7 +284,7 @@
   content: none;
 }
 
-.sots-extras.sots-ability-sheet label input[type="checkbox"]:checked,
+.sots-extras.sots-clue label input[type="checkbox"]:checked,
 .sots-extras.sots-foe .sots-foe-ends input[type="checkbox"]:checked,
 .sots-extras.sots-design .sots-design-foot input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]:checked,

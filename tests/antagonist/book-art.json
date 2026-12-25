@@ -103,8 +103,8 @@
     "n": 15,
     "kind": "breaks",
     "case": "A chapter's picture page opens with its top out of sight, the heads cut off.",
-    "state": "declined",
-    "reason": "Not settled: seen once, in a live picture of Dec 25 (Pillars' campaign journal, the page Picture, p. 9), and its cause is not found. A banner that loads late was tried live in four ways and moves nothing. No fix ships until a test fails on it."
+    "state": "holds",
+    "tried": "The script that took the antagonist's picture had scrolled the image to the middle of the window just before. Measured live: the page asked for keeps its place when the banner loads late, with all pages in one scroll, with one page, scrolled down, and in a small window."
   },
   {
     "n": 16,

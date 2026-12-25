@@ -1,0 +1,1 @@
+A Tools on the web quick reference links to sites made for the game, on a list the GM can change. A hero from the hero generator or the character keeper can be read onto a hero sheet, and a stat block from the foe builder becomes a foe. Names or plot hooks copied off a page become a rollable table, and a deck of cards a journal.

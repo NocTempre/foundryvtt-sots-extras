@@ -36,7 +36,7 @@
 
 .sots-extras.sots-hero,
 .sots-extras.sots-party,
-.sots-extras.sots-official,
+.sots-extras.sots-official:not(.sots-foe-text, .sots-lines),
 .sots-extras.sots-walk,
 .sots-extras.sots-dressed.is-heroes {
   --sots-extras-subject: var(--sots-extras-frame-hero, var(--sots-extras-c-bar));
@@ -44,7 +44,8 @@
   --sots-extras-subject-icon: var(--sots-extras-icon-hero);
 }
 
-.sots-extras.sots-hero.sots-foe {
+.sots-extras.sots-hero.sots-foe,
+.sots-extras.sots-foe-text {
   --sots-extras-subject: var(--sots-extras-frame-foe, var(--sots-extras-c-bar));
   --sots-extras-subject-title: var(--sots-extras-title-foe, var(--sots-extras-c-on-bar));
   --sots-extras-subject-icon: var(--sots-extras-icon-foe);

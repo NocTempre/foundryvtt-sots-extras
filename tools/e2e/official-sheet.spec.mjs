@@ -7,7 +7,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./fixtures.mjs";
+import { keeperTab, keeperText } from "./made-keeper.mjs";
 import { makeSheet } from "./made-sheet.mjs";
+import { paste } from "./paste.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
@@ -160,7 +162,7 @@ test("a hero typed by hand, saved on an official sheet and read onto a new hero,
 
     // the smallest screen Foundry takes
     await gm.setViewportSize({ width: 1366, height: 768 });
-    const read = await open(gm, READ, "Read an official sheet");
+    const read = await open(gm, READ, "Read a sheet or a code");
     await shot(read, "choose");
     await read.locator("input[name=sheet]").setInputFiles(SAVED);
     await expect(read.locator("[data-action=change]")).toBeEnabled({ timeout: 60_000 });
@@ -229,7 +231,7 @@ test("a flat picture of a sheet gives its circles, and what differs can be chang
     // the page as the window shows it is a picture: no words and no fields in it
     const src = await save.locator(".sots-official-page img").getAttribute("src");
     const scan = await marked(gm, String(src));
-    const read = await open(gm, READ, "Read an official sheet");
+    const read = await open(gm, READ, "Read a sheet or a code");
     await read.locator("input[name=sheet]").setInputFiles({ name: "scan.jpg", mimeType: "image/jpeg", buffer: Buffer.from(scan.split(",")[1], "base64") });
     await expect(read.locator("[data-key='ranks.charm'] input[type=number]")).toHaveValue("3", { timeout: 60_000 });
     await expect(read.locator("[data-key='ranks.athletics'] input[type=number]")).toHaveValue("8");
@@ -245,7 +247,7 @@ test("a flat picture of a sheet gives its circles, and what differs can be chang
     const now = await madeOf(gm, READ);
     expect(["Charm", "Athletics"].map((n) => now.items.find((/** @type {any[]} */ i) => i[1] === n)?.[2])).toEqual([4, 8]);
     // a file that is no sheet says so
-    const other = await open(gm, READ, "Read an official sheet");
+    const other = await open(gm, READ, "Read a sheet or a code");
     fs.writeFileSync(path.join(DIR, "none.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
     await other.locator("input[name=sheet]").setInputFiles(path.join(DIR, "none.png"));
     await expect(other.locator(".sots-official-note")).toHaveText("This is not an official sheet the module knows.", { timeout: 60_000 });
@@ -280,6 +282,63 @@ test("a player keeps a blank in the browser, and uses the GM's only when the GM 
     await player.evaluate(async () => {
       for (const app of [...foundry.applications.instances.values()]) if (app.hasFrame) await app.close({ animate: false });
     });
+  } finally {
+    await finish(gm, before);
+  }
+});
+
+/** The hero `type` types, as the character keeper and as the hero generator have them. */
+const KEEPER = keeperText(keeperTab({ B1: READ, B2: "Candle maker", B3: "Loud, kind", C5: "A full table", D10: "1", D11: "2", A34: "Example guild", B34: "2", C34: "2", J2: "9", K2: "9", J3: "10", K3: "10", J7: "2", K7: "2", J33: "1", K33: "1", J38: "8", K38: "8", J44: "9", K44: "9" }));
+const CODE = `2.1|4bui331|${READ}\`Candle maker\`\`A full table\`\`\`0__1_|Loud\`kind|Example guild~Example guild\`|9a\`80000090|20000000\`0000\`0000\`0000\`0100|\`||`;
+
+test("a hero typed by hand is the same as one read from a character keeper or a generator's code", async ({ gm }) => {
+  const before = await start(gm, [TYPED, READ]);
+  try {
+    const { sheet } = await type(gm, TYPED);
+    // neither tool has the True Name
+    await sheet.locator("[name='flags.sots-extras.sheet.trueName']").uncheck();
+    await expect.poll(async () => (await madeOf(gm, TYPED)).sheet.trueName).toBe(false);
+    const typed = await madeOf(gm, TYPED);
+    await gm.setViewportSize({ width: 1366, height: 768 });
+    const read = await open(gm, READ, "Read a sheet or a code");
+    await shot(read, "ask");
+    await paste(read.locator("[name=code]"), CODE.slice(0, 40));
+    await expect(read.locator(".sots-official-note")).toHaveText(/^This is not a whole code/u);
+    await expect(read.locator("[name=code]")).toHaveValue(CODE.slice(0, 40));
+    await shot(read, "half-code");
+    await read.locator("input[name=sheet]").setInputFiles({ name: "hero.csv", mimeType: "text/csv", buffer: Buffer.from(KEEPER) });
+    await expect(read.locator("[data-key='ranks.charm'] input[type=number]")).toHaveValue("2");
+    await expect(read.locator(".sots-official-page")).toHaveCount(0);
+    await shot(read, "keeper");
+    await read.locator("[data-action=change]").click();
+    await expect(read).toHaveCount(0);
+    const got = await madeOf(gm, READ);
+    expect({ ...got, sheet: { ...got.sheet, trueName: Boolean(got.sheet.trueName) } }).toEqual(typed);
+
+    // the code onto a hero not made yet, picked in the window itself
+    await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).delete(), READ);
+    await gm.evaluate(async () => {
+      const { bringIn } = await import(/** @type {any} */ ("/modules/sots-extras/scripts/importer/bring-in.mjs"));
+      const button = document.createElement("button");
+      button.dataset.brings = "hero";
+      bringIn(null, button);
+    });
+    const fresh = gm.locator(".sots-official");
+    await fresh.locator("[name=hero]").selectOption("new");
+    await shot(fresh, "onto");
+    await paste(fresh.locator("[name=code]"), CODE);
+    await expect(fresh.locator("h2")).toHaveText("What the code says");
+    await shot(fresh, "code");
+    const box = await fresh.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(768);
+    await fresh.locator("[data-action=change]").click();
+    await expect(fresh).toHaveCount(0);
+    const made = await madeOf(gm, READ);
+    // the code has no Grit, so none is kept, which is 0; and it always says which track Spot Frailty is for
+    expect(made.stats.grit ?? 0).toBe(0);
+    const ranks = (/** @type {any} */ of) => of.items.map((/** @type {any[]} */ i) => i.slice(0, 4));
+    expect(ranks(made)).toEqual(ranks(typed));
+    expect([made.sheet.best, made.sheet.adjectives, made.sheet.allegiances]).toEqual([typed.sheet.best, typed.sheet.adjectives, typed.sheet.allegiances]);
   } finally {
     await finish(gm, before);
   }

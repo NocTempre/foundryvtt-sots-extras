@@ -1,8 +1,8 @@
 <div class="sots-official-body">
-  <header class="sots-banner sots-official-head"><h2>{{localize "SOTS-EXTRAS.Official.ReadHead"}}</h2><span>{{name}}</span></header>
-  {{#if page}}
-  <div class="sots-official-columns">
-    <div data-application-part="page"></div>
+  <header class="sots-banner sots-official-head"><h2>{{head}}</h2><span>{{name}}</span></header>
+  {{#if read}}
+  <div class="sots-official-columns {{#unless page}}is-alone{{/unless}}">
+    {{#if page}}<div data-application-part="page"></div>{{/if}}
     <div class="sots-official-side">
       <div data-application-part="how"></div>
       <div data-application-part="rows"></div>

@@ -1,8 +1,8 @@
 <div class="sots-reference-body">
 {{#if rows}}
 <table>
-  <thead><tr>{{#each heads}}<th scope="col">{{this}}</th>{{/each}}</tr></thead>
-  <tbody>{{#each rows}}<tr{{#if (ne asks undefined)}} data-action="askTest" data-asks="{{asks}}" data-tooltip="{{localize 'SOTS-EXTRAS.Reference.Ask'}}"{{/if}}>{{#each cells}}<td{{#if prose}} class="sots-reference-prose"{{/if}}>{{#if asks}}<button type="button" class="sots-reference-ask" data-action="askTest">{{text}}</button>{{else}}{{text}}{{/if}}</td>{{/each}}</tr>{{/each}}</tbody>
+  <thead><tr>{{#each heads}}<th scope="col">{{this}}</th>{{/each}}{{#if brings}}<td></td>{{/if}}</tr></thead>
+  <tbody>{{#each rows}}<tr{{#if (ne asks undefined)}} data-action="askTest" data-asks="{{asks}}" data-tooltip="{{localize 'SOTS-EXTRAS.Reference.Ask'}}"{{/if}}>{{#each cells}}<td{{#if prose}} class="sots-reference-prose"{{/if}}>{{#if asks}}<button type="button" class="sots-reference-ask" data-action="askTest">{{text}}</button>{{else if href}}<a class="sots-reference-web" href="{{href}}" target="_blank" rel="noopener noreferrer">{{text}} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>{{else}}{{text}}{{/if}}</td>{{/each}}{{#if ../brings}}<td>{{#if brings}}<button type="button" class="sots-reference-bring" data-action="bringIn" data-brings="{{brings}}" data-name="{{cells.[0].text}}">{{localize (concat "SOTS-EXTRAS.WebTools.Bring." brings)}}</button>{{/if}}</td>{{/if}}</tr>{{/each}}</tbody>
 </table>
 {{else if bands}}
 <table class="sots-reference-bands">

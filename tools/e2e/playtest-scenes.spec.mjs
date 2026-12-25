@@ -215,3 +215,44 @@ test("a scene opened while the table's move is still being saved stays the one b
     }, was);
   }
 });
+
+test("the first adventure stays the table's when another that sorts before it is made", async ({ gm }) => {
+  const [ONLY, BEFORE] = ["sots-extras only adventure", "sots-extras adventure before it"];
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id };
+  });
+  const runs = () => gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/dashboard/table-record.mjs", location.href).href)).running()?.id);
+  try {
+    for (const name of [ONLY, BEFORE]) await clearMade(gm, name);
+    await makeAdventure(gm, ONLY, [{ n: 1, title: "Made-up pier", clues: [] }]);
+    // no adventure was ever picked: the world's first runs, the made-up one where there is no other
+    await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      const rest = { ...g.settings.get("sots-extras", "stage") };
+      delete rest.adventure;
+      await g.settings.set("sots-extras", "stage", rest);
+      await g.scenes.active?.update({ active: false });
+    });
+    const first = await runs();
+    await gm.evaluate((id) => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.journal === id).activate(), first);
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage").adventure)).toBe(first);
+    // the world lists its journals by id once it is loaded again: this one comes before any other
+    await gm.evaluate(async (name) => {
+      const d = /** @type {any} */ (foundry).documents;
+      const id = "0".repeat(16);
+      await d.JournalEntry.create({ _id: id, name, ownership: { default: 0 }, flags: { "sots-extras": { adventure: id } } }, { keepId: true });
+      await d.Scene.create({ name: "Made-up shed", tokenVision: false, journal: id, flags: { "sots-extras": { adventure: { journal: id, book: id, n: 1, from: 0, page: "", sections: [], readaloud: [], outs: [], ins: [], leads: false, kind: "" } } } });
+    }, BEFORE);
+    await gm.reload();
+    await gm.waitForFunction(() => {
+      const [g, c] = [/** @type {any} */ (globalThis).game, /** @type {any} */ (globalThis).canvas];
+      return g?.ready && document.querySelector(".sots-dashboard") && c.ready && !c.loading;
+    });
+    expect(await runs()).toBe(first);
+  } finally {
+    await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id)?.activate(), was.active);
+    for (const name of [ONLY, BEFORE]) await clearMade(gm, name);
+    await gm.evaluate((stage) => /** @type {any} */ (game).settings.set("sots-extras", "stage", stage), was.stage);
+  }
+});

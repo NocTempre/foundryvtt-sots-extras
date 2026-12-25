@@ -5,7 +5,7 @@
  */
 import fs from "node:fs";
 import { expect } from "./fixtures.mjs";
-import { cleanup } from "./lf.mjs";
+import { cleanup, placesTwice } from "./lf.mjs";
 import { asParty } from "./made.mjs";
 import { SURE, answer, playScenes, stillCanvas } from "./play.mjs";
 import { tokensNow } from "./pools.mjs";
@@ -117,7 +117,6 @@ async function putBack(gm, player, was, user) {
 const setUp = (gm, user, { adventure, heroes = [] }) => gm.evaluate(async ([id, key, wanted, sure, name]) => {
   const g = /** @type {any} */ (game);
   const load = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/${file}`, location.href).href);
-  const { roomsOf } = await load("adventure/rooms.mjs");
   const { idOf } = await load("rules/ask-test.mjs");
   const book = g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure") === key);
   const list = g.modules.get("sots-extras").api.scenesOf(book);
@@ -140,10 +139,10 @@ const setUp = (gm, user, { adventure, heroes = [] }) => gm.evaluate(async ([id, 
     const saved = g.combats.filter((/** @type {any} */ c) => c.scene?.id === s.scene && c.combatants.some((/** @type {any} */ x) => x.actor?.type === "npc")).length;
     return {
       n: s.n,
-      beats: s.sections.map((/** @type {any} */ x) => ({ place: x.place, either: x.either, out: x.out, asks: x.asks.map((/** @type {any} */ a) => ({ id: a.id, kind: a.kind, ready: Boolean(a.keys.length && (a.kind === "points" || a.kind === "buy" || a.difficulty)) })) })),
+      beats: s.sections.map((/** @type {any} */ x) => ({ id: x.id, place: x.place, either: x.either, out: x.out, asks: x.asks.map((/** @type {any} */ a) => ({ id: a.id, kind: a.kind, ready: Boolean(a.keys.length && (a.kind === "points" || a.kind === "buy" || a.difficulty)) })) })),
       clues: s.sections.flatMap((/** @type {any} */ x) => x.clues.map((/** @type {any} */ c) => ({ id: c.id, fact: c.fact ?? "", meant: c.meant ?? [] }))),
       questions: s.questions.length,
-      rooms: roomsOf(scene)?.list.length ?? 0,
+      rooms: scene.getFlag("sots-extras", "picture")?.src ? s.sections.filter((/** @type {any} */ x) => x.spot).length : 0,
       // the import saves each of a scene's fights; foes who stand there with none make one
       fights: saved || Number(s.foes.length > 0),
     };
@@ -188,6 +187,7 @@ export async function playThrough(gm, player, what, { bands = false, opening, br
     const { heroes, scenes } = await setUp(gm, user, what);
     back = await asParty(gm, heroes.map((h) => h.id));
     expect(scenes.map((s) => s.n), "the title scene first, then the book's").toEqual([...Array(what.scenes).keys()]);
+    expect(await placesTwice(gm), "no scene has a place twice").toEqual([]);
     const blank = await gm.evaluate((key) => (/** @type {any} */ (game).journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") === key)?.getFlag("sots-extras", "rewards")?.rows ?? []).filter((/** @type {any} */ r) => !r.n).length, what.adventure);
     expect(blank, "every reward at its end has its number").toBe(0);
     const played = await playScenes(gm, player, heroes[0], scenes, { opening: opening ?? asked(shots), shots, bands });

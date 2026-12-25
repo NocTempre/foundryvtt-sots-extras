@@ -1,5 +1,5 @@
 {{#if isGM}}
-<section data-pane="clues" {{#if beat}}data-beat="{{beat.at}}"{{/if}} class="{{#unless (eq pane "clues")}}is-folded{{/unless}}">
+<section data-pane="clues" {{#if beat}}data-beat="{{beat.here}}"{{/if}} class="{{#unless (eq pane "clues")}}is-folded{{/unless}}">
   <h4>{{localize "SOTS-EXTRAS.Dashboard.Clues"}}<button type="button" class="sots-screen-hints" data-action="manage" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Manage.Title"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Manage.Title"}}"><i class="fa-solid fa-list-check"></i></button><button type="button" class="sots-screen-hints" data-action="freeLeads" aria-pressed="{{#if holdFree}}false{{else}}true{{/if}}" aria-label="{{#if holdFree}}{{localize "SOTS-EXTRAS.Dashboard.FreeOff"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.FreeOn"}}{{/if}}" data-tooltip="{{#if holdFree}}{{localize "SOTS-EXTRAS.Dashboard.FreeOff"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.FreeOn"}}{{/if}}"><i class="fa-solid fa-gift"></i></button><button type="button" class="sots-screen-close" data-action="fold" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button></h4>
   {{> sotsTabs tabs=drawerPages still=true}}
   <div class="sots-screen-scroll">

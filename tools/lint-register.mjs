@@ -523,6 +523,13 @@ const rewardOk = (/** @type {string} */ where, /** @type {any} */ row, /** @type
   opOk(`${where} reward`, row.n, ["number"]);
   for (const op of [row.name, row.when]) if (op) opOk(`${where} reward`, op, TEXT);
 };
+/** A map's room, and the beat that tells of the same place: each a decision of whoever measures it, `null` where the text has none, so no place is in a scene twice. */
+const roomOk = (/** @type {string} */ where, /** @type {any} */ room, /** @type {any} */ map, /** @type {string[]} */ beats) => {
+  only(`${where} room`, room, ["key", "name", "x", "y", "beat"], ["n"]);
+  if (room.beat && !beats.includes(room.beat)) problems.push(`${where}: ${room.key} is ${room.beat}, which is no beat of it`);
+  if (room.beat && map.rooms.some((/** @type {any} */ r) => r !== room && r.beat === room.beat)) problems.push(`${where}: two rooms are ${room.beat}`);
+  for (const op of [room.name, room.n]) if (op) opOk(`${where} ${room.key}`, op, TEXT);
+};
 /**
  * One of an adventure's maps: its rooms, and the ways between them.
  * @param {string} where
@@ -535,10 +542,8 @@ const mapOk = (where, map, e, entryOf) => {
   only(`${where} map`, map, ["art", "scenes", "rooms", "ways"]);
   if (entryOf(map.art)?.use !== "map") problems.push(`${where}: ${map.art} is no map`);
   for (const k of map.scenes ?? []) if (!has("scene", k)) problems.push(`${where}: ${k} is no scene of it`);
-  for (const room of map.rooms ?? []) {
-    only(`${where} room`, room, ["key", "name", "x", "y"], ["n"]);
-    for (const op of [room.name, room.n]) if (op) opOk(`${where} ${room.key}`, op, TEXT);
-  }
+  const beats = (e.rows ?? []).flatMap((/** @type {any} */ r) => (r.is === "beat" ? [r.key] : []));
+  for (const room of map.rooms ?? []) roomOk(where, room, map, beats);
   for (const way of map.ways ?? []) {
     only(`${where} way`, way, ["a", "b"], ["needs"]);
     for (const k of [way.a, way.b]) if (!map.rooms.some((/** @type {any} */ r) => r.key === k)) problems.push(`${where}: a way to ${k}, which is no room there`);

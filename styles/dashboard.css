@@ -1278,7 +1278,7 @@
   text-overflow: ellipsis;
 }
 
-/* its note, and with the pen on what kind of beat it is */
+/* the card's own: go there, its note, and with the pen on what kind of beat it is */
 .sots-extras.sots-dashboard .sots-screen-beatedit {
   display: flex;
   flex-wrap: wrap;
@@ -1354,10 +1354,6 @@
   outline-offset: -2px;
 }
 
-.sots-extras.sots-dashboard .sots-screen-beatedit [aria-pressed="false"] {
-  opacity: 0.55;
-}
-
 /* the Map: the scenes by their links, the open scene's beats above them */
 .sots-extras.sots-dashboard .sots-screen-map {
   align-self: stretch;
@@ -1404,7 +1400,7 @@
   list-style: none;
 }
 
-.sots-extras.sots-dashboard .sots-screen-beats button {
+.sots-extras.sots-dashboard .sots-screen-beats :is(button, .sots-screen-part:not(:has(button))) {
   width: auto;
   height: auto;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
@@ -1414,6 +1410,9 @@
   color: var(--sots-extras-on-night);
   font-size: var(--sots-extras-text-14);
   line-height: inherit;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .sots-extras.sots-rules .form-footer button {
@@ -1434,18 +1433,35 @@
   outline: 1px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
 }
 
-.sots-extras.sots-dashboard .sots-screen-beats button.is-done {
+.sots-extras.sots-dashboard .sots-screen-beats .is-done {
   opacity: 0.65;
 }
 
-.sots-extras.sots-dashboard .sots-screen-beats button.is-done::before {
+.sots-extras.sots-dashboard .sots-screen-beats .is-done::before {
   content: "\2713\00a0";
 }
 
-.sots-extras.sots-dashboard .sots-screen-beats button.is-current {
+.sots-extras.sots-dashboard .sots-screen-beats :is(button, span).is-current {
   background: var(--sots-extras-live);
   color: var(--sots-extras-on-turn, var(--sots-extras-c-text));
   font-weight: 700;
+}
+
+/* the one on the card, where the heroes are not */
+.sots-extras.sots-dashboard .sots-screen-beats button.is-read {
+  background: var(--sots-extras-c-cream);
+  color: var(--sots-extras-c-ink);
+  opacity: 1;
+}
+
+.sots-extras.sots-dashboard .sots-screen-part {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+.sots-extras.sots-dashboard .sots-screen-part .sots-table-grip {
+  color: var(--sots-extras-on-night);
 }
 
 /* stepped aside for the canvas, only the beat and the drawer stay, and the canvas takes every other click */

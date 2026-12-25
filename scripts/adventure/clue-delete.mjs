@@ -10,15 +10,33 @@ import { rowName } from "../dashboard/clue-chains.mjs";
 import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { esc, words } from "../text.mjs";
-import { beatsOf } from "./beats.mjs";
+import { progressOf } from "../dashboard/table-record.mjs";
+import { beatsOf, waysIn } from "./beats.mjs";
 import { CLUE, clueOf, keyOf } from "./clue.mjs";
 import { pictureOf } from "./picture.mjs";
-import { cutOff, withoutNeed } from "./room-math.mjs";
-import { roomsOf } from "./rooms.mjs";
+import { cutOff, withoutNeed } from "./ways.mjs";
 import { withoutClue } from "./scene-flag.mjs";
 import { flagOf, seatName } from "./scene-names.mjs";
+import { idOf } from "./scenes.mjs";
 
 const t = words("Clue.Delete");
+
+/**
+ * A scene's paths once a clue is gone, how many needed it, and the names of the parts nobody could reach any more; null where none needed it.
+ * @param {any} a the scene's flag
+ * @param {import("./beats.mjs").Beat[]} beats
+ * @param {string} key
+ */
+function pathsLeft(a, beats, key) {
+  const ways = beats.length ? waysIn(a) : [];
+  const gone = ways.filter((w) => w.needs.includes(key)).length;
+  if (!gone) return null;
+  const journal = game.journal?.get(a.journal);
+  const play = journal ? progressOf(idOf(journal)) : null;
+  const left = withoutNeed(ways, key, play?.opened?.[a.n] ?? []);
+  const here = beats.find((b) => b.id === play?.focus?.[a.n]) ?? beats[0];
+  return { ways: left, gone, cut: cutOff(here.id, ways, left).map((id) => beats.find((b) => b.id === id)?.title ?? "") };
+}
 
 /**
  * All that goes with a clue: what to write once it is deleted, and what the GM is told.
@@ -47,13 +65,11 @@ function planOf(item) {
     if (beats.some((b) => b.clues.includes(key))) change[`flags.${MODULE_ID}.adventure.sections`] = withoutClue(beats, key);
     const picture = a && a.book === book ? pictureOf(scene) : null;
     if (picture?.spots.some((s) => s.clue === key)) change[`flags.${MODULE_ID}.picture.spots`] = picture.spots.filter((s) => s.clue !== key);
-    const rooms = roomsOf(scene);
-    const needing = rooms?.ways.filter((w) => w.needs.includes(item.uuid)).length ?? 0;
-    if (rooms && needing) {
-      const left = withoutNeed(rooms, item.uuid);
-      paths += needing;
-      cut.push(...cutOff(rooms, left).map((r) => inScene("Room", r.name, scene)));
-      change[`flags.${MODULE_ID}.rooms`] = left;
+    const left = pathsLeft(a, beats, key);
+    if (left) {
+      paths += left.gone;
+      cut.push(...left.cut.map((title) => inScene("Room", title, scene)));
+      change[`flags.${MODULE_ID}.adventure.ways`] = left.ways;
     }
     if (Object.keys(change).length) writes.push({ _id: scene.id, ...change });
   }

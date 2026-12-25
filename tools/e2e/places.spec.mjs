@@ -1,11 +1,12 @@
 /**
  * A scene that goes round a house and one told as a montage, made by hand: the
- * rooms are opened in any order and keep which were seen, a step leaves them
- * all, and a montage's rounds go round the table and ask in the chat. What it
+ * rooms are read without going there, gone to in any order and keep which were
+ * seen, the arrows go through all in the row's order, and a montage's rounds go round the table and ask in the chat. What it
  * made is deleted.
  */
 import fs from "node:fs";
 import { expect, stagePen, test } from "./fixtures.mjs";
+import { goPart } from "./lf.mjs";
 import { KINDS, withKinds } from "./made.mjs";
 
 const NAME = "sots-extras places";
@@ -45,30 +46,41 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
       return { journal: journal.id, house: house.id, trip: trip.id };
     }, NAME);
     const dash = gm.locator("#sots-extras-dashboard");
-    const tab = (/** @type {number} */ n) => dash.locator(".sots-screen-beats button").nth(n);
+    const tab = (/** @type {number} */ n) => dash.locator(".sots-screen-beats button[data-part]").nth(n);
     // a beat's note and a montage's rounds are with the scene's notes, opened from the screen itself: with no scene viewed there are no scene controls
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").togglePane("notes"));
     await expect(dash.locator(".sots-montage")).toHaveCount(0);
     await expect(tab(0)).toHaveClass(/is-current/u);
-    await expect(dash.locator(".sots-screen-beats .fa-door-open")).toHaveCount(2);
-    // the last room first: the one before it is not done for that
+    await expect(dash.locator(".sots-screen-beats .fa-eye-slash")).toHaveCount(2);
+    // a room is read with the party where it was, and gone to with a button of its own
     await tab(2).click();
-    await expect(tab(2)).toHaveClass(/is-current/u);
-    await expect(tab(1)).toHaveClass(/is-ahead/u);
     await expect(dash.locator(".sots-screen-beat-note")).toHaveText("In Cellar");
-    await tab(1).click();
+    await expect(dash.locator("[data-pane=notes] h4").first()).toHaveText("Cellar");
+    await expect(tab(2)).toHaveAttribute("aria-pressed", "true");
+    await expect(tab(0)).toHaveClass(/is-current/u);
+    await gm.screenshot({ path: "aia-tmp/shots/places-read.png" });
+    await dash.locator("[data-action=beatGo]").click();
+    await expect(tab(2)).toHaveClass(/is-current/u);
+    await expect(dash.locator("[data-action=beatGo]")).toHaveCount(0);
+    // the last room first: the one before it is not done for that
+    await expect(tab(1)).toHaveClass(/is-ahead/u);
+    await goPart(gm, 1);
     await expect(tab(2)).toHaveClass(/is-done/u);
     fs.mkdirSync("aia-tmp/shots", { recursive: true });
     await gm.screenshot({ path: "aia-tmp/shots/places.png" });
-    // a step on leaves the rooms, and a step back comes to the first
-    await dash.locator("[data-action=beatNext]").click();
-    await expect(tab(3)).toHaveClass(/is-current/u);
-    await expect(tab(1)).toHaveClass(/is-done/u);
+    // the arrows go one on and one back, rooms among the rest
+    for (const at of [2, 3]) {
+      await dash.locator("[data-action=beatNext]").click();
+      await expect(tab(at)).toHaveClass(/is-current/u);
+    }
+    await expect(dash.locator(".sots-screen-beat-step")).toHaveText("4 of 4");
+    await dash.locator("[data-action=beatBack]").click();
+    await expect(tab(2)).toHaveClass(/is-current/u);
     await dash.locator("[data-action=beatBack]").click();
     await expect(tab(1)).toHaveClass(/is-current/u);
     // the GM makes it a step of the scene again
     await stagePen(gm);
-    await dash.locator("[data-action=beatPlace]").click();
+    await dash.locator("[data-beat-field=comes]").selectOption("");
     await expect(dash.locator(".sots-screen-beats .fa-door-open")).toHaveCount(1);
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure").sections.map((/** @type {any} */ x) => Boolean(x.place)), ids.house)).toEqual([false, false, true, false]);
 
@@ -126,8 +138,7 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
     // in a scene of another sort, the beat the GM marks as one has it, and the others do not
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).update({ "flags.sots-extras.adventure": { kind: "Social", montage: "", sections: [{ id: "Gate", title: "Gate", clues: [], note: "" }, { id: "Road", title: "Road", clues: [], note: "" }] } }), ids.trip);
     await expect(montage).toHaveCount(0);
-    await tab(1).click();
-    await expect(tab(1)).toHaveClass(/is-current/u);
+    await goPart(gm, 1);
     await expect(montage).toHaveCount(0);
     await stagePen(gm);
     await dash.locator("[data-beat-field=montage]").selectOption({ label: "Made-up pair" });

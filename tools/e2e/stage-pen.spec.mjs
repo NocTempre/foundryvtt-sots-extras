@@ -19,7 +19,7 @@ test("the stage changes a scene with its pen on alone, and the settings lead to 
   const dash = gm.locator("#sots-extras-dashboard");
   const pen = dash.locator("[data-action=editStage]");
   const title = dash.locator("[data-beat-field=title]");
-  const changes = dash.locator("[data-beat-field], [data-montage-part], [data-opening=text], [data-room-set], [data-action=beatAdd], [data-action=beatRemove], [data-action=beatPlace], [data-action=questionAdd], [data-action=questionRemove], [data-action=montagePart], .sots-scene-linkedit, .sots-dashboard-kind, [data-sots-remove], [data-sots-drop]");
+  const changes = dash.locator("[data-beat-field], [data-montage-part], [data-opening=text], [data-path-set], [data-action=holdDrop], [data-action=beatMove], [data-action=beatPin], [data-action=beatAdd], [data-action=beatRemove], [data-action=questionAdd], [data-action=questionRemove], [data-action=montagePart], .sots-scene-linkedit, .sots-dashboard-kind, [data-sots-remove], [data-sots-drop]");
   try {
     await clearMade(gm, NAME);
     await clearMade(gm, OTHER);

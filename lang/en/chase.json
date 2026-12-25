@@ -145,7 +145,7 @@
         "side": "{box}: put someone in"
       },
       "Start": "Start",
-      "SaveToBeat": "Save to the beat",
+      "SaveToBeat": "Save to the scene",
       "FromBeat": "Filled in from {name}",
       "NotInWorld": "Gone from this world, so not in it: {n}",
       "TestsWith": "{name} tests with",

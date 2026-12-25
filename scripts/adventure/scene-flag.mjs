@@ -69,20 +69,19 @@ export const kindsOf = (scenes) => [...new Set(scenes.map((s) => kindOf(s.kind))
 /** @typedef {{id?: string, title: string, clues: string[], note?: string, place?: boolean, montage?: string, either?: boolean, out?: boolean, [more: string]: any}} Section a scene's section (a beat): its stable id, its clues' keys in the book's order, whether it is a place gone to in any order, and whatever else it holds, kept as it is */
 
 /**
- * The beat a step on or back leads to. The places of a scene are gone to by
- * name, in any order: a step from one leaves them all, and a step back from
- * after them goes to the first. An ending that does not happen is stepped over.
- * @param {{place?: boolean, out?: boolean}[]} sections
+ * The part of a scene a step on or back leads to, in the order they are listed. An ending that does not happen is stepped over.
+ * @param {{out?: boolean}[]} sections
  * @param {number} at
  * @param {1|-1} by
  */
 export function stepBeat(sections, at, by) {
   let to = at + by;
-  if (sections[at]?.place) while (sections[to]?.place) to += by;
-  else if (by < 0 && sections[to]?.place) while (sections[to - 1]?.place) to--;
   while (sections[to]?.out) to += by;
   return sections[to] ? to : at;
 }
+
+/** Whether a part of a scene is somewhere the players can be shown: gone to in any order, or with a spot on the map. */
+export const isPlace = (/** @type {{place?: boolean, spot?: object}|undefined} */ x) => Boolean(x?.place) || Boolean(x?.spot);
 
 /**
  * Where the endings a beat is one of start and stop: a beat, and each after it that happens in its place.
@@ -129,6 +128,16 @@ export function dropBeat(sections, at) {
   if (gone && heir) heir.clues.push(...gone.clues.filter((k) => !heir.clues.includes(k)));
   return out;
 }
+
+/**
+ * A scene's beats with one moved to another place in their order.
+ * @template T
+ * @param {T[]} sections
+ * @param {number} from
+ * @param {number} to
+ * @returns {T[]}
+ */
+export const movedBeat = (sections, from, to) => (from === to || ![from, to].every((i) => i in sections) ? sections : sections.toSpliced(from, 1).toSpliced(to, 0, sections[from]));
 
 /**
  * A scene's beats with a clue moved to the beat of this id (else the first).

@@ -355,3 +355,43 @@ export async function drawer(page, pane) {
   if (!(await open.isVisible())) await rail(page, pane);
   await open.waitFor({ state: "visible" });
 }
+
+/**
+ * Takes the party to a part of the open scene by its place in the row, as the GM does: opened to read, then "Go here". The drawer open before is open again.
+ * @param {import("@playwright/test").Page} page the GM's
+ * @param {number|string} at its place in the row, or its id
+ */
+export async function goPart(page, at) {
+  const dash = page.locator("#sots-extras-dashboard");
+  const step = dash.locator(typeof at === "number" ? `.sots-screen-beats [data-table-row="${at}"] button[data-part]` : `.sots-screen-beats button[data-part="${at}"]`);
+  const drawers = dash.locator("[data-pane]:not(.is-folded)");
+  const pane = await drawers.count() ? await drawers.first().getAttribute("data-pane") : "";
+  await step.click();
+  await dash.locator("[data-pane=notes]").waitFor({ state: "visible" });
+  if (await step.getAttribute("aria-current") !== "step") {
+    await expect(step).toHaveAttribute("aria-pressed", "true");
+    await dash.locator("[data-action=beatGo]").click();
+  } else if (await step.evaluate((el) => el.classList.contains("is-out"))) await dash.locator("[data-action=beatGo]").click();
+  await expect(step).toHaveAttribute("aria-current", "step");
+  await expect(step).not.toHaveClass(/is-out/u);
+  if (pane && pane !== "notes") await drawer(page, pane);
+}
+
+/**
+ * The scenes of every imported adventure that have two parts of one name, an article or a map's key aside: a place told of in the text and drawn on the map is one part. Counted, never named.
+ * @param {import("@playwright/test").Page} gm
+ * @returns {Promise<{scene: string, twice: number}[]>}
+ */
+export const placesTwice = (gm) => gm.evaluate(async () => {
+  const g = /** @type {any} */ (game);
+  const { beatsOf } = await import(new URL("/modules/sots-extras/scripts/adventure/beats.mjs", location.href).href);
+  const plain = (/** @type {string} */ title) => title.toLowerCase().replace(/^[\d.\s]+/u, "").replace(/\b(?:the|a|an)\b/gu, "").replace(/[^\p{L}\d]+/gu, " ").trim();
+  return g.scenes.contents.flatMap((/** @type {any} */ s) => {
+    const a = s.getFlag("sots-extras", "adventure");
+    // a book's heading and its first subheading may have one name: two parts of the text in a row, neither of them a place
+    const parts = a ? beatsOf(a).map((/** @type {any} */ b) => ({ name: plain(b.title), place: Boolean(b.place || b.spot) })) : [];
+    const names = parts.filter((/** @type {any} */ b, /** @type {number} */ i) => b.name && !(i && parts[i - 1].name === b.name && !b.place && !parts[i - 1].place)).map((/** @type {any} */ b) => b.name);
+    const twice = names.length - new Set(names).size;
+    return twice ? [{ scene: `${a.book} ${a.n}`, twice }] : [];
+  });
+});

@@ -10,6 +10,8 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { lacksTrack } from "../sheet/layout.mjs";
 import { roleOf } from "../sheet/abilities.mjs";
+import { ask, field } from "../sheet/ask.mjs";
+import { boardHead } from "../sheet/board-parts.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { isBout } from "./bout.mjs";
@@ -21,10 +23,10 @@ import { myHero } from "./corruption.mjs";
 import { endsOf } from "./foe-ends.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
 import { rulesValues } from "./rules.mjs";
-import { amountBefore, amountOf, change as changeOn, noted, tell } from "./undo.mjs";
+import { change as changeOn, noted, tell } from "./undo.mjs";
 import { onCard, onPress, postCard, redrawCards } from "../chat.mjs";
 import { esc, minutesSaid, words } from "../text.mjs";
-import { int } from "../numbers.mjs";
+import { int, whole } from "../numbers.mjs";
 import { seenName } from "./sides.mjs";
 
 /** @typedef {"health"|"morale"} Track */
@@ -38,7 +40,7 @@ const TRAITOR = "traitor";
 const OUT = "unconscious";
 
 /** What bleeding costs someone, and the minutes between two losses, 0 where nobody said: their own effect's numbers, or the rules' while they have none. */
-function bleedOf(/** @type {any} */ actor) {
+export function bleedOf(/** @type {any} */ actor) {
   const now = nowOf(actor);
   if (now.bleeds !== undefined) return { n: int(now.bleeds), every: int(now.bleedEvery) };
   const { bleedLoss, bleedEvery } = rulesValues();
@@ -116,7 +118,7 @@ export async function failedBand(actor, track, band) {
   await relay("out", { actor: actor.uuid, track, bleeds });
   const loss = bleedOf(actor);
   const buttons = bleeds
-    ? `<button type="button" data-sots-stable data-board>${esc(t(typeof rules.stabilizeTest === "number" ? "Stabilize" : "StabilizeOpen", { n: int(rules.stabilizeTest) }))}</button><button type="button" data-sots-bleed>${esc(bleedSays("Bleed", loss))}</button>`
+    ? `<button type="button" data-sots-stable data-board>${esc(t(typeof rules.stabilizeTest === "number" ? "Stabilize" : "StabilizeOpen", { n: int(rules.stabilizeTest) }))}</button>`
     : "";
   // a broken nerve is the player's to tell: fainted, fled or gave up (core p. 82)
   await say(actor, `<p>${esc(t(track === "health" ? "Unconscious" : "OutOfScene", { name: seenName(actor) }))}${bleeds ? ` <span data-sots-bleeds>${esc(bleedSays("Bleeds", loss))}</span>` : ""}</p>${buttons}`, { track, why: track === "morale" });
@@ -186,10 +188,6 @@ function onClick(button, message) {
     void followTest(item, rulesValues().stabilizeTest ?? null, { kind: "stable", actor: actor.uuid });
     return;
   }
-  if ("sotsBleed" in button.dataset) {
-    if (game.user?.isGM) void bleed(actor, amountOf(button, bleedOf(actor).n));
-    return;
-  }
   if (!actor.isOwner) return;
   button.disabled = true;
   void relay("broken", { message: message.id, broken: button.dataset.sotsBroken === "yes" });
@@ -197,38 +195,35 @@ function onClick(button, message) {
 
 /**
  * Time passes without help: the bleeding hero loses what their effect says, or
- * what the GM typed over it.
+ * what the GM types on the board, which opens by itself where nobody said.
  * @param {any} actor
- * @param {number} n
+ * @param {boolean} asked whether to open the board
  */
-async function bleed(actor, n) {
+export async function loseBlood(actor, asked) {
   const item = actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "health");
   if (!actor.statuses.has(BLEEDS) || !item) {
     void ui.notifications?.info(t("NotBleeding", { name: seenName(actor) }));
     return;
   }
+  const { n: usual } = bleedOf(actor);
+  const got = await ask(t("Loss"), `${boardHead({ name: t("Loss"), who: seenName(actor), track: "health" })}${field(t("Loss"), "n", usual || "", { type: "number", min: 0, step: 1 })}`, t("Lose"), {}, { board: asked || !usual });
+  const n = whole(got?.n);
+  if (!n) return;
   const changes = await changeOn(item, { "system.pool": int(item.system.pool) - n });
   await tell(actor, `<p>${esc(bleedSays("Bled", { ...bleedOf(actor), n }, seenName(actor)))}</p>`, { changes });
 }
 
 /**
- * Keeps the buttons to the seats that may use them: the bleeding is the GM's
- * to run, the choice of a broken Morale its player's.
+ * Keeps a card in step with its hero, and the choice of a broken Morale to its player.
  * @param {any} message
  * @param {HTMLElement} html
  */
 function liven(message, html) {
   const flag = message.getFlag(MODULE_ID, "defeat");
   if (!flag) return;
-  const bleeding = html.querySelector("[data-sots-bleed]");
   const actor = /** @type {any} */ (foundry.utils.fromUuidSync(flag.actor));
   // the GM may have changed the numbers for this hero since the card was posted
-  if (actor?.statuses.has(BLEEDS)) {
-    html.querySelector("[data-sots-bleeds]")?.replaceChildren(bleedSays("Bleeds", bleedOf(actor)));
-    bleeding?.replaceChildren(bleedSays("Bleed", bleedOf(actor)));
-  }
-  if (!game.user?.isGM) bleeding?.remove();
-  else if (bleeding) amountBefore(bleeding, bleedOf(actor).n, t("Loss"));
+  if (actor?.statuses.has(BLEEDS)) html.querySelector("[data-sots-bleeds]")?.replaceChildren(bleedSays("Bleeds", bleedOf(actor)));
   for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (html.querySelectorAll("[data-sots-broken]"))) b.disabled = !actor?.isOwner;
   if (!flag.why || !actor?.isOwner || message.getFlag(MODULE_ID, "told")?.text) return;
   // the card may be the GM's own, so what the player types goes by the GM's client
@@ -316,7 +311,7 @@ export function registerDefeat() {
     if (effect.statuses.has(BLEEDS)) redrawCards((message) => message.getFlag(MODULE_ID, "defeat")?.actor === effect.parent?.uuid);
   });
   onCard(liven);
-  onPress("[data-sots-stable], [data-sots-bleed], [data-sots-broken]", onClick);
+  onPress("[data-sots-stable], [data-sots-broken]", onClick);
   onRelay("out", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor)));
     const user = game.users?.get(userId);

@@ -14,8 +14,7 @@ are in it. A trap is run as a foe, from its own sheet.
    ![](shots/injury-hazard.png)
 3. Press **Go**. Open the **Chat Messages** sidebar tab. Press **Apply 8 to Health** on the last card.
 
-A fall into a worse state of Health posts a card with the test it calls for. A
-hero who fails is marked unconscious, and may bleed.
+A fall into a worse state of Health posts a card with its test. Who fails is marked unconscious, and may bleed.
 
 ## Set a hero on fire
 
@@ -28,8 +27,9 @@ test puts it out. The card of each round has a button for that test.
 
 ## Stabilize a hero
 
-The card of a bleeding hero has a button for whoever can bind wounds, and one for the GM as more Health
-is lost. The hero's own **Bleeding** effect says how much and how often, for the GM to change.
+The card of a bleeding hero has a button for whoever can bind wounds. The bar at the top right shows how often more Health
+is lost, with the GM's button to take it; the hero's **Bleeding** effect holds both numbers. Diseases by the day, poisons
+yet to start and curses with a length stand there too. No clock runs: press as the story's time passes.
 
 1. Open the **Chat Messages** sidebar tab. Press **Stabilize them** on the last card.
 

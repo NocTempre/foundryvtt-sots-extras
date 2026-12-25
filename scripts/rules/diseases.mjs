@@ -35,11 +35,26 @@ const FLAG = "disease";
  */
 const post = (actor, line, buttons, card) => tell(actor, `<p>${esc(line)}</p>${buttons.map(([what, label]) => `<button type="button" data-sots-disease="${what}"${["test", "harder", "lose"].includes(what) ? " data-board" : ""}>${esc(label)}</button>`).join("")}`, { flags: { [FLAG]: card } });
 
-/** Whether no stage of a disease is left on its hero: nothing more to resist. */
-const isOver = (/** @type {ReturnType<typeof affliction>} */ ail) => ail.stages > 0 && !ail.stage;
+/** Whether nothing is left to resist: no stage of a disease on its hero, or a poison that has taken hold. */
+const isOver = (/** @type {ReturnType<typeof affliction>} */ ail) => (ail.stages > 0 && !ail.stage) || Boolean(ail.effect);
 
 /** The diseases a hero is ill with: a stage of them has shown. */
 const illnesses = (/** @type {any} */ actor) => [...actor.items].filter((i) => ails(i) && i.system.categoryId === "disease").map((item) => ({ item, ail: affliction(item) })).filter(({ ail }) => !isOver(ail));
+
+/**
+ * Asks a hero for the test to resist what ails them, a disease or a poison.
+ * @param {any} item the affliction, on the hero
+ * @param {number} [times] how often it fell due
+ */
+export async function askTest(item, times = 1) {
+  const { resist, harder } = affliction(item ?? {});
+  if (!resist) return;
+  const label = (/** @type {number} */ n) => t("Resist", { track: trackName(resist.track), n });
+  /** @type {[string, string][]} */
+  const buttons = [["test", label(resist.difficulty)]];
+  if (harder) buttons.push(["harder", `${label(harder.difficulty)}: ${harder.when}`]);
+  await post(item.parent, t(times > 1 ? "DueTimes" : "Due", { name: item.parent.name, item: item.name, n: times }), buttons, { kind: "resist", actor: item.parent.uuid, item: item.uuid, n: times });
+}
 
 /**
  * Time has gone by: each disease that moves in it asks its hero for the test.
@@ -49,14 +64,7 @@ const illnesses = (/** @type {any} */ actor) => [...actor.items].filter((i) => a
  */
 export async function askResist(actors, time, times = 1) {
   for (const actor of actors) {
-    for (const { item, ail } of illnesses(actor)) {
-      if (!ail.resist || ail.moves.toLowerCase() !== time) continue;
-      const label = (/** @type {number} */ n) => t("Resist", { track: trackName(String(ail.resist?.track)), n });
-      /** @type {[string, string][]} */
-      const buttons = [["test", label(ail.resist.difficulty)]];
-      if (ail.harder) buttons.push(["harder", `${label(ail.harder.difficulty)}: ${ail.harder.when}`]);
-      await post(actor, t(times > 1 ? "DueTimes" : "Due", { name: actor.name, item: item.name, n: times }), buttons, { kind: "resist", actor: actor.uuid, item: item.uuid, n: times });
-    }
+    for (const { item, ail } of illnesses(actor)) if (ail.moves.toLowerCase() === time) await askTest(item, times);
   }
 }
 

@@ -35,7 +35,7 @@ const FACES = {
 const KINDS = {
   hero: ".sots-hero:not(.sots-foe), .sots-official",
   foe: ".sots-foe",
-  scene: ".sots-dashboard, .sots-carousel, .sots-nav-tools",
+  scene: ".sots-dashboard, .sots-carousel, .sots-nav-tools, .sots-reminders",
   clues: ".sots-clue-manager, .sots-clue:not(.sots-ability-sheet), .sots-give, .sots-dashboard [data-pane=\"clues\"], .sots-board",
   rolls: ".sots-roll-dialog, .sots-contest, .sots-pursuit",
   cards: ".chat-message",

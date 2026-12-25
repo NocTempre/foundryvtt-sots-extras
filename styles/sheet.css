@@ -10,6 +10,7 @@
 .sots-extras.sots-dashboard,
 .sots-extras.sots-mini,
 .sots-extras.sots-refresh-stack,
+.sots-extras.sots-reminders,
 .sots-extras.sots-board,
 .sots-extras.sots-best-menu,
 .sots-extras.sots-dressed,
@@ -1734,7 +1735,6 @@
 }
 
 .sots-extras .sots-band-card [data-sots-stable],
-.sots-extras .sots-band-card [data-sots-bleed],
 .sots-extras .sots-band-card [data-sots-broken],
 .sots-extras .sots-band-card [data-sots-ending],
 .sots-extras .sots-band-card [data-sots-weave] {

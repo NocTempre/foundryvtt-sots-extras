@@ -211,7 +211,7 @@ test("a disease that is over asks no more, and a ghost gives up no more ranks th
     await player.waitForFunction((id) => /** @type {any} */ (game).actors.get(id).items.getName("The hiccups").getFlag("sots-extras", "stage") === 0, hero);
     await expect(dialog).toHaveCount(0);
     await due.locator("[data-sots-disease=test]").click();
-    await expect(player.locator("#notifications .notification", { hasText: "They are rid of it already." })).toBeVisible();
+    await expect(player.locator("#notifications .notification", { hasText: "They have nothing left to resist." })).toBeVisible();
     await expect(due.locator("[data-sots-disease=test]")).toBeDisabled();
     expect(await stage()).toBe(0);
     await days(1);

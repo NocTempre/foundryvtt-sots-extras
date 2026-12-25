@@ -56,6 +56,7 @@ import { ranksNow } from "../rules/ranks.mjs";
 import { cleanseScar, enterScar, setScar } from "../rules/scars.mjs";
 import { setQuestions } from "../adventure/title.mjs";
 import { placeStack } from "../sheet/refresh-stack.mjs";
+import { placeReminders } from "../rules/reminders.mjs";
 import { esc, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { paced } from "../soon.mjs";
@@ -263,7 +264,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     // over the map or the canvas the carousel is a small row at the top; over the stage it is the stage
     const small = this.view !== "stage";
     const row = placeCarousel(small ? { large: false, left: Math.max(box.left, ...[...document.querySelectorAll(".sots-nav-tools")].map((e) => e.getBoundingClientRect().right + GAP)), top: 0, right: box.right } : null);
-    const top = ["map", "board"].includes(this.view) ? Math.max(box.top, row + GAP) : box.top;
+    const top = ["map", "board"].includes(this.view) ? Math.max(box.top, row + GAP, placeReminders() + GAP) : box.top;
     this.element.style.padding = `${top}px ${Math.max(0, w - box.right)}px ${Math.max(0, h - box.bottom)}px ${box.left}px`;
     const stage = this.element.querySelector(".sots-screen-stage")?.getBoundingClientRect();
     if (!small && stage) {
@@ -276,6 +277,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       const beats = this.element.querySelector(".sots-screen-beats")?.getBoundingClientRect().bottom;
       placeCarousel({ large: true, left: stage.left, top: beats ? beats + GAP : stage.top, right, bottom: Math.min(stage.bottom, dock) });
     }
+    placeReminders();
     // what is asked beside the count stands clear of the cast
     placeStack();
   }
@@ -1399,7 +1401,7 @@ export function registerDashboard() {
   // the frame's tools moving or folding move the room the screen has
   // the navigation's list and the sidebar slide: the screen makes room once they have
   for (const hook of /** @type {const} */ (["collapseSceneNavigation", "collapseSidebar"])) Hooks.on(hook, () => setTimeout(() => screen()?.refit(), SLIDES));
-  for (const hook of ["collapseSidebar", "collapseSceneNavigation", "renderSceneNavigation", "renderSceneControls", "renderHotbar", `${MODULE_ID}.carousel`, `${MODULE_ID}.mini`]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
+  for (const hook of ["collapseSidebar", "collapseSceneNavigation", "renderSceneNavigation", "renderSceneControls", "renderHotbar", `${MODULE_ID}.carousel`, `${MODULE_ID}.mini`, `${MODULE_ID}.reminders`]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
   // a scene opened from Foundry's navigation brings its own view: the screen for an adventure's scene, the canvas for any other
   // the GM viewing an adventure's scene that is not the table's prepares it there
   Hooks.on("canvasReady", (/** @type {any} */ canvas) => {

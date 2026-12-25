@@ -27,10 +27,12 @@ import { rulesValues } from "./rules.mjs";
 import { getTable } from "./table-store.mjs";
 import { onCard, onPress, redrawCards } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
+import { holdControl, isOpen } from "../locks.mjs";
 import { int } from "../numbers.mjs";
 import { abilityOf } from "../sheet/ability-groups.mjs";
 
 const t = words("Ward");
+const locks = words("Lock.Why");
 /** The ability whose points weave a ward. */
 const LORE = "forgotten-lore";
 const FLAG = "wards";
@@ -181,9 +183,11 @@ function reach(element) {
   const fit = (/** @type {HTMLInputElement|null} */ last, /** @type {boolean} */ fresh) => {
     const { band, most } = points?.selectedOptions.item(0)?.dataset ?? {};
     for (const box of boxes) {
-      box.disabled = int(band) > 0 && int(box.dataset.at) > int(band);
+      const far = int(band) > 0 && int(box.dataset.at) > int(band);
+      const label = /** @type {HTMLElement} */ (box.closest("label"));
+      holdControl(label, far ? locks("far") : "");
       if (fresh) box.checked = Boolean(box.dataset.ours);
-      if (box.disabled) box.checked = false;
+      if (far && !isOpen(label.closest("[data-lock]"))) box.checked = false;
     }
     // too many for the points: the one just ticked stays, then the first
     const on = boxes.filter((b) => b.checked).sort((a, b) => Number(b === last) - Number(a === last));

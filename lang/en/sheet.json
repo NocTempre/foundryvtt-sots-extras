@@ -226,8 +226,6 @@
       "None": "None",
       "Point": "Investigative points (+{n} each)",
       "Weapon": "Weapon",
-      "ToReload": "{name} (to reload)",
-      "ToReloadMore": "{name} ({n} actions to reload)",
       "Raised": "Difficulty rises by {n} when rolled ({why}).",
       "Maneuver": "Maneuver (blank: an attack)",
       "FromPool": "Points from",

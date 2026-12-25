@@ -1104,11 +1104,10 @@
   border-top: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
 }
 
-/* the lock stands where a slider's bar would */
-.sots-extras.sots-board .sots-soul.is-locked .fa-lock {
-  margin-left: var(--sots-extras-space-4);
-  color: var(--sots-extras-ink);
-  font-size: var(--sots-extras-text-12);
+/* the Investigative ranks are one line, and one for each ability once unlocked */
+.sots-extras.sots-board .sots-lock:not(.is-open) .sots-soul.is-sum ~ .sots-soul,
+.sots-extras.sots-board .sots-lock.is-open .sots-soul.is-sum {
+  display: none;
 }
 
 /* who is the same person, a row each */

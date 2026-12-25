@@ -38,7 +38,7 @@
           </span>
           <span class="sots-party-made">
             {{{pick}}}
-            <input type="number" min="0" step="1" data-field="ranks" value="{{ranks}}" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Ranks'}}" {{#if each}}disabled{{/if}}>
+            {{#sotsLock own open=ranksOpen}}<input type="number" min="0" step="1" data-field="ranks" value="{{ranks}}" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Ranks'}}">{{/sotsLock}}
           </span>
           <span class="sots-party-made"><input type="text" data-field="good" value="{{good}}" placeholder="{{localize 'SOTS-EXTRAS.Temporary.Good'}}" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Good'}}"></span>
           {{else}}{{name}}{{/if}}

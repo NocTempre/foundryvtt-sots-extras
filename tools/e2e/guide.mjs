@@ -133,7 +133,7 @@ const OWN = /^\/(?:icons|ui|modules\/(?:sots-extras|game-icons-net)|systems\/inv
  * from the world's folder, or a printed name (tools/lint-names.mjs).
  * @param {Locator} where
  */
-async function holdsNoBook(where) {
+export async function holdsNoBook(where) {
   const { text, images } = await where.evaluate((root) => {
     const seen = [root, ...root.querySelectorAll("*")].filter((el) => el.checkVisibility());
     const styled = [document.body, ...seen].flatMap((el) => [null, "::before", "::after"].map((part) => getComputedStyle(el, part).backgroundImage));

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "draft": "node ../tools/site.mjs --draft && astro dev",
-    "build": "node ../tools/site.mjs && astro build",
+    "build": "node ../tools/site.mjs --publish && astro build",
     "build:draft": "node ../tools/site.mjs --draft && astro build",
     "preview": "astro preview",
     "walk": "cd .. && playwright test -c tools/e2e/guides/playwright.config.mjs"

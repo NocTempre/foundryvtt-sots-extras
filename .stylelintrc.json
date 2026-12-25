@@ -26,6 +26,12 @@
   },
   "overrides": [
     {
+      "files": ["site/src/styles/site.css"],
+      "rules": {
+        "custom-property-pattern": "^(sots|sl)(-[a-z0-9]+)*$"
+      }
+    },
+    {
       "files": ["styles/**/*.css"],
       "rules": {
         "selector-nested-pattern": null

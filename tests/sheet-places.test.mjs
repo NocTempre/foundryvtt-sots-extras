@@ -95,6 +95,16 @@ void test("a row with a gap and a track with two rings say each number they may 
   assert.deepEqual([...unsure.health].sort(), [0, 3]);
 });
 
+void test("a tick through a circle is one to look at, and none of the empty ones is", () => {
+  const { picture, disc } = paper();
+  // two strokes, down past the middle and up out of the circle
+  for (let i = 0; i <= 4; i++) disc(16 + i / 2, 48 + i, 0.7);
+  for (let i = 0; i <= 9; i++) disc(18 + i, 52 - i, 0.7);
+  const { values, unsure } = readPlaces(LAYOUT, { x: 0, y: 0 }, [], picture);
+  assert.equal(values["ability.one"], 0);
+  assert.deepEqual(unsure, { "ability.one": [0, 1] });
+});
+
 void test("the module's own form fields are read by their names", () => {
   const field = (/** @type {string} */ name, /** @type {unknown} */ value) => ({ name: `sots.${name}`, value });
   const got = readFields(LAYOUT, [field("name", "A Hero\r\n"), field("known", true), field("ability.one.1", true), field("ability.one.2", false), field("health", "-1"), { name: "other", value: "x" }]);

@@ -255,6 +255,8 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await expect(theirs.locator(".sots-pursuit-unit.is-up .sots-pursuit-name")).toHaveText("Bo");
     // something else done on the run makes the test harder, by hand here
     await chase.locator("[data-action=more][data-n='1']").first().click();
+    // the head's icon stands bare on the ability's colour, as on every board
+    await expect(theirs.locator(".sots-pursuit-turn .sots-board-head .sots-extras-icon:not(.is-disc)")).toBeVisible();
     await expect(theirs.locator(".sots-pursuit-turn .is-meet b")).toHaveText("6");
     // a point of an Investigative ability, and a point of Athletics
     await theirs.locator("[data-action=point]").nth(1).click();

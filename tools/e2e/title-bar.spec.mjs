@@ -151,6 +151,8 @@ test("a journal says its name once, in its title bar", async ({ gm }) => {
   const { uuid, window } = await open(gm, "JournalEntry", { pages: [{ name: "Example page", type: "text", text: { content: "<p>Example words.</p>" } }] });
   const app = gm.locator(`[id="${window}"]`);
   await expect(app.locator(".window-header > .title")).toBeVisible();
+  // Foundry watches the page's headings a moment after it opens, and fails where the window has gone by then
+  await gm.waitForTimeout(500);
   expect(await again(app)).toEqual([]);
   await app.screenshot({ path: `${SHOTS}/journal.png` });
   const name = app.locator(".window-header input.title");

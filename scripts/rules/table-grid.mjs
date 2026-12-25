@@ -76,6 +76,8 @@ export function gridOf(table, drafts, page) {
     // a fixed table's rows each mean something of their own: named, never added or removed
     fixed: Boolean(table.fixed),
     moves: !table.fixed,
+    // rows added at will, or words as long as the book's, have no natural end
+    endless: !table.fixed || columns.some((c) => c.type === "text"),
     rows: (table.fixed ? Array.from({ length: table.fixed }, (_, r) => drafts[r] ?? {}) : drafts).map((row, r) => ({
       r,
       table: table.id,

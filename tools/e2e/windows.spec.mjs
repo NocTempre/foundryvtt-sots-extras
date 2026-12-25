@@ -280,7 +280,7 @@ test("every window wears the one frame, in the colour of what it is about", { ta
         // a button that has just turned its colour is still on its way there
         await win.evaluate((el) => Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)));
         await win.screenshot({ path: `${SHOTS}/${name}.png` });
-        expect.soft(await win.evaluate(hardToRead), `${name}: every word and icon can be read`).toEqual([]);
+        await expect.soft.poll(() => win.evaluate(hardToRead), `${name}: every word and icon can be read`).toEqual([]);
         expect.soft(await win.evaluate(easyToMiss), `${name}: every control is big enough, or stands clear of the next`).toEqual([]);
         expect.soft(await win.evaluate(strayFields), `${name}: its fields are light and clear of the corner`).toEqual([]);
         expect.soft(frame.takes, `${name}: its colour`).toContain(subject);

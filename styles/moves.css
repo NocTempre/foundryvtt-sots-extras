@@ -55,6 +55,16 @@
   vertical-align: top;
 }
 
+/* beside a narrow name one stands on the other */
+.sots-extras :is(.sots-party-faction, .sots-line-row) > .sots-moves {
+  flex-direction: column;
+}
+
+.sots-extras :is(.sots-party-faction, .sots-line-row) > .sots-moves > button {
+  width: 1.25rem;
+  height: 0.6875rem;
+}
+
 .sots-extras .sots-moves > button:disabled {
   opacity: var(--sots-extras-shape-off);
 }
@@ -80,20 +90,19 @@
   float: right;
 }
 
-/* over the end of a faction's name, which else would wrap anew and push the rows below from under the pointer */
-.sots-extras .sots-party-faction > .sots-moves {
-  position: absolute;
-  right: 1.25rem;
-  background: var(--sots-extras-cream);
-}
-
 /* the sheets' rows and the scene's cards are narrow: there the buttons come with the pointer or the keys, as the cross does, and take their room only then */
 .sots-extras :is([data-entry], [data-item-id]):not(:hover, :focus-within) > .sots-moves,
 .sots-extras :is([data-faction], [data-pool], .sots-screen-tile):not(:hover, :focus-within) .sots-moves {
   display: none;
 }
 
-/* nor while the name they lie over is typed */
+/* an Allegiance's are gone while the name they lie over is typed */
 .sots-extras .sots-line-row:has(input:focus) > .sots-moves {
   display: none;
+}
+
+/* the Party's names wrap: their room is kept, or the row would grow and push the rows below from under the pointer */
+.sots-extras :is([data-faction], [data-pool]):not(:hover, :focus-within) .sots-party-faction > .sots-moves {
+  display: inline-flex;
+  visibility: hidden;
 }

@@ -8,7 +8,7 @@ import { idOf } from "../adventure/scenes.mjs";
 import { pictureView } from "../adventure/picture.mjs";
 import { roomsSeen, roomsTold, roomsView } from "../adventure/rooms.mjs";
 import { playerName } from "../adventure/scene-names.mjs";
-import { progressOf, scenesOf, setStage, stageNow, tableOn } from "./table-record.mjs";
+import { isApart, progressOf, scenesOf, setStage, stageNow, tableOn } from "./table-record.mjs";
 
 /** @typedef {import("./table-record.mjs").Stage} Stage */
 /** @typedef {import("./table-record.mjs").TrailScene} TrailScene */
@@ -103,7 +103,7 @@ const docOf = (/** @type {any} */ x) => (x?.scene ? /** @type {any} */ (game.sce
 /**
  * The GM's map: every scene of the adventure by its links, the open one's beats, and the fight when one is on.
  * The open scene's picture is drawn in place of the scenes when it has one, unless the seat asked for the scenes.
- * @param {any} journal the running adventure's
+ * @param {any} journal the adventure's on the screen
  * @param {{prep: number|null, graph: boolean, editing: string}} seat the scene opened to prepare, whether the scenes go over the picture, and the Scene the pen is on for
  */
 export async function gmMap(journal, { prep, graph, editing }) {
@@ -111,7 +111,7 @@ export async function gmMap(journal, { prep, graph, editing }) {
   const progress = progressOf(idOf(journal));
   const scenes = scenesOf(journal);
   const at = tableOn(journal, progress);
-  await keepMap(scenes, viewedOf(scenes, at, null), progress);
+  if (!isApart(journal)) await keepMap(scenes, viewedOf(scenes, at, null), progress);
   const scene = viewedOf(scenes, at, prep);
   const doc = docOf(scene);
   const picture = doc ? pictureView(doc, progress.found, true) : null;

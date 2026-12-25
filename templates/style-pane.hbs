@@ -54,6 +54,7 @@
       {{#each groups}}
       <fieldset>
         <legend>{{title}}</legend>
+        {{#if note}}<p class="hint">{{note}}</p>{{/if}}
         {{#each rows}}
         <div class="sots-style-line {{#if changed}}is-changed{{/if}}" data-row="{{key}}">
           <span>{{name}}</span>

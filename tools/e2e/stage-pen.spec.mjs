@@ -8,6 +8,7 @@ import { drawer } from "./lf.mjs";
 import { clearMade, makeAdventure, PARTS } from "./made.mjs";
 
 const NAME = "sots-extras stage pen check";
+const OTHER = "sots-extras stage pen other";
 const SHOTS = "aia-tmp/shots/stage-pen";
 
 test("the stage changes a scene with its pen on alone, and the settings lead to it", async ({ gm, player }) => {
@@ -21,6 +22,7 @@ test("the stage changes a scene with its pen on alone, and the settings lead to 
   const changes = dash.locator("[data-beat-field], [data-montage-part], [data-opening=text], [data-room-set], [data-action=beatAdd], [data-action=beatRemove], [data-action=beatPlace], [data-action=questionAdd], [data-action=questionRemove], [data-action=montagePart], .sots-scene-linkedit, .sots-dashboard-kind, [data-sots-remove], [data-sots-drop]");
   try {
     await clearMade(gm, NAME);
+    await clearMade(gm, OTHER);
     const { scenes } = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up quay", clues: [{ key: "penrope", text: "Made-up rope", abilities: [] }] }, { n: 2, title: "Made-up loft", clues: [] }]);
     const flag = (/** @type {number} */ i) => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure"), scenes[i]);
     await gm.evaluate(async ([ids, montageParts]) => {
@@ -102,6 +104,29 @@ test("the stage changes a scene with its pen on alone, and the settings lead to 
       await expect(pen).toHaveAttribute("aria-pressed", "false");
     });
 
+    await test.step("a scene of another adventure is prepared the same way: the table's adventure still runs, and no player sees a change", async () => {
+      const made = await makeAdventure(gm, OTHER, [{ n: 1, title: "Made-up attic", clues: [] }]);
+      const stage = () => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage"));
+      const before = await stage();
+      await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).sheet.render({ force: true }), made.scenes[0]);
+      await gm.locator(".sots-scene-beats button").click();
+      await expect(dash.locator(".sots-scene-prep")).toContainText("Made-up quay");
+      await expect(pen).toHaveAttribute("aria-pressed", "true");
+      await gm.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, made.scenes[0]);
+      const count = () => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure").sections.length, made.scenes[0]);
+      const had = await count();
+      await dash.locator("[data-action=beatAdd]").click();
+      await expect.poll(count).toBe(had + 1);
+      await gm.screenshot({ path: `${SHOTS}/other.png` });
+      expect(await stage()).toEqual(before);
+      await expect(player.locator("#sots-extras-dashboard")).not.toContainText("Made-up attic");
+      await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).sheet.close(), made.scenes[0]);
+      // Foundry's own Activate takes the table there
+      await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[0]);
+      await expect(dash.locator(".sots-scene-prep")).toHaveCount(0);
+      expect((await stage()).adventure).not.toBe(before.adventure);
+    });
+
     await expect(player.locator("#sots-extras-dashboard [data-action=editStage]")).toHaveCount(0);
   } finally {
     await gm.evaluate(async (w) => {
@@ -110,5 +135,6 @@ test("the stage changes a scene with its pen on alone, and the settings lead to 
       await g.scenes.get(w.active)?.activate();
     }, was);
     await clearMade(gm, NAME);
+    await clearMade(gm, OTHER);
   }
 });

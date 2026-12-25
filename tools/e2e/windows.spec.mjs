@@ -250,7 +250,7 @@ async function checkPages(win, when) {
   }
 }
 
-test("every window wears the one frame, in the colour of what it is about", async ({ gm, player }) => {
+test("every window wears the one frame, in the colour of what it is about", { tag: ["@antagonist.whole-pages.8"] }, async ({ gm, player }) => {
   test.setTimeout(600_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   await gm.setViewportSize(SCREEN);

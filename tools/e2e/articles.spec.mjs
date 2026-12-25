@@ -35,7 +35,7 @@ const abilityOf = (/** @type {import("@playwright/test").Page} */ gm, /** @type 
   return { uuid: i?.uuid, name: i?.name, rating: i?.system.rating };
 }, hero);
 
-test("articles are chosen, checked and written, and what is only to read stands apart", async ({ gm }, info) => {
+test("articles are chosen, checked and written, and what is only to read stands apart", { tag: ["@antagonist.whole-pages.14"] }, async ({ gm }, info) => {
   test.setTimeout(300_000);
   const app = gm.locator("#sots-extras-importer");
   const shot = (/** @type {string} */ name) => app.screenshot({ path: info.outputPath(`${name}.png`) });
@@ -69,6 +69,14 @@ test("articles are chosen, checked and written, and what is only to read stands 
     await expect(app.locator(".sots-importer-read")).toBeInViewport();
     await importTicked(app);
     await expect(app.locator(".sots-importer-out")).toHaveCount(0);
+    const mark = app.locator("[data-state=done] .sots-importer-dot").first();
+    await expect.soft(mark, "what came in well is marked in the colour of good news").toHaveCSS("background-color", await mark.evaluate((el) => {
+      const probe = Object.assign(document.createElement("i"), { style: "color: var(--sots-extras-c-good)" });
+      el.append(probe);
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    }));
     await shot("4-done");
 
     const made = await actors(gm);

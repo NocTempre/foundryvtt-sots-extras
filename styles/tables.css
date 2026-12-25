@@ -15,6 +15,13 @@
   overflow-x: auto;
 }
 
+/* Foundry gives a table a ground and words of its own, dark in its dark theme */
+.sots-extras.sots-frame .sots-table :is(table, tbody, tbody tr) {
+  background: none;
+  color: inherit;
+  text-shadow: none;
+}
+
 /* Foundry lays a dark bar behind a table's head */
 .sots-extras.sots-frame .sots-table thead tr {
   background: var(--sots-extras-ink);
@@ -111,6 +118,12 @@
   background: var(--sots-extras-ink);
 }
 
+/* a list has what its row's own words leave */
+.sots-extras.sots-frame .sots-table td:has(> .sots-table-list) {
+  width: 100%;
+  min-width: 24rem;
+}
+
 /* a number's column is as narrow as its head, and a button's as the button; the words share the rest */
 .sots-extras.sots-table-sheet .sots-table td.sots-table-grip,
 .sots-extras.sots-table-sheet .sots-table td:has(> .sots-table-remove),
@@ -191,7 +204,8 @@
   padding: 0;
 }
 
-/* beside a list, the row's own words leave it the room */
+/* beside a list, the row's own words take what they need */
 .sots-extras.sots-frame .sots-table tr:has(.sots-table-list) > td > input[type="text"] {
+  width: auto;
   min-width: 5em;
 }

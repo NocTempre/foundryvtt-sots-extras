@@ -670,6 +670,10 @@
   opacity: 0;
 }
 
+.sots-extras .sots-line-row > .sots-handle {
+  left: -0.625rem;
+}
+
 .sots-extras .sots-handle:focus-visible,
 .sots-extras [data-entry]:hover > .sots-handle,
 .sots-extras [data-item-id]:hover > .sots-handle,
@@ -877,7 +881,7 @@
 
 .sots-extras .sots-allegiances {
   flex: 1;
-  padding: var(--sots-extras-space-6) var(--sots-extras-space-7) var(--sots-extras-space-12);
+  padding: var(--sots-extras-space-6) var(--sots-extras-space-12) var(--sots-extras-space-12);
 }
 
 .sots-extras .sots-line-row {

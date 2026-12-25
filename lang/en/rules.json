@@ -322,6 +322,7 @@
           "kind": "List",
           "abilities": {
             "Title": "Abilities a new hero gets in it",
+            "Add": "Add an ability",
             "key": "Key",
             "name": "Name"
           }
@@ -531,6 +532,7 @@
           "page": "Page",
           "parts": {
             "Title": "Parts of a round, in order",
+            "Add": "Add a part",
             "label": "Part",
             "asks": "What it asks",
             "who": "Who tells it"

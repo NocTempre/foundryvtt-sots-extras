@@ -90,8 +90,7 @@ export function gridOf(table, drafts, page) {
           table: table.id,
           row: r,
           key: c.key,
-          // a list column's own label sits beside its item columns' labels
-          label: label(`${c.key}.Title`),
+          label: label(`${c.key}.Add`),
           entries: entries.map((/** @type {any} */ e, /** @type {number} */ n) => ({ n, table: table.id, row: r, key: c.key, cells: (c.items ?? []).map((i) => cellOf(i, e?.[i.key], `${name}.${n}.${i.key}`, label(`${c.key}.${i.key}`))) })),
         };
       }),

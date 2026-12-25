@@ -16,8 +16,16 @@
 }
 
 /* where the cross stands on the box's edge, clear of it */
-.sots-extras :is([data-item-id], .sots-line-row) > .sots-moves {
+.sots-extras [data-item-id] > .sots-moves {
   margin-right: var(--sots-extras-space-4);
+}
+
+/* over the end of an Allegiance's name, which keeps its room */
+.sots-extras .sots-line-row > .sots-moves {
+  position: absolute;
+  grid-column: 2;
+  right: 0;
+  background: var(--sots-extras-paper);
 }
 
 /* an ability's row, being set up, gives them the last column */
@@ -39,6 +47,12 @@
   background: none;
   color: inherit;
   font-size: var(--sots-extras-text-12);
+}
+
+/* Foundry's buttons each take a line of their own */
+.sots-extras td > .sots-moves ~ .sots-table-remove {
+  display: inline-flex;
+  vertical-align: top;
 }
 
 .sots-extras .sots-moves > button:disabled {
@@ -76,5 +90,10 @@
 /* the sheets' rows and the scene's cards are narrow: there the buttons come with the pointer or the keys, as the cross does, and take their room only then */
 .sots-extras :is([data-entry], [data-item-id]):not(:hover, :focus-within) > .sots-moves,
 .sots-extras :is([data-faction], [data-pool], .sots-screen-tile):not(:hover, :focus-within) .sots-moves {
+  display: none;
+}
+
+/* nor while the name they lie over is typed */
+.sots-extras .sots-line-row:has(input:focus) > .sots-moves {
   display: none;
 }

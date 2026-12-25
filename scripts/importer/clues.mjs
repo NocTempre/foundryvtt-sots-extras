@@ -313,6 +313,15 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
 export const beatId = (i) => `b${i + 1}`;
 
 /**
+ * A scene's beats, an effect they ask for against a foe naming that foe itself.
+ * @template {{asks?: import("../rules/group-ask-math.mjs").Ask[]}} T
+ * @param {T[]} sections
+ * @param {Map<string, {uuid: string}>} foes the world's, by their rows' keys
+ * @returns {T[]}
+ */
+export const asksNaming = (sections, foes) => sections.map((s) => (s.asks ? { ...s, asks: s.asks.map((a) => ({ ...a, against: foes.get(a.against)?.uuid ?? "" })) } : s));
+
+/**
  * A scene's fights as the module keeps them: the foes whose stat blocks one
  * beat prints stand together.
  * @param {TypedScene} scene

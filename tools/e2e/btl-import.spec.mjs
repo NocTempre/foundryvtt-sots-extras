@@ -18,6 +18,7 @@ const SHOTS = "aia-tmp/shots/btl-import";
 const held = (/** @type {Page} */ gm) =>
   gm.evaluate(async (id) => {
     const { peopleIn } = await import(new URL("/modules/sots-extras/scripts/adventure/who.mjs", location.href).href);
+    const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
     const g = /** @type {any} */ (game);
     const ours = (/** @type {any} */ d) => d.getFlag("sots-extras", "import")?.book === id;
     const flag = (/** @type {any} */ s) => s.getFlag("sots-extras", "adventure");
@@ -39,6 +40,8 @@ const held = (/** @type {Page} */ gm) =>
         strangers: clues.flatMap((/** @type {any} */ c) => [...(c.system.meant ?? [])]).filter((/** @type {string} */ x) => !heroes.some((/** @type {any} */ h) => h.id === x)).length,
         costs: clues.filter((/** @type {any} */ c) => [c.system.costs?.health, c.system.costs?.morale].some(Boolean)).length,
         asks: scenes.filter((/** @type {any} */ s) => Object.values(flag(s).start ?? {}).length).map((/** @type {any} */ s) => flag(s).n),
+        // what its beats ask of the heroes, and what a failure does
+        tests: scenes.flatMap((/** @type {any} */ s) => Object.values(flag(s).sections ?? {}).flatMap((/** @type {any} */ x) => (x.asks ?? []).map((/** @type {any} */ a) => [a.kind, ...a.keys, a.difficulty, a.damage, a.leaves]))),
         // who stands in each scene: the book's people, and how many of its foes
         cast: scenes.flatMap((/** @type {any} */ s) => peopleIn(s).filter((/** @type {any} */ x) => x.actor.getFlag("sots-extras", "npc"))).length,
         foes: scenes.map((/** @type {any} */ s) => peopleIn(s).filter((/** @type {any} */ x) => !x.actor.getFlag("sots-extras", "npc")).length),
@@ -52,6 +55,8 @@ const held = (/** @type {Page} */ gm) =>
     });
     return {
       adventures,
+      // the effect one of them leaves, beside whatever else the rules values hold
+      effects: getTable("effects").filter((r) => String(r.key).startsWith(`${id}-`)).map((r) => [r.key, Boolean(r.name), r.stat, r.n, r.lasts]),
       foes: actors.filter((/** @type {any} */ a) => a.type === "npc" && !a.getFlag("sots-extras", "npc")).length,
       // named here, printed in the core book; and one with a second shape
       blank: actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "standIn")).length,
@@ -94,6 +99,11 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
     await test.step("clues meant for a hero, their costs, and the opening questions", () => {
       expect(first.adventures.map((/** @type {any} */ a) => [a.meant, a.strangers, a.costs])).toEqual([[0, 0, 0], [0, 0, 1], [0, 0, 0], [24, 0, 1]]);
       expect(first.adventures.map((/** @type {any} */ a) => a.asks)).toEqual([[0, 1], [0], [0], [0]]);
+    });
+
+    await test.step("a ward to blunder into and to disarm, and a fear that leaves its effect", () => {
+      expect(first.adventures.map((/** @type {any} */ a) => a.tests)).toEqual([[], [["each", "health", 4, "8", ""], ["sum", "burglary", 8, "", ""]], [], [["each", "morale", 4, "4", "btl-effect1"]]]);
+      expect(first.effects).toEqual([["btl-effect1", true, "moreMorale", 2, "scene"]]);
     });
 
     await test.step("everyone stands in their scene, one card each, and the players see none of them yet", () => {

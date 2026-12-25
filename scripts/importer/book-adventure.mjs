@@ -4,7 +4,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { linkHandouts } from "../adventure/handouts.mjs";
 import { chaptersOf } from "./adventure.mjs";
-import { fightsOf } from "./clues.mjs";
+import { asksNaming, fightsOf } from "./clues.mjs";
 import { allegianceKey } from "./allegiance.mjs";
 import { gridFrom, onPage, rewardsFrom, roomsOn } from "./parts.mjs";
 import { leftIn, scopeOf } from "./scope.mjs";
@@ -297,6 +297,7 @@ export async function putAdventure(reg, key, { title, blocks, links, scenes, foe
   const npcs = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id && a.getFlag(MODULE_ID, "npc") && (a.getFlag(MODULE_ID, "npc").adventure ?? key) === key);
   for (const s of typed.scenes) {
     s.fights = fightsOf(s, foes);
+    s.sections = asksNaming(s.sections, foes);
     s.foes = [...new Set(s.fights.flatMap((/** @type {any} */ f) => f.foes.map((/** @type {any} */ x) => x.uuid)))];
     s.cast = npcs.filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "npc").scene === s.n).map((/** @type {any} */ a) => a.uuid);
     s.readaloud = lines.filter((l) => l.scene === s.n).map((l) => ({ key: l.key, text: l.text, speaker: l.speaker, ...(l.kept ? { kept: true } : {}) }));

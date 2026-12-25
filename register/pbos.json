@@ -3,6 +3,22 @@
  "pdfjs":"6.5.438",
  "book":{"id":"pbos","label":"Pillars Built on Sand","short":"PBoS","folio":1,"pages":178,"probe":{"page":17,"box":{"x0":360,"y0":30,"x1":570,"y1":50},"text":"Pillars Built on Sand"}},
  "entries":{
+  "rules1":{
+   "kind":"rules",
+   "page":172,
+   "fields":{},
+   "effects":[
+    {
+     "key":"pbos-effect1",
+     "page":172,
+     "name":{"op":"name","box":{"x0":40,"y0":544.9,"x1":300,"y1":546.9},"word":5},
+     "icon":"eye",
+     "stat":"opensFoe",
+     "n":{"op":"number","box":{"x0":40,"y0":533.9,"x1":300,"y1":535.9},"word":9},
+     "lasts":"adventure"
+    }
+   ]
+  },
   "foes1":{
    "kind":"foes",
    "page":19,
@@ -5114,7 +5130,23 @@
      "foes":["foe35","foe54","foe55","foe56","standin11"]
     },
     {"key":"beat275","is":"beat","page":159,"x":108.2,"y":353.8,"name":{"op":"text","word":[1,-1]}},
-    {"key":"beat276","is":"beat","page":159,"x":306,"y":209.3,"name":{"op":"text","word":[1,-1]}},
+    {
+     "key":"beat276",
+     "is":"beat",
+     "page":159,
+     "x":306,
+     "y":209.3,
+     "name":{"op":"text","word":[1,-1]},
+     "asks":[
+      {
+       "kind":"buy",
+       "keys":[{"op":"pick","page":159,"box":{"x0":300,"y0":224.3,"x1":575,"y1":226.3},"word":0,"key":"prophecy"}],
+       "need":{"op":"number","page":159,"box":{"x0":300,"y0":236.3,"x1":575,"y1":238.3},"word":6},
+       "leaves":"pbos-effect1",
+       "against":"foe48"
+      }
+     ]
+    },
     {"key":"beat277","is":"beat","page":159,"x":357.3,"y":463.8,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat278","is":"beat","page":160,"x":168,"y":117.7,"tables":["table3"]},
     {

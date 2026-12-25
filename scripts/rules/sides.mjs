@@ -4,6 +4,7 @@
  * them. A token's own disposition counts before its actor's, and a bond with
  * a hero (bond.mjs) before both.
  */
+import { int } from "../numbers.mjs";
 import { NOW } from "./effect-math.mjs";
 
 /**
@@ -28,3 +29,10 @@ export const isHostile = (token) => isFoe(token) && token.disposition !== CONST.
 
 /** What a foe is told apart by in an effect: its token's id where it is one of several alike. */
 export const foeId = (/** @type {any} */ actor) => String(actor?.token?.id ?? actor?.id ?? "");
+
+/**
+ * What an effect holds against a foe: against this one of several alike, or against every copy of them.
+ * @param {Partial<Record<string, unknown>>|undefined} held numbers by the foe's id
+ * @param {any} actor the foe
+ */
+export const againstFoe = (held, actor) => int(held?.[foeId(actor)] ?? held?.[String(actor?.id)]);

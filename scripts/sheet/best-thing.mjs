@@ -16,6 +16,7 @@ import { rulesValues } from "../rules/rules.mjs";
 import { messageOf } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { closestTo } from "../find.mjs";
 
 const t = words("Card");
 export const bestBonus = () => int(rulesValues().bestBonus);
@@ -51,7 +52,7 @@ async function again(roll) {
   const low = all.reduce((least, x) => (!least || x.shows < least.shows ? x : least), /** @type {typeof all[number]|null} */ (null));
   if (!low) return null;
   const { number, faces, modifiers, options, results } = low.die;
-  const to = Number((await new foundry.dice.Roll(`1d${faces}`).evaluate()).total);
+  const to = (await new foundry.dice.Roll(`1d${faces}`).evaluate()).total;
   const { constructor: Die } = /** @type {any} */ (low.die);
   const fresh = new Die({ number, faces, modifiers: [...modifiers], options: { ...options }, results: results.map((/** @type {any} */ r, /** @type {number} */ i) => ({ result: i === low.i ? to : r.result, active: true })) });
   // what was kept of several dice, or the least a die counts for, is worked out anew
@@ -104,7 +105,12 @@ export function drawBest(message, html) {
   if (!used && (!theirs || !message.isOwner || !unusedBest(rollerOf(message)).length)) return;
   const at = html.querySelector(".dice-total") ?? html.querySelector(".message-content") ?? html;
   if (html.querySelector(".sots-best-icon")) return;
-  at.insertAdjacentHTML("beforeend", used ? bestIcon(t(used.to ? "BestRolled" : used.n ? "BestDone" : used.ready ? "BestReady" : "BestTried", { n: used.n, from: used.from, to: used.to, text: used.text }), { used: true }) : bestIcon(bestSays("BestThing")));
+  const spent = (/** @type {NonNullable<typeof used>} */ best) => {
+    if (best.to) return "BestRolled";
+    if (best.n) return "BestDone";
+    return best.ready ? "BestReady" : "BestTried";
+  };
+  at.insertAdjacentHTML("beforeend", used ? bestIcon(t(spent(used), { n: used.n, from: used.from, to: used.to, text: used.text }), { used: true }) : bestIcon(bestSays("BestThing")));
 }
 
 /**
@@ -198,20 +204,20 @@ export function registerBest() {
     check?.();
   });
   document.addEventListener("click", (event) => {
-    const button = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-stands]");
+    const button = closestTo(event.target, "[data-sots-stands]");
     const message = button ? messageOf(button) : null;
     if (message?.isOwner && isWaiting(message)) void message.setFlag(MODULE_ID, WAITS, { done: true });
   });
   // before anything under the icon hears the click: a card's dice open on one
   document.addEventListener("click", (event) => {
-    if (!(/** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-best]"))) return;
+    if (!closestTo(event.target, "[data-sots-best]")) return;
     event.stopPropagation();
     menu ??= new (bestMenu())(document.createElement("div"), "[data-sots-best]", [], /** @type {any} */ ({ eventName: "click", fixed: true, relative: "target", jQuery: false, classes: ["sots-extras", "sots-best-menu"] }));
     void menu.open(event);
   }, true);
   document.addEventListener("change", (event) => {
     const select = /** @type {HTMLSelectElement} */ (event.target);
-    const pick = select?.closest?.(".sots-best-pick");
+    const pick = select.closest(".sots-best-pick");
     if (!pick) return;
     const picked = select.value ? select.selectedOptions[0].text : "";
     pick.querySelector(".sots-best-icon")?.replaceWith(/** @type {HTMLElement} */ (foundry.utils.parseHTML(bestIcon([select.dataset.says, picked].filter(Boolean).join(": "), { on: Boolean(picked) }))));

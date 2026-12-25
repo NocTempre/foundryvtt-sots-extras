@@ -4,6 +4,7 @@
  * Foundry. Every seat can read the whole record, so nothing goes in it that a
  * player may not read.
  */
+import { textOf } from "../text.mjs";
 
 /**
  * @typedef {object} Card a found lead or clue, as the players may read it
@@ -78,6 +79,44 @@ export function threadsOf(board) {
  *   | {do: "table", text: string}} Change
  */
 
+/** What was sent, as text without the space around it, no longer than it may be. */
+const cut = (/** @type {unknown} */ text, /** @type {number} */ most) => textOf(text).trim().slice(0, most);
+
+/** What a seat may change, and what it makes of the board: null when it cannot be made. */
+const CHANGES = /** @type {Partial<Record<string, (board: Board, change: any, as: {id: string, by: string}) => Board|null>>} */ ({
+  tie(board, { a, b }) {
+    const threads = board.threads ?? {};
+    const key = threadKey(String(a), String(b));
+    const on = new Set(standing(board).map((c) => c.id));
+    const may = String(a) !== String(b) && on.has(String(a)) && on.has(String(b)) && !Object.hasOwn(threads, key);
+    return may ? { ...board, threads: { ...threads, [key]: { note: "" } } } : null;
+  },
+  cut(board, { a, b }) {
+    const { threads = {} } = board;
+    const key = threadKey(String(a), String(b));
+    return Object.hasOwn(threads, key) ? { ...board, threads: without(threads, key) } : null;
+  },
+  say(board, { a, b, text }) {
+    const { threads = {} } = board;
+    const key = threadKey(String(a), String(b));
+    return Object.hasOwn(threads, key) ? { ...board, threads: { ...threads, [key]: { note: cut(text, MOST.thread) } } } : null;
+  },
+  write(board, { scene, text }, { id, by }) {
+    const { notes = {} } = board;
+    return Number.isInteger(scene) && Object.keys(notes).length < MOST.cards ? { ...board, notes: { ...notes, [id]: { scene, text: cut(text, MOST.card), by } } } : null;
+  },
+  edit(board, { id, text }) {
+    const { notes = {} } = board;
+    return Object.hasOwn(notes, id) ? { ...board, notes: { ...notes, [id]: { ...notes[id], text: cut(text, MOST.card) } } } : null;
+  },
+  erase(board, { id }) {
+    const { notes = {}, threads = {} } = board;
+    if (!Object.hasOwn(notes, id)) return null;
+    return { ...board, notes: without(notes, id), threads: Object.fromEntries(Object.entries(threads).filter(([k]) => !threadEnds(k).includes(id))) };
+  },
+  table: (board, { text }) => ({ ...board, table: String(text ?? "").slice(0, MOST.table) }),
+});
+
 /**
  * The board after a seat's change, or null when the change cannot be made.
  * What a seat sends is taken as text of a length, about cards that are there.
@@ -86,35 +125,16 @@ export function threadsOf(board) {
  * @param {{id: string, by: string}} as the id a new card gets, and who is writing
  * @returns {Board|null}
  */
-export function changed(board, change, { id, by }) {
-  const text = String(change?.text ?? "").trim();
-  const notes = board.notes ?? {};
-  const threads = board.threads ?? {};
-  const on = new Set(standing(board).map((c) => c.id));
-  const [a, b] = [String(change?.a), String(change?.b)];
-  const key = threadKey(a, b);
-  switch (change?.do) {
-    case "tie":
-      return a !== b && on.has(a) && on.has(b) && !Object.hasOwn(threads, key) ? { ...board, threads: { ...threads, [key]: { note: "" } } } : null;
-    case "cut":
-      return Object.hasOwn(threads, key) ? { ...board, threads: without(threads, key) } : null;
-    case "say":
-      return Object.hasOwn(threads, key) ? { ...board, threads: { ...threads, [key]: { note: text.slice(0, MOST.thread) } } } : null;
-    case "write":
-      return Number.isInteger(change.scene) && Object.keys(notes).length < MOST.cards ? { ...board, notes: { ...notes, [id]: { scene: change.scene, text: text.slice(0, MOST.card), by } } } : null;
-    case "edit":
-      return Object.hasOwn(notes, change.id) ? { ...board, notes: { ...notes, [change.id]: { ...notes[change.id], text: text.slice(0, MOST.card) } } } : null;
-    case "erase":
-      return !Object.hasOwn(notes, change.id) ? null : { ...board, notes: without(notes, change.id), threads: Object.fromEntries(Object.entries(threads).filter(([k]) => !threadEnds(k).includes(change.id))) };
-    case "table":
-      return { ...board, table: String(change.text ?? "").slice(0, MOST.table) };
-    default:
-      return null;
-  }
+export function changed(board, change, as) {
+  const what = String(change?.do);
+  return Object.hasOwn(CHANGES, what) ? (CHANGES[what]?.(board, change, as) ?? null) : null;
 }
 
+/** What a card needs over and under its text, for each line of it, and how many letters a line holds. */
+const LINES = { over: 46, each: 19, holds: 23 };
+
 /** How tall a card must be to show its text: a found one grows with it, up to a point; one the players write stays as it is while they type. */
-const tall = (/** @type {{kind?: string, text?: string}} */ { kind, text = "" }) => (kind === "note" ? SIZE.h : Math.min(SIZE.most, Math.max(SIZE.h, 46 + 19 * Math.ceil(text.length / 23))));
+const tall = (/** @type {{kind?: string, text?: string}} */ { kind, text = "" }) => (kind === "note" ? SIZE.h : Math.min(SIZE.most, Math.max(SIZE.h, LINES.over + LINES.each * Math.ceil(text.length / LINES.holds))));
 
 /**
  * Where each card sits: a band for each scene, left to right, its cards down

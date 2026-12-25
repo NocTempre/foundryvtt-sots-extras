@@ -56,8 +56,7 @@ Target the hurt hero's token first to heal someone else.
    ![](shots/injury-heal.png)
 2. Press **Heal**.
 
-The amount can be typed over before you press **Heal**, and the line in the chat
-has an **Undo** for the GM.
+The amount can be typed over before you press **Heal**.
 
 ## Heal with an Investigative point
 

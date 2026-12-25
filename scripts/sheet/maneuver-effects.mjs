@@ -131,13 +131,13 @@ export function registerManeuvers() {
   // a pick brings its own number and length, and its name where nothing says what the maneuver is
   document.addEventListener("change", (event) => {
     const pick = /** @type {HTMLSelectElement} */ (event.target);
-    if (pick?.name !== "puts" || !pick.closest?.(".sots-roll-dialog") || !pick.form) return;
+    if (pick.name !== "puts" || !pick.closest(".sots-roll-dialog") || !pick.form) return;
     const field = (/** @type {string} */ name) => /** @type {HTMLInputElement} */ (pick.form?.elements.namedItem(name));
-    const { lasts = "", n = "" } = pick.selectedOptions[0]?.dataset ?? {};
+    const { lasts = "", n = "" } = pick.selectedOptions.item(0)?.dataset ?? {};
     [field("putsLasts").value, field("putsBy").value] = [lasts, n];
     field("putsLasts").closest(".form-group")?.toggleAttribute("hidden", !pick.value);
     field("putsBy").closest(".form-group")?.toggleAttribute("hidden", n === "");
-    const says = field("maneuver");
+    const says = /** @type {HTMLInputElement|null} */ (pick.form.elements.namedItem("maneuver"));
     const names = [...pick.options].map((o) => o.text);
     if (says && (!says.value.trim() || names.includes(says.value))) {
       says.value = pick.value ? pick.selectedOptions[0].text : "";

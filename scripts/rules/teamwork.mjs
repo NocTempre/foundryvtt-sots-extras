@@ -21,7 +21,7 @@ const FLAG = "aid";
 
 /** @typedef {{by: string, to: string, against: string, dice: number, round: number}} Aid by: the helper's name; to and against: combatants */
 
-/** @returns {Record<string, Aid>} */
+/** @returns {Record<string, Aid|null>} */
 const kept = (/** @type {any} */ combat) => combat?.getFlag(MODULE_ID, FLAG) ?? {};
 
 /**
@@ -46,8 +46,7 @@ export function aidFor(actor, target) {
   const [us, them] = [combatantOf(actor), target ? combatantOf(target) : null];
   if (!us || (target && !them)) return [];
   return Object.entries(kept(combat))
-    .filter(([, a]) => a && a.to === us.id && (!them || a.against === them.id) && aidLasts(a.round, int(combat.round)))
-    .map(([id, a]) => ({ id, ...a, foe: String(combat.combatants.get(a.against)?.name ?? "") }));
+    .flatMap(([id, a]) => (a && a.to === us.id && (!them || a.against === them.id) && aidLasts(a.round, int(combat.round)) ? [{ id, ...a, foe: String(combat.combatants.get(a.against)?.name ?? "") }] : []));
 }
 
 /**

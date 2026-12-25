@@ -114,29 +114,6 @@
   color: var(--sots-extras-text);
 }
 
-/* The origin item's sheet: lists of links, each with its pick or drop */
-.sots-extras.sots-origin-sheet .sots-origin-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sots-extras-space-4) var(--sots-extras-space-10);
-}
-
-.sots-extras.sots-origin-sheet .sots-origin-list > span:first-child {
-  flex-basis: 100%;
-}
-
-.sots-extras.sots-origin-sheet .sots-origin-pick {
-  display: flex;
-  gap: var(--sots-extras-space-4);
-}
-
-.sots-extras.sots-origin-sheet .sots-origin-numbers {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sots-extras-space-8);
-}
-
 /* the hero sheet's origin, once an item stands there */
 .sots-extras .sots-origin-item {
   display: flex;
@@ -153,37 +130,9 @@
   text-align: left;
 }
 
-.sots-extras.sots-origin-sheet .sots-remove {
-  visibility: visible;
-}
-
 .sots-extras .sots-origin-item:hover .sots-remove,
 .sots-extras .sots-origin-item:focus-within .sots-remove {
   visibility: visible;
-}
-
-.sots-extras.sots-origin-sheet .sots-origin-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sots-extras-space-4);
-}
-
-.sots-extras.sots-origin-sheet .sots-origin-link .sots-remove {
-  width: auto;
-  height: auto;
-  padding: 0 var(--sots-extras-space-2);
-  border: none;
-  background: none;
-  line-height: 1;
-}
-
-/* selects on the warm page, as its inputs are */
-.sots-extras.sots-origin-sheet select {
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
-  border-radius: 0;
-  background: var(--sots-extras-c-leaf);
-  color: var(--sots-extras-c-desk-text);
-  font-family: var(--sots-extras-serif);
 }
 
 .sots-extras .sots-advance-head .sots-advance-spend {

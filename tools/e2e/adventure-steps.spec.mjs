@@ -24,6 +24,17 @@ const RANKS = { Health: 10, Morale: 10, Warfare: 12, Stealth: 8, Athletics: 8, B
 const shot = async (/** @type {Page} */ gm, /** @type {Page} */ player, /** @type {string} */ name) => {
   for (const [seat, page] of /** @type {const} */ ([["gm", gm], ["player", player]])) await page.screenshot({ path: `${SHOTS}/${name}-${seat}.png` });
 };
+/** Made-up values and ranges for what Losing Face leaves to the core book: without them a fight has no steps before its first turn, and there is no Chase. */
+const RULES = { piggyback: 3, chaseTest: 4, chaseAction: 2, chaseMalus: 10, malusGeneral: 2, generalSpendBonus: 3 };
+const RANGES = ["Nose", "Room", "Street"].map((name) => ({ name, distance: null }));
+/** Sets rules values and the ranges, and answers what they were; a value of null is blank. */
+const setRules = (/** @type {Page} */ gm, /** @type {Record<string, any>} */ values, /** @type {any} */ ranges) => gm.evaluate(async ([to, rows]) => {
+  const { rulesValues, setRules: set } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+  const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+  const [now, had] = [rulesValues(), getTable("ranges")];
+  await set(to, { ranges: rows });
+  return { values: Object.fromEntries(Object.keys(to).map((k) => [k, now[k] ?? null])), ranges: had };
+}, /** @type {const} */ ([values, ranges]));
 const pool = (/** @type {Page} */ gm, /** @type {string} */ id, /** @type {string} */ name) => gm.evaluate(([i, n]) => /** @type {any} */ (game).actors.get(i).items.getName(n).system.pool, [id, name]);
 const last = (/** @type {Page} */ page) => page.locator("#sidebar .chat-message").last();
 /** Opens a test's window for a hero, as a click on the ability with the board asked for does. */
@@ -290,6 +301,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
   test.setTimeout(1_200_000);
   const [one, two] = await begin(gm, player, "lf");
   const steps = gm.locator("#sots-extras-carousel .sots-opening");
+  const had = await setRules(gm, RULES, RANGES);
   try {
     for (const n of [2, 3]) {
       await test.step(`scene ${n}: its travel beat is a montage`, async () => {
@@ -378,6 +390,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
       await reward(gm, one, 5);
     });
   } finally {
+    await setRules(gm, had.values, had.ranges);
     await end(gm, "lf");
   }
 });

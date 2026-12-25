@@ -4,10 +4,12 @@
  * (`Name (cost 2 - a note)`). Pure, so the unit tests check it.
  */
 
+import { textOf } from "../text.mjs";
+
 /** @typedef {{name: string, cost: number|null, note: string}} Special */
 
 /**
- * @param {string} text the list, as typed or imported
+ * @param {unknown} text the list, as typed or imported
  * @returns {Special[]}
  */
 export function specialsOf(text) {
@@ -15,7 +17,7 @@ export function specialsOf(text) {
   const items = [];
   let depth = 0;
   let at = "";
-  for (const ch of String(text ?? "")) {
+  for (const ch of textOf(text)) {
     if (ch === "(") depth++;
     if (ch === ")") depth = Math.max(0, depth - 1);
     if (ch === "," && depth === 0) {
@@ -39,10 +41,10 @@ export function specialsOf(text) {
 
 /**
  * A pool line as a stat block prints it: a name and a number.
- * @param {string} text such as `Pool: Reserve 9`
+ * @param {unknown} text such as `Pool: Reserve 9`
  * @returns {{name: string, value: number}|null}
  */
 export function poolOf(text) {
-  const m = /(?::\s*)?(?<name>[A-Za-z][A-Za-z' ]*?)\s+(?<n>\d+)\s*$/u.exec(String(text ?? "").replaceAll(/\s+/gu, " "));
+  const m = /(?::\s*)?(?<name>[A-Za-z][A-Za-z' ]*?)\s+(?<n>\d+)\s*$/u.exec(textOf(text).replaceAll(/\s+/gu, " "));
   return m ? { name: m[1].trim(), value: Number(m[2]) } : null;
 }

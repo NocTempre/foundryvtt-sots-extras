@@ -11,7 +11,7 @@ import { optionOn } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
 import { mayUndo } from "./undo.mjs";
 import { getTable, onRules } from "./table-store.mjs";
-import { bandOf, bandPenalty, bandsEntered, edgesOf } from "./bands.mjs";
+import { bandOf, bandPenalty, bandsEntered, edgesOf, OUT } from "./bands.mjs";
 import { failedBand, pastLast, recovered } from "./defeat.mjs";
 import { askFate, inBody, leaveBody } from "./fate.mjs";
 import { followTest, isFollowed, onFollowed } from "./follow.mjs";
@@ -85,7 +85,7 @@ export function heroBands(actor) {
 }
 
 /** Whether a hero is past a track's last band, and in no body but their own: they act no more until the scene ends (core pp. 79 and 83). */
-export const isPastLast = (/** @type {any} */ actor) => !inBody(actor) && heroBands(actor).some((b) => b.band >= 3);
+export const isPastLast = (/** @type {any} */ actor) => !inBody(actor) && heroBands(actor).some((b) => b.band >= OUT);
 
 /**
  * The keeper: stores a hero's bands when its track or the band values change.
@@ -150,7 +150,7 @@ async function announce(actor, track, band, undo = null, tested = false) {
   // what the table says the band does, in its own words
   const does = String(bandRows(track)[band]?.does ?? "");
   const told = does ? `<p class="sots-band-does">${esc(does)}</p>` : "";
-  const body = band >= 3
+  const body = band >= OUT
     ? `<p>${esc(t("Out", { name: actor.name, band: name }))}</p>${told}`
     : `<p>${esc(t("Entered", { name: actor.name, band: name }))}</p>${told}${typeof test === "number" ? `<button type="button" data-sots-band-test="${esc(track)}" data-board data-difficulty="${test}">${esc(t("Test", { track: t(track), n: test }))}</button>` : ""}`;
   await postCard(actor, `${body}${undo ? `<button type="button" class="sots-card-undo" data-sots-band-undo>${esc(t("Undo"))}</button>` : ""}`, { flags: { band: { actor: actor.uuid, track, band, ...(undo ? { undo } : {}) } } });
@@ -180,19 +180,20 @@ async function onFall(item, from) {
   const deepest = entered.at(-1);
   if (!deepest) return;
   const was = Number(actor.getFlag(MODULE_ID, "lasting")?.[track]) || 0;
-  if (entered.includes(2) && rules[`${track}Lasting`]) {
+  const least = int(rules[`${track}Lasting`]);
+  if (entered.includes(2) && least) {
     // what it was, so a fall put right in the same round takes the rise back
     const undo = { was, to, ...momentNow() };
-    await actor.update({ [`flags.${MODULE_ID}.lasting.${track}`]: Math.max(was, rules[`${track}Lasting`]), [`flags.${MODULE_ID}.lastingUndo.${track}`]: undo });
+    await actor.update({ [`flags.${MODULE_ID}.lasting.${track}`]: Math.max(was, least), [`flags.${MODULE_ID}.lastingUndo.${track}`]: undo });
   }
   await announce(actor, track, deepest, { from, to, was }, tested);
-  if (deepest < 3) return;
+  if (deepest < OUT) return;
   await pastLast(actor, track);
   if (track === "health") await askFate(actor);
 }
 
 /** The fight round a change happens in; none outside a fight, or before a saved one begins. */
-const momentNow = () => (game.combat?.started ? { combat: String(game.combat.id), round: Number(game.combat.round) } : { combat: "", round: 0 });
+const momentNow = () => (game.combat?.started ? { combat: String(game.combat.id), round: game.combat.round } : { combat: "", round: 0 });
 
 /**
  * A track put back above the second band in the same round of a fight, with
@@ -271,7 +272,7 @@ export function registerBands() {
     if (passed || !track) return undefined;
     const edges = edgesOf(bandRows(track));
     const band = Math.max(what.band, edges ? bandOf(Number(item.system.pool ?? 0), edges) : 0);
-    return band >= 3 ? null : failedBand(item.parent, track, band);
+    return band >= OUT ? null : failedBand(item.parent, track, band);
   });
   // a fall's Undo is the GM's: other seats do not see it
   onCard((_message, html) => {
@@ -297,7 +298,7 @@ export function registerBands() {
   // new band values: the GM's client restores every hero's bands
   onRules(() => {
     if (!game.users?.activeGM?.isSelf) return;
-    for (const actor of game.actors ?? []) void keepBands(actor);
+    for (const actor of game.actors) void keepBands(actor);
   });
   onPress("[data-sots-band-undo], [data-sots-band-test]", onClick);
 }

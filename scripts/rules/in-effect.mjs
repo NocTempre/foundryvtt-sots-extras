@@ -44,7 +44,7 @@ export function inEffect(actor) {
 export async function setEffect(actor, key, n) {
   const [what, part] = key.split(".", 2);
   if (what === "effect") {
-    await changeEffect(actor, String(part), n);
+    await changeEffect(actor, part, n);
     return;
   }
   if (what === "reward") await actor.update({ [`flags.${MODULE_ID}.foe.reward`]: n });

@@ -7,7 +7,7 @@
  * GUMSHOE's fights, where the turn is passed, never do. A scene is the
  * adventure's: a battle map opened for it is still the same one.
  */
-import { DASHBOARD, sceneInPlay, STAGE } from "../dashboard/dashboard.mjs";
+import { DASHBOARD, sceneInPlay, STAGE } from "../dashboard/table-record.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
 import { groupColor, placeOf } from "../sheet/ability-groups.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
@@ -128,8 +128,12 @@ export const readyOf = (id) => readyMades().find((r) => r.id === id) ?? null;
 /** The colour of what paid for an effect: its ability's group's, or none. */
 const colorOf = (/** @type {string|undefined} */ key) => groupColor(placeOf(key ?? "")?.group ?? "");
 
+/** How far a colour goes towards white. */
+const WHITE = 0xFF_FF_FF;
+const LIGHTER = 0.25;
+
 /** A colour light enough to read on Foundry's dark token icons. */
-const lightened = (/** @type {string} */ color) => foundry.utils.Color.from(color).mix(foundry.utils.Color.from(0xFF_FF_FF), 0.25).css;
+const lightened = (/** @type {string} */ color) => foundry.utils.Color.from(color).mix(foundry.utils.Color.from(WHITE), LIGHTER).css;
 
 /** How an effect shows on a token: one the GM keeps to themself, a foe's special in use and what its ability is boosted by do not. */
 const iconOf = (/** @type {boolean} */ kept) => /** @type {any} */ (CONST).ACTIVE_EFFECT_SHOW_ICON[kept ? "NEVER" : "ALWAYS"];

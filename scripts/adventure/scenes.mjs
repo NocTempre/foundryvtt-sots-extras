@@ -8,7 +8,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, clueName, clueOf, finderName } from "./clue.mjs";
-import { edgesOf, mapSvg } from "../importer/adventure.mjs";
+import { edgesOf, mapSvg } from "../importer/scene-map.mjs";
 import { beatId } from "../importer/clues.mjs";
 import { fieldsOf, itemFields, Keeper } from "../importer/keep.mjs";
 import { asksFrom } from "../rules/group-ask-math.mjs";
@@ -24,12 +24,12 @@ const t = words("Scene");
  * @typedef {object} SceneFlag what a Foundry Scene holds of its adventure scene
  * @property {string} journal the adventure journal's id
  * @property {string} book the book's id
- * @property {number} n the scene's number in the book
- * @property {number} from its first page
+ * @property {number|string} n the scene's number in the book
+ * @property {number|string} from its first page
  * @property {string} page the journal page it is told on
  * @property {string} [revelation] what the scene reveals, for the GM
  * @property {import("./beats.mjs").Beat[]|Record<string, import("./beats.mjs").Beat>} sections the scene's beats, in the book's order
- * @property {{text: string, speaker: string, key?: string}[]|Record<string, {text: string, speaker: string, key?: string}>} readaloud lines read aloud; the scene's settings save them keyed by place
+ * @property {{text: string, speaker: string, key?: string}[]|Record<string, {text: string, speaker: string, key?: string}>|undefined} readaloud lines read aloud; the scene's settings save them keyed by place
  * @property {number[]} outs the scenes it leads to
  * @property {number[]} [ins] the scenes that lead to it
  * @property {boolean} [leads] whether its links were given, by the book or by hand; without them the map links it in book order
@@ -78,9 +78,9 @@ export function scenesOf(journal) {
       // the Scene's own journal page, which its settings choose; the import sets both
       page: String(scene.journalEntryPage || a.page || ""),
       scene: String(scene.id),
-      ...(a.revelation ? { revelation: String(a.revelation) } : {}),
+      ...(a.revelation ? { revelation: a.revelation } : {}),
       sections: beatsOf(a).map((x) => ({ id: x.id, title: x.title, note: x.note ?? "", place: Boolean(x.place), montage: Boolean(x.montage), either: Boolean(x.either), out: Boolean(x.out), asks: x.asks ?? [], clues: x.out ? [] : x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
-      readaloud: lines.filter((l) => l?.text),
+      readaloud: lines.filter((l) => l.text),
       // whoever stands on the Scene: its people, and those of them who are foes
       cast: people.filter((p) => !p.foe).map((p) => p.uuid),
       foes: people.filter((p) => p.foe).map((p) => p.uuid),
@@ -112,6 +112,57 @@ export async function folderFor(type, book, name, at = {}) {
 }
 
 /**
+ * What a clue's item holds.
+ * @param {any} c the clue as the importer read it
+ * @param {number} scene
+ * @param {string} book
+ */
+const clueSystem = (c, scene, book) => ({
+  key: c.id, book, scene, text: c.text, gm: c.gm ?? "", note: c.note ?? "", abilities: c.abilities, allegiances: c.allegiances, unlinked: c.unlinked ?? [], general: c.general, core: c.core, together: c.together, after: c.after ?? "",
+  ...(c.scenes ? { scenes: c.scenes } : {}), ...(c.beats ? { beats: c.beats } : {}), ...(c.meant?.length ? { meant: c.meant } : {}), ...(c.costs ? { costs: c.costs } : {}),
+});
+
+/**
+ * A beat as its Scene stores it. Its id stays the same on a second import: the book's order numbers it.
+ * @param {any} x the beat as the importer read it
+ * @param {number} i
+ * @param {Set<string>} went the beats the GM picked against, by id
+ */
+const beatFor = (x, i, went) => ({
+  id: beatId(i), title: x.title, clues: x.clues.map((/** @type {any} */ c) => c.id), note: String(x.note ?? ""),
+  ...(x.place ? { place: true } : {}), ...(x.montage ? { montage: true } : {}), ...(x.either ? { either: true } : {}), ...(x.asks?.length ? { asks: asksFrom(x.asks) } : {}), ...(went.has(beatId(i)) ? { out: true } : {}),
+});
+
+/**
+ * What a Scene holds of the book's scene.
+ * @param {any} s the scene as the importer read it
+ * @param {SceneFlag|undefined} before what it held
+ * @returns {Omit<SceneFlag, "journal"|"book">}
+ */
+function flagFor(s, before) {
+  // the ending the GM picked stays the one that happens
+  const went = new Set(beatsOf(before).filter((b) => b.out).map((b) => b.id));
+  // a line left unchecked keeps what the last import gave it, and a line the GM added by hand stays, after the book's
+  const old = Object.values(before?.readaloud ?? {});
+  const kept = s.readaloud.map((/** @type {any} */ l) => (l.kept ? old.find((o) => o.key === l.key) : l)).filter(Boolean);
+  const added = old.filter((o) => o.text && s.readaloud.every((/** @type {any} */ l) => l.key !== o.key));
+  return {
+    n: s.n,
+    from: s.from,
+    page: s.page,
+    ...(s.revelation ? { revelation: s.revelation } : {}),
+    sections: s.sections.map((/** @type {any} */ x, /** @type {number} */ i) => beatFor(x, i, went)),
+    readaloud: [...kept, ...added],
+    outs: s.outs,
+    ins: s.ins ?? [],
+    leads: Boolean(s.leads),
+    kind: s.kind,
+    starts: String(s.starts ?? ""),
+    montage: Boolean(s.montage),
+  };
+}
+
+/**
  * Writes the typed scenes as Scenes and their clues as Clue items. A second
  * import corrects the book's values in place and keeps what play and the GM
  * added or changed: a scene or clue left unchecked in the review stays as it is.
@@ -135,44 +186,17 @@ export async function writeScenes(book, journal, typed, skip, keeper = new Keepe
   const sceneEntries = [];
   for (const s of typed) {
     const clueFolder = await folderFor("Item", book.id, s.title, { scene: s.n, parent: clueRoot, kind: "clues" });
-    for (const x of s.sections) {
-      for (const c of x.clues) {
-        if (skip.has(`clue:${c.id}`)) continue;
-        const system = { key: c.id, book: book.id, scene: s.n, text: c.text, gm: c.gm ?? "", note: c.note ?? "", abilities: c.abilities, allegiances: c.allegiances, unlinked: c.unlinked ?? [], general: c.general, core: c.core, together: c.together, after: c.after ?? "", ...(c.scenes ? { scenes: c.scenes } : {}), ...(c.beats ? { beats: c.beats } : {}), ...(c.meant?.length ? { meant: c.meant } : {}), ...(c.costs ? { costs: c.costs } : {}) };
-        const name = clueName(c, finderName);
-        const known = items.get(c.id);
-        const item = known ?? (await foundry.documents.Item.create(/** @type {any} */ ({ name, type: CLUE, folder: clueFolder.id, system, ownership: { default: 0 } })));
-        items.set(c.id, item);
-        clueEntries.push({ doc: item, made: !known, fields: itemFields(name, system) });
-      }
+    for (const c of s.sections.flatMap((/** @type {any} */ x) => x.clues).filter((/** @type {any} */ x) => !skip.has(`clue:${x.id}`))) {
+      const system = clueSystem(c, s.n, book.id);
+      const name = clueName(c, finderName);
+      const known = items.get(c.id);
+      const item = known ?? (await foundry.documents.Item.create(/** @type {any} */ ({ name, type: CLUE, folder: clueFolder.id, system, ownership: { default: 0 } })));
+      items.set(c.id, item);
+      clueEntries.push({ doc: item, made: !known, fields: itemFields(name, system) });
     }
     if (skip.has(`scene:${s.n}`)) continue;
     const was = had.get(s.n);
-    const before = /** @type {SceneFlag|undefined} */ (was?.getFlag(MODULE_ID, "adventure"));
-    // the ending the GM picked stays the one that happens
-    const went = new Set(beatsOf(before).filter((b) => b.out).map((b) => b.id));
-    /** @type {SceneFlag} */
-    const flag = {
-      journal: journal.id,
-      book: book.id,
-      n: s.n,
-      from: s.from,
-      page: s.page,
-      ...(s.revelation ? { revelation: s.revelation } : {}),
-      // each beat's id stays the same on a second import: the book's order numbers it
-      sections: s.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({ id: beatId(i), title: x.title, clues: x.clues.map((/** @type {any} */ c) => c.id), note: String(x.note ?? ""), ...(x.place ? { place: true } : {}), ...(x.montage ? { montage: true } : {}), ...(x.either ? { either: true } : {}), ...(x.asks?.length ? { asks: asksFrom(x.asks) } : {}), ...(went.has(beatId(i)) ? { out: true } : {}) })),
-      readaloud: s.readaloud,
-      outs: s.outs,
-      ins: s.ins ?? [],
-      leads: Boolean(s.leads),
-      kind: s.kind,
-      starts: String(s.starts ?? ""),
-      montage: Boolean(s.montage),
-    };
-    // a line left unchecked keeps what the last import gave it
-    const old = before ? (Array.isArray(before.readaloud) ? before.readaloud : Object.values(before.readaloud ?? {})) : [];
-    // and a line the GM added by hand stays, after the book's
-    flag.readaloud = [...s.readaloud.map((/** @type {any} */ l) => (l.kept ? old.find((o) => o.key === l.key) : l)).filter(Boolean), ...old.filter((o) => o?.text && s.readaloud.every((/** @type {any} */ l) => l.key !== o.key))];
+    const flag = { journal: journal.id, book: book.id, ...flagFor(s, was?.getFlag(MODULE_ID, "adventure")) };
     // a scene of the story, not a map: off the navigation bar, for the GM, and seen whole by the players, with no token of their own needed (the GM can turn vision on in its settings)
     const scene = was ?? (await foundry.documents.Scene.create(/** @type {any} */ ({ name: s.title, tokenVision: false, folder: folder.id, navigation: false, ownership: { default: 0 }, journal: journal.id, journalEntryPage: s.page || null, flags: { [MODULE_ID]: { adventure: flag } } })));
     sceneEntries.push({ doc: scene, made: !was, fields: sceneBook(flag, s.title, new Set(s.readaloud.map((/** @type {any} */ l) => String(l.key)))) });
@@ -225,7 +249,7 @@ function sceneFields(app, element) {
   if (!a || element.querySelector(".sots-scene-fields")) return;
   const lines = listOf(a.readaloud);
   // who may speak a line: whoever is in the scene, and whoever a line already names
-  const cast = [...new Set([...peopleIn(scene).map((p) => p.uuid), ...lines.map((l) => String(l?.speaker ?? "")).filter(Boolean)])];
+  const cast = [...new Set([...peopleIn(scene).map((p) => p.uuid), ...lines.map((l) => l.speaker).filter(Boolean)])];
   const people = cast.map((uuid) => ({ uuid, name: String(/** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }))?.name ?? t("Missing")) }));
   const set = document.createElement("fieldset");
   set.className = "sots-extras sots-scene-fields";
@@ -253,7 +277,7 @@ function sceneFields(app, element) {
 /**
  * One read-aloud line in the scene's settings: its words, who speaks it
  * (the narrator when no one), and a button to remove it.
- * @param {{text: string, speaker: string, key?: string}} l
+ * @param {{text: string, speaker?: string, key?: string}} l
  * @param {number} i
  * @param {{uuid: string, name: string}[]} people
  * @returns {string}

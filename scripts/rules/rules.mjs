@@ -12,6 +12,8 @@ import { isDoc, writeDocs } from "./table-docs.mjs";
 import { asRows, EDITS, gridOf, placeOf, wholeNumbers } from "./table-grid.mjs";
 import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, storedTables, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
+import { mayHold } from "../find.mjs";
+import { OUT } from "./bands.mjs";
 import { opensAt } from "../window-size.mjs";
 
 export { RULES, RULES_SETTING };
@@ -22,7 +24,7 @@ const t = words("Rules");
 
 const stored = storedRules;
 
-/** @returns {Record<string, number>} the numbers set, by key */
+/** @returns {Partial<Record<string, number>>} the numbers set, by key */
 export function rulesValues() {
   const all = stored();
   /** @type {Record<string, number>} */
@@ -31,7 +33,7 @@ export function rulesValues() {
   return out;
 }
 
-/** @returns {Record<string, string>} the names set, by key */
+/** @returns {Partial<Record<string, string>>} the names set, by key */
 export function rulesNames() {
   const all = stored();
   /** @type {Record<string, string>} */
@@ -87,7 +89,7 @@ const BOOKS_SETTING = "rulesBooks";
 const bookRules = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, BOOKS_SETTING) ?? {};
 
 /** The values a book or a site has said so far. */
-export const saidRules = (/** @type {string} */ id) => bookRules()[id]?.values ?? {};
+export const saidRules = (/** @type {string} */ id) => mayHold(bookRules(), id)?.values ?? {};
 
 /** Whether a book's word is among the rules values. */
 export const hasBookRules = (/** @type {string} */ id) => id in bookRules();
@@ -105,13 +107,13 @@ export async function setBookRules(id, said) {
   if (said) after[id] = { ...said, tables: Object.fromEntries(Object.entries(said.tables).map(([table, rows]) => [table, rowsOf(table, rows)])) };
   else Reflect.deleteProperty(after, id);
   const same = (/** @type {unknown} */ a, /** @type {unknown} */ b, /** @type {string} */ table) => foundry.utils.equals(rowsOf(table, a), rowsOf(table, b));
-  const { values, tables } = changesOf({ values: { ...rulesValues(), ...rulesNames() }, tables: storedTables() }, before, after, (table) => Boolean(TABLES[table]?.fixed), same);
+  const { values, tables } = changesOf({ values: { ...rulesValues(), ...rulesNames() }, tables: storedTables() }, before, after, (table) => Boolean(mayHold(TABLES, table)?.fixed), same);
   await setRules(values, tables);
   await /** @type {any} */ (game.settings)?.set(MODULE_ID, BOOKS_SETTING, after);
 }
 
 /** What the imported books say together of the values and tables. */
-export const bookWord = () => saidBy(bookRules(), (table) => Boolean(TABLES[table]?.fixed));
+export const bookWord = () => saidBy(bookRules(), (table) => Boolean(mayHold(TABLES, table)?.fixed));
 
 /** Whether a table's rows are the same once read by its columns. */
 export const sameRows = (/** @type {string} */ id, /** @type {unknown} */ a, /** @type {unknown} */ b) => foundry.utils.equals(rowsOf(id, a), rowsOf(id, b));
@@ -143,7 +145,7 @@ export const ruleName = (/** @type {string} */ key) => labelOf(key, storedTables
 function labelOf(key, tables) {
   const track = key.startsWith("morale") ? "morale" : "health";
   const named = (/** @type {number} */ band) => String(tables[`${track}Bands`]?.[band]?.name ?? "").trim() || t(`Plain.band${band}`);
-  return t(`Value.${key}`, { band1: named(1), band2: named(2), band3: named(3) });
+  return t(`Value.${key}`, { band1: named(1), band2: named(2), band3: named(OUT) });
 }
 
 /**
@@ -151,7 +153,7 @@ function labelOf(key, tables) {
  * else where the schema says to look.
  * @param {string} key a rules key or a table's id
  */
-export const pageOf = (key) => pageIn(bookRules(), key) || (RULES.find((r) => r.key === key)?.page ?? TABLES[key]?.page ?? "");
+export const pageOf = (key) => pageIn(bookRules(), key) || (RULES.find((r) => r.key === key)?.page ?? mayHold(TABLES, key)?.page ?? "");
 
 /**
  * A table's rows by name, for a value that is one of them; one picked that the table no longer names is still shown.
@@ -175,7 +177,7 @@ const FORM_TABLES = Object.values(TABLES).filter((x) => !isDoc(x) && x.columns.l
  * @param {any[]} before the rows the form was drawn from
  */
 function withStyled(id, typed, before) {
-  const styled = TABLES[id]?.styled;
+  const styled = mayHold(TABLES, id)?.styled;
   if (!styled) return typed;
   const kept = getTable(id);
   return typed.map((row, i) => {
@@ -278,7 +280,7 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const shown = RULES.filter((r) => gm || r.group !== "foes");
     for (const r of shown) {
       const value = values[r.key] ?? "";
-      const book = said.values[r.key];
+      const book = mayHold(said.values, r.key);
       (groups[r.group] ??= []).push({ key: r.key, page: pageOf(r.key), text: Boolean(r.text), picks: r.row ? rowPicks(all[r.row], String(value)) : null, label: labelOf(r.key, all), value, book: book !== undefined && String(book) !== String(value) ? t("BookSays", { value: String(book) }) : "" });
     }
     const off = Object.values(groups).flat().filter((r) => r.value === "").map(({ key, label }) => ({ key, label }));
@@ -308,7 +310,11 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const values = {};
     for (const { key, text } of RULES) {
       const raw = String(data.object[key] ?? "").trim();
-      values[key] = raw === "" ? null : text ? raw : Number(raw);
+      const typedValue = () => {
+        if (raw === "") return null;
+        return text ? raw : Number(raw);
+      };
+      values[key] = typedValue();
     }
     await setRules(values, this.#capture().tables);
     await this.close();

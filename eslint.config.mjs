@@ -4,7 +4,7 @@ import jsdoc from "eslint-plugin-jsdoc";
 import globals from "globals";
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
-import { FULL, LATER, oldFiles, TESTS } from "./tools/strict-new.mjs";
+import { FULL, LATER, LEFT, TESTS } from "./tools/strict-new.mjs";
 import { STRICT } from "./tools/strict-rules.mjs";
 
 export default defineConfig(
@@ -61,5 +61,5 @@ export default defineConfig(
   { files: ["tools/**/*.mjs", "tests/**/*.mjs", "*.mjs"], rules: { "no-console": "off" } },
   // so are a rule's own limits
   { files: ["tests/**/*.mjs", "tools/e2e/**/*.mjs", "tools/strict-new.mjs"], rules: TESTS },
-  { files: oldFiles(), rules: LATER },
+  { files: LEFT, rules: LATER },
 );

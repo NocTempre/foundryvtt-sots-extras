@@ -23,12 +23,14 @@ import { add, read, remove, update } from "./lists.mjs";
 import { groupPick, leftOf, TEMPORARY, temporaryOf } from "./temporary.mjs";
 import { makeParty, partyActor } from "../party.mjs";
 import { CLUE } from "../adventure/clue.mjs";
-import { STAGE } from "../dashboard/dashboard.mjs";
+import { STAGE } from "../dashboard/table-record.mjs";
 import { CUSTOM } from "../pick-math.mjs";
 import { onRules, paletteColor } from "../rules/table-store.mjs";
 import { inTurn, KeepsTyping } from "./writes.mjs";
 import { whole } from "../numbers.mjs";
 import { esc } from "../text.mjs";
+import { closestTo } from "../find.mjs";
+import { SOON } from "../soon.mjs";
 import { opensAt, sizeForFont } from "../window-size.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -100,7 +102,7 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
 
   /** @override */
   get title() {
-    return String(this.document.name);
+    return this.document.name;
   }
 
   /** Whether what shapes the party shows: unlocked, for whoever may change it. */
@@ -249,7 +251,7 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
       else if (input.value.trim()) void this.#changeTemporary(id, { group: input.value.trim() });
     });
     this.element.addEventListener("dragstart", (event) => {
-      const id = /** @type {HTMLElement} */ (event.target)?.closest?.(".sots-handle")?.closest("[data-faction]")?.getAttribute("data-faction");
+      const id = closestTo(event.target, ".sots-handle")?.closest("[data-faction]")?.getAttribute("data-faction");
       if (id) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: FACTION_DRAG, id }));
     });
   }
@@ -264,7 +266,7 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
       await super._onDrop(event);
       return;
     }
-    const onto = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-faction]")?.getAttribute("data-faction");
+    const onto = closestTo(event.target, "[data-faction]")?.getAttribute("data-faction");
     if (onto && this.editing) await moveFaction(String(data.id), onto);
   }
 
@@ -428,7 +430,7 @@ export async function openFactions() {
 export function registerPartySheet() {
   const redraw = foundry.utils.debounce(() => {
     for (const app of foundry.applications.instances.values()) if (app instanceof PartySheet) void app.render();
-  }, 50);
+  }, SOON);
   onRules(redraw);
   for (const hook of ["createSetting", "updateSetting"]) {
     Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {

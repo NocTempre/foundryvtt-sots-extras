@@ -1,19 +1,19 @@
 # Professions and Ancestries
 
-An origin is an item for a hero's Profession or Ancestry. It keeps together what
-the origin brings: abilities, natural weapons, factions and natural Armor.
+An origin is an item for a hero's Profession or Ancestry. The sheet's four
+Professions are in the module's compendiums. The online articles bring more.
 
 ## Make an origin
 
 1. Open the **Items** sidebar tab. Press **Create Item**.
 2. Type `Example origin` under **Name**. Pick **Origin (Profession or Ancestry)** under **Type**. Press **Create Item**.
-3. Pick **Profession** under **Stands where the sheet prints**. Type `1` under **Natural Armor**. Type `A note of your own.` under **Note**.
+3. Pick **Profession** under **Ancestry or Profession**. Type `1` under **Natural Armor**. Type `A note of your own.` under **Note**. Press **Save**.
 
    ![](shots/origin-sheet.png)
 
-Pick a printed ability under **Abilities it grants** or **Abilities it
-forbids**, or drop an ability item there. Drop an attack ability on **Natural
-weapons**, and a journal entry on **Its factions**.
+The left column shows the rules for making one, and how yours stands by them.
+The right one lends you the pieces of the others: press + to add one. Drop an
+attack, a faction's journal or a page to link it.
 
 ## Give it to a hero
 
@@ -21,6 +21,6 @@ weapons**, and a journal entry on **Its factions**.
 2. Open the **Items** sidebar tab. Drag **Example origin** from the sidebar onto the window.
 3. You see **Example origin**.
 
-The hero gets a copy, and the sheet shows its name where the Profession or
-Ancestry is printed. It takes the place of any origin the hero had. The origin is
-a record: the module does not change the hero's ratings from it.
+A new hero can also pick one in **Making a hero**. An Ancestry dropped on a hero
+in play asks whether the hero began with it or changed in play. Both need their
+switch in **Optional rules**.

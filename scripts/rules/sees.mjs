@@ -42,7 +42,7 @@ const say = words("Sees");
 /** What the GM's eye on a foe's card shows: the setting as it stands. */
 export function seenNow() {
   if (!game.user?.isGM) return null;
-  const now = CHOICES[/** @type {keyof typeof CHOICES} */ (/** @type {any} */ (game.settings)?.get(MODULE_ID, FOE_SEEN))] ?? CHOICES.tracks;
+  const now = Object.entries(CHOICES).find(([key]) => key === /** @type {any} */ (game.settings).get(MODULE_ID, FOE_SEEN))?.[1] ?? CHOICES.tracks;
   return { icon: now.icon, label: `${say("Name")}: ${say(now.say)}` };
 }
 
@@ -50,8 +50,8 @@ export function seenNow() {
 export async function seenNext() {
   if (!game.user?.isGM) return;
   const keys = Object.keys(CHOICES);
-  const at = keys.indexOf(String(/** @type {any} */ (game.settings)?.get(MODULE_ID, FOE_SEEN)));
-  await /** @type {any} */ (game.settings)?.set(MODULE_ID, FOE_SEEN, keys[(at + 1) % keys.length]);
+  const at = keys.indexOf(String(/** @type {any} */ (game.settings).get(MODULE_ID, FOE_SEEN)));
+  await /** @type {any} */ (game.settings).set(MODULE_ID, FOE_SEEN, keys[(at + 1) % keys.length]);
 }
 
 export function registerSees() {

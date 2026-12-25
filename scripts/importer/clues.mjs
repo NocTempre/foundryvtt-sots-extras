@@ -5,6 +5,8 @@
  * register, known by the spot its heading or paragraph stands at. Pure, so the
  * unit tests check it without Foundry.
  */
+import { mayHold } from "../find.mjs";
+import { hash } from "../hash.mjs";
 import { beatAsksFrom, gridFrom } from "./parts.mjs";
 import { joined, stands } from "./register.mjs";
 
@@ -122,72 +124,139 @@ function findersOf(row, read, abilities) {
   return { abilities: [...found], allegiances };
 }
 
+/** @typedef {TypedScene & {row: Row, beats: (Section & {key: string})[]}} Reading a scene as it is read, with its row and its beats' keys */
+/** @typedef {(op: Op) => any} Read */
+
+/** What a row's own field says, "" where it has none. */
+const sayOf = (/** @type {Op|undefined} */ op, /** @type {Read} */ read) => (op ? String(read(op) ?? "") : "");
+
+/**
+ * An object without the fields that say nothing.
+ * @template {object} T
+ * @param {T} from
+ * @returns {{[K in keyof T]?: Exclude<T[K], undefined|false|"">}}
+ */
+const said = (from) => /** @type {any} */ (Object.fromEntries(Object.entries(/** @type {Record<string, unknown>} */ (from)).filter(([, v]) => v !== undefined && v !== false && v !== "")));
+
+/**
+ * A scene as its heading opens it, with no beat yet but the one it starts with.
+ * @param {Row} row
+ * @param {Block} b its heading
+ * @param {Read} read
+ * @param {(keys: string[]|undefined) => number[]} numbers the numbers of the scenes some keys name
+ * @returns {Reading}
+ */
+const sceneAt = (row, b, read, numbers) => ({
+  row, n: Number(row.n), title: b.text, from: b.page ?? 0, sections: [],
+  beats: [{ key: row.key, title: b.text, clues: [], ...said({ tables: row.tables }) }],
+  fights: [], ins: numbers(row.ins), outs: numbers(row.outs), leads: Boolean(row.ins) || Boolean(row.outs),
+  ...said({ kind: sayOf(row.kind, read), starts: sayOf(row.starts, read), montage: Boolean(row.montage) }),
+});
+
+/**
+ * A beat as its row opens it.
+ * @param {Row} row
+ * @param {Block} b its heading
+ * @param {Read} read
+ * @returns {Section & {key: string}}
+ */
+const beatAt = (row, b, read) => ({
+  key: row.key, title: row.name ? sayOf(row.name, read) : b.text, clues: [],
+  ...said({
+    montage: Boolean(row.montage),
+    note: [sayOf(row.note, read), row.grid ? gridFrom(row.grid, read).note : ""].filter(Boolean).join("\n\n"),
+    place: Boolean(row.place), either: Boolean(row.either),
+    tables: row.tables,
+  }),
+  ...(row.asks ? { asks: beatAsksFrom(row.asks, read) } : {}),
+});
+
+/**
+ * A clue, by its row.
+ * @param {Row} row
+ * @param {Read} read
+ * @param {Ability[]} abilities
+ * @param {Map<string, string>} ids each clue's id, by its row's key
+ * @returns {Clue}
+ */
+const clueAt = (row, read, abilities, ids) => ({
+  id: String(ids.get(row.key)),
+  ...findersOf(row, read, abilities),
+  general: Boolean(row.general),
+  core: Boolean(row.core && read(row.core)),
+  together: Boolean(row.together),
+  text: sayOf(row.text, read),
+  ...said({ gm: (row.gm ?? []).map((op) => inside(read(op))).filter(Boolean).join("; ") }),
+  ...(row.note ? { note: inside(read(row.note)) } : {}),
+  ...(row.after ? { after: ids.get(row.after) ?? row.after } : {}),
+  ...(row.meant ? { meant: row.meant } : {}),
+  ...(row.costs ? { costs: { health: diceOf(row.costs.health, read), morale: diceOf(row.costs.morale, read) } } : {}),
+});
+
+/** A foe of a beat's fight: one fight for each heading. */
+function addFoe(/** @type {Reading} */ scene, /** @type {string} */ title, /** @type {string} */ foe) {
+  const fight = scene.fights.find((f) => f.title === title);
+  if (fight) fight.foes.push(foe);
+  else scene.fights.push({ title, foes: [foe] });
+}
+
+/** The rows after which prose is not the beat's note, a sidebar's or a stat block's, and those after which it is again. */
+const ASIDE = /** @type {Partial<Record<string, boolean>>} */ ({ scene: false, beat: false, foe: true, skip: true });
+
 /**
  * The scenes, their beats and their clues.
  * @param {Block[]} blocks the adventure's text
  * @param {Row[]} rows
- * @param {(row: Row, own: string) => (op: Op) => any} readerOf what reads a row's ops, own being its paragraph
+ * @param {(row: Row, own: string) => Read} readerOf what reads a row's ops, own being its paragraph
  * @param {Ability[]} abilities the sheet's
  * @returns {TypedScene[]}
  */
 export function typedScenes(blocks, rows, readerOf, abilities) {
   const number = new Map(rows.filter((r) => r.is === "scene").map((r) => [r.key, Number(r.n)]));
   const numbers = (/** @type {string[]|undefined} */ keys) => (keys ?? []).flatMap((key) => number.get(key) ?? []);
-  /** @type {(TypedScene & {row: Row, beats: (Section & {key: string})[]})[]} */
+  /** @type {Reading[]} */
   const scenes = [];
   /** @type {Map<string, Row>} each clue's row, by its id */
   const told = new Map();
   /** @type {Map<string, string>} each clue's id, by its row's key */
   const ids = new Map(rows.filter((r) => r.is === "clue").map((r) => [r.key, r.id ?? r.key]));
   let open = false;
-  // inside a sidebar or a stat block, prose is not the beat's note
   let aside = false;
+  /** Reads a block of the scene being read. */
+  const inScene = (/** @type {Reading} */ scene, /** @type {Block} */ b, /** @type {Row|undefined} */ row) => {
+    const beat = scene.beats[scene.beats.length - 1];
+    switch (row?.is) {
+      case "beat":
+        scene.beats.push(beatAt(row, b, readerOf(row, b.text)));
+        break;
+      case "reveal":
+        scene.revelation = scene.revelation ? `${scene.revelation}\n${b.text}` : b.text;
+        break;
+      case "clue": {
+        const clue = clueAt(row, readerOf(row, b.text), abilities, ids);
+        told.set(clue.id, row);
+        beat.clues.push(clue);
+        break;
+      }
+      case "skip":
+        break;
+      default:
+        if (row?.is === "foe" && row.foe) addFoe(scene, beat.title, row.foe);
+        else if (!b.level && !b.bullet && !aside) beat.note = beat.note ? `${beat.note}\n\n${b.text}` : b.text;
+    }
+  };
   for (const b of blocks) {
     const row = rows.find((r) => stands(b, r));
-    if (row?.is === "scene") {
-      const read = readerOf(row, b.text);
-      const kind = row.kind ? String(read(row.kind) ?? "") : "";
-      const starts = row.starts ? String(read(row.starts) ?? "") : "";
-      scenes.push({ row, n: Number(row.n), title: b.text, from: b.page ?? 0, sections: [], beats: [{ key: row.key, title: b.text, clues: [], ...(row.tables ? { tables: row.tables } : {}) }], fights: [], ins: numbers(row.ins), outs: numbers(row.outs), leads: Boolean(row.ins) || Boolean(row.outs), ...(kind ? { kind } : {}), ...(starts ? { starts } : {}), ...(row.montage ? { montage: true } : {}) });
-      open = true;
-      aside = false;
-      continue;
-    }
     if (row?.is === "end") open = false;
-    const scene = scenes.at(-1);
-    if (!scene || !open) continue;
-    const beat = scene.beats[scene.beats.length - 1];
-    if (row?.is === "beat") {
-      const read = readerOf(row, b.text);
-      const note = [row.note ? String(read(row.note) ?? "") : "", row.grid ? gridFrom(row.grid, read).note : ""].filter(Boolean).join("\n\n");
-      scene.beats.push({ key: row.key, title: row.name ? String(read(row.name) ?? "") : b.text, clues: [], ...(row.montage ? { montage: true } : {}), ...(note ? { note } : {}), ...(row.place ? { place: true } : {}), ...(row.either ? { either: true } : {}), ...(row.asks ? { asks: beatAsksFrom(row.asks, read) } : {}), ...(row.tables ? { tables: row.tables } : {}) });
-      aside = false;
-    } else if (row?.is === "reveal") scene.revelation = scene.revelation ? `${scene.revelation}\n${b.text}` : b.text;
-    else if (row?.is === "foe" && row.foe) {
-      const fight = scene.fights.find((f) => f.title === beat.title);
-      if (fight) fight.foes.push(row.foe);
-      else scene.fights.push({ title: beat.title, foes: [row.foe] });
-      aside = true;
-    } else if (row?.is === "skip") aside = true;
-    else if (row?.is === "clue") {
-      const read = readerOf(row, b.text);
-      const gm = (row.gm ?? []).map((op) => inside(read(op))).filter(Boolean).join("; ");
-      const id = /** @type {string} */ (ids.get(row.key));
-      told.set(id, row);
-      beat.clues.push({
-        id,
-        ...findersOf(row, read, abilities),
-        general: Boolean(row.general),
-        core: Boolean(row.core && read(row.core)),
-        together: Boolean(row.together),
-        text: String((row.text && read(row.text)) ?? ""),
-        ...(gm ? { gm } : {}),
-        ...(row.note ? { note: inside(read(row.note)) } : {}),
-        ...(row.after ? { after: ids.get(row.after) ?? row.after } : {}),
-        ...(row.meant ? { meant: row.meant } : {}),
-        ...(row.costs ? { costs: { health: diceOf(row.costs.health, read), morale: diceOf(row.costs.morale, read) } } : {}),
-      });
-    } else if (!b.level && !b.bullet && !aside) beat.note = beat.note ? `${beat.note}\n\n${b.text}` : b.text;
+    if (row?.is === "scene") {
+      scenes.push(sceneAt(row, b, readerOf(row, b.text), numbers));
+      open = true;
+    } else {
+      const scene = scenes.at(-1);
+      if (!scene || !open) continue;
+      inScene(scene, b, row);
+    }
+    if (row && (row.is !== "foe" || row.foe)) aside = mayHold(ASIDE, row.is) ?? aside;
   }
   /** @returns {{many?: Record<string, import("../rules/muster-math.mjs").Many>}} */
   const manyOf = (/** @type {Row} */ row) => (row.many ? { many: Object.fromEntries(Object.entries(row.many).map(([key, { n, perHero }]) => [key, { n: Number(readerOf(row, "")(n) ?? 1), perHero: Boolean(perHero) }])) } : {});
@@ -209,19 +278,6 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
  * @param {number} i
  */
 export const beatId = (i) => `b${i + 1}`;
-
-/**
- * A short, stable hash of a string (FNV-1a, in base 36).
- * @param {string} s
- */
-export function hash(s) {
-  let h = 0x81_1C_9D_C5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01_00_01_93) >>> 0;
-  }
-  return h.toString(36);
-}
 
 /**
  * A scene's fights as the module keeps them: the foes whose stat blocks one

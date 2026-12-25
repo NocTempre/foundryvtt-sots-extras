@@ -13,6 +13,7 @@ import { MODULE_ID } from "./pack.mjs";
 import { optionOn } from "../rules/options.mjs";
 import { listenStacks, stackHtml } from "./stack.mjs";
 import { int } from "../numbers.mjs";
+import { closestTo } from "../find.mjs";
 
 /** How long a finger rests on a button to open its board, in milliseconds. */
 const LONG_PRESS = 500;
@@ -38,7 +39,7 @@ function openBoard(button) {
   }
 }
 
-const rollButton = (/** @type {Event} */ event) => /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-extras [data-board], .sots-extras[data-board]") ?? null);
+const rollButton = (/** @type {Event} */ event) => closestTo(event.target, ".sots-extras [data-board], .sots-extras[data-board]");
 
 /** @type {{timer: number, opened: boolean}|null} the finger on a button now, or last */
 let press = null;
@@ -85,7 +86,7 @@ function listen(page) {
   }, { capture: true });
   page.addEventListener("change", (event) => {
     const input = /** @type {HTMLInputElement} */ (event.target);
-    const uuid = input?.dataset?.plan;
+    const uuid = input.dataset.plan;
     if (!uuid) return;
     // the sheet around it has nothing to save
     event.stopPropagation();

@@ -27,7 +27,7 @@ function dress(app, element) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "sots-journal-pick";
-    button.innerHTML = `<i class="fa-solid fa-image"></i> ${game.i18n?.localize("SOTS-EXTRAS.Picker.Slot.Journal")}`;
+    button.innerHTML = `<i class="fa-solid fa-image"></i> ${game.i18n.localize("SOTS-EXTRAS.Picker.Slot.Journal")}`;
     button.addEventListener("click", () => {
       void pickJournalArt(entry);
     });

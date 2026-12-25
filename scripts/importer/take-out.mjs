@@ -11,7 +11,7 @@ import { ABILITY_ITEM, sourceOf } from "../sheet/ability-item.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { ORIGIN } from "../sheet/origin.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { hash } from "./clues.mjs";
+import { hash } from "../hash.mjs";
 import { print } from "./keep-math.mjs";
 import { planOf, still, wholeOf, writtenOf } from "./take-out-math.mjs";
 import { bookIn } from "./scope.mjs";
@@ -186,7 +186,11 @@ function listed(rows) {
   const plan = planOf(rows);
   const line = (/** @type {Row} */ r) => {
     const { goes, by } = plan.get(r.id) ?? { goes: false, by: "" };
-    const why = r.reasons.length ? r.reasons.join("; ") : by ? t("Why.used", { name: /** @type {any} */ (foundry.utils.fromUuidSync(by, { strict: false }))?.name ?? "" }) : r.note;
+    const whichWhy = () => {
+      if (r.reasons.length) return r.reasons.join("; ");
+      return by ? t("Why.used", { name: /** @type {any} */ (foundry.utils.fromUuidSync(by, { strict: false }))?.name ?? "" }) : r.note;
+    };
+    const why = whichWhy();
     return `<li><label><input type="checkbox" name="${esc(r.id)}" ${goes ? "checked" : ""}> ${esc(r.doc.name)}</label>${why ? ` <em class="sots-take-out-why">${esc(why)}</em>` : ""}</li>`;
   };
   return KINDS.map((kind) => {
@@ -279,7 +283,7 @@ export async function takeOut(book, label) {
   if (got.rules) await setBookRules(book, null);
   for (const kind of KINDS) {
     for (const list of groupsOf(going.filter((r) => r.kind === kind), (r) => String(r.doc.pack ?? ""))) {
-      const [first] = list;
+      const first = list.at(0);
       if (first && kind === "fights") await deleteFights(list.map((r) => r.doc));
       else if (first) await first.doc.constructor.deleteDocuments(list.map((r) => r.doc.id), { pack: first.doc.pack ?? undefined });
     }

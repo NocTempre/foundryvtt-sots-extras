@@ -12,7 +12,7 @@ import { nowOf } from "./effects.mjs";
 import { nameOf, rankOf } from "./ranks.mjs";
 import { rulesValues } from "./rules.mjs";
 import { fight } from "./field.mjs";
-import { foeId, isFoe } from "./sides.mjs";
+import { againstFoe, foeId, isFoe } from "./sides.mjs";
 import { int } from "../numbers.mjs";
 
 /** @typedef {"health"|"morale"} Track */
@@ -38,7 +38,7 @@ export const isFrailty = (/** @type {string} */ key) => key === KEY;
  */
 export function frailtyOf(attacker, target, track) {
   const own = attacker?.type === "pc" ? ignoredBy(attacker)[track] : 0;
-  const lent = int(nowOf(attacker).frailty?.[track]?.[foeId(target)]);
+  const lent = againstFoe(nowOf(attacker).frailty?.[track], target);
   return { n: Math.max(own, lent), name: nameOf(attacker, KEY) };
 }
 

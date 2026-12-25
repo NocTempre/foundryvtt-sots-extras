@@ -13,6 +13,13 @@ void test("the core book stands over another, whichever came first; a fixed tabl
   assert.deepEqual([pageIn({ lf, core }, "a"), pageIn({ lf, core }, "b"), pageIn({ lf }, "bands"), pageIn({}, "a")], ["SotS p. 10", "", "LF p. 2", ""]);
 });
 
+void test("a book's own rows, their keys begun with its id, stand beside another's table", () => {
+  const own = { key: "xyz-effect1" };
+  const xyz = { values: {}, tables: { levels: [own, { key: "effect1" }] } };
+  assert.deepEqual(saidBy({ xyz, core }, fixed).tables.levels, [{ n: 9 }, own]);
+  assert.deepEqual(saidBy({ xyz }, fixed).tables.levels, xyz.tables.levels);
+});
+
 void test("a first import writes what the book says, over what was typed before it", () => {
   assert.deepEqual(changesOf({ values: { a: 8 }, tables: {} }, {}, { lf }, fixed, same), { values: lf.values, tables: lf.tables });
 });

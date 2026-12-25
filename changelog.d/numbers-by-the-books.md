@@ -1,0 +1,1 @@
+The rewards of Losing Face and of the core book's adventure come in with their numbers and conditions, also over an import that read them as 0; a few single numbers and names of the other books are right too, and one hero of Brought to Light has their own kind of Sorcery in place of Corruption.

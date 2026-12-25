@@ -15,7 +15,7 @@ import { bandBetween, coverPenalty, shotAt, PIERCES, tagNumber, tooNear } from "
 import { correct, fieldOf } from "./range-math.mjs";
 import { knows } from "./name-math.mjs";
 import { altHits, altNow } from "./foe-alt.mjs";
-import { foeId } from "./sides.mjs";
+import { againstFoe } from "./sides.mjs";
 import { statNow } from "./round-boost.mjs";
 import { rulesValues } from "./rules.mjs";
 import { inTurn } from "../sheet/writes.mjs";
@@ -98,7 +98,7 @@ export function thresholdAgainst(target, track, attacker, { ability, reach, most
     rows.push({ key: "name", n: -ease, text: t("TrueName", { n: ease }) });
   }
   // what this attacker knows of the target, such as from a vision
-  const open = int(nowOf(attacker).open?.[foeId(target)]);
+  const open = againstFoe(nowOf(attacker).open, target);
   if (open) rows.push({ key: "open", n: -open, text: t("Open", { n: open }) });
   const at = bandTo(attacker, target);
   const { raise, out } = rangeAt(ability, reach, at, most);

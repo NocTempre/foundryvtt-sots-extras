@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { askFrom, asksFrom, countOf, isMet, leftIn, mayTry, pricesOf, triesOf } from "../scripts/rules/group-ask-math.mjs";
+import { askFrom, asksFrom, countOf, isMet, leftIn, mayPay, mayTry, pricesOf, triesOf } from "../scripts/rules/group-ask-math.mjs";
 
 /** @typedef {import("../scripts/rules/group-ask-math.mjs").Call} Call */
 
@@ -10,8 +10,8 @@ const tried = (/** @type {number} */ at, /** @type {number} */ order, /** @type 
 const paid = (/** @type {number} */ order, /** @type {string} */ round) => ({ at: 0, order, round, name: "Spirit Sight", n: 1 });
 
 void test("askFrom: a value for everything, from whatever a form stored", () => {
-  const ask = askFrom({ kind: "nonsense", keys: { 0: "athletics", 1: "" }, difficulty: "6", track: "morale", need: "0", leaves: "asleep" });
-  assert.deepEqual([ask.kind, ask.keys, ask.difficulty, ask.track, ask.need, ask.leaves], ["each", ["athletics"], 6, "morale", 1, ""]);
+  const ask = askFrom({ kind: "nonsense", keys: { 0: "athletics", 1: "" }, difficulty: "6", track: "morale", need: "0", leaves: "effect7" });
+  assert.deepEqual([ask.kind, ask.keys, ask.difficulty, ask.track, ask.need, ask.leaves, ask.against], ["each", ["athletics"], 6, "morale", 1, "effect7", ""]);
   assert.deepEqual(asksFrom(undefined), []);
   assert.equal(asksFrom({ 0: { id: "one" } })[0].id, "one");
 });
@@ -38,4 +38,10 @@ void test("points: so many a round, and another ability at a worse rate", () => 
   assert.equal(leftIn(call({ ...ask, most: 0 }), "r1"), 4);
   assert.deepEqual(pricesOf(one.ask), [{ key: "spirit-sight", n: 1 }, { key: "bind-wounds", n: 3 }]);
   assert.equal(pricesOf(askFrom({ ...ask, orCount: 0 })).length, 1);
+});
+
+void test("points for an effect of their own: each hero pays the whole price once, and it never adds up", () => {
+  const one = call({ kind: "buy", keys: ["charm"], need: 2, orKey: "athletics", orCount: 3 }, { paid: { x: paid(0, "r1") } });
+  assert.deepEqual([mayPay(one, 0, "r2"), mayPay(one, 1, "r1"), isMet(one)], [false, true, false]);
+  assert.deepEqual(pricesOf(one.ask), [{ key: "charm", n: 2 }]);
 });

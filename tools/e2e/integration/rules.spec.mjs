@@ -71,6 +71,7 @@ test("every value and table cell of the rules has a field the GM can type in", a
       if (c.type === "choice") return c.choices[0];
       if (c.type === "color") return "#123456";
       if (c.type === "boolean") return true;
+      if (c.type === "image") return "icons/svg/mystery-man.svg";
       return c.type === "integer" || c.type === "number" ? 1 : "x";
     };
     /** @type {Record<string, any[]>} */

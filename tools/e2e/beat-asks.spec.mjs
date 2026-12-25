@@ -1,7 +1,8 @@
 /**
  * What a beat asks of the heroes, typed by hand on the GM's drawer to what an
  * import writes: a test from each with what a failure costs, tests that add
- * up, and points everyone pays a round at a time. And a beat that is another
+ * up, points everyone pays a round at a time, and points each pays for an
+ * effect of their own, against one foe. And a beat that is another
  * ending: one of the two happens. Made up here, and deleted after.
  */
 import fs from "node:fs";
@@ -13,14 +14,22 @@ import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
 const SHOTS = "aia-tmp/shots/beat-asks";
 const NAME = "sots-extras beat asks";
+const FOE = "sots-extras asks foe";
+/** Two made-up effects of the rules values: one a failure leaves, one a point buys. */
+const EFFECTS = [
+  { key: "", name: "Made-up dread", icon: "icons/svg/terror.svg", stat: "moreMorale", how: "add", n: 3, rule: null, lasts: "scene", by: null, points: null, ends: null, asks: false, open: false, foe: false },
+  { key: "", name: "Made-up insight", icon: "icons/svg/eye.svg", stat: "opensFoe", how: null, n: 2, rule: null, lasts: "adventure", by: null, points: null, ends: null, asks: false, open: false, foe: false },
+];
 const HEROES = ["sots-extras asks Ada", "sots-extras asks Bo"];
 const SCENES = [{ n: 1, title: "Made-up kitchen", clues: [{ key: "a", text: "A made-up clue.", abilities: ["charm"] }] }];
 /** What an import would write for the same three, but for their ids. */
-const PLAIN = { name: "", difficulty: 0, damage: "", track: "health", leaves: "", endsKey: "", endsAt: 0, need: 1, most: 0, orCount: 0, orKey: "" };
+const PLAIN = { name: "", difficulty: 0, damage: "", track: "health", leaves: "", against: "", endsKey: "", endsAt: 0, need: 1, most: 0, orCount: 0, orKey: "" };
 const WANT = [
   { ...PLAIN, name: "Made-up steam", kind: "each", keys: ["athletics", "health"], difficulty: 40, damage: "d+1", leaves: "stunned", endsKey: "morale", endsAt: 1 },
   { ...PLAIN, kind: "sum", keys: ["athletics"], difficulty: 1, need: 2 },
   { ...PLAIN, kind: "points", keys: ["charm"], need: 2, most: 1, orCount: 3, orKey: "preparedness" },
+  { ...PLAIN, name: "Made-up hush", kind: "each", keys: ["athletics"], difficulty: 40, track: "morale", leaves: "Made-up dread" },
+  { ...PLAIN, name: "Made-up dream", kind: "buy", keys: ["charm"], leaves: "Made-up insight", against: FOE },
 ];
 
 test("a beat asks the heroes for tests and points, and one of two endings happens", { tag: ["@pbos.69.18", "@pbos.84.3", "@pbos.84.23", "@pbos.107.41", "@pbos.109.6", "@pbos.110.20", "@pbos.144.13", "@pbos.159.16", "@pbos.169.25"] }, async ({ gm, player }) => {
@@ -31,7 +40,17 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
   /** @type {(() => Promise<void>)|undefined} */
   let back;
   try {
-    for (const h of HEROES) await clearMade(gm, NAME, h);
+    for (const h of [...HEROES, FOE]) await clearMade(gm, NAME, h);
+    // the effects' ids and the foe's stand where the made-up names do
+    const known = await gm.evaluate(async ([effects, foe]) => {
+      const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/rules/${file}`, location.href).href);
+      const [{ setTable }, { getTable }] = await Promise.all([at("rules.mjs"), at("table-store.mjs")]);
+      const { readyMades } = await at("effects.mjs");
+      await setTable("effects", [...getTable("effects"), ...effects]);
+      const actor = await /** @type {any} */ (foundry).documents.Actor.create({ name: foe, type: "npc", system: { stats: { hitThreshold: 5, moraleThreshold: 4 } } });
+      return /** @type {Record<string, string>} */ (Object.fromEntries([[foe, actor.uuid], ...readyMades().map((/** @type {any} */ r) => [r.name, r.id])]));
+    }, /** @type {const} */ ([EFFECTS, FOE]));
+    const wanted = WANT.map((w) => ({ ...w, leaves: known[w.leaves] ?? w.leaves, against: known[w.against] ?? "" }));
     const made = await makeAdventure(gm, NAME, SCENES);
     const ids = await gm.evaluate(async ([names, owner]) => {
       const out = [];
@@ -65,7 +84,7 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
 
     await test.step("typed by hand, the asks are what an import writes", async () => {
       await pen.click();
-      for (const [i, want] of WANT.entries()) {
+      for (const [i, want] of wanted.entries()) {
         await pane.locator("[data-ask-do=add]").click();
         const box = pane.locator("fieldset[data-ask]").nth(i);
         const field = (/** @type {string} */ name) => box.locator(`[data-ask-set="${name}"]`);
@@ -83,7 +102,7 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
         for (const [k, key] of want.keys.entries()) await set(`keys.${k}`, key);
         for (const [name, value] of Object.entries(want)) if (!["kind", "keys"].includes(name) && value !== /** @type {any} */ (PLAIN)[name]) await set(name, value);
       }
-      expect((/** @type {any[]} */ (await sections()))[0].asks.map((/** @type {any} */ { id, ...ask }) => (id ? ask : null))).toEqual(WANT);
+      expect((/** @type {any[]} */ (await sections()))[0].asks.map((/** @type {any} */ { id, ...ask }) => (id ? ask : null))).toEqual(wanted);
       await pane.screenshot({ path: `${SHOTS}/edit.png` });
       await pen.click();
       await expect(pane.locator(".sots-beat-asks .sots-screen-go")).toHaveCount(WANT.length);
@@ -134,6 +153,33 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await expect(card(player).locator(".sots-ask-count")).toContainText("Done");
     });
 
+    await test.step("a failure leaves an effect of the rules values, for as long as its row says", async () => {
+      await post(3);
+      await line(player, 0).click();
+      await expect(card(player)).toContainText("Made-up dread");
+      expect(await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).effects.map((/** @type {any} */ e) => [e.name, e.duration.expiry]), ids[0])).toEqual([["Made-up dread +3", "sotsextras.scene"]]);
+      await card(player).screenshot({ path: `${SHOTS}/leaves.png` });
+    });
+
+    await test.step("a hero buys an effect against one foe, once, and an Undo takes both back", async () => {
+      await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Charm").update({ "system.pool": 1 }), ids[0]);
+      await post(4);
+      await line(player, 0).click();
+      await expect(card(player)).toContainText("1 Charm: Made-up insight");
+      await expect(line(player, 0)).toHaveCount(0);
+      await expect(card(player), "the foe is the GM's to know").not.toContainText(FOE);
+      const lines = () => gm.evaluate(async ([hero, foe]) => {
+        const { thresholdAgainst } = await import(new URL("/modules/sots-extras/scripts/rules/field.mjs", location.href).href);
+        const g = /** @type {any} */ (game);
+        return ["health", "morale"].map((track) => thresholdAgainst(g.actors.getName(foe), track, g.actors.get(hero), { ability: "warfare" }).total);
+      }, /** @type {const} */ ([ids[0], FOE]));
+      await expect.poll(lines).toEqual([3, 2]);
+      await card(player).screenshot({ path: `${SHOTS}/buys.png` });
+      await gm.locator("#sidebar #chat .chat-message [data-sots-undo]").last().click();
+      await expect.poll(lines).toEqual([5, 4]);
+      await expect(line(player, 0)).toBeVisible();
+    });
+
     await test.step("a second ending happens in place of the first", async () => {
       await pane.locator("[data-action=beatAdd]").click();
       await expect.poll(async () => (await sections()).length).toBe(2);
@@ -156,6 +202,10 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await g.settings.set("sots-extras", "stage", stage);
       if (active) await g.scenes.get(active)?.activate();
     }, was);
-    for (const h of HEROES) await clearMade(gm, NAME, h);
+    for (const h of [...HEROES, FOE]) await clearMade(gm, NAME, h);
+    await gm.evaluate(async (names) => {
+      const [{ setTable }, { getTable }] = await Promise.all(["rules", "table-store"].map((file) => import(new URL(`/modules/sots-extras/scripts/rules/${file}.mjs`, location.href).href)));
+      await setTable("effects", getTable("effects").filter((/** @type {any} */ r) => !names.includes(r.name)));
+    }, EFFECTS.map((e) => e.name));
   }
 });

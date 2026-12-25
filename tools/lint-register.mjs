@@ -97,6 +97,8 @@ const OPS = /** @type {Partial<Record<string, string[]>>} */ ({ text: ["word", "
 const problems = [];
 /** Whether the register being checked is an online article's: a place is a block, and there is no page. */
 let online = false;
+/** @type {{id: string, effects: {key: string, stat: string}[]}} the book being checked, with the ready-made effects it gives */
+let given = { id: "", effects: [] };
 /**
  * @param {string} where
  * @param {any} obj
@@ -187,7 +189,7 @@ const effectsOk = (where, rows) => {
   for (const row of rows) {
     const at = `${where} ${row.key}`;
     only(at, row, ["key", "page", "name", "icon", "stat", "lasts"], columns.map((c) => c.key));
-    if (!/^effect\d+$/u.test(row.key) && !KNOWN.includes(row.key)) problems.push(`${at}: the key is not neutral`);
+    if (!/^effect\d+$/u.test(row.key.replace(`${given.id}-`, "")) && !KNOWN.includes(row.key)) problems.push(`${at}: the key is not neutral`);
     if (rows.filter((r) => r.key === row.key).length > 1) problems.push(`${at}: two effects with the key`);
     opOk(`${at} name`, row.name, TEXT);
     if (row.n) opOk(`${at} n`, row.n, ["number"]);
@@ -302,9 +304,12 @@ const foeOk = (where, row, isSpecial, form = false) => {
  * @param {any} ask
  */
 const askOk = (where, ask) => {
-  only(where, ask, ["kind", "keys"], ["name", "difficulty", "damage", "track", "leaves", "ends", "need", "most", "or"]);
+  only(where, ask, ["kind", "keys"], ["name", "difficulty", "damage", "track", "leaves", "against", "ends", "need", "most", "or"]);
   if (!ASK_KINDS.includes(ask.kind)) problems.push(`${where}: no ask of kind ${ask.kind}`);
-  if (ask.leaves && !ASK_LEAVES.includes(ask.leaves)) problems.push(`${where}: a failure leaves no ${ask.leaves}`);
+  const leaves = given.effects.find((r) => r.key === ask.leaves);
+  if (ask.leaves && !leaves && !ASK_LEAVES.includes(ask.leaves)) problems.push(`${where}: a failure leaves no ${ask.leaves}`);
+  if (ask.kind === "buy" && !ask.leaves) problems.push(`${where}: points that buy no effect`);
+  if ((leaves?.stat === "opensFoe") !== Boolean(ask.against)) problems.push(`${where}: an effect against one foe says which, and no other does`);
   if (ask.track && !TRACKS.some((x) => x.key === ask.track)) problems.push(`${where}: no track ${ask.track}`);
   for (const pick of [...(ask.keys ?? []), ...[ask.ends, ask.or].filter(Boolean).map((x) => x.key)]) {
     opOk(where, pick, ["pick"]);
@@ -343,6 +348,7 @@ const linksOk = (where, row, rows, known) => {
   names(row.after ? [row.after] : [], ["clue"]);
   names(row.under ? [row.under] : [], ["beat"]);
   for (const k of [...(row.foes ?? []), ...(row.foe ? [row.foe] : [])]) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
+  for (const k of (row.asks ?? []).map((/** @type {any} */ a) => a.against).filter(Boolean)) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
   for (const k of row.meant ?? []) if (!known.hero(k)) problems.push(`${where}: ${k} is no hero`);
   for (const k of row.tables ?? []) if (!known.table(k)) problems.push(`${where}: ${k} is no table to roll on`);
 };
@@ -841,6 +847,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
   }
   /** @type {Set<string>} every row's key: neutral, and one of a kind in the book */
   const keys = new Set();
+  given = { id: String(reg.book?.id), effects: Object.values(reg.entries ?? {}).flatMap((e) => /** @type {any} */ (e).effects ?? []) };
   const rowsOf = (/** @type {string} */ kind) => Object.values(reg.entries ?? {}).filter((e) => e.kind === kind).flatMap((e) => e.rows ?? []);
   for (const row of Object.values(reg.entries ?? {}).flatMap((e) => /** @type {any} */ (e).rows ?? [])) {
     if (!/^[a-z]+\d+$/u.test(row.key)) problems.push(`${where}: row key ${row.key} is not neutral`);
@@ -862,6 +869,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
 }
 
 online = true;
+given = { id: "", effects: [] };
 const sites = JSON.parse(fs.readFileSync(path.join(DIR, "web", "index.json"), "utf8"));
 for (const file of fs.readdirSync(path.join(DIR, "web")).filter((f) => f !== "index.json")) {
   const where = path.join(DIR, "web", file);

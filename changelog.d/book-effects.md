@@ -1,0 +1,1 @@
+Brought to Light brings a ward to blunder into and to disarm, and a fear that makes Morale damage worse; Pillars Built on Sand brings a vision that lowers one foe's Thresholds for the heroes who had it.

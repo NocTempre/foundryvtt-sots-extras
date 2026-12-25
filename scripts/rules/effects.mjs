@@ -16,7 +16,7 @@ import { bandPenalty } from "./bands.mjs";
 import { standingOn } from "./does.mjs";
 import { withStanding } from "./does-math.mjs";
 import { blindStatus } from "./blind.mjs";
-import { bareName, changesOf, costOf, fixedId, LEAST, NOW, onAbility, onFoe, onPerson, readyMade, spiritSide } from "./effect-math.mjs";
+import { bareName, changesOf, costOf, fixedId, isTold, LEAST, NOW, onAbility, onFoe, onPerson, readyMade, spiritSide, takesFoe } from "./effect-math.mjs";
 import { rulesValues } from "./rules.mjs";
 import { seesFoe } from "./sees.mjs";
 import { getTable, onRules } from "./table-store.mjs";
@@ -96,6 +96,9 @@ export const boughtWith = ({ key, rank }) => /** @type {(Ready & {points: number
  * @param {string} by
  */
 export const boughtFor = (by) => /** @type {Ready[]} */ (getTable("effects").filter((r) => r.by === by).map((r) => readyMade(r, numbers())).filter(Boolean));
+
+/** The ready-made effects that can go on a hero without more being asked than which foe one is against. */
+export const givable = () => readyMades().filter(({ stat }) => stat !== "bond" && !onAbility(stat) && !onPerson(stat) && !takesFoe(stat) && !isTold(stat) && !spiritSide(stat));
 
 const rowOf = (/** @type {string} */ id) => getTable("effects").find((r) => r.key === id) ?? stateRows().find((r) => r.key === id);
 

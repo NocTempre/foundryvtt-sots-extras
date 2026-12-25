@@ -27,6 +27,7 @@ const held = (/** @type {Page} */ gm) =>
     const own = (/** @type {any} */ d, /** @type {string} */ key) => d.getFlag("sots-extras", key);
     // as the screen reads them: which of two endings happens is worked out, not stored, until the GM picks
     const { beatsOf } = await import(new URL("/modules/sots-extras/scripts/adventure/beats.mjs", location.href).href);
+    const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
     const of = (/** @type {any} */ list) => list.filter((/** @type {any} */ d) => own(d, "import")?.book === id);
     const actors = of(g.actors);
     const journals = of(g.journal);
@@ -47,6 +48,8 @@ const held = (/** @type {Page} */ gm) =>
           told: clues.filter((/** @type {any} */ c) => /\bp\.\s?\d|\bcore (?:clue|lead)\b/iu.test(c.system.text)).map((/** @type {any} */ c) => c.system.key),
           tests: beats.flatMap((/** @type {any} */ b) => (b.asks ?? []).map((/** @type {any} */ a) => a.difficulty)),
           asks: beats.flatMap((/** @type {any} */ b) => (b.asks ?? []).map((/** @type {any} */ a) => a.kind)).sort(),
+          // what points buy each hero, and against whom
+          buys: beats.flatMap((/** @type {any} */ b) => (b.asks ?? []).filter((/** @type {any} */ a) => a.kind === "buy").map((/** @type {any} */ a) => [...a.keys, a.need, a.leaves, /** @type {any} */ (foundry).utils.fromUuidSync(a.against)?.getFlag("sots-extras", "import")?.id.endsWith("foe48")])),
           endings: beats.filter((/** @type {any} */ b) => b.either).length,
           out: beats.filter((/** @type {any} */ b) => b.out).length,
           loose: clues.filter((/** @type {any} */ c) => !listed.has(c.system.key) || !c.system.text).length,
@@ -64,6 +67,8 @@ const held = (/** @type {Page} */ gm) =>
         };
       }),
       journals: journals.length,
+      // the effect one of them buys, beside whatever else the rules values hold
+      effects: getTable("effects").filter((r) => String(r.key).startsWith(`${id}-`)).map((r) => [Boolean(r.name), r.stat, r.n, r.lasts]),
       foes: actors.filter((/** @type {any} */ a) => !own(a, "npc") && !own(a, "standIn")).length,
       // of two shapes, each with a switch on its sheet
       shapes: actors.filter((/** @type {any} */ a) => Object.keys(own(a, "foe")?.forms ?? {}).length).length,
@@ -94,7 +99,7 @@ test("Pillars Built on Sand brings five adventures with their maps, tables and r
       expect(each("clues")).toEqual([32, 58, 33, 35, 42]);
       expect(each("rewards")).toEqual([19, 10, 11, 14, 1]);
       expect(each("rooms")).toEqual([[4, 3], [8], [12, 12], [8, 13], [10, 10]]);
-      expect(each("asks")).toEqual([["each", "each", "each", "each"], ["points"], ["each", "sum"], ["each", "each", "each"], ["each", "each", "each", "each", "each"]]);
+      expect(each("asks")).toEqual([["each", "each", "each", "each"], ["points"], ["each", "sum"], ["each", "each", "each"], ["buy", "each", "each", "each", "each", "each"]]);
       expect([each("endings"), each("out"), first.bound]).toEqual([[0, 0, 0, 0, 1], [0, 0, 0, 0, 1], 7]);
       expect(each("triggered")).toEqual([0, 3, 0, 0, 0]);
       expect(each("links")).toEqual([0, 0, 0, 0, 4]);
@@ -114,6 +119,8 @@ test("Pillars Built on Sand brings five adventures with their maps, tables and r
     await test.step("a clue tells players nothing the book tells the GM, and a beat's tests have their numbers", () => {
       expect(first.adventures.slice(0, 3).flatMap((/** @type {any} */ a) => a.told)).toEqual([]);
       expect(first.adventures[0].tests).toEqual([10, 4, 8, 4]);
+      expect(each("buys")).toEqual([[], [], [], [], [["prophecy", 1, "pbos-effect1", true]]]);
+      expect(first.effects).toEqual([[true, "opensFoe", 2, "adventure"]]);
     });
 
     await test.step("a map's rooms stand on its picture", async () => {

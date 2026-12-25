@@ -4,9 +4,9 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { linkHandouts } from "../adventure/handouts.mjs";
 import { chaptersOf } from "./adventure.mjs";
-import { fightsOf } from "./clues.mjs";
+import { asksNaming, fightsOf } from "./clues.mjs";
 import { allegianceKey } from "./allegiance.mjs";
-import { gridFrom, onPage, rewardsFrom, roomsOn } from "./parts.mjs";
+import { gridFrom, onPage, rewardsFrom, roomsOn, unreadRewards } from "./parts.mjs";
 import { leftIn, scopeOf } from "./scope.mjs";
 import { factionLink } from "../sheet/factions.mjs";
 import { writeFights } from "../adventure/fights.mjs";
@@ -216,8 +216,10 @@ export async function writeAdventure(job, key, entry) {
   if (!result.uuid || !journal) return result;
   await placeMaps(job, entry, journal, { found, left: leftIn(reg, key, skip), scope: scopeOf(reg, key) });
   // what it gives at its end, unless the GM has changed it since
-  if (entry.rewards && journal.getFlag(MODULE_ID, "rewards") === undefined) await journal.setFlag(MODULE_ID, "rewards", { page: `${reg.book.short ?? reg.book.label} p. ${entry.rewards.page - (reg.book.folio ?? 0)}`, rows: rewardsFrom(entry.rewards.rows, onPage(found, entry.rewards.page)) });
-  return result;
+  if (!entry.rewards) return result;
+  const given = rewardsFrom(entry.rewards.rows, onPage(found, entry.rewards.page));
+  if (unreadRewards(journal.getFlag(MODULE_ID, "rewards")?.rows)) await journal.setFlag(MODULE_ID, "rewards", { page: `${reg.book.short ?? reg.book.label} p. ${entry.rewards.page - (reg.book.folio ?? 0)}`, rows: given });
+  return { ...result, misses: [...result.misses, ...given.flatMap((r, i) => (r.n ? [] : [`rewards ${i + 1}`]))] };
 }
 
 /** What tells one page of an adventure's journal from another. */
@@ -297,6 +299,7 @@ export async function putAdventure(reg, key, { title, blocks, links, scenes, foe
   const npcs = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id && a.getFlag(MODULE_ID, "npc") && (a.getFlag(MODULE_ID, "npc").adventure ?? key) === key);
   for (const s of typed.scenes) {
     s.fights = fightsOf(s, foes);
+    s.sections = asksNaming(s.sections, foes);
     s.foes = [...new Set(s.fights.flatMap((/** @type {any} */ f) => f.foes.map((/** @type {any} */ x) => x.uuid)))];
     s.cast = npcs.filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "npc").scene === s.n).map((/** @type {any} */ a) => a.uuid);
     s.readaloud = lines.filter((l) => l.scene === s.n).map((l) => ({ key: l.key, text: l.text, speaker: l.speaker, ...(l.kept ? { kept: true } : {}) }));

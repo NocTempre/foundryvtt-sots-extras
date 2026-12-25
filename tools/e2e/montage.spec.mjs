@@ -12,7 +12,7 @@ import { asParty, clearMade, KINDS, makeAdventure, withKinds } from "./made.mjs"
 
 const NAME = "sots-extras montage";
 const HEROES = ["sots-extras montage Ash", "sots-extras montage Birch"];
-const WHO = /** @type {Record<string, string>} */ ({ nextPlayer: "Next player", samePlayer: "Same player", playerOrGm: "Next player, or the GM" });
+const WHO = /** @type {Record<string, string>} */ ({ nextPlayer: "Next player", samePlayer: "Same player", playerOrGm: "Player or GM" });
 
 const tableNow = (/** @type {Page} */ gm) => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").tables?.montage ?? []);
 

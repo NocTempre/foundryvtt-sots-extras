@@ -154,7 +154,8 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
     await expect(heard).toContainText("Who goes there?");
     // the line drew the GM's own again too
     await expect(said.locator("textarea")).toHaveValue("Who goes there?");
-    await said.screenshot({ path: "aia-tmp/shots/cast-bar-hidden.png" });
+    // a last draw of the screen may still take the line away under the picture
+    await expect(() => said.screenshot({ path: "aia-tmp/shots/cast-bar-hidden.png" })).toPass();
     await heard.screenshot({ path: "aia-tmp/shots/cast-bar-hidden-player.png" });
     await said.locator("[data-as=name]").click();
     await expect(heard).toContainText(GUARD);

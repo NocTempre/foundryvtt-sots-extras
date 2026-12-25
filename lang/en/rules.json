@@ -668,7 +668,7 @@
         "lines": "Lines for a table or a journal",
         "nextPlayer": "Next player",
         "samePlayer": "Same player",
-        "playerOrGm": "Next player, or the GM"
+        "playerOrGm": "Player or GM"
       },
       "Palette": {
         "health": "Health",

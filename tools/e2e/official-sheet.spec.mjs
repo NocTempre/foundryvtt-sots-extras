@@ -294,8 +294,9 @@ const CODE = `2.1|4bui331|${READ}\`Candle maker\`\`A full table\`\`\`0__1_|Loud\
 test("a hero typed by hand is the same as one read from a character keeper or a generator's code", async ({ gm }) => {
   const before = await start(gm, [TYPED, READ]);
   try {
-    const { sheet } = await type(gm, TYPED);
+    const { sheet, tab } = await type(gm, TYPED);
     // neither tool has the True Name
+    await tab("hero");
     await sheet.locator("[name='flags.sots-extras.sheet.trueName']").uncheck();
     await expect.poll(async () => (await madeOf(gm, TYPED)).sheet.trueName).toBe(false);
     const typed = await madeOf(gm, TYPED);

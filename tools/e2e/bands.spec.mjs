@@ -39,6 +39,12 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
     const hero = gm.locator(".sots-hero:not(.sots-foe)");
     const health = hero.locator(".sots-track-note", { hasText: "Health" });
     const last = () => gm.locator("#sidebar .chat-message").last();
+    // the GM clears the rise: a line in the chat says so, after the sheet has
+    const clear = async () => {
+      await health.locator(".sots-band.is-lasting").click();
+      await expect(last()).toContainText("no longer has the +1");
+      await expect(health.locator(".sots-band.is-lasting")).toHaveCount(0);
+    };
 
     // into the first band: its card offers the test, the sheet names it
     await setHealth(-3);
@@ -85,8 +91,7 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
     await expect(last().locator(".sots-card-how li", { hasText: "Health for the adventure +1" })).toHaveCount(1);
 
     // the GM clears the rise; the last band is out of the scene
-    await health.locator(".sots-band.is-lasting").click();
-    await expect(health.locator(".sots-band.is-lasting")).toHaveCount(0);
+    await clear();
     // straight past the first band: one card, one test
     const cards = gm.locator("#sidebar .chat-message .sots-band-card");
     const were = await cards.count();
@@ -94,8 +99,7 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
     await expect(last().locator(".sots-band-card")).toContainText(`${HERO} is Battered.`);
     await expect(cards).toHaveCount(were + 1);
     await setHealth(2);
-    await health.locator(".sots-band.is-lasting").click();
-    await expect(health.locator(".sots-band.is-lasting")).toHaveCount(0);
+    await clear();
     // the points spent on the band's own test lead to the next band: no second test
     await setHealth(-3);
     await last().locator("[data-sots-band-test]").click({ button: "right" });
@@ -107,8 +111,7 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
     await expect(battered).toBeVisible();
     await expect(battered.locator("[data-sots-band-test]")).toHaveCount(0);
     await setHealth(2);
-    await health.locator(".sots-band.is-lasting").click();
-    await expect(health.locator(".sots-band.is-lasting")).toHaveCount(0);
+    await clear();
     // the track's low end is the GM's: the row and what takes points stop there
     const track = hero.locator(".sots-track", { hasText: "Health" });
     const low = track.locator(".sots-track-floor input");

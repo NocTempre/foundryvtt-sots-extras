@@ -32,7 +32,7 @@ Lifestyle they led is over, and its Repute with it.
 
 The hero's player does this on the sheet, and can change what each choice costs.
 
-1. Open the **Actors** sidebar tab. Press **Example hero**. Press **Advancement**. Press **Spend**.
+1. Open the **Actors** sidebar tab. Press **Example hero**. Open the **Hero** tab. Press **Advancement**. Press **Spend**.
 2. Press **Athletics: add a point**.
 
    ![](shots/between-advance.png)
@@ -42,7 +42,7 @@ The hero's player does this on the sheet, and can change what each choice costs.
 
 It costs what the rules say, and nothing between the first game and the second.
 
-1. Open the **Actors** sidebar tab. Press **Example hero**. Press **Advancement**. Press **Spend**.
+1. Open the **Actors** sidebar tab. Press **Example hero**. Open the **Hero** tab. Press **Advancement**. Press **Spend**.
 2. Press **Move points between abilities, 0 for all of it**. Pick **Athletics 6** under **Points from**. Pick **Stealth 0** under **Points to**. Slide **Athletics** to `4`.
 
    ![](shots/between-move.png)

@@ -15,7 +15,7 @@ test("an import's mark outlives new fields and an update, and an edit shows", as
       const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/importer/${file}`, location.href).href);
       const { markOf, stampBook, workedOn } = await at("take-out.mjs");
       const { wholeOf } = await at("take-out-math.mjs");
-      const { hash } = await at("clues.mjs");
+      const { hash } = await at("../hash.mjs");
       const F = /** @type {any} */ (foundry);
       const flags = { "sots-extras": { import: { id: `${book}.one`, book } } };
       const clue = await F.documents.Item.create({ name, type: "sots-extras.clue", system: { text: "Made-up words.", book, key: "one" }, flags });

@@ -152,11 +152,13 @@ test("the rules form shows the book's word, refuses a part of a number, and a pl
     await app.screenshot({ path: `${SHOTS}/rules-form.png` });
     await toPageOf(app.locator("fieldset[data-table=heroTiers]"));
     await app.screenshot({ path: `${SHOTS}/rules-form-tables.png` });
+    await toPageOf(app.locator("[name=critMargin]"));
     await app.locator("[name=critMargin]").fill("7.5");
+    // saved from another page, it opens the page of what it refuses
+    await toPageOf(app.locator("fieldset[data-table=heroTiers]"));
     await app.locator("button[type=submit]").click();
     await expect(app).toBeVisible();
     expect(await kept()).toEqual({ critMargin: 7 });
-    // it opens the page of what it refuses
     await expect(app.locator("[name=critMargin]")).toBeFocused();
     await app.locator("[name=critMargin]").fill("7");
     await app.locator("[data-action=useBook]").first().click();

@@ -87,8 +87,10 @@ test("a new scene leaves what a chase holds, and asks of nothing once the tokens
   await staged(gm, player, async (ids) => {
     const said = () => gm.evaluate(() => /** @type {any} */ (game).messages.size);
     await setPools(gm, [{ id: "party", value: 6 }]);
-    await open(gm);
+    // the chase opens its window; the Party sheet, opened after it, lies on top
     await chase(gm, ids, true);
+    await expect(gm.locator("#sots-extras-chase")).toBeVisible();
+    await open(gm);
     const start = await said();
     // both of the tab's awards wait for the end of the chase
     await tab(gm).locator("[data-do=solve][data-n='3']").click();

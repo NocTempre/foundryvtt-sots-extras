@@ -13,6 +13,8 @@ import { undoLine } from "./undo-line.mjs";
 
 const NAME = "sots-extras chase check";
 const SHOTS = "aia-tmp/shots/chase";
+/** Deleted while the chase is set up. */
+const LATE = "sots-extras chase late";
 const RULES = { piggyback: 3, chaseTest: 4, chaseAction: 2, chaseMalus: 10, malusGeneral: 2, generalSpendBonus: 3 };
 /** The least Foundry asks for, and a common screen. */
 const SIZES = /** @type {[string, number, number][]} */ ([["min", 1366, 768], ["wide", 1600, 1000]]);
@@ -109,11 +111,29 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await player.evaluate(async () => {
       for (const a of /** @type {any} */ (foundry).applications.instances.values()) if (a.constructor.name === "UserConfig") await a.close();
     });
+    await gm.evaluate(async ([name, scene]) => {
+      const late = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "npc" });
+      await /** @type {any} */ (game).scenes.get(scene).createEmbeddedDocuments("Token", [{ actorId: late.id, actorLink: true, name, x: 900, y: 100, disposition: 1 }]);
+    }, /** @type {const} */ ([LATE, ids.scene]));
     await gm.evaluate(async () => {
       const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href);
       await openPursuit("chase");
     });
     // two foes: neither is the lone one who runs, so the GM says who does
+    await expect(chase.locator(".sots-pursuit-who")).toHaveCount(3);
+    // one deleted while it is set up leaves it, and whoever went with them stays
+    await chase.locator(".sots-pursuit-caught [data-who]", { hasText: LATE }).click();
+    await chase.getByRole("button", { name: "Pursues", exact: true }).click();
+    await line(chase, "Cy").locator("[data-action=pick]").click();
+    await chase.getByRole("button", { name: `Goes with ${LATE}`, exact: true }).click();
+    await expect(chase.locator(".sots-pursuit-link")).toHaveCount(1);
+    await gm.evaluate(async ([name, scene]) => {
+      const g = /** @type {any} */ (game);
+      await g.scenes.get(scene).tokens.find((/** @type {any} */ x) => x.name === name).delete();
+      await g.actors.getName(name).delete();
+    }, /** @type {const} */ ([LATE, ids.scene]));
+    await expect(line(chase, LATE)).toHaveCount(0);
+    await expect(chase.locator(".sots-pursuit-link")).toHaveCount(0);
     await expect(chase.locator(".sots-pursuit-who")).toHaveCount(3);
     for (const name of ["Runner", "Guard"]) {
       await chase.locator(".sots-pursuit-caught [data-who]", { hasText: name }).click();
@@ -385,6 +405,7 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
       });
       await g.scenes.get(got.scene)?.delete();
       for (const id of [...got.heroes, ...got.foes]) await g.actors.get(id)?.delete();
-    }, ids);
+      for (const a of g.actors.filter((/** @type {any} */ x) => x.name === got.late)) await a.delete();
+    }, { ...ids, late: LATE });
   }
 });

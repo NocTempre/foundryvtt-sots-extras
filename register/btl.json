@@ -1893,7 +1893,7 @@
   "art11":{"kind":"art","page":66,"width":2031,"height":1354,"use":"handout"},
   "art12":{"kind":"art","page":69,"width":2025,"height":1350,"use":"handout"},
   "art13":{"kind":"art","page":76,"width":2034,"height":1356,"use":"handout"},
-  "art14":{"kind":"art","page":77,"width":551,"height":667,"use":"handout"},
+  "art14":{"kind":"art","page":77,"use":"handout","cut":{"x0":64,"y0":188,"x1":524,"y1":746}},
   "art15":{"kind":"art","page":89,"width":1402,"height":1810,"use":"handout"},
   "art16":{"kind":"art","page":100,"width":2400,"height":1500,"use":"handout"},
   "art17":{"kind":"art","page":102,"width":1462,"height":2201,"use":"handout"},

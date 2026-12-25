@@ -18,7 +18,6 @@ const PLAIN = [
   ["templates/importer-look.hbs", "{{#if busy}}disabled", "an import is running"],
   ["templates/official-read-ask.hbs", "{{#if busy}}disabled", "a file is being read"],
   ["templates/official-save-sheets.hbs", "{{#if busy}}disabled", "a file is being written"],
-  ["templates/pursuit-rules.hbs", "{{#if join.locked}}disabled", "the Chase board's own, until it takes the lock"],
   ["scripts/rules/grants.mjs", "all ? \"disabled\" : \"\"", "All is ticked beside it, and unticking that frees it"],
   ["scripts/rules/grants.mjs", "box.disabled = field.checked", "All is ticked beside it, and unticking that frees it"],
   ["scripts/rules/ask-test.mjs", "box.disabled = !item", "says no ranks beside it: there is no ability to test"],

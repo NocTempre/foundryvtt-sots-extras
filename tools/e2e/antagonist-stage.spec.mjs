@@ -9,7 +9,7 @@
 import { expect, test } from "./fixtures.mjs";
 import { onFaces } from "./layout.mjs";
 import { drawer } from "./lf.mjs";
-import { asParty, clearMade, makeAdventure } from "./made.mjs";
+import { asParty, clearMade, makeAdventure, PARTS } from "./made.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 
@@ -213,7 +213,7 @@ test("the GM reads that someone hidden speaks as Hidden, takes a line down, and 
 });
 
 test("a montage keeps the turn of someone who left, and a picture's box stays on it", { tag: ["@antagonist.stage.15", "@antagonist.stage.19"] }, async ({ gm, player }) => {
-  await onStage(gm, player, { montage: true }, async ({ scene, heroes }) => {
+  await onStage(gm, player, { montage: "custom", montageParts: PARTS }, async ({ scene, heroes }) => {
     await drawer(gm, "notes");
     const montage = dash(gm).locator(".sots-montage");
     for (const n of [1, 2, 3]) {

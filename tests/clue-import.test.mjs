@@ -55,14 +55,14 @@ void test("a scene has the beats that say something, with their clues, notes and
     [2, "Empty", { is: "beat" }],
     [0, "Loft: Dusty.", { is: "beat", place: true, name: at("name", 0), note: at("text", [1, -1]) }], [0, "And hot."],
     [2, "Reveals?", { is: "beat" }], [0, "The bread is stale.", { is: "reveal" }],
-    [2, "By cart", { is: "beat", key: "b4", montage: true }], [0, "Bumpy."],
+    [2, "By cart", { is: "beat", key: "b4", montage: "montage1" }], [0, "Bumpy."],
     [1, "Part 2: The Mill", { is: "scene", n: 2, key: "s2", kind: at("text", [2, -1]) }], [0, "Flour."],
     [1, "Afterword", { is: "end" }], [0, "Nobody's note."],
   ]);
   assert.deepEqual(bakery.sections.map(({ clues, ...x }) => ({ ...x, clues: clues.length })), [
     { title: "1.1 Clues", note: "Some prose.", clues: 2 },
     { title: "Loft", place: true, note: "Dusty.\n\nAnd hot.", clues: 0 },
-    { title: "By cart", montage: true, note: "Bumpy.", clues: 0 },
+    { title: "By cart", montage: "montage1", note: "Bumpy.", clues: 0 },
   ]);
   const [lies, shouts] = bakery.sections[0].clues;
   // an older release's id is kept; a new clue goes by its row's key

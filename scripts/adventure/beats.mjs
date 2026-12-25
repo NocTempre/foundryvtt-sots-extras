@@ -5,11 +5,13 @@
  * remove by hand, and the scene screen steps through them.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { montagePick, partsFrom } from "./montage-math.mjs";
+import { montageSelect } from "./montage-pick.mjs";
 import { isMarked, mergeBeats, withEndings } from "./scene-flag.mjs";
 import { asksFrom } from "../rules/group-ask-math.mjs";
 import { esc, words } from "../text.mjs";
 
-/** @typedef {{id: string, title: string, clues: string[], note?: string, place?: boolean, montage?: boolean, asks?: import("../rules/group-ask-math.mjs").Ask[], either?: boolean, out?: boolean}} Beat a beat as a Scene stores it: its stable id, its clues by key, whether it is a place gone to in any order or a montage; asks: what it asks of the heroes; either: it happens in place of the beat before it, or that one does; out: of those, it is not the one that happens */
+/** @typedef {{id: string, title: string, clues: string[], note?: string, place?: boolean, montage?: string, montageParts?: import("./montage-math.mjs").Part[], asks?: import("../rules/group-ask-math.mjs").Ask[], either?: boolean, out?: boolean}} Beat a beat as a Scene stores it: its stable id, its clues by key, whether it is a place gone to in any order or a montage; asks: what it asks of the heroes; either: it happens in place of the beat before it, or that one does; out: of those, it is not the one that happens */
 
 const t = words("Beat");
 
@@ -29,6 +31,12 @@ export const listOf = (v) => (Array.isArray(v) ? v : Object.entries(v ?? {}).sor
  */
 const marksOf = (marks) => /** @type {any} */ (Object.fromEntries(Object.entries(marks).filter(([, v]) => isMarked(v)).map(([k]) => [k, true])));
 
+/** The kind of montage a beat is told as, and the parts of its own, where it has them. */
+function montageOf(/** @type {any} */ x) {
+  const [montage, montageParts] = [montagePick(x?.montage), partsFrom(x?.montageParts)];
+  return { ...(montage ? { montage } : {}), ...(montageParts.length ? { montageParts } : {}) };
+}
+
 /**
  * The beats a Scene's flag holds, typed.
  * @param {any} flag the scene's adventure flag
@@ -40,7 +48,8 @@ export const beatsOf = (flag) =>
     title: String(x?.title ?? ""),
     clues: (Array.isArray(x?.clues) ? x.clues : String(x?.clues ?? "").split(",")).map(String).filter(Boolean),
     note: String(x?.note ?? ""),
-    ...marksOf({ place: x?.place, montage: x?.montage, either: i > 0 && x?.either, out: x?.out }),
+    ...marksOf({ place: x?.place, either: i > 0 && x?.either, out: x?.out }),
+    ...montageOf(x),
     ...(asksFrom(x?.asks).length ? { asks: asksFrom(x.asks) } : {}),
   })));
 
@@ -56,7 +65,7 @@ function row(b, i) {
     <div class="form-group"><label>${esc(t("Title", { n: String(i + 1) }))}</label><input type="text" name="${at}.title" value="${esc(b.title)}"><button type="button" class="icon fa-solid fa-trash" data-sots-beat="remove" aria-label="${esc(t("Remove"))}"></button></div>
     <div class="form-group stacked"><label>${esc(t("Note"))}</label><textarea name="${at}.note" rows="3">${esc(b.note ?? "")}</textarea></div>
     <div class="form-group"><label>${esc(t("Place"))}</label><input type="checkbox" name="${at}.place" ${b.place ? "checked" : ""}></div>
-    <div class="form-group"><label>${esc(t("Montage"))}</label><input type="checkbox" name="${at}.montage" ${b.montage ? "checked" : ""}></div>
+    <div class="form-group"><label>${esc(t("Montage"))}</label><div class="form-fields">${montageSelect(`${at}.montage`, b.montage ?? "")}</div></div>
     <input type="hidden" name="${at}.id" value="${esc(b.id)}">
   </li>`;
 }

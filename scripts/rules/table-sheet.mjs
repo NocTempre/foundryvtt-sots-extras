@@ -12,7 +12,7 @@ import { bandColumns } from "./bands.mjs";
 import { bringIn, mayBring } from "../importer/bring-in.mjs";
 import { bookWord, pageOf, rulesValues, sameRows, setTable } from "./rules.mjs";
 import { changeRows, docOf, rowsIn, tableOf } from "./table-docs.mjs";
-import { EDITS, gridOf, placeOf, putCell, webAddress, wholeNumbers, wireRows } from "./table-grid.mjs";
+import { EDITS, gridOf, moveRow, placeOf, putCell, webAddress, wholeNumbers, wireRows } from "./table-grid.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { rowsOf, seedOf, TABLES } from "./table-store.mjs";
 import { opensAt, WIDTHS } from "../window-size.mjs";
@@ -195,8 +195,11 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onFirstRender(context, options);
     // a row changes places by its grip
-    wireRows(this.element, this.document.uuid, (_table, from, to) => {
-      void changeRows(this.document, this.spec, (rows) => rows.toSpliced(from, 1).toSpliced(to, 0, rows[from] ?? {}));
+    wireRows(this.element, this.document.uuid, (of, from, to) => {
+      void changeRows(this.document, this.spec, (rows) => {
+        moveRow(rows, of, from, to);
+        return rows;
+      });
     });
   }
 

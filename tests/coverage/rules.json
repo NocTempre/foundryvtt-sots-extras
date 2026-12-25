@@ -367,7 +367,7 @@
 {"id":"core.210.8","book":"core","pages":[210,211,212],"at":"210.8-210.23 211.1 212.1-212.4","state":"named","tests":["tools/e2e/party-factions.spec.mjs"]},
 {"id":"core.210.13","book":"core","pages":[210],"at":"210.13-210.23","state":"named","tests":["tools/e2e/enemy-points.spec.mjs"]},
 {"id":"core.212.20","book":"core","pages":[212,213,214],"at":"212.20-214.14","state":"named","tests":["tools/e2e/dashboard.spec.mjs"]},
-{"id":"core.215.6","book":"core","pages":[215,217],"at":"215.6 215.20 217.6-217.17","state":"named","tests":["tools/e2e/places.spec.mjs"]},
+{"id":"core.215.6","book":"core","pages":[215,217],"at":"215.6 215.20 217.6-217.17","state":"named","tests":["tools/e2e/montage.spec.mjs","tools/e2e/places.spec.mjs"]},
 {"id":"core.217.2","book":"core","pages":[217,225],"at":"217.2 225.3","state":"named","tests":["tools/e2e/guides/guides.spec.mjs"]},
 {"id":"core.217.19","book":"core","pages":[217,218],"at":"217.19 218.8 218.13","state":"advice","reason":"guidance"},
 {"id":"core.219.2","book":"core","pages":[219],"at":"219.2","state":"named","tests":["tools/e2e/grants.spec.mjs"]},

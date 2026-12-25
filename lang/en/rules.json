@@ -72,7 +72,8 @@
         "refresh": "Refresh tokens",
         "factions": "Factions",
         "fees": "Getting in",
-        "sanctum": "Sanctum"
+        "sanctum": "Sanctum",
+        "montage": "Montages"
       },
       "Value": {
         "critMargin": "A hit by this much or more is a critical: one extra damage die",
@@ -522,6 +523,18 @@
           "does": "What it does",
           "url": "Address",
           "gives": "What can be brought in"
+        },
+        "montage": {
+          "Title": "Montages, told round the table",
+          "key": "Key",
+          "name": "Kind",
+          "page": "Page",
+          "parts": {
+            "Title": "Parts of a round, in order",
+            "label": "Part",
+            "asks": "What it asks",
+            "who": "Who tells it"
+          }
         }
       },
       "Choice": {
@@ -650,7 +663,10 @@
         "bondDamage": "Bonded animal's Damage Modifier",
         "hero": "A hero",
         "foe": "A foe for a foe sheet",
-        "lines": "Lines for a table or a journal"
+        "lines": "Lines for a table or a journal",
+        "nextPlayer": "Next player",
+        "samePlayer": "Same player",
+        "playerOrGm": "Next player, or the GM"
       },
       "Palette": {
         "health": "Health",

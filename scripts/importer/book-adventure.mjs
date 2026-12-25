@@ -121,7 +121,7 @@ async function adventureScenes(reg, scenes, journal, chapterKeys) {
         ...(c.meant ? { meant: c.meant.flatMap((hero) => heroes.get(`${reg.book.id}.${hero}`) ?? []) } : {}),
       })),
     }));
-    return { ...s, sections, kind: s.kind ?? "", montage: Boolean(s.montage), page: page?.id ?? "" };
+    return { ...s, sections, kind: s.kind ?? "", montage: s.montage ?? "", page: page?.id ?? "" };
   });
   return { scenes: typed, misses: [...misses] };
 }

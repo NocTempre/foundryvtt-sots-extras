@@ -12,7 +12,7 @@ import { ruleValue } from "./rules-fields.mjs";
 import { runOp } from "./register.mjs";
 import { textOf, words } from "../text.mjs";
 import { runsOf, pictureOf } from "./book-pages.mjs";
-import { categoryOf, readSpecials, readFoes, readEffects, readSections, missing, readEquipment, readWeapons, readChapter, readScenes, readAway, readTables, readValues, missesOf, adventureText, adventureTitle, typedFor, unread } from "./book-read.mjs";
+import { categoryOf, readSpecials, readFoes, readEffects, readMontages, readSections, missing, readEquipment, readWeapons, readChapter, readScenes, readAway, readTables, readValues, missesOf, adventureText, adventureTitle, typedFor, unread } from "./book-read.mjs";
 
 const t = words("Import");
 
@@ -179,7 +179,8 @@ async function tellRules(job, key, entry) {
     if (got === null && typed[field] === undefined) misses.push(field);
   }
   const effects = await readEffects(job, entry);
-  return { label: t("RulesValues"), page, fields, misses: [...misses, ...effects.misses], lines: effects.rows.map((r) => String(r.name)), judge: () => fields.filter((f) => f.said === "").map((f) => f.key) };
+  const montages = await readMontages(job, entry);
+  return { label: t("RulesValues"), page, fields, misses: [...misses, ...effects.misses, ...montages.misses], lines: [...effects.rows, ...montages.rows].map((r) => String(r.name)), judge: () => fields.filter((f) => f.said === "").map((f) => f.key) };
 }
 
 /** @type {(job: Reading, key: string, entry: Entry) => Promise<Told>} */

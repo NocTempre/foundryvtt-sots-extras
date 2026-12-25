@@ -10,10 +10,13 @@ import { wholeRow } from "./does-math.mjs";
 import { abilityName, actorOf, boost, boosted, convert, keep, leaveBehind, pursuit, rankIn, rollFor, save, testWith, testing, testsWith } from "./chase.mjs";
 import { openFight } from "./chase-fight.mjs";
 import { boostOf, setBoost } from "./boost.mjs";
+import { spreadOut } from "./muster.mjs";
+import { countFor, MANY } from "./muster-math.mjs";
 import { malusOf, malusUsed } from "./malus.mjs";
 import { rulesValues } from "./rules.mjs";
 import { isFoe, isHostile } from "./sides.mjs";
 import { int, whole } from "../numbers.mjs";
+import { MODULE_ID } from "../sheet/pack.mjs";
 import { selectedActors } from "./field.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
@@ -30,12 +33,15 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** The rounds a race is offered: the GM's to change where they stand. */
 const ROUNDS = 3;
-/** Those who may be in it: the party, and who stands on the scene. A lone foe runs, or the ones selected. */
+/** How many a token stands for: a fight saved ahead keeps several on one until it begins. */
+const manyOf = (/** @type {any} */ token) => countFor(isFoe(token) ? token.getFlag(MODULE_ID, MANY) : null, heroesHere().length);
+
+/** Those who may be in it: the party, and who stands on the scene, as many as each token stands for. A lone foe runs, or the ones selected. */
 function people() {
   const canvas = /** @type {any} */ (globalThis).canvas;
   const picked = selectedActors();
   const tokens = /** @type {any[]} */ (canvas?.scene?.tokens?.contents ?? []).filter((x) => x.actor?.type === "npc");
-  const lone = tokens.filter(isHostile).length === 1;
+  const lone = tokens.filter(isHostile).reduce((sum, x) => sum + manyOf(x), 0) === 1;
   const key = "athletics";
   const base = int(rulesValues().chaseTest);
   const one = (/** @type {any} */ actor, /** @type {string} */ name, /** @type {any} */ who) => {
@@ -44,7 +50,24 @@ function people() {
     const malus = malusOf(actor)?.value ?? 0;
     return { id: foundry.utils.randomID(), name, uuid: String(actor.uuid), foe, side: runs ? "a" : "b", key, ability: abilityName(key, actor), rank: rankIn(actor, key), difficulty: base, in: actor.type === "pc" || runs, extra: boostOf(actor, key), give: boostOf(actor, key) ? 0 : Math.min(malus, int(rulesValues().chaseMalus)) };
   };
-  return [...heroesHere().map((a) => one(a, a.name, a)), ...tokens.map((x) => one(x.actor, x.name, x))];
+  return [...heroesHere().map((a) => one(a, a.name, a)), ...tokens.flatMap((x) => Array.from({ length: manyOf(x) }, (_, i, all = manyOf(x)) => one(x.actor, all > 1 ? `${x.name} ${i + 1}` : x.name, x)))];
+}
+
+/**
+ * Each of those in it gets a token of their own, where one stood for several.
+ * @param {Person[]} rows
+ */
+async function onTheirOwn(rows) {
+  /** @type {Map<string, any[]>} */
+  const each = new Map();
+  for (const x of /** @type {any[]} */ ((/** @type {any} */ (globalThis).canvas)?.scene?.tokens?.contents ?? [])) {
+    const { uuid } = x.actor ?? {};
+    if (manyOf(x) > 1 && rows.some((r) => r.uuid === uuid) && !each.has(uuid)) each.set(uuid, await spreadOut(x, manyOf(x)));
+  }
+  return rows.map((r) => {
+    const token = each.get(r.uuid)?.shift();
+    return token ? { ...r, uuid: String(token.actor.uuid), name: String(token.name) } : r;
+  });
 }
 
 /**
@@ -336,7 +359,8 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
   static async #onBegin() {
     const d = this.draft;
     if (!d || !gm()) return;
-    const inside = d.rows.filter((r) => r.in);
+    this.draft = null;
+    const inside = await onTheirOwn(d.rows.filter((r) => r.in));
     // what a foe spends on a boost leaves its pool now
     const rows = [];
     for (const r of inside) {
@@ -346,7 +370,6 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
       if (boosted(r)) await setBoost(actorOf(r), r.key, got);
       rows.push({ ...r, extra: got, had: got });
     }
-    this.draft = null;
     this.#picked = "";
     await keep(started({ ...d, rows }));
   }

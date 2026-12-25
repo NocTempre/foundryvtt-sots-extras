@@ -1,0 +1,1 @@
+Brought to Light: the first ready-made hero comes under their own name, the officers of the opening chase come as three and the two villains of the first adventure as two, and Scene 5 of that adventure no longer shows a way back to Scene 4.

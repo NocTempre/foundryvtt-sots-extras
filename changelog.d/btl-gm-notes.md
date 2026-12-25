@@ -1,0 +1,1 @@
+Brought to Light: what the book tells the GM inside a clue, such as a question to ask or a secret behind it, now stays on the GM’s side of the Clues window and out of what the players read. Import the book again to mend clues already there.

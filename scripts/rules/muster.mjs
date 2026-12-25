@@ -74,6 +74,23 @@ export async function scale(actor, n) {
 }
 
 /**
+ * One token made the many it stands for, each with numbers of its own, and its number spent.
+ * @param {any} token
+ * @param {number} n
+ * @returns {Promise<{more: any[], changes: import("./undo.mjs").Change[]}>} more: the tokens made beside it
+ */
+export async function spread(token, n) {
+  const { name, parent: scene } = token;
+  // the number is spent: a token that says it again would bring them twice
+  const copy = foundry.utils.mergeObject(token.toObject(), { [`flags.${MODULE_ID}.${MANY}`]: { n: 0, perHero: false }, actorLink: false });
+  delete copy._id;
+  const at = placesOn(scene, n - 1, Math.floor(token.y / (Number(scene.grid?.size) || 100)));
+  const changes = await change(token, { ...(n > 1 ? { name: `${name} 1`, actorLink: false } : {}), [`flags.${MODULE_ID}.${MANY}`]: { n: 0, perHero: false } });
+  const more = n > 1 ? await scene.createEmbeddedDocuments("Token", at.map((p, i) => ({ ...copy, ...p, name: `${name} ${i + 2}` }))) : [];
+  return { more, changes };
+}
+
+/**
  * The foes of a fight in the number their tokens say, with their tracks for the heroes there.
  * @param {any} combat
  * @param {any[]} foes combatants
@@ -94,17 +111,10 @@ async function bring(combat, foes) {
     if (!many?.n) continue;
     const n = countFor(many, heroCount);
     const { name } = token;
-    const scene = token.parent;
-    // the number is spent: a token that says it again would bring them twice
-    const copy = foundry.utils.mergeObject(token.toObject(), { [`flags.${MODULE_ID}.${MANY}`]: { n: 0, perHero: false }, actorLink: false });
-    delete copy._id;
-    const size = Number(scene.grid?.size) || 100;
-    const at = placesOn(scene, n - 1, Math.floor(token.y / size));
-    if (n > 1) changes.push(...(await change(token, { name: `${name} 1`, actorLink: false })));
-    changes.push(...(await change(token, { [`flags.${MODULE_ID}.${MANY}`]: { n: 0, perHero: false } })));
+    const { more, changes: spreads } = await spread(token, n);
+    changes.push(...spreads);
     // each notes whom it came with, which two groups of one foe would not tell
-    const more = n > 1 ? await scene.createEmbeddedDocuments("Token", at.map((p, i) => ({ ...copy, ...p, name: `${name} ${i + 2}` }))) : [];
-    const joined = more.length ? await onFight(combat, () => combat.createEmbeddedDocuments("Combatant", more.map((/** @type {any} */ x) => ({ actorId: x.actorId, tokenId: x.id, sceneId: scene.id, hidden: x.hidden, flags: { [MODULE_ID]: { from: c.id } } })))) : [];
+    const joined = more.length ? await onFight(combat, () => combat.createEmbeddedDocuments("Combatant", more.map((/** @type {any} */ x) => ({ actorId: x.actorId, tokenId: x.id, sceneId: x.parent.id, hidden: x.hidden, flags: { [MODULE_ID]: { from: c.id } } })))) : [];
     // Mooks who come together act together; the GM parts them from a foe's card
     if (joined?.length && isMook(c.actor)) made.push(...((await onFight(combat, () => together(combat, [c, ...joined], name))) ?? []));
     made.push(...[...(joined ?? []), ...more].map((x) => String(x.uuid)));
@@ -112,6 +122,24 @@ async function bring(combat, foes) {
   }
   if (!lines.length) return;
   await tell(null, `<ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`, { changes, made, gm: combat.name || t("Unnamed") });
+}
+
+/**
+ * One token made the many it stands for before any fight, as for a chase; a fight saved with it holds the others too.
+ * @param {any} token
+ * @param {number} n
+ * @returns {Promise<any[]>} the tokens, itself the first
+ */
+export async function spreadOut(token, n) {
+  const { name } = token;
+  const { more, changes } = await spread(token, n);
+  const made = [];
+  for (const combat of /** @type {any[]} */ (game.combats?.contents ?? []).filter((x) => !x.getFlag(MODULE_ID, "begun"))) {
+    const c = combat.combatants.find((/** @type {any} */ x) => x.tokenId === token.id);
+    if (c) made.push(...await combat.createEmbeddedDocuments("Combatant", more.map((x) => ({ actorId: x.actorId, tokenId: x.id, sceneId: x.parent.id, hidden: c.hidden, flags: { [MODULE_ID]: { from: c.id } } }))));
+  }
+  await tell(null, `<p>${esc(t("Many", { name, n }))}</p>`, { changes, made: [...made, ...more].map((x) => String(x.uuid)), gm: name });
+  return [token, ...more];
 }
 
 /** Shows a fight none of whose foes the players can see yet; one with some in sight keeps the others hidden. */

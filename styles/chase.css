@@ -670,6 +670,12 @@
   padding: var(--sots-extras-space-4) var(--sots-extras-space-10);
 }
 
+/* dozens of people leave the sides their room */
+.sots-extras .sots-chase-rest[data-endless] {
+  flex: none;
+  max-height: 9rem;
+}
+
 .sots-extras .sots-chase-rest.is-empty {
   border: var(--sots-extras-size-line) dashed var(--sots-extras-ink);
 }

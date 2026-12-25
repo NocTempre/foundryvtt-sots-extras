@@ -42,9 +42,10 @@ async function front(/** @type {Page} */ page) {
   return await drawer.count() ? drawer : page.locator("#sidebar");
 }
 
-/** What a drag from the sidebar ends on: a window the step before opened may still be on its way. */
+/** What a drag from the sidebar ends on: a window the step before opened may still be on its way, and the dialog it was made in on its way out. */
 async function onto(/** @type {Page} */ page) {
-  await expect.poll(async () => (await front(page)).evaluate((el) => el.id), { message: "a window to drag onto" }).not.toBe("sidebar");
+  const at = async () => (await front(page)).evaluate((el) => (el.localName === "dialog" ? "dialog" : el.id), undefined, { timeout: 1000 }).catch(() => "gone");
+  await expect.poll(at, { message: "a window to drag onto" }).not.toMatch(/^(?:sidebar|dialog|gone)$/u);
   return front(page);
 }
 

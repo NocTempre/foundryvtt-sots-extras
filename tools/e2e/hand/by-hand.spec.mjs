@@ -195,7 +195,7 @@ test("rules values and tables", async ({ gm }) => {
       // a person leaves the box before it first, which saves what was typed there
       await field.focus();
       await field.selectOption(String(value));
-    } else await field.fill(String(value));
+    } else await (tag === "file-picker" ? field.locator("input") : field).fill(String(value));
   };
   /** @type {any} */
   const want = { ...all, tables: {} };
@@ -313,8 +313,7 @@ test("an ability a book adds, made on a hero", async ({ gm }) => {
     await row.locator(".sots-name").click({ button: "right" });
     await gm.locator(".sots-roll-dialog [data-menu=sotsDoes]").click();
     const does = gm.locator("dialog.application", { has: gm.locator("[name=opens]") });
-    await does.locator("[name=opens]").check();
-    await does.locator("[name=lives]").check();
+    for (const key of ["corruption", "languages", "opens", "lives", "wracks"]) await does.locator(`[name=${key}]`).setChecked(Boolean(want.own.role?.[key]));
     await does.locator("button[data-action=ok]").click();
     const sheet = await open(uuid);
     // its name is typed over in the window's own title
@@ -438,6 +437,7 @@ test("foes and people", async ({ gm }) => {
         const row = win.locator(`.sots-foe-alt[data-entry="${stat}"]`);
         await type(row.locator("[data-alt-field=n]"), a.n);
         await type(row.locator("[data-alt-field=when]"), a.when);
+        if (a.hits) await type(row.locator("[data-alt-field=hits]"), a.hits);
       }
       for (const [i, p] of (shape.pools ?? []).entries()) {
         await win.locator("[data-action=addPool]").click();
@@ -492,6 +492,7 @@ test("foes and people", async ({ gm }) => {
       }
     };
     if (foe.refresh) await type(field("flags.sots-extras.foe.refresh"), foe.refresh);
+    if (want.own.vehicle) await type(field("flags.sots-extras.vehicle"), true);
     if (want.system.notes) await type(field("system.notes"), want.system.notes);
     // what ends it besides its Health and Morale
     for (const [key, value] of Object.entries(foe.ends ?? {})) if (value) await type(field(`flags.sots-extras.foe.ends.${key}`), value);

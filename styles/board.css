@@ -384,7 +384,7 @@
   margin: 0;
   padding: var(--sots-extras-space-4) 0 0;
   border: 0;
-  border-radius: var(--sots-extras-corner-4);
+  border-radius: 0;
   border-top: var(--sots-extras-size-line-thin) solid color-mix(in srgb, currentcolor 25%, transparent);
 }
 

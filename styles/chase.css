@@ -683,6 +683,7 @@
 
 .sots-extras .sots-chase-rest.is-empty {
   border: var(--sots-extras-size-line) dashed var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras .sots-chase-rest > .sots-chase-who .sots-chase-name {
@@ -847,6 +848,7 @@
 
 .sots-extras .sots-pursuit-body .sots-chase-stack input.is-empty {
   border: var(--sots-extras-size-line) dashed var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: transparent;
 }
 

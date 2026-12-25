@@ -140,6 +140,7 @@
   min-height: 2.25rem;
   padding-block: var(--sots-extras-space-3);
   border-width: 0 0 var(--sots-extras-size-line-thin);
+  border-radius: 0;
 }
 
 .sots-extras.sots-reminders .sots-reminders-list .sots-reminder:last-child {

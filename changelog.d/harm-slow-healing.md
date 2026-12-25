@@ -1,0 +1,1 @@
+- A hero who was seriously wounded or panicked heals at half rate and keeps the higher Difficulty until Health or Morale is back at 0, as the book has it. Points left over once they are back at 0 restore in full, and the healing window shows both parts.

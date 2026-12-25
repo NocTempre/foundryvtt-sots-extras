@@ -906,6 +906,7 @@
       "BlindDoes": "Those checked cannot see until you take them off: each of their tests and attacks asks how much that matters.",
       "Who": "Who is in it",
       "Go": "Go",
+      "Nobody": "Nobody was chosen, so nothing happens.",
       "Flavor": "Damage: {name}",
       "ClimateWhy": "Heat or cold +{n}",
       "DazedWhy": "Dazed +{n}",

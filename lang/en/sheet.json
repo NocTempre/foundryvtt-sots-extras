@@ -588,7 +588,8 @@
       "Restore": "Restore {track} instead",
       "Amount": "{track} restored",
       "Works": "Points {points} × {each} = {n}",
-      "WorksCut": "Points {points} × {each} ÷ {divisor} = {n}",
+      "WorksCut": "Points {points} × {each} ÷ {divisor}, until {track} is back at 0 = {n}",
+      "WorksBoth": "Points {slow} × {each} ÷ {divisor}, until {track} is back at 0, then {full} × {each} = {n}",
       "Typed": "Changed to {n}",
       "PoisonCut": "A poison divides it by {by}: {n}",
       "PoisonNone": "A poison stops all healing"

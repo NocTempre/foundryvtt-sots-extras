@@ -35,8 +35,11 @@ const FLAG = "disease";
  */
 const post = (actor, line, buttons, card) => tell(actor, `<p>${esc(line)}</p>${buttons.map(([what, label]) => `<button type="button" data-sots-disease="${what}"${["test", "harder", "lose"].includes(what) ? " data-board" : ""}>${esc(label)}</button>`).join("")}`, { flags: { [FLAG]: card } });
 
+/** Whether no stage of a disease is left on its hero: nothing more to resist. */
+const isOver = (/** @type {ReturnType<typeof affliction>} */ ail) => ail.stages > 0 && !ail.stage;
+
 /** The diseases a hero is ill with: a stage of them has shown. */
-const illnesses = (/** @type {any} */ actor) => [...actor.items].filter((i) => ails(i) && i.system.categoryId === "disease").map((item) => ({ item, ail: affliction(item) }));
+const illnesses = (/** @type {any} */ actor) => [...actor.items].filter((i) => ails(i) && i.system.categoryId === "disease").map((item) => ({ item, ail: affliction(item) })).filter(({ ail }) => !isOver(ail));
 
 /**
  * Time has gone by: each disease that moves in it asks its hero for the test.
@@ -131,8 +134,8 @@ async function infect(/** @type {any} */ actor, /** @type {string} */ uuid) {
   await tell(actor, `<p>${esc(t("Caught", { name: actor.name, item: kept.name }))}</p>`, { made: [made.uuid], gm: String(actor.name) });
 }
 
-/** What is left of a card once it is answered: the same again while it was due more than once. */
-const answered = (/** @type {Card} */ card) => (card.kind === "resist" && int(card.n) > 1 ? { n: int(card.n) - 1 } : { done: true });
+/** What is left of a card once it is answered: the same again while it was due more than once, and there is still something to resist. */
+const answered = (/** @type {Card} */ card) => (card.kind === "resist" && int(card.n) > 1 && !isOver(affliction(sync(card.item) ?? {})) ? { n: int(card.n) - 1 } : { done: true });
 
 /** Marks a card answered, on the GM's client where the player may not write it. */
 const close = (/** @type {any} */ message) => (message.isOwner ? message.setFlag(MODULE_ID, FLAG, answered(message.getFlag(MODULE_ID, FLAG))) : relay("diseaseDone", { message: message.id }));
@@ -182,8 +185,9 @@ async function onClick(button, message) {
     return;
   }
   const item = sync(card.item);
-  if (!item) {
+  if (!item || (card.kind === "resist" && isOver(affliction(item)))) {
     void ui.notifications?.info(t("Over"));
+    if (item) await close(message);
     return;
   }
   if (card.kind === "resist") rollResist(actor, item, message, what === "harder");

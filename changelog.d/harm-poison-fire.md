@@ -1,0 +1,1 @@
+- A poison that makes other damage worse now adds to a fire and to other poisons from an item, too.

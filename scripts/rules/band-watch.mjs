@@ -11,8 +11,8 @@ import { optionOn } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
 import { mayUndo } from "./undo.mjs";
 import { getTable, onRules } from "./table-store.mjs";
-import { bandOf, bandPenalty, bandsEntered, edgesOf, OUT } from "./bands.mjs";
-import { failedBand, pastLast, recovered } from "./defeat.mjs";
+import { bandOf, bandPenalty, bandsEntered, edgesOf, heldBand, OUT } from "./bands.mjs";
+import { failedBand, isTraitor, pastLast, recovered } from "./defeat.mjs";
 import { askFate, inBody, leaveBody } from "./fate.mjs";
 import { followTest, isFollowed, onFollowed } from "./follow.mjs";
 import { exposureOf } from "./hazards.mjs";
@@ -57,9 +57,10 @@ export function bandName(track, band) {
  * A hero's bands as the band values make them, track by track, while those
  * values are set. Only the keeper reads this; the rest read what it stored.
  * @param {any} actor
+ * @param {Band[]} had the bands that counted until now
  * @returns {Band[]}
  */
-function bandsNow(actor) {
+function bandsNow(actor, had) {
   /** @type {Band[]} */
   const out = [];
   for (const track of TRACKS) {
@@ -67,7 +68,7 @@ function bandsNow(actor) {
     const edges = edgesOf(rows);
     const item = actor?.items?.find((/** @type {any} */ i) => trackOf(i) === track);
     if (!edges || !item) continue;
-    const band = bandOf(Number(item.system.pool ?? 0), edges);
+    const band = heldBand(bandOf(Number(item.system.pool ?? 0), edges), had.find((b) => b.track === track)?.band ?? 0);
     out.push({ track, band, name: bandName(track, band), penalty: bandPenalty(band, rows) });
   }
   return out;
@@ -84,17 +85,18 @@ export function heroBands(actor) {
   return Array.isArray(stored) ? stored : [];
 }
 
-/** Whether a hero is past a track's last band, and in no body but their own: they act no more until the scene ends (core pp. 79 and 83). */
-export const isPastLast = (/** @type {any} */ actor) => !inBody(actor) && heroBands(actor).some((b) => b.band >= OUT);
+/** Whether a hero is past a track's last band, and in no body but their own: they act no more until the scene ends (core pp. 79 and 83), unless they turned traitor at the end of their Morale (core p. 82). */
+export const isPastLast = (/** @type {any} */ actor) => !inBody(actor) && heroBands(actor).some((b) => b.band >= OUT && !(b.track === "morale" && isTraitor(actor)));
 
 /**
  * The keeper: stores a hero's bands when its track or the band values change.
  * @param {any} actor
+ * @param {{track: Track, band: number}} [undone] the band that counted before a fall that is taken back
  */
-async function keepBands(actor) {
+async function keepBands(actor, undone) {
   if (actor?.type !== "pc") return;
   await inTurn(actor, async () => {
-    const now = bandsNow(actor);
+    const now = bandsNow(actor, heroBands(actor).map((b) => (b.track === undone?.track ? { ...b, band: undone.band } : b)));
     if (JSON.stringify(now) !== JSON.stringify(heroBands(actor))) await actor.update({ [`flags.${MODULE_ID}.bands`]: now });
   });
 }
@@ -140,7 +142,7 @@ export function heroPenalty(actor) {
  * @param {any} actor
  * @param {Track} track
  * @param {number} band
- * @param {{from: number, to: number, was: number}|null} [undo] on a fall's last card: the track and lasting rise before it, for its Undo
+ * @param {{from: number, to: number, was: number, band: number}|null} [undo] on a fall's last card: the track, the lasting rise and the band that counted before it, for its Undo
  * @param {boolean} [tested]
  */
 async function announce(actor, track, band, undo = null, tested = false) {
@@ -171,6 +173,8 @@ async function onFall(item, from) {
   const tested = isFollowed(item);
   const to = Number(item.system.pool ?? 0);
   const actor = item.parent;
+  // read at once: the keeper is about to store the new one
+  const had = heroBands(actor).find((b) => b.track === track)?.band ?? 0;
   // a ghost is out of the body it was in, and the wounds stay with that
   if (inBody(actor) && from >= 0 && to < 0) {
     await leaveBody(actor);
@@ -184,7 +188,7 @@ async function onFall(item, from) {
   if (entered.includes(2) && least) {
     await actor.update({ [`flags.${MODULE_ID}.lasting.${track}`]: Math.max(was, least) });
   }
-  await announce(actor, track, deepest, { from, to, was }, tested);
+  await announce(actor, track, deepest, { from, to, was, band: had }, tested);
   if (deepest < OUT) return;
   await pastLast(actor, track);
   if (track === "health") await askFate(actor);
@@ -204,7 +208,7 @@ async function onRise(item) {
 
 /**
  * A fall's Undo, the GM's: the track goes back to where it was, and the
- * lasting rise it set with it, also when the track was already clicked back.
+ * lasting rise it set and the band that counted with it, also when the track was already clicked back.
  * The card loses its button.
  * @param {any} message
  */
@@ -222,6 +226,7 @@ async function undoFall(message) {
   const gone = removal();
   await actor.update({ [`flags.${MODULE_ID}.lasting.${flag.track}`]: flag.undo.was || gone });
   if (now !== flag.undo.from) await item.update({ "system.pool": flag.undo.from });
+  await keepBands(actor, { track: flag.track, band: int(flag.undo.band) });
   if (message.isOwner) await message.update({ content: String(message.content).replace(/<button[^>]*data-sots-band-undo[^>]*>.*?<\/button>/u, ""), [`flags.${MODULE_ID}.band.undo`]: gone });
   await postCard(actor, `<p>${esc(t("Undone", { name: actor.name, track: t(flag.track), n: flag.undo.from }))}</p>`);
 }

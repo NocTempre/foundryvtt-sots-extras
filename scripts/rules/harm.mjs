@@ -77,7 +77,8 @@ async function round(actor, effect) {
     await postHarm({
       name: effect.name, formula: goes.formula, on: actor, track: goes.track, bare: goes.bare,
       flavor: left === null ? t("Goes", said) : t(left ? "Left" : "Last", { ...said, n: left }),
-      flags: { harm: { on: actor.uuid, id: effect.id } },
+      // what a point bought is the poison's own; a fire is another source, which that poison makes worse (core p. 90)
+      flags: { harm: { on: actor.uuid, id: effect.id, own: Boolean(effect.getFlag(MODULE_ID, "ability")) } },
     });
   }
   if (goes.test) {

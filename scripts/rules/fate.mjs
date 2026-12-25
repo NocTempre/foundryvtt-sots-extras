@@ -154,9 +154,10 @@ const lockedLine = (name, n, shown, color = "var(--sots-extras-ink)") =>
  * @param {any} actor
  */
 async function partGhost(actor) {
-  const n = int(ghostRanks());
   const items = generalsByName(actor);
   const having = items.filter((item) => int(item.system.rating) > 0);
+  // a hero with fewer ranks than the rules take gives up all of them
+  const n = Math.min(int(ghostRanks()), having.reduce((all, item) => all + int(item.system.rating), 0));
   const track = (/** @type {string} */ id) => actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === id);
   const own = (/** @type {number} */ rating, /** @type {number} */ pool) => {
     const there = Math.min(rating, Math.max(0, pool));

@@ -367,6 +367,11 @@ export async function openHazards() {
     return;
   }
   const who = all.filter((p) => got.who.includes(p.uuid));
+  // heat, cold and blindness are taken off whoever is not chosen
+  if (!who.length && !["climate", "blind"].includes(got.what)) {
+    void ui.notifications?.info(t("Nobody"));
+    return;
+  }
   if (Object.hasOwn(BESIDES, got.what)) {
     await BESIDES[got.what](all, who, got);
     return;
@@ -374,7 +379,7 @@ export async function openHazards() {
   const row = rowOf(got);
   if (!row) return;
   const formula = got.fixed === "" ? hazardFormula(row, int(got.times), int(got.change)) : String(Math.max(0, int(got.fixed)) || "");
-  if (!formula || !who.length) return;
+  if (!formula) return;
   await rollHazard(row, formula, who);
   if (got.goes) await goOn(row, formula, who, got);
 }

@@ -106,7 +106,7 @@ test("a point of Leechcraft wakes someone, and poisons a foe as the book lists",
     const hurt = (/** @type {boolean} */ own) => gm.evaluate(async ([uuid, own]) => {
       const { postHarm } = await import(new URL("/modules/sots-extras/scripts/rules/harm.mjs", location.href).href);
       const actor = /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor;
-      await postHarm({ name: "A test", formula: "3", on: actor, track: "health", bare: true, flags: own ? { harm: { on: actor.uuid, id: "none" } } : {} });
+      await postHarm({ name: "A test", formula: "3", on: actor, track: "health", bare: true, flags: own ? { harm: { on: actor.uuid, id: "none", own: true } } : {} });
     }, /** @type {const} */ ([ids.tokens.foe, own]));
     await hurt(false);
     await expect(gmChat.last().locator("[data-sots-apply]")).toContainText("7 to Health");

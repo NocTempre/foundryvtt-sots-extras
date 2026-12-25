@@ -20,7 +20,7 @@ import { myHero } from "./corruption.mjs";
 import { endsOf } from "./foe-ends.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
 import { rulesValues } from "./rules.mjs";
-import { amountBefore, amountOf, change as changeOn, tell } from "./undo.mjs";
+import { amountBefore, amountOf, change as changeOn, noted, tell } from "./undo.mjs";
 import { onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
@@ -30,6 +30,8 @@ import { int } from "../numbers.mjs";
 const t = words("Defeat");
 /** The combatant's flag for a mark this module made: the track that made it. */
 const FELL = "fell";
+/** The actor's flag for whoever turned traitor when their Morale last broke. */
+const TRAITOR = "traitor";
 /** The effects of a failed Health test, as Foundry names them. */
 const OUT = "unconscious";
 const BLEEDS = "bleeding";
@@ -115,6 +117,8 @@ export async function failedBand(actor, track, band) {
 export async function pastLast(actor, track) {
   await relay("out", { actor: actor.uuid, track, bleeds: false });
   if (track !== "morale") return;
+  // what was chosen of an earlier break says nothing of this one
+  if (isTraitor(actor)) await actor.unsetFlag(MODULE_ID, TRAITOR);
   const buttons = int(rulesValues().brokenBonus) > 0 ? `<button type="button" data-sots-broken="yes">${esc(t("Broken"))}</button><button type="button" data-sots-broken="no">${esc(t("Traitor"))}</button>` : "";
   await say(actor, `<p>${esc(t("Choose", { name: actor.name }))}</p>${buttons}`, { track, why: true });
 }
@@ -146,6 +150,9 @@ export async function wakeUp(actor) {
   if (ended.length) await actor.deleteEmbeddedDocuments("ActiveEffect", ended.map((e) => e.data._id));
   return { changes, ended };
 }
+
+/** Whether a hero turned traitor in place of breaking, and so is not out of the scene for it (core p. 82). */
+export const isTraitor = (/** @type {any} */ actor) => actor?.getFlag?.(MODULE_ID, TRAITOR) === true;
 
 /** How often a hero's Morale has been broken: what an attacker who would possess them gains. */
 export const possessionBonus = (/** @type {any} */ actor) => int(rulesValues().brokenBonus) * int(actor?.getFlag?.(MODULE_ID, "sheet")?.broken);
@@ -243,6 +250,31 @@ export const backUp = (/** @type {any} */ actor, /** @type {Track} */ track) => 
   await mark(actor, /** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED, false);
 });
 
+/**
+ * What a hero whose Morale broke chose, on the GM's client: broken, which is counted, or a traitor, who is still in the fight.
+ * @param {any} message
+ * @param {any} data
+ * @param {string} userId
+ */
+async function settleBreak(message, data, userId) {
+  const flag = message.getFlag(MODULE_ID, "defeat");
+  const actor = /** @type {any} */ (flag ? foundry.utils.fromUuidSync(flag.actor) : null);
+  const user = game.users?.get(userId);
+  if (!user || flag.chose || !actor?.testUserPermission(user, "OWNER")) return;
+  const times = () => int(actor.getFlag(MODULE_ID, "sheet")?.broken);
+  const changes = data.broken ? await noted(actor, [`flags.${MODULE_ID}.sheet.broken`], () => actor.setFlag(MODULE_ID, "sheet", { broken: times() + 1 })) : [];
+  if (!data.broken) {
+    await actor.setFlag(MODULE_ID, TRAITOR, true);
+    // one down with their wounds as well stays down
+    if (combatantOf(actor)?.getFlag(MODULE_ID, FELL) === "morale") await inTurn(actor, () => change(actor, "morale", { back: true }));
+  }
+  await message.update({
+    content: `<div class="sots-extras sots-band-card"><p>${esc(t(data.broken ? "IsBroken" : "IsTraitor", { name: actor.name, n: times() }))}</p></div>`,
+    [`flags.${MODULE_ID}.defeat.chose`]: data.broken ? "broken" : "traitor",
+    ...(changes.length ? { [`flags.${MODULE_ID}.undo`]: { changes, made: [], tokens: null } } : {}),
+  });
+}
+
 export function registerDefeat() {
   onFollowed("stable", ({ actor }, { passed, message }) => (passed ? relay("stable", { actor, test: message.id }) : null));
   Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => {
@@ -277,14 +309,9 @@ export function registerDefeat() {
     await inTurn(actor, () => mark(actor, BLEEDS, false));
     await say(actor, `<p>${esc(t("Stable", { name: actor.name }))}</p>`);
   });
-  onRelay("broken", async (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("broken", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
-    const flag = message?.getFlag(MODULE_ID, "defeat");
-    const actor = /** @type {any} */ (flag ? foundry.utils.fromUuidSync(flag.actor) : null);
-    const user = game.users?.get(userId);
-    if (!user || flag.chose || !actor?.testUserPermission(user, "OWNER")) return;
-    if (data.broken) await actor.setFlag(MODULE_ID, "sheet", { broken: int(actor.getFlag(MODULE_ID, "sheet")?.broken) + 1 });
-    await message.update({ content: `<div class="sots-extras sots-band-card"><p>${esc(t(data.broken ? "IsBroken" : "IsTraitor", { name: actor.name, n: int(actor.getFlag(MODULE_ID, "sheet")?.broken) }))}</p></div>`, [`flags.${MODULE_ID}.defeat.chose`]: data.broken ? "broken" : "traitor" });
+    return message ? inTurn(message, () => settleBreak(message, data, userId)) : undefined;
   });
   onRelay("why", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));

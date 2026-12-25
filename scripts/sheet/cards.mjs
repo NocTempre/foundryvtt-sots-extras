@@ -48,7 +48,7 @@ import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { onCard, onPress } from "../chat.mjs";
 import { esc, listOf, words } from "../text.mjs";
 import { int, FACES } from "../numbers.mjs";
-import { removal } from "./writes.mjs";
+import { inTurn, removal } from "./writes.mjs";
 
 const t = words("Card");
 const teamSays = words("Team");
@@ -256,7 +256,7 @@ const trackFrom = (/** @type {unknown} */ named) => /** @type {Track} */ (named 
 /** A poison that makes every loss of Health worse, or any loss but its own; a place that makes every loss of one track worse. */
 function worseBy(/** @type {any} */ message, /** @type {any} */ actor, /** @type {Track} */ track) {
   const now = nowOf(actor);
-  return (track === "health" ? int(now.more) : 0) + int(now.moreOn?.[track]) + (message.getFlag(MODULE_ID, "harm") ? 0 : int(now.moreAny));
+  return (track === "health" ? int(now.more) : 0) + int(now.moreOn?.[track]) + (message.getFlag(MODULE_ID, "harm")?.own ? 0 : int(now.moreAny));
 }
 
 /** The Armor or Grit a hit meets; none where the roller set what the hit does, Armor and Grit already off it. */
@@ -392,13 +392,13 @@ async function drain(/** @type {any} */ actor, /** @type {{id: string, n: number
 }
 
 /**
- * Makes the write: here when this user may, or on the GM's client for a player.
+ * Makes the write: here when this user may, or on the GM's client for a player; one at a time for a card, so the same hit asked for twice lands once.
  * @param {any} message
  * @param {string} uuid the target token
  * @param {"health"|"morale"} track
  * @param {string} [ward] the ward it draws on, by its id; on the GM's client
  */
-async function write(message, uuid, track, ward = "") {
+const write = (message, uuid, track, ward = "") => inTurn(message, async () => {
   const spot = spotFor(message, uuid, track);
   if (!spot) return;
   const { card, at, actor } = spot;
@@ -424,7 +424,7 @@ async function write(message, uuid, track, ward = "") {
   // what the track lost, which a floor may have made less than the rest: the undo gives back only that
   const undo = { who: uuid, rest: before - current(actor, track).value, pools: steps, ...(by ? { ward } : {}), ...(paid ? { paid } : {}) };
   await message.setFlag(MODULE_ID, "card", { ...card, applied: { ...card.applied, [key]: taken }, undo: { ...card.undo, [key]: undo }, ...(drained.length ? { drained: { ...card.drained, [key]: drained } } : {}), ...(back ? { back: { ...card.back, [key]: back } } : {}) });
-}
+});
 
 /**
  * Whether someone else may still take a Health hit or a Maneuver for one of a card's targets: nothing of it has landed.

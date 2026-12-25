@@ -1,0 +1,1 @@
+- Hazards says so when nobody was chosen.

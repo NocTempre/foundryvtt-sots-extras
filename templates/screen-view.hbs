@@ -33,7 +33,7 @@
     <span class="sots-screen-spot is-found" data-clue="{{clue}}" style="left: {{x}}%; top: {{y}}%; width: {{w}}%; height: {{h}}%" data-tooltip="{{localize "SOTS-EXTRAS.Picture.Found" clue=label}}"></span>
     {{/if}}
     {{/each}}
-    <svg class="sots-room-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{{#each lines}}<line x1="{{x1}}" y1="{{y1}}" x2="{{x2}}" y2="{{y2}}" {{#unless plain}}class="is-secret"{{/unless}} />{{/each}}</svg>
+    <svg class="sots-room-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{{#each paths}}<line x1="{{x1}}" y1="{{y1}}" x2="{{x2}}" y2="{{y2}}" {{#unless plain}}class="is-secret"{{/unless}} />{{/each}}</svg>
     {{#each pins}}
     {{#if @root.isGM}}<button type="button" class="sots-room-pin is-{{state}}{{#if read}} is-read{{/if}}{{#if unseen}} is-secret{{/if}}" data-action="beatRead" data-part="{{id}}" style="left: {{x}}%; top: {{y}}%" data-tooltip-text="{{title}}" aria-label="{{title}}">{{n}}{{#if unseen}}<i class="fa-solid fa-eye-slash" inert></i>{{/if}}</button>
     {{else}}<span class="sots-room-pin is-{{state}}" style="left: {{x}}%; top: {{y}}%" data-tooltip-text="{{title}}">{{n}}</span>{{/if}}

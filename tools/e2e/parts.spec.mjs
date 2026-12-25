@@ -132,14 +132,14 @@ test("the scene screen redraws a drawer alone, or what an edit shows in", async 
     await expect(dash.locator("[data-pane=notes]")).toBeHidden();
     expect(await redrawn(gm, id)).toEqual([]);
     await pane("notes");
-    // a beat's title typed in the drawer: its drawer, the beat over it and the beats' buttons, never another drawer
+    // a beat's title typed on its card: the card and the beats' buttons, never a drawer
     const title = dash.locator("[data-beat-field=title]");
     await title.fill("First, renamed");
     await title.blur();
     await expect(dash.locator(".sots-screen-beats")).toContainText("First, renamed");
     const drawn = await redrawn(gm, id);
-    for (const part of ["notes", "view"]) expect(drawn).toContain(part);
-    for (const still of ["main", "speaker", "strip", "clues", "handouts"]) expect(drawn).not.toContain(still);
+    for (const part of ["lead", "view"]) expect(drawn).toContain(part);
+    for (const still of ["main", "notes", "speaker", "strip", "clues", "handouts"]) expect(drawn).not.toContain(still);
     // a drawer opened in one fight is that fight's: the next one opens clear, and the scene's own comes back after
     const fight = () => gm.evaluate(async () => {
       const c = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ active: true });

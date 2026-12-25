@@ -84,7 +84,7 @@ export function pinsOf(scene, parts, progress) {
   const found = foundIn(cluesOf(bookOf(scene)), progress);
   return {
     pins: on.map((/** @type {any} */ x) => ({ ...row.get(x.id), n: x.n, x: x.spot.x, y: x.spot.y })),
-    lines: linesOf(scene.ways, at, (/** @type {Way} */ w) => isOpen(w, found, progress.opened?.[scene.n] ?? []) && [w.a, w.b].every((id) => !row.get(id)?.unseen)),
+    paths: linesOf(scene.ways, at, (/** @type {Way} */ w) => isOpen(w, found, progress.opened?.[scene.n] ?? []) && [w.a, w.b].every((id) => !row.get(id)?.unseen)),
   };
 }
 
@@ -121,7 +121,7 @@ export function placesSeen(/** @type {Told|null|undefined} */ told) {
   };
   const beats = (told?.list ?? []).map((p) => ({ ...p, state: stateOf(p), label: withKey(p.n, p.title), title: withKey(p.n, p.title) }));
   const pins = beats.filter((p) => p.x !== null);
-  return { beats, pins, lines: linesOf(told?.ways ?? [], new Map(pins.map((p) => [p.id, { x: Number(p.x), y: Number(p.y) }])), () => true) };
+  return { beats, pins, paths: linesOf(told?.ways ?? [], new Map(pins.map((p) => [p.id, { x: Number(p.x), y: Number(p.y) }])), () => true) };
 }
 
 /** What a path is known by to the button it stands beside. */

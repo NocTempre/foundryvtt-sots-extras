@@ -11,11 +11,12 @@ import { running } from "../dashboard/table-record.mjs";
 import { allegianceKey } from "../importer/allegiance.mjs";
 import { CUSTOM } from "../pick-math.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
+import { askGm, gmHere, onAskGm } from "../relay.mjs";
 import { rowChange } from "../rules/undo.mjs";
 import { esc, words } from "../text.mjs";
 import { sayFaction } from "./buy.mjs";
 import { factionsFor } from "./factions.mjs";
-import { heroRepute, stepRepute } from "./lifestyle.mjs";
+import { heroRepute, sayRepute, useRepute } from "./lifestyle.mjs";
 import { add, move, remove } from "./lists.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { pipsHtml } from "./pips.mjs";
@@ -36,7 +37,14 @@ const sheetOf = (/** @type {any} */ actor) => actor.getFlag(MODULE_ID, "sheet") 
 const heroOf = (/** @type {any} */ actor) => ({ allegiances: sheetOf(actor).allegiances, repute: heroRepute(actor) });
 
 /** Whether this seat may spend a hero's points of a kind. */
-const maySpend = (/** @type {any} */ actor, /** @type {Kind} */ kind) => (game.user?.isGM ? true : Boolean(actor.isOwner) && !isAgainst(kind));
+const maySpend = (/** @type {any} */ actor, /** @type {Kind} */ kind, /** @type {any} */ user = game.user) => Boolean(user?.isGM || (user && actor.testUserPermission(user, "OWNER") && !isAgainst(kind)));
+
+/** A faction's page as this seat may open it: none for one that is not shown to it. */
+function pageOf(/** @type {string} */ uuid) {
+  const page = uuid && !game.user?.isGM ? /** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false })) : null;
+  // of a compendium only the list may be there, which says nothing of who sees it
+  return page && !(page.visible ?? /** @type {any} */ (foundry.utils.parseUuid(uuid))?.collection?.visible) ? "" : uuid;
+}
 
 /**
  * One kind's pips: in the Allies' colour or the Enemies'; one that is gone once used is a use's, in a ring of that colour.
@@ -80,7 +88,7 @@ export function factionsContext(heroes, shapes) {
   const own = journal ? adventureFactions(journal) : [];
   const stand = heroes.map(heroOf);
   const { adventure: here, world } = standings(stand, { adventure: own, world: worldFactions(heroes) });
-  const rows = (/** @type {import("./standings.mjs").Row[]} */ list) => list.map((r) => ({ ...r, cells: drawn(heroes, r.cells, r.name) }));
+  const rows = (/** @type {import("./standings.mjs").Row[]} */ list) => list.map((r) => ({ ...r, uuid: pageOf(r.uuid), cells: drawn(heroes, r.cells, r.name) }));
   const ids = new Map(own.map((f) => [allegianceKey(f.name), f.id]));
   const repute = reputes(stand);
   const change = shapes && Boolean(journal);
@@ -118,6 +126,24 @@ export async function addFaction(/** @type {HTMLInputElement} */ field) {
   await changeList((list) => (list.some((f) => allegianceKey(f.name) === allegianceKey(name)) ? list : add(LIST, list, foundry.utils.randomID(), { name, uuid: known?.uuid ?? "" })));
 }
 
+/**
+ * Moves one point on a hero's sheet, after any other that is on its way there.
+ * @param {any} actor
+ * @param {Kind} kind
+ * @param {string} entry the Allegiance's id
+ * @param {1|-1} step
+ * @returns {Promise<import("../rules/undo.mjs").Change[]>} none where there is no such point
+ */
+const movePoint = (actor, kind, entry, step) =>
+  inTurn(actor, async () => {
+    const change = stepPoint(heroOf(actor), kind, entry, step);
+    if (!change) return [];
+    if (change.list === "repute") return useRepute(actor, -step);
+    const path = `flags.${MODULE_ID}.sheet.allegiances`;
+    await actor.update({ [path]: change.value });
+    return [rowChange(actor, path, entry, change.field, change)];
+  });
+
 /** A click on points spends one and says so in the chat; a right-click gives one back. */
 export async function onStepPoint(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
   event.preventDefault();
@@ -126,15 +152,16 @@ export async function onStepPoint(/** @type {PointerEvent} */ event, /** @type {
   const actor = /** @type {any} */ (game.actors?.get(hero));
   if (!actor || !maySpend(actor, kind)) return;
   const step = event.button === 2 ? 1 : -1;
-  await inTurn(actor, async () => {
-    const change = stepPoint(heroOf(actor), kind, entry, step);
-    if (!change) return;
-    if (change.list === "repute") {
-      await stepRepute(actor, step);
-      return;
-    }
-    const path = `flags.${MODULE_ID}.sheet.allegiances`;
-    await actor.update({ [path]: change.value });
-    if (step < 0) await sayFaction(actor, { name, side: isAgainst(kind) ? "against" : "for" }, [rowChange(actor, path, entry, change.field, change)], { once: isOneUse(kind), secret: Boolean(game.user?.isGM) && isAgainst(kind) });
+  // the GM's client moves it while there is one: of two seats that click at once, neither writes over the other
+  const changes = (await (gmHere() ? askGm("point", { hero, kind, entry, step }) : movePoint(actor, kind, entry, step))) ?? [];
+  if (step > 0 || !changes.length) return;
+  if (kind === "high" || kind === "low") await sayRepute(actor, kind, changes);
+  else await sayFaction(actor, { name, side: isAgainst(kind) ? "against" : "for" }, changes, { once: isOneUse(kind), secret: Boolean(game.user?.isGM) && isAgainst(kind) });
+}
+
+export function registerPartyFactions() {
+  onAskGm("point", (/** @type {any} */ data, /** @type {string} */ userId) => {
+    const actor = /** @type {any} */ (game.actors?.get(String(data?.hero)));
+    return actor && maySpend(actor, data.kind, game.users?.get(userId)) ? movePoint(actor, data.kind, String(data.entry), data.step === 1 ? 1 : -1) : Promise.resolve([]);
   });
 }

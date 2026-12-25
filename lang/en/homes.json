@@ -47,6 +47,7 @@
         "TooDear": "That costs {cost}, and only {n} are left.",
         "Did": "{name} spends Advancement points ({n}): {what}.",
         "DidShare": "{name} takes temporary ranks: {what}.",
+        "NoneLeft": "No ranks of {name} are left.",
         "Move": "Move points between abilities, {n} for all of it",
         "Kinds": {
           "general": "General",

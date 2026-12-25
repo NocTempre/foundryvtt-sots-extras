@@ -13,6 +13,8 @@ import { add, read, update } from "./lists.mjs";
 import { groupedPips } from "./pips.mjs";
 import { leftOf, takeTemporary, TEMPORARY, temporaries, temporaryOf } from "./temporary.mjs";
 import { inTurn } from "./writes.mjs";
+import { partyActor } from "../party.mjs";
+import { askGm, gmHere, onAskGm } from "../relay.mjs";
 import { movedRanks } from "../rules/fate-math.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
@@ -130,25 +132,53 @@ function rankBy(item, by) {
  */
 
 /**
+ * Gives a hero ranks the party shares, one hero after another: of two who ask at once, the second gets what the first left.
+ * @param {any} actor
+ * @param {string} id the temporary ability's
+ * @param {number} asked
+ * @returns {Promise<{n: number, changes: import("../rules/undo.mjs").Change[], made: string[]}>} n: 0 where none are left
+ */
+const shareRanks = (actor, id, asked) =>
+  inTurn(partyActor() ?? actor, async () => {
+    const entry = temporaries().find((e) => e.id === id);
+    const n = entry ? Math.min(asked, leftOf(entry)) : 0;
+    if (!entry || !n) return { n: 0, changes: [], made: [] };
+    const item = mine(actor, id);
+    return { n, changes: item ? await rankBy(item, n) : [], made: item ? [] : await takeTemporary(actor, entry, n) };
+  });
+
+/** Takes ranks the party shares, on the GM's client while there is one: it hears of every hero's. */
+async function takeShared(/** @type {any} */ actor, /** @type {import("./advance-board.mjs").Line} */ line, /** @type {number} */ asked, /** @type {Taken} */ taken) {
+  const id = line.key.slice(TEMPORARY.length + 1);
+  const got = await (gmHere() ? askGm("ranks", { actor: actor.uuid, id, n: asked }) : shareRanks(actor, id, asked));
+  // no answer: the asking has said why
+  if (!got) return;
+  if (!got.n) {
+    void ui.notifications?.info(t("NoneLeft", { name: line.name }));
+    return;
+  }
+  taken.shared.push(`${line.name} ${line.have} → ${line.have + got.n}`);
+  taken.changes.push(...got.changes);
+  taken.made.push(...got.made);
+}
+
+/**
  * Takes one line of what a hero could.
  * @param {any} actor
  * @param {import("./advance-board.mjs").Line|undefined} line
  * @param {{key: string, n: number, cost: number}} rise
  * @param {Taken} taken
  */
-async function takeRise(actor, line, { key, n: asked, cost }, taken) {
-  const [kind, id] = key.split(":", 2);
-  const temporary = kind === TEMPORARY;
-  const entry = temporary ? temporaries().find((e) => e.id === id) : null;
-  // another hero may have taken some while the window was open
-  const n = temporary ? Math.min(asked, entry ? leftOf(entry) : 0) : asked;
+async function takeRise(actor, line, { key, n, cost }, taken) {
   if (!line || !n) return;
-  const text = `${line.name} ${line.have} → ${line.have + n * line.step}`;
-  if (temporary) taken.shared.push(text);
-  else taken.paid.push({ text, cost });
-  const item = temporary ? mine(actor, id) : actor.items.get(id);
+  const [kind, id] = key.split(":", 2);
+  if (kind === TEMPORARY) {
+    await takeShared(actor, line, n, taken);
+    return;
+  }
+  taken.paid.push({ text: `${line.name} ${line.have} → ${line.have + n * line.step}`, cost });
+  const item = actor.items.get(id);
   if (item) taken.changes.push(...(await rankBy(item, n)));
-  else if (entry) taken.made.push(...(await takeTemporary(actor, entry, n)));
   else if (kind === "ally" || kind === "enemy") taken.sides.push({ id, n: n * line.step });
 }
 
@@ -216,4 +246,12 @@ export async function spendAdvance(actor) {
     ...(shared.length ? [t("DidShare", { name: actor.name, what: shared.join(", ") })] : []),
   ];
   if (said.length) await tell(actor, said.map((x) => `<p>${esc(x)}</p>`).join(""), { changes, made });
+}
+
+export function registerAdvance() {
+  onAskGm("ranks", (/** @type {any} */ data, /** @type {string} */ userId) => {
+    const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor)));
+    const user = game.users?.get(userId);
+    return user && actor?.testUserPermission(user, "OWNER") ? shareRanks(actor, String(data.id), Math.max(0, int(data.n))) : Promise.resolve(null);
+  });
 }

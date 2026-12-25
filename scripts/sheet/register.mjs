@@ -6,6 +6,8 @@
  * each sheet ability an actor gains.
  */
 import { PartySheet, registerPartySheet } from "./party-sheet.mjs";
+import { registerPartyFactions } from "./party-factions.mjs";
+import { registerAdvance } from "./advance.mjs";
 import { registerCards } from "./cards.mjs";
 import { registerHow } from "./how.mjs";
 import { FoeSheet } from "./foe-sheet.mjs";
@@ -117,6 +119,8 @@ export function registerSheets() {
   registerHow();
   registerFound();
   registerPartySheet();
+  registerPartyFactions();
+  registerAdvance();
   Hooks.once("init", () => {
     registerSettings();
     registerDrawn();

@@ -309,6 +309,11 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     if (onto && this.editing) await moveFaction(String(data.id), onto);
   }
 
+  /** What heroes have of one, those who left the party too. */
+  #heldOf(/** @type {string} */ id) {
+    return [...new Set([...this.#heroes, .../** @type {any[]} */ (game.actors?.filter((/** @type {any} */ a) => a.type === "pc" && a.isOwner) ?? [])])].flatMap((h) => h.items.filter((/** @type {any} */ i) => temporaryOf(i) === id));
+  }
+
   /**
    * Changes one of them, and the name of what heroes have of it.
    * @param {string} id
@@ -326,7 +331,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     if (!this.isEditable) return;
     await /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, update(TEMPORARY, this.#temporary, id, change));
     if (!change.name) return;
-    for (const h of this.#heroes) for (const i of h.items.filter((/** @type {any} */ x) => temporaryOf(x) === id)) await i.update({ name: change.name });
+    for (const i of this.#heldOf(id)) await i.update({ name: change.name });
   }
 
   /** @override */
@@ -341,6 +346,9 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     // whoever may only look at the party may still open what it shows, and spend their own hero's points
     for (const el of /** @type {NodeListOf<HTMLButtonElement>} */ (this.element.querySelectorAll(".sots-party-page button:not([data-action=moveSanctum], [data-action=giveUpSanctum], [data-action=pools], [data-action=addPool])"))) el.disabled = false;
     this.#fit();
+    // the hint of what this draw took away would stay under a pointer that did not move
+    const { tooltip } = /** @type {any} */ (game);
+    if (tooltip?.element && !tooltip.element.isConnected) tooltip.deactivate();
     // one just added comes whole into view, its name ready to be typed over
     const added = this.#added && this.element.querySelector(`[data-temporary="${this.#added}"], [data-pool="${this.#added}"]`);
     if (!added) return;
@@ -458,7 +466,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const id = target.closest("[data-temporary]")?.getAttribute("data-temporary") ?? "";
     const entry = this.#temporary.find((e) => e.id === id);
     if (!this.isEditable || !entry) return;
-    const held = this.#heroes.flatMap((h) => h.items.filter((/** @type {any} */ i) => temporaryOf(i) === id));
+    const held = this.#heldOf(id);
     const say = (/** @type {string} */ key) => esc(game.i18n?.format(`SOTS-EXTRAS.Temporary.${key}`, { name: entry.name }) ?? "");
     if (held.length && !(await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: say("Remove") }, content: `${boardHead({ name: say("Remove"), color: groupColor(entry.group) })}<p>${say("Sure")}</p>`, rejectClose: false })))) return;
     for (const i of held) await i.delete();

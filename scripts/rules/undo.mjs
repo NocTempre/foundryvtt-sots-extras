@@ -253,7 +253,7 @@ async function putBack(message, deleted = false) {
   const undo = /** @type {Undo|undefined} */ (message.getFlag(MODULE_ID, "undo"));
   if (!undo || undo.done) return;
   if (undo.whole && used(undo)) {
-    void ui.notifications?.info(t("Used"), { console: false });
+    void ui.notifications?.info(t(Array.isArray(undo.whole) ? "Since" : "Used"), { console: false });
     // its button works again, for when what used it has been undone
     void /** @type {any} */ (ui).chat?.updateMessage(message);
     return;

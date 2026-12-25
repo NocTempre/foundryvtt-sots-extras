@@ -41,6 +41,7 @@
       "Deleted": "The roll is gone, and its points are back.",
       "Stays": "The roll is gone. Its damage was applied, so its points stay spent.",
       "Used": "What the points paid for has been used since, so they stay spent.",
+      "Since": "What this changed has changed again since. Undo the later change first.",
       "Accept": "Accept",
       "Refuse": "Refuse: point back",
       "Accepted": "The GM accepts.",

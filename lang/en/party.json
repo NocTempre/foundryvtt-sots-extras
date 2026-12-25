@@ -11,6 +11,7 @@
       "Picture": "Change the party's picture",
       "Out": "Take {name} out of the party",
       "Left": "{name}: {ability}, {n} of {of} left",
+      "Uncovered": "Shaded: no hero has a rank in it",
       "Empty": "Drop heroes from the Actors tab here.",
       "Tab": {
         "abilities": "Abilities",
@@ -33,6 +34,7 @@
         "ReputePoints": "{name}: {kind}, {n} of {of} left",
         "Spend": "Click to spend a point; right-click to give it back",
         "SpendOnce": "Click to use one up",
+        "Uncovered": "Shaded: no hero has an Ally or a Favor here",
         "Open": "Open the page on {name}",
         "Add": "Add a faction",
         "OutOf": "Take {name} out of this adventure",

@@ -714,7 +714,9 @@ async function give({ rows, heroes, reason = "", side = "", adventure = "" }) {
   // Wealth is often thought of as one sum for the party
   const many = (/** @type {Grant} */ g) => g.kind === "wealth" && reached.filter((a) => forHero(g, a)).length > 1;
   const said = kept.map((g) => `<p>${esc(t("Did.row", { what: many(g) ? t("Did.each", { what: wordsOf(g) }) : wordsOf(g), who: whom(g, reached) }))}</p>`).join("");
-  await tell(null, `${why ? `<p><b>${esc(why)}</b></p>` : ""}${said}`, { changes, made, ended, lines, tokens: n && pool ? { pool: pool.id, n } : null, by: t("Title") });
+  // half taken back, a journey would lose the Allegiances that wait elsewhere, or have them twice
+  const moved = kept.some((g) => ["aside", "back"].includes(g.kind));
+  await tell(null, `${why ? `<p><b>${esc(why)}</b></p>` : ""}${said}`, { ...(moved ? { whole: ["land", "aside", "allegiances"].map((k) => `flags.${MODULE_ID}.sheet.${k}`) } : {}), changes, made, ended, lines, tokens: n && pool ? { pool: pool.id, n } : null, by: t("Title") });
   // a disease that moves in the time gone by asks for its test
   if (["end", "momentous"].includes(reason)) await askResist(reached, "adventure");
   for (const g of kept.filter((x) => x.kind === "days")) await askResist(reached.filter((a) => forHero(g, a)), "day", int(g.n));

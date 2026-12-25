@@ -72,6 +72,5 @@ Two sides test the same ability in turn until one fails.
 
    ![](shots/contest-round.png)
 
-**Drop out** takes someone out of it or brings them back. The pen opens the start again,
-with the round, each last test and who tests next; nobody rolls until you press it again.
-**End it** puts it away.
+**Drop out** takes someone out of it. The pen opens the start again, with the round, each
+last test and who tests next; nobody rolls until it is off. **End it** puts it away.

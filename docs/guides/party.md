@@ -55,7 +55,7 @@ is in: any there is, or a **Custom** one.
 Each hero's player takes some, until none are left. They cost no Advancement
 points.
 
-1. Open the **Actors** sidebar tab. Press **Example hero**. Press **Advancement**. Press **Spend**.
+1. Open the **Actors** sidebar tab. Press **Example hero**. Open the **Hero** tab. Press **Advancement**. Press **Spend**.
 2. Press **Example rafting: add a point**. Press **Example rafting: add a point**.
 3. Press **Spend**.
 

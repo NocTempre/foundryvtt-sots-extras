@@ -267,7 +267,7 @@
       },
       "AddRow": "Add a row",
       "RemoveRow": "Remove this row",
-      "MoveRow": "Drag to move this row",
+      "MoveRow": "Drag to move this row, or press the up and down arrows",
       "Sheets": "Each of these is a rollable table of your world, with its own Edit button.",
       "RemoveEntry": "Remove this entry",
       "Table": {
@@ -770,6 +770,8 @@
       "TrueName": "true name −{n}",
       "Harder": "Harder tests {n}",
       "Tactics": "Outplayed {n}",
+      "Guard": "On guard {n}",
+      "GuardWhen": "On guard, {when} {n}",
       "Dazed": "Dazed {n}",
       "AsHurt": "Counts as Hurt {n}"
     },

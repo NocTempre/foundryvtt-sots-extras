@@ -34,6 +34,8 @@ void test("a guard's Health Threshold behind his shield is read beside the other
   const { alt } = foeOf("lf", "foe6");
   const runs = /** @type {Run[]} */ ([line(72, 220.5, 9, { 5: "2", 7: "9", 8: "(lid" })]);
   assert.deepEqual([runOp(alt.hitThreshold.n, runs), runOp(alt.hitThreshold.when, runs)], [9, "lid"]);
+  // and with it the bonus his attack has meanwhile
+  assert.equal(runOp(alt.hitThreshold.bonus, /** @type {Run[]} */ ([line(72, 285.5, 9, { 3: "+2", 5: "-4" })])), -4);
 });
 
 void test("a monster printed for so much Health a hero is read by the hero", { tags: ["@antagonist.adv-lf-core.10"] }, () => {

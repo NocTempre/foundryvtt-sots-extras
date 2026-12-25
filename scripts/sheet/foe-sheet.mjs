@@ -51,6 +51,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
  */
 function altSaid(el) {
   const part = el.dataset.altField ?? "on";
+  if (part === "hits") return el.value === "" ? null : int(el.value);
   if (part === "n") return el.value === "" ? null : Math.max(0, int(el.value));
   // the list a stat is picked in has no tick: its row starts off
   return part === "on" ? "checked" in el && el.checked : el.value;

@@ -4,6 +4,7 @@
  * quick reference's own sheet show the same one.
  */
 import { allegianceChoices } from "../adventure/allegiances.mjs";
+import { closestTo } from "../find.mjs";
 import { words } from "../text.mjs";
 import { columnsOf, isAddress } from "./table-schema.mjs";
 
@@ -74,6 +75,7 @@ export function gridOf(table, drafts, page) {
     heads: columns.map((c) => label(c.type === "list" ? `${c.key}.Title` : c.key)),
     // a fixed table's rows each mean something of their own: named, never added or removed
     fixed: Boolean(table.fixed),
+    moves: !table.fixed,
     rows: (table.fixed ? Array.from({ length: table.fixed }, (_, r) => drafts[r] ?? {}) : drafts).map((row, r) => ({
       r,
       table: table.id,
@@ -140,6 +142,33 @@ export const doubledKey = (/** @type {any[]} */ rows) => {
   const keys = rows.map((r) => String(r?.key ?? "").trim());
   return keys.findIndex((key, i) => key !== "" && keys.indexOf(key) < i);
 };
+
+/** What a row is dragged as. */
+const DRAG = "SotsExtrasTableRow";
+
+/**
+ * Lets a window's grids change a row's place by its grip.
+ * @param {HTMLElement} root the window
+ * @param {string} home what tells this window's rows from another's
+ * @param {(table: string, from: number, to: number) => void} moved
+ */
+export function wireRows(root, home, moved) {
+  const rowAt = (/** @type {Event} */ event) => /** @type {HTMLElement|null} */ (closestTo(event.target, "[data-table-row]"))?.dataset;
+  root.addEventListener("dragstart", (event) => {
+    const at = closestTo(event.target, ".sots-table-grip") ? rowAt(event) : undefined;
+    if (at) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: DRAG, row: Number(at.tableRow), table: at.of, home }));
+  });
+  root.addEventListener("dragover", (event) => {
+    event.preventDefault();
+  });
+  root.addEventListener("drop", (event) => {
+    const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
+    const to = rowAt(event);
+    if (data?.type !== DRAG || data.home !== home || !to || to.of !== data.table) return;
+    event.stopPropagation();
+    moved(String(data.table), Number(data.row), Number(to.tableRow));
+  });
+}
 
 /** Where in the grid a button stands. */
 export const placeOf = (/** @type {HTMLElement} */ target) => ({ row: Number(target.dataset.row), key: String(target.dataset.key), entry: Number(target.dataset.entry) });

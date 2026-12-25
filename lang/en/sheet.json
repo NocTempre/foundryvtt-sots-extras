@@ -37,7 +37,7 @@
       "AddAbility": "Add an ability",
       "GroupName": "Group name",
       "RemoveAbility": "Take {name} off this hero? Its rating goes with it.",
-      "Reorder": "Drag to reorder",
+      "Reorder": "Drag to reorder, or press the up and down arrows",
       "Ancestry": "Ancestry",
       "Origin": "Profession or Ancestry",
       "Fold": "Fold or open {group}",
@@ -377,6 +377,8 @@
         "Add": "A number it has at times",
         "Now": "{name} {n} holds now",
         "Number": "{name}, at times",
+        "Hits": "Its attacks",
+        "HitsHint": "What its own attacks add to the die while this holds, such as −3 from behind a shield",
         "When": "When",
         "WhenHint": "When it holds, such as: shield up, or Sorcery. Naming an attack's ability or a weapon's tag makes it hold against that by itself."
       },
@@ -1013,7 +1015,8 @@
         "name": "True name",
         "others": "The others",
         "harder": "Harder tests",
-        "tactics": "Outplayed"
+        "tactics": "Outplayed",
+        "guard": "On guard"
       }
     },
     "Pick": {
@@ -1156,6 +1159,12 @@
       "raise": "{name}: this Maneuver is harder",
       "die": "{name}: more damage dice",
       "ease": "{name}: the Maneuver is easier to survive"
+    },
+    "Move": {
+      "up": "Move up",
+      "down": "Move down",
+      "left": "Move left",
+      "right": "Move right"
     }
   },
   "TYPES": {

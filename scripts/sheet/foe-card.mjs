@@ -119,9 +119,9 @@ function altsOf(actor, edit) {
   const free = edit ? stats.filter((key) => !alt[key]) : [];
   return {
     alts: stats.filter((key) => alt[key]).map((key) => {
-      const { n = null, when = "", on = false } = alt[key];
+      const { n = null, when = "", on = false, hits = null } = alt[key];
       const name = STAT_NAMES[key];
-      return { key, name, n, when, on, nowLabel: say("Foe.Alt.Now", { name, n: String(n ?? "") }), numberLabel: say("Foe.Alt.Number", { name }) };
+      return { key, name, n, when, on, hits, hitsSaid: hits ? signed(hits) : "", nowLabel: say("Foe.Alt.Now", { name, n: String(n ?? "") }), numberLabel: say("Foe.Alt.Number", { name }) };
     }),
     altChoices: free.length ? Object.fromEntries(free.map((key) => [key, STAT_NAMES[key]])) : null,
   };

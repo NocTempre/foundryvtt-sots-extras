@@ -214,7 +214,7 @@ test("at the smallest screen a long title stays in its row, and the keys keep th
   });
 });
 
-test("deleting a clue takes its links, and says first what nobody could reach", { tag: "@antagonist.clues.12" }, async ({ gm, player }) => {
+test("deleting a clue takes its links, and says first what nobody could reach", { tag: "@antagonist.stage.11" }, async ({ gm, player }) => {
   await atTable(gm, player, [{ n: 1, title: "Made-up cellar steps", clues: [
     { key: "hatch", text: "Made-up hatch.", abilities: ["charm"], scenes: [2] },
     { key: "ledger", text: "Made-up ledger.", abilities: ["charm"], after: "hatch" },

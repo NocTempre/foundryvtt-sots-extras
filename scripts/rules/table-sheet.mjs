@@ -12,7 +12,7 @@ import { bandColumns } from "./bands.mjs";
 import { bringIn, mayBring } from "../importer/bring-in.mjs";
 import { bookWord, pageOf, rulesValues, sameRows, setTable } from "./rules.mjs";
 import { changeRows, docOf, rowsIn, tableOf } from "./table-docs.mjs";
-import { EDITS, gridOf, placeOf, putCell, webAddress, wholeNumbers } from "./table-grid.mjs";
+import { EDITS, gridOf, placeOf, putCell, webAddress, wholeNumbers, wireRows } from "./table-grid.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { rowsOf, seedOf, TABLES } from "./table-store.mjs";
 import { opensAt, WIDTHS } from "../window-size.mjs";
@@ -25,7 +25,6 @@ import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = words("Reference");
-const DRAG = "SotsExtrasTableRow";
 /** The band past a track's last: out of the fight. */
 const OUT = 3;
 /** More columns than this want a wide panel. */
@@ -189,26 +188,15 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const { spec } = this;
     const rows = rowsIn(this.document, spec);
     const book = bookWord().tables[spec.id];
-    return Object.assign(context, { editing: true, gone: this.#gone().length ? game.i18n?.format("SOTS-EXTRAS.WebTools.BringBack", { list: listOf(this.#gone().map((r) => String(r[columnsOf(spec)[0].key]))) }) : "", changed: Boolean(book) && docOf(spec.id) === this.document && !sameRows(spec.id, rows, book), grid: { ...gridOf(spec, rows, pageOf(spec.id)), moves: !spec.fixed } });
+    return Object.assign(context, { editing: true, gone: this.#gone().length ? game.i18n?.format("SOTS-EXTRAS.WebTools.BringBack", { list: listOf(this.#gone().map((r) => String(r[columnsOf(spec)[0].key]))) }) : "", changed: Boolean(book) && docOf(spec.id) === this.document && !sameRows(spec.id, rows, book), grid: gridOf(spec, rows, pageOf(spec.id)) });
   }
 
   /** @override */
   async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onFirstRender(context, options);
-    const rowAt = (/** @type {Event} */ event) => /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target).closest("[data-table-row]"))?.dataset.tableRow;
     // a row changes places by its grip
-    this.element.addEventListener("dragstart", (/** @type {DragEvent} */ event) => {
-      if (/** @type {HTMLElement} */ (event.target).closest(".sots-table-grip")) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: DRAG, row: Number(rowAt(event)), table: this.document.uuid }));
-    });
-    this.element.addEventListener("dragover", (/** @type {DragEvent} */ event) => {
-      event.preventDefault();
-    });
-    this.element.addEventListener("drop", (/** @type {DragEvent} */ event) => {
-      const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
-      const to = rowAt(event);
-      if (data?.type !== DRAG || data.table !== this.document.uuid || to === undefined) return;
-      event.stopPropagation();
-      void changeRows(this.document, this.spec, (rows) => rows.toSpliced(data.row, 1).toSpliced(Number(to), 0, rows[data.row] ?? {}));
+    wireRows(this.element, this.document.uuid, (_table, from, to) => {
+      void changeRows(this.document, this.spec, (rows) => rows.toSpliced(from, 1).toSpliced(to, 0, rows[from] ?? {}));
     });
   }
 

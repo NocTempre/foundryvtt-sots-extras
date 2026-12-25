@@ -230,6 +230,7 @@ const altOk = (/** @type {string} */ where, /** @type {any} */ row) => {
     if (!STATS.includes(stat)) problems.push(`${where}: no number ${stat}`);
     opOk(`${where} alt ${stat}`, alt.n, ["number"]);
     opOk(`${where} alt ${stat}`, alt.when, TEXT);
+    if (alt.bonus) opOk(`${where} alt ${stat}`, alt.bonus, ["number"]);
   }
 };
 /** A pool of a foe's own. */

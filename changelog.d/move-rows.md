@@ -1,0 +1,1 @@
+- Every list that is reordered by dragging also has two buttons to move a row, and the arrow keys move it from its grip. The rows in Rules values can be moved too.

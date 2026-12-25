@@ -6,6 +6,7 @@
 import { configure, registerGumshoe, restore } from "./gumshoe/configure.mjs";
 import { registerFonts } from "./fonts.mjs";
 import { registerFrame } from "./frame.mjs";
+import { registerMoves } from "./sheet/moves.mjs";
 import { registerDashboard } from "./dashboard/dashboard.mjs";
 import { registerCarousel } from "./dashboard/carousel.mjs";
 import { registerIcons } from "./sheet/icons.mjs";
@@ -106,6 +107,7 @@ registerJournalLook();
 registerGumshoe();
 registerFonts();
 registerFrame();
+registerMoves();
 registerSheets();
 registerImporter();
 registerPageLinks();

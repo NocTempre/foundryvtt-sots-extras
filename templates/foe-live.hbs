@@ -22,8 +22,9 @@
       {{#if ../edit}}
       <input type="number" min="0" data-alt-field="n" value="{{n}}" aria-label="{{numberLabel}}">
       <input type="text" data-alt-field="when" value="{{when}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.Alt.When'}}" aria-label="{{name}}: {{localize 'SOTS-EXTRAS.Foe.Alt.When'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.Alt.WhenHint'}}">
+      <label class="sots-inline-field" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.Alt.HitsHint'}}"><span>{{localize "SOTS-EXTRAS.Foe.Alt.Hits"}}</span><input type="number" step="1" data-alt-field="hits" value="{{hits}}"></label>
       <button type="button" class="sots-remove" data-action="removeAlt" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
-      {{else}}<b>{{n}}</b>{{#if when}} <em>{{when}}</em>{{/if}}{{/if}}
+      {{else}}<b>{{n}}</b>{{#if when}} <em>{{when}}</em>{{/if}}{{#if hitsSaid}} {{localize "SOTS-EXTRAS.Foe.Alt.Hits"}} <b>{{hitsSaid}}</b>{{/if}}{{/if}}
     </span>
     {{/each}}
     {{#if altChoices}}<label class="sots-add-attack"><i class="fa-solid fa-plus"></i> <select class="sots-add-attack-pick" data-add-alt aria-label="{{localize 'SOTS-EXTRAS.Foe.Alt.Add'}}">{{selectOptions altChoices blank=(localize "SOTS-EXTRAS.Foe.Alt.Add")}}</select></label>{{/if}}

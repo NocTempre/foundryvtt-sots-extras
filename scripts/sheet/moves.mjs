@@ -67,7 +67,7 @@ function buttonsOf(/** @type {HTMLElement} */ row) {
   box.className = "sots-moves";
   const [back, on] = isTile(row) ? ["left", "right"] : ["up", "down"];
   box.innerHTML = [["-1", back], ["1", on]].map(([by, side]) => `<button type="button" data-move="${by}" aria-label="${esc(t(side))}" data-tooltip><i class="fa-solid fa-chevron-${side}" inert></i></button>`).join("");
-  const cross = isTile(row) ? null : [...row.querySelectorAll(CROSS)].find((x) => x.closest(ROWS) === row);
+  const cross = isTile(row) ? null : [...row.querySelectorAll(CROSS)].find((x) => x.parentElement?.closest(ROWS) === row); // a cross can carry a row's own mark
   if (cross) cross.before(box);
   else if (isTile(row)) row.querySelector(".sots-screen-name")?.prepend(box);
   else row.append(box);

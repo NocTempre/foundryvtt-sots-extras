@@ -190,6 +190,9 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await board.locator("[name=also]").fill("40");
     await board.locator("[name=alsoSays]").fill("Made-up needle misses");
     await expect(board.locator("[data-switch=one]")).toBeHidden();
+    // one under the other, their words whole
+    const [first, second] = await Promise.all(["gives", "alsoSays"].map((n) => board.locator(`[name=${n}]`).evaluate((/** @type {HTMLInputElement} */ el) => ({ x: Math.round(el.getBoundingClientRect().x), over: el.scrollWidth - el.clientWidth }))));
+    expect([second.x - first.x, first.over, second.over]).toEqual([0, 0, 0]);
     await board.screenshot({ path: `${SHOTS}/two.png` });
     await board.locator("[data-switch=number]").click();
     await board.locator("button[data-action=ok]").click();

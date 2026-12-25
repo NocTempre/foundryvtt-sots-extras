@@ -11,6 +11,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { pipsHtml } from "../sheet/pips.mjs";
 import { stackHtml } from "../sheet/stack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
+import { WIDTHS } from "../window-size.mjs";
 import { int } from "../numbers.mjs";
 import { esc, listOf, words } from "../text.mjs";
 import { paletteColor, paletteIcon } from "./table-store.mjs";
@@ -82,7 +83,7 @@ async function settle(/** @type {any} */ combat) {
     `${boardHead({ name: t("Over"), who: String(combat.name || ""), color: paletteColor("refresh"), icon: paletteIcon("refresh") })}<table class="sots-per-hero"><thead><tr><th>${esc(t("Hero"))}</th><th>${esc(t("Spent"))}</th><th>${esc(t("Back"))}</th></tr></thead><tbody>${rows.map(line).join("")}</tbody></table>`,
     giveSays(all),
     { leave: t("Leave") },
-    { follow: (form) => {
+    { width: WIDTHS.note, follow: (form) => {
       form.addEventListener("input", () => {
         const ok = form.querySelector("button[data-action=ok]");
         const n = rows.reduce((sum, _x, i) => sum + int(new FormData(form).get(`n${i}`)), 0);

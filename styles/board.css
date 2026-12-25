@@ -453,7 +453,12 @@
 .sots-extras.sots-board .sots-per-hero :is(th, td) {
   padding: var(--sots-extras-space-4) var(--sots-extras-space-6);
   text-align: start;
+
+  /* a long name takes a second line, never the window past its edge */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
+
 
 .sots-extras.sots-board .sots-per-hero input {
   width: 4rem;

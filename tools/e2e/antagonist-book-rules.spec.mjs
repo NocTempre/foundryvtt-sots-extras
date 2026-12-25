@@ -385,6 +385,8 @@ test("a friendly bout defeats nobody, gives no tokens, and gives the points back
     await expect(over).toContainText("3 of 8 left");
     await over.locator("tr", { hasText: "Athletics" }).locator("[data-stack='-1']").click();
     await expect(over.locator("button[data-action=ok]")).toHaveText("Give 4 points back");
+    // long names wrap, and nothing lies past the window's edge
+    expect(await over.locator(".window-content, form, .dialog-content").evaluateAll((all) => all.map((el) => el.scrollWidth - el.clientWidth).filter((n) => n > 0))).toEqual([]);
     await over.screenshot({ path: "aia-tmp/shots/bout.png" });
     await over.locator("button[data-action=ok]").click();
     // back at what they had as it began, not at the rating

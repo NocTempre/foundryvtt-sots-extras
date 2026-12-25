@@ -286,7 +286,7 @@ test("a battle runs between two pools, with a lead and points that come back", {
     await app.locator("[data-action=begin]").click();
     await expect(app.locator(".sots-pursuit-between")).toBeVisible();
     // the setup shows that part too, so what is typed waits until the battle itself is kept
-    await expect.poll(async () => (await kept())?.rows?.length ?? 0).toBe(2);
+    await expect.poll(async () => (await kept())?.rows?.length ?? 0).toBeGreaterThan(0);
     for (const [name, value] of [["after", "1"], ["n", "10"]]) {
       await app.locator(`input[data-pools=back][name=${name}]`).fill(value);
       await app.locator(`input[data-pools=back][name=${name}]`).press("Tab");

@@ -23,8 +23,8 @@ export const DRAWER = Object.freeze({ opens: 272, least: 200, most: 640 });
 export const LEAST = Object.freeze([
   { of: ".is-mini", width: WIDTHS.note },
   { of: ".sots-foe, .sots-importer", width: WIDTHS.form },
-  { of: ".sots-hero, .sots-rules, .sots-options, .sots-clue-manager", width: WIDTHS.wide },
-  { of: ".sots-style, .sots-design", width: WIDTHS.broad },
+  { of: ".sots-hero, .sots-options, .sots-clue-manager", width: WIDTHS.wide },
+  { of: ".sots-style, .sots-design, .sots-rules", width: WIDTHS.broad },
   { of: ".sots-roll-dialog", width: 416 },
 ]);
 

@@ -237,7 +237,7 @@
 }
 
 /* the last button and the last list stand clear of the corner that sizes the window */
-.sots-extras.application > .window-content .form-footer {
+.sots-extras.application > .window-content :is(.form-footer, .sots-design-foot) {
   margin-right: var(--sots-extras-space-16);
 }
 

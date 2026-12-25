@@ -29,7 +29,7 @@ const WINDOWS = /** @type {Record<string, {subject: string, open: (ids: Ids) => 
   notes: { subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.open("notes") },
   party: { subject: "frame-hero", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/party-sheet.mjs"))).openParty() },
   clue: { subject: "c-bar", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check clue").sheet.render({ force: true }) },
-  item: { subject: "group", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check attack").sheet.render({ force: true }) },
+  item: { subject: "c-bar", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check attack").sheet.render({ force: true }) },
   origin: { subject: "frame-ancestry", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check owlfolk").sheet.render({ force: true }) },
   importer: { subject: "c-bar", open: async () => {
     const { ImporterApp } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/importer/importer.mjs"));
@@ -117,7 +117,7 @@ function frameOf(el) {
   };
   const bar = seen(backgroundColor);
   const near = (/** @type {string} */ name) => asked(name).every((v, i) => Math.abs(v - (bar[i] ?? 0)) <= 2);
-  const takes = ["frame-hero", "frame-foe", "c-bar", "frame-health"].filter((name) => near(name));
+  const takes = ["frame-hero", "frame-foe", "frame-ancestry", "c-bar", "frame-health"].filter((name) => near(name));
   const own = getComputedStyle(el).getPropertyValue("--sots-extras-frame-own") !== "" && near("frame-own") ? ["group"] : [];
   probe.remove();
   const box = el.getBoundingClientRect();
@@ -296,6 +296,8 @@ test("every window wears the one frame, in the colour of what it is about", asyn
         const win = gm.locator(`[id="${id}"]`);
         await expect.poll(async () => (await win.evaluate(frameOf)).fits, "it opens inside the screen").toBe(true);
         const frame = await win.evaluate(frameOf);
+        // a button that has just turned its colour is still on its way there
+        await win.evaluate((el) => Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)));
         await win.screenshot({ path: `${SHOTS}/${name}.png` });
         expect.soft(await win.evaluate(hardToRead), `${name}: every word and icon can be read`).toEqual([]);
         expect.soft(await win.evaluate(easyToMiss), `${name}: every control is big enough, or stands clear of the next`).toEqual([]);

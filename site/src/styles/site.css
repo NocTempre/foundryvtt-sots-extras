@@ -73,7 +73,7 @@
 }
 
 .page > .header [data-open-modal] {
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .site-title,
@@ -110,7 +110,7 @@
 }
 
 .sidebar-content a {
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 /* an address to copy is seen whole */
@@ -166,7 +166,7 @@ mobile-starlight-toc {
 /* Buttons, the one the page is for filled; and the page that is open */
 .sl-link-button {
   border: var(--sots-extras-size-line) solid var(--sots-accent);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sl-link-button.primary,

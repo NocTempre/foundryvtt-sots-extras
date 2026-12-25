@@ -52,6 +52,7 @@
   min-width: 0;
   min-height: 1.75rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-c-text);
   font-family: var(--sots-extras-serif);
@@ -84,6 +85,7 @@
   min-height: 1.5rem;
   padding: 0 var(--sots-extras-space-8);
   border: var(--sots-extras-size-line) solid var(--sots-extras-c-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-c-ink);
   font-family: var(--sots-extras-serif);
@@ -188,6 +190,7 @@
   align-items: center;
   padding-left: var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
 }
 
@@ -309,6 +312,7 @@
 .sots-extras.sots-design .sots-design-drag {
   padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
   border: var(--sots-extras-size-line) solid var(--sots-extras-said);
+  border-radius: var(--sots-extras-corner-4);
   font-weight: var(--sots-extras-weight-bold);
 }
 
@@ -341,6 +345,7 @@
   margin: var(--sots-extras-space-6) 0;
   padding: var(--sots-extras-space-8) var(--sots-extras-space-12);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras.sots-give .sots-give-way:has(:checked) {

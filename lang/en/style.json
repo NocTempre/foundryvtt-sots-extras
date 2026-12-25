@@ -114,7 +114,7 @@
         "box": "Corner of a box",
         "cut": "Size of that corner",
         "banner": "Ends of a banner",
-        "corner": "Corner of a button",
+        "corner": "Corner of a button, field or card",
         "line": "Thickness of lines",
         "tint": "Colour of a frame",
         "titles": "Letters of a title",

@@ -33,10 +33,11 @@ export const PICKS = /** @type {const} */ ({
 /** The shapes that are a number of pixels, at Foundry's usual font size. */
 export const SIZES = /** @type {const} */ ({
   cut: { start: 14, min: 0, max: 24, step: 1 },
-  corner: { start: 2, min: 0, max: 12, step: 1 },
+  // as round as Foundry's buttons and fields, and its windows below
+  corner: { start: 4, min: 0, max: 12, step: 1 },
   line: { start: 1.2, min: 1, max: 3, step: 0.1 },
   edge: { start: 2, min: 1, max: 4, step: 1 },
-  bend: { start: 4, min: 0, max: 12, step: 1 },
+  bend: { start: 6, min: 0, max: 12, step: 1 },
   inside: { start: 8, min: 4, max: 20, step: 1 },
   pip: { start: 14, min: 10, max: 20, step: 1 },
   gap: { start: 8, min: 4, max: 12, step: 1 },
@@ -66,7 +67,7 @@ export const START = /** @type {Style} */ ({
 /**
  * The plain look, beside other systems: the colours a window of Foundry's own
  * has in a new world, read from Foundry 14.371 with no module on. Its light
- * words on near-black, its letters, straight boxes, no frame in the colour of
+ * words on near-black, its letters, its slight round corners, no frame in the colour of
  * what a window is about. Only tokens keep the colour of what
  * they mark, lighter where it could not be seen on the dark.
  */
@@ -84,8 +85,8 @@ export const FOUNDRY = /** @type {Style} */ ({
   "morale": "#4d7fc6", "morale1": "#456dbf", "morale2": "#536497", "morale3": "#4b5c8f",
   "ally": "#2c7f67", "enemy": "#8f496d", "corruption": "#774a9e", "talent": "#3f57be", "foe": "#bf5f91", "good": "#67865c", "hero": "#596a26",
   "group-warrior": "#635e5e", "group-general": "#8c5004",
-  "box": "square", "banner": "straight", "tint": "tokens", "titles": "foundry", "frame": "single", "journals": "none", "window": "round", "pictures": "plain",
-  "bend": 6, "corner": 4, "line": 1, "edge": 1,
+  "box": "round", "cut": 8, "banner": "straight", "tint": "tokens", "titles": "foundry", "frame": "single", "journals": "none", "window": "round", "pictures": "plain",
+  "line": 1, "edge": 1,
   "font-all": "foundry",
 });
 
@@ -128,8 +129,8 @@ const REM = 16;
 /** A number without the tail that dividing leaves. */
 const neat = (/** @type {number} */ n) => String(Number(n.toPrecision(REM / 2)));
 const rem = (/** @type {number} */ px) => `${neat(px / REM)}rem`;
-/** What a corner or a line grows by from the one the GM sets to the others beside it. */
-const NEXT = { corner: 1.5, strong: 1.25 };
+/** What a line grows by from the one the GM sets to the strong one beside it. */
+const NEXT = { strong: 1.25 };
 
 /** The shape that takes its size from another value, by that value. */
 const SIZED = /** @type {Record<string, string>} */ ({ cut: "box", bend: "window" });
@@ -161,7 +162,7 @@ const SHAPED = /** @type {Record<string, (style: Style) => Record<string, string
       "shape-mark": isCut ? "block" : "none",
     };
   },
-  corner: ({ corner }) => ({ "corner-2": `${corner}px`, "corner-3": `${neat(Number(corner) * NEXT.corner)}px`, "corner-4": rem(Number(corner) * 2) }),
+  corner: ({ corner }) => ({ "corner-4": `${corner}px` }),
   banner: ({ banner }) => ({ "shape-banner": BANNERS[banner] ?? "none" }),
   line: ({ line }) => ({ "size-line-thin": `${neat(Number(line) / SIZES.line.start)}px`, "size-line": `${line}px`, "size-line-strong": `${neat(Number(line) * NEXT.strong)}px` }),
   frame: ({ frame }) => ({ "shape-frame": FRAMES[frame] ?? "0 none" }),

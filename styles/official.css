@@ -41,7 +41,7 @@
 .sots-extras .sots-official-spot {
   position: absolute;
   border: 2px solid var(--sots-extras-c-focus);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   background: color-mix(in srgb, var(--sots-extras-c-focus) 14%, transparent);
   pointer-events: none;
 }
@@ -180,7 +180,7 @@
   width: auto;
   padding: var(--sots-extras-space-4) var(--sots-extras-space-14);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
   font: var(--sots-extras-text-14) var(--sots-extras-serif);
@@ -212,7 +212,7 @@
   align-items: center;
   gap: var(--sots-extras-space-8);
   min-height: 2rem;
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras .sots-official-row.sots-official-names {
@@ -260,6 +260,7 @@
 .sots-extras.sots-official .sots-official-body select {
   height: 1.625rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
@@ -312,6 +313,7 @@
   flex: 1;
   padding: var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
   font: var(--sots-extras-text-16) var(--sots-extras-serif);
@@ -336,6 +338,7 @@
 
 .sots-extras.sots-official .sots-official-body textarea {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: inherit;

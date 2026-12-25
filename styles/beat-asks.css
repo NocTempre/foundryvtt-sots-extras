@@ -122,6 +122,7 @@
   align-items: center;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) dashed var(--sots-extras-on-night);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-on-night);
 }
 

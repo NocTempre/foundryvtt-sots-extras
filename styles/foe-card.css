@@ -382,7 +382,7 @@
   margin: 0;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-9);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-ink);
   font: var(--sots-extras-weight-bold) var(--sots-extras-text-15)/1.2 var(--sots-extras-serif);
@@ -531,6 +531,7 @@
 
 .sots-extras.sots-carousel .sots-marks-box output {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-foe);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-c-text);
   font: var(--sots-extras-weight-bold) var(--sots-extras-text-13)/1.125rem var(--sots-extras-serif);
@@ -557,7 +558,7 @@
   margin: 0;
   padding: var(--sots-extras-space-1) var(--sots-extras-space-4);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-foe);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-c-foe);
 }

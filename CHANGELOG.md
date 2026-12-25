@@ -1,5 +1,271 @@
 # Changelog
 
+## 2026.12.25
+
+Every published book for the game can be imported now, and so can the articles
+online, all with one button. The scene screen, the Party sheet, the windows and
+the quick references are new, and the GM can restyle the whole module.
+
+This is the version to stay on: what follows only fixes faults, and keeps your
+world as it is, with nothing to import again.
+
+**Before you update**
+
+- The module now needs [game-icons-net](https://foundryvtt.com/packages/game-icons-net),
+  which Foundry offers to install with it.
+- **Import your books and articles again** in a world you have already. The
+  ready-made effects and the quick references have moved, and both are empty
+  until you do. What you changed yourself stays, and the importer's report lists
+  it with the book's value beside it.
+- **Colours and icons you had changed among the rules values are not kept.**
+  Note them before you update, and set them again in the new Style window. Your
+  wordmark, paper and pictures stay.
+- **The party's pools are not carried over.** Note how many Refresh tokens and
+  other points the party has, and type them in on the Party sheet's Pools tab.
+- **If you use the optional rule for Mooks, mark the villain** on its sheet: the
+  rule halves hits on the villain alone now, as the book has it.
+
+If you imported the core book before, take it out first: press **Take this book
+out** in the import window, then import it again. Otherwise its old plot hooks
+and some pages on the city and the world stay beside the new ones. In the
+middle of its adventure, delete only the compendium *Plot hooks* and the
+journals *The city* and *The world* instead, and your scenes stay as they are.
+
+**Books and articles**
+
+- **Import all** brings in every book you have the PDF of and every article at
+  once, with a progress bar you can stop. Its report lists what you had changed
+  by hand, and one button takes the book's word for all of it, or puts yours
+  back.
+- *Brought to Light*: its four adventures, each on its own, with their scenes,
+  clues, people, foes, handouts and 24 ready-made heroes.
+- *Pillars Built on Sand*: its campaign notes and five adventures, each on its
+  own, with rewards, roll tables and maps with rooms. A foe only the core book
+  prints waits blank until that book is imported.
+- The core book's setting: a journal page for each place, two maps whose pins
+  open the pages, plot hooks as clues, and the people it names.
+- Articles by Pelgrane Press and the authors, read from their own sites: heroes,
+  foes, playtest Ancestries, four adventures and optional rules, with the text
+  of those that have heroes or foes as journals. They can be taken out again, as
+  a book can.
+- A large book imports several times faster, with the scene screen open too.
+- The importer finds things by their place on the page and names whatever it
+  could not find. Its Inspect tab lets you check entry by entry.
+- **The books' pictures** have a place each: gear, weapons, Spheres and
+  Professions wear theirs, more foes and people have a portrait, each Allegiance
+  and chapter shows its own, each adventure's journal has its plot map and title
+  banner, and the rest is in a *Rules pictures* journal. The Factions tab, the
+  danger levels and the spirit world have theirs too.
+- Players pick their hero's portrait from every one you imported, the
+  Professions' figures among them, or upload their own, without the right to
+  write files: it goes in the world's folder while a GM is connected. A media
+  optimizer may change the type or size of the world's pictures, and the module
+  finds them again as the GM opens the world.
+- The six district maps are scenes with the city's pins on them, and Pelgrane's
+  two maps without labels can be imported from their own PDFs.
+- An adventure brings its own rewards for GM grants, the tests a beat asks for,
+  and its foes in a fight for each moment they come. What a book tells the GM
+  inside a clue stays with the GM, in every book.
+- A book taken out and imported again answers the links made to it, in your own
+  journals too.
+- A quick reference, Tools on the web, links to sites made for the game. A hero
+  from the hero generator or the character keeper can be read onto a sheet, a
+  stat block from the foe builder becomes a foe, and copied names or plot hooks
+  become a rollable table.
+
+**Running a scene**
+
+- A scene starts with nobody in it: only the heroes you picked for the party, or
+  those who have a player, are there. The plus on the row helps you pick them.
+- Everyone in a scene stands in one row of cards. Drag to move, press × to take
+  someone out of that scene, the eye to hide them, and + to add anyone.
+- The buttons on a card stand under the portrait, and nothing covers a face.
+- Anyone can be a spirit, in the spirit world, or both. The GM can keep a spirit
+  secret until a hero looks into the spirit world or walks into it.
+- A scene's beat can ask the heroes for a test or for points, on a card they
+  answer in chat, and can have another ending for the GM to pick.
+- What a beat asks can put an effect on the heroes, one a failed test leaves or
+  one they buy with points: a ward to blunder into, a fear, a vision.
+- A scene is one list of parts: its beats and the rooms on its map are the same
+  thing now, in one row over the stage. Paths between them can stay closed until
+  a clue is found. Any scene can hold questions for the table.
+- A clue can be meant for some of the heroes alone, and can cost Health or
+  Morale to find. A clue's sheet has three pages, and the clue drawer two.
+- Deleting a clue takes its links with it, and first names what nobody could
+  reach any more.
+- Someone hidden speaks as "Hidden"; the GM can give their name for one line.
+- When a scene ends with Refresh tokens left, a small question above the count
+  asks the GM what to do with them.
+- A scene no lead goes to can say what starts it.
+- A travel montage comes in the kinds the books print, and the GM can change
+  their parts, or give one scene parts of its own.
+
+**Rolling and fighting**
+
+- A quick reference is a Foundry rollable table, edited in its own window. Click
+  a row of the Difficulty reference to ask some or all of the heroes for a test.
+  A second reference opens beside the first where there is room.
+- One test can be held to several Difficulties, each with what it gives.
+- A foe can have more than one form, turn back what its Armor or Grit takes off
+  a hit, lend an ally Armor or Grit, and be ended by something besides its
+  Health and Morale. Its second Threshold, Armor or Grit can change its attacks.
+- One **Chase board** runs every kind of chase the books print, a race among
+  them. You drag who is in it to the pursuers or the quarry, and the rules it is
+  run by to one side or to everyone, so any mix of ways to win works, and every
+  number can be changed. A foe can be marked as a vehicle others go aboard.
+- A contest of two sides runs on the same board, with everyone's points and Malus
+  beside the name.
+- A scene's beat can hold a chase, which opens the board filled in and is set up
+  on that same board. Three of the books' own chases come with their import.
+- The module suggests no number a book leaves open: a race asks the GM for its
+  rounds before it starts, how far heroes stand from each other in a fight is
+  set on its range maps, and a winning lead, a Refresh award and an effect of
+  your own open empty.
+- Bleeding is an effect that says how much Health is lost and how often. The GM
+  can change both for one hero.
+- A bar at the top right reminds the table how often bleeding, diseases, poisons
+  and curses come round. The GM presses it as the story's time passes.
+- A fight can be a friendly bout, where nobody ends up defeated, and a battle may
+  take a person beaten as well as an empty pool.
+- As a fight begins, numbers a book gives per Hero are offered as a sum to use or
+  change.
+- A protective ward lasts until its uses run out or the scene ends, and can be
+  woven outside a fight. Corruption damage keeps growing past the table's last
+  row, and a hero healed in the same round keeps the rise in Difficulty for the
+  adventure, all as the book has it.
+- A curse can worsen stage by stage, and a disease's test can do no more than
+  hold it. Players read a curse's stages once the GM shows them.
+- A foe that a book names but does not print shows "?" for each number nobody
+  has filled in.
+- A foe's attacks, specials and pools can be dragged into another order, and its
+  sheet says when its Health or Morale is per Hero.
+- Enter or Space on a coin or portrait does what a click does.
+- Wondrous items that swap ranks or points do it by themselves while worn.
+
+**Heroes and the party**
+
+- Making a hero begins at a starting point: an Ancestry, then a new hero, a
+  ready-made one or a template. Professions and Ancestries have a designer, with
+  the pieces of every imported example to borrow. An Ancestry can also change in
+  play.
+- The hero sheet has a page for who the hero is and one for General abilities,
+  Allegiances and tokens. Health and Morale stay in sight on every page.
+- Official character sheets: save a hero on your own copy of the blank sheet, or
+  read a filled-in one, a scan or a photo included, and tick what to change. Only
+  the circles are read off a scan, no handwriting.
+- The Party sheet shows every ability as pips. Its Factions tab has every hero's
+  Allies, Enemies, Favors, Grudges and Repute side by side. Its Pools tab keeps
+  the Refresh tokens and the party's other pools, in place of the Refresh window.
+  Opened before you picked a party, it takes in only the heroes who have a player.
+- An ability for one adventure can stand in any group, go to each hero, and say
+  what its points are good for.
+- Making a hero says what each step still lacks, and *Done* works with points
+  left for play.
+- Moving points between abilities is free by the number of adventures a hero has
+  finished, which the Advancement window counts.
+- A hero who knows a friend's true name can call on it from their own sheet.
+- The GM's small view of a hero shows Thresholds, Armor, Grit and effects.
+- Every list you reorder by dragging also has two buttons for it, and answers the
+  arrow keys. The rows in Rules values can be moved too.
+
+**Look**
+
+- A window with a frame is a thing in the game: a hero, a foe, the party, an
+  item, a journal, a chase. Everything else, from a quick reference to the Style
+  window, is a plain sheet of paper you drag by any free spot.
+- A pen in a window switches between using it and changing it: on the Stage
+  Manager, the Chase board and the windows of abilities, clues and origins.
+  With the pen off nothing changes by accident.
+- Windows open at a size that fits a small screen and have pages in place of a
+  long scroll. What you are typing is kept when something else in the window
+  changes.
+- Every page of a window stands whole: only a list with no natural end scrolls.
+- A window has one header: a sheet's picture and name stand in its title bar, to
+  be changed there. The Party sheet's bar can show a scene, picked from its menu.
+- Every colour with a meaning has an icon of its own, and no two such colours
+  look alike, for colour-blind readers too.
+- Foundry's journal wears the module's look, unless you turn that off.
+- The GM sets colours, icons, paper, pictures, shapes, corners, spacing and starting
+  fonts in one Style window, with a preview, and picks from every game-icons.net
+  icon there. GUMSHOE's own sheets follow it. A look is a style you can copy, name
+  and take to another world; *Foundry default*, in the
+  dark colours of Foundry's own windows, comes beside ours.
+- What can't be changed right now stays in its place, greyed, and says why. The GM
+  can right-click it to change it anyway.
+
+**Optional rules, off to start with**
+
+- They stand in one window, a switch each, under the book or article that brings
+  them.
+- From the online articles: more dice, points on the lowest die, a best thing in
+  life that rolls again, no test at a new band, healing yourself as well as
+  others, more Refresh tokens, play without Sorcery, and sanctums the party can
+  claim and share.
+- Nine more, among them firearms, heroes who are not human, Professions of your
+  own, more kinds of magic, and Wealth on the road.
+
+**Fixed**
+
+- Reading an official sheet keeps an ability's rank when it is for Health or
+  Morale too.
+- Space presses the button that has the keyboard, instead of pausing the game.
+- A number half typed is no longer saved unfinished, or an emptied box as 0.
+- The buttons on a fight's last turn card are switched off when it ends.
+- The core book's Sorcery and Preparedness texts no longer run into each other.
+- A bonded animal's effect shows its name on every sheet.
+- What you type in a scene's settings is kept when something else changes the
+  scene before you save.
+- Long choices and buttons in GM grants are no longer cut short.
+- A pirate's portrait in Pillars Built on Sand and a letter in Brought to Light
+  import as printed; one was a dark panel, the other bare paper.
+- Someone deleted while a chase is being set up leaves its board.
+- Pressing Cancel on the list of what goes with a book takes nothing out.
+- Taking a book out tells what you have worked on from what a new version of the
+  module added, so what nobody touched goes with its book.
+
+Several people pressing at once:
+
+- A hit, a turn passed, a spend, a chase's roll, a foe's special, the last
+  temporary rank and a Faction's point each count once, however many press or
+  double-click.
+- An Undo leaves alone what was changed again since and says so, takes back what
+  is left of a gift, and gives back what a foe's special cost.
+
+Following the book:
+
+- A hero who was seriously wounded or panicked heals at half rate until Health
+  or Morale is back at 0, and days of rest add up over several rests.
+- Corruption let out is tested by the allies alone, a spend of it goes one way,
+  and a true name can end possession of your own mind.
+- A foe that turns to another form and back keeps what it has lost.
+- A poison that makes other harm worse adds to a fire and to other poisons.
+- A chase starts with whoever bolts, else with the lowest rank, a foe's included.
+- Being Exposed by a surprise ends with the first round, Sorcery can't attack
+  without a rank of Corruption, and a ward guards Health or Morale, picked as it
+  is used.
+- Players no longer click Enemy and Grudge points or give themselves Favors, and
+  five pieces of iconic gear give Grit 1 at any time.
+- A finished test's Difficulty can't be changed, and a roll takes no more points
+  than are left, and a test that was asked for is rolled once.
+- The numbers of all four books were compared with the printed page, and those
+  that differed were put right, the rewards of two adventures among them.
+
+At the table:
+
+- Every look with an ability gets an answer the player reads.
+- The clue drawer tells a way out still to be found from one nobody at the table
+  can find.
+- Cards no longer show players a scene's printed name.
+- Someone who has fallen is no longer offered the turn.
+- The keyboard stays on the button you pressed when a window redraws, and a
+  roll's window moves up as it grows, so its buttons stay on a small screen.
+- The hero sheet and the official sheet show Health, Morale and ranks past the
+  printed circles.
+- The key under a scene's map has the map's own colours.
+
+No book text or art is included: what the importer reads comes from your own
+copy and stays in your world.
+
 ## 2026.12.23
 
 The core book's rules are in: every rule that can be counted runs from the

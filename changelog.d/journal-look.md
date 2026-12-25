@@ -1,1 +1,0 @@
-Foundry's journal wears the module's look too: the frame, paper, letters, tables and links, with the open page filled in its list. Only the look changes. The Style window can keep it to the books', adventures' and heroes' journals, or turn it off.

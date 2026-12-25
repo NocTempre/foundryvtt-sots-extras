@@ -1,1 +1,0 @@
-- Someone hidden speaks as "Hidden". The GM can give their name for one line, and their eye stays shut.

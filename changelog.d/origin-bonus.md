@@ -1,1 +1,0 @@
-- A hero who keeps to the abilities an Ancestry or a Profession of the GM's own grants gets the bonus build point, whichever printed Professions they come from.

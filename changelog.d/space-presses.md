@@ -1,1 +1,0 @@
-- Space presses the button that has the keyboard in the importer and the other windows, instead of pausing the game.

@@ -1,1 +1,0 @@
-- In a contest of two sides a foe's rank counts for who goes first, and the window says that the last number is the Difficulty to meet this round.

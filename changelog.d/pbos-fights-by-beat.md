@@ -1,1 +1,0 @@
-In Pillars Built on Sand, foes who come at different moments of a scene wait in fights of their own, such as an ambush, an attack or a last escape, with as many as the book says for each Hero, and the attackers who were missing are there.

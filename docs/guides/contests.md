@@ -1,8 +1,7 @@
 # Chases, races and contests
 
-One board, **Chase**, holds every chase of the books, races too, and it opens on
-every seat. The party's heroes and the foes on the scene can be in it: put the
-foes there first.
+One board, **Chase**, holds every chase and race of the books, on every seat. The
+party's heroes and the scene's foes can be in it: put the foes there first.
 
 ## Start a chase
 
@@ -10,6 +9,8 @@ foes there first.
 
    ![](shots/chase-setup.png)
 2. Open the **Rules** tab. Press **Whoever fails is out**. Press **Everyone**.
+
+   ![](shots/chase-rules.png)
 3. Press **Start**. You see **Chase, round 1**.
 
    ![](shots/chase-first.png)

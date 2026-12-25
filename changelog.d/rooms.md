@@ -1,1 +1,0 @@
-A scene's places and its other parts are one list, in the row over the stage and on its map: press one to read it, then Go here to take the party there. Players see only the places they have been to or were shown, and a path that needs a clue stays closed until it is found. Import your adventures again, so that no place is in a scene twice.

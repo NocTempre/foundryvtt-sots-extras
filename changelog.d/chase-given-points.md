@@ -1,1 +1,0 @@
-- In a chase, points the GM gives a hero no longer have the ring of a foe's Malus.

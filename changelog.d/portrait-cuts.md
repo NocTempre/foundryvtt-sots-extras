@@ -1,1 +1,0 @@
-- Two of the portraits in Brought to Light come in without most of their hat, so a card shows the face. The portrait picker still cuts any portrait by hand.

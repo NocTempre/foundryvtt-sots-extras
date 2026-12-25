@@ -1,1 +1,0 @@
-- Each spend of Corruption goes one way only: a second press, or one by the GM and the player at once, does nothing more, and the card marks the way that was chosen. A player can also answer a card the GM spent for their hero.

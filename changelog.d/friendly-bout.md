@@ -1,1 +1,0 @@
-- A fight may be ticked as a friendly bout: nobody ends up defeated, no Refresh tokens come, and as it ends the General points spent in it can be given back (PBoS p. 138).

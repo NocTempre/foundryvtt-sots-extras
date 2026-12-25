@@ -1,1 +1,0 @@
-A clue's sheet has three pages, what it says, who finds it and where it leads, and an attack's window two. The Style window's shapes stand in two columns. None of them makes you scroll to a control on Foundry's smallest screen.

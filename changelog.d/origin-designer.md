@@ -1,1 +1,0 @@
-- Professions and Ancestries have a designer: the rules for making one with how yours stands by them, and the pieces of every imported example to borrow beside your own. It saves an item to pick when a hero is made, or to drop on a hero's sheet.

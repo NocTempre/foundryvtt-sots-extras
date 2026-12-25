@@ -1,1 +1,0 @@
-- The Undo of a foe's boost is refused once any of it has been used, so its Malus never comes back for points it spent.

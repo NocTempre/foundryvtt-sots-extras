@@ -241,7 +241,7 @@ export class OriginSheet extends WithItemPen(KeepsTyping(RedrawsParts(Handlebars
     const swapped = (/** @type {string} */ now, /** @type {string} */ field, /** @type {string} */ label) => ({ field, label: t(label), picks: [...ABILITIES.filter((a) => a.kind === "investigative" && a.key !== now), ...house, ...(now ? [{ key: now, name: linkName(now) }] : [])].map((a) => ({ id: a.key, name: a.name, on: a.key === now })) });
     const pieces = draft.pieces.map((p, at) => ({ ...p, at, spend: p.is === "spend", home: p.from ? linkName(p.from) : "", swaps: p.is === "swap" ? [swapped(p.abilities[0], "gone", "Given"), swapped(p.abilities[1], "taken", "Taken")] : [] }));
     const ref = draft.ref ? /** @type {any} */ (foundry.utils.fromUuidSync(draft.ref)) : null;
-    const sections = PIECES.filter((is) => profession || !["gear", "swap"].includes(is)).map((is) => ({ is, title: t(`Section.${is}`), pieces: pieces.filter((p) => p.is === is), list: { always: "attacks", ally: "factions" }[/** @type {string} */ (is)] ?? "" }));
+    const sections = PIECES.filter((is) => profession || is !== "gear").map((is) => ({ is, title: t(`Section.${is}`), pieces: pieces.filter((p) => p.is === is), list: { always: "attacks", ally: "factions" }[/** @type {string} */ (is)] ?? "" }));
     return {
       kinds: ORIGIN_KINDS.map((k) => ({ id: k, name: t(`Kind.${k}`), on: k === draft.kind })),
       starts: this.#examples.map((x) => ({ id: x.uuid, name: x.name })),

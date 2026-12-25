@@ -27,7 +27,7 @@ const SCENES = [{ n: 1, title: "Made-up kitchen", clues: [{ key: "a", text: "A m
 /** What an import would write for the same three, but for their ids. */
 const PLAIN = { name: "", difficulty: 0, damage: "", track: "health", leaves: "", against: "", endsKey: "", endsAt: 0, need: 1, most: 0, orCount: 0, orKey: "" };
 /** A rule of a chase as it is stored, and someone in it. */
-const ruled = (/** @type {string} */ rule, /** @type {string} */ on, says = {}) => ({ rule, on, n: null, tests: null, times: null, key: "", of: "test", join: "", since: 1, was: null, ...says });
+const ruled = (/** @type {string} */ rule, /** @type {string} */ on, says = {}) => ({ rule, on, n: null, tests: null, times: null, key: "", of: "test", join: "", since: 1, was: null, hand: false, ...says });
 const stands = (/** @type {string} */ who, /** @type {string} */ side, marks = {}) => ({ id: expect.any(String), who, side, ride: "", aboard: "", lit: false, skull: false, bolt: false, key: "", difficulty: null, ...marks });
 const USUAL = [ruled("key", "all", { key: "burglary" }), ruled("diff", "all", { n: 4 })];
 const WANT = [

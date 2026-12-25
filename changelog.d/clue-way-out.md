@@ -1,1 +1,0 @@
-The clue drawer tells a way out still to be found from one nobody at the table can find, and the Chains say who can still point the way. A line of the Chains is whole only where the party can get along all of it.

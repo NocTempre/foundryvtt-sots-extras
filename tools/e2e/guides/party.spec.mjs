@@ -42,7 +42,7 @@ test("party: add an ability for one adventure, and take ranks of it", async ({ g
   await expect(gm.locator(".sots-party [data-temporary]")).toBeInViewport({ ratio: 0.99 });
   await walkGuide(player, "party", "take-ranks-of-it");
   await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.getName("Example rafting")?.system.rating, HERO)).toBe(2);
-  await expect(gm.locator(".sots-party [data-temporary] small")).toHaveText("2 of 4 left");
+  await expect(gm.locator(".sots-party [data-temporary] th > small")).toHaveText("2 of 4 left");
 });
 
 test("party: take a hero out", async ({ gm }) => {

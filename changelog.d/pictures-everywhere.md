@@ -1,1 +1,0 @@
-- The core book's pictures have more homes: one of each faction's people on its page and beside its name in the Party sheet's Factions tab, the four soldiers beside the levels of How dangerous a foe is, a beggar's portrait, and a painting behind the spirit world where the scene has none (the Style window changes it).

@@ -1,1 +1,0 @@
-- The website opens with the importer and pictures of the module at work, and has the module's own colours, letters, banners and boxes.

@@ -1,1 +1,0 @@
-- Online articles can be taken out again with what they brought, from their site's card, as a book can. Professions and Ancestries have a group of their own in the list, and an ability one of them links to stays while it does.

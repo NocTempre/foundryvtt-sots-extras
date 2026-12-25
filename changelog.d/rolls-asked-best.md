@@ -1,1 +1,0 @@
-- A test the GM asked for in words says it was passed when a best thing in life makes it a success afterwards. Two best things picked at once on one result use up only one.

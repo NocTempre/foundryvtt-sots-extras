@@ -378,7 +378,7 @@ export async function goPart(page, at) {
 }
 
 /**
- * The scenes of every imported adventure that have two parts of one name, an article or a map's key aside: a place told of in the text and drawn on the map is one part. Counted, never named.
+ * The scenes of every imported adventure that have two parts of one name, an article or a map's key aside, but for a way in that the book itself names as the room it leads to: a place told of in the text and drawn on the map is one part. Counted, never named.
  * @param {import("@playwright/test").Page} gm
  * @returns {Promise<{scene: string, twice: number}[]>}
  */
@@ -388,8 +388,10 @@ export const placesTwice = (gm) => gm.evaluate(async () => {
   const plain = (/** @type {string} */ title) => title.toLowerCase().replace(/^[\d.\s]+/u, "").replace(/\b(?:the|a|an)\b/gu, "").replace(/[^\p{L}\d]+/gu, " ").trim();
   return g.scenes.contents.flatMap((/** @type {any} */ s) => {
     const a = s.getFlag("sots-extras", "adventure");
+    // the core book has a way of sneaking in (p. 367) named as the room it leads to (p. 372)
+    const wayIn = (/** @type {any} */ b) => a.book === "core" && b.id === "beat23";
     // a book's heading and its first subheading may have one name: two parts of the text in a row, neither of them a place
-    const parts = a ? beatsOf(a).map((/** @type {any} */ b) => ({ name: plain(b.title), place: Boolean(b.place || b.spot) })) : [];
+    const parts = a ? beatsOf(a).filter((/** @type {any} */ b) => !wayIn(b)).map((/** @type {any} */ b) => ({ name: plain(b.title), place: Boolean(b.place || b.spot) })) : [];
     const names = parts.filter((/** @type {any} */ b, /** @type {number} */ i) => b.name && !(i && parts[i - 1].name === b.name && !b.place && !parts[i - 1].place)).map((/** @type {any} */ b) => b.name);
     const twice = names.length - new Set(names).size;
     return twice ? [{ scene: `${a.book} ${a.n}`, twice }] : [];

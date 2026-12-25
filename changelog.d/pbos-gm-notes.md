@@ -1,1 +1,0 @@
-In Pillars Built on Sand, the book's bracketed notes to the GM, its marks for a core clue and its page references stay with the GM in all five adventures, and are no longer part of what players read of a clue; the same for three clues of the other books.

@@ -1,1 +1,0 @@
-- Online adventures bring the Wealth, Grudges and Enemies that they give into the rewards window, and an item that one describes comes in as Sorcerous Gear.

@@ -1,1 +1,0 @@
-- An optional rule, off to start with: the party can claim a sanctum, or several if the GM agrees, put shared abilities into its rooms and people, and spend their points while they are in it. Its numbers come from the online article.

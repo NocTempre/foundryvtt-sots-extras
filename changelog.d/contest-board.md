@@ -1,1 +1,0 @@
-A contest of two sides opens on the Chase board: drag each person to a side, see the points and the Malus they have for the test, change anything under way with the pen, and end it there. Bolting is for chases alone, and a foe pays for its tests straight from its Malus.

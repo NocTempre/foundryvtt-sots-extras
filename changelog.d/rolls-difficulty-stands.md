@@ -1,1 +1,0 @@
-- The Difficulty on the card of a finished test can no longer be changed. Left blank, it is still the GM's to set there.

@@ -1,1 +1,0 @@
-Rules values and the Style window ask before you close them on changes that aren't saved. Saving the rules values keeps what another GM saved meanwhile, a window's pages can be turned by keyboard, and Left blank says which page each value is on.

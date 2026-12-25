@@ -1,1 +1,0 @@
-- A question that needs an answer stays open until you give one.

@@ -1,1 +1,0 @@
-Every sheet has the same frame: its title bar takes the colour of what it is about, its title light or dark, whichever reads, one pen on it turns editing on, and its corner sizes it. A roll’s header shows the ability and whose it is, so its window no longer says the name twice, and the buttons at the bottom stay in reach when it is short. The Style window has the frame's look.

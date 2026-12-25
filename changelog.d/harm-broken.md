@@ -1,1 +1,0 @@
-- A hero who turns traitor in place of breaking stays in the fight, and a break that was counted can be undone from its card.

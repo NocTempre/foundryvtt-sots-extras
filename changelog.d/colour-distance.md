@@ -1,1 +1,0 @@
-No two colours with a meaning look alike any more, for colour-blind readers too: General, Sentinel, heroes, allies, the Lifestyle ring, the sanctum, good news and the tools' title bars each moved a little. The Style window warns when a colour of your own comes too close to another.

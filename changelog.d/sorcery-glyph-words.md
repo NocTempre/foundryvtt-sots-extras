@@ -1,1 +1,0 @@
-- A glyph's line says which ability spots it, gets past it for a scene or disarms it for good.

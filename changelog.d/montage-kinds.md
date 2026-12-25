@@ -1,1 +1,0 @@
-A travel montage comes in the kinds the books print, one told by three players and one each player tells alone. Their parts are a table in Rules values, and a scene or a beat can have parts of its own.

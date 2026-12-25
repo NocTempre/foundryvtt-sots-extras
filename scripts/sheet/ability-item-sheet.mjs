@@ -78,6 +78,8 @@ export class AbilityItemSheet extends WithItemPen(KeepsTyping(RedrawsParts(Handl
       special: item.system.kind === "special" ? this.#special(item) : null,
       isAttack: item.system.kind === "attack",
       kinds: Object.fromEntries(KINDS.map((k) => [k, t(`Kind.${k}`)])),
+      isTalent: item.system.kind === "talent",
+      named: Object.fromEntries(ABILITIES.filter((a) => a.kind !== "track").map((a) => [a.key, a.name])),
       combat: Object.fromEntries(ABILITIES.filter((a) => a.kind === "general").map((a) => [a.key, a.name])),
       bands: Object.fromEntries(getTable("ranges").flatMap((r, i) => (r.name ? [[i + 1, String(r.name)]] : []))),
       tracks: Object.fromEntries(TRACKS.map((tr) => [tr.key, tr.name])),

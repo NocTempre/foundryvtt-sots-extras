@@ -688,6 +688,7 @@
         "talent": "{book}: Talents"
       },
       "KindLabel": "Kind",
+      "OtherName": "Another name for",
       "Kind": {
         "special": "Special",
         "attack": "Attack",

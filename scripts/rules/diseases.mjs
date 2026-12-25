@@ -56,6 +56,12 @@ export async function askTest(item, times = 1) {
   await post(item.parent, t(times > 1 ? "DueTimes" : "Due", { name: item.parent.name, item: item.name, n: times }), buttons, { kind: "resist", actor: item.parent.uuid, item: item.uuid, n: times });
 }
 
+/** Whether a card still asks for the test against an affliction. */
+export const isAsked = (/** @type {any} */ item) => /** @type {any[]} */ (game.messages?.contents ?? []).some((m) => {
+  const card = /** @type {Card|undefined} */ (m.getFlag(MODULE_ID, FLAG));
+  return card?.kind === "resist" && card.item === item.uuid && !card.done;
+});
+
 /**
  * Time has gone by: each disease that moves in it asks its hero for the test.
  * @param {any[]} actors

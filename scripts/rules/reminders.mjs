@@ -11,7 +11,7 @@ import { closestTo } from "../find.mjs";
 import { minutesSaid, words } from "../text.mjs";
 import { boardAsked } from "../sheet/board.mjs";
 import { sync } from "./undo.mjs";
-import { askTest } from "./diseases.mjs";
+import { askTest, isAsked } from "./diseases.mjs";
 import { bleedOf, loseBlood } from "./defeat.mjs";
 import { BLEEDS } from "./effects.mjs";
 import { fitting, timeOf } from "./reminder-math.mjs";
@@ -75,7 +75,20 @@ async function press(/** @type {Event} */ event) {
   if (reminder === "open") void actor?.sheet.render(true);
   if (!game.user?.isGM || !actor) return;
   if (reminder === "lose") await loseBlood(actor, asked);
-  if (reminder === "ask") await askTest(sync(String(item)));
+  const ail = reminder === "ask" ? sync(String(item)) : null;
+  if (!ail) return;
+  if (isAsked(ail)) void ui.notifications?.info(t("Waits", { name: actor.name, item: ail.name }));
+  else await askTest(ail);
+}
+
+/** Escape shuts the list, and does not reach Foundry, which would open its menu. */
+function shut(/** @type {KeyboardEvent} */ event) {
+  const more = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.currentTarget).querySelector(".sots-reminders-more"));
+  if (event.key !== "Escape" || !open || !more || more.hidden) return;
+  event.preventDefault();
+  event.stopPropagation();
+  more.click();
+  more.focus();
 }
 
 /** Nothing to remind of: the next bar starts with its list shut. */
@@ -104,6 +117,7 @@ async function show() {
       el.addEventListener("click", (event) => {
         void press(event);
       });
+      el.addEventListener("keydown", shut);
     }
     cut = -1;
     placeReminders();

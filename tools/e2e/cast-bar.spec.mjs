@@ -188,6 +188,44 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
   }
 });
 
+test("a scene starts blank while nobody is in the party, and the plus says to pick them", async ({ gm }) => {
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id, played: g.actors.filter((/** @type {any} */ a) => a.type === "pc" && a.hasPlayerOwner).length };
+  });
+  test.skip(was.played > 0, "the world's players have heroes of their own");
+  let unparty = () => Promise.resolve();
+  try {
+    await clearMade(gm, NAME, HEROES[0]);
+    const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up quay", clues: [] }]);
+    const id = await gm.evaluate(async (name) => String((await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc" })).id), HEROES[0]);
+    unparty = await asParty(gm, []);
+    await gm.evaluate((scene) => /** @type {any} */ (game).scenes.get(scene).activate(), made.scenes[0]);
+    const bar = gm.locator("#sots-extras-dashboard .sots-screen-foot");
+    const plus = bar.locator("[data-action=castOpen]");
+    await expect(plus).toHaveText("Pick the party's heroes");
+    await expect(bar.locator(".sots-screen-tile")).toHaveCount(0);
+    await bar.screenshot({ path: "aia-tmp/shots/cast-bar-blank.png" });
+
+    // the heroes of the world stand in a group of their own, before everyone else
+    await plus.click();
+    const group = bar.locator(".sots-screen-add-rows section", { has: gm.locator("h5", { hasText: "Heroes" }) });
+    await gm.screenshot({ path: "aia-tmp/shots/cast-bar-blank-open.png" });
+    await group.locator(`[data-uuid="Actor.${id}"]`).click();
+    await expect(bar.locator(".sots-screen-tile.is-hero .sots-screen-name")).toHaveText([HEROES[0]]);
+    await expect(plus).toHaveText("");
+  } finally {
+    await unparty();
+    await clearMade(gm, NAME, HEROES[0]);
+    await gm.evaluate(async (w) => {
+      const g = /** @type {any} */ (game);
+      await g.scenes.get(w.active)?.activate();
+      await g.settings.set("sots-extras", "stage", w.stage);
+      await g.settings.set("sots-extras", "dashboard", w.dashboard);
+    }, was);
+  }
+});
+
 test("the row of cards and the question about leftover tokens stay clear of the sidebar as it opens and shuts", async ({ gm }) => {
   const TALE = "sots-extras wide adventure";
   const heroes = ["Ada", "Bo", "Cleo", "Dov"].map((n) => `sots-extras wide ${n}`);

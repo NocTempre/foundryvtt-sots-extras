@@ -36,6 +36,7 @@
       "NotesHint": "Notes for this scene, kept with the table's progress.",
       "Cast": {
         "Add": "Add someone to this scene, or drop an actor on this row",
+        "First": "Pick the party's heroes",
         "Find": "Find by name",
         "None": "No one by that name.",
         "Leave": "Take {name} out of this scene",
@@ -48,6 +49,7 @@
         "Group": {
           "adventure": "This adventure",
           "party": "Party",
+          "heroes": "Heroes",
           "all": "All actors"
         }
       },

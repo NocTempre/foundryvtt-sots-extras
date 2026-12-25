@@ -13,7 +13,7 @@ import { screenParts } from "../adventure/scene-edit.mjs";
 import { stepBeat } from "../adventure/scene-flag.mjs";
 import { adventures as adventureJournals, idOf } from "../adventure/scenes.mjs";
 import { actorWith } from "../find.mjs";
-import { heroesHere, isUnseen } from "../party.mjs";
+import { heroesHere, isUnseen, partyHeroes } from "../party.mjs";
 import { scarView } from "../rules/scars.mjs";
 import { words } from "../text.mjs";
 import { publish } from "./board.mjs";
@@ -24,7 +24,7 @@ import { coreOwed, finders, foundBy, halves, isAdrift, isOpen, linkNames, tries 
 import { told, toldBeat, viewedOf } from "./screen-map.mjs";
 import { cluesIn, endingOf, standing, stateOf } from "./standing.mjs";
 import { abilityNames, heroes, tokensOf } from "./table-heroes.mjs";
-import { progressOf, scenesOf, setStage, tableOn } from "./table-record.mjs";
+import { isApart, progressOf, running, scenesOf, setStage, tableOn } from "./table-record.mjs";
 
 const t = words("Dashboard");
 const s = words("Screen");
@@ -60,9 +60,15 @@ function elsewhereOf(/** @type {any} */ current) {
   return current.scene && board && board.id !== current.scene && !onBoard ? String(board.name) : "";
 }
 
+/** The scene the running adventure is at, by its title. */
+function titleAtTable() {
+  const journal = running();
+  return String(viewedOf(scenesOf(journal), tableOn(journal, progressOf(idOf(journal))), null)?.title ?? "");
+}
+
 /**
  * Where the adventure stands: its scenes, who is there, and what they know.
- * @param {any} journal the running adventure's; it has a scene at least
+ * @param {any} journal the adventure's on the screen; it has a scene at least
  * @param {GmSeat} seat
  */
 function readTable(journal, seat) {
@@ -87,8 +93,8 @@ function readTable(journal, seat) {
     current,
     scene,
     doc: /** @type {any} */ (game.scenes?.get(scene.scene)),
-    prepping: scene !== current,
-    elsewhere: elsewhereOf(current),
+    prepping: scene !== current || isApart(journal),
+    elsewhere: elsewhereOf(current) || (isApart(journal) ? titleAtTable() : ""),
     table,
     looker: table.find((h) => h.id === seat.looking),
     names,
@@ -168,6 +174,8 @@ function peopleView(/** @type {Table} */ f, /** @type {Stage} */ stage, /** @typ
   const finds = foundBy(f.all.values(), progress.found);
   return {
     cast: castCards(doc, stage.speaker?.uuid, true),
+    // the plus says what it is for until someone is in the party
+    nobody: !partyHeroes().length,
     adding: seat.adding.open ? { groups: offered(doc, peopleOf(scenes.flatMap((x) => [...x.cast, ...x.foes]), journal).map((p) => p.uuid)) } : null,
     // the lines the book has read aloud, each presented with who says it
     lines: (scene.readaloud ?? []).map((/** @type {any} */ l, /** @type {number} */ i) => {
@@ -263,7 +271,7 @@ function cluesView(/** @type {Table} */ f) {
 
 /**
  * What the GM's seat shows, and the stage and the clue board kept in step with it.
- * @param {any} journal the running adventure's, or null
+ * @param {any} journal the adventure's on the screen, or null
  * @param {Stage} stage
  * @param {GmSeat} seat
  */
@@ -272,8 +280,10 @@ export async function gmView(journal, stage, seat) {
   if (!journal) return { empty: true, bare: adventureJournals().filter((/** @type {any} */ j) => !scenesOf(j).length).map((/** @type {any} */ j) => ({ id: j.id, name: j.name })) };
   const f = readTable(journal, seat);
   const { hints } = seatsRead(f, f.scene);
-  await publish(journal.id, boardOf(f.scenes, f.progress.found, ledOf(f), { from: (_c, title, x) => fromOf(x, title), who: (k) => heroName(f, k) }));
-  await keepStage(f, stage);
+  if (!isApart(journal)) {
+    await publish(journal.id, boardOf(f.scenes, f.progress.found, ledOf(f), { from: (_c, title, x) => fromOf(x, title), who: (k) => heroName(f, k) }));
+    await keepStage(f, stage);
+  }
   return {
     empty: false,
     ...placeView(f),

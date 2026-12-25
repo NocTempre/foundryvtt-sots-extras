@@ -1,0 +1,1 @@
+- An empty tick box is an outline in every window, whichever interface Foundry wears, and the word beside it can be read.

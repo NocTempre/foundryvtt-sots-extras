@@ -29,7 +29,7 @@ import { gmHere, onRelay, relay } from "../relay.mjs";
 import { heroesHere, isUnseen } from "../party.mjs";
 import { art, castCards, heardAs, initial, leave, place, turnEye, wireBar } from "./cast-bar.mjs";
 import { placeCarousel } from "./carousel.mjs";
-import { DASHBOARD, STAGE, adventures, onScreen, progressOf, running, saveProgress, scenesOf, setStage, stageNow, tableOn } from "./table-record.mjs";
+import { DASHBOARD, STAGE, adventures, atHand, isApart, onScreen, prepare, progressOf, running, saveProgress, scenesOf, setStage, stageNow, tableOn } from "./table-record.mjs";
 import { abilityNames, heroes, looksOf, tokensOf } from "./table-heroes.mjs";
 import { dropHint } from "../frame.mjs";
 import { gmMap, playerMap, told, toldBeat, trailOf, viewedOf } from "./screen-map.mjs";
@@ -379,9 +379,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     return String((journal && this.#viewed(journal)?.scene) ?? "");
   }
 
-  /** @returns {any} the adventure the screen runs */
+  /** @returns {any} the adventure on the screen: the one that runs, or another the GM prepares */
   #adventure() {
-    return game.user?.isGM ? running() : null;
+    return game.user?.isGM ? atHand() : null;
   }
 
   /**
@@ -390,6 +390,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    * @param {string} id the adventure journal's id
    */
   async runAdventure(id) {
+    if (game.user?.isGM) prepare("");
     if (!game.user?.isGM || id === running()?.id || adventures().every((/** @type {any} */ j) => j.id !== id)) return;
     this.#prep = null;
     this.#looking = "";
@@ -433,7 +434,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
 
   /** The scene the table is on, once play has come to one, with where it stands there. */
   #atTable() {
-    const journal = this.#adventure();
+    const journal = game.user?.isGM ? running() : null;
     if (!journal) return null;
     const id = idOf(journal);
     const progress = progressOf(id);
@@ -476,7 +477,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       const name = key.startsWith(ALLY) ? allegianceName(key.slice(ALLY.length)) : abilityNames()[key];
       if (!hero || !name || !(key.startsWith(ALLY) ? hero.allies.includes(key.slice(ALLY.length)) : (hero.ratings[key] ?? 0) > 0)) return;
       const { gives, asks } = at ? lookWith(hero, key, at.clues, at.known, owedFor(at, key)) : { gives: [], asks: [] };
-      for (const c of gives) await this.#reveal(c.id, heroId);
+      for (const c of gives) await this.#reveal(c.id, heroId, running());
       const known = { name: hero.name, ability: name };
       // one meant for some of the heroes is told to its finder alone
       const own = gives.filter((c) => c.meant?.length);
@@ -1093,7 +1094,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   async showScene(n) {
     const journal = this.#adventure();
     const now = tableOn(journal, progressOf(idOf(journal))) ?? scenesOf(journal)[0]?.n;
-    this.#prep = n === now ? null : n;
+    this.#prep = n === now && !isApart(journal) ? null : n;
     await this.render({ force: true });
   }
 
@@ -1115,9 +1116,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /**
    * @param {string} clue
    * @param {{by?: string}|null} mark
+   * @param {any} [journal] the adventure it is found in: the one on the screen unless named
    */
-  async #mark(clue, mark) {
-    const journal = this.#adventure();
+  async #mark(clue, mark, journal = this.#adventure()) {
     if (!journal) return;
     const id = idOf(journal);
     const progress = progressOf(id);
@@ -1172,23 +1173,25 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    * A clue found, by a hero when one is named.
    * @param {string} clue
    * @param {string} by
+   * @param {any} [journal] the adventure it is found in: the one on the screen unless named
    */
-  async #reveal(clue, by) {
+  async #reveal(clue, by, journal = this.#adventure()) {
     // a hero who finds a clue holds a copy of its world Clue, which marks it found here too
     const hero = by ? game.actors?.get(by) : null;
-    const world = this.#worldClue(clue);
+    const world = this.#worldClue(clue, journal);
     const { giveClue } = await import("../adventure/found.mjs");
     if (world && hero && (await giveClue(world, [hero])).length) return;
-    await this.#mark(clue, by ? { by } : {});
+    await this.#mark(clue, by ? { by } : {}, journal);
   }
 
   /**
-   * The world Clue a key on the screen names, in the running adventure's book.
+   * The world Clue a key on the screen names, in its adventure's book.
    * @param {string} clue
+   * @param {any} [journal] the adventure: the one on the screen unless named
    * @returns {any}
    */
-  #worldClue(clue) {
-    const book = String(this.#adventure()?.getFlag(MODULE_ID, "adventure") ?? "");
+  #worldClue(clue, journal = this.#adventure()) {
+    const book = String(journal?.getFlag(MODULE_ID, "adventure") ?? "");
     return book ? game.items?.find((/** @type {any} */ i) => i.type === CLUE && String(i.system.book) === book && String(i.system.key || i.id) === clue) : null;
   }
 
@@ -1333,22 +1336,25 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
 }
 
 /**
- * Shows on the screen the adventure's Scene the GM views in Foundry, and runs that adventure.
+ * Shows on the screen the adventure's Scene the GM views in Foundry, and runs that adventure unless this GM is only preparing it.
  * @param {any} scene
  */
 async function openOnScreen(scene) {
   const a = scene?.getFlag(MODULE_ID, "adventure");
   if (!a || adventures().every((/** @type {any} */ j) => j.id !== a.journal)) return;
   const app = /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard")) ?? new DashboardApp();
-  await app.runAdventure(a.journal);
+  if (a.journal !== atHand()?.id) await app.runAdventure(a.journal);
   await app.showScene(Number(a.n));
 }
 
 /**
- * Opens a Scene of an adventure on the stage with the pen on, to change its beats: to prepare it, where the table is elsewhere.
+ * Opens a Scene of an adventure on the stage with the pen on, to change its beats. Where the table is elsewhere, in another adventure too,
+ * the scene is only prepared: nothing the players see moves.
  * @param {any} scene
  */
 export async function editOnStage(scene) {
+  const id = String(scene.getFlag(MODULE_ID, "adventure")?.journal ?? "");
+  prepare(isApart(game.journal?.get(id)) ? id : "");
   await scene.view();
   await openOnScreen(scene);
   await screen()?.setBoard(false);

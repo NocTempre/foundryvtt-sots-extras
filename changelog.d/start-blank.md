@@ -1,0 +1,1 @@
+- A scene starts with nobody in it: only the heroes picked for the party, or those who have a player, are there. Until then the plus on the scene's bar says to pick the party's heroes, and lists the world's heroes in a group of their own.

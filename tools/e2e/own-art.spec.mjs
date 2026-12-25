@@ -139,7 +139,7 @@ test("a picture an optimizer gave another type and size shows wherever it was, i
       const actor = await Actor.create({ name, type: "npc", img: src, prototypeToken: { texture: { src } }, items: [{ name, type: "sots-extras.ability", img: src }] });
       const item = await Item.create({ name, type: "sots-extras.ability", img: src });
       const journal = await JournalEntry.create({ name, flags: { "sots-extras": { ribbon: src } }, pages: [{ name, type: "image", src }, { name, type: "text", text: { content: `<p><img src="${src}"></p>` } }] });
-      const scene = await Scene.create({ name, width: 1200, height: 800, padding: 0, flags: { "sots-extras": { picture: { src, spots: boxes } } } });
+      const scene = await Scene.create({ name, width: 1200, height: 800, padding: 0, tokenVision: false, flags: { "sots-extras": { picture: { src, spots: boxes } } } });
       for (const level of scene.levels) await level.update({ "background.src": src });
       await scene.createEmbeddedDocuments("Token", [(await actor.getTokenDocument({ x: 100, y: 100 })).toObject()]);
       return [actor, item, journal, scene].map((d) => String(d.uuid));

@@ -55,8 +55,6 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
   const kept = await gm.evaluate(() => ({ stage: /** @type {any} */ (game).settings.get("sots-extras", "stage"), dashboard: /** @type {any} */ (game).settings.get("sots-extras", "dashboard") }));
   try {
     await tidyUp(gm);
-    // the title scene's opening shows on the stage alone, and the world may stand on the map or the board
-    await gm.evaluate((stage) => /** @type {any} */ (game).settings.set("sots-extras", "stage", { ...stage, mode: "stage" }), kept.stage);
     await gm.evaluate(async ([journal, scenes, clue, other]) => {
       const F = /** @type {any} */ (foundry);
       await F.documents.JournalEntry.create({ name: other.journal });

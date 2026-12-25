@@ -509,7 +509,7 @@ export async function openParty(tab) {
   if (sheet.minimized) await sheet.maximize();
 }
 
-/** Follows what the sheet shows beside the party and its heroes: the rules' tables, and the running adventure with its clues and its own list. */
+/** Follows what the sheet shows beside the party and its heroes: the rules' tables, and the running adventure with its clues and its own list, and the pages the factions' pictures are on. */
 export function registerPartySheet() {
   const redraw = foundry.utils.debounce(() => {
     for (const app of foundry.applications.instances.values()) if (app instanceof PartySheet) void app.render();
@@ -527,5 +527,5 @@ export function registerPartySheet() {
       if (item.type === CLUE) redraw();
     });
   }
-  for (const hook of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createScene", "updateScene", "deleteScene"]) Hooks.on(/** @type {any} */ (hook), redraw);
+  for (const hook of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage", "createScene", "updateScene", "deleteScene"]) Hooks.on(/** @type {any} */ (hook), redraw);
 }

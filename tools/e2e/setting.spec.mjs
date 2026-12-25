@@ -13,6 +13,8 @@ const file = process.env.SOTS_PDF_CORE;
 const SHOTS = "aia-tmp/shots/setting";
 const HAND = "sots-extras hand-made place";
 const BOOK = { id: "core", label: "Swords of the Serpentine", file };
+/** The city's map without labels, a PDF of its own; its step is left out without it. */
+const CITY = { id: "citymap", label: "City map without labels", file: process.env.SOTS_PDF_CITYMAP };
 const register = /** @type {{entries: Record<string, any>}} */ (JSON.parse(fs.readFileSync("register/core.json", "utf8")));
 /** What each paragraph of the setting on the rules list lands on. */
 const shows = /** @type {Record<string, string[]>} */ (JSON.parse(fs.readFileSync("tests/coverage/setting.json", "utf8")));
@@ -103,7 +105,7 @@ test("the setting imports as pages, maps, clues and people, and a second import 
   "@core.318.10", "@core.318.13", "@core.318.18", "@core.320.1", "@core.320.4", "@core.320.5", "@core.321.2", "@core.321.2.2", "@core.321.10",
   "@core.321.14", "@core.322.1", "@core.322.6", "@core.323.6", "@core.324.1", "@core.324.6", "@core.325.5", "@core.326.1", "@core.327.1",
   "@core.327.2", "@core.327.4", "@core.327.9", "@core.328.1", "@core.328.5", "@core.328.5.2", "@core.331.1", "@core.334.1", "@core.337.1.2",
-  "@core.353.1", "@antagonist.book-art.3", "@antagonist.book-art.19",
+  "@core.353.1",
 ] }, async ({ gm, player }) => {
   test.skip(!file, "SOTS_PDF_CORE names the user's own core book PDF");
   test.setTimeout(1_800_000);
@@ -112,8 +114,17 @@ test("the setting imports as pages, maps, clues and people, and a second import 
   test.skip(had, "the world holds the core book: this takes it out");
   const was = await gm.evaluate(() => /** @type {any} */ (game).scenes.active?.id ?? null);
   const paused = await gm.evaluate(() => Boolean(/** @type {any} */ (game).paused));
+  /** The pages the pins of the map without labels open, null without the map. */
+  const cityPins = () => gm.evaluate((id) => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "import")?.book === id)?.notes.contents.map((/** @type {any} */ n) => n.page?.uuid ?? "").sort() ?? null, CITY.id);
+  // before the book whose pages its pins open
+  const cityFirst = Boolean(CITY.file) && (await cityPins()) === null;
   try {
+    if (cityFirst) {
+      await importBook(gm, CITY);
+      expect(await cityPins(), "no pin that opens nothing").toEqual([]);
+    }
     await importBook(gm, BOOK);
+    if (cityFirst) expect(await cityPins(), "the pins come with the book").toEqual(await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "import")?.id === "core.chapter2").notes.contents.map((/** @type {any} */ n) => n.page.uuid).sort()));
     const first = await made(gm);
 
     await test.step("a page a place, listed in groups, each heading the register lists", () => {
@@ -257,6 +268,7 @@ test("the setting imports as pages, maps, clues and people, and a second import 
     if (paused) await gm.evaluate(() => /** @type {any} */ (game).togglePause(true, { broadcast: true }));
     await settled([gm, player]);
     await cleanup(gm, "core");
+    if (cityFirst) await cleanup(gm, CITY.id);
   }
 });
 

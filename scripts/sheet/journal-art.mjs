@@ -9,6 +9,28 @@ import { pickJournalArt } from "./art-picker.mjs";
 import { sceneOfPicture } from "../adventure/handouts.mjs";
 
 /**
+ * Shows the ribbon once it has loaded. The browser would hold the open page
+ * where it was on screen, and so slide its top under the grown header.
+ * @param {HTMLImageElement} img
+ * @param {HTMLElement} element
+ */
+async function unroll(img, element) {
+  img.hidden = true;
+  try {
+    await img.decode();
+  } catch {
+    // no such picture, or another took its place while it loaded
+    return;
+  }
+  const holders = /** @type {HTMLElement[]} */ ([...element.querySelectorAll(".journal-entry-content, .journal-entry-pages")]);
+  for (const el of holders) el.style.overflowAnchor = "none";
+  img.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    for (const el of holders) el.style.overflowAnchor = "";
+  }));
+}
+
+/**
  * @param {any} app a journal entry's sheet
  * @param {HTMLElement} element
  */
@@ -19,8 +41,11 @@ function dress(app, element) {
   const ribbon = String(entry.getFlag(MODULE_ID, "ribbon") ?? "");
   const header = element.querySelector(".journal-header");
   if (ribbon && header) {
-    const img = header.querySelector(".sots-journal-ribbon") ?? header.insertBefore(Object.assign(document.createElement("img"), { className: "sots-journal-ribbon", alt: "" }), header.firstChild);
-    if (img.getAttribute("src") !== ribbon) img.setAttribute("src", ribbon);
+    const img = /** @type {HTMLImageElement|null} */ (header.querySelector(".sots-journal-ribbon")) ?? header.insertBefore(Object.assign(document.createElement("img"), { className: "sots-journal-ribbon", alt: "" }), header.firstChild);
+    if (img.getAttribute("src") !== ribbon) {
+      img.setAttribute("src", ribbon);
+      void unroll(img, element);
+    }
   }
   // the GM picks the header
   if (game.user?.isGM && header && !header.querySelector(".sots-journal-pick")) {

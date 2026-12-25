@@ -10,7 +10,7 @@ const HERO = "sots-extras weapons hero";
 const WEAPON = "sots-extras rapier";
 const PICTURE = "icons/svg/sword.svg";
 
-test("an attack item dropped on Warfare is the hero's weapon, and its modifier is offered", { tag: ["@core.68.8", "@core.132.8"] }, async ({ gm }) => {
+test("an attack item dropped on Warfare is the hero's weapon, and its modifier is offered", { tag: ["@core.68.8", "@core.132.8", "@antagonist.book-art.20"] }, async ({ gm }) => {
   try {
     const uuid = await gm.evaluate(async ([hero, weapon, img]) => {
       const g = /** @type {any} */ (game);
@@ -53,6 +53,9 @@ test("an attack item dropped on Warfare is the hero's weapon, and its modifier i
     const sheet = gm.locator(".sots-ability-sheet");
     // its picture stands on its sheet
     await expect(sheet.locator("[data-action=picture] img")).toHaveAttribute("src", PICTURE);
+    // which says what a click on it does
+    await sheet.locator("[data-action=picture]").hover();
+    await expect(gm.locator("#tooltip")).toHaveText("Picture: click to change");
     await toPageOf(sheet.locator("[name='system.damage.modifier']"));
     await sheet.locator("[name='system.damage.modifier']").fill("3");
     await sheet.locator("[name='system.damage.modifier']").press("Tab");

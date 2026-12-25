@@ -2058,6 +2058,10 @@
   border: 0;
 }
 
+.sots-extras-journal .sots-journal-ribbon[hidden] {
+  display: none;
+}
+
 .sots-extras-journal .sots-journal-pick {
   width: auto;
   margin-top: var(--sots-extras-space-5);

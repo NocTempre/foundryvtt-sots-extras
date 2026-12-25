@@ -26,7 +26,7 @@ const cleanup = (gm) =>
     for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "JournalEntry" && x.getFlag("sots-extras", "book") === "lf")) await f.delete();
   });
 
-test("Losing Face is named, and its foes and pregens land on their sheets; a second import updates them", { tag: ["@lf.31.1", "@antagonist.book-art.8"] }, async ({ gm }) => {
+test("Losing Face is named, and its foes and pregens land on their sheets; a second import updates them", { tag: ["@lf.31.1", "@antagonist.book-art.15"] }, async ({ gm }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
   await cleanup(gm);
   // the art an import sets, put back afterwards
@@ -249,6 +249,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     // in its own shape, so no bars stand beside it
     await expect.poll(() => ribbon.evaluate((/** @type {HTMLImageElement} */ i) => Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight))).toBeLessThan(0.05);
     await expect(journalSheet.locator(`.journal-entry-page.sots-handout[data-page-id="${handoutId}"] img`)).toBeVisible();
+    // and the page asked for opens at its top, below the header the ribbon made taller
+    await expect.poll(() => journalSheet.evaluate((el, id) => /** @type {HTMLElement} */ (el.querySelector(`.journal-entry-page[data-page-id="${id}"]`)).getBoundingClientRect().top - /** @type {HTMLElement} */ (el.querySelector(".journal-header")).getBoundingClientRect().bottom, handoutId)).toBeGreaterThan(-2);
     await gm.screenshot({ path: "aia-tmp/shots/session/journal.png" });
     await gm.evaluate(() => /** @type {any} */ (game).journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") === "lf").sheet.close());
     // the book's Allegiances fill their compendium once, and every pregen's Allegiance links to one

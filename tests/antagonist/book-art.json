@@ -1,0 +1,147 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Taking the core book out and importing it again leaves pictures missing or doubled, and a hero's Eel Blade without its own.",
+    "state": "holds",
+    "tried": "tools/e2e/book-art.spec.mjs takes Pillars out and brings it in again: the same documents and pictures, and the core book's untouched. tools/e2e/take-out-core.spec.mjs does it with the core book. The files stay on the server, so a hero's item keeps its picture."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "A second import undoes or doubles what the GM changed: an item's picture, a page renamed, moved or deleted, a danger level's picture.",
+    "state": "holds",
+    "tried": "tools/e2e/book-art.spec.mjs changes, renames, moves and unticks, and imports again: all stay, nothing is doubled. A page the GM deleted comes back, as every imported page does; unticking it leaves it out."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "A faction shows a figure of another foe.",
+    "state": "holds",
+    "tried": "Each figure checked by hand against its page and the name printed there: all twelve are of the faction's own people."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "The staff's picture or name takes in the heading of the item below it.",
+    "state": "holds",
+    "tried": "The register reads the two items apart, by column. The run-on name was in the caption written for the antagonist's packet alone."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "A player finds plot maps, handouts or the GM's pictures through the picture picker.",
+    "state": "holds",
+    "tried": "tools/e2e/book-art.spec.mjs opens the picker as a player and compares what it offers."
+  },
+  {
+    "n": 6,
+    "kind": "misread",
+    "case": "A player's portrait picker offers covers, banners and paper, but no portraits, so it looks broken.",
+    "state": "declined",
+    "reason": "A player is offered only what gives nothing of the adventures away, and what the GM has shown. Whether the Professions' figures should be added is a question for the owner."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "The pins of a district map are off: one stands in open water.",
+    "state": "holds",
+    "tried": "Compared by hand with the city's map: the book prints that number, and the district's name, in the water there."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "A map without labels imported before the core book has no pins, or pins that open nothing.",
+    "state": "holds",
+    "tried": "The import says that its pins come with the core book, and that import sets them. tools/e2e/setting.spec.mjs has a step for it, new with this list; tools/e2e/book-art.spec.mjs has the other order."
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "A world without the core book shows broken pictures in the Factions tab, the danger levels, the spirit world and the picker.",
+    "state": "holds",
+    "tried": "tools/e2e/importer.spec.mjs and tools/e2e/pbos-import.spec.mjs run without it with a clean console, and the danger levels were seen live without pictures."
+  },
+  {
+    "n": 10,
+    "kind": "misread",
+    "case": "The import list has rows that read alike, so nobody can tell which picture to untick.",
+    "state": "flaw",
+    "test": "tools/e2e/book-art.spec.mjs",
+    "failed": "Not run on the old code yet. Seen in the live pictures of Dec 25: four rows \"Picture, p. 156\". Read from the register: two pairs of handouts too."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Unticking a faction's figure makes the chapter's scene its face.",
+    "state": "declined",
+    "reason": "The tab shows the first picture page of the faction's entry, and that scene is printed on the faction's own page. The GM changes it there."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "The Factions tab does not follow when a faction's picture page changes.",
+    "state": "flaw",
+    "test": "tools/e2e/party-factions.spec.mjs",
+    "failed": "Not run on the old code yet. Read in the code: the tab listened to journals, not to their pages, and the test had to draw the sheet again itself."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "The Factions tab can't be read with a usual party on a small screen.",
+    "state": "holds",
+    "tried": "Drawn with the module's own template and styles for six heroes: every name and point reads at 720 pixels. tools/e2e/party-factions.spec.mjs runs it live."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "The danger levels cut their last column, or a cleared picture shows as broken.",
+    "state": "holds",
+    "tried": "It was cut when the antagonist's picture was taken; the window has opened wider since, seen live. A cell without a picture draws none."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "A chapter's picture page opens with its top out of sight, the heads cut off.",
+    "state": "flaw",
+    "test": "tools/e2e/importer.spec.mjs",
+    "failed": "Not run on the old code yet. Seen in the live pictures of Dec 25: the page stood under the header. A page built the same way in Chromium moved up by the banner's height, 160 pixels, once the banner loaded."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "The spirit world's painting covers a scene's own picture, or stays after coming back.",
+    "state": "holds",
+    "tried": "tools/e2e/spirit.spec.mjs checks a scene with a picture and one without, for the GM and the player, and the way back."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Abelia Spina and Judge Lorenzo Spina each have two pictures, so one is on the wrong person.",
+    "state": "holds",
+    "tried": "The book prints each twice, as two foes with a picture each; checked by hand against the pages."
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "The report shows a picture the GM kept as two file paths, which say nothing.",
+    "state": "flaw",
+    "test": "tools/e2e/book-art.spec.mjs",
+    "failed": "Not run on the old code yet. Seen in the live pictures of Dec 25: two paths side by side."
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "After a book is taken out its pictures are still in the picker, so it seems to have failed.",
+    "state": "declined",
+    "reason": "The window that takes a book out says that its pictures stay on the server."
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "Nothing says that a click on a weapon's picture changes it.",
+    "state": "flaw",
+    "test": "tools/e2e/weapons.spec.mjs",
+    "failed": "Not run on the old code yet. Read in the template: the button had a name for screen readers and no tooltip."
+  }
+]

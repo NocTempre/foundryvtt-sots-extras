@@ -25,7 +25,7 @@ Free to install and play. The source is public to read, not open source: see
 - **Making a hero** a step at a time, with a check on each step and the lists
   from your own books to pick from.
 - **A Stage Manager** over Foundry's own scenes: the GM runs an adventure scene
-  by scene, with its clues, beats, handouts and cast; players see what the GM
+  by scene, with its parts, clues, handouts and cast; players see what the GM
   presents and the leads they have found.
 - **Fights** as a row of portraits with turn passing, damage applied from chat
   cards, Health and Morale bands, and Refresh tokens. With the core book in,

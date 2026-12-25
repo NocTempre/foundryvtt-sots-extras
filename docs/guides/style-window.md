@@ -21,5 +21,5 @@ never stops you. The arrow beside a value puts the original back.
 2. Open the **Swords of the Serpentine: Extras** tab. Press **Open the Style window**.
 3. Press **Foundry default**. Press **Save for everyone**.
 
-Press or drag a style into the socket at the top right. A changed shipped one is
-saved as your own, a **Rollable Table** to copy, export or drop in.
+**Foundry default** is dark, like Foundry’s own windows, and keeps colour on tokens.
+Press or drag a style into the socket at the top right. A changed shipped one is saved as your own, a **Rollable Table** to copy, export or drop in.

@@ -2,7 +2,7 @@
 
 An adventure is played from the **Stage Manager**. [Scenes](scenes.md) covers moving between scenes, and [Clues](clues.md) what the heroes find in them.
 
-The row over the stage lists every part of the scene, places included. Press one, or its pin on the **Map**, to read it: nobody moves.
+The row over the stage lists every part of the scene, places included, in even columns from six on. Press one, or its pin on the **Map**, to read it: nobody moves.
 **Go here** or an arrow takes the party there, and shows a place to the players. **Show** lets them see it sooner.
 
 The pen beside the part’s name turns editing on: then you change the parts, their order, questions, type, links and paths, each where you read it.

@@ -55,7 +55,10 @@ test("a foe has a thing that ends it, and is easier for a hero who knows it", { 
     await expect(cardOf(await strike(got.tokens.foe, HIT - 1)).locator("[data-sots-ends]")).toHaveCount(0);
 
     await test.step("a hero who knows the foe meets lower Thresholds on it alone", async () => {
-      const met = (/** @type {string} */ id) => gm.evaluate((m) => /** @type {any} */ (game).messages.get(m).getFlag("sots-extras", "card").thresholds[0].health, id);
+      const met = async (/** @type {string} */ id) => {
+        await expect(cardOf(id)).toHaveCount(1);
+        return gm.evaluate((m) => /** @type {any} */ (game).messages.get(m).getFlag("sots-extras", "card").thresholds[0].health, id);
+      };
       expect(await met(await strike(got.tokens.foe, 1))).toBe(5);
       // the sheet's own + and its Custom row
       await gm.evaluate(async (hero) => {

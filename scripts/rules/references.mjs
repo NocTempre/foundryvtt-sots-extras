@@ -26,6 +26,9 @@ const Walk = Toggled(HeroWalk);
 /** A table's own sheet, a quick reference while it is open. Foundry keeps a sheet by its class's name (TABLE_SHEET). */
 class ReferenceSheet extends Toggled(TableSheet) {}
 
+/** How often the tables have changed: a sheet still being drawn does not hear of it. */
+let changes = 0;
+
 /**
  * Opens a table's sheet. The GM's first look at one the world has none of makes it, to type in or import over; a player sees what the module starts it with.
  * @param {string} id
@@ -36,7 +39,9 @@ export async function openTable(id) {
   if (!docOf(id) && game.user?.isGM) await writeDocs([{ spec, rows: seedOf(id).length ? seedOf(id) : Array.from({ length: spec.fixed ?? 0 }, () => ({})) }]);
   const doc = docOf(id);
   if (doc) {
+    const was = changes;
     await doc.sheet.render({ force: true });
+    if (changes !== was) await doc.sheet.render();
     return;
   }
   if (seedOf(id).length) {
@@ -77,6 +82,7 @@ export function registerReferences() {
   registerHeroWalk();
   Hooks.on("getSceneControlButtons", group);
   onRules(() => {
+    changes += 1;
     if (ui.controls) void /** @type {any} */ (ui.controls).render({ reset: true });
     for (const id of Object.keys(icons())) void panel(id)?.render();
   });

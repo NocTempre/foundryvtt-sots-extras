@@ -15,7 +15,7 @@
     </fieldset>
     {{/each}}
     {{#each tables}}
-    <fieldset class="sots-table" data-table="{{id}}" {{#unless fixed}}data-endless{{/unless}}>
+    <fieldset class="sots-table" data-table="{{id}}" {{#if endless}}data-endless{{/if}}>
       <legend>{{title}} <span class="sots-rules-page">{{page}}</span></legend>
       {{#if changed}}<p class="sots-rules-book">{{localize "SOTS-EXTRAS.Rules.TableChanged"}} <button type="button" data-action="useBook" data-table="{{id}}">{{localize "SOTS-EXTRAS.Rules.UseBook"}}</button></p>{{/if}}
       {{> sotsTableGrid}}

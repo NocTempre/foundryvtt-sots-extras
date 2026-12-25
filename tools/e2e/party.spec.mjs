@@ -33,7 +33,7 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
         const rate = (/** @type {string} */ ability, /** @type {number} */ rating, /** @type {number} */ pool) => ({ "_id": a.items.getName(ability).id, "system.rating": rating, "system.pool": pool });
         await a.updateEmbeddedDocuments("Item", [rate("Charm", n ? 0 : 3, n ? 0 : 1), rate("Vigilance", n, 0), rate("Athletics", 4 + n, 1)]);
         if (n === 2) {
-          await a.updateEmbeddedDocuments("Item", [rate("Warfare", 12, 11), rate("Sorcery", 10, 10)]);
+          await a.updateEmbeddedDocuments("Item", [rate("Warfare", 12, 11), rate("Sorcery", 10, 10), rate("Corruption", 2, 2), rate("Prophecy", 1, 1)]);
           await a.createEmbeddedDocuments("Item", [{ type: "investigativeAbility", name: "Made-up gills", system: { categoryId: "Made-up folk", rating: 1, pool: 1, min: 0, max: 5 } }]);
         }
         out.push(a.id);
@@ -61,6 +61,9 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
       await expect(cell.locator(".sots-pip")).toHaveCount(4 + n);
       await expect(cell.locator(".sots-pip.filled")).toHaveCount(1);
     }
+    // Corruption's dots in its own colour, as on the hero's sheet
+    const dot = (/** @type {string} */ name) => row(name).locator("td").nth(2).locator(".sots-pip.filled").first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(await dot("Corruption"), "Corruption has a colour of its own").not.toBe(await dot("Prophecy"));
     // a long row keeps to its column, its count beside it
     await expect(row("Warfare").locator("td").nth(2).locator("b")).toHaveText("11");
     expect(await grid.locator("td button").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length), "pips stay in their column").toBe(0);

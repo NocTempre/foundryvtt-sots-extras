@@ -134,6 +134,12 @@ export const EDITS = {
   removeEntry: (rows, { row, key, entry }) => { rows[row]?.[key]?.splice(entry, 1); },
 };
 
+/** The first row whose key an earlier one has, by its place; -1 where each has its own or none. */
+export const doubledKey = (/** @type {any[]} */ rows) => {
+  const keys = rows.map((r) => String(r?.key ?? "").trim());
+  return keys.findIndex((key, i) => key !== "" && keys.indexOf(key) < i);
+};
+
 /** Where in the grid a button stands. */
 export const placeOf = (/** @type {HTMLElement} */ target) => ({ row: Number(target.dataset.row), key: String(target.dataset.key), entry: Number(target.dataset.entry) });
 

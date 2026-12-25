@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blank, judge, print } from "../scripts/importer/keep-math.mjs";
+import { blank, judge, print, steadyIds } from "../scripts/importer/keep-math.mjs";
 
 void test("a value prints the same in any key order, and a missing one as none", () => {
   assert.equal(print({ b: [1, { d: 2, c: "x" }], a: null }), print({ a: null, b: [1, { c: "x", d: 2 }] }));
@@ -27,4 +27,14 @@ void test("with no mark yet, a value that differs is the table's, and an empty o
   assert.equal(judge({ left: undefined, now: "none", book: "b", empty: true }), "write");
   // emptied since the import noted it: that is an edit
   assert.equal(judge({ left: "a", now: "none", book: "b", empty: true }), "keep");
+});
+
+void test("what comes in again gets the id it had, and one in use is given to nobody", () => {
+  const free = () => false;
+  const [one, two, again] = steadyIds(["made.one", "made.two", "made.one"], free);
+  assert.match(String(one._id), /^[a-zA-Z0-9]{16}$/u);
+  assert.notEqual(one._id, two._id);
+  assert.deepEqual(again, {});
+  assert.deepEqual(steadyIds(["made.one"], free), [one]);
+  assert.deepEqual(steadyIds(["made.one"], (id) => id === one._id), [{}]);
 });

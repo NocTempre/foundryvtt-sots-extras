@@ -9,7 +9,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { RULE_PAGES, RULES } from "./schema.mjs";
 import { changesOf, pageIn, saidBy } from "./sources.mjs";
 import { isDoc, writeDocs } from "./table-docs.mjs";
-import { asRows, EDITS, gridOf, partNumber, placeOf, wholeNumbers } from "./table-grid.mjs";
+import { asRows, doubledKey, EDITS, gridOf, partNumber, placeOf, wholeNumbers } from "./table-grid.mjs";
 import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, storedTables, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
 import { closestTo, mayHold } from "../find.mjs";
@@ -399,6 +399,16 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
     if (!wholeNumbers(form)) return;
     // only what this GM changed: another may have saved since the window opened
     const { typed, changed } = this.#changes();
+    const { tables } = this.#capture();
+    // two rows with one key would stand for one effect, or one group
+    for (const id of changed) {
+      const field = form.elements.namedItem(`tables.${id}.${doubledKey(tables[id])}.key`);
+      if (!(field instanceof HTMLInputElement)) continue;
+      this.#turnTo(field);
+      ui.notifications?.warn(t("TwoKeys", { key: field.value.trim() }), { console: false });
+      field.focus();
+      return;
+    }
     /** @type {Record<string, number|string|null>} */
     const values = {};
     for (const { key, text } of RULES.filter((r) => typed.has(r.key))) {
@@ -409,7 +419,6 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
       };
       values[key] = typedValue();
     }
-    const { tables } = this.#capture();
     await setRules(values, Object.fromEntries([...changed].map((id) => [id, tables[id]])));
     await this.close();
   }

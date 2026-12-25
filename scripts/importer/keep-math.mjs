@@ -3,6 +3,7 @@
  * last import left, and a value the table changed since stays. Pure, so the
  * unit tests check it without Foundry.
  */
+import { fixedId } from "../rules/effect-math.mjs";
 
 /**
  * A value as one string, the same whatever order its keys were stored in.
@@ -29,4 +30,22 @@ export const blank = (/** @type {unknown} */ v) => v === null || v === undefined
 export function judge({ left, now, book, empty = false }) {
   if (now === book) return "same";
   return now === left || (left === undefined && empty) ? "write" : "keep";
+}
+
+/**
+ * The ids new documents are made with, the same at every import: what is taken
+ * out and comes in again answers the links to it. One that is in use already
+ * gets none, and Foundry gives it one of its own.
+ * @param {string[]} stamps what the import knows each by
+ * @param {(id: string) => boolean} taken whether a document there has the id
+ * @returns {{_id?: string}[]}
+ */
+export function steadyIds(stamps, taken) {
+  const used = new Set();
+  return stamps.map((stamp) => {
+    const _id = fixedId(stamp);
+    if (used.has(_id) || taken(_id)) return {};
+    used.add(_id);
+    return { _id };
+  });
 }

@@ -56,6 +56,9 @@ function placeOf(/** @type {Shelf} */ shelf, /** @type {string} */ id) {
   return t(picked.has(id) ? "Added" : "NeedsPdf");
 }
 
+/** What a book's last import brought, or how much a take-out has left of it. */
+const broughtSays = (/** @type {ReturnType<typeof books>[string]} */ last) => (last.left ? t("Part", { n: String(last.left) }) : t("Summary", { art: String(last.art), foes: String(last.foes), heroes: String(last.heroes) }));
+
 /** Every book the game has, each with where to get it until its PDF is there. */
 function booksOn(/** @type {Shelf} */ shelf) {
   const done = /** @type {Partial<ReturnType<typeof books>>} */ (books());
@@ -68,13 +71,19 @@ function booksOn(/** @type {Shelf} */ shelf) {
       pdf,
       state: placeOf(shelf, id),
       cover: last ? coverOf(id) : "",
-      summary: last ? t("Summary", { art: String(last.art), foes: String(last.foes), heroes: String(last.heroes) }) : "",
+      summary: last ? broughtSays(last) : "",
       when: last ? t("When", { date: new Date(last.at).toLocaleDateString() }) : "",
       out: Boolean(last) || hasBookRules(id),
       buy: pdf ? "" : buy,
       buyTip: t(free ? "BuyFree" : "BuyTip"),
     };
   });
+}
+
+/** How many of a site's articles came in, or how much a take-out has left of them. */
+function countOf(/** @type {number} */ n, /** @type {number} */ of, /** @type {number|undefined} */ left) {
+  if (n && left) return t("Part", { n: String(left) });
+  return n ? t("Web.Imported", { n, of }) : t("Web.Count", { n: of });
 }
 
 /** Each site's articles, and how many of them came in. */
@@ -84,8 +93,9 @@ function sitesOn(/** @type {Shelf} */ shelf) {
     const { site: { id, label, host }, articles, reading = [] } = s;
     const book = sourceOfSite(s).book.id;
     const n = done[book]?.articles?.length ?? 0;
+    const left = done[book]?.left;
     const of = Object.keys(articles).length;
-    return { id: book, label, url: `https://${host}/`, about: t(`Web.About.${id}`), out: n > 0, count: n ? t("Web.Imported", { n, of }) : t("Web.Count", { n: of }), read: reading.length ? t("Web.ToRead", { n: reading.length }) : "" };
+    return { id: book, label, url: `https://${host}/`, about: t(`Web.About.${id}`), out: n > 0, count: countOf(n, of, left), read: reading.length ? t("Web.ToRead", { n: reading.length }) : "" };
   });
 }
 
@@ -451,17 +461,24 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
    * @param {HTMLElement} target
    */
   static async #onTakeOut(_event, target) {
-    if (running() || elsewhere()) return;
+    if (this.#busy || running() || elsewhere()) return;
     const id = String(target.dataset.source);
     const label = this.#shelf?.jobs.find((j) => j.id === id)?.label ?? BOOKS_SOLD.find((b) => b.id === id)?.label ?? id;
-    const left = await takeOut(id, label);
-    if (left === null) return;
-    await dropSource(id);
-    // with nothing of it left, the shelf offers it as new
-    if (!left) await game.settings?.set(MODULE_ID, BOOKS, Object.fromEntries(Object.entries(books()).filter(([k]) => k !== id)));
-    // a rule with nothing left to say it is no longer played by
-    await turnOff(id);
+    // nothing else begins until it is done
+    this.#busy = true;
     await this.render();
+    try {
+      const left = await takeOut(id, label);
+      if (left === null) return;
+      await dropSource(id);
+      // with nothing of it left, the shelf offers it as new
+      await game.settings?.set(MODULE_ID, BOOKS, Object.fromEntries(Object.entries(books()).filter(([k]) => left || k !== id).map(([k, had]) => [k, k === id ? { ...had, left } : had])));
+      // a rule with nothing left to say it is no longer played by
+      await turnOff(id);
+    } finally {
+      this.#busy = false;
+      await this.render();
+    }
   }
 
   /**

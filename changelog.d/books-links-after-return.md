@@ -1,0 +1,1 @@
+A book taken out and imported again answers the links made to it: a hero's Allies and Enemies, links in your own journals and tokens on your own scenes find its Allegiances, journals and foes, and your list of factions no longer gets them twice.

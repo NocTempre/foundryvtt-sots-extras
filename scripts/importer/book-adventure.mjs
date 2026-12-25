@@ -15,7 +15,7 @@ import { writeAsks, writeTitle } from "../adventure/title.mjs";
 import { CLUE } from "../adventure/clue.mjs";
 import { readerOf } from "./book-pages.mjs";
 import { readScenes, unread, adventureText, adventureTitle } from "./book-read.mjs";
-import { importedJournal, writePages, journalFolder, allegiancePackName } from "./book-docs.mjs";
+import { idIn, importedJournal, writePages, journalFolder, allegiancePackName } from "./book-docs.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");
@@ -263,7 +263,7 @@ function adventurePages(chapters, art) {
  */
 async function adventureJournal(reg, key, title) {
   const journal = importedJournal(reg, key);
-  if (!journal) return foundry.documents.JournalEntry.create(/** @type {any} */ ({ name: title, folder: (await journalFolder(reg)).id, ownership: { default: 0 }, flags: { [MODULE_ID]: { import: { id: `${reg.book.id}.${key}`, book: reg.book.id } } } }));
+  if (!journal) return foundry.documents.JournalEntry.create(/** @type {any} */ ({ ...idIn(game.journal, `${reg.book.id}.${key}`), name: title, folder: (await journalFolder(reg)).id, ownership: { default: 0 }, flags: { [MODULE_ID]: { import: { id: `${reg.book.id}.${key}`, book: reg.book.id } } } }), { keepId: true });
   // an adventure an earlier import named by its book takes its own title, unless the GM renamed it
   if (journal.name === reg.book.label && title !== reg.book.label) await journal.update({ name: title });
   return journal;

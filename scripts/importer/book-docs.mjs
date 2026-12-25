@@ -6,6 +6,7 @@ import { keyOf } from "../sheet/layout.mjs";
 import { allegianceKey } from "./allegiance.mjs";
 import { factionLink } from "../sheet/factions.mjs";
 import { fieldsOf, itemFields, pageFields } from "./keep.mjs";
+import { steadyIds } from "./keep-math.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");
@@ -40,6 +41,9 @@ export function figureOf(art, key, actor) {
   return figure && !String(actor?.img ?? "").includes("/portraits/") ? { img: figure.path } : {};
 }
 
+/** The id a new document of the world is made with (keep-math.mjs). */
+export const idIn = (/** @type {any} */ collection, /** @type {string} */ stamp) => steadyIds([stamp], (id) => collection.has(id))[0];
+
 /**
  * A journal of the book's own pages, each known by one of the module's flags:
  * made once, its pages rewritten in place by a second import, and any page the
@@ -53,7 +57,7 @@ export function figureOf(art, key, actor) {
  */
 export async function writeJournal(job, key, name, pages, { flag, ...made }) {
   const { reg, keeper } = job;
-  const journal = importedJournal(reg, key) ?? /** @type {any} */ (await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name, folder: (await journalFolder(reg)).id, pages: [], ownership: made.ownership ?? { default: 0 }, flags: { [MODULE_ID]: { import: { id: `${reg.book.id}.${key}`, book: reg.book.id }, ...made.flags } } })));
+  const journal = importedJournal(reg, key) ?? /** @type {any} */ (await foundry.documents.JournalEntry.create(/** @type {any} */ ({ ...idIn(game.journal, `${reg.book.id}.${key}`), name, folder: (await journalFolder(reg)).id, pages: [], ownership: made.ownership ?? { default: 0 }, flags: { [MODULE_ID]: { import: { id: `${reg.book.id}.${key}`, book: reg.book.id }, ...made.flags } } }), { keepId: true }));
   const groups = made.groups?.length ? await writeGroups(journal, made.groups, keeper) : null;
   await writePages(journal, groups ? pages.map((p) => ({ ...p, category: groups.get(p.category) ?? null })) : pages, (p) => p.flags?.[MODULE_ID]?.[flag], keeper);
   return journal;
@@ -93,7 +97,8 @@ export async function writePages(journal, printed, keyOfPage, keeper) {
   const pages = printed.map((p, i) => ({ sort: (i + 1) * 1000, ...p }));
   const have = new Map(journal.pages.contents.filter((/** @type {any} */ p) => keyOfPage(p) !== undefined).map((/** @type {any} */ p) => [keyOfPage(p), p]));
   const create = pages.filter((p) => !have.has(keyOfPage(p)));
-  const made = create.length ? await journal.createEmbeddedDocuments("JournalEntryPage", create) : [];
+  const ids = steadyIds(create.map((p) => String(keyOfPage(p))), (id) => journal.pages.has(id));
+  const made = create.length ? await journal.createEmbeddedDocuments("JournalEntryPage", create.map((p, i) => ({ ...ids[i], ...p })), { keepId: true }) : [];
   await keeper.keep([
     ...create.map((p, i) => ({ doc: made[i], made: true, fields: pageFields(p) })),
     ...pages.filter((p) => have.has(keyOfPage(p))).map((p) => ({ doc: have.get(keyOfPage(p)), fields: pageFields(p) })),
@@ -111,7 +116,7 @@ export async function stamped(id, reg, type, name) {
   const found = game.actors?.find((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.id === id);
   if (found) return { actor: found, fresh: false };
   const folder = await foeFolder(reg);
-  return { actor: await foundry.documents.Actor.create(/** @type {any} */ ({ name, type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id }, ...(type === "npc" ? { foe: { locked: true } } : {}) } } })), fresh: true };
+  return { actor: await foundry.documents.Actor.create(/** @type {any} */ ({ ...idIn(game.actors, id), name, type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id }, ...(type === "npc" ? { foe: { locked: true } } : {}) } } }), { keepId: true }), fresh: true };
 }
 
 /**

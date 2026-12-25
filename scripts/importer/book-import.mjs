@@ -7,7 +7,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CIRCLES, roleFrom } from "../sheet/layout.mjs";
 import { ABILITIES, defaultRole } from "../sheet/abilities.mjs";
-import { allegianceKey } from "./allegiance.mjs";
+import { allegianceKey, withFactions } from "./allegiance.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { writeTable } from "./roll-table.mjs";
 import { CATEGORIES } from "../gumshoe/categories.mjs";
@@ -17,6 +17,7 @@ import { ABILITY_ITEM } from "../sheet/ability-item.mjs";
 import { heroPlan } from "./hero.mjs";
 import { folderFor } from "../adventure/scenes.mjs";
 import { fieldsOf, Keeper } from "./keep.mjs";
+import { steadyIds } from "./keep-math.mjs";
 import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
 import { bookWord, changedRules, setBookRules, setTable } from "../rules/rules.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
@@ -67,7 +68,7 @@ export async function writeFactions(reg, key, list, keeper) {
     const id = `${reg.book.id}.${allegianceKey(name)}`;
     const page = { name, type: "text", text: { content: html } };
     const old = docs.find((/** @type {any} */ d) => d.getFlag(MODULE_ID, "import")?.id === id);
-    const doc = old ?? (await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name, pages: [page], flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }), { pack: pack.collection }));
+    const doc = old ?? (await foundry.documents.JournalEntry.create(/** @type {any} */ ({ ...steadyIds([id], (_id) => pack.index.has(_id))[0], name, pages: [page], flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }), { pack: pack.collection, keepId: true }));
     const _id = doc.pages.contents[0]?.id;
     // one the GM emptied of its page has nothing to bring up to date
     entries.push({ doc, made: !old, fields: [...fieldsOf({ name }), ...(_id ? [{ key: "text.content", change: { pages: [{ _id, name, text: { content: html } }] }, read: (/** @type {any} */ s) => s.pages.find((/** @type {any} */ p) => p._id === _id)?.text?.content }] : [])] });
@@ -75,7 +76,7 @@ export async function writeFactions(reg, key, list, keeper) {
   await keeper.keep(entries);
   // the GM's own list of factions gets the new ones; without one, every Allegiance is on it
   const fresh = entries.filter((e) => e.made).map(({ doc }) => ({ name: doc.name, uuid: doc.uuid }));
-  if (fresh.length && "factions" in storedTables()) await setTable("factions", [...getTable("factions"), ...fresh]);
+  if (fresh.length && "factions" in storedTables()) await setTable("factions", withFactions(getTable("factions"), fresh, `Compendium.${pack.collection}.`));
   return { name: t("AllegiancesPack", { book: reg.book.label }), pack: pack.collection, misses: [] };
 }
 
@@ -388,6 +389,7 @@ export async function noteImport(reg, worked, art, articles) {
   const had = /** @type {Partial<ReturnType<typeof books>>} */ (books())[reg.book.id];
   await game.settings?.set(MODULE_ID, BOOKS, {
     ...books(),
+    // with no word of what an earlier take-out left
     [reg.book.id]: { at: Date.now(), art, foes: actors.filter((a) => a.type === "npc" && !a.getFlag(MODULE_ID, "npc")).length + stored, heroes: actors.filter((a) => a.type === "pc").length, ...(articles ? { articles: [...new Set([...(had?.articles ?? []), ...articles])] } : {}) },
   });
 }
@@ -395,7 +397,7 @@ export async function noteImport(reg, worked, art, articles) {
 /** The world setting that notes each book's last import, for the shelf. */
 export const BOOKS = "books";
 
-/** @returns {Record<string, {at: number, art: number, foes: number, heroes: number, articles?: string[]}>} */
+/** @returns {Record<string, {at: number, art: number, foes: number, heroes: number, articles?: string[], left?: number}>} left: how many documents, where it was taken out in part */
 export function books() {
   try {
     return /** @type {any} */ (game.settings?.get(MODULE_ID, BOOKS)) ?? {};

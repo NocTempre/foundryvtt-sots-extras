@@ -8,6 +8,7 @@ import { formsFrom } from "./forms.mjs";
 import { doesBefore } from "../rules/does-math.mjs";
 import { asImported, attackItems, definitionFor, definitionOf, giveAttacks, giveSpecials, linkSpecials, specialItems } from "../sheet/ability-item.mjs";
 import { changedSince, fieldsOf, itemFields } from "./keep.mjs";
+import { steadyIds } from "./keep-math.mjs";
 import { formsOf } from "../rules/foe-forms.mjs";
 import { writeStandIns } from "./stand-in.mjs";
 import { esc, words } from "../text.mjs";
@@ -163,9 +164,10 @@ async function putFoesIn({ reg, art = [], keeper }, foes, { pack, docs, folder }
       continue;
     }
     const data = /** @type {any} */ (foundry.utils.expandObject({ ...update, ...shapes, [`flags.${MODULE_ID}.import`]: { id, book: reg.book.id }, ...BUILT }));
-    create.push({ data: { ...data, type: "npc", items: await foeItems(reg, fields), ...(pack ? {} : { folder: folder?.id }) }, fields: fieldsOf(update) });
+    create.push({ id, data: { ...data, type: "npc", items: await foeItems(reg, fields), ...(pack ? {} : { folder: folder?.id }) }, fields: fieldsOf(update) });
   }
-  const made = create.length ? await foundry.documents.Actor.createDocuments(create.map((c) => c.data), pack ? { pack: pack.collection } : {}) : [];
+  const ids = steadyIds(create.map((c) => c.id), (id) => (pack ? pack.index : /** @type {any} */ (game).actors).has(id));
+  const made = create.length ? await foundry.documents.Actor.createDocuments(create.map((c, i) => ({ ...c.data, ...ids[i] })), { keepId: true, ...(pack ? { pack: pack.collection } : {}) }) : [];
   await keeper.keep([...entries, ...create.map((c, i) => ({ doc: made[i], made: true, fields: c.fields }))]);
 }
 

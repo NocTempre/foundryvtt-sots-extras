@@ -69,6 +69,7 @@
       "BuyFree": "Opens Pelgrane Press's page of free adventures, where you pay what you want.",
       "When": "Last imported {date}",
       "Summary": "Imported. {art} art, {foes} foes, {heroes} heroes.",
+      "Part": "Taken out in part: {n} left.",
       "Keep": "Keep {name}",
       "All": "Select all",
       "AllOf": "Select all: {name}",

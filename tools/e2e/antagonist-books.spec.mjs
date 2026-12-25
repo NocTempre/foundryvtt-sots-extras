@@ -35,7 +35,7 @@ const openShelf = async (/** @type {Page} */ gm) => {
   return gm.locator("#sots-extras-importer");
 };
 
-test("a book taken out in part says so on the shelf, and one is taken out at a time", { tag: ["@antagonist.books.3", "@antagonist.books.8", "@antagonist.books.12"] }, async ({ gm }) => {
+test("a book taken out in part says so on the shelf, and one is taken out at a time", { tag: ["@antagonist.books.3", "@antagonist.books.12"] }, async ({ gm }) => {
   const [books, said] = await Promise.all([setting(gm, "books"), setting(gm, "importReport")]);
   test.skip(SHELF in books, "the world holds this book: the test would take it out");
   try {

@@ -18,7 +18,7 @@ import { chainsView, linkUp, openerRule, rowName, turn, unlink } from "./clue-ch
 import { sceneId } from "./chain-math.mjs";
 import { exitsOf, withFacts } from "./clue-flow.mjs";
 import { abilityNames, heroes } from "./table-heroes.mjs";
-import { foundIn, running, scenesOf } from "./table-record.mjs";
+import { atHand, foundIn, scenesOf } from "./table-record.mjs";
 import { WithPen } from "../frame.mjs";
 import { listOf, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
@@ -164,7 +164,7 @@ const WRITES = {
     await scene?.update({ [`flags.${MODULE_ID}.adventure.sections`]: moveClue(beatsOf(scene.getFlag(MODULE_ID, "adventure")), keyOf(item), field.value) });
   },
   home: async (item, field) => {
-    const home = sceneDocs(running()).find((x) => String(x.getFlag(MODULE_ID, "adventure").n) === field.value);
+    const home = sceneDocs(atHand()).find((x) => String(x.getFlag(MODULE_ID, "adventure").n) === field.value);
     if (!home) return;
     await item.update({ "system.scene": Number(field.value) });
     await home.update({ [`flags.${MODULE_ID}.adventure.sections`]: withClue(beatsOf(home.getFlag(MODULE_ID, "adventure")), keyOf(item), "", home.name, () => foundry.utils.randomID()) });
@@ -274,7 +274,7 @@ export class ClueManager extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppl
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);
-    const journal = running();
+    const journal = atHand();
     if (!journal) return Object.assign(context, { empty: true });
     const scenes = scenesOf(journal);
     const all = cluesOf(String(journal.getFlag(MODULE_ID, "adventure")));
@@ -428,7 +428,7 @@ export class ClueManager extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppl
 
   /** The Scene listed. */
   #doc() {
-    const scenes = sceneDocs(running());
+    const scenes = sceneDocs(atHand());
     return this.#scene === LOOSE ? null : (scenes.find((x) => Number(x.getFlag(MODULE_ID, "adventure").n) === this.#scene) ?? scenes[0] ?? null);
   }
 
@@ -488,7 +488,7 @@ export class ClueManager extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppl
   /** @this {ClueManager} */
   static async #onShow(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
     const item = clueAt(target);
-    const journal = running();
+    const journal = atHand();
     const field = target.dataset.field === "showCore" ? "showCore" : "showSkills";
     const table = field === "showCore" ? Boolean(journal?.getFlag(MODULE_ID, "showCore")) : journal?.getFlag(MODULE_ID, "hideTries") === false;
     const want = !(item?.system[field] ?? table);
@@ -515,7 +515,7 @@ export class ClueManager extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppl
   static async #onAdd(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
     const scene = this.#doc();
     if (!scene) return;
-    const item = await newClue(running(), scene, (target.closest("[data-beat]")?.getAttribute("data-beat") ?? ""));
+    const item = await newClue(atHand(), scene, (target.closest("[data-beat]")?.getAttribute("data-beat") ?? ""));
     this.#cell = { uuid: item.uuid, field: "learn" };
     this.#enter = this.#cell;
     await this.render();
@@ -537,7 +537,7 @@ export class ClueManager extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppl
     const key = String(item.system.key || item.id);
     const beat = beatsOf(scene.getFlag(MODULE_ID, "adventure")).find((b) => b.clues.includes(key))?.id ?? "";
     await item.update({ "system.text": first });
-    await newClue(running(), scene, beat, { ...s, key: "", lead: "", gm: "", fact: "", text: rest }, key);
+    await newClue(atHand(), scene, beat, { ...s, key: "", lead: "", gm: "", fact: "", text: rest }, key);
     this.#cell = { uuid: "", field: "" };
     await this.render();
   }
@@ -552,9 +552,9 @@ export class ClueManager extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppl
     await ClueManager.#onDone.call(this);
   }
 
-  /** Every clue item of the running adventure, by the id its links go by. */
+  /** Every clue item of the adventure on the screen, by the id its links go by. */
   static #items() {
-    const book = String(running()?.getFlag(MODULE_ID, "adventure"));
+    const book = String(atHand()?.getFlag(MODULE_ID, "adventure"));
     return new Map(/** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && String(i.system.book) === book).map((i) => [String(i.system.key || i.id), i]));
   }
 

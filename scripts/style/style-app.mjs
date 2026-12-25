@@ -34,7 +34,7 @@ const TRACKS = /** @type {const} */ (["health", "morale"]);
 const BANDS = ["", "1", "2", "3"];
 const ART = /** @type {const} */ (["logo", "paper", "backdrop", "spirit"]);
 /** The shapes in the order the window shows them, in two columns; the fonts end the second. */
-const SHAPES = [{ frames: ["tint", "titles", "frame", "edge", "window", "bend", "inside", "handle", "journals"], sizes: ["corner", "line", "pip", "gap"] }, { boxes: ["box", "cut", "banner"] }];
+const SHAPES = [{ frames: ["tint", "titles", "frame", "edge", "window", "bend", "inside", "handle", "journals"] }, { sizes: ["corner", "line", "pip", "gap"], boxes: ["box", "cut", "banner"] }];
 
 /**
  * The tab a value is changed on.
@@ -184,7 +184,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
       pages: [["pages", "words"], ["screen", "windows"]].map((side) => side.map((id) => group(id, Object.keys(PAGE[id] ?? {}), false))),
       title: row("title", false),
       art: ART.map((id) => ({ id, name: t(`Art.${id}`), hint: t(`Art.${id}Hint`), path: draft[`art-${id}`] })),
-      shapes: SHAPES.map((side, i) => ({ groups: Object.entries(side).map(([id, keys]) => ({ title: t(`Group.${id}`), rows: keys.map((key) => shape(key)) })), fonts: i === SHAPES.length - 1 })),
+      shapes: SHAPES.map((side, i) => ({ groups: Object.entries(side).map(([id, keys]) => ({ title: t(`Group.${id}`), note: id === "frames" ? t("FramesNote") : "", rows: keys.map((key) => shape(key)) })), fonts: i === SHAPES.length - 1 })),
       fonts: FONT_KINDS.map((kind) => ({
         ...base(`font-${kind}`, fonts(`Kind.${kind}`)),
         options: [...(kind === "all" ? [] : [{ id: "", label: fonts("Same") }]), ...FACE_IDS.map((id) => ({ id, label: fonts(`Face.${id}`) }))].map((o) => ({ ...o, on: o.id === draft[`font-${kind}`] })),

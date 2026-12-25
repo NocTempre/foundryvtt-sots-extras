@@ -58,8 +58,9 @@ async function pickAdventure(id) {
   const scenes = scenesOf(journal);
   const { scene } = progressOf(idOf(journal));
   const doc = game.scenes?.get((scenes.find((/** @type {any} */ x) => x.n === scene) ?? scenes[0])?.scene);
+  // run first: the adventure may be on this screen already, only to be prepared
+  await screen()?.runAdventure(id);
   if (doc && !doc.isView) await doc.view();
-  else await screen()?.runAdventure(id);
 }
 
 /** A new adventure, run at once on its title scene. */

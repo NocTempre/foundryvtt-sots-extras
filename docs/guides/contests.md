@@ -10,8 +10,6 @@ foes there first.
 
    ![](shots/chase-setup.png)
 2. Open the **Rules** tab. Press **Whoever fails is out**. Press **Everyone**.
-
-   ![](shots/chase-rules.png)
 3. Press **Start**. You see **Chase, round 1**.
 
    ![](shots/chase-first.png)

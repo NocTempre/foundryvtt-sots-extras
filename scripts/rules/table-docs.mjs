@@ -93,10 +93,12 @@ function resultOf(/** @type {TableSpec} */ spec, /** @type {Row} */ row, /** @ty
 
 const formulaOf = (/** @type {Row[]} */ rows) => `1d${Math.max(1, rows.length)}`;
 
+/** The folder the tables are in, if there is one. */
+const folderNow = () => /** @type {any[]} */ (game.folders?.contents ?? []).find((f) => f.type === "RollTable" && f.getFlag(MODULE_ID, "references"));
+
 /** The folder the tables are made in; one the GM threw away is made again. */
 async function folder() {
-  const mine = /** @type {any[]} */ (game.folders?.contents ?? []).find((f) => f.type === "RollTable" && f.getFlag(MODULE_ID, "references"));
-  return mine ?? (await foundry.documents.Folder.create(/** @type {any} */ ({ name: game.i18n?.localize("SOTS-EXTRAS.Reference.Title"), type: "RollTable", flags: { [MODULE_ID]: { references: true } } })));
+  return folderNow() ?? (await foundry.documents.Folder.create(/** @type {any} */ ({ name: game.i18n?.localize("SOTS-EXTRAS.Reference.Title"), type: "RollTable", flags: { [MODULE_ID]: { references: true } } })));
 }
 
 /**
@@ -152,6 +154,9 @@ export const writeDocs = (tables) =>
       return [{ action: "create", documentName: "RollTable", keepId: true, data: [data] }];
     });
     if (operations.length) await foundry.documents.modifyBatch(/** @type {any} */ (operations));
+    // the last table taken out takes its folder with it
+    const left = tables.some(({ rows }) => !rows) ? folderNow() : null;
+    if (left && !left.contents.length && !left.children.length) await left.delete();
   });
 
 /**

@@ -245,6 +245,7 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
     await shot(dialog, "14-give-up");
     await dialog.locator("button[data-action=yes]").click();
     await expect.poll(() => held()).toEqual({ name: "The Net Shed", points: 6, pools: {} });
+    await expect(last).toContainText("gives up a sanctum: The Lamp Loft");
     await undo();
     await expect.poll(() => held()).toEqual({ name: "The Net Shed, The Lamp Loft", points: 5, pools: { Athletics: [1, 1] } });
 

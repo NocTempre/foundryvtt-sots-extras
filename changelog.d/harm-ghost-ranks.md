@@ -1,1 +1,0 @@
-- Parting a ghost from its body asks for no more General ranks than the hero has.

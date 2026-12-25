@@ -1,1 +1,0 @@
-- What a book's adventure lists under a step without a clue is in that step's notes, such as the rewards at the end, ways into a place or examples for a journey. Import the book again to have it.

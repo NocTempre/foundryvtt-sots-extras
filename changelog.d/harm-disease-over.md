@@ -1,1 +1,0 @@
-- A disease with no stage left asks for no more tests, also when several were due at once.

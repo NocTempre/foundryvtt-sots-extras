@@ -1,1 +1,0 @@
-- The GM's small view of a hero shows Thresholds, Armor, Grit and what is in effect, each effect with a way to end it.

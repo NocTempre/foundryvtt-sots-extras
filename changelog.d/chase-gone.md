@@ -1,1 +1,0 @@
-- A chase or race shows at once that someone in it was deleted, and goes on without them.

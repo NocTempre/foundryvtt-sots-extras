@@ -1,1 +1,0 @@
-- In a chase, a side that has spent its Investigative point this round is offered no other on the roll's board, and the window says which kind of point it is.

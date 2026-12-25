@@ -1,1 +1,0 @@
-- Online adventures: a missing core clue is there, what a spent point buys is told to the GM alone, and an epilogue and the different ways to play an act are steps of their own.

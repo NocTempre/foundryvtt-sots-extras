@@ -1,1 +1,0 @@
-- A spend the GM may refuse takes one answer: the first of two GMs to accept or refuse it decides.

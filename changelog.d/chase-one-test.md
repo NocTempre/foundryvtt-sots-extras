@@ -1,1 +1,0 @@
-- When the GM and a player roll the same turn of a chase or race at once, one roll counts and the other's points go back.

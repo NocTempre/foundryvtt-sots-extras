@@ -1,1 +1,0 @@
-Every look with an ability gets an answer the player reads, also where the clue is the GM's to give. A General ability good enough to find clues can be looked with, and a look with a wild card tells the GM which core clues they may give.

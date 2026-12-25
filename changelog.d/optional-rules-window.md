@@ -1,1 +1,0 @@
-- Every optional rule stands in one window, opened from the module settings or from the importer: one switch each, under the book or the online article that brings it. A rule whose book or article is not in the world has a button to import it in place of a switch.

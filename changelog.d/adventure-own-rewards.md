@@ -1,1 +1,0 @@
-- Losing Face and the core book's adventure bring their own rewards for GM Grants, each to tick once it has happened. One the heroes share goes to whom the GM picks.

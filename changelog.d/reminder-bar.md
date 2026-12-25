@@ -1,1 +1,0 @@
-A bar at the top right reminds the table of what goes on with a time to it, and how often: bleeding, a disease by the day, a poison yet to start, a curse with a length. The GM presses it as the story's time passes; no clock runs.

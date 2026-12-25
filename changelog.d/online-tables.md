@@ -1,1 +1,0 @@
-- The importer brings an article's list of random encounters as a Foundry table to roll on.

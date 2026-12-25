@@ -1,1 +1,0 @@
-The look of the module is now a style you can put in a socket: the Style window has our own look and a plain "Foundry default", and a change to either becomes a style of your own, kept as one of Foundry's tables to copy, rename and take to another world.

@@ -1,1 +1,0 @@
-- On the Chase board, "Vehicles" says on hover that a boat the heroes row themselves is a group.

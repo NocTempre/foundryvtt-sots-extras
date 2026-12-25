@@ -1,1 +1,0 @@
-- A roll or spend takes no more points than are left when it is made, also when they changed while its window was open.

@@ -1,1 +1,0 @@
-- Where two books fill one table, what the core book leaves blank comes from the other: the Chase board shows the rules only *Pillars Built on Sand* tells.

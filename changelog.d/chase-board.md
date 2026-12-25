@@ -1,1 +1,0 @@
-One board runs every kind of chase the books print, a race among them. You drag who is in it to the pursuers or the quarry, and the rules it is run by to one side or to everyone, and every number can be changed (SotS p. 59, PBoS p. 56 and 159, BtL p. 12).

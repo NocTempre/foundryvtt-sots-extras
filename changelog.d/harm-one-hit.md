@@ -1,1 +1,0 @@
-- The same damage pressed by the GM and a player at once is applied once.

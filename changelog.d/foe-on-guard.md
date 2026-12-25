@@ -1,1 +1,0 @@
-- A foe's second Threshold, Armor or Grit can change its own attacks while it holds, such as a guard behind his shield (Losing Face p. 25). Import the book again to fill it in.

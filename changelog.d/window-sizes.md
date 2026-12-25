@@ -1,1 +1,0 @@
-Every window opens at one of six widths, the drawers beside the stage at one of their own, all kept in one place, and none taller than fits the smallest screen. A window about nothing in the tables has a neutral title bar.

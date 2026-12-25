@@ -1,1 +1,0 @@
-- Moving points between abilities is free by the number of adventures a hero has finished, which the Advancement window shows and lets you change (SotS p. 99).

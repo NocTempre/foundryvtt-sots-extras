@@ -1,1 +1,0 @@
-A hero sheet's General abilities, Allegiances and tokens have a page of their own beside the Investigative ones, so a small screen shows each without a long scroll. The pen on the title bar edits the character, and every window opens at one of six widths, no larger than fits a small screen, and grows with Foundry's font size.

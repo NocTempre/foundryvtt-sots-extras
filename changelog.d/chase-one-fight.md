@@ -1,1 +1,0 @@
-- Setting up the fight after a chase makes one fight, however often the button is pressed.

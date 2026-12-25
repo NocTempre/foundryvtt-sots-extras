@@ -104,8 +104,8 @@
     "kind": "breaks",
     "case": "A chapter's picture page opens with its top out of sight, the heads cut off.",
     "state": "flaw",
-    "test": "tools/e2e/importer.spec.mjs",
-    "failed": "Not run on the old code yet. Seen in the live pictures of Dec 25: the page stood under the header. A page built the same way in Chromium moved up by the banner's height, 160 pixels, once the banner loaded."
+    "test": "tools/e2e/portrait.spec.mjs",
+    "failed": "Not run on the old code yet. Seen in a live picture of Dec 25: the page stood under the header. A page built the same way in Chromium moved up by the banner's height, 160 pixels, once the banner loaded."
   },
   {
     "n": 16,

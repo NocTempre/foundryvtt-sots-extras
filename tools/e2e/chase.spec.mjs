@@ -158,10 +158,17 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await expect(line(chase, "Bo").locator("[name=key]")).toHaveValue("athletics");
     await expect(line(chase, "Bo").locator("option[value=preparedness]")).toHaveText("Preparedness (needs Flashback)");
     await look("chase-setup");
-    await chase.locator("[data-action=begin]").click();
+    // from the press on until it is kept, nothing can be typed that would be lost
+    expect(await chase.locator("[data-action=begin]").evaluate((el) => {
+      const button = /** @type {HTMLButtonElement} */ (el);
+      const content = button.closest(".window-content");
+      button.click();
+      return Boolean(content?.matches("[inert]"));
+    })).toBe(true);
 
     // the one who bolted, then the lowest rank of either side
     await expect(theirs.locator(".sots-pursuit-board")).toBeVisible();
+    await expect(chase.locator(".window-content[inert]")).toHaveCount(0);
     expect(await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "foe").pools[0].value, ids.foes[0])).toBe(6);
     expect((await who("Runner")).extra).toBe(5);
     await expect(chase.locator(".sots-pursuit-unit.is-up .sots-pursuit-name")).toHaveText("Guard");

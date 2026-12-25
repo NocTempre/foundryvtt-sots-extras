@@ -8,6 +8,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { blank, judge, print } from "./keep-math.mjs";
+import { keepAwake } from "./pack-awake.mjs";
 import { runMake } from "./makers.mjs";
 import { mark, untouched, updateOf, wayBack } from "./report-math.mjs";
 import { rulesNames, rulesValues, setRules } from "../rules/rules.mjs";
@@ -290,5 +291,7 @@ async function remember(list) {
 async function updateAll(list) {
   const updates = list.filter((x) => Object.keys(x.change).length).map((x) => ({ _id: x.doc.id, ...x.change }));
   const first = list.at(0);
-  if (updates.length && first) await first.doc.constructor.updateDocuments(updates, { pack: first.doc.pack ?? undefined, parent: first.doc.parent ?? undefined });
+  if (!updates.length || !first) return;
+  keepAwake(first.doc);
+  await first.doc.constructor.updateDocuments(updates, { pack: first.doc.pack ?? undefined, parent: first.doc.parent ?? undefined });
 }

@@ -13,6 +13,7 @@ import { ORIGIN } from "../sheet/origin.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { hash } from "../hash.mjs";
 import { print } from "./keep-math.mjs";
+import { keepAwake } from "./pack-awake.mjs";
 import { planOf, still, wholeOf, writtenOf } from "./take-out-math.mjs";
 import { bookIn } from "./scope.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
@@ -103,7 +104,11 @@ function groupsOf(list, keyOf) {
  * @param {(doc: any) => object} change
  */
 async function updateAll(docs, change) {
-  for (const list of groupsOf(docs, (d) => `${d.documentName}|${d.pack ?? ""}`)) await list[0].constructor.updateDocuments(list.map((d) => ({ _id: d.id, ...change(d) })), { pack: list[0].pack ?? undefined });
+  for (const list of groupsOf(docs, (d) => `${d.documentName}|${d.pack ?? ""}`)) {
+    const updates = list.map((d) => ({ _id: d.id, ...change(d) }));
+    keepAwake(list[0]);
+    await list[0].constructor.updateDocuments(updates, { pack: list[0].pack ?? undefined });
+  }
 }
 
 /**
@@ -286,7 +291,10 @@ export async function takeOut(book, label) {
     for (const list of groupsOf(going.filter((r) => r.kind === kind), (r) => String(r.doc.pack ?? ""))) {
       const first = list.at(0);
       if (first && kind === "fights") await deleteFights(list.map((r) => r.doc));
-      else if (first) await first.doc.constructor.deleteDocuments(list.map((r) => r.doc.id), { pack: first.doc.pack ?? undefined });
+      else if (first) {
+        keepAwake(first.doc);
+        await first.doc.constructor.deleteDocuments(list.map((r) => r.doc.id), { pack: first.doc.pack ?? undefined });
+      }
     }
   }
   for (const id of new Set(going.map((r) => String(r.doc.pack ?? "")).filter(Boolean))) {

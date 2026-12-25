@@ -4,7 +4,7 @@
  * whether the heroes at the table can get out of the scene. Pure, so the unit
  * tests check it without Foundry.
  */
-import { allLead, halves, openers, opensBy, reachable, there } from "./clue-state.mjs";
+import { allLead, halves, isAdrift, openers, opensBy, reachable, there } from "./clue-state.mjs";
 
 /** @typedef {import("../importer/clues.mjs").Clue} Clue */
 /** @typedef {import("./clue-state.mjs").Hero} Hero */
@@ -59,7 +59,7 @@ export function withFacts(clues, found) {
  */
 export function canGet(clue, all, heroes, found, seen = new Set()) {
   if (clue.id in found) return true;
-  if (seen.has(clue.id) || !reachable(clue, heroes)) return false;
+  if (seen.has(clue.id) || isAdrift(clue) || !reachable(clue, heroes)) return false;
   const next = new Set([...seen, clue.id]);
   return opensBy(there(clue, all), (id) => {
     const c = all.get(id);

@@ -43,6 +43,9 @@
 </section>
 {{/if}}
 {{#if waiting}}<div class="sots-pursuit-sheet"><p>{{localize "SOTS-EXTRAS.Pursuit.Deciding"}}</p></div>{{/if}}
+{{#with stands}}
+<div class="sots-pursuit-sheet sots-pursuit-row" role="status"><span class="sots-pursuit-face" {{#if side}}style="--sots-extras-side: {{side}}"{{/if}}><img src="{{img}}" alt=""></span><p><b>{{empty}}</b> {{says}}</p>{{#if gm}}<button type="button" class="sots-pursuit-press is-end" data-action="ask" data-what="fight">{{localize "SOTS-EXTRAS.Pursuit.Breaks"}}</button>{{/if}}</div>
+{{/with}}
 {{#with ask}}
 <div class="sots-pursuit-sheet">
   <h3>{{title}}</h3><p>{{says}}</p>
@@ -58,9 +61,9 @@
 <div class="sots-pursuit-sheet">
   <h3>{{title}}</h3>
   {{#if tie}}<div class="sots-pursuit-row"><button type="button" class="sots-pursuit-press is-main" data-action="again">{{localize "SOTS-EXTRAS.Pursuit.OneMore"}}</button></div>{{/if}}
-  {{#if choices}}<div class="sots-pursuit-row"><span>{{choices.says}}</span>{{#each choices.list}}<button type="button" class="sots-pursuit-press" data-action="choose" data-k="{{k}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{says}}</button>{{/each}}</div>{{/if}}
+  {{#each losers}}<div class="sots-pursuit-row sots-pursuit-loser" data-row="{{id}}" role="group" aria-label="{{name}}"><span class="sots-pursuit-face" {{#if side}}style="--sots-extras-side: {{side}}"{{/if}}><img src="{{img}}" alt=""></span><b>{{name}}</b>{{#each list}}<button type="button" class="sots-pursuit-press" data-action="choose" data-k="{{k}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{says}}</button>{{/each}}</div>{{/each}}
   {{#with fight}}
-  <p>{{first}}{{#if ranged}} {{from}}{{/if}}</p>
+  <p>{{first}}{{#if who}} {{who}}{{/if}}{{#if ranged}} {{from}}{{/if}}</p>
   <div class="sots-pursuit-row">{{#if ranged}}{{#each rows}}<label><span class="sots-pursuit-face"><img src="{{img}}" alt=""></span>{{name}} <select data-range="{{id}}">{{selectOptions bands selected=at}}</select></label>{{/each}}{{/if}}<button type="button" class="sots-pursuit-press is-main" data-action="fight">{{localize "SOTS-EXTRAS.Pursuit.SetFight"}}</button></div>
   {{/with}}
 </div>

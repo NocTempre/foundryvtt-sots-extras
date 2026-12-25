@@ -1,0 +1,1 @@
+- One test may be held to several Difficulties, each with what it gives, and the card says which the roll met (BtL p. 72).

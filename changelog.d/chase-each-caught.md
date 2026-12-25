@@ -1,0 +1,1 @@
+- At the end of a chase each one caught answers alone, a hero's own player among them, and only those who fight go into the fight (SotS p. 59).

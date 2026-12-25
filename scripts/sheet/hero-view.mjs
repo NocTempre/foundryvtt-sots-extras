@@ -177,8 +177,13 @@ export function smallView(actor) {
       const talent = type === "generalAbility" ? talentView(r.item, gender) : null;
       return { id: r.id, name: r.name, plan: planShown(r.item), take: takeShown(r.item), talent: talent?.open ? talent : null, color: granted(r.item, r.key) || groupColor(r.category), circles: lessStack(r.item, circles(r.rating, r.rating, r.pool)).map((c) => ({ ...c, ghost: c.n <= ghostRanksOf(r.item) })) };
     });
+  const box = TRACKS.flatMap(({ name, threshold, soak, soakLabel }) => [[threshold, `${name} Threshold`], [soak, soakLabel]].map(([key, label]) => {
+    const [value, own] = [statNow(actor, key), int(actor.system.stats?.[key])];
+    return { key, label, value, changed: value === own ? "" : game.i18n?.format("SOTS-EXTRAS.InEffect.Own", { n: String(own) }) };
+  }));
   return {
     actor: { name: actor.name, img: actor.img },
+    gm: game.user?.isGM ? { box, effects: inEffect(actor) } : null,
     tracks: TRACKS.filter(({ key }) => byKey.has(key)).map(({ name, key }) => {
       const track = /** @type {"health"|"morale"} */ (key);
       const { pool } = numbers(byKey.get(key));

@@ -42,9 +42,10 @@
         "Leave": "Take {name} out of this scene",
         "Hide": "Players see {name}: click to hide them",
         "Reveal": "{name} is hidden from the players: click to show them",
-        "Heard": "Players see {name} only while they speak: click to show them in the scene",
+        "Hidden": "Hidden",
+        "Reads": "Players read",
         "Speak": "{name}: speaking or not",
-        "SpeakHidden": "{name}: speaking or not. While hidden, players see their name and face only as they speak",
+        "SpeakHidden": "{name}: speaking or not. While hidden, they speak as Hidden",
         "Group": {
           "adventure": "This adventure",
           "party": "Party",
@@ -73,7 +74,8 @@
         "gone": "Follows a clue that is gone, so it shows from the start",
         "loop": "Follows itself round in a circle, so it shows from the start",
         "noBeat": "In no beat of any scene, so it never shows",
-        "noOne": "Core, and no hero at the table can find it"
+        "noOne": "Core, and no hero at the table can find it",
+        "adrift": "Nothing leads here"
       },
       "Manage": {
         "Title": "Clue manager",

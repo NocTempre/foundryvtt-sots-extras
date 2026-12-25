@@ -1,7 +1,7 @@
 /**
  * What Foundry's own Begin brings to a fight saved before play, by an import
  * or by hand: the heroes join, as many of each foe come as its token says, a
- * track given per Hero is made whole for them, and a fight kept hidden is
+ * track given per Hero is offered to the GM as a sum, and a fight kept hidden is
  * shown. An ally joins as they stand. The GM's client does it once, when the first round starts; a foe
  * that joins later brings its own number then.
  *
@@ -12,11 +12,14 @@
 import { placesOn } from "../adventure/who.mjs";
 import { heroesHere, isUnseen } from "../party.mjs";
 import { CIRCLES, TRACKS } from "../sheet/layout.mjs";
+import { ask } from "../sheet/ask.mjs";
+import { boardHead } from "../sheet/board-parts.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { countFor, MANY, WAITS } from "./muster-math.mjs";
 import { together } from "./initiative.mjs";
 import { isMook } from "./options.mjs";
 import { isFoe } from "./sides.mjs";
+import { paletteColor, paletteIcon } from "./table-store.mjs";
 import { change, tell } from "./undo.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
@@ -52,25 +55,66 @@ async function join(combat, scene) {
   await onFight(combat, () => combat.createEmbeddedDocuments("Combatant", party.map((a) => ({ actorId: a.id, ...(standing(a) ? { tokenId: standing(a).id, sceneId: scene.id } : {}) }))));
 }
 
+/** @typedef {{name: string, track: string, key: string, each: number, who: any[]}} PerHero a track a book gives a foe per Hero; who: the combatants of that foe, whose sheet it is on */
+
 /**
- * The tracks a book gives a foe per Hero, made whole for so many.
- * @param {any} actor
- * @param {number} n
- * @returns {Promise<{changes: import("./undo.mjs").Change[], lines: string[]}>}
+ * The tracks of a fight's foes that go by the number of heroes, a row for each foe.
+ * @param {any[]} foes combatants
+ * @returns {PerHero[]}
  */
-export async function scale(actor, n) {
-  /** @type {Record<string, unknown>} */
-  const update = {};
-  const lines = [];
-  for (const { key, name } of TRACKS) {
-    const r = actor?.system.resources?.[key];
-    if (!r || !actor.getFlag(MODULE_ID, "foe")?.perHero?.[key]) continue;
-    const each = int(r.max);
-    const max = each * n;
-    Object.assign(update, { [`system.resources.${key}`]: { min: Number(r.min ?? CIRCLES.foeMin), value: max, max }, [`flags.${MODULE_ID}.foe.perHero.${key}`]: false });
-    lines.push(t("Track", { name: actor.name, track: name, each, n: max }));
+function perHeroOf(foes) {
+  /** @type {Map<string, PerHero>} */
+  const rows = new Map();
+  for (const c of foes) {
+    for (const { key, name: track } of TRACKS) {
+      const r = c.actor?.getFlag(MODULE_ID, "foe")?.perHero?.[key] ? c.actor.system.resources?.[key] : null;
+      if (!r) continue;
+      const at = `${c.actorId}.${key}`;
+      const row = rows.get(at) ?? { name: String((game.actors?.get(c.actorId) ?? c).name), track, key, each: int(r.max), who: [] };
+      row.who.push(c);
+      rows.set(at, row);
+    }
   }
-  return { changes: lines.length ? await change(actor, update) : [], lines };
+  return [...rows.values()];
+}
+
+/**
+ * Gives one foe its number for this fight. What it has lost by then stays
+ * lost, and its sheet keeps the number per Hero: a token that shares the
+ * sheet stands for itself from here on.
+ * @param {any} c combatant
+ * @param {PerHero} row
+ * @param {number} n
+ */
+async function wholeFor(c, { key }, n) {
+  const changes = c.token?.actorLink ? await change(c.token, { actorLink: false }) : [];
+  const { actor } = c;
+  const r = actor?.system.resources?.[key];
+  if (!r || !actor.getFlag(MODULE_ID, "foe")?.perHero?.[key]) return changes;
+  const lost = int(r.max) - int(r.value);
+  return [...changes, ...(await change(actor, { [`system.resources.${key}`]: { min: Number(r.min ?? CIRCLES.foeMin), value: n - lost, max: n }, [`flags.${MODULE_ID}.foe.perHero.${key}`]: false }))];
+}
+
+/**
+ * Offers the sum of what is written per Hero, for the GM to change, use or leave (core p. 157).
+ * @param {any} combat
+ * @param {any[]} foes combatants
+ */
+async function askPerHero(combat, foes) {
+  const rows = perHeroOf(foes);
+  if (!rows.length) return;
+  const heroCount = Math.max(1, combat.combatants.filter(isHero).length);
+  const line = (/** @type {PerHero} */ x, /** @type {number} */ i) => `<tr><th scope="row">${esc(x.name)}</th><td>${esc(x.track)}</td><td>${esc(t("OnSheet", { n: x.each }))}</td><td><input type="number" name="n${i}" min="0" step="1" value="${x.each * heroCount}" aria-label="${esc(`${x.name}, ${x.track}`)}"></td></tr>`;
+  const got = await ask(t("Ask"), `${boardHead({ name: t("Ask"), who: t("Heroes", { n: heroCount }), color: paletteColor("foe"), icon: paletteIcon("foe") })}<table class="sots-per-hero"><thead><tr><th>${esc(t("Foe"))}</th><th></th><th>${esc(t("Sheet"))}</th><th>${esc(t("Fight"))}</th></tr></thead><tbody>${rows.map(line).join("")}</tbody></table>`, t("Use"), { leave: t("Leave") });
+  if (!got || got.leave || !isOn(combat)) return;
+  const changes = [];
+  const lines = [];
+  for (const [i, row] of rows.entries()) {
+    const n = Math.max(0, int(got[`n${i}`]));
+    for (const c of row.who) if (combat.combatants.has(c.id)) changes.push(...(await wholeFor(c, row, n)));
+    lines.push(t("Track", { ...row, n }));
+  }
+  await tell(null, `<ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`, { changes, gm: combat.name || t("Unnamed") });
 }
 
 /**
@@ -91,7 +135,7 @@ export async function spread(token, n) {
 }
 
 /**
- * The foes of a fight in the number their tokens say, with their tracks for the heroes there.
+ * The foes of a fight in the number their tokens say. What their sheets give per Hero is offered beside it, and the fight goes on meanwhile.
  * @param {any} combat
  * @param {any[]} foes combatants
  */
@@ -101,11 +145,9 @@ async function bring(combat, foes) {
   const lines = [];
   /** @type {string[]} */
   const made = [];
+  const all = [...foes];
   for (const c of foes) {
     if (!isOn(combat)) break;
-    const scaled = await scale(c.actor, heroCount);
-    changes.push(...scaled.changes);
-    lines.push(...scaled.lines);
     const token = c.token;
     const many = token?.getFlag(MODULE_ID, MANY);
     if (!many?.n) continue;
@@ -115,13 +157,14 @@ async function bring(combat, foes) {
     changes.push(...spreads);
     // each notes whom it came with, which two groups of one foe would not tell
     const joined = more.length ? await onFight(combat, () => combat.createEmbeddedDocuments("Combatant", more.map((/** @type {any} */ x) => ({ actorId: x.actorId, tokenId: x.id, sceneId: x.parent.id, hidden: x.hidden, flags: { [MODULE_ID]: { from: c.id } } })))) : [];
+    all.push(...(joined ?? []));
     // Mooks who come together act together; the GM parts them from a foe's card
     if (joined?.length && isMook(c.actor)) made.push(...((await onFight(combat, () => together(combat, [c, ...joined], name))) ?? []));
     made.push(...[...(joined ?? []), ...more].map((x) => String(x.uuid)));
     lines.push(t(many.perHero ? "PerHero" : "Many", { name, n, each: many.n }));
   }
-  if (!lines.length) return;
-  await tell(null, `<ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`, { changes, made, gm: combat.name || t("Unnamed") });
+  if (isOn(combat)) void askPerHero(combat, all);
+  if (lines.length) await tell(null, `<ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`, { changes, made, gm: combat.name || t("Unnamed") });
 }
 
 /**

@@ -14,7 +14,7 @@ import { kindOf, nowOf, swap } from "./effects.mjs";
 import { bandBetween, coverPenalty, shotAt, PIERCES, tagNumber, tooNear } from "./fight-math.mjs";
 import { correct, fieldOf } from "./range-math.mjs";
 import { knows } from "./name-math.mjs";
-import { altNow } from "./foe-alt.mjs";
+import { altHits, altNow } from "./foe-alt.mjs";
 import { againstFoe } from "./sides.mjs";
 import { statNow } from "./round-boost.mjs";
 import { rulesValues } from "./rules.mjs";
@@ -180,6 +180,8 @@ export function fieldPenalty(actor, tracks, ability = "") {
   if (tactics) rows.push({ key: "tactics", n: tactics, text: t("Tactics", { n: signed(int(tactics)) }) });
   if (int(dazed) && actor.type !== "pc") rows.push({ key: "dazed", n: int(dazed), text: t("Dazed", { n: signed(int(dazed)) }) });
   if (int(climate) && actor.type !== "pc") rows.push({ key: "climate", n: int(climate), text: t("AsHurt", { n: signed(int(climate)) }) });
+  const guard = tracks.length ? altHits(actor.getFlag?.(MODULE_ID, "foe")?.alt) : { n: 0, when: "" };
+  if (guard.n) rows.push({ key: "guard", n: guard.n, text: t(guard.when ? "GuardWhen" : "Guard", { n: signed(guard.n), when: guard.when }) });
   const cover = tracks.length ? coverPenalty(behind, tracks) : 0;
   if (cover) rows.push({ key: "ownCover", n: cover, text: t("Covered", { n: cover }) });
   return rows;

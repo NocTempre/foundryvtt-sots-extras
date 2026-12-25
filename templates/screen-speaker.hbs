@@ -2,8 +2,8 @@
 <div hidden></div>
 {{else if speaker}}
 <section class="sots-screen-speaker">
-  {{#if speaker.img}}<img src="{{speaker.img}}" alt="">{{else}}<span class="sots-screen-initial">{{speaker.initial}}</span>{{/if}}
-  <div><b>{{speaker.name}}</b>
+  {{#if speaker.img}}<img src="{{speaker.img}}" alt="">{{else}}<span class="sots-screen-initial">{{#if speaker.veiled}}<i class="fa-solid fa-user" inert></i>{{else}}{{speaker.initial}}{{/if}}</span>{{/if}}
+  <div>{{#if speaker.as}}<div class="sots-speaks-as" role="group" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Cast.Reads"}}"><span>{{localize "SOTS-EXTRAS.Dashboard.Cast.Reads"}}</span><button type="button" data-action="speakAs" data-as="hidden" aria-pressed="{{speaker.as.hidden}}">{{localize "SOTS-EXTRAS.Dashboard.Cast.Hidden"}}</button><button type="button" data-action="speakAs" data-as="name" aria-pressed="{{not speaker.as.hidden}}">{{speaker.name}}</button></div>{{else}}<b>{{speaker.name}}</b>{{/if}}
   {{#if isGM}}<textarea name="line" rows="2" placeholder="{{localize "SOTS-EXTRAS.Screen.LineHint"}}" aria-label="{{localize "SOTS-EXTRAS.Screen.Line"}}">{{speaker.line}}</textarea>{{else if speaker.line}}<p>{{speaker.line}}</p>{{/if}}</div>
 </section>
 {{else}}

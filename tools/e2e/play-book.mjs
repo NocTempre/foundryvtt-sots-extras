@@ -8,7 +8,7 @@ import { expect } from "./fixtures.mjs";
 import { cleanup } from "./lf.mjs";
 import { asParty } from "./made.mjs";
 import { SURE, answer, playScenes, stillCanvas } from "./play.mjs";
-import { putAwayAsks, tokensNow } from "./pools.mjs";
+import { tokensNow } from "./pools.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /**
@@ -179,8 +179,6 @@ export async function playThrough(gm, player, what, { bands = false, opening, br
   const was = await noted(gm, user);
   /** @type {(() => Promise<void>)|undefined} */
   let back;
-  /** @type {(() => Promise<void>)|undefined} */
-  let leave;
   try {
     expect(was.left, "no fight left over from another session, but those an import saved").toEqual([]);
     // Foundry opens a player with no character on their own settings
@@ -192,8 +190,6 @@ export async function playThrough(gm, player, what, { bands = false, opening, br
     expect(scenes.map((s) => s.n), "the title scene first, then the book's").toEqual([...Array(what.scenes).keys()]);
     const blank = await gm.evaluate((key) => (/** @type {any} */ (game).journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") === key)?.getFlag("sots-extras", "rewards")?.rows ?? []).filter((/** @type {any} */ r) => !r.n).length, what.adventure);
     expect(blank, "every reward at its end has its number").toBe(0);
-    // the sheet would lie over the drawers
-    leave = await putAwayAsks(gm);
     const played = await playScenes(gm, player, heroes[0], scenes, { opening: opening ?? asked(shots), shots, bands });
 
     const end = await gm.evaluate(([ids, key]) => {
@@ -212,7 +208,6 @@ export async function playThrough(gm, player, what, { bands = false, opening, br
     expect(await tokensNow(gm)).toBe(played.refresh);
     return { free: end.free, shown: played.shown };
   } finally {
-    await leave?.();
     await back?.();
     await putBack(gm, player, was, user);
   }

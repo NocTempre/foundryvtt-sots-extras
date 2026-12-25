@@ -123,7 +123,7 @@ test("a chase takes any ability, other things done count, and leads add up", { t
 
     // caught, the foe fights: the one who won the chase goes first, and not the one left behind
     await goes("Runner", 40);
-    await app.locator("[data-action=choose][data-k=fight]").click();
+    await app.locator(".sots-pursuit-loser", { hasText: "Runner" }).locator("[data-k=fight]").click();
     await expect(app.locator(".sots-pursuit-sheet")).toContainText("Ada won the chase, so goes first.");
     await app.locator("[data-action=fight]").click();
     await expect(gm.locator("#sidebar .chat-message", { hasText: "Ada won the chase, so goes first." })).toHaveCount(1);

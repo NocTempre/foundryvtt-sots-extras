@@ -125,7 +125,45 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
     await expect(names).toHaveText([...HEROES.toReversed(), GUARD, PERSON]);
     await expect(heroes(player)).toHaveText(HEROES.toReversed());
     expect(await partyOf()).toEqual(HEROES.toReversed());
+    // the same by the arrow keys on a face, which the keys stay on, and by the buttons at the ends of the name
+    await tile(HEROES[1]).locator(".sots-screen-face").focus();
+    await gm.keyboard.press("ArrowRight");
+    await expect(names).toHaveText([...HEROES, GUARD, PERSON]);
+    await expect(tile(HEROES[1]).locator(".sots-screen-face")).toBeFocused();
+    await gm.keyboard.press("ArrowLeft");
+    await expect(names).toHaveText([...HEROES.toReversed(), GUARD, PERSON]);
+    await tile(PERSON).hover();
+    await tile(PERSON).getByRole("button", { name: "Move left" }).click();
+    await expect(names).toHaveText([...HEROES.toReversed(), PERSON, GUARD]);
+    await tile(GUARD).hover();
+    await expect(tile(GUARD).getByRole("button", { name: "Move right" })).toBeDisabled();
+    await tile(GUARD).getByRole("button", { name: "Move left" }).click();
+    await expect(names).toHaveText([...HEROES.toReversed(), GUARD, PERSON]);
     await bar.screenshot({ path: "aia-tmp/shots/cast-bar-row.png" });
+
+    // someone hidden speaks as Hidden; the GM may name them for one line, and the eye stays shut
+    const heard = player.locator("#sots-extras-dashboard .sots-screen-speaker");
+    const said = gm.locator("#sots-extras-dashboard .sots-screen-speaker");
+    await tile(GUARD).locator("[data-action=eye]").click();
+    await tile(GUARD).locator("[data-action=speak]").click();
+    await expect(heard).toContainText("Hidden");
+    await expect(heard).not.toContainText(GUARD);
+    await expect(said.locator("[data-as=hidden]")).toHaveAttribute("aria-pressed", "true");
+    await said.locator("textarea").fill("Who goes there?");
+    await said.locator("textarea").press("Tab");
+    await said.screenshot({ path: "aia-tmp/shots/cast-bar-hidden.png" });
+    await expect(heard).toContainText("Who goes there?");
+    await heard.screenshot({ path: "aia-tmp/shots/cast-bar-hidden-player.png" });
+    await said.locator("[data-as=name]").click();
+    await expect(heard).toContainText(GUARD);
+    await said.locator("textarea").fill("Halt!");
+    await said.locator("textarea").press("Tab");
+    await expect(heard).toContainText("Halt!");
+    await expect(heard).not.toContainText(GUARD);
+    await expect(theirs(GUARD)).toHaveCount(0);
+    await tile(GUARD).locator("[data-action=speak]").click();
+    await tile(GUARD).locator("[data-action=eye]").click();
+    await expect(theirs(GUARD)).toBeVisible();
 
     // someone taken out who was speaking stops, and stays in the world
     await tile(PERSON).locator("[data-action=speak]").click();

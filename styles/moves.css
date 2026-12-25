@@ -1,0 +1,73 @@
+/* what moves a row of a list without a drag: its grip under the arrow keys, and two buttons beside its cross */
+.sots-extras :is(.sots-handle, .sots-table-grip, .sots-design-handle, .sots-does-handle, .sots-ranks-handle):focus-visible {
+  outline: 2px solid var(--sots-extras-focus);
+  opacity: 1;
+}
+
+.sots-extras .sots-moves {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+}
+
+.sots-extras .sots-grow-row > .sots-moves {
+  grid-column: -2 / -1;
+  justify-self: end;
+}
+
+/* where the cross stands on the box's edge, clear of it */
+.sots-extras :is([data-item-id], .sots-line-row) > .sots-moves {
+  margin-right: var(--sots-extras-space-4);
+}
+
+/* an ability's row, being set up, gives them the last column */
+.sots-extras .sots-row > .sots-moves {
+  grid-column: -2 / -1;
+}
+
+.sots-extras .sots-row:has(> .sots-moves):is(:hover, :focus-within) > .sots-cap {
+  grid-column: 2 / -2;
+  padding-right: 0;
+}
+
+.sots-extras .sots-moves > button {
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--sots-extras-text-12);
+}
+
+.sots-extras .sots-moves > button:disabled {
+  opacity: var(--sots-extras-shape-off);
+}
+
+.sots-extras td:has(> .sots-moves) {
+  white-space: nowrap;
+}
+
+/* on a scene card they stand at the ends of its name, which wraps between them */
+.sots-extras .sots-screen-tile:is(:hover, :focus-within) .sots-screen-name:has(.sots-moves) {
+  display: block;
+}
+
+.sots-extras .sots-screen-name > .sots-moves {
+  display: contents;
+}
+
+.sots-extras .sots-screen-name > .sots-moves > button {
+  float: left;
+}
+
+.sots-extras .sots-screen-name > .sots-moves > button:last-child {
+  float: right;
+}
+
+/* the sheets' rows and the scene's cards are narrow: there the buttons come with the pointer or the keys, as the cross does, and take their room only then */
+.sots-extras :is([data-entry], [data-item-id]):not(:hover, :focus-within) > .sots-moves,
+.sots-extras :is([data-faction], [data-pool], .sots-screen-tile):not(:hover, :focus-within) .sots-moves {
+  display: none;
+}

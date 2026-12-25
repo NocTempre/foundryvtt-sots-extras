@@ -77,6 +77,39 @@
   justify-items: center;
 }
 
+/* what becomes of the last scene's tokens, right above the count */
+.sots-extras.sots-refresh-stack .sots-refresh-ask {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--sots-extras-space-6));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sots-extras-space-6);
+  width: 13rem;
+  padding: var(--sots-extras-space-8) var(--sots-extras-space-10);
+  border: var(--sots-extras-size-line-strong) solid var(--sots-extras-c-refresh);
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+  text-shadow: none;
+  pointer-events: auto;
+}
+
+.sots-extras.sots-refresh-stack .sots-refresh-ask > b {
+  grid-column: 1 / -1;
+}
+
+.sots-extras.sots-refresh-stack .sots-refresh-ask > button {
+  width: auto;
+  border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-refresh-stack .sots-refresh-ask > button.is-main {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
+}
+
 .sots-extras .sots-tower {
   position: relative;
   width: 2.5rem;

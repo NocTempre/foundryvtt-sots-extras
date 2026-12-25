@@ -76,7 +76,8 @@
     "styles/lifestyle.css",
     "styles/item-ranks.css",
     "styles/style.css",
-    "styles/official.css"
+    "styles/official.css",
+    "styles/moves.css"
   ],
   "languages": [
     {

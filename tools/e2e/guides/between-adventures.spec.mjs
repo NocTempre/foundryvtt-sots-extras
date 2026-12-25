@@ -53,6 +53,11 @@ test("between adventures: move points between abilities", { tag: ["@core.99.14",
   // what the GM asks for a row comes on top
   await board.locator(".sots-move-tax [data-stack='1']").click();
   await expect(board.locator("[name=moveCost]")).toHaveValue("2");
+  // the free move goes by the adventures finished, which can be typed over
+  await expect(board.locator("[name=finished]")).toHaveValue("2");
+  await board.locator(".sots-points", { hasText: "Adventures finished" }).locator("[data-stack='-1']").click();
+  await expect(board.locator("[name=moveCost]")).toHaveValue("1");
+  await expect(board.locator(".sots-moves > summary")).toContainText("0 for all of it");
   await board.locator("[data-action=close]").click();
 });
 

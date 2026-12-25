@@ -213,3 +213,49 @@ test("at the smallest screen a long title stays in its row, and the keys keep th
     }
   });
 });
+
+test("deleting a clue takes its links, and says first what nobody could reach", { tag: "@antagonist.stage.11" }, async ({ gm, player }) => {
+  await atTable(gm, player, [{ n: 1, title: "Made-up cellar steps", clues: [
+    { key: "hatch", text: "Made-up hatch.", abilities: ["charm"], scenes: [2] },
+    { key: "ledger", text: "Made-up ledger.", abilities: ["charm"], after: "hatch" },
+    { key: "lamp", text: "Made-up lamp.", abilities: ["charm"] },
+  ] }, { n: 2, title: "Made-up vault", clues: [{ key: "coin", text: "Made-up coin.", abilities: ["charm"] }] }], async ({ pane, row }) => {
+    await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      const [hatch, scene] = [g.items.find((/** @type {any} */ i) => i.system.key === "hatch"), g.scenes.getName("Made-up cellar steps")];
+      const list = [["y", "Made-up yard"], ["c", "Made-up cellar"]].map(([id, name], i) => ({ id, name, n: "", x: 20 + i * 40, y: 50, shown: true, holds: [] }));
+      await scene.setFlag("sots-extras", "rooms", { here: "y", list, ways: [{ a: "y", b: "c", note: "", needs: [hatch.uuid], open: false }] });
+      /** @type {any} */ (globalThis).ui.sidebar.changeTab("items", "primary");
+      /** @type {any} */ (globalThis).ui.sidebar.expand();
+    });
+    const press = async () => {
+      await gm.locator("#items [data-entry-id]", { hasText: `${NAME} hatch` }).first().click({ button: "right" });
+      await gm.locator("#context-menu .context-item", { hasText: "Delete" }).click();
+    };
+    const asked = gm.locator(".sots-roll-dialog", { hasText: "Nobody could reach these any more" });
+    await press();
+    await expect(asked).toContainText("Its links go with it: 2 leads and 1 path between rooms.");
+    await expect(asked.locator("li")).toHaveText([/ledger, a clue in Made-up cellar steps$/u, "Made-up vault, a scene", "Made-up cellar, a room in Made-up cellar steps"]);
+    await gm.screenshot({ path: "aia-tmp/shots/clue-delete.png" });
+    await asked.locator("button[data-action=no]").click();
+    await expect(asked).toHaveCount(0);
+    expect(await gm.evaluate(() => /** @type {any} */ (game).items.some((/** @type {any} */ i) => i.system.key === "hatch"))).toBe(true);
+
+    await press();
+    await asked.locator("button[data-action=yes]").click();
+    await expect.poll(() => gm.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      const scene = g.scenes.getName("Made-up cellar steps");
+      return [g.items.some((/** @type {any} */ i) => i.system.key === "hatch"), g.items.find((/** @type {any} */ i) => i.system.key === "ledger").system.after, scene.getFlag("sots-extras", "rooms").ways.length, scene.getFlag("sots-extras", "adventure").sections[0].clues];
+    })).toEqual([false, "", 0, ["ledger", "lamp"]]);
+    // it stays out of sight, marked, until something leads there again
+    await pane.locator("[data-action=manage]").click();
+    const manager = gm.locator("#sots-extras-clue-manager");
+    const cell = manager.locator("tr[data-clue=ledger] [data-cell=title]");
+    await expect(cell).toContainText("Nothing leads here");
+    await gm.evaluate(() => /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.system.key === "ledger").update({ "system.after": "lamp" }).then(() => undefined));
+    await expect(cell).not.toContainText("Nothing leads here");
+    await row("lamp").locator("[data-state=clue]").click();
+    await expect(row("ledger")).toBeVisible();
+  });
+});

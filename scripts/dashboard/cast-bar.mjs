@@ -27,10 +27,21 @@ export const art = (src) => (/^\/?(?:icons\/svg\/|systems\/)/u.test(src ?? "") ?
 /** What a card's cross and eye say. */
 export const cardWords = (/** @type {string} */ name, /** @type {boolean} */ hidden) => ({ leave: t("Leave", { name }), eye: t(hidden ? "Reveal" : "Hide", { name }) });
 
-/** The same for someone who can speak: one hidden is seen by the players while they do. */
-function speakWords(/** @type {string} */ name, /** @type {boolean} */ hidden, /** @type {boolean} */ speaking) {
-  const said = cardWords(name, hidden);
-  return { ...said, ...(hidden && speaking ? { eye: t("Heard", { name }) } : {}), speaking, speak: t(hidden ? "SpeakHidden" : "Speak", { name }) };
+/** The same for someone who can speak: one hidden speaks as "Hidden", unless the GM gives their name. */
+const speakWords = (/** @type {string} */ name, /** @type {boolean} */ hidden, /** @type {boolean} */ speaking) => ({ ...cardWords(name, hidden), speaking, speak: t(hidden ? "SpeakHidden" : "Speak", { name }) });
+
+/**
+ * Whoever speaks, as this seat reads them: while their eye is shut the players
+ * read "Hidden" and see a shape, unless the GM names them for the line.
+ * @template {{uuid: string, name: string, img: string, named?: boolean}} S
+ * @param {S|null|undefined} speaker
+ * @param {any} scene
+ * @returns {(S & {veiled?: boolean, as?: {hidden: boolean}})|null|undefined} veiled: drawn as a shape; as: what the GM picks between
+ */
+export function heardAs(speaker, scene) {
+  if (!speaker || !peopleIn(scene).find((p) => p.uuid === speaker.uuid)?.hidden) return speaker;
+  if (game.user?.isGM) return { ...speaker, as: { hidden: !speaker.named } };
+  return speaker.named ? speaker : { ...speaker, name: t("Hidden"), img: "", veiled: true };
 }
 
 /**

@@ -66,7 +66,8 @@
 
 .sots-extras .sots-advance-row {
   display: grid;
-  grid-template-columns: auto 1fr 3.5rem auto;
+  position: relative;
+  grid-template-columns: 1fr 3.5rem auto auto;
   align-items: center;
   gap: var(--sots-extras-space-4);
 }

@@ -179,6 +179,28 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await board.locator("button[data-action=ok]").click();
     await expect(card(player).locator(".sots-ask-says")).toContainText("4");
 
+    // two Difficulties, one roll: the card that asks and the roll both say which it met
+    await sheet(gm).locator("tbody tr").nth(1).locator(".sots-reference-ask").click();
+    await board.locator("[name=difficulty]").fill("0");
+    await expect(board.locator("[name=gives]")).toBeHidden();
+    await board.locator("[data-ask-more]").click();
+    await board.locator("[name=gives]").fill("Made-up lock opens");
+    await board.locator("[name=also]").fill("40");
+    await board.locator("[name=alsoSays]").fill("Made-up needle misses");
+    await expect(board.locator("[data-switch=one]")).toBeHidden();
+    await board.screenshot({ path: `${SHOTS}/two.png` });
+    await board.locator("[data-switch=number]").click();
+    await board.locator("button[data-action=ok]").click();
+    await expect(card(player).locator(".sots-ask-steps li")).toHaveText([/0\s*Made-up lock opens/u, /40\s*Made-up needle misses/u]);
+    await card(player).locator("[data-sots-asked]").first().click();
+    for (const page of [gm, player]) {
+      await expect(page.locator("#sidebar #chat .sots-ask-card ul li", { hasText: "Met 1 of 2" })).toHaveCount(1);
+      const steps = page.locator("#sidebar #chat .chat-message").last().locator(".sots-ask-steps li");
+      await expect(steps.nth(0)).toHaveAttribute("data-passed", "true");
+      await expect(steps.nth(1)).toHaveAttribute("data-passed", "false");
+    }
+    await player.locator("#sidebar #chat").screenshot({ path: `${SHOTS}/two-player.png` });
+
     // one leads for the rest: the hero with the most points left is picked, and the call for help goes out
     await gm.evaluate(async (hero) => {
       const pc = /** @type {any} */ (game).actors.get(hero);

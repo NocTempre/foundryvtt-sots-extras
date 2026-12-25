@@ -1,0 +1,1 @@
+- As a fight begins, numbers written per Hero are offered as a sum to use, change or leave, and the foe's sheet keeps its own (SotS p. 157).

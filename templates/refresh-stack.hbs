@@ -1,4 +1,9 @@
 {{#*inline "one"}}<span class="sots-tower-one">{{> sotsTower color=@root.color}}<small>{{label}}</small></span>{{/inline}}
+{{#if asks}}<div class="sots-refresh-ask" role="status">
+  <b>{{localize "SOTS-EXTRAS.Refresh.Left" n=asks.n}}</b>
+  <button type="button" class="is-main" data-end-scene="discard">{{localize "SOTS-EXTRAS.Refresh.Discard" n=asks.n}}</button>
+  <button type="button" data-end-scene="keep">{{localize "SOTS-EXTRAS.Refresh.Keep"}}</button>
+</div>{{/if}}
 {{#if own}}<div class="sots-tower-of is-own" role="img" aria-label="{{own.says}}">{{> one own}}</div>{{/if}}
 {{#if gm}}<button type="button" class="sots-tower-of is-party" aria-label="{{says}}" data-tooltip="{{localize 'SOTS-EXTRAS.Refresh.Open'}}">{{#if waits}}{{> one waits}}{{/if}}{{> one party}}</button>
 {{else}}<div class="sots-tower-of is-party" role="img" aria-label="{{says}}">{{#if waits}}{{> one waits}}{{/if}}{{> one party}}</div>{{/if}}

@@ -668,6 +668,25 @@
   color: var(--sots-extras-live);
 }
 
+/* what the players read a hidden speaker as */
+.sots-extras.sots-dashboard .sots-speaks-as {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+}
+
+.sots-extras.sots-dashboard .sots-speaks-as > button {
+  width: auto;
+  padding: 0 var(--sots-extras-space-8);
+  border: var(--sots-extras-size-line-thin) solid currentcolor;
+  color: inherit;
+}
+
+.sots-extras.sots-dashboard .sots-speaks-as > button[aria-pressed="true"] {
+  background: var(--sots-extras-live);
+  color: var(--sots-extras-night);
+}
+
 .sots-extras.sots-dashboard .sots-screen-initial {
   display: flex;
   justify-content: center;

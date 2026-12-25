@@ -19,7 +19,7 @@ import { publish } from "./board.mjs";
 import { cardWords, castCards, initial, offered } from "./cast-bar.mjs";
 import { openerRule, rowName } from "./clue-chains.mjs";
 import { boardOf, canGet, exitsOf, factOf, playersView, stateOf as clueState, waysOut, withFacts } from "./clue-flow.mjs";
-import { coreOwed, finders, foundBy, halves, isOpen, linkNames, tries } from "./clue-state.mjs";
+import { coreOwed, finders, foundBy, halves, isAdrift, isOpen, linkNames, tries } from "./clue-state.mjs";
 import { told, toldBeat, viewedOf } from "./screen-map.mjs";
 import { cluesIn, endingOf, standing, stateOf } from "./standing.mjs";
 import { abilityNames, heroes, tokensOf } from "./table-heroes.mjs";
@@ -308,6 +308,7 @@ function insteadOf(/** @type {Table} */ { all, known, table, progress: { found }
   if (same) return t("RowSame", { name: rowName(same) });
   const by = found[c.id]?.by;
   if (by) return t("FoundBy", { name: table.find((h) => h.id === by)?.name ?? String(actorWith(by)?.name ?? "") });
+  if (isAdrift(c)) return t("Gap.adrift");
   return isOpen(c, known) ? "" : t("RowWaits", { names: openerRule(c, all) });
 }
 

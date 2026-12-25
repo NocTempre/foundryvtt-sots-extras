@@ -5,6 +5,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { actorOf, nameList } from "./chase.mjs";
+import { losersOf } from "./chase-math.mjs";
 import { bandNames } from "./field.mjs";
 import { pairKey } from "./fight-math.mjs";
 import { isFoe } from "./sides.mjs";
@@ -30,7 +31,9 @@ function plan(c) {
     return c.fight ? c.rows.filter((r) => !r.out && r.side === c.fight) : c.rows.filter((r) => (caught.length ? r.side === "b" && !late(r) : r.side === "a" && r.out?.why !== "caught"));
   };
   const winners = whichWinners();
-  const inIt = c.rows.filter((r) => r.out?.why !== "away" || !caught.length);
+  // of those who lost, only who fights is in it
+  const out = new Set(c.fight ? [] : losersOf(c).filter((r) => c.choices[r.id] !== "fight").map((r) => r.id));
+  const inIt = c.rows.filter((r) => !out.has(r.id) && (r.out?.why !== "away" || !caught.length));
   const from = [...winners, ...inIt].find((r) => actorOf(r)?.type === "pc") ?? winners.at(0) ?? inIt.at(0);
   const start = (/** @type {Row} */ r) => {
     if (r.side === from?.side) return late(r) ? FAR : OWN;

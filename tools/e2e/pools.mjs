@@ -38,24 +38,13 @@ export const setPools = (gm, pools) =>
 export const tokensNow = async (gm) => Number((await poolsNow(gm)).pools[0]?.value ?? 0);
 
 /**
- * Closes the Party's sheet, which a new scene opens to ask about the tokens left.
+ * Closes the Party's sheet.
  * @param {Page} gm
  */
 export const closeParty = (gm) =>
   gm.evaluate(async () => {
     for (const a of /** @type {any} */ (game).actors.filter((/** @type {any} */ x) => x.type === "party")) await a.sheet.close();
   });
-
-/**
- * From here on the Party's sheet is put away whenever a new scene opens it to
- * ask about the tokens left, which stay for the next scene. Undone by what it returns.
- * @param {Page} gm
- */
-export async function putAwayAsks(gm) {
-  const asks = gm.locator(".sots-party .is-asking");
-  await gm.addLocatorHandler(asks, () => closeParty(gm));
-  return () => gm.removeLocatorHandler(asks);
-}
 
 /**
  * Gives the world its pools back as `poolsNow` found them.

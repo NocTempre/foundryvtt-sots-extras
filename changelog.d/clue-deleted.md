@@ -1,0 +1,1 @@
+- Deleting a clue takes its links with it, and first names the clues, scenes and rooms nobody could reach any more. A clue left with nothing that leads to it stays hidden and is marked in the Clue manager.

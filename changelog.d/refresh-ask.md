@@ -1,0 +1,1 @@
+- When a scene ends with Refresh tokens left, a small question above the count asks the GM, in place of the Party sheet opening over the screen.

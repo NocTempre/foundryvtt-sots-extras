@@ -65,6 +65,7 @@ import { joined, stands } from "./register.mjs";
  * @property {string[]} [also] other clues that open it too
  * @property {string[]} [must] those of `after` and `also` that are mandatory
  * @property {number} [need] how many of the others open it; 1 while unset
+ * @property {boolean} [adrift] nothing leads to it since the clue that did was deleted, so it waits
  * @property {string} [lead] what the table is told freely, that says there is something to ask about
  * @property {number} [rank] the rating an ability needs to find it; 1 while unset
  * @property {string[]} [meant] the heroes it is for: by their entries' keys as read, by their actors' ids in the world; anyone's while unset

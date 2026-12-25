@@ -12,6 +12,7 @@ import { lacksTrack } from "../sheet/layout.mjs";
 import { roleOf } from "../sheet/abilities.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
+import { isBout } from "./bout.mjs";
 import { nowOf } from "./effects.mjs";
 import { combatantOf, fight } from "./field.mjs";
 import { isOut } from "./fight-math.mjs";
@@ -53,7 +54,7 @@ export async function mark(actor, id, active) {
  * @param {Track|""} track what took it down; none puts it back
  */
 async function strike(c, track) {
-  if (!c || Boolean(track) === Boolean(c.getFlag(MODULE_ID, FELL))) return;
+  if (!c || Boolean(track) === Boolean(c.getFlag(MODULE_ID, FELL)) || (track && isBout(c.parent))) return;
   await c.update({ defeated: Boolean(track), [`flags.${MODULE_ID}.${FELL}`]: track || removal() });
   if (c.actor) await mark(c.actor, /** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED, Boolean(track));
 }
@@ -239,6 +240,8 @@ async function change(actor, track, data) {
     }
     return;
   }
+  // nobody ends a friendly bout defeated
+  if (isBout(combatantOf(actor)?.parent)) return;
   if (fight()) await strike(combatantOf(actor), track);
   if (track === "health") await mark(actor, OUT, true);
   if (data.bleeds) await mark(actor, BLEEDS, true);

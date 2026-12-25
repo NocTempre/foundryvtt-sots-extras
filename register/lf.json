@@ -487,7 +487,13 @@
       "morale":{"op":"number","box":{"x0":60,"y0":269.5,"x1":310,"y1":275.5}},
       "refresh":{"op":"number","box":{"x0":60,"y0":360.5,"x1":310,"y1":366.5},"word":2}
      },
-     "alt":{"hitThreshold":{"n":{"op":"number","box":{"x0":60,"y0":217.5,"x1":310,"y1":223.5},"word":7},"when":{"op":"name","box":{"x0":60,"y0":217.5,"x1":310,"y1":223.5},"word":8}}},
+     "alt":{
+      "hitThreshold":{
+       "n":{"op":"number","box":{"x0":60,"y0":217.5,"x1":310,"y1":223.5},"word":7},
+       "when":{"op":"name","box":{"x0":60,"y0":217.5,"x1":310,"y1":223.5},"word":8},
+       "bonus":{"op":"number","signed":true,"box":{"x0":60,"y0":282.5,"x1":310,"y1":288.5},"word":5}
+      }
+     },
      "attacks":[
       {
        "ability":"warfare",

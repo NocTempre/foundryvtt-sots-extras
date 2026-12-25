@@ -37,6 +37,19 @@ export const sidebar = (page, tab) => page.evaluate((name) => {
  * @param {Page} page
  */
 export const stillCanvas = (page) => page.waitForFunction(() => !Reflect.ownKeys(/** @type {any} */ (foundry).canvas.animation.CanvasAnimation.animations).length);
+/**
+ * Takes the sums a fight offers for foes whose numbers are per Hero, once it has begun.
+ * @param {import("@playwright/test").Page} gm
+ */
+export async function useSums(gm) {
+  await expect.poll(() => gm.evaluate(() => Boolean(/** @type {any} */ (game).combat?.getFlag("sots-extras", "begun")))).toBe(true);
+  const perHero = await gm.evaluate(() => /** @type {any} */ (game).combat.combatants.some((/** @type {any} */ c) => Object.values(c.actor?.getFlag("sots-extras", "foe")?.perHero ?? {}).some(Boolean)));
+  if (!perHero) return;
+  const offer = gm.locator(".sots-roll-dialog", { hasText: "In this fight" });
+  await offer.locator("button[data-action=ok]").click();
+  await expect(offer).toHaveCount(0);
+}
+
 /** @param {Page} page */
 export const collapse = (page) => page.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.collapse());
 /**
@@ -367,7 +380,7 @@ export async function fight(gm, player, heroName, n, { shots, bands }) {
   });
   const health = () => gm.evaluate((id) => /** @type {any} */ (game).combat.combatants.get(id).actor.system.resources.health.value, picked.combatant);
   const pool = await tokensNow(gm);
-  // the Party sheet that a new scene opens to ask about its tokens is put away
+  // over the tracker a Party sheet left open would be in the way
   await closeParty(gm);
   await expect(gm.locator(".sots-party")).toHaveCount(0);
   await sidebar(gm, "combat");
@@ -377,6 +390,7 @@ export async function fight(gm, player, heroName, n, { shots, bands }) {
   await tracker.getByRole("button", { name: "Start Combat" }).click();
   // the heroes join as it begins
   await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).combat?.combatants.some((/** @type {any} */ c) => c.actor?.type === "pc") ?? false)).toBe(true);
+  await useSums(gm);
   for (const page of [gm, player]) await expect(page.locator("#sots-extras-carousel.is-large")).toBeVisible();
   // the first turn is given in one place: the screen's own steps, or the chat's card where no book has named the ranges
   const opening = gm.locator("#sots-extras-carousel .sots-opening");

@@ -15,7 +15,7 @@ import { registerArt } from "./art.mjs";
 import { registerPicker } from "./art-picker.mjs";
 import { registerJournalArt } from "./journal-art.mjs";
 import { registerMiniSheet, showMini } from "./mini-sheet.mjs";
-import { followTokens, registerRefreshStack } from "./refresh-stack.mjs";
+import { registerRefreshStack, showStack } from "./refresh-stack.mjs";
 import { HeroSheet, LAYOUT } from "./hero-sheet.mjs";
 import { FOLDED, MINI } from "./hero-view.mjs";
 import { registerFound } from "../adventure/found.mjs";
@@ -167,7 +167,7 @@ export function registerSheets() {
   const pooled = () => {
     HeroSheet.showPartyPools();
     void showMini();
-    followTokens();
+    void showStack();
   };
   Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => {
     if (actor.type === "party" && changes.flags?.[MODULE_ID]?.[POOLS]) pooled();

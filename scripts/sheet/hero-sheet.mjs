@@ -773,10 +773,10 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     await /** @type {any} */ (this.document).items.get(target.closest("[data-origin]")?.getAttribute("data-origin") ?? "")?.sheet?.render(true);
   }
 
-  /** The hero's true name is called on, once an adventure. */
+  /** The hero's true name is called on, or a friend's the hero knows, each once an adventure. */
   /** @this {HeroSheet} */
-  static async #onCallName() {
-    await callName(this.document);
+  static async #onCallName(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await callName(this.document, target.dataset.friend);
   }
 
   /** Takes the origin item off; the typed Profession or Ancestry line stays. */

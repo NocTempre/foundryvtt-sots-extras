@@ -883,7 +883,7 @@
 .sots-extras .sots-line-row {
   display: grid;
   position: relative;
-  grid-template-columns: 3.875rem 1fr auto auto;
+  grid-template-columns: 3.875rem minmax(0, 1fr) auto auto auto;
   align-items: center;
   column-gap: var(--sots-extras-space-4);
   min-height: 1.3125rem;
@@ -2574,9 +2574,17 @@
 
 .sots-extras .sots-mini-head {
   display: grid;
-  grid-template-columns: 4rem 1fr auto;
+  grid-template-columns: 4rem 1fr auto auto;
   gap: var(--sots-extras-space-8);
   align-items: start;
+}
+
+.sots-extras .sots-mini-head > .sots-statbox {
+  grid-template-columns: 3.5rem 3.5rem;
+}
+
+.sots-extras .sots-mini-head > .sots-mini-toggle {
+  grid-column: -2;
 }
 
 .sots-extras .sots-mini-img {
@@ -2880,7 +2888,7 @@
 
 .sots-extras.sots-ability-sheet .sots-does-row {
   display: grid;
-  grid-template-columns: 0.75rem minmax(0, 1fr) 3rem 9rem 1.25rem;
+  grid-template-columns: 0.75rem minmax(0, 1fr) 3rem 9rem auto auto;
   gap: var(--sots-extras-space-6);
   align-items: center;
   padding-bottom: var(--sots-extras-space-4);
@@ -3022,7 +3030,7 @@
   color: var(--sots-extras-ink);
 }
 
-.sots-extras .sots-statbox input.is-changed {
+.sots-extras .sots-statbox :is(input, output).is-changed {
   color: var(--sots-extras-changed);
   font-weight: 700;
 }

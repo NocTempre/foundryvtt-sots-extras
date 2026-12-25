@@ -9,6 +9,7 @@
 import { expect, test, toTab } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
+import { sidebar } from "./play.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 
@@ -317,6 +318,77 @@ test("one who dies rises whole in the form that follows, and one who gave up doe
     await change({ "system.resources.health.value": 9, "system.resources.morale.value": 0 });
     await turn(1);
     await expect.poll(async () => (await state())[2]).toBe(true);
+  } finally {
+    await strikeFight(gm, player, ids);
+  }
+});
+
+test("a hero calls on a friend's true name, once an adventure for that friend", { tag: "@antagonist.sorcery.16" }, async ({ gm, player }) => {
+  const ids = await stageFight(gm, player, `${NAME} friend`, [{ key: "hero", name: "Bram", type: "pc", own: true }, { key: "friend", name: "Cy", type: "pc" }, foe("Thug")]);
+  const friend = () => gm.evaluate((id) => {
+    const actor = /** @type {any} */ (game).actors.get(id);
+    const { used, tokens } = actor.getFlag("sots-extras", "names");
+    return { used: Boolean(used), tokens: tokens ?? 0, possessed: actor.effects.some((/** @type {any} */ e) => e.getFlag("sots-extras", "effect") === "possessed") };
+  }, ids.actors.friend);
+  /** @type {(() => Promise<void>)|undefined} */
+  let back;
+  try {
+    back = await asParty(gm, [ids.actors.hero, ids.actors.friend]);
+    await setRules(gm, { trueNameTokens: 5 });
+    await gm.evaluate(async ([hero, other]) => {
+      const { actors } = /** @type {any} */ (game);
+      await actors.get(other).setFlag("sots-extras", "names", { own: "Made-up Heron" });
+      await actors.get(hero).setFlag("sots-extras", "names", { known: "Cy is Made-up Heron" });
+      const { kindOf, putOn } = await import(new URL("/modules/sots-extras/scripts/rules/effects.mjs", location.href).href);
+      await putOn(actors.get(other), kindOf("possessed"), { item: "A made-up well" });
+    }, /** @type {const} */ ([ids.actors.hero, ids.actors.friend]));
+    await openSheet(player, ids.actors.hero);
+    await toTab(player.locator(".sots-hero:not(.sots-foe)"), "journal");
+    const call = player.locator(".sots-hero [data-application-part=names] [data-friend]");
+    await call.click();
+    const dialog = player.locator(".sots-roll-dialog");
+    await expect(dialog).toContainText("Cy is possessed.");
+    await dialog.screenshot({ path: "aia-tmp/shots/names/friend.png" });
+    await dialog.locator("[name=what][value=mind]").check();
+    await dialog.locator("button[data-action=ok]").click();
+    // the player cannot write the friend's sheet: the GM's seat does
+    await expect.poll(friend).toEqual({ used: true, tokens: 0, possessed: false });
+  } finally {
+    await player.evaluate((id) => /** @type {any} */ (game).actors.get(id)?.sheet.close(), ids.actors.hero);
+    await back?.();
+    await strikeFight(gm, player, ids);
+  }
+});
+
+test("a friendly bout defeats nobody, gives no tokens, and gives the points back once", { tag: "@antagonist.adv-pbos-b.11" }, async ({ gm, player }) => {
+  const ids = await stageFight(gm, player, `${NAME} bout`, [{ key: "hero", name: "Bram", type: "pc", own: true, abilities: { Warfare: 8, Athletics: 4 } }, foe("Partner", { flags: { "sots-extras": { foe: { refresh: 3 } } } })]);
+  const pools = () => gm.evaluate((id) => ["Warfare", "Athletics"].map((n) => /** @type {any} */ (game).actors.get(id).items.getName(n).system.pool), ids.actors.hero);
+  try {
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Warfare").update({ "system.pool": 6 }), ids.actors.hero);
+    await sidebar(gm, "combat");
+    await gm.locator("#sidebar #combat .sots-fight-bout input").check();
+    await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).getFlag("sots-extras", "had")?.length ?? 0, ids.combat)).toBeGreaterThan(0);
+    await gm.evaluate(async ([hero, partner]) => {
+      const actor = /** @type {any} */ (game).actors.get(hero);
+      await actor.items.getName("Warfare").update({ "system.pool": 3 });
+      await actor.items.getName("Athletics").update({ "system.pool": 2 });
+      await /** @type {any} */ (foundry).utils.fromUuidSync(partner).actor.update({ "system.resources.health.value": 0 });
+    }, /** @type {const} */ ([ids.actors.hero, ids.tokens.Partner]));
+    await gm.waitForTimeout(1000);
+    expect(await gm.evaluate(([id, turn]) => {
+      const c = /** @type {any} */ (game).combats.get(id).combatants.get(turn);
+      return [Boolean(c.isDefeated), Boolean(c.actor.getFlag("sots-extras", "foe").refreshed)];
+    }, /** @type {const} */ ([ids.combat, ids.turns.Partner]))).toEqual([false, false]);
+    await gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).delete().then(() => undefined), ids.combat);
+    const over = gm.locator(".sots-roll-dialog", { hasText: "The bout is over" });
+    await expect(over.locator("tbody tr")).toHaveCount(2);
+    await expect(over).toContainText("3 of 8 left");
+    await over.locator("tr", { hasText: "Athletics" }).locator("[data-stack='-1']").click();
+    await expect(over.locator("button[data-action=ok]")).toHaveText("Give 4 points back");
+    await over.screenshot({ path: "aia-tmp/shots/bout.png" });
+    await over.locator("button[data-action=ok]").click();
+    // back at what they had as it began, not at the rating
+    await expect.poll(pools).toEqual([6, 3]);
   } finally {
     await strikeFight(gm, player, ids);
   }

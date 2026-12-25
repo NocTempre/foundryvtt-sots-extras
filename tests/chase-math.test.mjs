@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { alone, contestFrom, crewOf, ended, givesBack, goesNow, inOrder, isFresh, leadBy, leadSet, oneMore, partsOf, placed, raised, scattered, sideLead, startsOf, started, stays, switched, tested, toRace, together } from "../scripts/rules/chase-math.mjs";
+import { alone, contestFrom, crewOf, ended, givesBack, goesNow, inOrder, isFresh, leadBy, leadSet, oneMore, partsOf, placed, raised, scattered, sideLead, startsOf, started, stays, switched, tested, toRace, together, chose, stillStands } from "../scripts/rules/chase-math.mjs";
 
 const row = (/** @type {string} */ id, /** @type {string} */ side, /** @type {number|null} */ rank, more = {}) => ({ id, name: id, uuid: id, side, rank, foe: rank === null, difficulty: 5, ...more });
 const start = (/** @type {any} */ kind, /** @type {any[]} */ rows, more = {}) => started(contestFrom({ kind, rows, act: 2, ...more }));
@@ -173,4 +173,25 @@ void test("between two pools a lead or an empty pool wins, and nobody falls out 
   assert.deepEqual(tested(tested(ahead, "fleet", 0), "pirates", 1).over, ["pirates"]);
   assert.deepEqual(tested(ahead, "fleet", 0, { dry: "b" }).over, ["fleet"]);
   assert.equal(tested(ahead, "fleet", 0, { dry: "a" }).over, null);
+});
+
+void test("an empty pool wins only once whoever has to be beaten as well is out", () => {
+  const wins = { a: { wins: "empty", at: 0, beaten: "captain" }, b: { wins: "lead", at: 15 } };
+  const c = start("chase", [{ id: "fleet", side: "a", rank: 1 }, { id: "pirates", side: "b", rank: 2 }, { id: "captain", side: "b", rank: 3 }], { wins });
+  const dry = tested(c, "fleet", 0, { dry: "b" });
+  assert.deepEqual([dry.over, stillStands(dry, "a")?.id, stillStands(dry, "b")], [null, "captain", null]);
+  assert.deepEqual(placed(dry, "captain", "out").over, ["fleet"]);
+  // beaten first, the pool still has to be emptied
+  const first = placed(c, "captain", "out");
+  assert.equal(first.over, null);
+  assert.deepEqual(tested(first, "fleet", 0, { dry: "b" }).over, ["fleet"]);
+});
+
+void test("each one caught says alone what they do, and may take it back", () => {
+  const c = start("chase", [{ id: "one", side: "a", rank: 1 }, { id: "two", side: "a", rank: 2 }, { id: "ada", side: "b", rank: 3 }]);
+  assert.equal(chose(c, "one", "fight"), c);
+  const over = placed(placed(c, "one", "caught"), "two", "caught");
+  const both = chose(chose(chose(over, "one", "fight"), "two", "hide"), "ada", "fight");
+  assert.deepEqual(both.choices, { one: "fight", two: "hide" });
+  assert.equal(chose(both, "one", "fight").choices.one, "");
 });

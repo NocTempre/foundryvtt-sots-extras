@@ -7,7 +7,7 @@ import { readPick } from "../pick.mjs";
 import { alone, contestFrom, crewOf, ended, goesNow, isLocked, leadSet, locking, oneMore, placed, scattered, settle, started, stays, together, toRace } from "./chase-math.mjs";
 import { doesOf } from "./does.mjs";
 import { wholeRow } from "./does-math.mjs";
-import { abilityName, actorOf, boost, boosted, convert, keep, leaveBehind, pursuit, rankIn, rollFor, save, testWith, testing, testsWith } from "./chase.mjs";
+import { abilityName, actorOf, boost, boosted, choose, convert, keep, leaveBehind, pursuit, rankIn, rollFor, save, testWith, testing, testsWith } from "./chase.mjs";
 import { openFight } from "./chase-fight.mjs";
 import { boostOf, setBoost } from "./boost.mjs";
 import { spreadOut } from "./muster.mjs";
@@ -303,7 +303,7 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
         if (what === "back") return { ...c, back: { ...c.back, [name]: ["of", "to"].includes(name) ? value : n } };
         return what === "made"
           ? { ...c, made: { ...c.made, [c.back.of]: n } }
-          : { ...c, wins: { ...c.wins, [what]: { ...c.wins[what], ...(name === "wins" ? { wins: value, at: c.wins[what].at || USUAL_LEAD } : { at: n }) } } };
+          : { ...c, wins: { ...c.wins, [what]: { ...c.wins[what], ...(name === "wins" ? { wins: value, at: c.wins[what].at || USUAL_LEAD } : { [name]: name === "beaten" ? value : n }) } } };
       };
       const next = withTyped();
       return this.draft ? next : settle(next);
@@ -499,7 +499,7 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
   }
 
   static async #onChoose(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    if (gm()) await save((c) => ({ ...c, choice: c.choice === target.dataset.k ? "" : String(target.dataset.k) }));
+    await choose(PursuitApp.#who(target), String(target.dataset.k));
   }
 
   /** @this {PursuitApp} */

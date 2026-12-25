@@ -1,0 +1,1 @@
+- A hero who knows a friend's true name can call on it from their own sheet: Refresh tokens, or the end of a transformation or a possession (SotS p. 121).

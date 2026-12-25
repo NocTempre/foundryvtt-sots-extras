@@ -9,7 +9,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { RULE_PAGES, RULES } from "./schema.mjs";
 import { changesOf, pageIn, saidBy } from "./sources.mjs";
 import { isDoc, writeDocs } from "./table-docs.mjs";
-import { asRows, doubledKey, EDITS, gridOf, partNumber, placeOf, wholeNumbers } from "./table-grid.mjs";
+import { asRows, doubledKey, EDITS, gridOf, partNumber, placeOf, wholeNumbers, wireRows } from "./table-grid.mjs";
 import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, storedTables, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
 import { closestTo, mayHold } from "../find.mjs";
@@ -328,6 +328,13 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
     await super._onFirstRender(context, options);
     // the browser can't point at a field on a page that is shut, and then says nothing: the window checks its fields itself
     this.element.setAttribute("novalidate", "");
+    if (game.user?.isGM) {
+      wireRows(this.element, this.id, (table, from, to) => {
+        const rows = this.#capture().tables[table] ?? [];
+        rows.splice(to, 0, ...rows.splice(from, 1));
+        void this.render();
+      });
+    }
     this.element.addEventListener("input", foundry.utils.debounce(() => {
       if (this.rendered) this.#showUnsaved();
     }, 100));
@@ -365,7 +372,8 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
       return;
     }
     for (const f of this.element.querySelectorAll("fieldset")) f.disabled = true;
-    for (const b of this.element.querySelectorAll(".sots-rules-body button")) b.remove();
+    for (const b of this.element.querySelectorAll(".sots-rules-body button, .sots-table-grip > i")) b.remove();
+    for (const grip of /** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll(".sots-table-grip"))) grip.draggable = false;
   }
 
   /** What this GM changed since the window opened: the values, and the tables. */

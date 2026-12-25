@@ -32,7 +32,7 @@ test("a foe only named waits blank, and takes its numbers when its book comes in
         early: [early.filled.length, early.blank.length],
         note: note.includes("SotS p. 24"),
         late: [late.filled.map((/** @type {any} */ a) => a.name), late.blank.map((/** @type {any} */ a) => a.name)],
-        guard: { name: guard.name, armor: stats.armor, threshold: stats.hitThreshold, health: resources.health.max, notes, refresh: guard.getFlag("sots-extras", "foe").refresh, waits: Boolean(guard.getFlag("sots-extras", "standIn")), items: guard.items.filter((/** @type {any} */ i) => i.name === "Printed Special").length },
+        guard: { name: guard.name, armor: stats.armor, threshold: stats.hitThreshold, health: resources.health.max, notes, refresh: guard.getFlag("sots-extras", "foe").refresh, waits: Boolean(guard.getFlag("sots-extras", "standIn") ?? guard.getFlag("sots-extras", "unfilled")), items: guard.items.filter((/** @type {any} */ i) => i.name === "Printed Special").length },
         kept: keeper.kept.map((/** @type {any} */ k) => [k.yours, k.book]),
       };
     }, /** @type {const} */ ([BOOK, OTHER]));

@@ -20,7 +20,6 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { roleOf } from "../sheet/abilities.mjs";
-import { THRESHOLD } from "../sheet/damage-math.mjs";
 import { TRACKS, lacksTrack } from "../sheet/layout.mjs";
 import { rollTest, useAny } from "../sheet/rolls.mjs";
 import { boardAsked, planShown } from "../sheet/board.mjs";
@@ -38,7 +37,7 @@ import { effectField, setEffect } from "../rules/in-effect.mjs";
 import { seesFoe } from "../rules/sees.mjs";
 import { update } from "../sheet/lists.mjs";
 import { takeShown, takeToken } from "../rules/refresh.mjs";
-import { changePools, foeCard, foeField, marksOf, playFoe, trackColor } from "../sheet/foe-card.mjs";
+import { changePools, foeCard, foeField, marksOf, playFoe, thresholdSaid, trackColor } from "../sheet/foe-card.mjs";
 import { withWorn } from "../rules/worn.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { words } from "../text.mjs";
@@ -80,8 +79,6 @@ function cardOf(c, now, turns) {
   if (actor?.type === "npc") return { ...card, foe: { ...foeCard(actor, { editable: Boolean(c.isOwner) }), opens: Boolean(c.isOwner), name: String(c.name), state: card.state } };
   if (!c.isOwner || !actor) return card;
   const stat = (/** @type {any} */ who, /** @type {string} */ k) => withWorn(who, k);
-  // a foe with no such track has no Threshold there to say
-  const thresholdSaid = (/** @type {any} */ who, /** @type {"health"|"morale"} */ k) => (lacksTrack(who, k) ? "–" : String(stat(who, THRESHOLD[k])));
   /** @type {any[]} */
   const items = actor.items.contents;
   const tracks = /** @type {const} */ (["health", "morale"]).filter((key) => !lacksTrack(actor, key)).map((key) => {
@@ -104,7 +101,7 @@ function cardOf(c, now, turns) {
     spends: /** @type {const} */ (["investigativeAbility", "generalAbility"]).filter((kind) => items.some((i) => i.type === kind && !i.system.linkToResource)).map((kind) => ({ kind, label: t(kind === "generalAbility" ? "SpendGeneral" : "SpendInvestigative") })),
     // the sheet's own box of Thresholds, Armor and Grit; a track the foe has none of stays blank
     stats: TRACKS.flatMap(({ name, key, threshold, soak, soakLabel }) => [[`${name} Threshold`, threshold], [soakLabel, soak]].map(([label, k]) => ({ label, value: lacksTrack(actor, key) ? "" : String(stat(actor, k)) }))),
-    targets: turns.filter((x) => targets.has(x.tokenId)).map((x) => t("TargetLine", { name: String(x.name), h: thresholdSaid(x.actor, "health"), m: thresholdSaid(x.actor, "morale") })),
+    targets: turns.filter((x) => targets.has(x.tokenId)).map((x) => t("TargetLine", { name: String(x.name), h: thresholdSaid(x.actor, "health", stat), m: thresholdSaid(x.actor, "morale", stat) })),
     aim: t(game.user?.isGM ? "AimGm" : "Aim"),
   };
 }

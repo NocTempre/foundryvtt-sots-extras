@@ -6,7 +6,7 @@
  * never reaches their page.
  */
 import { partyHeroes } from "../party.mjs";
-import { CIRCLES, TRACKS, bubbles, circles, clickValue, lacksTrack } from "./layout.mjs";
+import { CIRCLES, TRACKS, UNFILLED, bubbles, circles, clickValue, isUnfilled, lacksTrack } from "./layout.mjs";
 import { ABILITIES } from "./abilities.mjs";
 import { ALT_STATS } from "../rules/foe-alt.mjs";
 import { aidFor, setAid } from "../rules/teamwork.mjs";
@@ -75,6 +75,17 @@ const listedSpecials = () =>
 const pipsOf = (value, max) => circles(Math.max(0, value, max), Math.max(value, max), value);
 
 /**
+ * A Threshold as a target's line says it: a dash for a track it has none of.
+ * @param {any} actor
+ * @param {"health"|"morale"} track
+ * @param {(actor: any, key: string) => number} now what the Threshold is
+ */
+export function thresholdSaid(actor, track, now) {
+  if (lacksTrack(actor, track)) return "–";
+  return isUnfilled(actor, THRESHOLD[track]) ? UNFILLED : String(now(actor, THRESHOLD[track]));
+}
+
+/**
  * What the fight says of the foe: its cover, surprise, wards, help and target.
  * @param {any} c its combatant
  */
@@ -82,7 +93,6 @@ function liveOf(c) {
   const combat = /** @type {any} */ (game).combat;
   const [actor, up, gm] = [c.actor, isUp(c), Boolean(game.user?.isGM)];
   const aimed = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));
-  const threshold = (/** @type {any} */ who, /** @type {"health"|"morale"} */ k) => (lacksTrack(who, k) ? "–" : String(statNow(who, THRESHOLD[k])));
   return {
     up, gm,
     says: say(up ? "FoeCard.UpNow" : "FoeCard.InFight"),
@@ -92,7 +102,7 @@ function liveOf(c) {
     wave: comesAgain(actor),
     fights: gm && isFoe(c),
     aid: aidFor(actor).map((a) => ({ id: a.id, dice: a.dice, label: say("Team.Line", { by: a.by, foe: a.foe }) })),
-    targets: combat.turns.filter((/** @type {any} */ x) => x.visible && aimed.has(x.tokenId)).map((/** @type {any} */ x) => say("Carousel.TargetLine", { name: String(x.name), h: threshold(x.actor, "health"), m: threshold(x.actor, "morale") })),
+    targets: combat.turns.filter((/** @type {any} */ x) => x.visible && aimed.has(x.tokenId)).map((/** @type {any} */ x) => say("Carousel.TargetLine", { name: String(x.name), h: thresholdSaid(x.actor, "health", statNow), m: thresholdSaid(x.actor, "morale", statNow) })),
     aim: say(gm ? "Carousel.AimGm" : "Carousel.Aim"),
   };
 }
@@ -124,11 +134,13 @@ function altsOf(actor, edit) {
  */
 const boxOf = (actor, edit) => seesFoe(actor, "threshold") ? TRACKS.flatMap(({ key, threshold, soak }) => [threshold, soak].map((stat) => {
   const [none, own, now] = [lacksTrack(actor, key), int(actor.system.stats?.[stat]), statNow(actor, stat)];
+  const unfilled = !none && isUnfilled(actor, stat);
   const whichValue = () => {
     if (none) return "";
+    if (unfilled) return edit ? "" : UNFILLED;
     return edit ? own : now;
   };
-  return { key: stat, none, label: STAT_NAMES[stat], value: whichValue(), changed: !none && now !== own ? say("FoeCard.Own", { n: own }) : "" };
+  return { key: stat, none, unfilled, label: STAT_NAMES[stat], value: whichValue(), changed: !none && !unfilled && now !== own ? say("FoeCard.Own", { n: own }) : "" };
 })) : null;
 
 /**
@@ -182,8 +194,9 @@ function tracksOf(/** @type {any} */ actor, /** @type {boolean} */ edit) {
   return TRACKS.filter(({ key }) => seesFoe(actor, /** @type {any} */ (key)) && (edit || !lacksTrack(actor, key))).map(({ name, key }) => {
     const [value, max, min] = [int(res[key]?.value), int(res[key]?.max), Number(res[key]?.min ?? CIRCLES.foeMin)];
     const edges = edgesOf(getTable(/** @type {any} */ (`${key}Bands`)));
+    const unfilled = isUnfilled(actor, key);
     return {
-      name, key, value, max, min, color: paletteColor(key), none: lacksTrack(actor, key),
+      name, key, unfilled, value: unfilled ? "" : value, max: unfilled ? "" : max, min, color: paletteColor(key), none: lacksTrack(actor, key),
       pips: pipsOf(Math.max(0, value), max),
       below: value < 0 ? bubbles(value, edges ? (n) => bandOf(n, edges) : undefined) : [],
       // the book gives this track per Hero: the GM scales it to the table
@@ -216,7 +229,7 @@ export function foeCard(actor, { editable, edit = false, notesOpen = false }) {
   const live = c ? liveOf(c) : null;
   const effects = all ? effectsNow(actor, live) : [];
   const isGM = Boolean(game.user?.isGM);
-  const watch = (/** @type {"alertness"|"stealth"} */ stat) => ({ n: int(actor.system.stats?.[stat]), said: signed(watchNow(actor, stat)) });
+  const watch = (/** @type {"alertness"|"stealth"} */ stat) => (isUnfilled(actor, stat) ? { n: "", said: UNFILLED, unfilled: true } : { n: int(actor.system.stats?.[stat]), said: signed(watchNow(actor, stat)), unfilled: false });
   return {
     editable, edit, notesOpen: all && (edit || notesOpen), held: !editable,
     // its notes and its specials' pages open documents, for who may open them
@@ -263,8 +276,9 @@ export function trackColor(key, value) {
  */
 export function marksOf(actor, seen) {
   if (!actor || (actor.type !== "npc" && !seen)) return null;
-  const token = (/** @type {string} */ name, /** @type {number} */ n, /** @type {string} */ color) => ({ n, color, label: `${name} ${n}` });
+  const token = (/** @type {string} */ name, /** @type {number|string} */ n, /** @type {string} */ color) => ({ n, color, label: `${name} ${n}` });
   const tokens = TRACKS.filter(({ key }) => seesFoe(actor, /** @type {any} */ (key)) && !lacksTrack(actor, key)).map(({ name, key }) => {
+    if (isUnfilled(actor, key)) return token(name, UNFILLED, paletteColor(key));
     const n = int(actor.system.resources?.[key]?.value);
     return token(name, n, trackColor(key, n));
   });
@@ -284,6 +298,22 @@ export async function setTrack(actor, key, n) {
   if (!r) return;
   const min = Number(r.min ?? CIRCLES.foeMin);
   await actor.update({ [`system.resources.${key}`]: { min, max: int(r.max), value: Math.max(min, n) } });
+}
+
+/**
+ * A number typed where the card has none yet: a track starts full.
+ * @param {any} actor
+ * @param {string} key a track's or a stat's
+ * @param {string} typed
+ */
+async function fillIn(actor, key, typed) {
+  if (typed.trim() === "") return;
+  const n = int(typed);
+  const track = TRACKS.some((x) => x.key === key);
+  await actor.update({
+    [track ? `system.resources.${key}` : `system.stats.${key}`]: track ? { min: Number(actor.system.resources?.[key]?.min ?? CIRCLES.foeMin), max: n, value: n } : n,
+    [`flags.${MODULE_ID}.unfilled.${key}`]: false,
+  });
 }
 
 /**
@@ -348,7 +378,8 @@ export async function playFoe(actor, target) {
  * @returns {Promise<unknown>|null} null for any other field
  */
 export function foeField(actor, el) {
-  const { field, trackValue, track } = el?.dataset ?? {};
+  const { field, trackValue, track, unfilled } = el?.dataset ?? {};
+  if (unfilled !== undefined) return fillIn(actor, unfilled, el.value);
   if (trackValue !== undefined) return setTrack(actor, el.closest("[data-what]")?.getAttribute("data-what") ?? "", int(el.value));
   if (field === "cover") return Promise.resolve(setCover(actor, track, Number(el.value)));
   if (field === "ward") return Promise.resolve(changeWard({ kind: "left", id: String(el.dataset.ward), n: Number(el.value) }));

@@ -41,7 +41,7 @@
     <section>
       <h3>{{localize "SOTS-EXTRAS.Refresh.QuietTitle"}}</h3>
       <div class="sots-pools-row">{{#each heroes}}<button type="button" data-action="idleHero" data-id="{{id}}" aria-pressed="{{on}}" data-tooltip="{{#if on}}{{localize 'SOTS-EXTRAS.Refresh.Counted'}}{{else}}{{localize 'SOTS-EXTRAS.Refresh.LeftOut'}}{{/if}}">{{name}}</button>{{/each}}</div>
-      {{#if rates.length}}<div class="sots-pools-row">{{#each rates}}<button type="button" data-action="pools" data-do="quiet" data-n="{{each}}" {{disabled (not n)}}>{{localize "SOTS-EXTRAS.Refresh.AddEach" n=n each=each}}</button>{{/each}}</div>{{/if}}
+      {{#if rates.length}}<div class="sots-pools-row">{{#each rates}}<button type="button" data-action="pools" data-do="quiet" data-n="{{this.each}}" {{disabled (not n)}}>{{localize "SOTS-EXTRAS.Refresh.AddEach" n=n each=this.each}}</button>{{/each}}</div>{{/if}}
       <div class="sots-pools-row">
         <input type="number" min="1" step="1" value="1" aria-label="{{localize 'SOTS-EXTRAS.Refresh.EachOther'}}">
         <button type="button" data-action="pools" data-do="quiet" {{disabled (not active)}}>{{localize "SOTS-EXTRAS.Refresh.AddForEach"}}</button>

@@ -30,7 +30,8 @@ book fills it. A row says which ability offers it, or that every one does.
 
 1. Open the **Settings** sidebar tab. Press **Game Settings**.
 2. Open the **Swords of the Serpentine: Extras** tab. Press **Edit rules values**.
-3. Type `4` under **Number (blank: the value named next)** on **Ready-made effects**.
-4. Press **Save values**.
+3. Press **Abilities and effects**. Press **Effects**.
+4. Type `4` under **Number (blank: the value named next)** on **Ready-made effects**.
+5. Press **Save values**.
 
 That is the first row, Armor: its board now starts at 4.

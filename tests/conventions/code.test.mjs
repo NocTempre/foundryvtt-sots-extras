@@ -111,6 +111,11 @@ void test("every button a template names an action for has one", () => {
   assert.deepEqual(dead, []);
 });
 
+void test("a template reads no value by a helper's bare name, which would call the helper instead", () => {
+  const HELPER = /\{\{\{?~?(?<name>and|checked|concat|disabled|each|editor|eq|filePicker|gt|gte|if|ifThen|localize|log|lookup|lt|lte|ne|not|numberFormat|numberInput|object|or|radioBoxes|selectOptions|timeSince|unless|with)~?\}/gu;
+  assert.deepEqual(filesIn("templates", ".hbs").flatMap((f) => [...read(f).matchAll(HELPER)].map((m) => `${f}: ${m[0]}, say {{this.${m[1]}}}`)), []);
+});
+
 void test("who is in a scene is read from its tokens, never kept in a list on its flag", () => {
   const LIST = /^(?:cast|foes)$/u;
   const keeps = (/** @type {ts.Node} */ node) => {

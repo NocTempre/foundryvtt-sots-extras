@@ -58,3 +58,19 @@ export function unreadable(page, selectors) {
     return problems;
   }, selectors);
 }
+
+/**
+ * What stands over a portrait on the scene screen's cards or a range map's coins, by class: nothing should.
+ * @param {import("@playwright/test").Page} page
+ * @returns {Promise<string[]>}
+ */
+export const onFaces = (page) =>
+  page.locator(".sots-screen-face, .sots-range-coin .sots-carousel-face").evaluateAll((faces) => faces.flatMap((face) => {
+    const at = face.getBoundingClientRect();
+    const card = face.closest(".sots-screen-tile, .sots-range-unit");
+    // a group's coins overlap each other, never what stands with them
+    return [...(card?.querySelectorAll("button, i, b, [role=img], .sots-carousel-ward, .sots-range-effects") ?? [])].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return !face.contains(el) && !el.contains(face) && r.width > 0 && r.left < at.right - 1 && r.right > at.left + 1 && r.top < at.bottom - 1 && r.bottom > at.top + 1;
+    }).map((el) => `${el.className} on ${card?.textContent.trim().slice(0, 20)}`);
+  }));

@@ -28,6 +28,12 @@ test("party: see where the heroes stand", async ({ gm }) => {
   await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "sheet").allegiances[0].pool, HERO)).toBe(1);
 });
 
+test("party: keep the party's pools", async ({ gm }) => {
+  await playing(gm, [HERO]);
+  await walkGuide(gm, "party", "keep-the-partys-pools");
+  await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "pools").map((/** @type {any} */ p) => [p.name, p.value]), PARTY)).toEqual([["", 2], ["Example lamp oil", 0]]);
+});
+
 test("party: add an ability for one adventure, and take ranks of it", async ({ gm, player }) => {
   await playing(gm, [HERO]);
   await walkGuide(gm, "party", "add-an-ability-for-one-adventure");

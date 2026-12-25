@@ -124,16 +124,16 @@ export const sameRows = (/** @type {string} */ id, /** @type {unknown} */ a, /**
 
 /**
  * The rules values and tables that differ from what the imported books say,
- * each with the book's word and the way back to it.
- * @returns {{key: string, label: string, now: unknown, book: unknown, take: () => Promise<void>}[]}
+ * each with the book's word and what `setRules` is given to have it.
+ * @returns {{key: string, label: string, now: unknown, book: unknown, rules: {values?: Record<string, any>, tables?: Record<string, any[]|null>}}[]}
  */
 export function changedRules() {
   const said = bookWord();
   const now = /** @type {Record<string, unknown>} */ ({ ...rulesValues(), ...rulesNames() });
   const tables = storedTables();
   return [
-    ...RULES.filter(({ key }) => key in said.values && now[key] !== said.values[key]).map(({ key }) => ({ key, label: labelOf(key, tables), now: now[key], book: said.values[key], take: () => setRules({ [key]: said.values[key] ?? null }) })),
-    ...Object.keys(said.tables).filter((id) => id in TABLES && !sameRows(id, tables[id], said.tables[id])).map((id) => ({ key: `tables.${id}`, label: t(`Table.${id}.Title`), now: rowsOf(id, tables[id]), book: rowsOf(id, said.tables[id]), take: () => setTable(id, said.tables[id] ?? null) })),
+    ...RULES.filter(({ key }) => key in said.values && now[key] !== said.values[key]).map(({ key }) => ({ key, label: labelOf(key, tables), now: now[key], book: said.values[key], rules: { values: { [key]: said.values[key] ?? null } } })),
+    ...Object.keys(said.tables).filter((id) => id in TABLES && !sameRows(id, tables[id], said.tables[id])).map((id) => ({ key: `tables.${id}`, label: t(`Table.${id}.Title`), now: rowsOf(id, tables[id]), book: rowsOf(id, said.tables[id]), rules: { tables: { [id]: said.tables[id] ?? null } } })),
   ];
 }
 

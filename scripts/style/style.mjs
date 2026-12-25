@@ -5,7 +5,7 @@
  * only what differs from the start. The Style window (style-app.mjs) edits it.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { getTable, onRules } from "../rules/table-store.mjs";
+import { onRules, paletteRows } from "../rules/table-store.mjs";
 import { changedStyle, frameVars, styleVars, wholeStyle } from "./style-math.mjs";
 
 /** The world setting that holds it. */
@@ -30,7 +30,7 @@ function apply() {
   const { style } = document.documentElement;
   for (const name of given) style.removeProperty(name);
   const now = styleOf();
-  const marks = Object.fromEntries(getTable("palette").filter((r) => r.key && r.color).map((r) => [String(r.key), String(r.color)]));
+  const marks = Object.fromEntries(paletteRows().filter((r) => r.key && r.color).map((r) => [String(r.key), String(r.color)]));
   const vars = {
     ...Object.fromEntries(Object.entries(marks).map(([key, color]) => [`--sots-extras-c-${key}`, color])),
     ...frameVars(marks, now),

@@ -154,7 +154,7 @@
 
 .sots-extras.sots-contest button[data-action="roll"] {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-contest .sots-contest-this,

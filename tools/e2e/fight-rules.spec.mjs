@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
+import { closeParty } from "./pools.mjs";
 
 const SHOTS = "aia-tmp/shots/fight-rules";
 const foe = (/** @type {string} */ name, /** @type {number} */ health, /** @type {number} */ refresh) => ({ key: name, name, type: /** @type {const} */ ("npc"), system: { stats: { hitThreshold: 1, armor: 0 }, resources: { health: { min: 0, value: health, max: health }, morale: { min: 0, value: health, max: health } } }, flags: { "sots-extras": { foe: { refresh } } } });
@@ -18,13 +19,16 @@ const RULES = { talentRank: 8, wardDivisor: 2, tables: { wards: [{ uses: 2, band
  * @param {import("@playwright/test").Page} gm
  * @param {{value: number, held: number}} to
  */
-const tokensAt = (gm, to) => gm.evaluate(async (set) => {
-  const { changeRefresh, refreshPool } = await import(new URL("/modules/sots-extras/scripts/sheet/pools.mjs", location.href).href);
-  const was = { value: Number(refreshPool()?.value) || 0, held: Number(refreshPool()?.held) || 0 };
-  if (refreshPool()) await changeRefresh(() => ({ ...set, ended: false }));
-  await /** @type {any} */ (foundry).applications.instances.get("sots-extras-refresh-panel")?.close();
-  return was;
-}, to);
+const tokensAt = async (gm, to) => {
+  const had = await gm.evaluate(async (set) => {
+    const { changeRefresh, refreshPool } = await import(new URL("/modules/sots-extras/scripts/sheet/pools.mjs", location.href).href);
+    const was = { value: Number(refreshPool()?.value) || 0, held: Number(refreshPool()?.held) || 0 };
+    if (refreshPool()) await changeRefresh(() => ({ ...set, ended: false }));
+    return was;
+  }, to);
+  await closeParty(gm);
+  return had;
+};
 
 test("Mooks share a turn, give up when their leader falls, and the fight offers to end", { tag: ["@core.63.7", "@core.64.11", "@core.84.2", "@core.84.3", "@core.337.1"] }, async ({ gm, player }) => {
   fs.mkdirSync(SHOTS, { recursive: true });

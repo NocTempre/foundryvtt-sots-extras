@@ -1,6 +1,6 @@
 /**
  * A second import leaves what the table changed, lists it with the book's
- * word, and writes the rest. Made-up values, no book.
+ * word, and writes the rest; that word can be taken, and taken back. Made-up values, no book.
  */
 import { expect, test } from "./page.mjs";
 
@@ -10,7 +10,7 @@ test("a second import writes what nobody changed, and lists what somebody did", 
   try {
     const got = await gm.evaluate(async (name) => {
       const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/${file}`, location.href).href);
-      const { fieldsOf, Keeper } = await at("importer/keep.mjs");
+      const { fieldsOf, Keeper, putBack, useBook } = await at("importer/keep.mjs");
       const doc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "npc" });
       const flag = "flags.sots-extras.foe";
       const bring = async (/** @type {string} */ tagline, /** @type {string} */ danger, fresh = false) => {
@@ -28,10 +28,16 @@ test("a second import writes what nobody changed, and lists what somebody did", 
       const second = await bring("two", "high");
       const after = foe();
       const row = { yours: second[0]?.yours, book: second[0]?.book };
-      await second[0]?.take();
+      // as the report keeps it in the world
+      const plain = (/** @type {unknown} */ kept) => JSON.parse(JSON.stringify(kept));
+      const used = plain(await useBook(plain(second[0])));
       const taken = foe();
+      const again = plain(await putBack(used));
+      const back = foe();
+      const listed = await bring("two", "high");
+      await useBook(again);
       const third = await bring("three", "high");
-      return { first: first.length, made, second: second.length, row, after, taken, third: third.length, last: foe() };
+      return { first: first.length, made, second: second.length, row, after, taken, back, listed: listed.length, third: third.length, last: foe() };
     }, NAME);
     expect(got).toEqual({
       first: 0,
@@ -40,6 +46,8 @@ test("a second import writes what nobody changed, and lists what somebody did", 
       row: { yours: "by hand", book: "two" },
       after: { tagline: "by hand", danger: "high" },
       taken: { tagline: "two", danger: "high" },
+      back: { tagline: "by hand", danger: "high" },
+      listed: 1,
       third: 0,
       last: { tagline: "three", danger: "high" },
     });

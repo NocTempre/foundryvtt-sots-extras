@@ -1,6 +1,6 @@
 {{!-- One combatant of the fight: a portrait, or over the stage the card of whoever is up (card set). --}}
 <li class="combatant sots-carousel-turn is-{{state}} {{#if foe}}is-foe{{/if}} {{#if hidden}}is-hidden{{/if}} {{#if isDefeated}}is-defeated{{/if}} {{#if targeted}}is-targeted{{/if}} {{#if card}}is-card{{/if}}" data-combatant-id="{{id}}" {{#unless card}}role="button" tabindex="0" aria-label="{{label}}" data-tooltip="{{label}}"{{/unless}}>
-  {{#unless card.foe}}<span class="sots-carousel-face"><img class="sots-carousel-img" src="{{#if card}}{{card.img}}{{else}}{{img}}{{/if}}" alt=""></span>{{/unless}}
+  {{#unless card.foe}}<span class="sots-carousel-face"><img class="sots-carousel-img" src="{{#if card}}{{card.img}}{{else}}{{img}}{{/if}}" alt=""></span>{{#if (eq state "now")}}{{sotsIcon palette="turn"}}{{/if}}{{/unless}}
   {{#if card.foe}}
   <div class="sots-foe-card">
     {{> sotsFoeTop card.foe}}

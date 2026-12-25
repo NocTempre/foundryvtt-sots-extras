@@ -1,0 +1,10 @@
+<div class="sots-importer-look">
+  <label>{{localize "SOTS-EXTRAS.Import.Look"}}
+    <select name="source" {{#if busy}}disabled{{/if}}>
+      <option value="">{{localize "SOTS-EXTRAS.Import.Choose"}}</option>
+      {{#each jobs}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </label>
+  {{#if ready}}<span class="sots-importer-tally">{{tally}}</span>{{/if}}
+  {{#if looks}}<span class="sots-importer-status" role="status">{{looks}}</span>{{/if}}
+</div>

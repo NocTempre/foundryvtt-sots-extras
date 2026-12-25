@@ -93,7 +93,7 @@
 
 .sots-extras .sots-party-sanctum .sots-hall-main {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras .sots-party-sanctum .sots-hall-more:disabled {

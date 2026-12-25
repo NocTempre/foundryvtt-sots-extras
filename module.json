@@ -28,11 +28,11 @@
         }
       }
     ],
-    "recommends": [
+    "requires": [
       {
         "id": "game-icons-net",
         "type": "module",
-        "reason": "Icons for the hero sheet's groups and tracks, named in the rules tables"
+        "reason": "The icon that stands with every colour that means something"
       }
     ]
   },
@@ -46,6 +46,7 @@
     "styles/frame.css",
     "styles/journal.css",
     "styles/sheet.css",
+    "styles/importer.css",
     "styles/board.css",
     "styles/refresh.css",
     "styles/chase.css",

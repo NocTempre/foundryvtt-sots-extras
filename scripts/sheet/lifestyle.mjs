@@ -99,7 +99,7 @@ const rights = (/** @type {any} */ actor) => (optionOn("rareGoods") ? read("alle
 const rightName = (/** @type {{name: string, unranked: number}} */ a) => t(a.unranked > 0 ? "RightFavor" : "RightPoint", { name: a.name });
 
 /** What an Ally's support is worth: the cost of the level the rules say it keeps a hero at. */
-const allyWorth = () => whole(levels().find((l) => l.name.toLowerCase() === String(rulesNames().allyLifestyle ?? "").trim().toLowerCase())?.cost);
+const allyWorth = () => whole(levels().find((l) => l.name.toLowerCase() === (rulesNames().allyLifestyle ?? "").trim().toLowerCase())?.cost);
 
 /**
  * What pays for a pick, no more of anything than there is.
@@ -125,7 +125,11 @@ const others = (/** @type {any} */ actor, /** @type {Pick} */ pick) => sumOf(pay
  * @param {any} actor
  * @param {string} by
  */
-const payColor = (actor, by) => (by === "ally" ? paletteColor("ally") : actor.items.get(by) ? itemColor(actor.items.get(by)) : paletteColor("wealth"));
+const payColor = (actor, by) => {
+  if (by === "ally") return paletteColor("ally");
+  const item = actor.items.get(by);
+  return item ? itemColor(item) : paletteColor("wealth");
+};
 const payName = (/** @type {any} */ actor, /** @type {string} */ by) => (["free", "wealth", "ally"].includes(by) ? t(`Pays.${by}`) : (actor.items.get(by)?.name ?? t("Pays.gone")));
 
 const reputeColor = (/** @type {string} */ kind) => paletteColor(kind === "low" ? "enemy" : "ally");
@@ -161,6 +165,79 @@ const costRow = (actor, cost, paid, spent) => {
 const isTyped = (/** @type {any} */ app) => app.editing === "character";
 
 /**
+ * The life being picked, and what may pay for it.
+ * @param {any} actor
+ * @param {Pick} pick
+ * @param {boolean} open
+ */
+function pickContext(actor, pick, open) {
+  const sheet = sheetOf(actor);
+  const free = whole(sheet.lifestyleFree);
+  const gold = paletteColor("wealth");
+  const support = allyWorth();
+  const grudge = whole(rulesValues().allyGrudge);
+  return {
+    rows: [
+      ...(free ? [poolRow({ has: free, n: pick.free, color: gold, name: t("Pays.free"), field: "free", open })] : []),
+      ...payers(actor).map((/** @type {any} */ i) => poolRow({ has: whole(i.system.pool), n: whole(pick.items[i.id]), color: itemColor(i), name: String(i.name), field: "item", id: i.id, open })),
+      poolRow({ has: wealthOf(sheet.wealth), n: pick.wealth, color: gold, name: t("Pays.wealth"), field: "wealth", open }),
+    ],
+    allies: support ? allies(actor).map((a) => ({ id: a.id, name: a.name, on: a.id === pick.ally })) : [],
+    ally: allies(actor).some((a) => a.id === pick.ally) ? pipsHtml({ rating: support, pool: support, color: paletteColor("ally"), label: `${t("Pays.ally")} ${support}` }) : "",
+    grudge: grudge ? t("AddsGrudge", { n: grudge }) : "",
+    short: reached(levels(), sumOf(paying(actor, pick))) !== pick.level,
+  };
+}
+
+/**
+ * The hero's Wealth, and what of it is being spent on what.
+ * @param {any} actor
+ * @param {Draft} draft
+ * @param {boolean} open
+ */
+function wealthContext(actor, draft, open) {
+  const wealth = wealthOf(sheetOf(actor).wealth);
+  const staged = Math.min(draft.wealth, wealth);
+  const owes = grudges(actor);
+  const on = owes.find((a) => a.id === draft.on);
+  return {
+    n: wealth,
+    ...poolRow({ has: wealth, n: staged, color: paletteColor("wealth"), name: t("Pays.wealth"), field: "spend", open }),
+    spending: open && staged > 0,
+    owes: owes.map((a) => ({ id: a.id, name: t("GrudgeOf", { name: a.name, n: a.unranked }), on: a === on })),
+    grudge: Boolean(on),
+    what: draft.what,
+    rights: rights(actor).map((a) => ({ id: a.id, name: rightName(a), on: a.id === draft.by })),
+    fees: fees(),
+    price: Math.max(staged, draft.price ?? 0),
+    least: staged,
+  };
+}
+
+/**
+ * The hero's Repute, and what of it is being spent on what.
+ * @param {any} app
+ * @param {Draft} draft
+ * @param {boolean} open
+ */
+function reputeContext(app, draft, open) {
+  const actor = app.document;
+  // typed over, it is the hero's own
+  const { item: worn, ...repute } = isTyped(app) ? { ...ownRepute(actor), item: null } : heroRepute(actor);
+  const high = open && repute.kind === "high";
+  return {
+    ...repute,
+    kinds: ["", "high", "low"].map((k) => ({ id: k, name: reputeName(k), on: k === repute.kind })),
+    title: repute.kind ? reputeName(repute.kind) : t("Repute.title"),
+    by: worn ? t("Repute.By", { item: worn.name }) : "",
+    road: optionOn("roadWealth") && repute.kind ? t(`Repute.Road.${repute.kind}`) : "",
+    ...poolRow({ has: repute.now, most: repute.most, n: draft.repute, color: reputeColor(repute.kind), name: reputeName(repute.kind), field: "repute", open: high }),
+    spending: high && Math.min(draft.repute, repute.now) > 0,
+    does: draft.does,
+  };
+}
+
+/**
  * What the tab shows.
  * @param {any} app the hero sheet
  */
@@ -168,22 +245,15 @@ export function lifeContext(app) {
   const actor = app.document;
   const sheet = sheetOf(actor);
   const draft = draftOf(app);
-  const typed = isTyped(app);
   const open = app.isEditable && !app.editing;
   const all = levels();
-  const wealth = wealthOf(sheet.wealth);
   const free = whole(sheet.lifestyleFree);
-  // typed over, it is the hero's own
-  const { item: worn, ...repute } = typed ? { ...ownRepute(actor), item: null } : heroRepute(actor);
-  const gold = paletteColor("wealth");
   const pick = open ? draft.pick : null;
   const own = sheet.lifestyleLevel === OWN;
-  const at = pick ? pick.level : own ? 0 : whole(sheet.lifestyleLevel);
-  const owes = grudges(actor);
-  const on = owes.find((a) => a.id === draft.on);
-  const staged = Math.min(draft.wealth, wealth);
+  const led = own ? 0 : whole(sheet.lifestyleLevel);
+  const at = pick ? pick.level : led;
   return {
-    typed,
+    typed: isTyped(app),
     open,
     levels: all.map((l) => {
       const gives = reputeFrom(l.repute);
@@ -194,40 +264,10 @@ export function lifeContext(app) {
     ownKey: OWN,
     lived: pick ? pick.lived : String(sheet.lifestyle ?? ""),
     cost: costRow(actor, all.find((l) => l.n === at)?.cost ?? 0, pick ? paying(actor, pick) : paidOf(sheet.lifestylePaid), !pick),
-    free: { n: free, pips: free ? pipsHtml({ rating: free, pool: free, color: gold, label: t("Has", { name: t("Pays.free"), n: free }) }) : "" },
-    pick: pick && {
-      rows: [
-        ...(free ? [poolRow({ has: free, n: pick.free, color: gold, name: t("Pays.free"), field: "free", open })] : []),
-        ...payers(actor).map((/** @type {any} */ i) => poolRow({ has: whole(i.system.pool), n: whole(pick.items[i.id]), color: itemColor(i), name: String(i.name), field: "item", id: i.id, open })),
-        poolRow({ has: wealth, n: pick.wealth, color: gold, name: t("Pays.wealth"), field: "wealth", open }),
-      ],
-      allies: allyWorth() ? allies(actor).map((a) => ({ id: a.id, name: a.name, on: a.id === pick.ally })) : [],
-      ally: allies(actor).some((a) => a.id === pick.ally) ? pipsHtml({ rating: allyWorth(), pool: allyWorth(), color: paletteColor("ally"), label: `${t("Pays.ally")} ${allyWorth()}` }) : "",
-      grudge: whole(rulesValues().allyGrudge) ? t("AddsGrudge", { n: whole(rulesValues().allyGrudge) }) : "",
-      short: reached(all, sumOf(paying(actor, pick))) !== pick.level,
-    },
-    wealth: {
-      n: wealth,
-      ...poolRow({ has: wealth, n: staged, color: gold, name: t("Pays.wealth"), field: "spend", open }),
-      spending: open && staged > 0,
-      owes: owes.map((a) => ({ id: a.id, name: t("GrudgeOf", { name: a.name, n: a.unranked }), on: a === on })),
-      grudge: Boolean(on),
-      what: draft.what,
-      rights: rights(actor).map((a) => ({ id: a.id, name: rightName(a), on: a.id === draft.by })),
-      fees: fees(),
-      price: Math.max(staged, draft.price ?? 0),
-      least: staged,
-    },
-    repute: {
-      ...repute,
-      kinds: ["", "high", "low"].map((k) => ({ id: k, name: reputeName(k), on: k === repute.kind })),
-      title: repute.kind ? reputeName(repute.kind) : t("Repute.title"),
-      by: worn ? t("Repute.By", { item: worn.name }) : "",
-      road: optionOn("roadWealth") && repute.kind ? t(`Repute.Road.${repute.kind}`) : "",
-      ...poolRow({ has: repute.now, most: repute.most, n: draft.repute, color: reputeColor(repute.kind), name: reputeName(repute.kind), field: "repute", open: open && repute.kind === "high" }),
-      spending: open && repute.kind === "high" && Math.min(draft.repute, repute.now) > 0,
-      does: draft.does,
-    },
+    free: { n: free, pips: free ? pipsHtml({ rating: free, pool: free, color: paletteColor("wealth"), label: t("Has", { name: t("Pays.free"), n: free }) }) : "" },
+    pick: pick && pickContext(actor, pick, open),
+    wealth: wealthContext(actor, draft, open),
+    repute: reputeContext(app, draft, open),
   };
 }
 
@@ -292,47 +332,68 @@ function pickLevel(app, n) {
 const fill = (actor, pick, cost) => prefill(cost ?? 0, { free: whole(sheetOf(actor).lifestyleFree), wealth: wealthOf(sheetOf(actor).wealth), others: others(actor, pick) });
 
 /**
- * A field of the tab changed. True when it was one that belongs to the window alone.
+ * What there is to buy was named. True when it stands on the price list, whose price it brings.
+ * @param {any} actor
+ * @param {Draft} draft
+ * @param {string} what
+ */
+function named(actor, draft, what) {
+  if (draft.what === what) return false;
+  draft.what = what;
+  const fee = fees().find((r) => r.name === what);
+  if (!fee?.cost) return false;
+  draft.price = fee.cost;
+  draft.wealth = Math.min(fee.cost, wealthLeft(actor));
+  return true;
+}
+
+/** What each field of the tab but a pick's own sets; false where nothing on the tab follows it. */
+const SETS = /** @type {Partial<Record<string, (draft: Draft, value: string, actor: any) => unknown>>} */ ({
+  spend: (draft, value) => { draft.wealth = whole(value); },
+  on: (draft, value) => { draft.on = value; },
+  by: (draft, value) => { draft.by = value; },
+  price: (draft, value) => { draft.price = whole(value); },
+  what: (draft, value, actor) => named(actor, draft, value),
+  repute: (draft, value) => { draft.repute = whole(value); },
+  does: (draft, value) => {
+    draft.does = value;
+    return false;
+  },
+});
+
+/**
+ * What pays for a pick changed: it comes to the life its points reach.
+ * @param {any} actor
+ * @param {Pick} pick
+ * @param {HTMLElement & {value: string}} field
+ */
+function payWith(actor, pick, field) {
+  const kind = field.dataset.life;
+  const cost = levels().find((l) => l.n === pick.level)?.cost;
+  if (kind === "ally") pick.ally = field.value;
+  else if (kind === "item") pick.items[field.dataset.id ?? ""] = whole(field.value);
+  else if (kind === "free" || kind === "wealth") pick[kind] = whole(field.value);
+  else return;
+  // an Ally's support and an ability's points stand in for Wealth
+  if (kind === "ally" || kind === "item") Object.assign(pick, fill(actor, pick, cost));
+  pick.level = reached(levels(), sumOf(paying(actor, pick))) || pick.level;
+}
+
+/**
+ * A field of the tab changed.
  * @param {any} app
  * @param {HTMLInputElement|HTMLSelectElement} field
  */
 function follow(app, field) {
   const draft = draftOf(app);
-  const { pick } = draft;
-  const actor = app.document;
-  const kind = field.dataset.life;
-  const costOf = () => levels().find((l) => l.n === pick?.level)?.cost;
-  if (kind === "spend") draft.wealth = whole(field.value);
-  else if (kind === "on") draft.on = field.value;
-  else if (kind === "by") draft.by = field.value;
-  else if (kind === "price") draft.price = whole(field.value);
-  else if (kind === "what") {
-    if (draft.what === field.value) return;
-    draft.what = field.value;
-    // what is on the list brings its price
-    const fee = fees().find((r) => r.name === field.value);
-    if (!fee?.cost) return;
-    draft.price = fee.cost;
-    draft.wealth = Math.min(fee.cost, wealthLeft(actor));
-  } else if (kind === "repute") draft.repute = whole(field.value);
-  else if (kind === "does") {
-    draft.does = field.value;
+  const set = SETS[field.dataset.life ?? ""];
+  if (set) {
+    if (set(draft, field.value, app.document) === false) return;
+  } else if (!draft.pick) return;
+  else if (field.dataset.life === "lived") {
+    draft.pick.lived = field.value;
     return;
-  } else if (!pick) return;
-  else if (kind === "lived") {
-    pick.lived = field.value;
-    return;
-  } else if (kind === "ally") {
-    pick.ally = field.value;
-    Object.assign(pick, fill(actor, pick, costOf()));
-  } else {
-    if (kind === "item") pick.items[field.dataset.id ?? ""] = whole(field.value);
-    else if (kind === "free" || kind === "wealth") pick[kind] = whole(field.value);
-    // an ability's points stand in for Wealth
-    if (kind === "item") Object.assign(pick, fill(actor, pick, costOf()));
-  }
-  // the life is the one the points come to
-  if (pick && ["ally", "item", "free", "wealth"].includes(kind ?? "")) pick.level = reached(levels(), sumOf(paying(actor, pick))) || pick.level;
+  } else payWith(app.document, draft.pick, field);
   void redraw(app);
 }
 
@@ -343,14 +404,15 @@ function follow(app, field) {
 export function listenLife(app) {
   const heard = (/** @type {Event} */ event) => {
     const field = /** @type {HTMLInputElement} */ (event.target);
-    if (field?.dataset?.life) {
+    const life = /** @type {Partial<HTMLElement>} */ (field).dataset?.life;
+    if (life) {
       event.stopPropagation();
       // text is kept as it is typed, and redraws nothing; the rest once it is set
-      if (event.type === "change" || ["what", "does", "lived"].includes(field.dataset.life)) follow(app, field);
+      if (event.type === "change" || ["what", "does", "lived"].includes(life)) follow(app, field);
       return;
     }
     // a level picked by hand brings its Repute, which can be typed over
-    if (event.type !== "change" || field?.name !== `${SHEET}.lifestyleLevel`) return;
+    if (event.type !== "change" || field.name !== `${SHEET}.lifestyleLevel`) return;
     const gives = reputeFrom(levels().find((l) => l.n === Number(field.value))?.repute ?? 0);
     for (const key of /** @type {const} */ (["kind", "most", "now"])) {
       const box = /** @type {HTMLInputElement|null} */ (field.form?.elements.namedItem(`${SHEET}.repute.${key}`));
@@ -476,7 +538,8 @@ export const LIFE_ACTIONS = {
   // the pile does what the button under it does
   lifePile: (/** @type {any} */ app, /** @type {HTMLElement} */ target) => {
     const kind = /** @type {HTMLElement|null} */ (target.parentElement?.querySelector("[data-life]"))?.dataset.life;
-    return kind === "spend" ? spend(app) : kind === "repute" ? spendRepute(app) : live(app);
+    if (kind === "spend") return spend(app);
+    return kind === "repute" ? spendRepute(app) : live(app);
   },
 };
 

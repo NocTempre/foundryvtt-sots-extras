@@ -26,8 +26,9 @@ const literal = (/** @type {ts.Expression} */ node) => {
 void test("a table's file, named after it, is its declaration, written out, and holds no rows", () => {
   assert.deepEqual(Object.entries(TABLES).map(([id, spec]) => [id, spec.id]).sort((x, y) => (x < y ? -1 : Number(x > y))), TABLE_FILES.map((f) => f.replaceAll(/^.*\/|\.mjs$/gu, "")).map((id) => [id, id]).sort((x, y) => (x < y ? -1 : Number(x > y))));
   for (const file of TABLE_FILES) {
-    const [only, ...more] = parse(file).statements;
-    assert.ok(only && !more.length && ts.isExportAssignment(only) && literal(only.expression), `${file} is more than one literal`);
+    const { statements } = parse(file);
+    const [only] = statements;
+    assert.ok(statements.length === 1 && ts.isExportAssignment(only) && literal(only.expression), `${file} is more than one literal`);
   }
   const known = ["id", "page", "columns", "choices", "items", "fixed", "none", "reference", "styled"];
   assert.deepEqual(Object.values(TABLES).flatMap((spec) => Object.keys(spec).filter((k) => !known.includes(k)).map((k) => `${spec.id}.${k}`)), []);
@@ -91,7 +92,7 @@ void test("every effect the module's rules put on has a name", () => {
   const keys = [];
   walk(parse("scripts/rules/effects.mjs"), (node) => {
     if (!ts.isVariableDeclaration(node) || node.name.getText() !== "STATES" || !node.initializer || !ts.isArrayLiteralExpression(node.initializer)) return;
-    for (const row of node.initializer.elements) if (ts.isArrayLiteralExpression(row) && row.elements[0] && ts.isStringLiteral(row.elements[0])) keys.push(row.elements[0].text);
+    for (const row of node.initializer.elements) if (ts.isArrayLiteralExpression(row) && row.elements.length && ts.isStringLiteral(row.elements[0])) keys.push(row.elements[0].text);
   });
   assert.ok(keys.length, "the list of effects was not found");
   const names = LANG["SOTS-EXTRAS"].Effects;
@@ -107,7 +108,7 @@ void test("a value the GM can type is one something reads", () => {
     walk(parse(file), (node) => {
       if (ts.isIdentifier(node) || ts.isStringLiteralLike(node)) named.add(node.text);
       // `${track}Test` reads both tracks' keys
-      if (ts.isTemplateExpression(node) && !node.head.text && node.templateSpans.length === 1) endings.add(String(node.templateSpans[0]?.literal.text));
+      if (ts.isTemplateExpression(node) && !node.head.text && node.templateSpans.length === 1) endings.add(node.templateSpans[0].literal.text);
     });
   }
   const read = (/** @type {string} */ key) => named.has(key) || ["health", "morale"].some((track) => key.startsWith(track) && endings.has(key.slice(track.length)));
@@ -119,7 +120,7 @@ void test("an automation asks only for values the schema has", () => {
   const unknown = [];
   for (const file of SCRIPTS) {
     walk(parse(file), (node) => {
-      if (!ts.isCallExpression(node) || node.expression.getText() !== "needs" || !node.arguments[0]) return;
+      if (!ts.isCallExpression(node) || node.expression.getText() !== "needs" || !node.arguments.length) return;
       const asked = bare(node.arguments[0]);
       if (ts.isArrayLiteralExpression(asked)) for (const e of asked.elements) if (ts.isStringLiteralLike(e) && !KEYS.has(e.text)) unknown.push(`${file}: ${e.text}`);
     });
@@ -143,7 +144,7 @@ void test("a rules value is worked with other values, never with a number writte
   // how many points buy one, turned over, is no value
   const over = (/** @type {ts.BinaryExpression} */ node) => node.operatorToken.kind === SlashToken && bare(node.left).getText() === "1";
   const mixed = (/** @type {ts.Node} */ node) => ts.isBinaryExpression(node) && !over(node) && [PlusToken, MinusToken, AsteriskToken, SlashToken].includes(/** @type {any} */ (node.operatorToken.kind))
-    && [[node.left, node.right], [node.right, node.left]].some(([a, b]) => a && b && KEYS.has(key(a)) && ts.isNumericLiteral(bare(b)) && bare(b).getText() !== "0");
+    && [[node.left, node.right], [node.right, node.left]].some(([a, b]) => KEYS.has(key(a)) && ts.isNumericLiteral(bare(b)) && bare(b).getText() !== "0");
   assert.deepEqual(breaches(SCRIPTS, mixed), []);
 });
 

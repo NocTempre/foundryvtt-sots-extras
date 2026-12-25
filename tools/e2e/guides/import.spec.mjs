@@ -3,6 +3,7 @@
  * (SOTS_PDF_LF) on a world that holds none of that book: what an import wrote
  * is taken out after, by the guide's own steps and then by the specs' cleanup. No picture is taken, as every step shows the book.
  */
+import fs from "node:fs";
 import { cleanup, pdf } from "../lf.mjs";
 import { clearSite } from "../site.mjs";
 import { expect, test, walkGuide } from "./page.mjs";
@@ -34,14 +35,38 @@ const shared = (/** @type {import("@playwright/test").Page} */ page, /** @type {
 
 const shut = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer").close());
 
+const BOOKS = /** @type {string[]} */ (JSON.parse(fs.readFileSync("register/index.json", "utf8")));
+const WEB = ["web-pelgrane", "web-multiplexer", "web-critical-hits"];
+
 test("importer: bring in an online article", async ({ gm }) => {
   test.setTimeout(LONG.wait);
   try {
     await walkGuide(gm, "importer", "bring-in-an-online-article", { wait: 60_000 });
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).actors.filter((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "web-critical-hits").length)).toBeGreaterThan(0);
     await shut(gm);
+    await walkGuide(gm, "importer", "look-closely-at-one", { wait: 60_000 });
+    await shut(gm);
   } finally {
     await clearSite(gm, "web-critical-hits");
+  }
+});
+
+test("importer: import all", async ({ gm }) => {
+  test.setTimeout(1_800_000);
+  const before = await shared(gm, null);
+  const all = [...BOOKS, ...WEB];
+  const there = await gm.evaluate((ids) => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => ids.includes(j.getFlag("sots-extras", "import")?.book)), all);
+  test.skip(there, "this world holds books or articles already, and the walk would take them out");
+  try {
+    await walkGuide(gm, "importer", "open-the-importer");
+    await walkGuide(gm, "importer", "import-all", LONG);
+    await expect(gm.locator(".sots-importer-source[data-state=failed]")).toHaveCount(0);
+    await shut(gm);
+  } finally {
+    for (const id of WEB) await clearSite(gm, id);
+    // every book whose PDF the server has came in too
+    for (const id of BOOKS) await cleanup(gm, id);
+    await shared(gm, before);
   }
 });
 
@@ -56,6 +81,7 @@ test("importer: bring in a book, then again, and take it out", async ({ gm }) =>
   const before = await shared(gm, null);
   try {
     await walkGuide(gm, "importer", "open-the-importer");
+    await walkGuide(gm, "importer", "add-your-pdfs", LONG);
     await walkGuide(gm, "importer", "bring-in-a-book", LONG);
     await expect.poll(() => foe(gm)).not.toBe("");
     const printed = await foe(gm);

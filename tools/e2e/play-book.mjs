@@ -7,7 +7,8 @@ import fs from "node:fs";
 import { expect } from "./fixtures.mjs";
 import { cleanup } from "./lf.mjs";
 import { asParty } from "./made.mjs";
-import { SURE, answer, party, playScenes, stillCanvas } from "./play.mjs";
+import { SURE, answer, playScenes, stillCanvas } from "./play.mjs";
+import { tokensNow } from "./pools.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /**
@@ -21,7 +22,7 @@ import { SURE, answer, party, playScenes, stillCanvas } from "./play.mjs";
 const LONG = 1_800_000;
 const HERO = "sots-extras adventure hero";
 /** What an adventure and its book change that a world keeps. */
-const KEPT = ["dashboard", "stage", "art", "themeArt", "rules", "partyPools"];
+const KEPT = ["dashboard", "stage", "art", "themeArt", "rules"];
 
 const drawn = (/** @type {Page} */ page) => page.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas?.loading));
 
@@ -182,11 +183,7 @@ export async function playThrough(gm, player, what, { bands = false, opening, br
     expect(was.left, "no fight left over from another session, but those an import saved").toEqual([]);
     // Foundry opens a player with no character on their own settings
     await player.evaluate(() => Promise.all([.../** @type {any} */ (foundry).applications.instances.values()].filter((app) => app.document?.documentName === "User").map((app) => app.close())));
-    await gm.evaluate(async () => {
-      const g = /** @type {any} */ (game);
-      await g.settings.set("sots-extras", "dashboard", {});
-      await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "Tokens", value: 0, max: 0 }]);
-    });
+    await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "dashboard", {}));
     await bring?.();
     const { heroes, scenes } = await setUp(gm, user, what);
     back = await asParty(gm, heroes.map((h) => h.id));
@@ -206,7 +203,7 @@ export async function playThrough(gm, player, what, { bands = false, opening, br
     }, /** @type {const} */ ([heroes.map((h) => h.id), what.adventure]));
     expect(end).toEqual({ visited: scenes.map((s) => s.n), clues: played.clues, free: end.free, own: played.clues - end.free });
     expect(played.fights).toBe(scenes.reduce((sum, s) => sum + s.fights, 0));
-    expect(await party(gm)).toBe(played.refresh);
+    expect(await tokensNow(gm)).toBe(played.refresh);
     return { free: end.free, shown: played.shown };
   } finally {
     await back?.();

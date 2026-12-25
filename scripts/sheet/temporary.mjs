@@ -6,7 +6,7 @@
  */
 import { partyActor, partyHeroes } from "../party.mjs";
 import { CUSTOM } from "../pick-math.mjs";
-import { paletteIcon } from "../rules/table-store.mjs";
+import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { abilityGroups, groupOf } from "./ability-groups.mjs";
 import { sortAfter } from "./groups.mjs";
 import { iconHtml } from "./icons.mjs";
@@ -34,7 +34,7 @@ export const leftOf = (entry) =>
   entry.each ? 0 : Math.max(0, entry.ranks - partyHeroes().flatMap(temporariesOf).reduce((sum, i) => sum + (temporaryOf(i) === entry.id ? Number(i.system.rating) || 0 : 0), 0));
 
 /** The hourglass that marks one, as templates/temporary.hbs draws it. */
-export const temporaryIcon = () => `<span class="sots-temporary" role="img" aria-label="${esc(game.i18n?.localize("SOTS-EXTRAS.Temporary.Title") ?? "")}">${iconHtml(paletteIcon(TEMPORARY))}</span>`;
+export const temporaryIcon = () => `<span class="sots-temporary" role="img" aria-label="${esc(game.i18n?.localize("SOTS-EXTRAS.Temporary.Title") ?? "")}">${iconHtml(paletteIcon(TEMPORARY), paletteColor(TEMPORARY))}</span>`;
 
 /** Whether a group's abilities are General ones: the table says, and any other group's are Investigative. */
 const isGeneral = (/** @type {string} */ group) => group === "General" || abilityGroups("general").some((g) => g.name === group);

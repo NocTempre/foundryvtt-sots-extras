@@ -142,7 +142,7 @@
 
 .sots-extras.sots-official .sots-official-sheet.is-on {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras .sots-official-sheet img {
@@ -212,7 +212,7 @@
 
 .sots-extras.sots-official .sots-official-switch [aria-pressed="true"] {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras .sots-official-more {
@@ -343,7 +343,7 @@
 
 .sots-extras.sots-official .sots-official-foot .is-main:not(:disabled) {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 /* a hero given as text has no page: the list has the window to itself */

@@ -85,8 +85,8 @@ adventure only names waits blank until the core book is imported.
    ```
 
 3. Create a world on the GUMSHOE system and launch it. In **Game Settings**,
-   **Manage Modules**, turn on **Swords of the Serpentine: Extras**. For icons
-   on the sheets, also install and turn on
+   **Manage Modules**, turn on **Swords of the Serpentine: Extras**. Say yes
+   when Foundry offers the module it needs for its icons,
    [game-icons-net](https://foundryvtt.com/packages/game-icons-net).
 4. To bring in a book, open the **Compendium Packs** tab, choose **Import
    books** at its foot and pick your own PDF of it.

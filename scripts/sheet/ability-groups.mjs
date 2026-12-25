@@ -5,7 +5,7 @@
  * order; a hero given the sheet's abilities gets each in the group a row
  * names it in. Ratings, roles and links stay on each hero's items.
  */
-import { getTable, paletteColor, seedTable } from "../rules/table-store.mjs";
+import { getTable, paletteColor, paletteIcon, seedTable } from "../rules/table-store.mjs";
 import { abilityKey, roleOf } from "./abilities.mjs";
 import { CIRCLES, TRACKS, groupRows, sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
@@ -111,6 +111,15 @@ export const groupColor = (name) => abilityGroups().find((g) => g.name === name)
  * @param {any} item an ability
  */
 export const itemColor = (item) => (roleOf(item, MODULE_ID).corruption && paletteColor("corruption")) || groupColor(groupOf(item));
+
+/**
+ * The icon that goes with that colour.
+ * @param {any} item an ability
+ */
+export function itemIcon(item) {
+  if (roleOf(item, MODULE_ID).corruption) return paletteIcon("corruption");
+  return (abilityGroups().find((g) => g.name === groupOf(item))?.icon ?? "") || paletteIcon("ancestry");
+}
 
 /** An actor's ability by its key, whatever it is called there; null without one. */
 export const abilityOf = (/** @type {any} */ actor, /** @type {string} */ key) => actor?.items?.find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === key) ?? null;

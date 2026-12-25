@@ -15,6 +15,7 @@
       "Tab": {
         "abilities": "Abilities",
         "factions": "Factions",
+        "pools": "Pools",
         "sanctum": "Sanctum"
       },
       "Factions": {
@@ -38,6 +39,12 @@
         "Reorder": "Drag to reorder",
         "Tool": "Factions and the heroes",
         "None": "No factions here yet. Import a book that lists them, or type them in the rules values."
+      },
+      "Pools": {
+        "Others": "The party's other pools",
+        "Left": "{name}: {n} left",
+        "Of": "of",
+        "Remove": "Take {name} away"
       }
     }
   }

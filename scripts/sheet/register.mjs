@@ -12,6 +12,7 @@ import { registerCards } from "./cards.mjs";
 import { registerHow } from "./how.mjs";
 import { FoeSheet } from "./foe-sheet.mjs";
 import { registerArt } from "./art.mjs";
+import { followArt } from "./art-follow.mjs";
 import { registerPicker } from "./art-picker.mjs";
 import { registerJournalArt } from "./journal-art.mjs";
 import { registerMiniSheet, showMini } from "./mini-sheet.mjs";
@@ -111,6 +112,9 @@ function registerDrawn() {
 export function registerSheets() {
   registerThresholds();
   registerArt();
+  Hooks.once("ready", () => {
+    void followArt();
+  });
   registerPicker();
   registerJournalArt();
   registerMiniSheet();

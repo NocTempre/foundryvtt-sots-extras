@@ -21,8 +21,8 @@ const LONG = 1_800_000;
 const HERO = "sots-extras book-art hero";
 /** A picture of the GM's own, which no book has. */
 const OWN = "icons/svg/book.svg";
-/** The pictures looked at, by their keys in the core book's register: an item's, a foe's, two pages of the city. */
-const SHOWN = { item: "art40", foe: "art63", renamed: "art75", moved: "art76", unticked: "art41" };
+/** The pictures looked at, by their keys in the core book's register: an item's, a foe's, two pages of the city, a Profession's. */
+const SHOWN = { item: "art40", foe: "art63", renamed: "art75", moved: "art76", unticked: "art41", profession: "art58" };
 
 /** The books whose import the world holds. */
 const holds = (/** @type {Page} */ gm) => gm.evaluate(() => [...new Set(/** @type {any} */ (game).journal.map((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book))]);
@@ -81,7 +81,7 @@ test.beforeEach(async ({ gm }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
 });
 
-test("a player finds no plot map, no picture kept for the GM and no handout before it is shown", async ({ gm, player }) => {
+test("a player finds no plot map and no picture kept for the GM, and picks from the portraits, the Professions' among them", async ({ gm, player }) => {
   const size = player.viewportSize();
   const user = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
   const hero = await gm.evaluate(async ([name, id]) => String((await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { [id]: 3 } })).uuid), [HERO, user]);
@@ -103,16 +103,12 @@ test("a player finds no plot map, no picture kept for the GM and no handout befo
       await pickPortrait(/** @type {any} */ (foundry).utils.fromUuidSync(uuid));
     }, hero);
     const picker = player.locator(".sots-picker");
-    await expect(picker.locator(".sots-picker-kind").first()).toBeVisible();
-    await picker.locator(".sots-picker-kind[data-use=all]").click();
+    await expect(picker.locator(".sots-picker-thumb").first()).toBeVisible();
     await player.screenshot({ path: `${SHOTS}/player-picker.png` });
-    const kinds = await picker.locator(".sots-picker-kind").evaluateAll((all) => all.map((b) => /** @type {HTMLElement} */ (b).dataset.use));
     const offered = await picker.locator(".sots-picker-thumb").evaluateAll((all) => all.map((b) => String(/** @type {HTMLElement} */ (b).dataset.path)));
-    const handouts = await gm.evaluate(() => /** @type {any} */ (game).journal.contents.flatMap((/** @type {any} */ j) => j.pages.contents).filter((/** @type {any} */ p) => p.getFlag("sots-extras", "handout")).map((/** @type {any} */ p) => String(p.src)));
-    // what the GM has put in front of the table is open to all
-    const staged = await gm.evaluate(() => (/** @type {any} */ (game).settings.get("sots-extras", "stage")?.shown ?? []).map((/** @type {string} */ uuid) => String(/** @type {any} */ (foundry).utils.fromUuidSync(uuid)?.src ?? "")));
-    expect(offered.filter((src) => handouts.includes(src) && !staged.includes(src))).toEqual([]);
-    if (!staged.length) expect(kinds.filter((k) => ["plot", "picture", "item", "map", "foe"].includes(String(k)))).toEqual([]);
+    const portraits = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "library").filter((/** @type {any} */ e) => e.use === "foe").map((/** @type {any} */ e) => String(e.path)));
+    expect(offered.sort()).toEqual(portraits.sort());
+    expect(offered.filter((src) => src.endsWith(`/core-${SHOWN.profession}.webp`))).toHaveLength(1);
   } finally {
     await player.evaluate(() => Promise.all([.../** @type {any} */ (foundry).applications.instances.values()].filter((a) => a.element?.classList.contains("sots-picker")).map((a) => a.close())));
     if (size) await player.setViewportSize(size);

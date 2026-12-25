@@ -445,7 +445,7 @@ async function putStory({ site, source, skip, keeper }, a, adventure, story) {
  */
 export async function writeArticles(site, articles, skip = new Set(), keeper = new Keeper()) {
   const source = sourceOfSite(site);
-  const worked = await workedOn(source.book.id);
+  const worked = await workedOn(source.book.id, keeper.asLeft);
   /** @type {Awaited<ReturnType<typeof putHero>>[]} */
   const results = [];
   const kin = articles.flatMap((a) => a.read?.ancestry ?? []).filter((a) => !skip.has(a.key)).map((a) => typedAncestry(a, typedFor(source, a.key)));

@@ -4,13 +4,14 @@
  * `said`); the next import writes the book's word only where the mark still
  * fits. A value changed since stays, and is listed with the book's beside it,
  * for the GM to take if they want it. A document imported before the marks
- * began keeps every value that differs from the book.
+ * began keeps every value that differs from the book, unless nobody has
+ * worked on the document at all.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { blank, judge, print } from "./keep-math.mjs";
 import { keepAwake } from "./pack-awake.mjs";
 import { runMake } from "./makers.mjs";
-import { mark, untouched, updateOf, wayBack } from "./report-math.mjs";
+import { isMarkOf, mark, untouched, updateOf, wayBack } from "./report-math.mjs";
 import { rulesNames, rulesValues, setRules } from "../rules/rules.mjs";
 import { storedTables } from "../rules/table-store.mjs";
 import { removal } from "../sheet/writes.mjs";
@@ -52,7 +53,7 @@ export const markedKeys = (/** @type {any} */ doc) => [...marksOf(doc).keys()];
 /** Whether a value an import wrote was changed since; not known for one with no mark. */
 export const changedSince = (/** @type {any} */ doc, /** @type {string} */ key) => {
   const left = marksOf(doc).get(key);
-  return left !== undefined && left !== mark(foundry.utils.getProperty(doc.toObject(), key));
+  return left !== undefined && !isMarkOf(left, foundry.utils.getProperty(doc.toObject(), key));
 };
 /** Whether a value is as good as none: a picture that Foundry or the game system gives every new document is nobody's choice. */
 const isEmpty = (/** @type {unknown} */ v) => blank(v) || (typeof v === "string" && (v === /** @type {any} */ (CONST).DEFAULT_TOKEN || v.replace(/^\//u, "").startsWith(`systems/${game.system?.id}/`)));
@@ -107,10 +108,25 @@ export function pageFields(/** @type {any} */ page) {
   return fieldsOf({ name, ...(category === undefined ? {} : { category }), ...(sort === undefined ? {} : { sort }), ...(text ? { "text.content": text.content } : {}), ...(src ? { src } : {}), ...(image ? { "image.caption": image.caption ?? "" } : {}) });
 }
 
+/**
+ * What stood in a document, or in one it holds, before this import.
+ * @param {any} doc
+ * @param {Map<string, any>} asLeft
+ * @returns {any} nothing where it is not known
+ */
+function stoodIn(doc, asLeft) {
+  if (!doc.parent) return asLeft.get(String(doc.uuid));
+  const held = stoodIn(doc.parent, asLeft)?.[doc.parentCollection];
+  return Array.isArray(held) ? held.find((x) => x._id === doc.id) : undefined;
+}
+
 /** One import's hand on the world's documents, and the list of what it left as the table has it. */
 export class Keeper {
   /** @type {Kept[]} */
   kept = [];
+
+  /** @type {Map<string, any>} what the documents nobody has worked on held before this import, by their uuids: the book's word goes over all of it */
+  asLeft = new Map();
 
   /**
    * Brings documents of one kind, in one place, to what the book says.
@@ -135,12 +151,17 @@ export class Keeper {
     const asked = Object.assign({}, ...fields.map((f) => f.change ?? {}));
     const wanted = Object.keys(asked).length ? doc.clone(asked, { keepId: true }).toObject() : source;
     const marks = marksOf(doc);
+    const stood = stoodIn(doc, this.asLeft);
+    // still what the last import left, though it noted no mark of it or read it another way; what changed while this one runs is not
+    const asWas = (/** @type {Field} */ field, /** @type {unknown} */ now) => stood !== undefined && !field.quiet && print(field.read(stood)) === print(now);
     return fields.map((field) => {
       const now = field.read(source);
       const book = field.change ? field.read(wanted) : field.book;
       const left = marks.get(field.key);
-      const how = judge({ left, now: mark(now), book: mark(book), empty: isEmpty(now) && !field.firm });
+      const how = judge({ left: isMarkOf(left, now) ? mark(now) : left, now: mark(now), book: mark(book), empty: isEmpty(now) && !field.firm });
       // before the marks began, the same words in other tags are the book's
+      if (how === "same" && typeof now === "string" && now !== book) return { field, how: "write", now, book }; // the same picture, its file of another type
+      if (how === "keep" && asWas(field, now)) return { field, how: "write", now, book };
       return { field, how: how === "keep" && left === undefined && typeof now === "string" && plain(now) === plain(book) ? "same" : how, now, book };
     });
   }

@@ -19,6 +19,7 @@ import { folderFor } from "../adventure/scenes.mjs";
 import { fieldsOf, Keeper } from "./keep.mjs";
 import { steadyIds } from "./keep-math.mjs";
 import { mapOf, pinsOn, writeMap } from "./map-scene.mjs";
+import { stemOf } from "../sheet/art-math.mjs";
 import { addToLibrary, library, setSheetArt, SHEET_ART, sheetArt, upload } from "../sheet/art.mjs";
 import { bookWord, changedRules, setBookRules, setTable } from "../rules/rules.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
@@ -311,8 +312,8 @@ async function writeTwin({ reg, art, keeper }, key) {
  */
 async function keepArt(job, key, entry) {
   const { reg, art } = job;
-  const file = `/${reg.book.id}-${key}.webp`;
-  const had = library().find((e) => e.book === reg.book.id && e.path.endsWith(file));
+  const file = `/${reg.book.id}-${key}`;
+  const had = library().find((e) => e.book === reg.book.id && stemOf(e.path).endsWith(file));
   if (!had) return;
   const caption = await captionOf(job, entry);
   art.push(artOf(key, entry, had.path, caption));
@@ -407,7 +408,7 @@ async function keepEntry(job, key, entry) {
  * @returns {Promise<Result[]>}
  */
 export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper(), step = () => Promise.resolve(true)) {
-  const worked = await workedOn(reg.book.id);
+  const worked = await workedOn(reg.book.id, keeper.asLeft);
   /** @type {Job} */
   const job = { reg, pdf, pages: new Map(), art: [], lines: [], skip, keeper };
   /** @type {Result[]} */

@@ -57,3 +57,38 @@ test("a second import writes what nobody changed, and lists what somebody did", 
     }, NAME);
   }
 });
+
+test("a document nobody worked on takes all of the book's words, marked or not", async ({ gm }) => {
+  try {
+    const got = await gm.evaluate(async (name) => {
+      const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/importer/${file}`, location.href).href);
+      const { fieldsOf, Keeper } = await at("keep.mjs");
+      const { stampBook, workedOn } = await at("take-out.mjs");
+      const book = "made-up-book";
+      const doc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "npc", items: [{ name, type: "sots-extras.ability", system: { note: "one" } }], flags: { "sots-extras": { import: { id: `${book}.one`, book }, foe: { tagline: "one" } } } });
+      const item = doc.items.contents[0];
+      const bring = async (/** @type {string} */ word, touch = () => Promise.resolve()) => {
+        const keeper = new Keeper();
+        const worked = await workedOn(book, keeper.asLeft);
+        await touch();
+        await keeper.keep([{ doc, fields: fieldsOf({ "prototypeToken.name": word, "flags.sots-extras.foe.tagline": word }) }]);
+        await keeper.keep([{ doc: item, fields: fieldsOf({ "system.note": word }) }]);
+        await stampBook(book, worked);
+        return { kept: keeper.kept.length, token: doc.prototypeToken.name, tagline: doc.getFlag("sots-extras", "foe").tagline, note: item.system.note };
+      };
+      await stampBook(book, new Set());
+      const all = await bring("two");
+      // typed while the import runs
+      const during = await bring("three", () => doc.update({ "prototypeToken.name": "by hand" }));
+      return { all, during };
+    }, NAME);
+    expect(got).toEqual({
+      all: { kept: 0, token: "two", tagline: "two", note: "two" },
+      during: { kept: 1, token: "by hand", tagline: "three", note: "three" },
+    });
+  } finally {
+    await gm.evaluate(async (name) => {
+      for (const a of /** @type {any} */ (game).actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
+    }, NAME);
+  }
+});

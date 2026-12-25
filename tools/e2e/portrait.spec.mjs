@@ -31,12 +31,12 @@ test("a player cuts their hero's portrait from an imported picture", async ({ gm
     await player.locator(".sots-portrait-img").click();
     const picker = player.locator(`#sots-extras-picker-${heroId}`);
     await expect(picker.locator(".sots-picker-grid button").first()).toBeVisible();
-    // only what the import took is listed, and for a player nothing the GM has not shown: no handout, no foe
+    // a player is offered the portraits alone: any other picture could give the adventure away, a handout shown to the table too
     const library = await player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "library"));
-    const open = library.filter((/** @type {any} */ e) => ["cover", "logo", "paper", "ribbon"].includes(e.use));
-    await expect(picker.locator(".sots-picker-grid button")).toHaveCount(open.length);
-    await expect(picker.locator("[data-action=kind][data-use=handout], [data-action=kind][data-use=foe]")).toHaveCount(0);
-    // once the GM has put a handout in front of the table, it can be picked
+    const portraits = library.filter((/** @type {any} */ e) => e.use === "foe").map((/** @type {any} */ e) => String(e.path)).sort();
+    expect(portraits.length).toBeGreaterThan(0);
+    const offered = () => picker.locator(".sots-picker-thumb").evaluateAll((all) => all.map((b) => String(/** @type {HTMLElement} */ (b).dataset.path)).sort());
+    expect(await offered()).toEqual(portraits);
     const handout = library.find((/** @type {any} */ e) => e.use === "handout");
     await gm.evaluate((img) => {
       const g = /** @type {any} */ (game);
@@ -44,8 +44,7 @@ test("a player cuts their hero's portrait from an imported picture", async ({ gm
       return g.settings.set("sots-extras", "stage", { shown: [page.uuid] });
     }, handout.path);
     await player.evaluate((id) => /** @type {any} */ (foundry).applications.instances.get(`sots-extras-picker-${id}`).render(), heroId);
-    await picker.locator("[data-action=kind][data-use=handout]").click();
-    await expect(picker.locator(".sots-picker-grid button")).toHaveCount(1);
+    expect(await offered()).toEqual(portraits);
     await picker.locator(".sots-picker-grid button").first().click();
     await expect(picker.locator(".sots-picker-grid button").first()).toHaveClass(/is-on/u);
     await picker.locator("[data-action=choose]").click();

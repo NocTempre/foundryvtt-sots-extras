@@ -32,14 +32,14 @@
     "kind": "breaks",
     "case": "A player finds plot maps, handouts or the GM's pictures through the picture picker.",
     "state": "holds",
-    "tried": "tools/e2e/book-art.spec.mjs opens the picker as a player and compares what it offers."
+    "tried": "tools/e2e/book-art.spec.mjs opens the picker as a player: it offers the portraits and nothing else."
   },
   {
     "n": 6,
     "kind": "misread",
     "case": "A player's portrait picker offers covers, banners and paper, but no portraits, so it looks broken.",
     "state": "declined",
-    "reason": "A player is offered only what gives nothing of the adventures away, and what the GM has shown. Whether the Professions' figures should be added is a question for the owner."
+    "reason": "It was a rule: a player got only what gives nothing away. The owner has since ruled that a player gets every portrait and nothing else."
   },
   {
     "n": 7,

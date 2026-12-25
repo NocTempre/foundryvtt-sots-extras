@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { away, begin, goes, kept, light, names, openBoard, put, putOn, rowOf, rule, say, toTab } from "./chase-board.mjs";
+import { away, begin, goes, kept, light, listOf, names, openBoard, pen, put, putOn, rowOf, rule, say, toTab } from "./chase-board.mjs";
 import { asParty } from "./made.mjs";
 
 const NAME = "sots-extras chase check";
@@ -148,6 +148,9 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await look("chase-setup");
     await toTab(chase, "rules");
     await look("chase-rules");
+    // it is set up with the pen on, which Start turns off
+    const edit = chase.locator(".window-header [data-action=editBoard]");
+    await expect(edit).toHaveAttribute("aria-pressed", "true");
     // from the press on until it is kept, nothing can be typed that would be lost
     expect(await chase.locator("[data-action=begin]").evaluate((el) => {
       const button = /** @type {HTMLButtonElement} */ (el);
@@ -166,10 +169,25 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await expect(rowOf(chase, "Runner").locator(":scope > .sots-coin")).toHaveText(["5", "6"]);
     await expect(theirs.locator("[draggable=true], .sots-chase-chip, [data-action=mark]:not([disabled])")).toHaveCount(0);
     await look("chase-first");
+    // while it is played nothing of the setup is there, and a player has no pen
+    await expect(edit).toHaveAttribute("aria-pressed", "false");
+    await expect(theirs.locator(".window-header [data-action=editBoard]")).toHaveCount(0);
+    await expect(chase.locator(".sots-chase-chip, .sots-chase-drop, [data-rule] :is(input, select), .sots-chase-who [name=difficulty]")).toHaveCount(0);
+    // the pen shows the setup as it stands, and leaves the chase where it was
+    const before = await kept(gm);
+    await pen(chase, true);
+    await expect(chase.locator(".sots-pursuit-turn")).toHaveCount(0);
+    await expect(listOf(chase, "")).toBeVisible();
+    await look("chase-pen");
+    await pen(chase, false);
+    await expect(chase.locator(".sots-pursuit-turn")).toBeVisible();
+    expect(await kept(gm)).toEqual(before);
     // without one ability for all, the GM may change anyone's before the first roll and a player their own hero's, and the ranks sort again
     await expect(theirs.locator("[name=key]")).toHaveCount(0);
+    await pen(chase, true);
     await toTab(chase, "rules");
     await chase.locator("[data-rule=key] [data-action=out]").click();
+    await pen(chase, false);
     await toTab(chase, "who");
     await expect(theirs.locator("[name=key]")).toHaveCount(2);
     await expect(rowOf(theirs, "Runner").locator("[name=key]")).toHaveCount(0);
@@ -182,7 +200,9 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await rowOf(chase, "Runner").locator("[name=key]").selectOption("burglary");
     await expect.poll(async () => (await who("Runner")).key).toBe("burglary");
     await look("chase-abilities");
+    await pen(chase, true);
     await rule(chase, "key", "all", { key: "athletics" });
+    await pen(chase, false);
     await expect.poll(async () => (await kept(gm)).rows.map((/** @type {any} */ r) => r.key)).toEqual(new Array(5).fill("athletics"));
     expect((await who("Bo")).rank).toBe(3);
     await toTab(chase, "who");
@@ -275,8 +295,10 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await expect(rowOf(theirs, "Guard")).toContainText("caught");
     await look("chase-second");
     // by hand: whoever is out may be put back in, and taken out again
+    await pen(chase, true);
     await put(chase, "Guard", "a");
     await put(chase, "Guard", "");
+    await pen(chase, false);
     await expect(rowOf(chase, "Guard")).toContainText("caught");
     await goes(gm, "Runner", 40);
     await expect(chase.locator(".sots-pursuit-sheet h3")).toContainText("Caught");

@@ -8,6 +8,7 @@
  * Pure, so the unit tests check it without Foundry.
  */
 import { SIDES, otherSide, ruleFor, ruleIn, ruleSet, rulesFrom, waysOf } from "./chase-rules.mjs";
+import { int } from "../numbers.mjs";
 
 /** @typedef {import("./chase-rules.mjs").Side} Side */
 /** @typedef {import("./chase-rules.mjs").Box} Box */
@@ -24,14 +25,15 @@ import { SIDES, otherSide, ruleFor, ruleIn, ruleSet, rulesFrom, waysOf } from ".
 /** @typedef {{key: string, data: Record<string, string|number>}} Said a line to show, by its key in the lang file */
 /** @typedef {{what: "stay", id: string}|{what: "scatter"}|{what: "fight"}} Ask what the GM has to say before it goes on */
 /**
- * @typedef {{kind: "chase", round: number, rules: Rule[], both: boolean, from: number, up: string|null, begun: boolean, more: number, acts: Act[], used: Record<string, string>, ask: Ask|null, fight: ""|Side|"none", choices: Record<string, string>, said: Said[], rows: Row[], over: string[]|null, made: Record<Side, number>, dry: Side[]}} Contest
+ * @typedef {{kind: "chase", round: number, rules: Rule[], both: boolean, from: number, up: string|null, begun: boolean, more: number, acts: Act[], used: Record<string, string>, ask: Ask|null, fight: ""|Side|"none", choices: Record<string, string>, said: Said[], rows: Row[], over: string[]|null, made: Record<Side, number>, dry: Side[], open: boolean, led: boolean}} Contest
  * round: 0 while it is set up; both: whether it began with someone on each side, so that a side wins once nobody is left on the other; from: the round leads count from;
  * more: other things done with no card; used: each side's Investigative point this round; fight: who won, where it ended in one;
- * choices: what each of the losers does, by row; over: the winners; made: the tests each side made; dry: whose points were gone after the last
+ * choices: what each of the losers does, by row; over: the winners; made: the tests each side made; dry: whose points were gone after the last;
+ * open: the GM has the pen on (chase-edit.mjs), and nothing goes on or ends until it is off; led: whether leads counted when the pen went on
  */
 
 /** @type {Omit<Contest, "rows">} */
-const BLANK = { kind: "chase", round: 0, rules: [], both: false, from: 1, up: null, begun: false, more: 0, acts: [], used: {}, ask: null, fight: "", choices: {}, said: [], over: null, made: { a: 0, b: 0 }, dry: [] };
+const BLANK = { kind: "chase", round: 0, rules: [], both: false, from: 1, up: null, begun: false, more: 0, acts: [], used: {}, ask: null, fight: "", choices: {}, said: [], over: null, made: { a: 0, b: 0 }, dry: [], open: false, led: false };
 
 /** @type {Row} */
 const PERSON = { id: "", name: "", uuid: "", foe: false, side: "", key: "", ability: "", rank: null, difficulty: null, ride: "", aboard: "", lit: false, sail: false, skull: false, bolt: false, next: 0, own: 0, mod: 0, done: false, last: null, test: "", hist: {}, out: null };
@@ -270,6 +272,7 @@ function beaten(/** @type {Contest} */ c) {
  * @returns {Contest}
  */
 export function settle(c) {
+  if (c.open) return c;
   const won = winners(c);
   if (won) return { ...turn(c, null), ask: null, over: won };
   const now = c.over ? { ...c, over: null, fight: /** @type {const} */ ("") } : c;
@@ -338,12 +341,12 @@ function acted(c, after, row) {
  */
 export function tested(c, id, by, { test = "", point = "", dry = [] } = {}) {
   const row = rowOf(c, id);
-  if (!row?.side || c.over || c.ask || c.up !== id) return c;
+  if (!row?.side || c.over || c.ask || c.up !== id || (c.open && row.done)) return c;
   const failed = by < 0;
   const crew = namesOf(crewOf(c, id));
   /** @type {Contest} */
   let now = { ...c, begun: true, dry, made: { ...c.made, [row.side]: c.made[row.side] + 1 }, said: [], used: point ? { ...c.used, [partyOf(c, id)]: point } : c.used };
-  now = each(now, (r) => r.id === id, (r) => ({ done: true, last: by, test, next: 0, own: 0, mod: 0, hist: failed ? r.hist : { ...r.hist, [c.round]: by } }));
+  now = each(now, (r) => r.id === id, (r) => ({ done: true, last: by, test, next: 0, own: 0, mod: 0, hist: failed ? r.hist : { ...r.hist, [c.round]: int(r.hist[c.round]) + by } }));
   now = acted(c, say(now, failed ? "Failed" : "Beat", { names: crew, n: Math.abs(by) }), row);
   if (!failed || !ruleFor(c.rules, "fail", row.side)) return settle(now);
   const why = whyOut(now, row);
@@ -579,14 +582,17 @@ export const oneMore = (/** @type {Contest} */ c) => begin(each({ ...c, over: nu
 /** The GM writes a lead: what it differs by goes to the last round that counted. */
 export const leadSet = (/** @type {Contest} */ c, /** @type {string} */ id, /** @type {number} */ lead) =>
   settle(each(c, (r) => r.id === id, (r) => {
-    const round = Object.keys(r.hist).at(-1) ?? String(c.round);
+    const round = String(Math.max(c.from, ...Object.keys(r.hist).map(Number)));
     return { hist: { ...r.hist, [round]: (r.hist[round] ?? 0) + Math.max(0, lead) - leadBy(c, r) } };
   }));
 
-/** Leads that nothing counted until now start at 0 with the rule that does. */
+/** Whether any rule counts leads. */
+export const counts = (/** @type {Contest} */ c) => c.rules.some((x) => x.rule === "lead" || x.rule === "rounds");
+
+/** Leads that nothing counted until now start at 0 with the rule that does; one taken out and put back under the pen finds them as they were. */
 export const counting = (/** @type {Contest} */ was, /** @type {Contest} */ now) => {
-  const counts = (/** @type {Contest} */ c) => c.rules.some((x) => x.rule === "lead" || x.rule === "rounds");
-  return counts(now) && !counts(was) && now.round ? { ...now, from: now.round } : now;
+  const kept = now.open && now.led;
+  return counts(now) && !counts(was) && !kept && now.round ? { ...now, from: now.round } : now;
 };
 
 /**

@@ -52,7 +52,7 @@
     {{/each}}
   </ul>
   {{#if (and isGM sceneId)}}
-  <button type="button" class="sots-screen-add" data-action="castOpen" aria-expanded="{{#if adding}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Cast.Add"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Cast.Add"}}"><i class="fa-solid fa-plus"></i></button>
+  <button type="button" class="sots-screen-add {{#if nobody}}is-first{{/if}}" data-action="castOpen" aria-expanded="{{#if adding}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Cast.Add"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Cast.Add"}}"><i class="fa-solid fa-plus"></i>{{#if nobody}} {{localize "SOTS-EXTRAS.Dashboard.Cast.First"}}{{/if}}</button>
   {{#if adding}}
   <div class="sots-screen-add-list">
     <input type="text" name="who" autocomplete="off" placeholder="{{localize "SOTS-EXTRAS.Dashboard.Cast.Find"}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Cast.Find"}}">

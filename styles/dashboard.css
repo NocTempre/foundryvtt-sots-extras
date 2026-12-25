@@ -1098,6 +1098,11 @@
   color: var(--sots-extras-on-night);
 }
 
+.sots-extras.sots-dashboard .sots-screen-add.is-first {
+  width: auto;
+  padding: 0 var(--sots-extras-space-8);
+}
+
 .sots-extras.sots-dashboard .sots-screen-add[aria-expanded="true"] {
   background: var(--sots-extras-on-night);
   color: var(--sots-extras-night);

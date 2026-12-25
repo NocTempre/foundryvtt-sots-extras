@@ -54,7 +54,7 @@ export const castCards = (scene, speaker, gm) =>
   peopleIn(scene, gm).map(({ id, uuid, actor, name, hidden, foe, many }) => ({ id, uuid, name, img: art(actor.img), initial: initial(name), hidden, foe, many: many > 1 ? `×${many}` : "", ...speakWords(name, hidden, Boolean(speaker) && speaker === uuid), ...sideOf(actor) }));
 
 /**
- * Whom the plus offers: everyone not in the scene, the adventure's own people and the party's heroes first.
+ * Whom the plus offers: everyone not in the scene, the adventure's own people and the heroes first, the party's before the others.
  * @param {any} scene
  * @param {string[]} own the adventure's people, by uuid
  */
@@ -64,9 +64,10 @@ export function offered(scene, own) {
   const rest = /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type !== "party" && !here.has(a)).toSorted((a, b) => a.name.localeCompare(b.name));
   const groupOf = (/** @type {any} */ a) => {
     if (party.includes(a)) return "party";
-    return own.includes(a.uuid) ? "adventure" : "all";
+    if (own.includes(a.uuid)) return "adventure";
+    return a.type === "pc" ? "heroes" : "all";
   };
-  return ["adventure", "party", "all"]
+  return ["adventure", "party", "heroes", "all"]
     .map((key) => ({ label: t(`Group.${key}`), people: rest.filter((a) => groupOf(a) === key).map((a) => ({ uuid: String(a.uuid), name: String(a.name), img: art(a.img), initial: initial(a.name) })) }))
     .filter((g) => g.people.length);
 }

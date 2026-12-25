@@ -15,8 +15,7 @@ GUMSHOE system (`investigator`), with the least code of our own:
    typed by hand ([docs/IP.md](docs/IP.md)). Losing Face is the baseline
    import; every other source is optional and combinable.
 
-Not before Losing Face has been played
-on the module: a Discord bridge, generators beyond roll tables.
+Never built (owner, 2026-12-25): a Discord bridge, generators beyond roll tables.
 
 ## Screens
 
@@ -35,6 +34,9 @@ shared parts it lists. It is the only style guide; a new rule goes there.
   live world does.
 - Unit tests cover pure math only (`node:test`, no mocked Foundry globals). A
   check written to prove one change is run and deleted.
+- An update keeps every world made since 2026.12.25 whole, with nothing to import
+  again (owner, 2026-12-25): never drop or rename what a world stores
+  (`tests/conventions/world.test.mjs`).
 - One lang file per subsystem under `lang/en/`; Foundry merges every file a
   package lists for a language.
 - Write JSON with node or the editor, never PowerShell.

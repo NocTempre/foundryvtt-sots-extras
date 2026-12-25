@@ -46,6 +46,58 @@ const tableOn = (gm, mode) => gm.evaluate(async (to) => {
   return was;
 }, mode);
 
+/**
+ * Keeps the heroes a test makes at the table, in a Party of the tests' own,
+ * while no hero has a player and the test makes no Party itself: a scene with
+ * no party has nobody in it. The Party follows every hero made or given to a
+ * player before the call that did so comes back.
+ * @param {import("@playwright/test").Page} gm
+ * @returns {Promise<() => Promise<void>>} takes the Party out again
+ */
+async function seated(gm) {
+  await gm.evaluate(async () => {
+    const g = /** @type {any} */ (globalThis);
+    const { Document } = g.foundry.abstract;
+    const { Actor } = g.foundry.documents;
+    const ours = () => g.game.actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "seated"));
+    const clear = async () => {
+      for (const party of ours()) await party.delete();
+    };
+    const sit = async () => {
+      const heroes = g.game.actors.filter((/** @type {any} */ a) => a.type === "pc");
+      const actorIds = heroes.some((/** @type {any} */ a) => a.hasPlayerOwner) ? [] : heroes.map((/** @type {any} */ a) => a.id);
+      const [party] = ours();
+      if (party) await party.update({ system: { actorIds } });
+      else if (actorIds.length && !g.game.actors.some((/** @type {any} */ a) => a.type === "party")) await Actor.create({ name: "sots-extras seated", type: "party", ownership: { default: 2 }, flags: { "sots-extras": { seated: true } }, system: { actorIds } });
+    };
+    const made = Document.createDocuments;
+    const changed = Document.updateDocuments;
+    const inWorld = (/** @type {any} */ kind, /** @type {any} */ operation) => kind.documentName === "Actor" && !operation?.pack && !operation?.parent;
+    const kindOf = (/** @type {any} */ x) => x?.type;
+    Document.createDocuments = async function createDocuments(/** @type {any[]} */ data, /** @type {any} */ operation) {
+      const here = inWorld(this, operation);
+      const others = here && data.some((x) => kindOf(x) === "party" && !x.flags?.["sots-extras"]?.seated);
+      if (others) await clear();
+      const out = await made.call(this, data, operation);
+      if (here && data.some((x) => kindOf(x) === "pc")) await sit();
+      return out;
+    };
+    Document.updateDocuments = async function updateDocuments(/** @type {any[]} */ data, /** @type {any} */ operation) {
+      const out = await changed.call(this, data, operation);
+      if (inWorld(this, operation) && data.some((x) => Object.keys(x).some((k) => k.startsWith("ownership")))) await sit();
+      return out;
+    };
+    g.__sotsStand = async () => {
+      Document.createDocuments = made;
+      Document.updateDocuments = changed;
+      await clear();
+    };
+    await clear();
+    await sit();
+  });
+  return () => gm.evaluate(() => /** @type {any} */ (globalThis).__sotsStand());
+}
+
 /** @type {import("@playwright/test").Fixtures<TestSeats, WorkerSeats, import("@playwright/test").PlaywrightTestArgs & import("@playwright/test").PlaywrightTestOptions, import("@playwright/test").PlaywrightWorkerArgs & import("@playwright/test").PlaywrightWorkerOptions>} */
 const fixtures = {
   seats: [async ({ browser }, use) => {
@@ -64,7 +116,9 @@ const fixtures = {
     const from = seats.gm.problems.length;
     const chat = await seats.gm.page.evaluate(() => /** @type {any} */ (game).messages.map((/** @type {any} */ m) => m.id));
     const stood = await tableOn(seats.gm.page, "stage");
+    const stand = await seated(seats.gm.page);
     await use(seats.gm.page);
+    await stand();
     await tableOn(seats.gm.page, stood);
     for (const seat of Object.values(seats)) await cardsIn(seat.page);
     // the system reports a card whose actor is gone on every later load: a test leaves none behind

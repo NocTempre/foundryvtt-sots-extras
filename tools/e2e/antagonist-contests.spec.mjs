@@ -5,7 +5,7 @@
  * cannot be, a foe's rank in a contest, and a crowd on a small screen. Made-up
  * people and values; all it made is deleted.
  */
-import { begin, goes, kept, names, openBoard, put, rowOf as line, rule } from "./chase-board.mjs";
+import { begin, goes, kept, names, openBoard, pen, put, rowOf as line, rule } from "./chase-board.mjs";
 import { cardsIn, expect, test } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 
@@ -13,7 +13,7 @@ import { asParty } from "./made.mjs";
 /** @typedef {import("@playwright/test").Locator} Locator */
 /** @typedef {{name: string, rank?: number, points?: number, pools?: any[], items?: any[]}} Who rank and points: a hero's Athletics; pools and items: a foe's */
 
-const RULES = { piggyback: 3, piggybackCost: 1, chaseTest: 4, chaseAction: 2, chaseMalus: 10, malusGeneral: 2, generalSpendBonus: 3 };
+const RULES = { piggyback: 3, piggybackCost: 1, chaseTest: 4, chaseAction: 2, chaseMalus: 10, malusGeneral: 2, malusInvestigative: 3, generalSpendBonus: 3 };
 const own = (/** @type {number} */ n) => ({ id: "own", name: "Made-up dread", value: n, max: n });
 const run = (/** @type {number} */ n) => ({ id: "run", key: "athletics", name: "Athletics", value: n, max: n });
 
@@ -132,6 +132,8 @@ test("a used boost stays paid for, a hero's points are no foe's, and a side has 
     await turn.locator(".sots-odds [data-action=roll]").click();
     await expect(line(chase, "Runner").locator(".sots-coin")).toHaveText(["2", "6"]);
     await cardsIn(gm);
+    // the board stands clear of the chat
+    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-chase").setPosition({ left: 20 }) && undefined);
     await gm.locator("#sidebar #chat .chat-message", { hasText: "to boost Athletics by 5" }).last().getByRole("button", { name: "Undo" }).click();
     await expect(gm.locator("#notifications .notification", { hasText: "so they stay spent" })).toBeVisible();
     expect(await dreadOf(gm, actors.Runner)).toBe(6);
@@ -194,7 +196,8 @@ test("two tests of one turn count once, and one who is deleted on their turn hol
     await expect(chase.locator(".sots-pursuit-turn")).toBeVisible();
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).delete().then(() => undefined), actors.Runner);
     await expect(chase.locator(".sots-pursuit-turn")).toHaveCount(0);
-    await put(chase, "Runner", "");
+    await expect(chase.locator(".sots-pursuit-sheet")).toContainText("Runner is gone from this world.");
+    await chase.getByRole("button", { name: "Go on without Runner" }).click();
     await expect(chase.locator(".sots-pursuit-sheet h3")).toContainText("Caught: Runner");
   } finally {
     await clear();
@@ -229,7 +232,10 @@ test("a race shows the rounds it has, not a number it can't have, and each lead 
   const { actors, clear } = await stage(gm, player, "sots-extras race rounds", [{ name: "Ada", rank: 8, points: 6 }], [{ name: "Runner" }]);
   const race = gm.locator("#sots-extras-chase");
   try {
-    await under(gm, actors, { round: 4, up: "Runner", rules: [{ rule: "rounds", on: "all", n: 4 }], rows: [{ name: "Ada", side: "b", hist: { 1: 0, 2: 1, 3: 0 } }, { name: "Runner", side: "b", foe: true, hist: { 1: 20, 2: 12, 3: 12 } }] }, false);
+    await under(gm, actors, { round: 4, up: "Runner", rules: [{ rule: "key", on: "all", key: "athletics" }, { rule: "rounds", on: "all", n: 4 }], rows: [{ name: "Ada", side: "b", hist: { 1: 0, 2: 1, 3: 0 } }, { name: "Runner", side: "b", foe: true, hist: { 1: 20, 2: 12, 3: 12 } }] }, false);
+    await expect(line(race, "Runner")).toContainText("total lead 44");
+    // what may be typed over is so with the pen on, and what is typed stays once it is off
+    await pen(race, true);
     await expect(line(race, "Runner").locator("[name=lead]")).toHaveValue("44");
     await expect(line(race, "Ada").locator("[name=lead]")).toHaveValue("1");
     await race.locator("[data-action=tab][data-tab=rules]").click();
@@ -244,6 +250,15 @@ test("a race shows the rounds it has, not a number it can't have, and each lead 
     await rounds.press("Tab");
     await expect(race.locator(".window-title")).toHaveText("Chase, round 4 of 6");
     await expect(rounds).toHaveValue("6");
+    await race.locator("[data-action=tab][data-tab=who]").click();
+    await line(race, "Ada").locator("[name=lead]").fill("7");
+    await line(race, "Ada").locator("[name=lead]").press("Tab");
+    await pen(race, false);
+    await expect(line(race, "Ada")).toContainText("total lead 7");
+    expect(await kept(gm)).toMatchObject({ round: 4, up: "Runner" });
+    // while it is played nothing can be typed or dragged but the turn's own numbers
+    await expect(race.locator(".sots-chase-lists :is(input, select, [draggable=true])")).toHaveCount(0);
+    await expect(race.locator(".sots-pursuit-turn [name=difficulty]")).toBeVisible();
   } finally {
     await clear();
   }

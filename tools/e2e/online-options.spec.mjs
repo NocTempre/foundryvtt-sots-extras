@@ -74,7 +74,7 @@ test("the optional rules of the online articles", async ({ gm, player }, info) =
 
     // tokens by what a foe is, for each hero at the table
     await turn("moreTokens", true);
-    const heroes = await gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/rules/refresh.mjs", location.href).href)).heroes().length);
+    const heroes = await gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href)).played().length);
     expect(await worth("mook")).toBe(1);
     expect(await worth("named")).toBe(5 * heroes);
     await turn("moreTokens", false);

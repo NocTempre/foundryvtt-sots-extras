@@ -7,7 +7,7 @@
  * ending: one of the two happens. Made up here, and deleted after.
  */
 import fs from "node:fs";
-import { away, begin, light, names, openBoard, put, rowOf, rule, say, toTab } from "./chase-board.mjs";
+import { away, begin, light, names, openBoard, pen as edits, put, rowOf, rule, say, toTab } from "./chase-board.mjs";
 import { expect, stagePen, test } from "./fixtures.mjs";
 import { drawer } from "./lf.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
@@ -232,8 +232,11 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await app.screenshot({ path: `${SHOTS}/chase-setup.png` });
       await begin(app);
       await expect(app.locator(".sots-pursuit-lead small").last()).toHaveText("12");
-      await says(BACK);
       await app.screenshot({ path: `${SHOTS}/chase-play.png` });
+      // the pen opens what the beat filled in on the one under way
+      await edits(app, true);
+      await says(BACK);
+      await edits(app, false);
       // with one under way it starts no other
       await button.first().click();
       await expect(app.locator("[data-action=begin]")).toHaveCount(0);

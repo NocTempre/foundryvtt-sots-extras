@@ -6,14 +6,14 @@
  * that differ, a pursuer who loses the trail, and a lead that wins a chase, as a
  * bar. All it made is deleted.
  */
-import { expect, test } from "./fixtures.mjs";
-import { away, begin, goes, kept, light, openBoard, put, putOn, rowOf, rule, say, toTab } from "./chase-board.mjs";
+import { cardsIn, expect, test } from "./fixtures.mjs";
+import { away, begin, goes, kept, light, openBoard, pen, put, putOn, rowOf, rule, say, toTab, typed } from "./chase-board.mjs";
 import { asParty } from "./made.mjs";
 
 const NAME = "sots-extras chase rules check";
 const RULES = { piggyback: 3, piggybackCost: 1, chaseTest: 4, chaseAction: 2, generalSpendBonus: 3 };
 
-test("a chase takes any ability, other things done count, and leads add up", { tag: ["@core.59.8", "@core.59.12", "@core.59.16", "@core.62.2", "@core.62.7", "@pbos.56.16", "@antagonist.chase-on-beat.9"] }, async ({ gm, player }) => {
+test("a chase takes any ability, other things done count, and leads add up", { tag: ["@core.59.8", "@core.59.12", "@core.59.16", "@core.62.2", "@core.62.7", "@pbos.56.16", "@antagonist.chase-on-beat.9", "@antagonist.chase-pen.7", "@antagonist.chase-pen.11", "@antagonist.chase-pen.15"] }, async ({ gm, player }) => {
   const ids = await gm.evaluate(async ([name, rules]) => {
     const F = /** @type {any} */ (foundry);
     const g = /** @type {any} */ (game);
@@ -68,6 +68,33 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     if (!(await turn.locator("[name=mod]").count())) await turn.locator("[data-action=modifier]").click();
     await turn.locator("[name=mod]").fill(String(-n));
     await turn.locator("[name=mod]").press("Tab");
+  };
+  /** Ada's test of round 1 is made anew: its Undo, then with the pen the round, whose turn it is and the lead go back by hand. */
+  const anew = async () => {
+    const pool = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Burglary").system.pool, ids.heroes[0]);
+    const left = await pool();
+    await gm.evaluate(() => {
+      const { ui, foundry: F } = /** @type {any} */ (globalThis);
+      F.applications.instances.get("sots-extras-chase").setPosition({ left: 20 });
+      ui.sidebar.expand?.();
+      ui.sidebar.changeTab("chat", "primary");
+    });
+    await cardsIn(gm);
+    await gm.locator("#sidebar #chat .chat-message", { has: gm.getByRole("button", { name: "Undo" }) }).last().getByRole("button", { name: "Undo" }).click();
+    await expect.poll(pool, "the point comes back").toBe(left + 1);
+    expect((await kept(gm)).round, "and the race stays where it was").toBe(2);
+    await pen(app, true);
+    await typed(app.locator("[name=round]"), 1);
+    await rowOf(app, "Ada").locator("[data-mark=up]").click();
+    await expect(rowOf(app, "Ada").locator("[data-mark=up]")).toHaveAttribute("aria-pressed", "true");
+    await typed(rowOf(app, "Ada").locator("[name=lead]"), 0);
+    // what she has left is her own number, on her sheet as here
+    await typed(rowOf(app, "Ada").locator("[name=points]"), left);
+    await expect.poll(pool).toBe(left);
+    await expect(player.locator("#sots-extras-chase")).toContainText("The GM is changing the chase");
+    await pen(app, false);
+    const now = await kept(gm);
+    expect([now.round, now.rows.find((/** @type {any} */ r) => r.id === now.up).name]).toEqual([1, "Ada"]);
   };
   try {
     await gm.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, ids.scene);
@@ -136,9 +163,13 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     for (const round of [1, 2]) {
       await expect.poll(async () => (await kept(gm)).round).toBe(round);
       for (const [name, difficulty] of /** @type {const} */ ([["Runner", 0], ["Ada", 1]])) {
+        if (round === 1 && name === "Ada") {
+          await turn.locator("[data-stack='1']").click();
+          await rolls(name, difficulty);
+          await anew();
+        }
         leads[name] = leads[name] + (await rolls(name, difficulty)) - difficulty;
-        // the GM may change it by hand, so it stands in a field while the race runs
-        if (round === 1) await expect(rowOf(app, name).locator("[name=lead]"), name).toHaveValue(String(leads[name]));
+        if (round === 1) await expect(rowOf(app, name).locator("small"), name).toHaveText(new RegExp(`total lead ${leads[name]}$`, "u"));
       }
     }
     const [runner, ada] = [leads.Runner, leads.Ada];
@@ -187,9 +218,30 @@ test("a chase takes any ability, other things done count, and leads add up", { t
       expect(await bar.locator(".sots-pursuit-meter i").evaluateAll((all) => all.map((el) => ["at", "n"].map((k) => Number(getComputedStyle(el).getPropertyValue(`--sots-extras-${k}`)).toFixed(3))))).toEqual([["0.000", (rolled / 60).toFixed(3)]]);
     }
     await app.screenshot({ path: "aia-tmp/shots/chase-lead.png" });
+    // with the pen on a lead past the end ends nothing, and can be corrected; left standing, it wins
+    await pen(app, true);
+    await toTab(app, "who");
+    await typed(rowOf(app, "Runner").locator("[name=lead]"), 60);
+    expect((await kept(gm)).over).toBeNull();
+    await typed(rowOf(app, "Runner").locator("[name=lead]"), 5);
+    // the rule taken out and put back finds the lead as it was
+    await toTab(app, "rules");
+    await app.locator("[data-rule=lead] [data-action=out]").click();
+    await rule(app, "lead", "a", { n: 60 });
+    await toTab(app, "who");
+    await expect(rowOf(app, "Runner").locator("[name=lead]")).toHaveValue("5");
+    await pen(app, false);
+    expect((await kept(gm)).over).toBeNull();
     // a round limit put in while it runs counts from the round it came in
+    await pen(app, true);
     await rule(app, "rounds", "all", { n: 4 });
+    await pen(app, false);
     await expect(app.locator(".window-title")).toHaveText("Chase, round 2 of 5");
+    await toTab(app, "who");
+    await pen(app, true);
+    await typed(rowOf(app, "Runner").locator("[name=lead]"), 60);
+    await pen(app, false);
+    await expect(app.locator(".sots-pursuit-sheet h3")).toContainText("Runner");
     await away(app);
   } finally {
     await back();

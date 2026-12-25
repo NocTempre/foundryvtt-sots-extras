@@ -13,7 +13,7 @@ import { screenParts } from "../adventure/scene-edit.mjs";
 import { stepBeat } from "../adventure/scene-flag.mjs";
 import { adventures as adventureJournals, idOf } from "../adventure/scenes.mjs";
 import { actorWith } from "../find.mjs";
-import { heroesHere, isUnseen } from "../party.mjs";
+import { heroesHere, isUnseen, partyHeroes } from "../party.mjs";
 import { scarView } from "../rules/scars.mjs";
 import { words } from "../text.mjs";
 import { publish } from "./board.mjs";
@@ -174,6 +174,8 @@ function peopleView(/** @type {Table} */ f, /** @type {Stage} */ stage, /** @typ
   const finds = foundBy(f.all.values(), progress.found);
   return {
     cast: castCards(doc, stage.speaker?.uuid, true),
+    // the plus says what it is for until someone is in the party
+    nobody: !partyHeroes().length,
     adding: seat.adding.open ? { groups: offered(doc, peopleOf(scenes.flatMap((x) => [...x.cast, ...x.foes]), journal).map((p) => p.uuid)) } : null,
     // the lines the book has read aloud, each presented with who says it
     lines: (scene.readaloud ?? []).map((/** @type {any} */ l, /** @type {number} */ i) => {

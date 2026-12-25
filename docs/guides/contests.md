@@ -39,10 +39,12 @@ opens the roll's board first.
 test they roll is counted by itself, and **−** and **+** set it by hand. Each side can
 also spend one Investigative point a round. A foe's specials are buttons on its turn.
 
-Drag people and rules at any time, also to put someone back in. At the end, **Set up
-the fight** starts the scene's fight with whoever chose to fight. A side that wins by
-its total lead shows it as a bar (SotS p. 61). A beat can hold a chase too: **Open the
-chase** there fills the board in, and a value typed over keeps a way back.
+The pen in the title bar opens the setup again, with each lead, the round, what someone
+has left and whose turn it is. Nothing ends until you press it again. To make a turn
+anew, press **Undo** on its roll, then set back with the pen what it changed. At the end,
+**Set up the fight** starts the scene's fight with whoever chose to fight. A total lead
+that wins shows as a bar (SotS p. 61). **Open the chase** on a beat fills the board in,
+and a value typed over keeps a way back.
 
 ## End a chase early
 
@@ -70,4 +72,5 @@ Two sides test the same ability in turn until one fails.
 
    ![](shots/contest-round.png)
 
-**Drop out** takes someone out of it or brings them back. **End it** puts it away.
+**Drop out** takes someone out of it. The pen opens the start again, with the round, each
+last test and who tests next; nobody rolls until it is off. **End it** puts it away.

@@ -3,7 +3,8 @@
  * on its sheet or from the heroes' row of the scene screen. With several
  * Parties a module setting says which one plays, else the first does; while
  * it has nobody in it, or the world has none, it is the heroes who have a
- * player, or every hero. A scene notes which of them are not in it, for a party that splits up.
+ * player. With none of those either it is nobody, never every hero a book
+ * brought. A scene notes which of them are not in it, for a party that splits up.
  */
 import { slotted } from "./adventure/who-math.mjs";
 import { MODULE_ID } from "./sheet/pack.mjs";
@@ -16,9 +17,8 @@ export function partyActor() {
   return parties.find((a) => a.id === game.settings?.get(MODULE_ID, PARTY)) ?? parties[0] ?? null;
 }
 
-/** Every hero of the world, and those among them who have a player. */
-const everyHero = () => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc");
-const played = () => everyHero().filter((a) => a.hasPlayerOwner);
+/** The world's heroes who have a player. */
+export const played = () => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.hasPlayerOwner);
 
 /**
  * The party's heroes, in its order.
@@ -27,8 +27,7 @@ const played = () => everyHero().filter((a) => a.hasPlayerOwner);
 export function partyHeroes() {
   const party = partyActor();
   if (party?.system.actorIds.length) return party.system.actorIds.map((/** @type {string} */ id) => game.actors?.get(id)).filter((/** @type {any} */ a) => a?.type === "pc");
-  const own = played();
-  return own.length ? own : everyHero();
+  return played();
 }
 
 /** Where a scene keeps the heroes taken out of it, and those in it the players do not see, by id. */

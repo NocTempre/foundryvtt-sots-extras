@@ -135,7 +135,7 @@ function pictureFields(app, element) {
   });
   // a drag across the preview draws a new spot, tied to the scene's first clue until another is picked
   preview.addEventListener("pointerdown", (event) => {
-    if (!clues.size) return ui.notifications?.warn(t("NoClues"));
+    if (!clues.size) return ui.notifications?.warn(t("NoClues"), { console: false });
     const r = preview.getBoundingClientRect();
     const at = (/** @type {PointerEvent} */ e) => ({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
     const from = at(event);

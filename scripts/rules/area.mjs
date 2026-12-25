@@ -83,7 +83,7 @@ export async function buyCorruption(actor, spend) {
   const points = Math.min(pool, spend.points);
   const hurt = hurtFor(rows(), bonusOf(), points, spend.band);
   if (!hurt) {
-    ui.notifications?.warn(t("Nothing", { n: points }));
+    ui.notifications?.warn(t("Nothing", { n: points }), { console: false });
     return none;
   }
   const lore = spend.band && spend.spare === "lore" ? loreOf(actor) : null;
@@ -145,7 +145,7 @@ export async function strikeArea(actor, area, centre, tracks) {
   const { who, formula } = /** @type {any} */ (got) ?? {};
   const typed = String(formula ?? "").trim();
   const good = !typed || foundry.dice.Roll.validate(typed);
-  if (!good) ui.notifications?.warn(t("NoFormula", { typed, formula: area.formula }));
+  if (!good) ui.notifications?.warn(t("NoFormula", { typed, formula: area.formula }), { console: false });
   const struck = who ? people.filter((p) => who.includes(p.uuid)) : known;
   await post(actor, good && typed ? typed : area.formula, t("Flavor", { where }), { kind: "damage", ability: "sorcery", tracks, targets: struck.map(({ uuid, name }) => ({ uuid, name })) });
 }

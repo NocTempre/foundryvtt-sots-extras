@@ -149,7 +149,7 @@ export async function weaveWard(actor, points = 0) {
   const lore = loreOf(actor);
   if (!lore) return;
   if (!game.user?.isGM && !gmHere()) {
-    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "");
+    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "", { console: false });
     return;
   }
   const offered = weaves().filter((w) => w.points <= int(lore.system.pool));

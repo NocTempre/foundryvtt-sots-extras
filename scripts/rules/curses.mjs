@@ -220,7 +220,7 @@ async function onClick(button, message) {
   if (!curse || curse.laid) return;
   const actor = /** @type {any} */ (curse.uuid ? foundry.utils.fromUuidSync(curse.uuid) : null)?.actor ?? game.actors.getName(curse.victim);
   if (!actor) {
-    void ui.notifications?.warn(t("NoVictim", { name: curse.victim }));
+    void ui.notifications?.warn(t("NoVictim", { name: curse.victim }), { console: false });
     return;
   }
   button.disabled = true;

@@ -117,7 +117,7 @@ async function bolster(item, patients, { pool, skill, cost, work }) {
   if (!got) return;
   const rows = lines(got).filter((r) => r.patient && r.points);
   if (total(rows) > pool) {
-    void ui.notifications?.warn(t("TooMany", { n: total(rows), pool }));
+    void ui.notifications?.warn(t("TooMany", { n: total(rows), pool }), { console: false });
     return;
   }
   /** @type {import("./undo.mjs").Change[]} */

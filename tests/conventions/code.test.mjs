@@ -80,6 +80,11 @@ void test("a message to the user comes from the lang files", () => {
   assert.deepEqual(breaches(SCRIPTS, typed), []);
 });
 
+void test("a word of warning to the user stays out of the console", () => {
+  const loud = (/** @type {ts.Node} */ node) => ts.isCallExpression(node) && /\bnotifications\?*\.warn$/u.test(node.expression.getText()) && !node.arguments.some((a) => /\bconsole: false\b/u.test(a.getText()));
+  assert.deepEqual(breaches(SCRIPTS, loud), []);
+});
+
 void test("a window that asks something has the board's look", () => {
   const plain = (/** @type {ts.Node} */ node) => ts.isCallExpression(node) && /\bDialogV2\)?\.(?:prompt|wait|input|confirm)$/u.test(node.expression.getText()) && !node.arguments.at(0)?.getText().includes('"sots-board"');
   assert.deepEqual(breaches(SCRIPTS, plain), []);

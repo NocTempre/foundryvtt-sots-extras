@@ -37,7 +37,7 @@
       "How": {
         "fields": "A sheet with this module's form fields. Press a line to see its place on the page.",
         "place": "Filled in with another program and read by place. Press a line to see its place on the page.",
-        "scan": "A scan or a photo: only the circles are read, and rings and crosses are guesses to check. Press a line to see its place on the page.",
+        "scan": "A scan or a photo: only the circles are read, not those of Allegiances, whose names are handwriting. Rings and crosses are guesses to check. Press a line to see its place on the page.",
         "code": "From the hero generator. It gives no Thresholds.",
         "keeper": "From the character keeper. Weapons, the kind of armor and what an Allegiance is about stay behind."
       },

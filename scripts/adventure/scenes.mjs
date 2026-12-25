@@ -9,10 +9,9 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, clueName, clueOf, finderName } from "./clue.mjs";
 import { edgesOf, mapSvg } from "../importer/scene-map.mjs";
-import { beatId } from "../importer/clues.mjs";
 import { fieldsOf, itemFields, Keeper } from "../importer/keep.mjs";
 import { asksFrom } from "../rules/group-ask-math.mjs";
-import { beatsOf, inPlace, listOf } from "./beats.mjs";
+import { beatsOf, inPlace, listOf, waysIn } from "./beats.mjs";
 import { montagePick, partsFrom } from "./montage-math.mjs";
 import { isTitle, kindOf, kindsOf, links, questionsOf, tidy } from "./scene-flag.mjs";
 import { kindHtml, linksHtml, montageHtml, numberHtml, startsHtml } from "./scene-parts.mjs";
@@ -30,6 +29,7 @@ const t = words("Scene");
  * @property {string} page the journal page it is told on
  * @property {string} [revelation] what the scene reveals, for the GM
  * @property {import("./beats.mjs").Beat[]|Record<string, import("./beats.mjs").Beat>} sections the scene's beats, in the book's order
+ * @property {import("./ways.mjs").Way[]|Record<string, import("./ways.mjs").Way>} [ways] the paths between its places
  * @property {{text: string, speaker: string, key?: string}[]|Record<string, {text: string, speaker: string, key?: string}>|undefined} readaloud lines read aloud; the scene's settings save them keyed by place
  * @property {number[]} outs the scenes it leads to
  * @property {number[]} [ins] the scenes that lead to it
@@ -81,7 +81,8 @@ export function scenesOf(journal) {
       page: String(scene.journalEntryPage || a.page || ""),
       scene: String(scene.id),
       ...(a.revelation ? { revelation: a.revelation } : {}),
-      sections: beatsOf(a).map((x) => ({ id: x.id, title: x.title, note: x.note ?? "", place: Boolean(x.place), montage: x.montage ?? "", montageParts: x.montageParts ?? [], either: Boolean(x.either), out: Boolean(x.out), asks: x.asks ?? [], clues: x.out ? [] : x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
+      sections: beatsOf(a).map((x) => ({ id: x.id, title: x.title, note: x.note ?? "", place: Boolean(x.place), montage: x.montage ?? "", montageParts: x.montageParts ?? [], either: Boolean(x.either), out: Boolean(x.out), asks: x.asks ?? [], n: x.n ?? "", holds: x.holds ?? [], spot: x.spot ?? null, clues: x.out ? [] : x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
+      ways: waysIn(a),
       readaloud: lines.filter((l) => l.text),
       // whoever stands on the Scene: its people, and those of them who are foes
       cast: people.filter((p) => !p.foe).map((p) => p.uuid),
@@ -126,14 +127,14 @@ const clueSystem = (c, scene, book) => ({
 });
 
 /**
- * A beat as its Scene stores it. Its id stays the same on a second import: the book's order numbers it.
+ * A beat as its Scene stores it. Its id is its row's key in the register, so it stays the same whatever a later import adds or drops beside it.
  * @param {any} x the beat as the importer read it
- * @param {number} i
- * @param {Set<string>} went the beats the GM picked against, by id
+ * @param {import("./beats.mjs").Beat|undefined} was the same beat as the Scene had it: the ending picked, its spot, what the GM put in it and a montage's own parts stay
  */
-const beatFor = (x, i, went) => ({
-  id: beatId(i), title: x.title, clues: x.clues.map((/** @type {any} */ c) => c.id), note: String(x.note ?? ""),
-  ...(x.place ? { place: true } : {}), ...(x.montage ? { montage: x.montage } : {}), ...(x.either ? { either: true } : {}), ...(x.asks?.length ? { asks: asksFrom(x.asks) } : {}), ...(went.has(beatId(i)) ? { out: true } : {}),
+const beatFor = (x, was) => ({
+  id: x.id, title: x.title, clues: x.clues.map((/** @type {any} */ c) => c.id), note: String(x.note ?? ""),
+  ...(x.n ? { n: x.n } : {}), ...(x.place ? { place: true } : {}), ...(x.montage ? { montage: x.montage } : {}), ...(x.either ? { either: true } : {}), ...(x.asks?.length ? { asks: asksFrom(x.asks) } : {}), ...(x.spot ? { spot: x.spot } : {}),
+  ...Object.fromEntries(/** @type {const} */ (["out", "spot", "holds", "montageParts"]).flatMap((k) => (was?.[k] ? [[k, was[k]]] : []))),
 });
 
 /**
@@ -143,8 +144,7 @@ const beatFor = (x, i, went) => ({
  * @returns {Omit<SceneFlag, "journal"|"book">}
  */
 function flagFor(s, before) {
-  // the ending the GM picked stays the one that happens
-  const went = new Set(beatsOf(before).filter((b) => b.out).map((b) => b.id));
+  const had = beatsOf(before);
   // a line left unchecked keeps what the last import gave it, and a line the GM added by hand stays, after the book's
   const old = Object.values(before?.readaloud ?? {});
   const kept = s.readaloud.map((/** @type {any} */ l) => (l.kept ? old.find((o) => o.key === l.key) : l)).filter(Boolean);
@@ -154,7 +154,8 @@ function flagFor(s, before) {
     from: s.from,
     page: s.page,
     ...(s.revelation ? { revelation: s.revelation } : {}),
-    sections: s.sections.map((/** @type {any} */ x, /** @type {number} */ i) => beatFor(x, i, went)),
+    sections: s.sections.map((/** @type {any} */ x) => beatFor(x, had.find((b) => b.id === x.id))),
+    ways: s.ways ?? [],
     readaloud: [...kept, ...added],
     outs: s.outs,
     ins: s.ins ?? [],
@@ -221,8 +222,9 @@ function sceneBook(flag, title, own) {
   /** @type {Record<string, (a: any) => unknown>} */
   const parts = {
     revelation: (a) => String(a.revelation ?? ""),
-    // a beat's id only holds its place
-    sections: (a) => beatsOf(a).map((b) => ({ title: b.title, clues: b.clues, note: b.note ?? "", place: Boolean(b.place), montage: b.montage ?? "", either: Boolean(b.either), asks: b.asks ?? [] })),
+    // the ending picked, a pin moved and what the GM put in a beat are not the book's to say
+    sections: (a) => beatsOf(a).map((b) => ({ id: b.id, n: b.n ?? "", title: b.title, clues: b.clues, note: b.note ?? "", place: Boolean(b.place), montage: b.montage ?? "", either: Boolean(b.either), asks: b.asks ?? [] })),
+    ways: waysIn,
     // a line the GM added is theirs, and stays whatever the book says
     readaloud: (a) => listOf(a.readaloud).filter((l) => own.has(String(l?.key))).map((l) => ({ text: String(l.text ?? ""), speaker: String(l.speaker ?? ""), key: String(l.key) })),
     outs: (a) => links(a.outs),

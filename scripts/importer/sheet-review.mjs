@@ -124,7 +124,8 @@ export function review(has, { values, unsure }, { layout, drawn, isLevel }) {
     // a ring or a cross by hand is a guess on a picture
     const guess = drawn && ["track", "loop", "tick"].some((kind) => kind in at);
     const choices = Object.hasOwn(unsure, place) ? unsure[place] : [];
-    return { key, was, now: to, on: to !== undefined && !guess && !empty(key, hero), doubt: guess || choices.length > 1, choices, place };
+    const doubt = guess || choices.length > 1;
+    return { key, was, now: to, on: to !== undefined && !(drawn && doubt) && !empty(key, hero), doubt, choices, place };
   });
   const seen = new Set(rows.map((r) => r.place));
   for (const [place, choices] of Object.entries(unsure)) {

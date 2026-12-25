@@ -246,7 +246,7 @@ test("a style is an object: the plain one is worn from the socket, a table is dr
     await expect.poll(() => onPage(player, "c-ink")).toBe("#5d142b");
     expect(await player.evaluate((x) => /** @type {any} */ (game).tables.get(x)?.visible ?? "gone", id)).toBe(false);
     await app.locator("#sots-style-put-foundry").click();
-    await expect(app.locator("#sots-style-ink-code")).toHaveValue("#303260");
+    await expect(app.locator("#sots-style-ink-code")).toHaveValue("#efe6d8");
 
     // dropped from Foundry's own list; a table that is no style is turned away
     const drop = (/** @type {string} */ uuid) => worn.evaluate((el, x) => {

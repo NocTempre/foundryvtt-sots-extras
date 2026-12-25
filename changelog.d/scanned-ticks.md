@@ -1,1 +1,1 @@
-- A tick drawn through a circle on a scanned character sheet is no longer passed over: it is marked for you to check.
+- A tick drawn through a circle on a scanned character sheet is no longer passed over: it is marked for you to check. What a scan doesn't say clearly is never ticked beforehand, and the window says that Allegiances aren't read.

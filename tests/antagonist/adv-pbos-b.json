@@ -27,7 +27,7 @@
     "kind": "breaks",
     "case": "Adventure 4: the player's room map names rooms and draws paths the heroes have not discovered.",
     "state": "holds",
-    "tried": "tests/room-math.test.mjs and tools/e2e/rooms.spec.mjs: players know shown rooms and open ways only."
+    "tried": "tests/ways.test.mjs and tools/e2e/rooms.spec.mjs: players know shown rooms and open ways only."
   },
   {
     "n": 5,

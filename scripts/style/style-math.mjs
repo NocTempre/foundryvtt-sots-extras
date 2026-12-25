@@ -172,7 +172,7 @@ const SHAPED = /** @type {Record<string, (style: Style) => Record<string, string
 /** The contrast an icon, a point or a control's line needs with what is behind it (WCAG 2.2, AA). */
 export const OUTLINED = 3;
 /** A warning, a missed target and a harder range, and the mark each goes with. */
-const DEEPENED = [["c-warn", "health"], ["c-miss", "health"], ["c-hard", "turn"]].map(([name, mark]) => [String(name), `var(--sots-extras-c-${mark})`]);
+const DEEPENED = [["c-warn", "health"], ["c-miss", "health"], ["c-hard", "turn"]].map(([name = "", mark = ""]) => [name, `var(--sots-extras-c-${mark})`]);
 /** How finely the brightness that needs a dark line is told; rounded down, so the line comes a little early. */
 const PALE_STEPS = 10_000;
 
@@ -320,6 +320,9 @@ function alike(key, marks, style) {
  */
 export const twinOf = (key, icon, icons) => (icon ? Object.keys(icons).find((other) => other !== key && icons[other] === icon) : undefined);
 
+/** Whether neither the light words nor the dark ones can be read on a colour. */
+const isBlank = (/** @type {string|undefined} */ color, /** @type {Style} */ style) => color !== undefined && contrast(color, standsOn(color, String(style.cream), String(style[darkOf(style)]))) < READABLE;
+
 /**
  * What is wrong with the colours changed from the start: a mark that looks
  * like another to any reader, or words hard to read.
@@ -337,13 +340,11 @@ export function styleWarnings(marks, started, style) {
     const near = isColor(color) && color !== started[key] ? alike(key, marks, style) : undefined;
     if (near) out[key] = { near };
   }
-  // words on a heading's band are light or dark, whichever reads better
-  if ("ink" in marks && style.cream !== START.cream && contrast(marks.ink ?? "", standsOn(marks.ink ?? "", String(style.cream), String(style[darkOf(style)]))) < READABLE) out.cream = { read: true };
+  if (style.cream !== START.cream && isBlank(marks.ink, style)) out.cream = { read: true };
   for (const words of Object.keys(ON)) if (style[words] !== START[words] && hard(words)) out[words] = { read: true };
   // headings and page links are words in the colour of their mark
   for (const words of ["ink", "link"]) if (words in marks && marks[words] !== started[words] && contrast(marks[words] ?? "", colors.paper) < READABLE) out[words] = { read: true };
-  if (style.paper !== START.paper && hard("text")) out.paper = { read: true };
-  if (style.night !== START.night && hard("on-night")) out.night = { read: true };
+  for (const [under, words] of [["paper", "text"], ["night", "on-night"]]) if (style[under] !== START[under] && hard(words)) out[under] = { read: true };
   if (marks.bar !== started.bar && hard("on-bar")) out.bar = { read: true };
   return out;
 }

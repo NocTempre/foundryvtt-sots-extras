@@ -11,7 +11,7 @@ import { visibleClues } from "./clue-state.mjs";
  * How a beat stands: the one the scene is on, one done, or one ahead. A place is done once the heroes have been there.
  * @param {{id?: string, place?: boolean}} beat
  * @param {number} i its place in the scene
- * @param {number} at the beat the scene is on
+ * @param {number} at the place of the beat the scene is on
  * @param {string[]} [been] the places visited, by id
  */
 export const stateOf = (beat, i, at, been = []) => {
@@ -31,7 +31,7 @@ export function endingOf(sections, i) {
 
 /**
  * Where the table stands in a scene: the clues each beat shows, the beat it is
- * on (the one the GM moved to, else the first with a clue still to find), and
+ * on (the one the GM moved to, while the scene has it, else the first with a clue still to find), and
  * the beats still open: that one, and each played that has a clue to find.
  * @param {any} scene
  * @param {Progress} progress
@@ -39,9 +39,9 @@ export function endingOf(sections, i) {
  */
 export function standing(scene, progress) {
   const shown = scene.sections.map((/** @type {any} */ x) => visibleClues(x, progress.found));
-  const kept = progress.beat?.[scene.n];
+  const kept = scene.sections.findIndex((/** @type {any} */ x) => x.id === progress.focus?.[scene.n]);
   const left = (/** @type {any[]} */ clues) => clues.some((c) => !progress.found[c.id]);
-  const pick = kept !== undefined ? Math.min(Math.max(0, kept), Math.max(0, shown.length - 1)) : Math.max(0, shown.findIndex(left));
+  const pick = kept >= 0 ? kept : Math.max(0, shown.findIndex(left));
   const open = shown.map((/** @type {any[]} */ _, /** @type {number} */ i) => i).filter((/** @type {number} */ i) => i === pick || (stateOf(scene.sections[i], i, pick, progress.places?.[scene.n]) === "done" && left(shown[i])));
   return { shown, pick, open };
 }

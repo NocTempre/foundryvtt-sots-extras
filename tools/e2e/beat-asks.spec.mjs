@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import { away, begin, light, names, openBoard, pen as edits, put, rowOf, rule, say, toTab } from "./chase-board.mjs";
 import { expect, stagePen, test } from "./fixtures.mjs";
-import { drawer } from "./lf.mjs";
+import { drawer, goPart } from "./lf.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -216,7 +216,8 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await expect(names(app, "b")).toHaveText(HEROES);
       await expect(names(app, "")).toHaveText([FOE]);
       await says({ "all.key.key": "burglary", "b.beat.n": "3", "all.diff.n": "4" });
-      // a second one takes its place
+      // a second one takes its place; the board is moved off its button first
+      await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-chase").setPosition({ top: 620 }));
       await button.last().click();
       await expect(app).toContainText("Filled in from Made-up flight");
       await expect(names(app, "a")).toHaveText([FOE]);
@@ -268,14 +269,17 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await expect.poll(async () => (await sections()).length).toBe(2);
       await gm.locator("#sots-extras-dashboard [data-beat-field=title]").fill("Made-up dawn");
       await gm.locator("#sots-extras-dashboard [data-beat-field=title]").press("Tab");
-      await pane.locator("[data-action=beatEither]").click();
+      await pane.locator("[data-beat-field=comes]").selectOption("either");
       const strip = gm.locator("#sots-extras-dashboard .sots-screen-endings");
-      await expect(strip.locator("[data-action=beatTo]")).toHaveCount(2);
+      await expect(strip.locator("[data-action=beatRead]")).toHaveCount(2);
       const outs = () => sections().then((/** @type {any[]} */ all) => all.map((b) => Boolean(b.out)));
       await expect.poll(outs).toEqual([true, false]);
-      await strip.locator("[data-action=beatTo]").first().click();
+      // read, the other ending is still the one that happens
+      await strip.locator("[data-action=beatRead]").nth(1).click();
+      expect(await outs()).toEqual([true, false]);
+      await goPart(gm, 0);
       await expect.poll(outs).toEqual([false, true]);
-      await expect(strip.locator("[data-action=beatTo]").nth(1)).toHaveClass(/is-out/u);
+      await expect(strip.locator("[data-action=beatRead]").nth(1)).toHaveClass(/is-out/u);
       await gm.screenshot({ path: `${SHOTS}/endings.png` });
     });
   } finally {

@@ -1,0 +1,1 @@
+- The row of cards keeps clear of the sidebar on a slow machine too, where it takes longer to slide open.

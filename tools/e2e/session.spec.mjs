@@ -9,7 +9,7 @@
  */
 import fs from "node:fs";
 import { expect, test, toTab } from "./fixtures.mjs";
-import { begin, cleanup, importBook, moveTo, pdf } from "./lf.mjs";
+import { begin, cleanup, goPart, importBook, moveTo, pdf } from "./lf.mjs";
 import { savedFight } from "./play.mjs";
 import { poolsBack, poolsNow, setPools, tokensNow } from "./pools.mjs";
 
@@ -61,7 +61,7 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     await expect(dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`)).toHaveClass(/is-clue/u);
     await face.click();
     const clue = dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`);
-    await dash.locator(`[data-action=beatTo][data-section="${await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
+    await goPart(gm, Number(await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))));
     await expect(clue.locator(".sots-clue-sub")).toContainText(hero.name);
     fs.mkdirSync(SHOTS, { recursive: true });
     await dash.screenshot({ path: `${SHOTS}/dashboard.png` });

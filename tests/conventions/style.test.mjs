@@ -195,7 +195,7 @@ void test("nothing is laid over a portrait: what a scene card or a range map's c
 
 void test("in a window only a list its template marks as endless scrolls, never one inside another", () => {
   // what lies over the scene has a drawer's height, not a page's
-  const overScene = new Set(["styles/dashboard.css", "styles/clue-board.css", "styles/rooms.css", "styles/carousel.css", "styles/reminders.css"]);
+  const overScene = new Set(["styles/dashboard.css", "styles/clue-board.css", "styles/foci.css", "styles/carousel.css", "styles/reminders.css"]);
   // the pages themselves scroll only on a screen too low for them at the size of lettering picked
   const pages = new Set([
     ".sots-extras [data-endless]",

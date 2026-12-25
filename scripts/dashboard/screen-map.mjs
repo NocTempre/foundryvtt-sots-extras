@@ -1,13 +1,14 @@
 /**
  * The scene screen's Map: the scenes joined by their links, or the open
- * scene's picture or rooms. The GM's reads the adventure journal; a player's
+ * scene's picture with its places. The GM's reads the adventure journal; a player's
  * reads the stage only.
  */
 import { edgesOf, mapSvg } from "../importer/scene-map.mjs";
 import { idOf } from "../adventure/scenes.mjs";
 import { pictureView } from "../adventure/picture.mjs";
-import { roomsSeen, roomsTold, roomsView } from "../adventure/rooms.mjs";
 import { playerName } from "../adventure/scene-names.mjs";
+import { placesTold } from "./foci.mjs";
+import { standing } from "./standing.mjs";
 import { isApart, progressOf, scenesOf, setStage, stageNow, tableOn } from "./table-record.mjs";
 
 /** @typedef {import("./table-record.mjs").Stage} Stage */
@@ -64,11 +65,10 @@ export function playerMap(stage, graph) {
   };
   const trail = whichTrail();
   const picture = stage.picture ?? null;
-  const rooms = roomsSeen(stage.rooms);
-  const drawn = Boolean(picture ?? rooms);
+  const drawn = Boolean(picture);
   if (!trail.length && !drawn) return null;
   const kind = drawn && !graph ? "picture" : "graph";
-  return { kind, drawn, rooms, picture, svg: trail.length ? graphOf(trail, stage.n, trail.map((x) => x.n)) : "", scene: stage.scene ?? "", beats: [], fight: Boolean(/** @type {any} */ (game).combat?.started) };
+  return { kind, drawn, picture, svg: trail.length ? graphOf(trail, stage.n, trail.map((x) => x.n)) : "", scene: stage.scene ?? "", fight: Boolean(/** @type {any} */ (game).combat?.started) };
 }
 
 /**
@@ -93,8 +93,9 @@ async function keepMap(scenes, table, progress) {
   // players get the table's picture with its found spots only
   const picture = doc ? pictureView(doc, progress.found, false) : null;
   if (JSON.stringify(picture) !== JSON.stringify(stageNow().picture ?? null)) await setStage({ picture });
-  const rooms = roomsTold(doc, progress.found);
-  if (JSON.stringify(rooms) !== JSON.stringify(stageNow().rooms ?? null)) await setStage({ rooms });
+  const here = table?.sections[standing(table, progress).pick]?.id ?? "";
+  const places = table ? placesTold(table, here, progress, (x) => toldBeat(table, x)) : null;
+  if (JSON.stringify(places) !== JSON.stringify(stageNow().places ?? null)) await setStage({ places });
 }
 
 /** The Foundry Scene a scene of the adventure is played on. */
@@ -104,9 +105,9 @@ const docOf = (/** @type {any} */ x) => (x?.scene ? /** @type {any} */ (game.sce
  * The GM's map: every scene of the adventure by its links, the open one's beats, and the fight when one is on.
  * The open scene's picture is drawn in place of the scenes when it has one, unless the seat asked for the scenes.
  * @param {any} journal the adventure's on the screen
- * @param {{prep: number|null, graph: boolean, editing: string}} seat the scene opened to prepare, whether the scenes go over the picture, and the Scene the pen is on for
+ * @param {{prep: number|null, graph: boolean}} seat the scene opened to prepare, and whether the scenes go over the picture
  */
-export async function gmMap(journal, { prep, graph, editing }) {
+export async function gmMap(journal, { prep, graph }) {
   if (!journal) return null;
   const progress = progressOf(idOf(journal));
   const scenes = scenesOf(journal);
@@ -115,13 +116,10 @@ export async function gmMap(journal, { prep, graph, editing }) {
   const scene = viewedOf(scenes, at, prep);
   const doc = docOf(scene);
   const picture = doc ? pictureView(doc, progress.found, true) : null;
-  const rooms = roomsView(doc, progress.found, Boolean(doc) && editing === doc.id);
-  const drawn = Boolean(picture ?? rooms);
+  const drawn = Boolean(picture);
   return {
     kind: drawn && !graph ? "picture" : "graph",
     drawn,
-    rooms,
-    addTo: rooms ? "" : scene?.scene ?? "",
     picture,
     svg: graphOf(scenes, scene?.n, progress.visited ?? [], true),
     scene: scene?.title ?? "",

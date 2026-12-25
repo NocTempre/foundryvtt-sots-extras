@@ -77,7 +77,7 @@
     "kind": "breaks",
     "case": "Adventure 2: the players' map lists a hidden room and draws its path from the first moment.",
     "state": "holds",
-    "tried": "tests/room-math.test.mjs: players know shown rooms and open ways only."
+    "tried": "tests/ways.test.mjs: players know shown rooms and open ways only."
   },
   {
     "n": 12,

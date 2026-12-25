@@ -78,13 +78,14 @@ import { joined, stands } from "./register.mjs";
  * @property {boolean|null} [showSkills] whether players see what finds it; null goes by the table's setting
  * @property {boolean|null} [showCore] whether players see it is core; null goes by the table's setting
  */
-/** @typedef {{title: string, clues: Clue[], note?: string, place?: boolean, montage?: string, tables?: string[], either?: boolean, asks?: import("../rules/group-ask-math.mjs").Ask[]}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order; montage: the kind it is told as round the table; either: it happens in place of the beat before it; tables: those to roll on in it */
+/** @typedef {{id?: string, title: string, clues: Clue[], n?: string, spot?: {x: number, y: number}, note?: string, place?: boolean, montage?: string, tables?: string[], either?: boolean, asks?: import("../rules/group-ask-math.mjs").Ask[]}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order; montage: the kind it is told as round the table; either: it happens in place of the beat before it; tables: those to roll on in it */
 /**
  * @typedef {object} TypedScene
  * @property {number} n its number
  * @property {string} title as printed
  * @property {number} from its first page
  * @property {Section[]} sections its beats
+ * @property {{a: string, b: string, note: string, needs: string[]}[]} [ways] the paths between them, each needing clues by their ids
  * @property {string} [revelation] what it reveals
  * @property {{title: string, foes: string[], many?: Record<string, import("../rules/muster-math.mjs").Many>, waits?: string[], apart?: boolean}[]} fights the foes whose stat blocks stand in it, by the beat they stand in, with those the beat brings from elsewhere, and the scene's own under its title; each by its row's key; waits: those who come into it later; apart: each in a fight of its own
  * @property {number[]} ins the scenes before it
@@ -130,7 +131,7 @@ function findersOf(row, read, abilities) {
   return { abilities: [...found], allegiances };
 }
 
-/** @typedef {TypedScene & {row: Row, beats: (Section & {key: string})[]}} Reading a scene as it is read, with its row and its beats' keys */
+/** @typedef {TypedScene & {row: Row, beats: (Omit<Section, "id"> & {key: string})[]}} Reading a scene as it is read, with its row and its beats' keys */
 /** @typedef {(op: Op) => any} Read */
 
 /** What a row's own field says, "" where it has none. */
@@ -164,7 +165,7 @@ const sceneAt = (row, b, read, numbers) => ({
  * @param {Row} row
  * @param {Block} b its heading
  * @param {Read} read
- * @returns {Section & {key: string}}
+ * @returns {Omit<Section, "id"> & {key: string}}
  */
 const beatAt = (row, b, read) => ({
   key: row.key, title: row.name ? sayOf(row.name, read) : b.text, clues: [],
@@ -299,7 +300,7 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
     const kept = beats.filter((x) => x.clues.length || x.note || x.tables);
     for (const clue of kept.flatMap((x) => x.clues)) {
       const to = told.get(clue.id)?.to ?? [];
-      const at = kept.flatMap((x, i) => (to.includes(x.key) ? [beatId(i)] : []));
+      const at = kept.flatMap((x) => (to.includes(x.key) ? [x.key] : []));
       if (numbers(to).length) clue.scenes = numbers(to);
       if (at.length) clue.beats = at;
     }
@@ -307,15 +308,9 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
     const own = scene.fights.find((f) => f.title === scene.title);
     const brought = fightOf(row, scene.title).at(0);
     const fights = brought ? [...scene.fights.filter((f) => f !== own), { ...brought, foes: [...(own?.foes ?? []), ...brought.foes] }] : scene.fights;
-    return { ...scene, fights, sections: kept.map(({ key: _, ...x }) => x) };
+    return { ...scene, fights, sections: kept.map(({ key, ...x }) => ({ id: key, ...x })) };
   });
 }
-
-/**
- * A beat's id as an import gives it: its place among the scene's beats.
- * @param {number} i
- */
-export const beatId = (i) => `b${i + 1}`;
 
 /**
  * A scene's beats, an effect they ask for against a foe and a chase naming the foes themselves.

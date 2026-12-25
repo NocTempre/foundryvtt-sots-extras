@@ -1,0 +1,180 @@
+/* the parts of a scene: their pins and paths on its picture, and what one holds and leads to on its card */
+.sots-extras.sots-dashboard .sots-room-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sots-extras.sots-dashboard .sots-room-lines line {
+  stroke: var(--sots-extras-c-ink);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+
+.sots-extras.sots-dashboard .sots-room-lines line.is-secret {
+  opacity: 0.65;
+  stroke-dasharray: 7 6;
+}
+
+.sots-extras.sots-dashboard .sots-room-pin {
+  display: grid;
+  position: absolute;
+  grid-auto-flow: column;
+  gap: var(--sots-extras-space-4);
+  place-items: center;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--sots-extras-space-4);
+  border: 2px solid var(--sots-extras-c-ink);
+  border-radius: var(--sots-extras-corner-16);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-c-ink);
+  font: 600 var(--sots-extras-text-16)/1 var(--sots-extras-serif);
+  transform: translate(-50%, -50%);
+}
+
+/* the heroes were there */
+.sots-extras.sots-dashboard .sots-room-pin.is-done {
+  background: var(--sots-extras-c-ink);
+  color: var(--sots-extras-on-ink, var(--sots-extras-c-cream));
+}
+
+/* and are here now */
+.sots-extras.sots-dashboard .sots-room-pin.is-current {
+  background: var(--sots-extras-live);
+  color: var(--sots-extras-on-turn, var(--sots-extras-c-text));
+}
+
+.sots-extras.sots-dashboard .sots-room-pin.is-secret {
+  border-style: dashed;
+}
+
+/* the one on the card */
+.sots-extras.sots-dashboard .sots-room-pin.is-read {
+  outline: 2px solid var(--sots-extras-c-ink);
+  outline-offset: 2px;
+}
+
+.sots-extras.sots-dashboard .sots-room-pin > i {
+  font-size: var(--sots-extras-text-12);
+}
+
+.sots-extras.sots-dashboard .is-editing .sots-room-pin {
+  cursor: move;
+  touch-action: none;
+}
+
+.sots-extras.sots-dashboard :is(.sots-screen-beatedit, .sots-beat-holds, .sots-beat-paths) button:not(.sots-remove) {
+  flex: 1 1 auto;
+  width: auto;
+  min-height: 1.75rem;
+  margin: 0;
+  padding: var(--sots-extras-space-1) var(--sots-extras-space-8);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: 0;
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-dashboard .sots-screen-beatedit button.is-small {
+  flex: 0 0 2rem;
+}
+
+.sots-extras.sots-dashboard :is(.sots-screen-beatedit, .sots-beat-paths) button:is(.is-main, [aria-pressed="true"]) {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
+}
+
+/* the card's own arrows move a part, one row for them all */
+.sots-extras.sots-dashboard .sots-screen-beats .sots-moves {
+  display: none;
+}
+
+.sots-extras.sots-dashboard .sots-beat-fields {
+  display: grid;
+  flex: 0 0 100%;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sots-extras-space-4) var(--sots-extras-space-8);
+  align-items: center;
+}
+
+.sots-extras.sots-dashboard .sots-beat-fields > span {
+  display: flex;
+  gap: var(--sots-extras-space-4);
+}
+
+.sots-extras.sots-dashboard .sots-beat-fields input {
+  flex: 0 0 3.5rem;
+  width: 3.5rem;
+}
+
+.sots-extras.sots-dashboard :is(.sots-beat-holds, .sots-beat-paths) {
+  margin-bottom: var(--sots-extras-space-8);
+}
+
+.sots-extras.sots-dashboard :is(.sots-beat-holds, .sots-beat-paths) ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-dashboard .sots-beat-holds ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-4);
+}
+
+.sots-extras.sots-dashboard .sots-beat-holds li,
+.sots-extras.sots-dashboard .sots-path-need {
+  display: inline-flex;
+  gap: var(--sots-extras-space-2);
+  align-items: center;
+  margin: 0;
+}
+
+/* drawn only while the pen is on, so they show without the pointer on their row */
+.sots-extras.sots-dashboard :is(.sots-beat-holds, .sots-beat-paths) .sots-remove {
+  visibility: visible;
+}
+
+.sots-extras.sots-dashboard .sots-beat-holds p,
+.sots-extras.sots-dashboard .sots-beat-paths small {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--sots-extras-muted);
+  font-size: var(--sots-extras-text-13);
+}
+
+.sots-extras.sots-dashboard .sots-beat-paths li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-2) var(--sots-extras-space-8);
+  align-items: center;
+  margin: 0;
+  padding: var(--sots-extras-space-4) 0;
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+}
+
+.sots-extras.sots-dashboard .sots-beat-paths li > button:not(.sots-remove, .sots-path-name) {
+  flex: none;
+}
+
+.sots-extras.sots-dashboard .sots-beat-paths li button.sots-path-name {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  text-align: left;
+}
+
+.sots-extras.sots-dashboard .sots-beat-paths li button.sots-path-name:hover {
+  text-decoration: underline;
+}

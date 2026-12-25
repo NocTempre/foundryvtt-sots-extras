@@ -1,15 +1,22 @@
 /*
- * The module's look on Starlight. Colours and fonts are the hero sheet's own,
- * staged beside this file by tools/site.mjs; only the dark page, which the
- * sheet has none of, is mixed here.
+ * The style guide (docs/guides/style-guide.md) on Starlight: the module's own
+ * colours, letters, spaces and shapes, staged beside this file by
+ * tools/site.mjs. The page is the sheet's paper; the dark page is the night
+ * behind the scene. The bar on top is a tool window's frame.
  */
 :root {
-  --sots-page: var(--sots-extras-paper);
-  --sots-page-deep: var(--sots-extras-paper-deep);
-  --sots-words: var(--sots-extras-text);
-  --sots-accent: var(--sots-extras-ink);
-  --sl-font: "EB Garamond", georgia, serif;
-  --sl-text-base: 1.125rem;
+  --sots-page: var(--sots-extras-c-paper);
+  --sots-page-deep: var(--sots-extras-c-paper-deep);
+  --sots-box: var(--sots-extras-c-field);
+  --sots-words: var(--sots-extras-c-text);
+  --sots-quiet: var(--sots-extras-c-quiet);
+  --sots-accent: var(--sots-extras-c-ink);
+  --sots-on-accent: var(--sots-extras-c-cream);
+  --sots-line: var(--sots-extras-c-desk-line);
+  --sl-font: var(--sots-extras-serif);
+  --sl-text-base: var(--sots-extras-text-18);
+  --sl-text-h2: var(--sots-extras-text-20);
+  --sl-text-h3: var(--sots-extras-text-20);
   --sl-content-width: 50rem;
   --sl-color-accent: var(--sots-accent);
   --sl-color-accent-low: var(--sots-page-deep);
@@ -18,55 +25,211 @@
   --sl-color-black: var(--sots-page);
   --sl-color-gray-1: var(--sots-words);
   --sl-color-gray-2: var(--sots-words);
-  --sl-color-gray-3: color-mix(in srgb, var(--sots-words) 85%, var(--sots-page));
-  --sl-color-gray-4: color-mix(in srgb, var(--sots-words) 70%, var(--sots-page));
-  --sl-color-gray-5: color-mix(in srgb, var(--sots-words) 30%, var(--sots-page));
+  --sl-color-gray-3: var(--sots-quiet);
+  --sl-color-gray-4: var(--sots-quiet);
+  --sl-color-gray-5: var(--sots-line);
   --sl-color-gray-6: var(--sots-page-deep);
   --sl-color-gray-7: var(--sots-page-deep);
   --sl-color-text: var(--sots-words);
   --sl-color-text-accent: var(--sots-accent);
-  --sl-color-text-invert: var(--sots-page);
+  --sl-color-text-invert: var(--sots-on-accent);
   --sl-color-bg: var(--sots-page);
-  --sl-color-bg-nav: var(--sots-page);
+  --sl-color-bg-nav: var(--sots-extras-c-bar);
   --sl-color-bg-sidebar: var(--sots-page);
   --sl-color-bg-inline-code: var(--sots-page-deep);
-  --sl-color-hairline: var(--sl-color-gray-5);
-  --sl-color-hairline-light: var(--sl-color-gray-5);
+  --sl-color-hairline: var(--sots-line);
+  --sl-color-hairline-light: var(--sots-line);
+  --sl-color-hairline-shade: var(--sots-line);
+  --sl-color-backdrop-overlay: var(--sots-extras-c-veil);
+  --sl-shadow-sm: none;
+  --sl-shadow-md: none;
+  --sl-shadow-lg: none;
 }
 
+/* over the night, what is filled is light and its words dark */
 :root[data-theme="dark"] {
-  --sots-page: color-mix(in srgb, var(--sots-extras-text) 70%, #000);
-  --sots-page-deep: color-mix(in srgb, var(--sots-extras-text) 80%, var(--sots-extras-paper));
-  --sots-words: var(--sots-extras-paper);
-  --sots-accent: color-mix(in srgb, var(--sots-extras-ink) 40%, var(--sots-extras-cream));
+  --sots-page: var(--sots-extras-c-night);
+  --sots-page-deep: var(--sots-extras-c-night-soft);
+  --sots-box: var(--sots-extras-c-night-soft);
+  --sots-words: var(--sots-extras-c-on-night);
+  --sots-quiet: var(--sots-extras-c-on-night);
+  --sots-accent: var(--sots-extras-c-on-night);
+  --sots-on-accent: var(--sots-extras-c-text);
+  --sots-line: var(--sots-extras-c-empty);
+}
+
+:focus-visible {
+  outline: 2px solid var(--sots-extras-c-focus);
+}
+
+/* The bar on top: a window's frame, its search a box to type in */
+.page > .header {
+  border-bottom: var(--sots-extras-shape-frame) var(--sots-extras-c-paper-deep);
+  color: var(--sots-extras-c-on-bar);
+}
+
+.page > .header :is(.social-icons a, .right-group label) {
+  color: var(--sots-extras-c-on-bar);
+}
+
+.page > .header [data-open-modal] {
+  border-radius: var(--sots-extras-corner-2);
 }
 
 .site-title,
 .hero h1,
 .content-panel h1 {
   color: var(--sots-accent);
-  font-family: "Uncial Antiqua", "EB Garamond", serif;
+  font-family: var(--sots-extras-display);
   font-weight: 400;
 }
 
-.sl-markdown-content :is(h2, h3) {
+.page > .header .site-title {
+  color: var(--sots-extras-c-on-bar);
+}
+
+/* A page's sections: the sheet's banner */
+.sl-markdown-content .sl-heading-wrapper.level-h2 {
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-24);
+  background: var(--sots-accent);
+  clip-path: var(--sots-extras-shape-banner);
+}
+
+.sl-markdown-content .sl-heading-wrapper.level-h2 :is(h2, a) {
+  color: var(--sots-on-accent);
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+}
+
+.sl-markdown-content h3 {
   color: var(--sots-accent);
 }
 
 .sl-markdown-content img {
-  border: 1.5px solid var(--sots-accent);
+  border: var(--sots-extras-size-line-strong) solid var(--sots-accent);
+}
+
+.sidebar-content a {
+  border-radius: var(--sots-extras-corner-2);
+}
+
+/* an address to copy is seen whole */
+.sl-markdown-content pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* a phone's bar holds the search as a bare icon, and under it the list of the page's sections, on paper */
+@media (width < 50rem) {
+  .page > .header [data-open-modal] {
+    color: var(--sots-extras-c-on-bar);
+  }
+}
+
+mobile-starlight-toc {
+  --sl-color-bg-nav: var(--sots-page);
+}
+
+/* What leads somewhere: a box with one cut corner */
+.sl-link-card,
+.pagination-links a {
+  position: relative;
+  border: var(--sots-extras-size-line-strong) solid var(--sots-accent);
+  border-radius: var(--sots-extras-shape-round);
+  background: var(--sots-page);
+  clip-path: var(--sots-extras-shape-box);
+}
+
+.sl-link-card::after,
+.pagination-links a::after {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: calc(var(--sots-extras-size-cut) * 1.42);
+  border-top: var(--sots-extras-size-line-strong) solid var(--sots-accent);
+  content: "";
+  transform: rotate(-45deg);
+  transform-origin: right bottom;
+  translate: 0 calc(var(--sots-extras-size-cut) * -1);
+}
+
+.sl-link-card:hover,
+.pagination-links a:hover {
+  border-color: var(--sots-accent);
+  background: var(--sots-box);
+}
+
+.sl-link-card .title {
+  color: var(--sots-accent);
+}
+
+/* Buttons, the one the page is for filled; and the page that is open */
+.sl-link-button {
+  border: var(--sots-extras-size-line) solid var(--sots-accent);
+  border-radius: var(--sots-extras-corner-2);
+}
+
+.sl-link-button.primary,
+.sl-link-button.primary:hover {
+  color: var(--sots-on-accent);
+}
+
+.sl-link-button.secondary {
+  border-color: var(--sots-accent);
+  color: var(--sots-accent);
 }
 
 .sl-markdown-content .sots-gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
-  gap: 1.5rem;
+  gap: var(--sots-extras-space-24);
   padding: 0;
   list-style: none;
 }
 
+/* The home page: the opening words with the importer's picture beside them, under them on a phone. */
+.hero {
+  padding-block: var(--sots-extras-space-24);
+}
+
+.hero > .hero-html {
+  order: 2;
+  width: 100%;
+}
+
+.hero > .hero-html img {
+  width: 100%;
+  border: var(--sots-extras-size-line-strong) solid var(--sots-accent);
+}
+
+@media (width >= 50rem) {
+  .hero {
+    grid-template-columns: 4fr 7fr;
+    gap: 2rem;
+  }
+
+  .hero h1 {
+    font-size: var(--sots-extras-text-38);
+  }
+}
+
+.sl-markdown-content .sots-promo {
+  margin: 0;
+}
+
+.sl-markdown-content .sots-promo img {
+  width: 100%;
+}
+
+.sl-markdown-content .sots-promos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+  gap: var(--sots-extras-space-24);
+  margin-block: 2rem;
+}
+
 .sl-markdown-content .sots-swatch {
-  margin: 0 0.75rem 0 0;
+  margin: 0 var(--sots-extras-space-12) 0 0;
   white-space: nowrap;
 }
 
@@ -74,15 +237,15 @@
   display: inline-block;
   width: 1.25rem;
   height: 1.25rem;
-  margin: 0 0.35rem 0 0;
+  margin: 0 var(--sots-extras-space-6) 0 0;
   border-radius: 50%;
   vertical-align: -0.3rem;
 }
 
 /* The whole title fits a phone's header. */
-@media (max-width: 30rem) {
+@media (width <= 30rem) {
   .site-title {
-    font-size: 0.9rem;
+    font-size: var(--sots-extras-text-14);
     line-height: 1.15;
     white-space: normal;
   }

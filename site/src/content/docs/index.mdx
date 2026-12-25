@@ -4,20 +4,47 @@ description: The user guide to an unofficial Foundry VTT module for Swords of th
 template: splash
 editUrl: false
 hero:
-  tagline: An unofficial Foundry VTT module for Swords of the Serpentine on the GUMSHOE system. Bring your own book.
+  title: Your books, in Foundry, ready to play
+  tagline: Import your own Swords of the Serpentine PDFs with one button. The rules, heroes, foes, scenes, clues and maps are all brought in for you.
+  image:
+    html: '<img src="/foundryvtt-sots-extras/promo/importer.png" alt="The importer''s report: what each book and site brought in, and the values you changed, kept as you have them." />'
   actions:
-    - text: See it working
-      link: /foundryvtt-sots-extras/gallery/
-      icon: right-arrow
     - text: Install
       link: /foundryvtt-sots-extras/start/install/
       icon: down-arrow
+    - text: How importing works
+      link: /foundryvtt-sots-extras/guides/importer/
+      icon: right-arrow
       variant: secondary
 ---
 
+import { Image } from "astro:assets";
 import { CardGrid, LinkCard } from "@astrojs/starlight/components";
 import guides from "../../data/guides.json";
 
+export const taken = import.meta.glob("../../assets/promo/*.png", { eager: true });
+export const plates = [
+  { name: "scene", alt: "A player's view of a scene, with a handout, a line read aloud, the party and the leads found so far.", lead: "Run the adventure scene by scene", rest: ", with its clues, handouts and cast." },
+  { name: "fight", alt: "A fight: a row of portraits, with the card of whoever is up now in the middle.", lead: "Fight for Health and Morale", rest: ", with damage applied from the chat." },
+  { name: "hero", alt: "A hero sheet open over a scene.", lead: "Play from the sheet you know.", rest: " A click rolls, a right click opens every number first." },
+  { name: "map", alt: "The scene map: an adventure's scenes and the ways between them.", lead: "See where the story can go next", rest: " on the scene map." },
+].flatMap((plate) => (taken[`../../assets/promo/${plate.name}.png`] ? [{ ...plate, image: taken[`../../assets/promo/${plate.name}.png`].default }] : []));
+
+The importer reads the core book, three books of adventures and the free articles online, in any combination. It keeps what you changed, and everything it fills in can also be typed by hand.
+
+<div class="sots-promos">
+  {plates.map(({ image, alt, lead, rest }) => (
+    <figure class="sots-promo">
+      <Image src={image} alt={alt} widths={[700, 1400]} sizes="(min-width: 50rem) 40rem, 95vw" />
+      <figcaption><strong>{lead}</strong>{rest}</figcaption>
+    </figure>
+  ))}
+</div>
+
+## Guides
+
 <CardGrid>
-  {guides.map(({ slug, title, description }) => <LinkCard title={title} href={`/foundryvtt-sots-extras/guides/${slug}/`} description={description} />)}
+  {[...guides].sort((a, b) => Number(b.slug === "importer") - Number(a.slug === "importer")).map(({ slug, title, description }) => <LinkCard title={title} href={`/foundryvtt-sots-extras/guides/${slug}/`} description={description} />)}
 </CardGrid>
+
+An unofficial module, on the GUMSHOE system. It ships none of the books' content: that comes from your own copies.

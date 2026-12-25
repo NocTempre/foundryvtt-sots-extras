@@ -11,6 +11,11 @@ Free to install and play. The source is public to read, not open source: see
 
 **What it does:**
 
+- **An importer** that reads your own PDFs of the core book and of three books
+  of adventures, in any combination, and the free articles online: rules values
+  and tables, heroes and foes, scenes and clues, gear, Spheres, maps, and
+  journals of the books' text and art. Everything it fills in can also be typed
+  by hand.
 - **Hero and foe sheets** laid out like the game's own blank character sheet:
   circles to mark, tests, spends, attacks and damage from the sheet, Talents,
   Allegiances, Corruption, advancement, Lifestyle and a journal. A click rolls;
@@ -30,11 +35,6 @@ Free to install and play. The source is public to read, not open source: see
 - **Tools for the GM**: contests, chases and races, falls, fire and cold, poisons
   and diseases, travel montages, the spirit world, and one window for what a rest
   or the end of an adventure gives the party.
-- **An importer** that reads your own PDFs of the core book and of three books
-  of adventures, in any combination, and the free articles online: rules values
-  and tables, heroes and foes, scenes and clues, gear, Spheres, maps, and
-  journals of the books' text and art. Everything it fills in can also be typed
-  by hand.
 - **Official character sheets**: a hero is saved on your own blank sheet, and a
   filled-in sheet is read back.
 - **One look, yours to set**: colours, icons, paper, shapes and fonts in the

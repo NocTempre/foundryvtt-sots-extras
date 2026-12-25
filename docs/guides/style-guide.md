@@ -1,7 +1,8 @@
 # Style guide
 
-How every sheet, card, board and window of the module looks and works. Read it
-before a mockup or a change to a screen, and build from the shared parts below.
+How every sheet, card, board and window of the module looks and works. This
+site follows it too. Read it before a mockup or a change to a screen, and build
+from the shared parts below.
 
 ## Colour
 

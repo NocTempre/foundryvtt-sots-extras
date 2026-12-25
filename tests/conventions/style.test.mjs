@@ -30,6 +30,15 @@ void test("every shared value a style or script names is there, and every one bu
   assert.deepEqual([...values.keys()].filter((name) => !ofRows.has(String(name)) && !named.has(name)), [], "never used");
 });
 
+void test("the guide's site takes its colours, letters and sizes from the module", () => {
+  const site = ["site/src/styles/site.css", "site/src/content/docs/index.mdx", "site/src/pages/gallery.astro"];
+  assert.deepEqual(site.flatMap((f) => [...read(f).matchAll(/var\(--sots-extras-(?<name>(?:c|space|corner|text|size|shape)-[\w-]+)/gu)].map(({ groups }) => String(groups?.name))).filter((name) => !values.has(name)), [], `not in ${VALUES}`);
+  assert.deepEqual(site.filter((f) => /garamond|uncial|font-family: (?!var\()/iu.test(read(f))), [], "take the letters from --sots-extras-serif and --sots-extras-display");
+  // a picture's file can't name a value, so its colours are held to be some
+  const colours = new Set(values.values());
+  assert.deepEqual(["site/src/assets/mark.svg", "site/public/favicon.svg"].flatMap((f) => [...read(f).matchAll(/#[\da-f]{3,8}\b/gu)].map(([colour]) => `${f}: ${colour}`)).filter((said) => !colours.has(said.split(": ")[1])), [], `not in ${VALUES}`);
+});
+
 void test("a style names a colour without a value of its own beside it", () => {
   assert.deepEqual(styles.filter((f) => /var\(--sots-extras-c-[\w-]+,/u.test(read(f))), []);
 });

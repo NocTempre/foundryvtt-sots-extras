@@ -40,6 +40,12 @@ export class AbilityItemSheet extends KeepsTyping(RedrawsParts(HandlebarsApplica
   /** An attack's two pages: any other kind has only the first, and no tabs. */
   static TABS = { primary: { initial: "does", tabs: ["does", "attack"].map((id) => ({ id, label: `SOTS-EXTRAS.Special.Page.${id}` })) } };
 
+  /** Its kind and its name: every kind it could be leaves the name no room. */
+  get title() {
+    const item = /** @type {any} */ (this.document);
+    return `${t(`Kind.${item.system.kind}`)}: ${item.name}`;
+  }
+
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);

@@ -22,7 +22,7 @@ const SCENES = [
   { n: 2, title: "Made-up attic", clues: [{ key: "chest", text: "Made-up chest.", abilities: ["charm"], after: "gone", also: ["scent"] }] },
 ];
 
-test("a clue goes from not found to lead to found, and players read only what they have", { tag: ["@antagonist.window-pages.10"] }, async ({ gm, player }) => {
+test("a clue goes from not found to lead to found, and players read only what they have", { tag: ["@antagonist.window-pages.9", "@antagonist.window-pages.10"] }, async ({ gm, player }) => {
   const was = await gm.evaluate(() => {
     const g = /** @type {any} */ (game);
     return { stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id };
@@ -88,6 +88,8 @@ test("a clue goes from not found to lead to found, and players read only what th
 
     // a hero picked dims what they cannot find, a rating too low included, and gets the credit
     const picks = pane.locator(`[data-action=look][data-hero="${hero}"]`);
+    // a hero without a picture shows a letter, never a broken one
+    expect(await pane.locator("[data-action=look] img").evaluateAll((all) => all.filter((img) => !(/** @type {HTMLImageElement} */ (img).naturalWidth)).length)).toBe(0);
     const fill = () => picks.evaluate((e) => getComputedStyle(e).backgroundColor);
     const pale = await fill();
     await toPageOf(picks);

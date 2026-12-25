@@ -674,6 +674,11 @@
   font: 400 var(--sots-extras-text-24) var(--sots-extras-display);
 }
 
+.sots-extras.sots-dashboard .sots-clue-looks .sots-screen-initial {
+  border-radius: 50%;
+  font-size: var(--sots-extras-text-17);
+}
+
 .sots-extras.sots-dashboard .sots-screen-handout h3 {
   margin: 0;
   padding: var(--sots-extras-space-10) var(--sots-extras-space-14) 0;
@@ -1447,6 +1452,14 @@
 .sots-extras.sots-rules .form-footer button {
   flex: none;
   width: auto;
+  border-color: var(--sots-extras-ink);
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+  font-family: var(--sots-extras-serif);
+}
+
+.sots-extras.sots-rules .form-footer button:hover {
+  background: var(--sots-extras-c-ink-hover);
 }
 
 .sots-extras.sots-dashboard .sots-screen-beats button:hover,
@@ -1566,6 +1579,7 @@
 }
 
 .sots-extras.sots-rules .form-footer {
+  display: flex;
   align-items: center;
   margin-top: var(--sots-extras-space-8);
 }
@@ -1583,10 +1597,11 @@
 .sots-extras.sots-rules fieldset .form-group {
   display: grid;
   grid-template-columns: 1fr auto 4.5em;
-  gap: var(--sots-extras-space-10);
+  gap: var(--sots-extras-space-2) var(--sots-extras-space-10);
   align-items: center;
   min-height: 2.125rem;
   margin: 0;
+  padding-block: var(--sots-extras-space-3);
   border-bottom: var(--sots-extras-size-line-thin) solid color-mix(in srgb, var(--sots-extras-ink) 22%, transparent);
 }
 

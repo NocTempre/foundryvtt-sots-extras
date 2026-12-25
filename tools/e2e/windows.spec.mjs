@@ -148,12 +148,13 @@ function hardToRead(el) {
 /**
  * The controls in a window that are easy to miss: smaller than the least a
  * target may be, and so close to another that a press meant for one lands on
- * its neighbour. A link in running text is as tall as its line.
+ * its neighbour. A link in running text is as tall as its line, and a circle
+ * of a track or a rating has the same number to type once the sheet is edited.
  * @param {Element} el
  */
 function easyToMiss(el) {
   const seen = [...el.querySelectorAll(":scope > .window-content :is(button, input, select, textarea, summary, a[data-action])")]
-    .filter((at) => at.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !at.matches(":disabled, p a"))
+    .filter((at) => at.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !at.matches(":disabled, p a, .sots-pip, .sots-tpip"))
     .map((at) => ({ at, box: at.getBoundingClientRect() }))
     .filter(({ box }) => box.width > 0 && box.height > 0);
   /** How far a point is from a box. */
@@ -202,6 +203,12 @@ test("a window's form fits its pages, with nothing to scroll through", async ({ 
       for (const [n, page] of turned.entries()) {
         await page.click();
         await expect(page).toHaveClass(/active/u);
+        // the page that is open looks open
+        const [now, others] = await win.locator(".sots-tabs").evaluate((nav) => {
+          const fill = (/** @type {Element} */ el) => getComputedStyle(el).backgroundColor;
+          return [fill(/** @type {Element} */ (nav.querySelector("a.active"))), [...nav.querySelectorAll("a:not(.active)")].map((el) => fill(el))];
+        });
+        expect(others, `${what}, page ${n + 1}`).not.toContain(now);
         await win.screenshot({ path: `${SHOTS}/${what}-page-${n + 1}.png` });
         expect.soft(await win.evaluate(scrollsThrough), `${what}, page ${n + 1}`).toEqual([]);
       }

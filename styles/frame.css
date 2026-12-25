@@ -22,6 +22,17 @@
   border-radius: var(--sots-extras-size-bend);
 }
 
+/* the names Foundry's own rules read for a field, so none wears the dark interface on the paper */
+.sots-extras.sots-frame,
+.sots-extras.sots-dressed {
+  --input-background-color: var(--sots-extras-c-field);
+  --input-text-color: var(--sots-extras-text);
+  --input-border-color: var(--sots-extras-ink);
+  --input-placeholder-color: var(--sots-extras-c-quiet);
+
+  color-scheme: light;
+}
+
 .sots-extras.sots-hero,
 .sots-extras.sots-party,
 .sots-extras.sots-official,

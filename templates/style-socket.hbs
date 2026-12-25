@@ -1,0 +1,7 @@
+{{#with socket}}
+<section class="sots-style-socket" aria-label="{{localize 'SOTS-EXTRAS.Style.Socket'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Style.SocketHint'}}">
+  <div class="sots-style-worn"><i class="fa-solid fa-palette" inert></i>{{#if own}}<input type="text" id="sots-style-name" name="styleName" value="{{name}}" maxlength="80" aria-label="{{localize 'SOTS-EXTRAS.Style.Name'}}">{{else}}<b>{{name}}</b>{{/if}}</div>
+  {{#if gone}}<p class="hint">{{localize "SOTS-EXTRAS.Style.Gone"}}</p>{{/if}}
+  <div class="sots-style-others">{{#each others}}<button type="button" id="sots-style-put-{{id}}" data-action="socket" data-style="{{id}}" draggable="true">{{name}}</button>{{/each}}</div>
+</section>
+{{/with}}

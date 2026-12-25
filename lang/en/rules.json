@@ -385,6 +385,9 @@
         "palette": {
           "Title": "Sheet colours"
         },
+        "style": {
+          "Title": "Styles"
+        },
         "heroTemplates": {
           "Title": "Templates for new heroes",
           "name": "Template",

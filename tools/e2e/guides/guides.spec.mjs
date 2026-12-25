@@ -75,8 +75,17 @@ test("fonts: choose your fonts", async ({ gm }) => {
 
 test("style window: change the look", async ({ gm }) => {
   await walkGuide(gm, "style-window", "change-the-look");
-  await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "style"))).toEqual({ box: "round", banner: "pointed" });
+  await expect.poll(() => gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return Object.fromEntries((g.tables.get(g.settings.get("sots-extras", "style").used)?.results.contents ?? []).map((/** @type {any} */ r) => [r.name, r.description]));
+  })).toEqual({ ink: "#1f3d5c", banner: "pointed", handle: "dots" });
   await expect.poll(() => gm.evaluate(() => getComputedStyle(document.body).getPropertyValue("--sots-extras-c-ink"))).toBe("#1f3d5c");
+});
+
+test("style window: wear another style", async ({ gm }) => {
+  await walkGuide(gm, "style-window", "wear-another-style");
+  await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "style"))).toEqual({ used: "foundry" });
+  await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "style", {}));
 });
 
 test("hero sheets: link the actors of one person", { tag: ["@core.217.2"] }, async ({ gm }) => {

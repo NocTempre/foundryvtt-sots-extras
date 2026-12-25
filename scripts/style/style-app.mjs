@@ -8,15 +8,17 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { pickWorldArt } from "../sheet/art-picker.mjs";
 import { iconHtml } from "../sheet/icons.mjs";
 import { abilityGroups } from "../sheet/ability-groups.mjs";
-import { seedOf } from "../rules/table-store.mjs";
+import { groupKey, seedOf } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
-import { changedKeys, groupKey, saveDraft, startingDraft, worldDraft } from "./style-draft.mjs";
+import { changedKeys, draftOf, restyles, saveDraft, startOf } from "./style-draft.mjs";
+import { isGone, isStyle, ownStyles, SHIPPED, styleDoc, usedStyle, useStyle } from "./style-doc.mjs";
+import { STYLE_HOOK } from "./style.mjs";
 import { FACE_IDS, FONT_KINDS, PAGE, PICKS, SIZES, START, isColor, styleWarnings, twinOf, wholeStyle } from "./style-math.mjs";
 import { pickIcon } from "./icon-picker.mjs";
 import { previewHtml, previewVars } from "./style-preview.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
-import { AsksToClose } from "../sheet/leaving.mjs";
+import { AsksToClose, mayLeave } from "../sheet/leaving.mjs";
 
 /** @typedef {import("./style-draft.mjs").Draft} Draft */
 /** @typedef {{near: string}|{read: true}} Warning */
@@ -46,6 +48,12 @@ function tabOf(/** @type {string} */ key) {
   return key in START ? "shapes" : "colours";
 }
 
+/** What a style dragged inside the window is, by its key. */
+const DRAG = "sots-extras-style";
+
+/** What a style is called: a shipped one by the module, another by its table. */
+const nameOf = (/** @type {string} */ id) => (id in SHIPPED ? t(`Shipped.${id || "own"}`) : String(styleDoc(id)?.name ?? ""));
+
 /** Draws the whole preview smaller when wide spacing or a tall wordmark would cut off its end. */
 function fitPreview(/** @type {Element} */ room) {
   const fit = /** @type {HTMLElement|null} */ (room.querySelector(".sots-style-fit"));
@@ -64,7 +72,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     position: opensAt("broad", "tall"),
     actions: {
       restore: StyleApp.#onRestore,
-      restoreAll: StyleApp.#onRestoreAll,
+      socket: StyleApp.#onSocket,
       shape: StyleApp.#onShape,
       icon: StyleApp.#onIcon,
       art: StyleApp.#onArt,
@@ -73,12 +81,16 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     },
   });
 
-  static PARTS = partsOf("style", ["tabs", "pane", "foot"], { pane: [""] });
+  static PARTS = partsOf("style", ["tabs", "pane", "socket", "foot"], { pane: [""] });
 
   static TABS = { primary: { initial: "colours", tabs: ["colours", "paper", "pictures", "shapes"].map((id) => ({ id, label: `SOTS-EXTRAS.Style.Tab.${id}` })) } };
 
-  #draft = worldDraft();
-  #start = /** @type {Draft} */ (startingDraft());
+  /** The style in the window's socket: a shipped one's key or a table's id; for everyone once saved. */
+  #style = usedStyle();
+  #draft = draftOf(this.#style);
+  #start = startOf(this.#style);
+  /** Its name, as typed. */
+  #name = nameOf(this.#style);
   /** Foundry gives the window its height only after it is drawn. */
   #sized = new ResizeObserver((entries) => {
     for (const { target } of entries) if (target.isConnected) fitPreview(target);
@@ -134,7 +146,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
 
   /** How many changes wait for the Save button. */
   get unsaved() {
-    return changedKeys(this.#draft, worldDraft()).length;
+    return changedKeys(this.#draft, draftOf(this.#style)).length + Number(this.#name !== nameOf(this.#style)) + Number(this.#style !== usedStyle() || isGone());
   }
 
   /** What the foot says of the unsaved changes, and the first of the warnings. */
@@ -145,17 +157,55 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     const [first = "", ...more] = warned;
     const says = n === 1 ? t("One") : t("Many", { n });
     const warns = more.length > 0 ? t("More", { first, n: more.length }) : t("Only", { first });
-    const original = !Object.keys(this.#start).some((key) => this.#isChanged(key));
-    return {
-      dirty: n > 0,
-      says: n > 0 ? says : [t("None"), ...(original ? [t("Original")] : [])].join(" "),
-      warns: n > 0 && first ? warns : "",
-      original,
-    };
+    // a shipped style stays as it is: what is changed in it makes one of the GM's own
+    const makes = this.#style in SHIPPED && restyles(this.#draft, this.#style) ? ` ${t("Makes", { name: t("Made", { name: this.#name }) })}` : "";
+    return { dirty: n > 0, says: n > 0 ? `${says}${makes}` : t("None"), warns: n > 0 && first ? warns : "" };
   }
 
+  /** The socket: the style in it, and the others that can go there. */
+  #socket() {
+    const others = [...Object.keys(SHIPPED), ...ownStyles().map((doc) => doc.id)].filter((id) => id !== this.#style);
+    const gone = isGone() && this.#style === "";
+    return { own: !(this.#style in SHIPPED), name: this.#name, gone, others: others.map((id) => ({ id, name: nameOf(id) })) };
+  }
+
+  /** Puts a style in the socket, its look in the preview; the pictures picked stay, as they are the world's. */
+  async wear(/** @type {string} */ id) {
+    if (id === this.#style && this.rendered) return;
+    if (restyles(this.#draft, this.#style) && !(await mayLeave())) return;
+    const pictures = Object.fromEntries(Object.entries(this.#draft).filter(([key]) => key.startsWith("art-")));
+    this.#take(id);
+    Object.assign(this.#draft, pictures);
+    await this.render({ force: true });
+  }
+
+  #take(/** @type {string} */ id) {
+    this.#style = id;
+    this.#draft = draftOf(id);
+    this.#start = startOf(id);
+    this.#name = nameOf(id);
+  }
+
+  /** Something was dropped in the socket. */
+  async #onDrop(/** @type {DragEvent} */ event) {
+    const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
+    if (data?.type === DRAG) {
+      await this.wear(String(data.id));
+      return;
+    }
+    const doc = data?.type === "RollTable" ? await foundry.utils.fromUuid(String(data.uuid)) : null;
+    if (doc && isStyle(doc) && !(/** @type {any} */ (doc).pack)) await this.wear(String(doc.id));
+    else ui.notifications?.warn(t("NoStyle"), { console: false });
+  }
+
+  /** A style changed on some seat: the socket follows, and one deleted leaves it. */
+  #follow = () => {
+    if (!(this.#style in SHIPPED) && !styleDoc(this.#style)) this.#take(usedStyle());
+    void this.render();
+  };
+
   #tabs() {
-    const unsaved = new Set(changedKeys(this.#draft, worldDraft()).map(tabOf));
+    const unsaved = new Set(changedKeys(this.#draft, draftOf(this.#style)).map(tabOf));
     return Object.values(this._prepareTabs("primary")).map((tab) => ({ ...tab, dirty: unsaved.has(tab.id) }));
   }
 
@@ -175,6 +225,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     return Object.assign(context, {
       tabs: this.#tabs(),
       foot: this.#foot(),
+      socket: this.#socket(),
       bands: BANDS.map((_, n) => t(`Band.${n}`)),
       tracks: TRACKS.map((key) => ({ ...row(key, true), shades: BANDS.map((band) => row(`${key}${band}`, false)) })),
       marks: [
@@ -195,7 +246,26 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
   /** @override */
   async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onFirstRender(context, options);
+    Hooks.on(/** @type {any} */ (STYLE_HOOK), this.#follow);
+    const inSocket = (/** @type {Event} */ event) => Boolean(/** @type {Element} */ (event.target).closest(".sots-style-socket"));
+    this.element.addEventListener("dragstart", (event) => {
+      const id = /** @type {HTMLElement|null} */ (/** @type {Element} */ (event.target).closest("[data-style]"))?.dataset.style;
+      if (id !== undefined) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: DRAG, id }));
+    });
+    this.element.addEventListener("dragover", (event) => {
+      if (inSocket(event)) event.preventDefault();
+    });
+    this.element.addEventListener("drop", (event) => {
+      if (!inSocket(event)) return;
+      event.preventDefault();
+      void this.#onDrop(event);
+    });
     this.element.addEventListener("input", (event) => {
+      const at = /** @type {HTMLInputElement} */ (event.target);
+      if (at.name === "styleName") {
+        this.#name = at.value.trim() || nameOf(this.#style);
+        this.#showFoot();
+      }
       this.#onInput(/** @type {HTMLInputElement} */ (event.target));
     });
     // a pick or a finished colour draws the rows again, with their warnings
@@ -213,6 +283,12 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     this.#sized.disconnect();
     const room = this.element.querySelector(".sots-style-preview");
     if (room) this.#sized.observe(room);
+  }
+
+  /** @override */
+  _onClose(/** @type {any} */ options) {
+    void super._onClose(options);
+    Hooks.off(/** @type {any} */ (STYLE_HOOK), this.#follow);
   }
 
   #showPreview() {
@@ -256,7 +332,6 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     set(".sots-style-count", (el) => (el.textContent = foot.says));
     set(".sots-style-warns", (el) => (el.textContent = foot.warns));
     set("[data-action=save]", (el) => (el.disabled = !foot.dirty));
-    set("[data-action=restoreAll]", (el) => (el.disabled = foot.original));
     for (const { id, dirty } of this.#tabs()) set(`[data-tab="${id}"]`, (el) => el.classList.toggle("is-dirty", dirty));
   }
 
@@ -286,11 +361,13 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     void this.render();
   }
 
-  /** @this {StyleApp} */
-  static #onRestoreAll() {
-    // a group of the GM's own has no original
-    for (const [key, value] of Object.entries(this.#start)) if (key in this.#draft) this.#draft[key] = value;
-    void this.render();
+  /**
+   * @this {StyleApp}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static #onSocket(_event, target) {
+    void this.wear(String(target.dataset.style));
   }
 
   /**
@@ -346,7 +423,12 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
 
   /** @this {StyleApp} */
   static async #onSave() {
-    await saveDraft(this.#draft);
+    const name = this.#name;
+    const id = await saveDraft(this.#draft, this.#style, t("Made", { name }));
+    const doc = styleDoc(id);
+    if (doc && id === this.#style && doc.name !== name) await doc.update({ name });
+    if (id !== usedStyle() || isGone()) await useStyle(id);
+    this.#take(id);
     await this.render();
   }
 }

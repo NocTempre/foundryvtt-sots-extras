@@ -1,5 +1,11 @@
 /** What a window does when its user leaves it with changes not saved. */
 
+/** Asks whether changes not saved may be lost. */
+export function mayLeave() {
+  const say = (/** @type {string} */ key) => game.i18n?.localize(`SOTS-EXTRAS.Frame.${key}`) ?? "";
+  return foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: say("Leave") }, content: `<p>${say("LeaveSure")}</p>`, rejectClose: false }));
+}
+
 /**
  * A window whose changes wait for its Save button asks before its user closes
  * it on them. It says how many there are in `unsaved`; one closed by the code
@@ -20,8 +26,7 @@ export const AsksToClose = (Base) =>
 
     /** Foundry's Escape key says it is one. */
     async close(/** @type {any} */ options = {}) {
-      const say = (/** @type {string} */ key) => game.i18n?.localize(`SOTS-EXTRAS.Frame.${key}`) ?? "";
-      if (options.closeKey && this.unsaved && !(await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: say("Leave") }, content: `<p>${say("LeaveSure")}</p>`, rejectClose: false })))) return this;
+      if (options.closeKey && this.unsaved && !(await mayLeave())) return this;
       return super.close(options);
     }
   };

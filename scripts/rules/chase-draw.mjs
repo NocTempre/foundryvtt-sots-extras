@@ -18,7 +18,7 @@ import { fieldPenalty } from "./field.mjs";
 import { malusGives, malusOf } from "./malus.mjs";
 import { rulesValues } from "./rules.mjs";
 import { seesFoe } from "./sees.mjs";
-import { getTable, paletteColor } from "./table-store.mjs";
+import { getTable, groupRowsNow, paletteColor } from "./table-store.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
@@ -60,7 +60,7 @@ export function sideColor(/** @type {Row} */ r, /** @type {any} */ actor) {
 /** An ability's symbol, in its group's colour. */
 export function iconOf(/** @type {any} */ item, bare = false) {
   const name = item ? groupOf(item) : "General";
-  const row = getTable("abilityGroups").find((g) => g.name === name);
+  const row = groupRowsNow().find((g) => g.name === name);
   return iconHtml(row?.icon, bare ? "" : row?.color);
 }
 

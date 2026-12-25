@@ -1,10 +1,10 @@
 /**
  * The Style window: a change shows in its preview and nowhere else until it is
  * saved, then on every seat; the fonts it starts with give way to a player's
- * own; a group's colour and icon land in the ability groups; GUMSHOE's own
- * sheets follow; a colour too close to another is warned of; the original
- * comes back whole, and closing lets a change go. The world's own style is
- * put back after. Pictures go to aia-tmp/e2e.
+ * own; a change to a shipped style is saved as a table of the GM's own, which
+ * can be dropped in the socket; GUMSHOE's own sheets follow; a colour too
+ * close to another is warned of; ours comes back whole, and closing lets a
+ * change go. The world's own style is put back after. Pictures go to aia-tmp/e2e.
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
@@ -19,6 +19,15 @@ const KEYS = ["rules", "style", "art", "themeArt"];
 
 /** @typedef {import("@playwright/test").Page} Page */
 
+/** Every style's table in the world, by its id. */
+const tablesOf = (/** @type {Page} */ page) => page.evaluate(() => /** @type {any} */ (game).tables.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "table") === "style").map((/** @type {any} */ x) => x.id));
+
+/** Deletes the styles a test made. */
+const clear = async (/** @type {Page} */ gm, /** @type {string[]} */ had) => {
+  const made = (await tablesOf(gm)).filter((/** @type {string} */ id) => !had.includes(id));
+  await gm.evaluate((ids) => /** @type {any} */ (foundry).documents.RollTable.deleteDocuments(ids), made);
+};
+
 /** A property as a page has it. */
 const onPage = (/** @type {Page} */ page, /** @type {string} */ name) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(`--sots-extras-${n}`), name);
 
@@ -31,6 +40,7 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
   fs.mkdirSync(SHOTS, { recursive: true });
   await gm.setViewportSize({ width: 1366, height: 768 });
   const was = await gm.evaluate((keys) => Object.fromEntries(keys.map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)])), KEYS);
+  const had = await tablesOf(gm);
   const fonts = await player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "fonts"));
   const app = gm.locator("#sots-extras-style");
   const tab = async (/** @type {string} */ id) => {
@@ -123,9 +133,14 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     // the player's own font stands over the GM's start
     await player.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "fonts", { all: "book" }));
     await expect.poll(face).toContain("EB Garamond");
-    // the group's colour is in the groups' own table, its icon and abilities kept
-    const thief = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").tables.abilityGroups[2]);
-    expect([thief.color, thief.icon, thief.abilities.length > 0]).toEqual(["#0a5a3a", "lock-picking", true]);
+    // the group's colour is in the style alone, which is named after the one it began as
+    const mine = await gm.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      const doc = g.tables.get(g.settings.get("sots-extras", "style").used);
+      return { name: doc.name, says: Object.fromEntries(doc.results.contents.map((/** @type {any} */ r) => [r.name, r.description])), groups: g.settings.get("sots-extras", "rules").tables.abilityGroups };
+    });
+    expect([mine.name, mine.says["group-thief"], mine.says.ink, mine.says["font-hero"], mine.groups]).toEqual(["Swords of the Serpentine, changed", "#0a5a3a", "#1f3d5c", "foundry", undefined]);
+    expect("health" in mine.says).toBe(false);
     // GUMSHOE's own sheet, open all along
     await expect.poll(() => gm.evaluate(() => [...document.querySelectorAll("[data-inv-theme], [data-inv-theme] *")].some((el) => getComputedStyle(el).backgroundColor === "rgb(230, 233, 236)"))).toBe(true);
     await app.locator("[data-action=close]").first().click();
@@ -135,11 +150,11 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     // opened again in the wide spacing, the preview still shows its end
     await open(gm);
     await expect.poll(() => cutOff(".sots-style-preview")).toBeLessThanOrEqual(0);
-    // the original comes back whole
-    await app.locator("[data-action=restoreAll]").click();
-    await expect(app.locator("[data-action=restoreAll]")).toBeDisabled();
+    // ours put back in the socket comes back whole
+    await app.locator("#sots-style-put-").click();
+    await expect(app.locator(".sots-style-worn")).toHaveText("Swords of the Serpentine");
     await app.locator("[data-action=save]").click();
-    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "style"))).toEqual({});
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "style"))).toEqual({ used: "" });
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").tables)).toEqual({ effects: [] });
     await expect.poll(() => onPage(player, "c-paper")).toBe("#ede6da");
     // and a change that is not saved goes with the window
@@ -157,6 +172,99 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) await a.delete();
       for (const [k, v] of Object.entries(values)) await g.settings.set("sots-extras", k, v);
     }, /** @type {const} */ ([HERO, was]));
+    await clear(gm, had);
+  }
+});
+
+test("a style is an object: the plain one is worn from the socket, a table is dropped in, renamed, opened from Foundry's list and deleted", async ({ gm, player }) => {
+  await gm.setViewportSize({ width: 1366, height: 768 });
+  const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "style"));
+  const had = await tablesOf(gm);
+  const app = gm.locator("#sots-extras-style");
+  const worn = app.locator(".sots-style-worn");
+  const save = async () => {
+    await app.locator("[data-action=save]").click();
+    await expect(app.locator("[data-action=save]")).toBeDisabled();
+  };
+  const used = () => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "style").used);
+  try {
+    await gm.evaluate(async (name) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "style", {});
+      const hero = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 3 } });
+      await hero.sheet.render({ force: true, position: { left: 10, top: 10, width: 760, height: 740 } });
+    }, HERO);
+    await player.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true }), HERO);
+
+    // the plain one shows in the preview, and on the page once saved, with no table made for it
+    await open(gm);
+    await expect(worn).toHaveText("Swords of the Serpentine");
+    await app.locator("#sots-style-put-foundry").click();
+    await expect(worn).toHaveText("Foundry default");
+    expect(await onPage(gm, "c-paper")).toBe("#ede6da");
+    await expect(app.locator(".is-changed")).toHaveCount(0);
+    await gm.screenshot({ path: `${SHOTS}/style-socket.png` });
+    await save();
+    for (const page of [gm, player]) await expect.poll(() => onPage(page, "c-paper")).toBe("#d9d8c8");
+    expect(await tablesOf(gm)).toEqual(had);
+    // what carries a rule keeps its colour
+    expect(await onPage(player, "c-health")).toBe("#ba1c21");
+    await player.locator(".sots-hero:not(.sots-foe)").screenshot({ path: `${SHOTS}/style-plain-hero.png` });
+
+    // changed, it is a table of the GM's own; the shipped one is as it was
+    await app.locator("#sots-style-ink-code").fill("#5d142b");
+    await app.locator("#sots-style-ink-code").press("Tab");
+    await expect(app.locator(".sots-style-count")).toContainText("Saving makes a style of your own");
+    await save();
+    await app.locator("#sots-style-name").fill("Winter court");
+    await save();
+    const id = String(await used());
+    expect(await gm.evaluate((x) => /** @type {any} */ (game).tables.get(x).name, id)).toBe("Winter court");
+    // every seat wears it, and no player finds it in the list
+    await expect.poll(() => onPage(player, "c-ink")).toBe("#5d142b");
+    expect(await player.evaluate((x) => /** @type {any} */ (game).tables.get(x)?.visible ?? "gone", id)).toBe(false);
+    await app.locator("#sots-style-put-foundry").click();
+    await expect(app.locator("#sots-style-ink-code")).toHaveValue("#303260");
+
+    // dropped from Foundry's own list; a table that is no style is turned away
+    const drop = (/** @type {string} */ uuid) => worn.evaluate((el, x) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.setData("text/plain", JSON.stringify({ type: "RollTable", uuid: x }));
+      el.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
+    }, uuid);
+    const other = await gm.evaluate(async () => (await /** @type {any} */ (foundry).documents.RollTable.create({ name: "sots-extras style other" })).uuid);
+    await drop(other);
+    await expect(gm.locator("#notifications")).toContainText("Only one of this world's styles goes in here");
+    await expect(worn).toHaveText("Foundry default");
+    await drop(`RollTable.${id}`);
+    await expect(app.locator("#sots-style-name")).toHaveValue("Winter court");
+    await app.locator("[data-action=close]").first().click();
+    await expect(app).toHaveCount(0);
+
+    // a copy made in Foundry opens in the Style window, in its socket
+    const copy = await gm.evaluate(async (x) => {
+      const doc = await /** @type {any} */ (game).tables.get(x).clone({ name: "Summer court" }, { save: true });
+      await doc.sheet.render({ force: true });
+      return doc.id;
+    }, id);
+    await expect(app.locator("#sots-style-name")).toHaveValue("Summer court");
+    await expect(app.locator("#sots-style-ink-code")).toHaveValue("#5d142b");
+    expect(await used()).toBe(id);
+    await save();
+    expect(await used()).toBe(copy);
+    // the one in use deleted: everyone has ours again, and the window says why
+    await gm.evaluate((x) => /** @type {any} */ (game).tables.get(x).delete(), copy);
+    await expect(app.locator(".sots-style-socket")).toContainText("The style that was in use is gone");
+    await expect.poll(() => onPage(player, "c-paper")).toBe("#ede6da");
+  } finally {
+    await gm.evaluate(async ([name, value]) => {
+      const g = /** @type {any} */ (game);
+      await /** @type {any} */ (foundry).applications.instances.get("sots-extras-style")?.close();
+      for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
+      for (const x of g.tables.filter((/** @type {any} */ doc) => doc.name === "sots-extras style other")) await x.delete();
+      await g.settings.set("sots-extras", "style", value);
+    }, /** @type {const} */ ([HERO, was]));
+    await clear(gm, had);
   }
 });
 

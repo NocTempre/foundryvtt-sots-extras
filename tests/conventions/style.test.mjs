@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { APART } from "../../scripts/style/color-math.mjs";
-import { OUTLINED, READABLE, SPACES, START, apart, contrast, standsOn, styleVars, twinOf } from "../../scripts/style/style-math.mjs";
+import { FOUNDRY, OUTLINED, READABLE, SPACES, START, apart, contrast, fitsStyle, isColor, standsOn, styleVars, styleWarnings, twinOf, wholeStyle } from "../../scripts/style/style-math.mjs";
 import { groupRows } from "../../scripts/sheet/layout.mjs";
 import { filesIn, read } from "./source.mjs";
 
@@ -77,6 +77,8 @@ void test("one place says how large a window opens, draws its tabs, and gives it
 const HOLDERS = /** @type {string[]} */ ([]);
 /** What fills the scene, and is no window. */
 const SCREEN = ["CarouselApp", "DashboardApp"];
+/** What draws no window of its own: a style's sheet opens the Style window. */
+const OPENS = ["StyleSheet"];
 
 void test("a window is an object with the shared pen, a holder of objects in play, or has no frame", () => {
   const windows = filesIn("scripts", ".mjs").flatMap((f) => read(f).split(/^(?=(?:export )?class )/mu).flatMap((body) => {
@@ -86,7 +88,7 @@ void test("a window is an object with the shared pen, a holder of objects in pla
   }));
   assert.ok(windows.length > 20, "the windows were read");
   const framed = windows.filter(({ pen, loose }) => !pen && !loose).map(({ name }) => name);
-  assert.deepEqual(framed.toSorted(), [...HOLDERS, ...SCREEN].toSorted(), 'an object takes the pen from WithPen in scripts/frame.mjs or WithItemPen in scripts/pen.mjs; what is no object takes the class "sots-loose"');
+  assert.deepEqual(framed.toSorted(), [...HOLDERS, ...SCREEN, ...OPENS].toSorted(), 'an object takes the pen from WithPen in scripts/frame.mjs or WithItemPen in scripts/pen.mjs; what is no object takes the class "sots-loose"');
 });
 
 void test("a script takes a colour by its name, but for the tables the GM's own colours start in", () => {
@@ -111,6 +113,15 @@ void test("no two colours that mean something look alike, as marks or as window 
   assert.ok(marks.length > 27, "the colours were read");
   const pairs = marks.flatMap((one, i) => marks.slice(i + 1).map((two) => ({ who: `${one.name} and ${two.name}`, ...apart(one.color, two.color, START) })));
   assert.deepEqual(pairs.filter((p) => p.all < APART.all || p.blind < APART.blind), [], `at least ${APART.all} apart, ${APART.blind} for colour-blind readers: move the one the book backs less (docs/guides/style-guide.md)`);
+});
+
+void test("the plain style's colours can be read and stand clear of those that mean something, by the Style window's own check", () => {
+  const ours = Object.fromEntries(marks.map(({ name, color }) => [name, color]));
+  const strange = Object.entries(FOUNDRY).filter(([key, value]) => !fitsStyle(key, value) && !(key in ours && isColor(value)));
+  assert.deepEqual(strange, []);
+  const plain = { ...ours, ...Object.fromEntries(Object.entries(FOUNDRY).filter(([key]) => key in ours).map(([key, value]) => [key, String(value)])) };
+  // compared with no start, so that every colour is looked at
+  assert.deepEqual(styleWarnings(plain, {}, wholeStyle(FOUNDRY)), {});
 });
 
 const icons = [

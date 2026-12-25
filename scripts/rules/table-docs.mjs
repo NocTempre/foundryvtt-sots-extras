@@ -93,6 +93,9 @@ function resultOf(/** @type {TableSpec} */ spec, /** @type {Row} */ row, /** @ty
 
 const formulaOf = (/** @type {Row[]} */ rows) => `1d${Math.max(1, rows.length)}`;
 
+/** What a Rollable Table of a rules table's rows is made of. */
+export const madeOf = (/** @type {TableSpec} */ spec, /** @type {Row[]} */ rows) => ({ formula: formulaOf(rows), results: rows.map((row, i) => resultOf(spec, row, i)), flags: { [MODULE_ID]: { [FLAG]: spec.id } } });
+
 /** The folder the tables are in, if there is one. */
 const folderNow = () => /** @type {any[]} */ (game.folders?.contents ?? []).find((f) => f.type === "RollTable" && f.getFlag(MODULE_ID, "references"));
 
@@ -143,13 +146,14 @@ export const writeDocs = (tables) =>
       if (!rows) return doc ? [{ action: "delete", documentName: "RollTable", ids: [doc.id] }] : [];
       if (doc) return changesTo(doc, spec, rows);
       const _id = docIdOf(spec.id);
+      const made = madeOf(spec, rows);
       const data = {
+        ...made,
         // one of the GM's own may stand there: a copy whose flag they took off
         ...(game.tables?.has(_id) ? {} : { _id }),
-        name: game.i18n?.localize(`SOTS-EXTRAS.Reference.${spec.id}.Title`), folder: fresh, formula: formulaOf(rows), img: "icons/svg/book.svg",
+        name: game.i18n?.localize(`SOTS-EXTRAS.Reference.${spec.id}.Title`), folder: fresh, img: "icons/svg/book.svg",
         ownership: { default: spec.reference?.gm ? level.NONE : level.OBSERVER },
-        results: rows.map((row, i) => resultOf(spec, row, i)),
-        flags: { core: { sheetClass: TABLE_SHEET }, [MODULE_ID]: { [FLAG]: spec.id } },
+        flags: { ...made.flags, core: { sheetClass: TABLE_SHEET } },
       };
       return [{ action: "create", documentName: "RollTable", keepId: true, data: [data] }];
     });

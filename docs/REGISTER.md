@@ -4,7 +4,7 @@
 places and neutral keys, never what the page says. Edit it here; it fits one edition, which `pages`, `probe` and `pdfjs` check.
 
 **Everything is found by its place. Write no pattern, no heading's wording and no phrase of a book in a register or in
-`scripts/importer/`.** `npm run lint:register` holds every row and op to the shape below. A convention test refuses the rest.
+`scripts/importer/`.** `npm run lint:register` holds every row and op to the shape below. A convention test refuses the rest, but for one reader by labels, `foe-text.mjs` (owner, 2026-12-24).
 
 ## Places
 

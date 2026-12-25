@@ -1,0 +1,63 @@
+{
+  "SOTS-EXTRAS": {
+    "WebTools": {
+      "Bring": {
+        "hero": "Bring in a hero",
+        "foe": "Bring in a foe",
+        "lines": "Bring in lines"
+      },
+      "LinesTitle": "Bring in lines",
+      "LinesHead": "Into a table or a journal",
+      "Copied": "What you copied",
+      "Paste": "Paste it here",
+      "Read": "Read this text",
+      "LinesHint": "Names, plot hooks, a play's roles, a deck of cards: copy them on the page. Each line becomes a result you can roll, or a paragraph in a journal; a card keeps its title and its text together.",
+      "Into": "Where they go",
+      "NewTable": "A new table",
+      "NewJournal": "A new journal",
+      "Tables": "Tables you have",
+      "Journals": "Journals made here",
+      "TableName": "The name of the new one",
+      "Lines": "The lines",
+      "Line": "A line",
+      "Take": "Take this line: {line}",
+      "Again": "Paste something else",
+      "Add": "Add {n} lines",
+      "AddOne": "Add 1 line",
+      "AddNone": "Nothing is ticked",
+      "FoeHead": "Onto a foe sheet",
+      "FoeHint": "On the foe builder's page, select the whole stat block and copy it. Paste it, and the foe's sheet opens.",
+      "BringBack": "Bring back {list}",
+      "NoFoe": "No foe was made: this is not a stat block from the foe builder. Copy the whole block, from the name down, and paste it over this.",
+      "Missed": "Not in what you pasted, so blank on the sheet: {list}.",
+      "heroes": {
+        "Name": "Hero generator",
+        "Does": "Builds a hero by hand or at random. Its code can be read onto a hero."
+      },
+      "keeper": {
+        "Name": "Character keeper",
+        "Does": "A shared Google sheet for heroes, by a co-author. Its cells can be read onto a hero."
+      },
+      "names": {
+        "Name": "Name generators",
+        "Does": "People, guilds, inns, mercenaries, demons, festivals."
+      },
+      "hooks": {
+        "Name": "Plot hooks",
+        "Does": "Hooks weighted by faction, or three cards to build on."
+      },
+      "politics": {
+        "Name": "Politics deck and theatre",
+        "Does": "Cards for who rules the city, and the roles of its stage plays."
+      },
+      "foes": {
+        "Name": "Foe builder",
+        "Does": "Makes a stat block from a template or from nothing. It can be read onto a foe."
+      },
+      "book": {
+        "Name": "The Black Book",
+        "Does": "GUMSHOE sheets online. Free to make heroes, paid in play."
+      }
+    }
+  }
+}

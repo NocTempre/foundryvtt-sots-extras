@@ -6,12 +6,15 @@
  * Pure functions: a stored row is read through `rowOf`, written after `fits`.
  */
 
-/** The types a column may hold; a link is the uuid of an imported Allegiance. */
+/** The types a column may hold; a link is the uuid of an imported Allegiance, a url a page on the web. */
 /** @type {readonly string[]} */
-export const COLUMN_TYPES = Object.freeze(["string", "text", "integer", "number", "boolean", "choice", "color", "link", "list"]);
+export const COLUMN_TYPES = Object.freeze(["string", "text", "integer", "number", "boolean", "choice", "color", "link", "url", "list"]);
 
 /** A colour as a cell holds it: `#rrggbb`. */
 const COLOR = /^#[0-9a-f]{6}$/iu;
+
+/** Whether text is the address of a page on the web, and no other kind of link. */
+export const isAddress = (/** @type {unknown} */ value) => typeof value === "string" && URL.canParse(value) && ["http:", "https:"].includes(new URL(value).protocol);
 
 /**
  * @typedef {object} Column
@@ -100,6 +103,7 @@ export function fits(column, value) {
     case "string":
     case "text":
     case "link": return typeof value === "string";
+    case "url": return isAddress(value);
     case "integer": return Number.isInteger(value);
     case "number": return typeof value === "number" && Number.isFinite(value);
     case "boolean": return typeof value === "boolean";

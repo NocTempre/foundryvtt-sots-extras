@@ -513,6 +513,13 @@
           "text": "What it does",
           "talent": "Talent",
           "page": "Page"
+        },
+        "webTools": {
+          "Title": "Tools on the web",
+          "name": "Tool",
+          "does": "What it does",
+          "url": "Address",
+          "gives": "What can be brought in"
         }
       },
       "Choice": {
@@ -634,7 +641,10 @@
         "poisonHarder": "Poison: harder tests",
         "poisonNoHeal": "Points that stop healing",
         "bond": "Bonded animal's damage",
-        "bondDamage": "Bonded animal's Damage Modifier"
+        "bondDamage": "Bonded animal's Damage Modifier",
+        "hero": "A hero",
+        "foe": "A foe for a foe sheet",
+        "lines": "Lines for a table or a journal"
       },
       "Palette": {
         "health": "Health",
@@ -670,7 +680,8 @@
       "TableChanged": "Changed from the book.",
       "UseBook": "Use the book's",
       "Off": "Turned off because a value is blank: {n}",
-      "Whole": "{label}: type a whole number."
+      "Whole": "{label}: type a whole number.",
+      "Address": "Type a whole address, starting with https://."
     },
     "Effects": {
       "thresholds": "Thresholds",

@@ -218,6 +218,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/asks.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/web-tools.json"
     }
   ],
   "packs": [

@@ -57,7 +57,7 @@ void test("the schema says what each value is and where it is printed, never the
   assert.equal(KEYS.size, RULES.length, "a key is declared twice");
   assert.deepEqual(RULES.flatMap((r) => Object.keys(r).filter((k) => !["key", "group", "page", "text", "row"].includes(k)).map((k) => `${r.key}.${k}`)), []);
   assert.deepEqual(RULES.filter((r) => !PAGE.test(r.page)).map((r) => r.key), []);
-  assert.deepEqual(Object.values(TABLES).filter((s) => !["palette", "ownValues"].includes(s.id) && !PAGE.test(s.page ?? "")).map((s) => s.id), []);
+  assert.deepEqual(Object.values(TABLES).filter((s) => !["palette", "ownValues", "webTools"].includes(s.id) && !PAGE.test(s.page ?? "")).map((s) => s.id), []);
 });
 
 void test("the GM's form has words for every value, table, column and choice", () => {

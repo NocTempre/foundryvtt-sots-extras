@@ -88,6 +88,40 @@
   text-align: left;
 }
 
+/* what a roll was, under it in a contest */
+.sots-extras.sots-contest td i {
+  display: block;
+  font-size: var(--sots-extras-text-14);
+}
+
+/* a tool on the web: a link in the page's own ink, for the link colour is a book's page */
+.sots-extras.sots-reference .sots-reference-web {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  text-shadow: none;
+}
+
+.sots-extras.sots-reference .sots-reference-web i {
+  font-size: var(--sots-extras-text-12);
+}
+
+.sots-extras.sots-reference td:has(> .sots-reference-web) {
+  text-align: left;
+}
+
+.sots-extras.sots-reference .sots-reference-bring {
+  width: auto;
+  min-height: 0;
+  padding: var(--sots-extras-space-3) var(--sots-extras-space-8);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  background: none;
+  color: var(--sots-extras-ink);
+  font: var(--sots-extras-text-14) var(--sots-extras-serif);
+  white-space: nowrap;
+}
+
 /* a contest, chase or race under way */
 .sots-extras.sots-contest .sots-contest-round {
   margin: 0 0 var(--sots-extras-space-6);
@@ -100,11 +134,6 @@
   color: var(--sots-extras-ink);
   font-size: var(--sots-extras-text-18);
   font-weight: 600;
-}
-
-.sots-extras.sots-contest td i {
-  display: block;
-  font-size: var(--sots-extras-text-14);
 }
 
 .sots-extras.sots-contest input[type="number"] {

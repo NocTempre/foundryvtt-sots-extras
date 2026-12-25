@@ -1,7 +1,7 @@
 <section>
   {{#each groups}}
   <h3>{{title}} <small {{#if counts}}data-ticked{{/if}}>{{hint}}</small></h3>
-  {{#if counts}}<div class="sots-official-row sots-official-names" aria-hidden="true"><span></span><span></span><span>{{localize "SOTS-EXTRAS.Official.HeroHas"}}</span><span></span><span>{{localize "SOTS-EXTRAS.Official.SheetSays"}}</span></div>{{/if}}
+  {{#if counts}}<div class="sots-official-row sots-official-names" aria-hidden="true"><span></span><span></span><span>{{localize "SOTS-EXTRAS.Official.HeroHas"}}</span><span></span><span>{{@root.says}}</span></div>{{/if}}
   {{#each rows}}
   <div class="sots-official-row {{#if doubt}}is-doubt{{/if}}" data-row="{{id}}" data-key="{{key}}">
     <input type="checkbox" name="on.{{id}}" {{#if on}}checked{{/if}} aria-label="{{localize "SOTS-EXTRAS.Official.Take" what=label}}">

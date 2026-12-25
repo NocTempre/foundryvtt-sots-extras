@@ -10,11 +10,12 @@
  */
 import { HeroWalk, registerHeroWalk, WALK } from "../sheet/hero-walk.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { bringIn } from "../importer/bring-in.mjs";
 import { openParty } from "../sheet/party-sheet.mjs";
 import { needs, pageOf } from "./rules.mjs";
 import { docOf, writeDocs } from "./table-docs.mjs";
-import { isWide, panelId, TableSheet } from "./table-sheet.mjs";
-import { onRules, TABLES } from "./table-store.mjs";
+import { isWide, panelId, tableContent, TableSheet } from "./table-sheet.mjs";
+import { getTable, onRules, seedOf, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 
@@ -42,11 +43,12 @@ const icons = () => ({ ...Object.fromEntries(Object.values(TABLES).flatMap((x) =
 const panel = (/** @type {string} */ id) => /** @type {any} */ (foundry.applications.instances.get(panelId(id)));
 
 /**
- * What a reference that is no table shows now; empty while the world holds none of it.
+ * What a reference that is no Rollable Table shows now; empty while the world holds none of it.
  * @param {string} id
  * @returns {import("./table-sheet.mjs").Content}
  */
 function contentOf(id) {
+  if (TABLES[id]) return tableContent(TABLES[id], getTable(id));
   const values = VALUES[id]?.parts ?? {};
   const parts = Object.entries(values).map(([part, lines]) => ({
     title: t(`${id}.${part}.Title`),
@@ -85,28 +87,33 @@ const Walk = Toggled(HeroWalk);
 class ReferenceSheet extends Toggled(TableSheet) {}
 
 /**
- * Opens a table's sheet. The GM's first look at one the world has none of makes it, to type in or import over.
+ * Opens a table's sheet. The GM's first look at one the world has none of makes it, to type in or import over; a player sees what the module starts it with.
  * @param {string} id
  */
 export async function openTable(id) {
   const spec = TABLES[id];
   if (!spec) return;
-  if (!docOf(id) && game.user?.isGM) await writeDocs([{ spec, rows: Array.from({ length: spec.fixed ?? 0 }, () => ({})) }]);
+  if (!docOf(id) && game.user?.isGM) await writeDocs([{ spec, rows: seedOf(id).length ? seedOf(id) : Array.from({ length: spec.fixed ?? 0 }, () => ({})) }]);
   const doc = docOf(id);
   if (doc) {
     await doc.sheet.render({ force: true });
+    return;
+  }
+  if (seedOf(id).length) {
+    await new ReferenceApp(id).render({ force: true });
     return;
   }
   ui.notifications?.info(t("NoneYet", { name: t(`${id}.Title`) }));
   syncGroup();
 }
 
-/** The panel of a quick reference that is no table. */
+/** The panel of a quick reference that is no Rollable Table of the world. */
 class ReferenceApp extends Toggled(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-reference"],
     window: { resizable: true, minimizable: true },
     position: opensAt("slim"),
+    actions: { bringIn },
   });
 
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/reference.hbs` } };

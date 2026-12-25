@@ -633,8 +633,11 @@ const weaponsOk = (/** @type {Entry} */ { at, where, e }) => {
 };
 /** What a picture says it shows, or whose head it is: a row of the book, or a journal of its. */
 const shownOk = (/** @type {Pick<Entry, "at"|"e"|"reg">} */ { at, e, reg }) => {
-  const rows = Object.values(reg.entries).flatMap((x) => x.rows ?? []);
-  if (e.use === "item" ? !rows.some((r) => r.key === e.of) : e.of && e.of !== "gallery" && !["chapter", "adventure"].includes(reg.entries[e.of]?.kind)) problems.push(`${at}: the book has no ${e.of}`);
+  const rows = Object.values(reg.entries).flatMap((x) => (x.rows ?? []).map((/** @type {any} */ r, /** @type {number} */ i) => ({ key: r.key, from: r.page ?? x.page, to: x.rows[i + 1]?.page ?? r.page ?? x.page })));
+  const row = rows.find((r) => r.key === e.of);
+  // a thing's picture is printed with it, before the next one starts
+  if (e.use === "item" && row && (e.page < row.from || e.page > Math.max(row.from, row.to))) problems.push(`${at}: p. ${e.page} is not where ${e.of} is told of`);
+  if (e.use === "item" ? !row : e.of && e.of !== "gallery" && !["chapter", "adventure"].includes(reg.entries[e.of]?.kind)) problems.push(`${at}: the book has no ${e.of}`);
 };
 /** A picture: stored art is named by its size, drawn art by the part of the page cut out. */
 const artOk = (/** @type {Entry} */ { at, e, reg, rowsOf }) => {

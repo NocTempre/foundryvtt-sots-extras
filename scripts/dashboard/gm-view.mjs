@@ -37,7 +37,7 @@ const s = words("Screen");
  * @property {string} looking the hero whose finds are listed, by actor id
  * @property {boolean} graph whether the map shows the scenes when the open one has a picture
  * @property {import("./cast-bar.mjs").Adding} adding the list the bar's plus opens
- * @property {boolean} editingNote whether the beat note is being changed
+ * @property {string} editing the Scene this GM has the pen on for, by id, or ""
  * @property {boolean} earlier whether the clues of the scenes before are listed
  * @property {Set<string>} reading the clues whose rows are open to read, by id
  */
@@ -106,6 +106,9 @@ function readTable(journal, seat) {
 
 /** @typedef {ReturnType<typeof readTable>} Table */
 
+/** Whether this GM has the pen on for the scene shown. */
+const isEdited = (/** @type {Table} */ { seat, scene }) => Boolean(scene.scene) && seat.editing === scene.scene;
+
 const sceneTitle = (/** @type {Table} */ { scenes }, /** @type {number} */ n) => scenes.find((x) => x.n === n)?.title ?? t("SceneN", { n });
 const heroName = (/** @type {Table} */ { table }, /** @type {string} */ id) => table.find((h) => h.id === id)?.name ?? String(actorWith(id)?.name ?? "");
 const beatName = (/** @type {Table} */ { scene }, /** @type {any} */ x) => (x.title === scene.title || !x.title ? t("Opening") : x.title);
@@ -146,8 +149,10 @@ function placeView(/** @type {Table} */ f) {
     scenes: scenes.map((x) => ({ n: x.n, title: x.title, current: x === scene, state: stateNow(x) })),
     leads: waysOut(scene.sections, scene.outs).map((n) => ({ n, title: sceneTitle(f, n), visited: visited.includes(n) })),
     sceneId: scene.scene ?? "",
+    // the pen: on, the scene is changed here; off, it is only run
+    editing: isEdited(f),
     // the scene's own data, set by hand here: number and type, links and clues
-    edit: screenParts(f.doc),
+    edit: screenParts(f.doc, isEdited(f)),
     // what the scene reveals, over its clues for the GM
     revelation: String(scene.revelation ?? ""),
     // the GM's notes live on the GM-only journal, never in a setting every seat reads
@@ -207,7 +212,7 @@ function beatsView(/** @type {Table} */ f) {
 
 /** The beat the scene is on, its note for the GM, and the steps either side. */
 async function beatView(/** @type {Table} */ f) {
-  const { active, scene, pick, journal, seat } = f;
+  const { active, scene, pick, journal } = f;
   if (!active) return active;
   const note = String(active.note ?? "");
   const stands = (/** @type {any} */ x) => !x.out;
@@ -218,9 +223,8 @@ async function beatView(/** @type {Table} */ f) {
     note,
     // the note as read, each person it names a link to their sheet; the box to change it only while editing
     html: await foundry.applications.ux.TextEditor.implementation.enrichHTML(linkNames(note, peopleOf([...scene.cast, ...scene.foes], journal))),
-    editing: seat.editingNote,
     step: t("BeatOf", { n: scene.sections.slice(0, pick + 1).filter(stands).length, count: scene.sections.filter(stands).length }),
-    asks: asksHtml(active.asks, toldBeat(scene, active), seat.editingNote),
+    asks: asksHtml(active.asks, toldBeat(scene, active), isEdited(f)),
     first: pick === 0,
     either: Boolean(active.either),
     place: Boolean(active.place),

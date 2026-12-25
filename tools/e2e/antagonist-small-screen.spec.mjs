@@ -4,7 +4,7 @@
  * a fight left running as the table moves on, a map of twelve rooms beside the
  * party's tokens, and seven long steps. Made-up names; all it made is deleted.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, stagePen, test } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
 import { sidebar } from "./play.mjs";
@@ -131,10 +131,10 @@ test("twelve rooms, their paths and seven long steps can all be reached", { tag:
     // the last room by the keys alone, and the paths after it
     await menu.locator("li", { hasText: "number 12" }).getByRole("button", { name: "Go", exact: true }).press("Enter");
     await expect(menu.locator("h3")).toHaveText("12. Made-up long hut number 12");
-    await menu.getByRole("button", { name: "Set the paths" }).press("Enter");
+    await stagePen(gm);
     expect.soft(await outOfReach(menu.locator("button, input[type=checkbox]")), "the paths").toEqual([]);
     await gm.screenshot({ path: `${SHOTS}/paths-gm.png` });
-    await menu.getByRole("button", { name: "Done" }).press("Enter");
+    await stagePen(gm, false);
     // a player reads the names of the rooms shown to them, and no other
     await expect(player.locator(".sots-dashboard .sots-room-menu")).toContainText("number 2");
     await expect(player.locator(".sots-dashboard .sots-room-menu")).not.toContainText("number 3");

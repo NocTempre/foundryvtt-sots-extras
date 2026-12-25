@@ -7,7 +7,7 @@
  * screen runs whichever adventure a scene is opened from, and switches back by
  * its picker.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, stagePen, test } from "./fixtures.mjs";
 import { drawer, moveTo } from "./lf.mjs";
 
 const JOURNAL = "sots-extras e2e adventure";
@@ -197,6 +197,7 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       await expect.poll(table).toEqual({ scene: 2, stage: 2 });
       // the type typed in the cast drawer is written as it changes
       await drawer(gm, "cast");
+      await stagePen(gm);
       await screen.locator(".sots-dashboard-kind").fill(" Typed  here ");
       await screen.locator(".sots-dashboard-kind").blur();
       await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).getFlag("sots-extras", "adventure").kind, SCENES[1])).toBe("Typed here");

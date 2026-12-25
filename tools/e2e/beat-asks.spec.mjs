@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import { away, begin, light, names, openBoard, put, rowOf, rule, say, toTab } from "./chase-board.mjs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, stagePen, test } from "./fixtures.mjs";
 import { drawer } from "./lf.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
@@ -104,10 +104,9 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
     }
     await drawer(gm, "notes");
     const pane = gm.locator("#sots-extras-dashboard [data-pane=notes]");
-    const pen = pane.locator("[data-action=beatNoteEdit]");
 
     await test.step("typed by hand, the asks are what an import writes", async () => {
-      await pen.click();
+      await stagePen(gm);
       for (const [i, want] of wanted.entries()) {
         await pane.locator("[data-ask-do=add]").click();
         const box = pane.locator("fieldset[data-ask]").nth(i);
@@ -131,7 +130,7 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       expect((/** @type {any[]} */ (await sections()))[0].asks.map((/** @type {any} */ { id, ...ask }) => (id ? ask : null))).toEqual(wanted);
       expect(await pane.locator(".sots-beat-ask").evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > /** @type {Element} */ (el.closest(".sots-beat-asks")).getBoundingClientRect().right + 1).length), "the fields fit the drawer").toBe(0);
       await pane.screenshot({ path: `${SHOTS}/edit.png` });
-      await pen.click();
+      await stagePen(gm, false);
       await expect(pane.locator(".sots-beat-asks .sots-screen-go")).toHaveCount(WANT.length);
       await gm.screenshot({ path: `${SHOTS}/gm.png` });
     });
@@ -261,10 +260,11 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
     });
 
     await test.step("a second ending happens in place of the first", async () => {
+      await stagePen(gm);
       await pane.locator("[data-action=beatAdd]").click();
       await expect.poll(async () => (await sections()).length).toBe(2);
-      await pane.locator("[data-beat-field=title]").fill("Made-up dawn");
-      await pane.locator("[data-beat-field=title]").press("Tab");
+      await gm.locator("#sots-extras-dashboard [data-beat-field=title]").fill("Made-up dawn");
+      await gm.locator("#sots-extras-dashboard [data-beat-field=title]").press("Tab");
       await pane.locator("[data-action=beatEither]").click();
       const strip = gm.locator("#sots-extras-dashboard .sots-screen-endings");
       await expect(strip.locator("[data-action=beatTo]")).toHaveCount(2);

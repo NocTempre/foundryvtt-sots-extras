@@ -180,7 +180,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       beatRemove: DashboardApp.#onBeatRemove,
       beatPlace: DashboardApp.#onBeatPlace,
       beatEither: DashboardApp.#onBeatEither,
-      beatNoteEdit: DashboardApp.#onBeatNoteEdit,
+      editStage: DashboardApp.#onEditStage,
       unseat: DashboardApp.#onUnseat,
       castOpen: DashboardApp.#onCastOpen,
       castAdd: DashboardApp.#onCastAdd,
@@ -357,11 +357,13 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
 
   /** What this GM picked, as their view of the scene reads it. */
   get #seat() {
-    return { prep: this.#prep, looking: this.#looking, graph: this.#graph, adding: this.#adding, editingNote: this.#editingNote, earlier: this.#earlier, reading: this.#reading };
+    // the pen goes off as another scene is shown
+    if (this.#editing !== this.#sceneShown()) this.#editing = "";
+    return { prep: this.#prep, looking: this.#looking, graph: this.#graph, adding: this.#adding, editing: this.#editing, earlier: this.#earlier, reading: this.#reading };
   }
 
-  /** Whether the GM is changing the beat note, shown as its box, not as read. */
-  #editingNote = false;
+  /** The Scene this GM has the pen on for, by id, or "": another scene opened starts with it off. */
+  #editing = "";
 
   /** The height the GM dragged the beat note to, kept for the next draw. */
   #noteHeight = "";
@@ -369,6 +371,12 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** The scene on the GM's screen. */
   #viewed(/** @type {any} */ journal) {
     return viewedOf(scenesOf(journal), tableOn(journal, progressOf(idOf(journal))), this.#prep);
+  }
+
+  /** The Scene on the GM's screen, by id, or "". */
+  #sceneShown() {
+    const journal = this.#adventure();
+    return String((journal && this.#viewed(journal)?.scene) ?? "");
   }
 
   /** @returns {any} the adventure the screen runs */
@@ -897,12 +905,19 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * Opens the beat note as a box to change, or back to the note as read.
+   * The pen: on, everything of the scene is changed where it stands; off, the scene is run.
    * @this {DashboardApp}
    */
-  static async #onBeatNoteEdit() {
-    this.#editingNote = !this.#editingNote;
+  static async #onEditStage() {
+    this.#editing = this.#editing ? "" : this.#sceneShown();
     await this.render();
+  }
+
+  /** Opens the notes of the scene on show, its beats among them, with the pen on. */
+  async editBeats() {
+    this.#editing = this.#sceneShown();
+    this.#panes[this.#moment] = "notes";
+    await this.render({ force: true });
   }
 
   /**
@@ -1327,6 +1342,17 @@ async function openOnScreen(scene) {
   const app = /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard")) ?? new DashboardApp();
   await app.runAdventure(a.journal);
   await app.showScene(Number(a.n));
+}
+
+/**
+ * Opens a Scene of an adventure on the stage with the pen on, to change its beats: to prepare it, where the table is elsewhere.
+ * @param {any} scene
+ */
+export async function editOnStage(scene) {
+  await scene.view();
+  await openOnScreen(scene);
+  await screen()?.setBoard(false);
+  await screen()?.editBeats();
 }
 
 /** Opens the scene screen, or brings it forward. */

@@ -1,0 +1,1 @@
+- The Stage Manager has a pen beside the beat's name. With it off you run the scene; with it on you change its beats, questions, type, links and rooms. A scene's own settings lead there, and no longer hold a second list of its beats.

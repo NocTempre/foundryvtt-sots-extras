@@ -21,7 +21,7 @@ const STEP = 1;
 const SLACK = 4;
 const t = words("Rooms");
 
-/** What this seat looks at: a room the party need not be in, and whether it edits. */
+/** What this seat looks at: a room the party need not be in, and whether the pen is on. */
 const seat = { scene: "", room: "", edit: false };
 
 /** The rooms a Scene has, or null. */
@@ -85,14 +85,17 @@ const editing = (/** @type {any} */ scene, /** @type {Rooms} */ rooms, /** @type
  * What the Map shows of a scene's rooms on the GM's seat.
  * @param {any} scene
  * @param {Record<string, unknown>} found the table's found clues, by key
+ * @param {boolean} pen whether the stage's pen is on for this scene, which alone lets the rooms be changed
  */
-export function roomsView(scene, found) {
+export function roomsView(scene, found, pen) {
   const rooms = roomsOf(scene);
   if (!rooms) return null;
-  if (seat.scene !== scene.id) Object.assign(seat, { scene: scene.id, room: "", edit: false });
+  if (seat.scene !== scene.id) Object.assign(seat, { scene: scene.id, room: "" });
+  seat.edit = pen;
+  if (pen && rooms.list.every((r) => r.id !== seat.room)) seat.room = rooms.here || (rooms.list[0]?.id ?? "");
   const has = foundIn(found);
   const here = rooms.list.find((r) => r.id === rooms.here);
-  const looked = rooms.list.find((r) => r.id === seat.room) ?? here ?? (seat.edit ? rooms.list[0] : undefined);
+  const looked = rooms.list.find((r) => r.id === seat.room) ?? here;
   const away = here ? t("PartyIn", { room: titleOf(here) }) : t("Outside");
   return {
     scene: scene.id, gm: true, ...drawn(rooms, has), title: looked ? titleOf(looked) : t("Title"), says: looked && looked === here ? t("Here") : away,
@@ -122,7 +125,7 @@ async function add(/** @type {any} */ scene) {
   const rooms = roomsOf(scene) ?? { here: "", list: [], ways: [] };
   const id = foundry.utils.randomID();
   const n = String(rooms.list.length + 1);
-  Object.assign(seat, { scene: scene.id, room: id, edit: true });
+  Object.assign(seat, { scene: scene.id, room: id });
   await save(scene, { ...rooms, list: [...rooms.list, { id, n, name: t("New"), x: MIDDLE, y: MIDDLE, shown: false, holds: [] }] });
 }
 
@@ -130,11 +133,6 @@ async function add(/** @type {any} */ scene) {
 const DO = {
   look: ({ id }) => {
     seat.room = id;
-    return true;
-  },
-  edit: ({ rooms }) => {
-    seat.edit = !seat.edit;
-    if (seat.edit && !seat.room) seat.room = rooms.here || rooms.list[0].id;
     return true;
   },
   go: ({ scene, rooms, id }) => {

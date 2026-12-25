@@ -6,7 +6,7 @@
  * is deleted after.
  */
 import fs from "node:fs";
-import { expect, penOn, test, toPageOf } from "./fixtures.mjs";
+import { expect, penOn, stagePen, test, toPageOf } from "./fixtures.mjs";
 import { drawer } from "./lf.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
@@ -76,6 +76,7 @@ test("any scene asks the table, and a clue can be one hero's and cost them", { t
 
     // questions: added, asked and answered on the scene, and read by the players
     await expect(mine.locator(".sots-screen-asks")).toHaveCount(0);
+    await stagePen(gm);
     await toPageOf(pane.locator("[data-action=questionAdd]"));
     await pane.locator("[data-action=questionAdd]").click();
     await pane.locator("[data-question='0'] [data-opening=text]").fill("Who built the made-up cellar?");
@@ -85,6 +86,7 @@ test("any scene asks the table, and a clue can be one hero's and cost them", { t
     await pane.locator("[data-question='0'] [data-opening=answer]").fill("The made-up baker.");
     await pane.locator("[data-question='0'] [data-opening=answer]").press("Tab");
     await expect(mine.locator(".sots-screen-asks")).toContainText("The made-up baker.");
+    await stagePen(gm, false);
 
     // looked for by the other hero, it stays unfound; found by its own, it costs them and no other seat reads it
     await player.locator("#sots-extras-dashboard select[name=look]").selectOption({ label: "Charm" });
@@ -106,6 +108,7 @@ test("any scene asks the table, and a clue can be one hero's and cost them", { t
     await player.screenshot({ path: `${SHOTS}/player.png` });
     await hurt.screenshot({ path: `${SHOTS}/cost.png` });
 
+    await stagePen(gm);
     await toPageOf(pane.locator("[data-action=questionRemove]"));
     await pane.locator("[data-action=questionRemove]").click();
     await expect(mine.locator(".sots-screen-asks")).toHaveCount(0);

@@ -4,7 +4,7 @@
  * twice or against a foe who is gone, one gone from the rules values, and a
  * card that did not follow the pools. Made up here, and deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, stagePen, test } from "./fixtures.mjs";
 import { drawer } from "./lf.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
@@ -103,9 +103,9 @@ test("a beat's effects: what comes with a loss leaves that loss alone, and nobod
     });
 
     await test.step("an effect gone from the rules values shows as gone in the editor", async () => {
-      await pane.locator("[data-action=beatNoteEdit]").click();
+      await stagePen(gm);
       await expect(pane.locator("fieldset[data-ask=three] [data-ask-set=leaves] option:checked")).toHaveText("Gone from the rules values");
-      await pane.locator("[data-action=beatNoteEdit]").click();
+      await stagePen(gm, false);
     });
   } finally {
     await back?.();

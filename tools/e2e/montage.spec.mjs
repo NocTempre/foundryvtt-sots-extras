@@ -4,7 +4,7 @@
  * rounds and changed for one scene alone. Made-up words; all it made is deleted.
  */
 import fs from "node:fs";
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { expect, stagePen, test, toPageOf } from "./fixtures.mjs";
 import { drawer } from "./lf.mjs";
 import { asParty, clearMade, KINDS, makeAdventure, withKinds } from "./made.mjs";
 
@@ -82,6 +82,7 @@ async function onRoad(gm, work, kinds = KINDS) {
     const dash = gm.locator("#sots-extras-dashboard");
     await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "1");
     await drawer(gm, "notes");
+    await stagePen(gm);
     await work({ scene, heroes, montage: dash.locator(".sots-montage"), pick: dash.locator("[data-beat-field=montage]") });
   } finally {
     await leave();

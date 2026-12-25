@@ -5,7 +5,7 @@
  * made is deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, stagePen, test } from "./fixtures.mjs";
 import { KINDS, withKinds } from "./made.mjs";
 
 const NAME = "sots-extras places";
@@ -67,6 +67,7 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
     await dash.locator("[data-action=beatBack]").click();
     await expect(tab(1)).toHaveClass(/is-current/u);
     // the GM makes it a step of the scene again
+    await stagePen(gm);
     await dash.locator("[data-action=beatPlace]").click();
     await expect(dash.locator(".sots-screen-beats .fa-door-open")).toHaveCount(1);
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure").sections.map((/** @type {any} */ x) => Boolean(x.place)), ids.house)).toEqual([false, false, true, false]);
@@ -81,6 +82,7 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
     await expect(montage).toHaveCount(0);
     const pane = (/** @type {string} */ name) => gm.evaluate((n) => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").togglePane(n), name);
     await pane("cast");
+    await stagePen(gm);
     const pick = dash.locator(".sots-scene-montage select");
     await expect(pick.locator("option")).toHaveText(["Off", "Made-up round", "Made-up pair", "Custom"]);
     await pick.selectOption({ label: "Made-up round" });
@@ -127,6 +129,7 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
     await tab(1).click();
     await expect(tab(1)).toHaveClass(/is-current/u);
     await expect(montage).toHaveCount(0);
+    await stagePen(gm);
     await dash.locator("[data-beat-field=montage]").selectOption({ label: "Made-up pair" });
     await expect(montage).toBeVisible();
     await gm.screenshot({ path: "aia-tmp/shots/montage-beat.png" });

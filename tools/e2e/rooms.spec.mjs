@@ -3,7 +3,7 @@
  * path waits for its clue, and the players see only what they were shown. On
  * a small adventure made up here, deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, stagePen, test } from "./fixtures.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
 
 const NAME = "sots-extras rooms check";
@@ -45,6 +45,8 @@ test("a map has a menu of its rooms, and a path that waits for its clue", { tag:
     });
 
     // the rooms are made by hand, named, and dragged to their place
+    await expect(map.getByRole("button", { name: "Add rooms" })).toHaveCount(0);
+    await stagePen(gm);
     await map.getByRole("button", { name: "Add rooms" }).click();
     for (const [i, [name, x, y]] of /** @type {[string, number, number][]} */ ([["Example hall", 0.3, 0.7], ["Example store room", 0.25, 0.3], ["Example cellar", 0.5, 0.3], ["Example workshop", 0.76, 0.5]]).entries()) {
       if (i) await menu.getByRole("button", { name: "Another room" }).click();
@@ -71,7 +73,7 @@ test("a map has a menu of its rooms, and a path that waits for its clue", { tag:
       document.querySelector(".sots-dashboard .sots-room-holds")?.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data }));
     }, made.journal);
     await expect.poll(async () => (await kept()).list[3].holds.length).toBe(1);
-    await menu.getByRole("button", { name: "Done" }).click();
+    await stagePen(gm, false);
 
     // before a path is set, every room is one Go away
     await expect(menu.locator("h4")).toHaveText(["All rooms"]);
@@ -84,7 +86,7 @@ test("a map has a menu of its rooms, and a path that waits for its clue", { tag:
     await gm.screenshot({ path: `${SHOTS}/no-paths-gm.png` });
 
     // the paths: one open, one that needs a clue
-    await menu.getByRole("button", { name: "Set the paths" }).click();
+    await stagePen(gm);
     await lead("Example store room").getByRole("checkbox").check();
     await expect(lead("Example store room").locator("[data-room-set=note]")).toBeVisible();
     await lead("Example cellar").getByRole("checkbox").check();
@@ -94,7 +96,7 @@ test("a map has a menu of its rooms, and a path that waits for its clue", { tag:
     await lead("Example cellar").locator("select").selectOption({ index: 1 });
     await expect(lead("Example cellar").locator(".sots-room-held")).toHaveCount(1);
     await gm.screenshot({ path: `${SHOTS}/paths-gm.png` });
-    await menu.getByRole("button", { name: "Done" }).click();
+    await stagePen(gm, false);
     await expect(menu.locator("h4")).toHaveText(["From here", "Other rooms"]);
     await expect(row("Example cellar")).toHaveClass(/is-closed/u);
     await expect(row("Example cellar")).toContainText("Closed until found");
@@ -145,7 +147,7 @@ test("a map has a menu of its rooms, and a path that waits for its clue", { tag:
     await expect(menu).toBeVisible();
     await gm.screenshot({ path: `${SHOTS}/no-picture-gm.png` });
     // the last room removed, the scene has no rooms again
-    await menu.getByRole("button", { name: "Set the paths" }).click();
+    await stagePen(gm);
     for (let left = 3; left >= 0; left--) {
       await menu.getByRole("button", { name: "Remove this room" }).click();
       await expect.poll(async () => (await kept()).list.length).toBe(left);

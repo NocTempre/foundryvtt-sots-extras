@@ -93,6 +93,7 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
   await toPageOf(hero.locator(".sots-origin"));
   await hero.locator(".sots-origin").selectOption("ancestry");
   await expect(hero.locator(".sots-origin")).toHaveValue("ancestry");
+  await toTab(hero, "abilities");
   await gm.evaluate(([name, what]) => /** @type {any} */ (game).actors.getName(name).sheet.edit(what), /** @type {const} */ ([HERO, "sheet"]));
   // abilities: one taken off (after asking), one added to a printed group, one to the Ancestry's, a row dragged up
   const warrior = hero.locator("[data-category=Warrior]");

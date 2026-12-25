@@ -46,7 +46,7 @@
 
 .sots-extras.sots-dashboard .sots-room-pin.is-secret,
 .sots-extras.sots-dashboard .sots-room-num.is-secret {
-  background: var(--sots-extras-c-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-c-ink);
 }
 

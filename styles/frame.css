@@ -18,7 +18,8 @@
   --sots-extras-on-banner: color-mix(in oklab, var(--sots-extras-subject-title) var(--sots-extras-shape-tint), var(--sots-extras-c-on-bar));
   --sots-extras-title-face: var(--sots-extras-shape-title) var(--sots-extras-serif);
 
-  border: var(--sots-extras-size-edge) solid var(--sots-extras-banner);
+  /* a neutral frame has the thin line of the page round it */
+  border: var(--sots-extras-size-edge) solid color-mix(in oklab, var(--sots-extras-subject) var(--sots-extras-shape-tint), var(--sots-extras-c-paper-deep));
   border-radius: var(--sots-extras-size-bend);
   corner-shape: var(--sots-extras-shape-window);
 }
@@ -47,7 +48,7 @@
   --input-border-color: var(--sots-extras-ink);
   --input-placeholder-color: var(--sots-extras-c-quiet);
 
-  color-scheme: light;
+  color-scheme: var(--sots-extras-shape-scheme);
 }
 
 /* with the pen off a field is words on the page: no box says it can be typed in */

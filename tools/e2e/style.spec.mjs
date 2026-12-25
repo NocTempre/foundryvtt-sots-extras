@@ -212,7 +212,7 @@ test("a style is an object: the plain one is worn from the socket, a table is dr
     await expect(app.locator(".is-changed")).toHaveCount(0);
     await gm.screenshot({ path: `${SHOTS}/style-socket.png` });
     await save();
-    for (const page of [gm, player]) await expect.poll(() => onPage(page, "c-paper")).toBe("#d9d8c8");
+    for (const page of [gm, player]) await expect.poll(() => onPage(page, "c-paper")).toBe("#0b0a13");
     expect(await tablesOf(gm)).toEqual(had);
     // the book's paper is not under the plain look, and is not lost
     await expect.poll(paper).toBe("");
@@ -220,8 +220,9 @@ test("a style is an object: the plain one is worn from the socket, a table is dr
     await expect(app.locator("[data-picture=paper] img")).toHaveCount(1);
     await expect(app.locator("[data-pane=pictures]")).toContainText("These belong to the world");
     await app.locator("[data-tab=colours]").click();
-    // what carries a rule keeps its colour
-    expect(await onPage(player, "c-health")).toBe("#ba1c21");
+    // what carries a rule keeps its hue, lighter where the dark asks for it
+    expect(await onPage(player, "c-health")).toBe("#da594f");
+    expect(await onPage(player, "c-wealth")).toBe("#c4ad2f");
     await player.locator(".sots-hero:not(.sots-foe)").screenshot({ path: `${SHOTS}/style-plain-hero.png` });
 
     // changed, it is a table of the GM's own; the shipped one is as it was

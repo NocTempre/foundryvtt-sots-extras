@@ -66,7 +66,7 @@
   padding: var(--sots-extras-space-2) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
   border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font: inherit;
   font-size: var(--sots-extras-text-14);
@@ -122,7 +122,7 @@
 .sots-extras.sots-dashboard :where(select) {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
   border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-16);
@@ -319,7 +319,7 @@
   padding: 0;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
   border-radius: 0;
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 
@@ -428,7 +428,7 @@
   min-width: 1rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-muted);
   border-radius: var(--sots-extras-corner-11);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-size: var(--sots-extras-text-12);
   line-height: 1;
@@ -466,7 +466,7 @@
 }
 
 .sots-extras.sots-dashboard .sots-clue-switches button[aria-pressed="false"] {
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 
@@ -746,7 +746,7 @@
   height: 100%;
   min-height: 0;
   border: 0;
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   object-fit: cover;
   object-position: top;
 }
@@ -827,7 +827,7 @@
 /* light paper in either Foundry theme, as the drawer's notes */
 .sots-extras.sots-dashboard .sots-screen-opening-field {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 
@@ -957,7 +957,7 @@
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
 }
 
 .sots-extras.sots-dashboard .sots-screen-tile .sots-screen-face img {
@@ -1014,7 +1014,7 @@
   padding: var(--sots-extras-space-4) var(--sots-extras-space-5);
   contain: size;
   overflow-y: auto;
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 
@@ -1133,7 +1133,7 @@
 .sots-extras.sots-dashboard .sots-screen-add-list input {
   flex: none;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 

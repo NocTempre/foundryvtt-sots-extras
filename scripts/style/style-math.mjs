@@ -63,23 +63,27 @@ export const START = /** @type {Style} */ ({
 });
 
 /**
- * The plain look, beside other systems: Foundry's own light sheets, dark
- * interface and letters, straight boxes, no frame in the colour of what a
- * window is about. The colours that mean something in the rules stay. The
- * colours are Foundry's own of v14, by the names of its style sheet.
+ * The plain look, beside other systems: the colours a window of Foundry's own
+ * has in a new world, read from Foundry 14.371 with no module on. Its light
+ * words on near-black, its letters, straight boxes, no frame in the colour of
+ * what a window is about. What marks something in the rules keeps its hue, and
+ * is lighter where it could not be read on the dark.
  */
 export const FOUNDRY = /** @type {Style} */ ({
-  // --background-color of its light sheets, --color-border-light-secondary, --color-light-1
-  "paper": "#d9d8c8", "paper-deep": "#c9c7b8", "field": "#f7f3e8",
-  // --color-text-dark-primary, --color-text-dark-tertiary, --color-light-1
-  "text": "#191813", "quiet": "#4b4a44", "cream": "#f7f3e8",
-  // --color-cool-5, --color-cool-4, --color-light-2
+  // a window, the line round it, a field
+  "paper": "#0b0a13", "paper-deep": "#302831", "field": "#302831",
+  // its words, a hint, a heading
+  "text": "#efe6d8", "quiet": "#9f8475", "cream": "#f7f3e8",
   "night": "#0b0a13", "night-soft": "#302831", "on-night": "#efe6d8",
-  // --color-warm-2, --color-border-highlight
-  "on-bar": "#f7f3e8", "focus": "#c9593f", "title": "#ff6400",
-  // headings and buttons: --color-border of its light theme
-  "ink": "#303260",
-  "box": "square", "banner": "straight", "tint": "neutral", "titles": "text", "frame": "none", "journals": "none", "window": "round", "pictures": "plain",
+  // a title bar's words, the ring round a field, a link
+  "on-bar": "#f7f3e8", "focus": "#c9593f", "title": "#ee9b3a",
+  // headings and page links in the colour of the words, and the title bar
+  "ink": "#efe6d8", "link": "#efe6d8", "bar": "#060509",
+  "health": "#da594f", "health1": "#c2433d", "health2": "#955547", "health3": "#815248",
+  "morale": "#4d7fc6", "morale1": "#456dbf", "morale2": "#536497", "morale3": "#4b5c8f",
+  "ally": "#2c7f67", "enemy": "#8f496d", "corruption": "#774a9e", "talent": "#3f57be", "foe": "#bf5f91", "good": "#67865c", "hero": "#596a26",
+  "group-warrior": "#635e5e", "group-general": "#8c5004",
+  "box": "square", "banner": "straight", "tint": "neutral", "titles": "text", "frame": "single", "journals": "none", "window": "round", "pictures": "plain",
   "bend": 6, "corner": 4, "line": 1, "edge": 1,
   "font-all": "foundry",
 });
@@ -167,6 +171,8 @@ const SHAPED = /** @type {Record<string, (style: Style) => Record<string, string
 
 /** The contrast an icon, a point or a control's line needs with what is behind it (WCAG 2.2, AA). */
 export const OUTLINED = 3;
+/** A warning, a missed target and a harder range, and the mark each goes with. */
+const DEEPENED = [["c-warn", "health"], ["c-miss", "health"], ["c-hard", "turn"]].map(([name, mark]) => [String(name), `var(--sots-extras-c-${mark})`]);
 /** How finely the brightness that needs a dark line is told; rounded down, so the line comes a little early. */
 const PALE_STEPS = 10_000;
 
@@ -180,7 +186,10 @@ export function styleVars(style, keys = Object.keys(START)) {
   const colors = Object.keys(PAGE_COLORS).filter((key) => asked.has(key)).map((key) => [`c-${key}`, String(style[key])]);
   const shapes = Object.entries(SHAPED).filter(([key]) => asked.has(key)).flatMap(([, make]) => Object.entries(make(style)));
   const pale = asked.has("paper") ? [["size-pale", String(Math.floor(((brightness(String(style.paper)) + GLARE) / OUTLINED - GLARE) * PALE_STEPS) / PALE_STEPS)]] : [];
-  return Object.fromEntries([...colors, ...shapes, ...pale].map(([name, value]) => [`--sots-extras-${name}`, value]));
+  const isDark = darkOf(style) === "paper";
+  // words styles/values.css makes darker than their mark to read on light paper are the mark itself on dark
+  const scheme = asked.has("paper") ? [["shape-scheme", isDark ? "dark" : "light"], ...(isDark ? DEEPENED : [])] : [];
+  return Object.fromEntries([...colors, ...shapes, ...pale, ...scheme].map(([name, value]) => [`--sots-extras-${name}`, value]));
 }
 
 /**
@@ -229,6 +238,9 @@ export function contrast(/** @type {string} */ a, /** @type {string} */ b) {
   return (Math.max(x, y) + GLARE) / (Math.min(x, y) + GLARE);
 }
 
+/** Which of a style's colours is its dark one: the words on light paper, or dark paper itself. */
+export const darkOf = (/** @type {Style} */ style) => (brightness(String(style.paper)) < brightness(String(style.text)) ? "paper" : "text");
+
 /** The contrast small words need (WCAG 2.2, AA). */
 export const READABLE = 4.5;
 /** A little over what is needed, for what rounding to a code takes. */
@@ -266,12 +278,13 @@ export function framed(color, light, dark) {
  * @param {Style} style a whole style
  */
 export const frameVars = (marks, style) => Object.fromEntries(Object.entries(marks).filter(([, color]) => isColor(color)).flatMap(([key, color]) => {
-  const { frame, title } = framed(color, String(style["on-bar"]), String(style.text));
-  return [[`--sots-extras-frame-${key}`, frame], [`--sots-extras-title-${key}`, title], [`--sots-extras-on-${key}`, standsOn(color, String(style.cream), String(style.text))]];
+  const dark = String(style[darkOf(style)]);
+  const { frame, title } = framed(color, String(style["on-bar"]), dark);
+  return [[`--sots-extras-frame-${key}`, frame], [`--sots-extras-title-${key}`, title], [`--sots-extras-on-${key}`, standsOn(color, String(style.cream), dark)]];
 }));
 
 /** Words, and what they stand on. */
-const ON = /** @type {Record<string, string>} */ ({ "text": "paper", "quiet": "paper", "cream": "ink", "on-night": "night", "on-bar": "bar" });
+const ON = /** @type {Record<string, string>} */ ({ "text": "paper", "quiet": "paper", "on-night": "night", "on-bar": "bar" });
 
 /**
  * How different two colours look, as marks and as window frames, whichever is less.
@@ -280,7 +293,7 @@ const ON = /** @type {Record<string, string>} */ ({ "text": "paper", "quiet": "p
  * @param {Style} style
  */
 export function apart(a, b, style) {
-  const frameOf = (/** @type {string} */ color) => channels(framed(color, String(style.cream), String(style.text)).frame);
+  const frameOf = (/** @type {string} */ color) => channels(framed(color, String(style.cream), String(style[darkOf(style)])).frame);
   const [mark, frame] = [difference(channels(a), channels(b)), difference(frameOf(a), frameOf(b))];
   return { all: Math.min(mark.all, frame.all), blind: Math.min(mark.blind, frame.blind) };
 }
@@ -292,7 +305,10 @@ export function apart(a, b, style) {
  * @param {Style} style
  */
 function alike(key, marks, style) {
-  const others = Object.entries(marks).filter(([other, color]) => other !== key && isColor(color)).map(([other, color]) => ({ other, ...apart(marks[key] ?? "", color, style) }));
+  // headings and links in the colour of the words mark nothing, and nor does the bar's while every frame has it
+  const isMark = (/** @type {string} */ one) => !(["ink", "link"].includes(one) && marks[one] === style.text) && !(one === "bar" && style.tint === "neutral");
+  if (!isMark(key)) return undefined;
+  const others = Object.entries(marks).filter(([other, color]) => other !== key && isMark(other) && isColor(color)).map(([other, color]) => ({ other, ...apart(marks[key] ?? "", color, style) }));
   return others.filter(({ all, blind }) => all < APART.all || blind < APART.blind).toSorted((a, b) => a.all - b.all)[0]?.other;
 }
 
@@ -321,6 +337,8 @@ export function styleWarnings(marks, started, style) {
     const near = isColor(color) && color !== started[key] ? alike(key, marks, style) : undefined;
     if (near) out[key] = { near };
   }
+  // words on a heading's band are light or dark, whichever reads better
+  if ("ink" in marks && style.cream !== START.cream && contrast(marks.ink ?? "", standsOn(marks.ink ?? "", String(style.cream), String(style[darkOf(style)]))) < READABLE) out.cream = { read: true };
   for (const words of Object.keys(ON)) if (style[words] !== START[words] && hard(words)) out[words] = { read: true };
   // headings and page links are words in the colour of their mark
   for (const words of ["ink", "link"]) if (words in marks && marks[words] !== started[words] && contrast(marks[words] ?? "", colors.paper) < READABLE) out[words] = { read: true };

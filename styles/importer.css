@@ -64,7 +64,7 @@
 
 .sots-extras.sots-importer .sots-importer-file button:not(.sots-importer-check, .sots-importer-label, .is-main):hover:not(:disabled),
 .sots-extras.sots-importer .sots-importer-buy:hover {
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   text-shadow: none;
 }
 
@@ -543,7 +543,7 @@
 .sots-extras.sots-importer .sots-importer-reading select {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
   border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 

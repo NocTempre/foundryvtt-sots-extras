@@ -130,7 +130,7 @@
   align-items: center;
   padding: var(--sots-extras-space-4) var(--sots-extras-space-8);
   background: var(--sots-extras-c-foe);
-  color: var(--sots-extras-cream, var(--sots-extras-c-cream));
+  color: var(--sots-extras-on-foe, var(--sots-extras-c-cream));
   font-size: var(--sots-extras-text-14);
   font-weight: 600;
 }

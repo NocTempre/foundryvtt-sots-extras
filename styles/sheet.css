@@ -20,7 +20,7 @@
   --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);
   --sots-extras-changed: var(--sots-extras-c-good);
   --sots-extras-link: var(--sots-extras-c-link);
-  --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-link) 70%, black);
+  --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-link) 70%, var(--sots-extras-c-text));
   --sots-extras-talent: var(--sots-extras-c-talent);
   --sots-extras-paper: var(--sots-extras-c-paper);
   --sots-extras-paper-deep: var(--sots-extras-c-paper-deep);
@@ -1911,7 +1911,7 @@
   border: 0;
   border-radius: 0;
   background: var(--sots-extras-c-desk-dim);
-  color: var(--sots-extras-c-slate);
+  color: var(--sots-extras-c-desk-text);
   font-family: inherit;
 }
 
@@ -2393,7 +2393,7 @@
 }
 
 .sots-extras .sots-tabs a:hover {
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
 }
 
 .sots-extras .sots-tabs a.active {
@@ -2434,7 +2434,7 @@
 }
 
 .sots-extras .sots-tabs.is-side a:hover:not(.active) {
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
 }
 
 .sots-extras .sots-tabs.is-side a.active {
@@ -2935,7 +2935,7 @@
   margin: var(--sots-extras-space-6) 0;
   padding: var(--sots-extras-space-6) var(--sots-extras-space-8);
   border-left: 3px solid var(--sots-extras-ink);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   font-size: var(--sots-extras-text-14);
 }
 

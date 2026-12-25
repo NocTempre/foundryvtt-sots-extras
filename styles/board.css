@@ -224,7 +224,7 @@
 .sots-extras.sots-board select {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
   border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
 
@@ -694,7 +694,7 @@
 .sots-extras.sots-board textarea {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   border-radius: 0;
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: var(--sots-extras-serif);
 }
@@ -973,7 +973,7 @@
   width: 2.5rem;
   height: 1.5rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   opacity: 1;
   text-align: center;

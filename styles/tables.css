@@ -21,7 +21,7 @@
 
 .sots-extras.sots-frame .sots-table thead th {
   padding: var(--sots-extras-space-2) var(--sots-extras-space-4);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
   text-shadow: none;
 }
 
@@ -29,7 +29,7 @@
 .sots-extras.sots-frame .sots-table td select,
 .sots-extras.sots-frame .sots-table td textarea {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-family: inherit;
 }

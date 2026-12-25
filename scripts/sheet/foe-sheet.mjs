@@ -19,7 +19,7 @@
  * It is the foe's card (foe-card.mjs), and Edit on the card turns its fields on
  * and off (the `locked` flag, which an import sets).
  */
-import { CIRCLES, TRACKS, lacksTrack } from "./layout.mjs";
+import { CIRCLES, FOE_NUMBERS, TRACKS, isUnfilled, lacksTrack } from "./layout.mjs";
 import { GENERAL_KEYS, changePools, entryOf, foeCard, foeField, foeItems, playFoe, setTrack } from "./foe-card.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { getTable } from "../rules/table-store.mjs";
@@ -36,7 +36,7 @@ import { namesView } from "../rules/names.mjs";
 import { onLinkSame, openSame, sameView } from "./same-person.mjs";
 import { effectField, setEffect } from "../rules/in-effect.mjs";
 import { addForm, dropForm, nameForm } from "../rules/foe-forms.mjs";
-import { int } from "../numbers.mjs";
+import { int, isTyped } from "../numbers.mjs";
 import { closestTo } from "../find.mjs";
 import { opensAt, sizeForFont } from "../window-size.mjs";
 
@@ -53,6 +53,23 @@ function altSaid(el) {
   if (part === "n") return el.value === "" ? null : Math.max(0, int(el.value));
   // the list a stat is picked in has no tick: its row starts off
   return part === "on" ? "checked" in el && el.checked : el.value;
+}
+
+/**
+ * Marks the numbers a submitted sheet fills in where the foe had none, and
+ * leaves out its stats still empty.
+ * @param {any} actor
+ * @param {any} data the form's values, nested; changed in place
+ * @returns {string[]} the keys now filled in
+ */
+function nowFilled(actor, data) {
+  const { resources = {}, stats = {} } = data.system ?? {};
+  const said = (/** @type {string} */ key) => (resources[key] ? [resources[key].value, resources[key].max] : [stats[key]]).some(isTyped);
+  const open = FOE_NUMBERS.filter((key) => isUnfilled(actor, key));
+  const filled = open.filter(said);
+  for (const key of open) if (!filled.includes(key)) Reflect.deleteProperty(stats, key);
+  for (const key of filled) foundry.utils.setProperty(data, `flags.${MODULE_ID}.unfilled.${key}`, false);
+  return filled;
 }
 
 /** The sheet of an `npc` actor. */
@@ -230,14 +247,15 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
    */
   _processFormData(event, form, formData) {
     const data = /** @type {any} */ (super._processFormData(event, form, formData));
+    const filled = nowFilled(this.document, data);
     const res = data.system?.resources;
     if (res) {
       // the low end typed on the sheet, else the one the foe keeps, else 0, where a foe is out of the fight
       const kept = /** @type {any} */ (this.document).system.resources ?? {};
       const low = (/** @type {any} */ r, /** @type {string} */ key) => (r.min !== undefined && r.min !== "" ? Math.min(0, int(r.min)) : Number(kept[key]?.min ?? CIRCLES.foeMin));
       for (const [key, r] of Object.entries(res)) {
-        // a track nobody has filled in stays unwritten
-        if (!kept[key] && !int(/** @type {any} */ (r).value) && !int(/** @type {any} */ (r).max) && low(r, key) === CIRCLES.foeMin) Reflect.deleteProperty(res, key);
+        // a track nobody has filled in stays unwritten; a 0 typed where it said unknown is a 0
+        if (!filled.includes(key) && !kept[key] && !int(/** @type {any} */ (r).value) && !int(/** @type {any} */ (r).max) && low(r, key) === CIRCLES.foeMin) Reflect.deleteProperty(res, key);
         else {
           const max = int(/** @type {any} */ (r).max);
           // a track given its first maximum is full

@@ -48,7 +48,7 @@
       <span class="sots-label">{{name}}</span>
       {{#if ../edit}}
       {{#unless none}}
-      <span class="sots-foe-of"><input type="number" name="system.resources.{{key}}.value" value="{{value}}" aria-label="{{name}}"> {{localize "SOTS-EXTRAS.FoeCard.Of"}} <input type="number" name="system.resources.{{key}}.max" value="{{max}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Max'}}"></span>
+      <span class="sots-foe-of"><input type="number" name="system.resources.{{key}}.value" value="{{value}}" {{#if unfilled}}placeholder="?"{{/if}} aria-label="{{name}}"> {{localize "SOTS-EXTRAS.FoeCard.Of"}} <input type="number" name="system.resources.{{key}}.max" value="{{max}}" {{#if unfilled}}placeholder="?"{{/if}} aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Max'}}"></span>
       <label class="sots-track-floor" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.FloorHint'}}"><span>{{localize "SOTS-EXTRAS.Foe.Floor"}}</span><input type="number" max="0" name="system.resources.{{key}}.min" value="{{min}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Foe.Floor'}}"></label>
       <label class="sots-per-hero" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.PerHeroHint'}}"><input type="checkbox" name="flags.sots-extras.foe.perHero.{{key}}" {{checked perHero}}> {{localize "SOTS-EXTRAS.Foe.PerHero"}}</label>
       {{#if scale}}<button type="button" class="sots-scale" data-action="scale" data-key="{{key}}" data-n="{{scale}}" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.ScaleHint' n=scale}}">×{{scale}}</button>{{/if}}
@@ -59,7 +59,7 @@
         {{#each pips}}<button type="button" class="sots-pip {{state}}" data-action="track" data-n="{{n}}" {{disabled ../../held}} aria-label="{{../name}} {{n}}"></button>{{/each}}
         {{#each below}}<i class="sots-bubble" data-band="{{band}}"></i>{{/each}}
       </span>
-      <span class="sots-xy"><input type="number" data-track-value="{{key}}" value="{{value}}" {{disabled ../held}} aria-label="{{name}}"><span>/{{max}}</span></span>
+      <span class="sots-xy">{{#if unfilled}}<input type="number" min="0" data-unfilled="{{key}}" placeholder="?" {{disabled ../held}} aria-label="{{name}}">{{else}}<input type="number" data-track-value="{{key}}" value="{{value}}" {{disabled ../held}} aria-label="{{name}}"><span>/{{max}}</span>{{/if}}</span>
       {{/if}}
     </div>
     {{/each}}
@@ -85,8 +85,8 @@
   <div class="sots-statbox">
     <span class="sots-mini top-left">Threshold</span><span class="sots-mini top-right">Armor</span>
     {{#each box}}
-    {{#if ../edit}}<input type="number" min="0" name="system.stats.{{key}}" value="{{value}}" {{disabled none}} aria-label="{{label}}">
-    {{else}}<output aria-label="{{label}}" data-stat="{{key}}" {{#if changed}}class="is-changed" data-tooltip="{{changed}}"{{/if}}>{{value}}</output>{{/if}}
+    {{#if ../edit}}<input type="number" min="0" name="system.stats.{{key}}" value="{{value}}" {{#if unfilled}}placeholder="?"{{/if}} {{disabled none}} aria-label="{{label}}">
+    {{else}}<output aria-label="{{label}}" data-stat="{{key}}" {{#if changed}}class="is-changed" data-tooltip="{{changed}}"{{/if}}>{{#if (and unfilled (not ../held))}}<input type="number" min="0" data-unfilled="{{key}}" placeholder="?" aria-label="{{label}}">{{else}}{{value}}{{/if}}</output>{{/if}}
     {{/each}}
     <span class="sots-mini bottom-left">Threshold</span><span class="sots-mini bottom-right">Grit</span>
   </div>

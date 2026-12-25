@@ -16,3 +16,9 @@ export const int = (value) => Math.trunc(Number(value) || 0);
  * @param {unknown} value
  */
 export const whole = (value) => Math.max(0, int(value));
+
+/**
+ * Whether a number field was filled in: a 0 is, an empty box is not.
+ * @param {unknown} value
+ */
+export const isTyped = (value) => value !== null && value !== undefined && value !== "";

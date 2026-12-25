@@ -142,6 +142,23 @@ export const TRACKS = [
  */
 export const lacksTrack = (actor, track) => Boolean(actor?.flags?.["sots-extras"]?.foe?.none?.[track]);
 
+/** What a foe is printed with: its tracks and its stats, by their keys. */
+export const FOE_NUMBERS = [...TRACKS.flatMap((x) => [x.key, x.threshold, x.soak]), "alertness", "stealth"];
+/** What stands where a number nobody has filled in would. */
+export const UNFILLED = "?";
+
+/**
+ * Whether nobody has filled in this number of a foe a book only names: it
+ * reads as unknown, where a 0 typed for it is a 0.
+ * @param {any} actor
+ * @param {string} key a track's or a stat's
+ */
+export function isUnfilled(actor, key) {
+  if (!actor?.flags?.["sots-extras"]?.unfilled?.[key]) return false;
+  const { resources, stats } = actor.system;
+  return ![resources?.[key]?.max, resources?.[key]?.value, stats?.[key]?.value ?? stats?.[key]].some(Number);
+}
+
 /**
  * The blank sheet's own groups as rows of the ability groups table: the seed
  * of the organization the GM may change (scripts/rules/tables/abilityGroups.mjs).

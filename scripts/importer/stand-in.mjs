@@ -4,6 +4,7 @@
  * world has the other book, its numbers come in on the same foe, so whatever
  * points to it still does. What the GM wrote in it by then stays.
  */
+import { FOE_NUMBERS } from "../sheet/layout.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { BOOKS_SOLD } from "./books.mjs";
 import { fieldsOf, importOf, markedKeys } from "./keep.mjs";
@@ -33,7 +34,7 @@ function blankOf(book, { key, name, of, page }) {
     type: "npc",
     // a new foe has no Threshold (register.mjs), where the system's own data starts at one: said here, both start alike
     system: { notes: t("Note", { page, book: sold?.label ?? "" }), stats: { hitThreshold: 0 } },
-    flags: { [MODULE_ID]: { import: { id: `${book.id}.${key}`, book: book.id }, standIn: { of, page } } },
+    flags: { [MODULE_ID]: { import: { id: `${book.id}.${key}`, book: book.id }, standIn: { of, page }, unfilled: Object.fromEntries(FOE_NUMBERS.map((n) => [n, true])) } },
   };
 }
 
@@ -95,6 +96,7 @@ async function fill(actor, foe, keeper) {
   const items = source.items.filter((/** @type {any} */ i) => !has.has(`${i.type}|${i.name}`));
   if (items.length) await actor.createEmbeddedDocuments("Item", items);
   await actor.unsetFlag(MODULE_ID, "standIn");
+  await actor.unsetFlag(MODULE_ID, "unfilled");
 }
 
 /**

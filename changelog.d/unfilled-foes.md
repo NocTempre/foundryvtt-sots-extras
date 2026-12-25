@@ -1,0 +1,1 @@
+- A foe a book names but does not print shows "?" for each number nobody has filled in, where it showed 0, and the GM types the number there.

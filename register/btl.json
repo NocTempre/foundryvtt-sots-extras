@@ -2710,9 +2710,9 @@
      "asks":[
       {
        "kind":"each",
-       "keys":[{"op":"pick","page":101,"box":{"x0":40,"y0":355.4,"x1":300,"y1":357.4},"word":8,"key":"morale"}],
-       "difficulty":{"op":"number","page":101,"box":{"x0":40,"y0":355.4,"x1":300,"y1":357.4},"word":6,"split":true},
-       "damage":{"op":"text","page":101,"box":{"x0":40,"y0":355.4,"x1":300,"y1":357.4},"word":8,"split":true},
+       "keys":[{"op":"pick","page":101,"box":{"x0":40,"y0":354.4,"x1":300,"y1":356.4},"word":8,"key":"morale"}],
+       "difficulty":{"op":"number","page":101,"box":{"x0":40,"y0":354.4,"x1":300,"y1":356.4},"word":6,"split":true},
+       "damage":{"op":"text","page":101,"box":{"x0":40,"y0":354.4,"x1":300,"y1":356.4},"word":8,"split":true},
        "track":"morale",
        "leaves":"btl-effect1"
       }

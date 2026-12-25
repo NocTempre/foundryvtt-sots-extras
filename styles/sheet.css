@@ -403,7 +403,7 @@
   border: var(--sots-extras-size-line) solid var(--sots-extras-text, var(--sots-extras-c-text));
   border-radius: 50%;
   background: var(--sots-extras-c-uses);
-  color: var(--sots-extras-text, var(--sots-extras-c-text));
+  color: var(--sots-extras-on-uses, var(--sots-extras-c-text));
   font-size: var(--sots-extras-text-14);
   line-height: 1;
   vertical-align: middle;

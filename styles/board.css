@@ -468,6 +468,7 @@
 }
 
 .sots-extras.sots-roll-dialog .sots-sum .sots-sum-final input {
+  padding-inline: var(--sots-extras-space-4);
   font-size: var(--sots-extras-text-18);
   font-weight: 700;
 }
@@ -606,6 +607,7 @@
 
 .sots-extras.sots-board .sots-sum .sots-sum-final input::placeholder {
   color: inherit;
+  font-size: var(--sots-extras-text-15);
   opacity: 0.85;
 }
 

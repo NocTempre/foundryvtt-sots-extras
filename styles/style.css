@@ -521,8 +521,6 @@
   grid-auto-rows: max-content;
   gap: var(--sots-extras-space-6);
   align-content: start;
-  overflow-y: auto;
-  min-height: 0;
   padding: var(--sots-extras-space-10) 0;
 }
 

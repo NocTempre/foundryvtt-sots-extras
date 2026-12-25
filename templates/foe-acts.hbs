@@ -3,7 +3,7 @@
   {{#if edit}}
   <div class="sots-foe-line sots-foe-attacks">
     <b>{{localize "SOTS-EXTRAS.Foe.Attacks"}}</b>
-    <div class="sots-foe-rows" data-list-name="attack">
+    <div class="sots-foe-rows" data-list-name="attack" data-endless>
       {{#each attacks}}
       <div class="sots-foe-attack" data-entry="{{id}}" data-attack="{{ability}}">
         <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
@@ -21,7 +21,7 @@
   </div>
   <div class="sots-foe-line sots-specials">
     <b>{{localize "SOTS-EXTRAS.Foe.Specials"}}</b>
-    <div class="sots-foe-rows" data-list-name="special">
+    <div class="sots-foe-rows" data-list-name="special" data-endless>
       {{#each specials}}
       <div class="sots-special" data-entry="{{id}}">
         <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>

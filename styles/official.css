@@ -47,7 +47,6 @@
   align-self: start;
   max-height: 100%;
   margin: 0;
-  overflow: auto;
 }
 
 .sots-extras .sots-official-page img {
@@ -69,9 +68,7 @@
 }
 
 .sots-extras .sots-official-side {
-  min-height: 0;
   padding-right: var(--sots-extras-space-8);
-  overflow-y: auto;
 }
 
 .sots-extras.sots-official h3 {
@@ -369,7 +366,6 @@
   max-height: 22rem;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 

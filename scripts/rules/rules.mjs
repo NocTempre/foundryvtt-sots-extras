@@ -281,8 +281,8 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
 
   /** The frame, then a part to each group down the side: a row added to a table draws its group alone. */
   static PARTS = {
-    ...partsOf("rules", ["sheets", "off"]),
-    ...Object.fromEntries(RULE_PAGES.map(({ id }) => [id, { template: `modules/${MODULE_ID}/templates/rules-side.hbs`, scrollable: [""] }])),
+    ...partsOf("rules", ["sheets", "off"], { off: ["ul"] }),
+    ...Object.fromEntries(RULE_PAGES.map(({ id, pages }) => [id, { template: `modules/${MODULE_ID}/templates/rules-side.hbs`, scrollable: ["", ...pages.flatMap(({ tables = [] }) => tables.map((table) => `fieldset[data-table="${table}"]`))] }])),
   };
 
   static TABS = {

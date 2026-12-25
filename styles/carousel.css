@@ -153,10 +153,6 @@
   filter: grayscale(0.7);
 }
 
-.sots-extras.sots-carousel .is-hidden .sots-carousel-face {
-  border-style: dashed;
-}
-
 .sots-extras.sots-carousel .is-defeated .sots-carousel-name {
   text-decoration: line-through;
 }

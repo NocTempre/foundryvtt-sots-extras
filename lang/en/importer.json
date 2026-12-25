@@ -269,6 +269,7 @@
       "Left": "Left out, or not read in full",
       "Tab": {
         "books": "Books",
+        "articles": "Articles",
         "report": "Report",
         "inspect": "Inspect"
       },

@@ -307,8 +307,8 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
 
   /** The frame, then what it holds: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
-    sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body"] },
-    ...Object.fromEntries(["who", "tracks", "effects", "investigative", "general", "side", "buckets", "gear", "spheres", "afflictions", "glyphs", "clues", "description", "corruption", "names", "journal", "lifestyle"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
+    sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body", ".sots-pane", ".sots-pane + .sots-pane", ".is-journal"] },
+    ...Object.fromEntries(["who", "tracks", "effects", "investigative", "general", "side", "buckets", "gear", "spheres", "afflictions", "glyphs", "clues", "description", "corruption", "names", "journal", "lifestyle"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs`, scrollable: ["[data-endless]"] }])),
   };
 
   /** The page tabs under the sheet's fixed top; the full layout shows every page at once. */

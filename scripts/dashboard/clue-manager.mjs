@@ -214,7 +214,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     },
   });
 
-  static PARTS = partsOf("clue-manager", ["head", "chains", "panel", "exits", "groups"], { frame: [""], chains: [".sots-chains"] });
+  static PARTS = partsOf("clue-manager", ["head", "chains", "panel", "exits", "groups"], { frame: [".sots-manage-list"], chains: [".sots-chains"] });
 
   /** The scene listed, by its number, or the clues in none. */
   /** @type {number|"loose"|null} */

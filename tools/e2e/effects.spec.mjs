@@ -4,7 +4,7 @@
  * ending when its time is up, and the sheet's own numbers never written. With
  * made-up rules values; what the spec made is deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
 const NAME = "sots-extras effects";
@@ -165,6 +165,7 @@ test("what is in effect shows on the hero's sheet and on their tile on the scene
     // the player's sheet: the + puts one on, its number is typed over
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true, position: { left: 20, top: 10, width: 900, height: 700 } }), ids[0]);
     const sheet = player.locator(".sots-hero:not(.sots-foe)");
+    await toTab(sheet, "general");
     const row = sheet.locator(".sots-in-effect");
     await row.locator("[data-add-effect]").selectOption({ label: "Health Threshold" });
     const raise = row.locator(".sots-effect", { hasText: "Health Threshold" });

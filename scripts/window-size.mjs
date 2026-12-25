@@ -15,17 +15,19 @@ export const HEIGHTS = Object.freeze({ low: 520, tall: 706, full: 1000 });
 export const DRAWER = Object.freeze({ opens: 272, least: 200, most: 640 });
 
 /**
- * How small a user may make a window, the first that fits it: what always stays in sight.
- * @type {readonly {of: string, width: number, height?: number}[]}
+ * How narrow a user may make a window, the first that fits it; one not named
+ * here, slim. Its page stands whole there too, so how short follows from what
+ * the page holds (`holdPage` in scripts/frame.mjs).
+ * @type {readonly {of: string, width: number}[]}
  */
 export const LEAST = Object.freeze([
-  { of: ".sots-foe", width: 480 },
-  { of: ".sots-hero", width: 480, height: 512 },
+  { of: ".is-mini, .sots-foe", width: WIDTHS.note },
+  { of: ".sots-hero", width: WIDTHS.wide },
   { of: ".sots-roll-dialog", width: 416 },
 ]);
 
 /** The most a window opens at: the widest above, and its share of the screen's height, so that Foundry's smallest screen still shows what is round it. */
-const MOST = 0.92;
+export const MOST = 0.92;
 export const TALLEST = `${MOST * 100}vh`;
 
 /** @typedef {keyof typeof WIDTHS} Width */

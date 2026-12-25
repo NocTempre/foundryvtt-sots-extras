@@ -6,7 +6,7 @@
  * tested without being told against whom, has a bonus against a disease,
  * carries too much, and meets a hazard the GM added. Made-up names and numbers; all it made is deleted.
  */
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { expect, test, toPageOf, toTab } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -201,6 +201,7 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
 
     await test.step("86.17: a hero's bonus against a disease, typed by hand, helps the test it brings", async () => {
       await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true, position: { left: 20, top: 10, width: 900, height: 700 } }), ids.actors.hero);
+      await toTab(gm.locator(".sots-hero:not(.sots-foe)"), "general");
       const effects = gm.locator(".sots-hero:not(.sots-foe) .sots-in-effect");
       await effects.locator("[data-add-effect]").selectOption({ label: "Custom" });
       await dialog(gm).locator("[name=label]").fill("Made-up tonic");

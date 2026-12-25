@@ -393,6 +393,11 @@
         "track": "{name} {n}",
         "threshold": "{name} Threshold {n}",
         "bonus": "{name} +{n}"
+      },
+      "Tab": {
+        "numbers": "Numbers",
+        "acts": "Attacks and specials",
+        "notes": "Notes"
       }
     },
     "Card": {

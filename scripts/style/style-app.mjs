@@ -41,7 +41,8 @@ const SHAPES = [{ frames: ["tint", "titles", "frame", "edge", "bend", "inside", 
  * @returns {string}
  */
 function tabOf(/** @type {string} */ key) {
-  if (key.startsWith("art-") || Object.values(PAGE).some((group) => key in group)) return "paper";
+  if (key === "title" || key.startsWith("art-")) return "pictures";
+  if (Object.values(PAGE).some((group) => key in group)) return "paper";
   return key in START ? "shapes" : "colours";
 }
 
@@ -74,7 +75,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
 
   static PARTS = partsOf("style", ["tabs", "pane", "foot"], { pane: [""] });
 
-  static TABS = { primary: { initial: "colours", tabs: ["colours", "paper", "shapes"].map((id) => ({ id, label: `SOTS-EXTRAS.Style.Tab.${id}` })) } };
+  static TABS = { primary: { initial: "colours", tabs: ["colours", "paper", "pictures", "shapes"].map((id) => ({ id, label: `SOTS-EXTRAS.Style.Tab.${id}` })) } };
 
   #draft = worldDraft();
   #start = /** @type {Draft} */ (startingDraft());

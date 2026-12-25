@@ -1,4 +1,4 @@
-<ul class="sots-picker-grid">
+<ul class="sots-picker-grid" data-endless>
   {{#each entries}}
   <li><button type="button" class="sots-picker-thumb {{#if on}}is-on{{/if}}" data-action="pick" data-path="{{path}}" aria-pressed="{{on}}" title="{{kind}}, {{label}}"><img src="{{path}}" alt="{{kind}}"></button></li>
   {{/each}}

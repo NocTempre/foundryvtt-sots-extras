@@ -2,7 +2,7 @@
  * The list on an item's own window of what it does to ranks and points
  * (rules/ranks-math.mjs): its one home, filled in by an import or by hand. It
  * stands above the fields of GUMSHOE's equipment sheet, whose window the
- * module does not own, and of a weapon's.
+ * module does not own, and on the first page of a weapon's.
  */
 import { MODULE_ID } from "./pack.mjs";
 import { abilityGroups } from "./ability-groups.mjs";
@@ -92,7 +92,10 @@ function draw(app, element) {
   if (field) /** @type {HTMLElement|null} */ (box.querySelector(field))?.focus();
   if (old) return;
   listen(app, box);
-  element.querySelector(".window-content")?.before(box);
+  // on the first page of a window with pages, under that page's own fields; else over the window's
+  const page = element.querySelector(".sots-clue-body > .tab");
+  if (page) page.append(box);
+  else element.querySelector(".window-content")?.before(box);
 }
 
 /**

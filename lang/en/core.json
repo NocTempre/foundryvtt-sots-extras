@@ -26,6 +26,7 @@
     "Frame": {
       "Edit": "Edit",
       "Leave": "Close without saving?",
+      "Unseen": "Hidden",
       "LeaveSure": "What you changed in this window is not saved yet. Close it and lose the changes?"
     },
     "Divider": {

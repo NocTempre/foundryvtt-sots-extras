@@ -35,8 +35,9 @@
       },
       "Tab": {
         "colours": "Colours",
-        "paper": "Paper, words and pictures",
-        "shapes": "Shapes and lettering"
+        "paper": "Paper and words",
+        "shapes": "Shapes and lettering",
+        "pictures": "Pictures"
       },
       "Band": {
         "0": "Top",

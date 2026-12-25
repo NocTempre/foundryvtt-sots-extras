@@ -4,6 +4,7 @@
 import { followBuy } from "./buy.mjs";
 import { showFor } from "./board-parts.mjs";
 import { followSaves } from "./board-save.mjs";
+import { settleAll } from "../locks.mjs";
 import { esc } from "../text.mjs";
 import { pairTrack, refresh, standsFor } from "./board-follow.mjs";
 
@@ -44,6 +45,7 @@ export async function ask(title, content, ok, others = {}, { board: asBoard = tr
       const el = /** @type {HTMLInputElement|HTMLSelectElement|null} */ (form.querySelector(`[name="${name}"]`));
       if (el) el.value = value;
     }
+    settleAll(form);
     if (track) pairTrack(track);
     return /** @type {any} */ (answers(form));
   }
@@ -68,6 +70,7 @@ export async function ask(title, content, ok, others = {}, { board: asBoard = tr
           offers.find((m) => m.action === button.dataset.menu)?.onClick();
         });
       }
+      settleAll(dialog.element);
       const track = dialog.element.querySelector("select[name=track]");
       if (track) pairTrack(track);
       const form = dialog.element.querySelector("form");

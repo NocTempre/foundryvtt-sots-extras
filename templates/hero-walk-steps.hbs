@@ -10,7 +10,7 @@
         {{else}}
         {{#with zero.ancestry}}
         <div class="sots-walk-pick"><span>{{localize "SOTS-EXTRAS.Sheet.Ancestry"}}</span>
-          <select name="ancestry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Ancestry'}}" {{#if locked}}disabled{{/if}}>{{> sotsWalkRuns}}</select></div>
+          {{#sotsLock locked open=forced}}<select name="ancestry" data-back="{{off}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Ancestry'}}">{{> sotsWalkRuns}}</select>{{/sotsLock}}</div>
         {{#if gives}}{{> sotsWalkGives}}{{/if}}
         {{#if design}}<button type="button" class="sots-walk-do" data-action="design" data-kind="ancestry">{{localize "SOTS-EXTRAS.Walk.Design"}}</button>{{/if}}
         {{/with}}

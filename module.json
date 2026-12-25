@@ -44,6 +44,7 @@
     "styles/values.css",
     "styles/sots-extras.css",
     "styles/frame.css",
+    "styles/locks.css",
     "styles/journal.css",
     "styles/sheet.css",
     "styles/importer.css",
@@ -217,6 +218,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/lifestyle.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/lock.json"
     },
     {
       "lang": "en",

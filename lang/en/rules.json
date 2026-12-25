@@ -1093,7 +1093,6 @@
       "GhostOwn": "The ghost's own",
       "BodyLends": "The body's",
       "Part": "Part them",
-      "AllStays": "All of it stays with the ghost",
       "staysOf": "Ranks of {name} that stay with the ghost",
       "GoneMore": "General ranks lost for good. Slide {n} more.",
       "GoneAll": "General ranks lost for good.",

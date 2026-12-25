@@ -1,0 +1,78 @@
+/* A control that can't be changed now: the same control, greyed, with its reason beside it (scripts/locks.mjs). */
+.sots-extras .sots-lock {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sots-extras-space-4) var(--sots-extras-space-6);
+  min-width: 0;
+}
+
+.sots-extras .sots-lock > fieldset {
+  display: contents;
+}
+
+/* greyed, not hidden: what is marked in it still reads */
+.sots-extras .sots-lock:not(.is-open) > fieldset > * {
+  opacity: var(--sots-extras-shape-off);
+  pointer-events: none;
+}
+
+.sots-extras .sots-lock > small,
+.sots-extras .sots-lock-after > small {
+  color: var(--sots-extras-ink);
+  font-size: var(--sots-extras-text-12);
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.sots-extras .sots-lock-after {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sots-extras-space-4);
+}
+
+/* the GM's way in, and back */
+.sots-extras button.sots-lock-key {
+  flex: none;
+  width: var(--sots-extras-size-tap);
+  min-width: var(--sots-extras-size-tap);
+  height: var(--sots-extras-size-tap);
+  min-height: var(--sots-extras-size-tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--sots-extras-ink);
+  font-size: var(--sots-extras-text-12);
+}
+
+/* a switch keeps its place at the end of its row, the reason before it */
+.sots-extras .sots-option > .sots-lock {
+  flex-flow: row-reverse nowrap;
+  text-align: right;
+}
+
+/* a row of a board, locked whole: it keeps its width, the reason after it */
+.sots-extras.sots-board .sots-soul-locked > .sots-lock {
+  display: grid;
+  grid-template-columns: 1fr 4rem var(--sots-extras-size-tap);
+}
+
+.sots-extras.sots-board .sots-soul-locked > .sots-lock > fieldset {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* a face with its reason under it */
+.sots-extras.sots-board .sots-who .sots-lock {
+  flex-flow: column nowrap;
+}
+
+/* the pips stand closer, to leave room for the reason */
+.sots-extras.sots-board .sots-lock .sots-soul .sots-split-row {
+  --sots-extras-step: min(1.125rem, calc(13rem / var(--sots-extras-of, 1)));
+}

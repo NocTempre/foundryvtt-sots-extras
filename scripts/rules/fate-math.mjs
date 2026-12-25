@@ -2,7 +2,7 @@
 import { whole } from "../numbers.mjs";
 
 /** @typedef {{id: string, kind: string, name: string, rating: number}} Ranked an ability a hero has ranks in, and the kind its points stay in */
-/** @typedef {{from: string, to: string, points: unknown}} Move */
+/** @typedef {{from: string, to: string, points: unknown, forced?: boolean}} Move forced: the GM moves them between two kinds, by hand */
 
 /**
  * What each ability comes to once ranks have moved.
@@ -13,10 +13,10 @@ import { whole } from "../numbers.mjs";
 export function movedRanks(abilities, moves) {
   /** @type {Map<string, number>} */
   const by = new Map();
-  for (const { from, to, points } of moves) {
+  for (const { from, to, points, forced } of moves) {
     const [a, b] = [from, to].map((id) => abilities.find((x) => x.id === id));
     const n = whole(points);
-    if (!a || !b || a === b || a.kind !== b.kind || !n) continue;
+    if (!a || !b || a === b || (a.kind !== b.kind && !forced) || !n) continue;
     by.set(a.id, (by.get(a.id) ?? 0) - n);
     by.set(b.id, (by.get(b.id) ?? 0) + n);
   }

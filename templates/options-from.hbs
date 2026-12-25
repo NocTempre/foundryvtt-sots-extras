@@ -7,7 +7,7 @@
   {{#each from.rows}}
   <div class="sots-option {{#if on}}is-on{{/if}}" data-option="{{key}}">
     <span {{#if more}}data-tooltip="{{more}}"{{/if}}><b>{{name}}</b><small>{{hint}}</small></span>
-    {{#if imported}}<input type="checkbox" role="switch" name="{{key}}" aria-label="{{turn}}" {{#if on}}checked{{/if}}>{{/if}}
+    {{#sotsLock why open=on}}<input type="checkbox" role="switch" name="{{key}}" data-back="false" aria-label="{{turn}}" {{#if on}}checked{{/if}}>{{/sotsLock}}
   </div>
   {{/each}}
 </section>

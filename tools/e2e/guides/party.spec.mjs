@@ -1,5 +1,5 @@
 /** The guide's pages on the party and on what a point buys walked as written, with the actors read back. */
-import { expect, HERO, playing, test, walkGuide } from "./party.mjs";
+import { expect, HERO, ownFactions, playing, test, walkGuide } from "./party.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 
@@ -22,6 +22,7 @@ test("party: make the party", async ({ gm }) => {
 
 test("party: see where the heroes stand", async ({ gm }) => {
   await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).setFlag("sots-extras", "sheet", { allegiances: [{ id: "a", name: "Example guild", side: "for", rating: 2, pool: 2, unranked: 1 }, { id: "b", name: "Example rivals", side: "against", rating: 1, pool: 1, unranked: 1 }] }), HERO);
+  await ownFactions(gm, "Example guild");
   await playing(gm, [HERO]);
   await walkGuide(gm, "party", "see-where-the-heroes-stand");
   await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "sheet").allegiances[0].pool, HERO)).toBe(1);

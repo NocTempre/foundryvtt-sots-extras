@@ -121,6 +121,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       }
       await app.locator("[data-action=tab][data-tab=books]").click();
       await expect(lf.locator(".sots-importer-when")).toBeVisible();
+      // the book's cover, not a chapter's banner
+      await expect(lf.locator(".sots-importer-spine img")).toHaveAttribute("src", /lf-art1\.webp$/u);
       if (round === 1) await gm.screenshot({ path: "aia-tmp/shots/session/importer.png" });
       if (round === 1) {
         // play spends a point before the second import, which must keep it spent
@@ -242,7 +244,10 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       return page.id;
     });
     const journalSheet = gm.locator(".journal-entry.sots-journal");
-    await expect(journalSheet.locator(".sots-journal-ribbon")).toBeVisible();
+    const ribbon = journalSheet.locator(".sots-journal-ribbon");
+    await expect(ribbon).toBeVisible();
+    // in its own shape, so no bars stand beside it
+    await expect.poll(() => ribbon.evaluate((/** @type {HTMLImageElement} */ i) => Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight))).toBeLessThan(0.05);
     await expect(journalSheet.locator(`.journal-entry-page.sots-handout[data-page-id="${handoutId}"] img`)).toBeVisible();
     await gm.screenshot({ path: "aia-tmp/shots/session/journal.png" });
     await gm.evaluate(() => /** @type {any} */ (game).journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") === "lf").sheet.close());

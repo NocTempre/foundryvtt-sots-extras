@@ -298,6 +298,15 @@ export async function onPortrait() {
 }
 
 /**
+ * The picker for an item's picture, kept whole, for the actions of its sheet.
+ * @this {any}
+ */
+export async function onPicture() {
+  const item = this.document;
+  if (this.isEditable) await openPicker({ id: `sots-extras-picker-${item.id}`, title: t("Slot.Item"), target: String(item.name), current: String(item.img ?? ""), note: "", use: (path) => item.update({ img: path }) });
+}
+
+/**
  * Opens the picker for an imported journal's header.
  * @param {any} journal
  */

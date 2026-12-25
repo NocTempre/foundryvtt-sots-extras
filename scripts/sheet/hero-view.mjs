@@ -29,7 +29,7 @@ import { getTable, paletteColor } from "../rules/table-store.mjs";
 import { bandOf, edgesOf } from "../rules/bands.mjs";
 import { advanceRow, spendsOffered } from "./advance.mjs";
 import { goodFor, temporaryOf } from "./temporary.mjs";
-import { sorceryRanks, countsOf, professionOf } from "./hero-build.mjs";
+import { capOf, sorceryRanks, countsOf, professionOf } from "./hero-build.mjs";
 import { lifeContext } from "./lifestyle.mjs";
 import { factionsFor } from "./factions.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
@@ -245,9 +245,6 @@ function weaponLine(weapon) {
   const n = Number(weapon.system.damage.modifier) || 0;
   return { id: String(weapon.id), label: `${weapon.name} ${n < 0 ? n : `+${n}`}` };
 }
-
-/** The most ranks an Investigative ability may have without the GM's word: its own, else the rules'; null while neither says. */
-const capOf = (/** @type {any} */ item) => item.getFlag(MODULE_ID, "cap") ?? rulesValues().investigativeCap ?? null;
 
 /** What a hero hides a weapon with. */
 export const stealthOf = (/** @type {any} */ actor) => actor.items.find((/** @type {any} */ i) => i.type === "generalAbility" && abilityKey(i, MODULE_ID) === "stealth");

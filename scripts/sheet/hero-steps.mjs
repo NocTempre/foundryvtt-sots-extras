@@ -20,7 +20,7 @@ const LINES = /** @type {Record<string, string[]>} */ ({ investigative: ["invest
  * @property {string} profession as typed, or blank
  * @property {string} adjectives as typed
  * @property {boolean} named whether the hero has a name of its own
- * @property {{ranks: number, both: boolean, spheres: Count, aimed: boolean, learned: boolean}} sorcery the ranks that give it, whether more than one ability does, the Spheres written down, whether Sorcery's target is picked, and how it was learned
+ * @property {{ranks: number, both: boolean, cast: number, spheres: Count, aimed: boolean, learned: boolean}} sorcery the ranks that give it, whether more than one ability does, the ranks of Sorcery itself, the Spheres written down, whether Sorcery's target is picked, and how it was learned
  * @property {Count & {unmet: number}} languages those named, and how many ask for ranks the hero lacks
  * @property {Fixed[]} thresholds Health's and Morale's
  * @property {Fixed[]} grit the hero's own
@@ -57,7 +57,7 @@ function linesFor(check, facts, tally) {
   const count = (/** @type {string} */ key, /** @type {Count} */ { have, of }) => (of === null ? [] : [{ key, have, of }]);
   return [
     ...(mayHold(LINES, check) ?? []).flatMap((key) => tally.filter((l) => l.key === key)),
-    ...(check === "sorcery" && (facts.sorcery.ranks || facts.sorcery.spheres.of) ? count("spheres", facts.sorcery.spheres).map((l) => ({ ...l, both: facts.sorcery.both })) : []),
+    ...(check === "sorcery" && (facts.sorcery.ranks || facts.sorcery.spheres.of || facts.sorcery.spheres.have) ? count("spheres", facts.sorcery.spheres).map((l) => ({ ...l, both: facts.sorcery.both })) : []),
     ...(check === "investigative" ? count("languages", facts.languages) : []),
   ];
 }
@@ -79,11 +79,12 @@ function fixedStand(fixed) {
  * @param {Facts["sorcery"]} sorcery
  * @returns {Stands}
  */
-function sorceryStands({ ranks, both, spheres, aimed, learned }) {
-  if (!ranks && !spheres.of) return { state: "done" };
+function sorceryStands({ ranks, both, cast, spheres, aimed, learned }) {
   if (both) return { state: "over" };
   const more = spheres.of === null ? 0 : spheres.of - spheres.have;
   if (more) return { state: more < 0 ? "over" : "left", n: Math.abs(more) };
+  // Sorcery takes a rank of what gives it (p. 40)
+  if (!ranks && cast) return { state: "unmet" };
   return { state: !ranks || (aimed && learned) ? "done" : "empty" };
 }
 

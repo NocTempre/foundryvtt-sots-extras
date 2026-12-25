@@ -278,7 +278,8 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
     await here.locator('[name$=".rating"]').fill("2");
     await here.locator('[name$=".rating"]').blur();
     await expect.poll(async () => (await of(made.hero)).sides).toEqual([["Lamp Wardens", "for", 2, 2]]);
-    await expect(here.locator('[name="allegiance.new.for"]')).toHaveCount(0);
+    // the Investigative points left may go to one more
+    await expect(here.locator('[name="allegiance.new.for"]')).toHaveCount(1);
     // the mark outlives the sheet's own redraw
     await expect(sheet.locator(".sots-allegiances")).toHaveClass(/sots-walk-here/u);
     await player.screenshot({ path: `${SHOTS}/4-allegiances.png` });

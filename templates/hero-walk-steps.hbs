@@ -48,7 +48,7 @@
           {{#if title}}<h4>{{sotsIcon group=group}} {{title}}</h4>{{/if}}
           {{#each fields}}<label><span>{{label}}</span>
             {{#if options}}<select name="{{name}}">{{#each options}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
-            {{else if number}}<input type="number" min="0" step="1" name="{{name}}" value="{{value}}">
+            {{else if number}}<input type="number" min="0" step="1" name="{{name}}" value="{{value}}">{{#if over}}<em class="sots-over">{{over}}</em>{{/if}}
             {{else}}<input type="text" name="{{name}}" value="{{value}}">{{/if}}
             {{#if tick}}<input type="checkbox" name="{{tick.name}}" {{#if tick.on}}checked{{/if}} aria-label="{{tick.label}}" data-tooltip>{{/if}}</label>{{/each}}
         </div>{{/each}}

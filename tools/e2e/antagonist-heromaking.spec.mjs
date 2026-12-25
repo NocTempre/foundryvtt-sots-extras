@@ -97,7 +97,7 @@ test("the points say where one more comes from, go to a third Ally too, and foll
   await to("investigative");
   const points = here.locator("[data-line=investigative]");
   await expect(points).toContainText("6 / 7");
-  await expect(points).toContainText("1 of them for keeping to one Profession");
+  await expect(points).toContainText("for 3 players and 1 for keeping to one Profession");
   await rank(gm, id, { Vigilance: 1 });
   await expect(points).toContainText("7 / 6");
   await expect(points).not.toContainText("one Profession");

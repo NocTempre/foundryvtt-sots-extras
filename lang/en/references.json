@@ -132,7 +132,10 @@
       "None": "—",
       "Custom": "Custom",
       "Players": "for {n} players",
+      "PlayersBonus": "for {n} players and {bonus} for keeping to one Profession",
+      "Over": "over {n}, ask the GM",
       "NoCorruption": "No rank of Corruption: nothing to pick.",
+      "NeedsCorruption": "Sorcery takes at least 1 rank of Corruption.",
       "Fixed": {
         "hitThreshold": "Health Threshold",
         "moraleThreshold": "Morale Threshold",
@@ -148,7 +151,7 @@
         "over": "{n} over",
         "uneven": "uneven",
         "fill": "to fill in",
-        "unmet": "needs ranks"
+        "unmet": "unmet"
       },
       "Says": {
         "done": "Done",
@@ -187,8 +190,9 @@
         "template": "Quick template"
       },
       "Reset": "Reset this step",
+      "ResetSays": "All of this step goes back to how a blank new hero has it, also what a template filled in. The line in the chat undoes it.",
       "DidReset": "{name}: step {step} of making the hero is reset.",
-      "Missing": "Finish these steps first:"
+      "Missing": "These steps are still open. Points left can wait for play: press Done again to finish as it is."
     }
   }
 }

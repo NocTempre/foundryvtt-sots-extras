@@ -4,3 +4,4 @@
   {{#if (ne rating null)}}{{#if (ne rating undefined)}}<input type="number" min="0" step="1" name="{{name}}.rating" value="{{rating}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Rating'}}">{{/if}}{{/if}}
   {{#if short}}<i class="fa-solid fa-triangle-exclamation sots-short" role="img" aria-label="{{short}}" data-tooltip></i>{{/if}}
 </div>
+{{#if short}}<p>{{short}}</p>{{/if}}

@@ -127,14 +127,14 @@ const FILLED = ["thresholds", "grit", "start"];
 /**
  * A count as its step shows it, with what limits it in words.
  * @param {Line} l
- * @param {number|null} players how many players the points are for, null while no row says
+ * @param {ReturnType<typeof buildOf>} build how many players the points are for, and those more for keeping to one Profession; null while no row says
  */
-function lineShown(l, players) {
+function lineShown(l, build) {
   const says = [
     l.least ? built("Least", { n: l.least }) : "",
     l.top ? built("Top", { n: l.top }) : "",
     l.both ? built("Both") : "",
-    l.key === "investigative" && players !== null ? t("Players", { n: players }) : "",
+    l.key === "investigative" && build ? t(build.bonus ? "PlayersBonus" : "Players", { n: build.players, bonus: build.bonus }) : "",
   ];
   return { ...l, label: built(l.key), over: Boolean(l.both) || Boolean(l.top) || (l.have > l.of && l.key !== "gear"), says: says.filter(Boolean).join(" ") };
 }
@@ -170,7 +170,7 @@ function investigativeStep(hero, lines) {
 }
 
 /**
- * The Allegiances step: those the hero has, then a blank line for each side the rules still give points for; allies first.
+ * The Allegiances step: those the hero has, then a blank line for each side the rules still give points for; allies first. An Investigative point left may go to an Ally too (p. 34).
  * @param {any} hero
  * @param {LineShown[]} lines
  */
@@ -179,7 +179,8 @@ function allegiancesStep(hero, lines) {
   const list = factionsFor(sheet.land);
   const row = (/** @type {string} */ id, /** @type {string} */ side, /** @type {any} */ a) => picks({ name: `allegiance.${id}`, label: t(`Pick.${side}`), list, uuid: a?.uuid, own: a?.name, rating: a ? a.rating : null });
   const had = read("allegiances", sheet.allegiances).map((a) => row(a.id, a.side, a));
-  const blank = lines.filter((l) => l.have < l.of).map((l) => (l.key === "allies" ? "for" : "against")).map((side) => row(`new.${side}`, side, null));
+  const spare = (buildOf(hero)?.lines ?? []).some((l) => l.key === "investigative" && l.have < l.of);
+  const blank = lines.filter((l) => l.have < l.of || (l.key === "allies" && spare)).map((l) => (l.key === "allies" ? "for" : "against")).map((side) => row(`new.${side}`, side, null));
   const against = (/** @type {{label: string}} */ p) => Number(p.label === t("Pick.against"));
   return { picks: [...had, ...blank].sort((a, b) => against(a) - against(b)), lines };
 }
@@ -193,7 +194,8 @@ async function sorceryStep(hero, lines) {
   const sheet = sheetOf(hero);
   const has = read("spheres", sheet.spheres);
   const ranks = sorceryRanks(hero);
-  if (!sphereRanks(hero) && !has.length) return { note: t("NoCorruption") };
+  const needs = !ranks && factsOf(hero).sorcery.cast ? t("NeedsCorruption") : "";
+  if (!sphereRanks(hero) && !has.length) return { note: needs || t("NoCorruption") };
   const list = await spheres();
   const row = (/** @type {any} */ s, /** @type {number} */ i) => picks({ name: `sphere.${s?.id ?? `new${i}`}`, label: t("Pick.sphere"), list, uuid: s?.uuid, own: s?.name });
   const sorcery = sorceryOf(hero);
@@ -201,7 +203,7 @@ async function sorceryStep(hero, lines) {
   const hurts = sorcery && { name: "hurts", label: t("Pick.hurts"), options: [{ id: OFF, name: t("None"), on: picked.length !== 1 }, ...TRACKS.map(({ key, name }) => ({ id: key, name, on: picked.length === 1 && picked[0] === key }))] };
   const learned = ranks || sheet.learned ? [picks({ name: "learned", label: t("Pick.learned"), list: namesOf("sorcerySources"), own: String(sheet.learned ?? "") })] : [];
   const blank = Array.from({ length: Math.max(0, Number(countsOf(hero).spheres.of) - has.length) }, (_, i) => row(null, i));
-  return { lines, picks: [...(hurts && ranks ? [hurts] : []), ...learned, ...has.map(row), ...blank] };
+  return { lines, note: needs, picks: [...(hurts && ranks ? [hurts] : []), ...learned, ...has.map(row), ...blank] };
 }
 
 /**
@@ -236,7 +238,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
   #copied = "";
   /** the pick list where Custom waits for its name */
   #custom = "";
-  /** @type {boolean} whether Done was pressed with steps still to finish */
+  /** @type {boolean} whether Done was pressed with steps still open: the next press ends it */
   #warned = false;
   /** @type {boolean} whether its pen is down: what a step picks from can be added to */
   #editing = false;
@@ -288,6 +290,15 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
   /** The steps that still lack something, by their place. One with more than the rules give is marked, and does not hold the hero back. */
   #missing() {
     return this.#steps().map(({ stands }, i) => ({ n: i + 1, stands })).filter(({ stands }) => stands && (["empty", "left"].includes(stands.state) || (stands.state === "fill" && stands.fill.some((f) => f.now < Number(f.book))))).map((s) => s.n);
+  }
+
+  /**
+   * How a step stands in a word or two; nothing once it is done.
+   * @param {import("./hero-steps.mjs").Checked} stands
+   */
+  static #word({ state, n }) {
+    if (state === "done" || state === "none") return "";
+    return t(state === "over" && !n ? "State.uneven" : `State.${state}`, { n });
   }
 
   /** The first step not done, else the last. */
@@ -345,7 +356,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
   async #inside({ check, stands }) {
     const { hero } = this;
     if (!hero) return {};
-    const lines = (stands?.lines ?? []).map((l) => lineShown(l, buildOf(hero)?.players ?? null));
+    const lines = (stands?.lines ?? []).map((l) => lineShown(l, buildOf(hero)));
     const inside = INSIDE[check];
     // what a step picks from can be added to while the pen is down
     if (inside) return { ...(await inside(hero, lines)), design: check === "profession" && this.#editing && this.#designs() ? check : "" };
@@ -439,8 +450,11 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
       zero: await this.#zero(),
       done: Boolean(this.#copied),
       last,
-      // Done names what is still to finish, until it is
-      missing: this.#warned ? missing.map((n) => ({ n, step: steps[n - 1].row.step, text: steps[n - 1].row.text })) : [],
+      // Done names what is still open, and pressed again ends it as it is
+      missing: this.#warned ? missing.map((n) => {
+        const { row, stands } = steps[n - 1];
+        return { n, step: row.step, text: row.text, how: stands ? HeroWalk.#word(stands) : "" };
+      }) : [],
       reset: hero && step && !last ? { some: Object.values(resetOf(hero, check)).some((x) => x.length > 0) } : null,
       steps: steps.map(({ row, under, stands }, i) => ({
         n: i + 1,
@@ -449,7 +463,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
         here: at === i + 1,
         under: at === i + 1 ? under.map((u) => ({ step: u.step, text: u.text })) : [],
         inside: at === i + 1 && hero && Object.values(inside).some((v) => (Array.isArray(v) ? v.length : v)) ? inside : null,
-        mark: stands && stands.state !== "none" ? { state: stands.state, ok: stands.state === "done", bad: stands.state === "over" || stands.state === "unmet", text: stands.state === "done" ? "" : t(stands.state === "over" && !stands.n ? "State.uneven" : `State.${stands.state}`, { n: stands.n }), says: t(`Says.${stands.state}`, { n: stands.n }) } : null,
+        mark: stands && stands.state !== "none" ? { state: stands.state, ok: stands.state === "done", bad: stands.state === "over" || stands.state === "unmet", text: HeroWalk.#word(stands), says: t(stands.state === "unmet" && row.check === "sorcery" ? "NeedsCorruption" : `Says.${stands.state}`, { n: stands.n }) } : null,
       })),
       foot: t("Foot", { n: at, of: steps.length }),
       back: at > 0 || heroes().length > 1 || mayMake(),
@@ -529,7 +543,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
 
   /** @this {HeroWalk} */
   static async #onEnd() {
-    if (!this.#copied && this.#missing().length) {
+    if (!this.#copied && !this.#warned && this.#missing().length) {
       this.#warned = true;
       await this.render();
       return;
@@ -643,7 +657,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     if (!hero || !el.name) return;
     const wrote = writeField(hero, el.name, el.value, /** @type {HTMLInputElement} */ (el).checked);
     if (wrote) {
-      await wrote;
+      await this.#kept(wrote);
       return;
     }
     const [what, ...at] = el.name.split(".");
@@ -675,6 +689,15 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     if (list) {
       await this.#line(list, id, field, el);
     }
+  }
+
+  /**
+   * Shows what was kept of what was typed, also where that changed nothing.
+   * @param {Promise<unknown>} wrote
+   */
+  async #kept(wrote) {
+    await wrote;
+    if (this.on) await this.render();
   }
 
   /**

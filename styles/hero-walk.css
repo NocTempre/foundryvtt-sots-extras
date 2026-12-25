@@ -169,6 +169,11 @@
   cursor: pointer;
 }
 
+/* a rank over its limit says so on a line below */
+.sots-extras .sots-walk-fields label:has(> .sots-over) {
+  flex-wrap: wrap;
+}
+
 .sots-extras .sots-walk-way b,
 .sots-extras .sots-walk-who b {
   color: var(--sots-extras-ink);

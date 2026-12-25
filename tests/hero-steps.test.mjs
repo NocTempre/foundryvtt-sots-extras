@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CHECKS, checkStep, stepsOf } from "../scripts/sheet/hero-steps.mjs";
 import table from "../scripts/rules/tables/heroSteps.mjs";
 
-const facts = { profession: "", adjectives: "", named: true, sorcery: { ranks: 0, both: false, spheres: { have: 0, of: 0 }, aimed: false, learned: false }, languages: { have: 0, of: null, unmet: 0 }, thresholds: [], grit: [], start: [] };
+const facts = { profession: "", adjectives: "", named: true, sorcery: { ranks: 0, both: false, cast: 0, spheres: { have: 0, of: 0 }, aimed: false, learned: false }, languages: { have: 0, of: null, unmet: 0 }, thresholds: [], grit: [], start: [] };
 const line = (/** @type {string} */ key, /** @type {number} */ have, /** @type {number} */ of, more = {}) => ({ key, have, of, least: 0, top: 0, ...more });
 const says = (/** @type {string} */ check, /** @type {any[]} */ lines = [], more = {}) => {
   const c = checkStep(check, { ...facts, ...more }, lines);
@@ -28,8 +28,11 @@ void test("a points step is left, done or over, and an ability too high is over 
 void test("a box is empty until it holds something, and Sorcery asks only a hero with Corruption", () => {
   assert.deepEqual([says("profession"), says("profession", [], { profession: "Baker" }), says("heroName", [], { named: false })], [["empty", 0], ["done", 0], ["empty", 0]]);
   assert.deepEqual(says("character", [line("drives", 2, 2)]), ["empty", 0]);
-  const at = (/** @type {number} */ ranks, /** @type {number} */ have, aimed = true, learned = true, both = false) => says("sorcery", [], { sorcery: { ranks, both, spheres: { have, of: ranks }, aimed, learned } });
+  const at = (/** @type {number} */ ranks, /** @type {number} */ have, aimed = true, learned = true, both = false) => says("sorcery", [], { sorcery: { ranks, both, cast: 0, spheres: { have, of: ranks }, aimed, learned } });
   assert.deepEqual([at(0, 0, false), at(2, 1), at(1, 2), at(1, 1, false), at(1, 1, true, false), at(1, 1)], [["done", 0], ["left", 1], ["over", 1], ["empty", 0], ["empty", 0], ["done", 0]]);
+  // Sorcery with no rank of what gives it, and Spheres left from ranks that are gone
+  const none = (/** @type {number} */ cast, /** @type {number} */ have) => checkStep("sorcery", { ...facts, sorcery: { ...facts.sorcery, cast, spheres: { have, of: 0 } } }, []);
+  assert.deepEqual([none(4, 0), none(0, 3)].map((c) => [c.state, c.n, c.lines]), [["unmet", 0, []], ["over", 3, [{ key: "spheres", have: 3, of: 0, both: false }]]]);
   // a language still to name is no point left, one too many is one over
   const speaks = (/** @type {number} */ have, unmet = 0) => says("investigative", [line("investigative", 4, 4)], { languages: { have, of: 3, unmet } });
   assert.deepEqual([speaks(1), speaks(4), speaks(1, 1)], [["done", 0], ["over", 1], ["unmet", 1]]);

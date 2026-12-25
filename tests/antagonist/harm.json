@@ -1,0 +1,150 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Healing goes back to full strength as soon as a badly wounded hero climbs from -6 to -5, instead of staying halved until 0.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-harm.spec.mjs",
+    "failed": "expected [[2], [1]], received [[1], [1]] (one test for cases 1, 2; it stops at this, its first check)"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "One large healing spend that crosses 0 is halved for all its points, or for none, instead of only for the points spent before reaching 0.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-harm.spec.mjs",
+    "failed": "expected [[2], [1]], received [[1], [1]] (one test for cases 1, 2; it stops at this, its first check)"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Points strained on a Health or Morale test that push the hero into the next band set off a second test.",
+    "state": "holds",
+    "tried": "tools/e2e/bands.spec.mjs: points spent on the band's own test give no second test but the new band; straight past a band gives one card. band-watch.mjs onFall and announce."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Undoing an older card puts back the old total and wipes out everything that happened after it.",
+    "state": "holds",
+    "tried": "By reading: undo.mjs valueBack takes a number back by its difference, putBack stops at undo.done, mayUndo is the GM alone, and the drop goes through band-watch.mjs onFall. tools/e2e/roll-undo.spec.mjs shows once-only for a roll's points; no live test undoes a heal out of order."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "The same damage is taken twice because the GM and the player both press Apply on one card.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-harm.spec.mjs",
+    "failed": "expected 7, received 4 (one test for cases 5, 17, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "A ghost whose Morale was already below 0 at death is thrown out of every body the moment it enters, or its Morale is quietly refilled to stop that.",
+    "state": "holds",
+    "tried": "By reading: fate.mjs takeBody never writes Morale, and band-watch.mjs onFall expels only on a drop from 0 or above to below 0. tools/e2e/guides/injury.spec.mjs shows the expulsion by Health; Morale below 0 at death is not run live."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "The one-time loss of 15 General ranks is taken again with each new body, or cannot be paid by a hero who has fewer than 15.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-harm.spec.mjs",
+    "failed": "\"They are rid of it already.\" is not found (one test for cases 7, 19; it stops at this, its first check)"
+  },
+  {
+    "n": 8,
+    "kind": "misread",
+    "case": "The window says the ghost has already taken a body this scene, yet the main button is as bright as ever, so the player takes the line for a history note and enters a second body.",
+    "state": "holds",
+    "tried": "tools/e2e/guides/injury.spec.mjs: only the GM has the button, and the window warns and lets the GM go on. Every card opens the same window (fate.mjs onClick)."
+  },
+  {
+    "n": 9,
+    "kind": "misread",
+    "case": "The window that parts body from ghost lacks the slider and locks that were asked for, so nobody can tell which numbers the rules fix and which are free.",
+    "state": "holds",
+    "tried": "fate.mjs partGhost: a slider for each General ability, and locked lines for Investigative, Morale and Health; walked in tools/e2e/guides/injury.spec.mjs. The picture was of the later window, for a body."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "A hero binding their own wounds gets the full 2 Health a point without the Talent that allows it.",
+    "state": "holds",
+    "tried": "tools/e2e/heal.spec.mjs and tests/heal.test.mjs: own rate without the Talent, the other rate with it. healing.mjs works it out again on every change. The line gives the rate, not the Talent's name."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Being Hurt and Panicked together adds up to +3, or the increase leaks into Health and Morale tests.",
+    "state": "holds",
+    "tried": "band-watch.mjs heroPenalty takes the worst of bands and climate; tools/e2e/bands.spec.mjs shows two rises not added and the band's test not raised, tools/e2e/hazards.spec.mjs the cold."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Suffocation keeps the extra for struggling as part of the rising base, or lets a round pass with no test.",
+    "state": "holds",
+    "tried": "tests/hazard-math.test.mjs and tools/e2e/hazards.spec.mjs for the Difficulties. Next round beside an unrolled test is the GM's own button; the book is silent on it, so the present choice stands. A skipped test is not recorded."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "A hero who passes out from lack of air stops being harmed, or can be healed by their own hand while still without air.",
+    "state": "holds",
+    "tried": "tools/e2e/hazards.spec.mjs: out at the second failure, Health lost each round, no healing oneself without air, all of it over with a breath."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "The bleeding card goes on taking Health after the hero was stabilized or healed elsewhere, or bleeds a hero who stayed awake.",
+    "state": "holds",
+    "tried": "tools/e2e/injury.spec.mjs for bleeding and stabilizing. defeat.mjs bleed() refuses for anyone not bleeding, though the old card's button still looks live; only a failed test makes one bleed; past -10 band-watch.mjs onFall asks what became of them."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Times broken goes up again with every further hit on someone already Broken, which makes later possessions stronger than they should be.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-harm.spec.mjs",
+    "failed": "\"Undo\" on \"Times broken: 1.\" is never found"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "In a shared fall, one person's landing or successful Athletics test lowers the damage of everyone, or there is no place to enter it.",
+    "state": "holds",
+    "tried": "The window has one figure for all it names, so a shared fall needs one Go for each person; hazard-math.mjs stops at nothing (tests/hazard-math.test.mjs). A figure for each person would be a new part of the window."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Poison that makes other damage worse also raises its own damage, bleeding, or Health the hero chose to spend on a test.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-harm.spec.mjs",
+    "failed": "expected 7, received 4 (one test for cases 5, 17, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "In the Hazards window a GM cannot tell whether the pale portraits are chosen or not, and presses Go on the wrong people or on nobody.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-harm.spec.mjs",
+    "failed": "expected 7, received 4 (one test for cases 5, 17, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "When several days pass at once, a disease uses one Difficulty and one roll for all its tests, and a Leechcraft bonus counts on every one of them.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-harm.spec.mjs",
+    "failed": "\"They are rid of it already.\" is not found (one test for cases 7, 19; it stops at this, its first check)"
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "The new hero gets the dead hero's Advancement twice, or the window is stuck when there is no new hero to choose.",
+    "state": "holds",
+    "tried": "tools/e2e/guides/injury.spec.mjs: earned points once, no Wealth. fate.mjs handOn says to make the hero first where there is none. Each later handing on needs its own window and Do it, and its line has an Undo; nothing on the card says it was done before."
+  }
+]

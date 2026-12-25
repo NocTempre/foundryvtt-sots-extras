@@ -198,7 +198,7 @@ void test("an empty pool wins only once whoever has to be beaten as well is out"
   assert.deepEqual(tested(first, "fleet", 0, { dry: "b" }).over, ["fleet"]);
 });
 
-void test("each one caught says alone what they do, and may take it back", () => {
+void test("each one caught says alone what they do, and may take it back", { tags: ["@antagonist.contests.9"] }, () => {
   const c = start("chase", [{ id: "one", side: "a", rank: 1 }, { id: "two", side: "a", rank: 2 }, { id: "ada", side: "b", rank: 3 }]);
   assert.equal(chose(c, "one", "fight"), c);
   const over = placed(placed(c, "one", "caught"), "two", "caught");

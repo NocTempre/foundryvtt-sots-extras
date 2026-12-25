@@ -1,0 +1,145 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Taking out one of two books that both supply the same ability, Allegiance or rules value also removes it for the book that stays.",
+    "state": "holds",
+    "tried": "tests/sources.test.mjs, tools/e2e/take-out-core.spec.mjs: a document belongs to one book by its import flag, and the rules are worked out again from the books that stay"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Work the GM did inside an imported scene, not on its own form, is not seen as work, so the scene is ticked and deleted with it.",
+    "state": "holds",
+    "tried": "tests/take-out.test.mjs, tools/e2e/integration/worked-on.spec.mjs; scripts/importer/take-out.mjs writtenIn counts notes, drawings and pages, noteOf names the tokens"
+  },
+  {
+    "n": 3,
+    "kind": "misread",
+    "case": "The take-out window can open with only the rules values ticked and every group empty; the GM presses the red button and believes the whole book is gone.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-books.spec.mjs",
+    "failed": "[data-book=btl] [data-action=takeOut]: expected disabled, received enabled (one test for cases 3, 12; it stops at this, its first check)"
+  },
+  {
+    "n": 4,
+    "kind": "misread",
+    "case": "Rules values that nobody ever filled say they were changed and show the book's number, so a GM believes someone emptied them, and a book's numbers are visible without the book.",
+    "state": "holds",
+    "tried": "scripts/rules/rules.mjs row(): the book's word comes from rulesBooks alone, so none shows without the book"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Turning on play without Corruption only removes Corruption, so nobody can become a sorcerer: the replacement ability and its limits are missing.",
+    "state": "holds",
+    "tried": "scripts/importer/book-import.mjs writeAbility brings the replacement ability from the core book; tools/e2e/options.spec.mjs"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Optional rules that the core book describes have no switch in the one window that is meant to hold them all.",
+    "state": "holds",
+    "tried": "tools/e2e/options.spec.mjs, temporary.spec.mjs; what is no switch is a table or value (heroTiers, buildPoints, buildSolo in scripts/sheet/build.mjs)"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "The core book's optional rules can be switched on with the core book not imported, and then do nothing or work with blanks.",
+    "state": "holds",
+    "tried": "templates/options-from.hbs: a rule whose book is not imported has an import button in place of its switch"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "An optional rule stays on after its source is taken out, with no switch left to turn it off.",
+    "state": "holds",
+    "tried": "scripts/importer/importer.mjs #onTakeOut calls turnOff (scripts/rules/options-app.mjs)"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Taking out a book while the players stand in one of its scenes and have its sheets open leaves them on a dead scene or with errors.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-books.spec.mjs, with a scene, a journal and a sheet open on the player's seat."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "After taking out a book and importing it again, heroes and handmade things still point at the deleted originals, or duplicates appear.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-books.spec.mjs",
+    "failed": "Never seen to fail: on the build before the fix the test stopped at a fault of its own, before it came to this."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Things the GM renamed or moved to another folder after the import are lost track of: a new import doubles them, or taking the book out misses them.",
+    "state": "holds",
+    "tried": "documents are found by import.id: scripts/importer/book-docs.mjs stamped, importedJournal; tools/e2e/integration/keep.spec.mjs"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Taking a big book out is interrupted by a reload and leaves half a book that can be neither removed nor told apart.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-books.spec.mjs",
+    "failed": "[data-book=btl] [data-action=takeOut]: expected disabled, received enabled (one test for cases 3, 12; it stops at this, its first check)"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "The switch for bloodless play takes Health damage from everyone, or takes Warfare's share of starting points along with Warfare.",
+    "state": "holds",
+    "tried": "tools/e2e/options.spec.mjs (no melee)"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "With the rule that a test resists a maneuver, only the attacker can raise the result with Investigative points, or the defender is still offered the old choice as well.",
+    "state": "holds",
+    "tried": "scripts/sheet/cards.mjs resistedAt; tools/e2e/options.spec.mjs"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "The setting shown as a journal lets players read the GM's plot hooks, in the page, in its contents list, by search or by a map pin.",
+    "state": "holds",
+    "tried": "tools/e2e/setting.spec.mjs"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "A GM with no book cannot build by hand what an import makes: a factions list, a place with a clue, and a map pin that leads to it.",
+    "state": "holds",
+    "tried": "tools/e2e/setting.spec.mjs (by hand), factions.spec.mjs"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Replacing or removing a faction leaves heroes stuck with it, or a later import brings the removed faction back.",
+    "state": "holds",
+    "tried": "tests/lands.test.mjs, tools/e2e/factions.spec.mjs: the GM's list is kept; the deleted document itself comes back, as tests/antagonist/import-all.json case 9 has it"
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "Points after the die can be spent before the roll as well, by the wrong person, or not at all once the card is old.",
+    "state": "holds",
+    "tried": "scripts/rules/options.mjs settled: the roller alone, once, up to the pool. By the code, a reload while the question is open is not asked again; the points then stay unspent"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "Changes typed in Rules values vanish when the GM goes to another section, tab or book page before pressing Save values.",
+    "state": "holds",
+    "tried": "scripts/rules/rules.mjs draft, AsksToClose"
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "The wide table of ready-made effects is cut off, and changing the key in its first column breaks the effect without a word.",
+    "state": "declined",
+    "reason": "The book is silent, and the owner ruled on it (2026-12-24): the rows in Rules values move by drag, by buttons and by arrow keys (tools/e2e/move-rows.spec.mjs)."
+  }
+]

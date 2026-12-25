@@ -1,0 +1,150 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A clue meant for one hero leaks to the other players through one of the places a found clue or its lead shows up.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-clues.spec.mjs",
+    "failed": "the chat never has \"The GM has the answer.\" (one test for cases 1, 3, 4, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "A player learns what finds a lead, or that it is core, by a side road although both are still hidden.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-drawer.spec.mjs, tests/clue-flow.test.mjs, and tools/e2e/antagonist-clues.spec.mjs for the switch of one clue."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "The manager says the party cannot leave the scene although a hero has one of the two wild card abilities, which can always give a core lead.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-clues.spec.mjs",
+    "failed": "the chat never has \"The GM has the answer.\" (one test for cases 1, 3, 4, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A hero with a General ability rated below 4 is counted as able to find a clue, because the needed rating stands at 1 for every ability.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-clues.spec.mjs",
+    "failed": "the chat never has \"The GM has the answer.\" (one test for cases 1, 3, 4, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "A hero who has spent the whole pool of an ability stops being able to find clues with it.",
+    "state": "holds",
+    "tried": "clue-fit.spec.mjs, clue-ways.spec.mjs: the rank counts, whatever is spent"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "The number of optional clues needed stays higher than the optional clues left, so the clue can never open.",
+    "state": "holds",
+    "tried": "the number asked is held to what there is (clue-chains.test, clue-chains.spec)"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Clues that open each other lock one another for good, and the manager hangs or calls them complete.",
+    "state": "holds",
+    "tried": "Chains refuses a loop (clue-chains.spec.mjs); one made otherwise is listed (dashboard-clues.test)"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Taking back a clue marked found by mistake leaves behind what it had set off.",
+    "state": "holds",
+    "tried": "clue-drawer.spec.mjs, clue-chains.spec.mjs; a cost only posts a card to apply"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Two people find the same clue at the same moment, and it is found, announced or paid for twice.",
+    "state": "holds",
+    "tried": "dashboard.mjs #inTurn takes looks one after another, found.mjs giveClue gives no second copy"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Turning back to an earlier beat, or reloading, hands out the leads again or gives away one the GM kept back.",
+    "state": "holds",
+    "tried": "the list `given` in the progress; playtest-clues.spec.mjs"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Hostile ranks in a faction count as an Allegiance that finds the clue.",
+    "state": "declined",
+    "reason": "the book: ranks as an Enemy find clues too (core p. 54, clue-ways.spec.mjs @core.54.2)"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Same-fact words that differ by a capital, a space or an accent do not match, and nothing tells the GM.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-clues.spec.mjs",
+    "failed": "expected \"No way out that anyone here can find.\", which is not there (one test for cases 12, 15, 16; it stops at this, its first check)"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "A clue whose abilities are used together is judged differently in the manager, the drawer and the player's Look when two heroes hold one ability each.",
+    "state": "holds",
+    "tried": "dashboard-clues.test.mjs: what needs another hero too goes to the GM"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Nobody but the listed abilities can be recorded as finding a core clue, though another plausible one should do.",
+    "state": "holds",
+    "tried": "clue-drawer.spec.mjs; dimmed rows keep their buttons"
+  },
+  {
+    "n": 15,
+    "kind": "misread",
+    "case": "The GM reads the warning that no way out has been found yet as a hole in the adventure, although the party simply has not looked yet.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-clues.spec.mjs",
+    "failed": "expected \"No way out that anyone here can find.\", which is not there (one test for cases 12, 15, 16; it stops at this, its first check)"
+  },
+  {
+    "n": 16,
+    "kind": "misread",
+    "case": "In Chains a solid green arrow ends at a clue nobody can find, so the GM takes that clue as covered.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-clues.spec.mjs",
+    "failed": "expected \"No way out that anyone here can find.\", which is not there (one test for cases 12, 15, 16; it stops at this, its first check)"
+  },
+  {
+    "n": 17,
+    "kind": "misread",
+    "case": "The show-to-players switches for skill and core exist for the table and for each clue, and the GM cannot tell which one wins.",
+    "state": "holds",
+    "tried": "clue-manager.mjs #onShow, seesOf; clue-chains.spec.mjs"
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "A player whose Look finds nothing cannot tell whether nothing is here, the ability is wrong, the rank is too low, or the button failed.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-clues.spec.mjs",
+    "failed": "the chat never has \"The GM has the answer.\" (one test for cases 1, 3, 4, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "On the clue board, threads and cards go astray when a lead turns into a found clue, is taken back or is deleted, or when two people work at once.",
+    "state": "declined",
+    "reason": "The book is silent, and the owner ruled on it (2026-12-24): throwing away another player's card asks first (tools/e2e/clue-board.spec.mjs)."
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "At the smallest screen a full scene with long names pushes the clues, the buttons or the chain controls out of reach.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-clues.spec.mjs",
+    "failed": "the long name runs over by 418 px, expected 0"
+  }
+]

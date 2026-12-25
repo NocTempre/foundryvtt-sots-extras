@@ -1,0 +1,150 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Turning Malus into Investigative points uses the wrong rate: the pictures show 6 or 7 points buying 3, where the page asks 3 Malus for each single point.",
+    "state": "declined",
+    "reason": "docs/IP.md: no page values ship (owner, 2026-12-17), so an unset rate is 1:1; with rates set the count is right (tests/malus-math.test.mjs, foe-card.spec.mjs)"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "The chat gives away the Threshold and Armor or Grit that the card hides from players by default.",
+    "state": "holds",
+    "tried": "unseen.spec.mjs; scripts/sheet/cards.mjs attackHtml, applyButton; scripts/sheet/how.mjs"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "A special made by hand before the foe has a Malus pool stays on 'No pool', so its cost is shown but never paid and nobody is told.",
+    "state": "holds",
+    "tried": "scripts/rules/special-use.mjs unpaidOf warns PickPool and nothing is used; the select says No pool"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A foe that needs both Health and Morale at 0 is counted as defeated, or pays its reward, when only one is gone.",
+    "state": "holds",
+    "tried": "foe-specials.spec.mjs; scripts/rules/defeat.mjs look; fight-math.mjs isOut; refresh.spec.mjs"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "The same defeat pays its Refresh Tokens more than once when a foe is ended, undone and ended again by different routes.",
+    "state": "holds",
+    "tried": "scripts/rules/refresh.mjs awardRefresh (refreshed mark); undo.mjs putBack returns tokens only if nothing stayed"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Undoing a special restores an old Malus total instead of giving back what was paid, wiping out later spends or hand edits.",
+    "state": "holds",
+    "tried": "scripts/rules/undo.mjs rowBack gives back by difference, and the done flag allows it once"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Changing form mid-fight heals the foe, loses its Malus or leaves the first form's attacks behind.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-foes.spec.mjs",
+    "failed": "Health: expected 5/20, received 12/20"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Changing a shared special on one foe quietly changes every other foe that has it, or deleting it leaves the others with a dead button.",
+    "state": "holds",
+    "tried": "scripts/sheet/ability-item.mjs copyOf: each foe has its own copy; a lost source is read with strict: false"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "A Health written as a number per Hero does not follow the size of the group, or resets the damage taken when the group changes.",
+    "state": "declined",
+    "reason": "The book is silent, and the owner ruled on it (2026-12-24): a foe's numbers per Hero are offered as a fight starts, never set silently (scripts/rules/muster.mjs, tools/e2e/saved-fights.spec.mjs)."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Malus spent on an attack raises the hit but not the lowest result of the damage die, or it changes fixed damage.",
+    "state": "holds",
+    "tried": "tests/damage.test.mjs; malus.spec.mjs"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "A defense that lasts one round does not end with the round, or two of them do not add up and unwind properly.",
+    "state": "holds",
+    "tried": "scripts/rules/round-boost.mjs statNow; effects.mjs OVER; effects.spec.mjs"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "The ward halves damage before Armor instead of after, or covers the wrong track.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-book-rules.spec.mjs",
+    "failed": "Never seen to fail: its test has not run on the build before the fix, where the ward halved both Health and Morale damage (SotS p. 165)."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "The one hit that ends a foe is judged wrongly at its edge, or by adding up small hits.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-foes.spec.mjs",
+    "failed": "the tooltip: expected \"Morale Threshold\", received \"\" (one test for cases 13, 16, 17, 19; it stops at this, its first check)"
+  },
+  {
+    "n": 14,
+    "kind": "misread",
+    "case": "The crossed swords beside each attack look like the × that removes things, so a GM avoids them or thinks they delete the attack.",
+    "state": "holds",
+    "tried": "templates/foe-acts.hbs: the button is named and tipped Damage roll, and never removes"
+  },
+  {
+    "n": 15,
+    "kind": "misread",
+    "case": "The eye button does not say whether it shows the present state or what a click will do, so a GM reveals the whole foe by mistake.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-foes.spec.mjs",
+    "failed": "expected \"0 from Malus\", received \"Haunt uses Made-up whim.\" (one test for cases 15, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 16,
+    "kind": "misread",
+    "case": "The defense grid says Threshold twice and never says which row is Health and which is Morale, so numbers go in the wrong row.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-foes.spec.mjs",
+    "failed": "the tooltip: expected \"Morale Threshold\", received \"\" (one test for cases 13, 16, 17, 19; it stops at this, its first check)"
+  },
+  {
+    "n": 17,
+    "kind": "misread",
+    "case": "'Low -12' beside Health looks like the point where the foe falls, so a GM keeps a foe fighting below 0.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-foes.spec.mjs",
+    "failed": "the tooltip: expected \"Morale Threshold\", received \"\" (one test for cases 13, 16, 17, 19; it stops at this, its first check)"
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "A special whose cost is a choice or unknown is used at 0 by accident, or at a cost the foe cannot pay.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-foes.spec.mjs",
+    "failed": "expected \"0 from Malus\", received \"Haunt uses Made-up whim.\" (one test for cases 15, 18; it stops at this, its first check)"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "Pools, attacks and specials on a foe made by hand cannot be put in another order, or removing a pool breaks the specials that it pays for.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-foes.spec.mjs",
+    "failed": "the tooltip: expected \"Morale Threshold\", received \"\" (one test for cases 13, 16, 17, 19; it stops at this, its first check)"
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "A large foe does not fit the smallest screen: buttons at the foot are out of reach, or warnings cover the numbers they are about.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-foes.spec.mjs at 1366 by 768; it passed on the build before the fixes too."
+  }
+]

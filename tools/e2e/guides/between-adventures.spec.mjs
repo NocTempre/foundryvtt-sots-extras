@@ -23,7 +23,7 @@ test("between adventures: spend Advancement points", async ({ gm, player }) => {
   await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).actors.getName("Example hero").items.getName("Athletics").system.rating)).toBe(7);
 });
 
-test("between adventures: move points between abilities", { tag: ["@core.99.14", "@core.99.15"] }, async ({ gm, player }) => {
+test("between adventures: move points between abilities", { tag: ["@core.99.14", "@core.99.15", "@antagonist.between.2"] }, async ({ gm, player }) => {
   const now = () => gm.evaluate(() => {
     const a = /** @type {any} */ (game).actors.getName("Example hero");
     const of = (/** @type {string} */ n) => {

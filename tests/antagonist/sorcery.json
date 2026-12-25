@@ -1,0 +1,147 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Corruption meant for damage is taken, and the area window opens, although the Sorcery attack missed.",
+    "state": "holds",
+    "tried": "scripts/sheet/cards.mjs damageOnHit rolls damage, and so buys Corruption (area.mjs buyCorruption), only when hitTargets finds a hit; a miss spends none of it."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Paying with Corruption, not Forgotten Lore, to choose who is hit either is not possible, buys extra damage, or is left out of the price of the Corruption.",
+    "state": "holds",
+    "tried": "scripts/rules/area.mjs: the 'Who is hit' list offers 1 more Corruption too; buyCorruption works the damage out from the points alone and pays points + 1, and pay() addresses all of them. By code; the live test (area.spec) covers the Lore payment only."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Without the extra point, the area spell quietly spares friends or lets the caster untick them for free.",
+    "state": "holds",
+    "tried": "area.mjs near() ticks everyone known to be in range, the caster included, and the window says everyone there is hit, friend and foe. The ticks stay open because the table says who is in range and in sight (SotS p. 113). The hero in the picture was faded because nobody had placed them."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Somebody who stands in the fight is missing from the list of people an area spell can hit, with no word on why and no way to add them.",
+    "state": "holds",
+    "tried": "tools/e2e/area.spec.mjs: the archer in the picture had been set four ranges from the brute, so it is rightly left out; the unplaced thug is listed, unticked (area.mjs near())."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "One spend of Corruption is sent both inward and outward, or sent outward twice.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-sorcery.spec.mjs",
+    "failed": "expected asked 1, outward \"\", received asked 2 (one test for cases 5, 6; it stops at this, its first check)"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Externalized Corruption asks the wrong people for the Morale test: the caster, foes, or allies too far away.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-sorcery.spec.mjs",
+    "failed": "expected asked 1, outward \"\", received asked 2 (one test for cases 5, 6; it stops at this, its first check)"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "A second externalized spend in the same place adds to the scar or lowers it, when only the largest spend counts.",
+    "state": "holds",
+    "tried": "scripts/rules/scars.mjs onClick raises the stage only when the spend is larger; inward has no such button. area.spec.mjs marks a scar."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "The corrupted-place window takes the wrong loss when someone stands farther out, or adds the after-dark extra to a stage that has none.",
+    "state": "holds",
+    "tried": "tools/e2e/area.spec.mjs walks the ranges and the dark; scars.mjs spotsOf leaves out a stage with no loss, and lossOf uses the dark's number only where a stage has one."
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "The once-in-a-scene guard on a corrupted place still blocks after the loss was undone, or still blocks in a later scene.",
+    "state": "holds",
+    "tried": "tools/e2e/area.spec.mjs: hurt once a scene, given back by Undo, free again after the scene; undo.mjs mayUndo is the GM alone."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Paying together to cleanse a place gets stuck when what is left is less than the smallest payment allowed, or takes more than is owed.",
+    "state": "holds",
+    "tried": "scripts/rules/spending.mjs leastOf falls to what is left; takePayment runs in turn on the GM's client and takes nothing once it is paid. The late payer keeps the points and sees the card read 'Paid', with no message of its own."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "A sorcerer whose magic hurts Morale can switch to Health, or the other way round, in the attack window without paying the Corruption that allows it.",
+    "state": "holds",
+    "tried": "tools/e2e/playtest-sorcery.spec.mjs: the other track shows its price, ticked, and both are free until the next scene. The hero in the picture had made no pick yet."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "A unique spell aimed at an adversary cannot be cast by the book: the spell window has no target, no partial effect, and the target gets no choice.",
+    "state": "holds",
+    "tried": "tools/e2e/spells.spec.mjs: 'Someone resists it' opens the Sorcery test with both effects and the points at 3 each; damage.spec.mjs and enemy-points.spec.mjs have the defender's choice. The damage can be typed over on the card, for a foe's own point."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Difficulties typed by hand in the Corruption window are lost, or go stale, when the points are changed or the spend is made.",
+    "state": "holds",
+    "tried": "tools/e2e/corruption.spec.mjs: a typed number stays, the others follow the points, and the card names what was typed."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "A Death Curse can be spoken by someone healthy, or by someone unconscious, or leaves the sorcerer alive.",
+    "state": "holds",
+    "tried": "tools/e2e/spending.spec.mjs: not offered to a healthy sorcerer, offered below 0 Health, and it marks them dead; curses.mjs dying() shuts out the unconscious. Its row in the table is what warns."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "A curse's power goes below zero, or a power typed by hand is overwritten or outlives a change in the ticks without a word.",
+    "state": "holds",
+    "tried": "curses.mjs powerOf stops at 0; tools/e2e/names.spec.mjs: a typed power stays until it is cleared, and the curse laid has the window's number."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "Calling on a true name only ever gives Refresh tokens, so it cannot end a possession or a transformation, and an ally cannot do it for someone.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-sorcery.spec.mjs",
+    "failed": "still possessed"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Knowing a foe's true name does nothing in the Sorcery window, or helps attacks that are not Sorcery.",
+    "state": "holds",
+    "tried": "tools/e2e/names.spec.mjs: Sorcery alone is eased, with its reason. It goes by the true name, not the actor's name (field.mjs thresholdAgainst); pieces.mjs draws it as a pick that can be taken off."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "At the end of an adventure all glyphs stay, or the locked one vanishes with the rest.",
+    "state": "holds",
+    "tried": "tests/name-math.test.mjs (level and Difficulties) and tools/e2e/names.spec.mjs (fades with the adventure); curses.mjs fading() keeps one held by Lore. The Sorcery result is typed in by hand."
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "The small line under a glyph is read as commands: pass as handing it on or skipping, and undo as taking back the spend, so a player hunts for a way to get the point back.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-sorcery.spec.mjs",
+    "failed": "the words of one row run together: \"effect level 1 · spot 3 · pass 7 · undo 11\" (one test for cases 19, 20; it stops at this, its first check)"
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "With the book's five circumstances, the reminder line and a long name, the curse window outgrows a small screen and the Speak it button cannot be reached; its banner is also not in Corruption's colour.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-sorcery.spec.mjs",
+    "failed": "the words of one row run together: \"effect level 1 · spot 3 · pass 7 · undo 11\" (one test for cases 19, 20; it stops at this, its first check)"
+  }
+]

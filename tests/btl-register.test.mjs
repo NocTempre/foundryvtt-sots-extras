@@ -52,3 +52,8 @@ void test("the first hero's name is read off their sheet, and foes who come toge
   assert.ok(entries.hero1.fields.name);
   assert.deepEqual([Boolean(foes.get("foe1").many), Boolean(foes.get("foe2").many)], [true, true]);
 });
+
+void test("the test hidden in a greeting is a clue, found by the ability its GM's note names", { tags: ["@antagonist.adv-btl.12"] }, () => {
+  const { page, text, note } = clues.get("clue146") ?? {};
+  assert.deepEqual([page, read(text)[0], read(note)[0]], [38, "w67", "w86"]);
+});

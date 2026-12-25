@@ -29,13 +29,25 @@ const run = (/** @type {Page} */ page, /** @type {string} */ file, /** @type {st
   void module[what](of ? /** @type {any} */ (foundry).utils.fromUuidSync(of) : undefined);
 }, /** @type {const} */ ([file, name, uuid]));
 
+/** Nothing of a lock is cut off or squeezed: its reason and its key stand inside the window, and a pick list can be read. */
+async function whole(/** @type {Locator} */ lock) {
+  expect(await lock.evaluate((el) => {
+    const edge = /** @type {Element} */ (el.closest(".window-content")).getBoundingClientRect();
+    const lists = [...el.querySelectorAll("select")].filter((s) => s.offsetWidth < 90).map(() => "a pick list too narrow to read");
+    const out = [...el.querySelectorAll(":scope > small, :scope > [data-lock-key]")].filter((x) => x.getBoundingClientRect().right > edge.right || x.scrollWidth > x.clientWidth + 1).map((x) => `${x.localName} cut off`);
+    return [...lists, ...out];
+  })).toEqual([]);
+}
+
 /** A locked control: greyed, its reason read, and opened by the GM's right click. */
 async function opened(/** @type {Locator} */ lock, /** @type {string} */ why) {
   await expect(lock).toContainText(why);
-  await expect(lock.locator("input, select").first()).toBeDisabled();
+  await whole(lock);
+  await expect(lock.locator("input:not([type=hidden]), select").first()).toBeDisabled();
   await lock.click({ button: "right", force: true });
   await expect(lock).toContainText("by hand");
-  await expect(lock.locator("input, select").first()).toBeEnabled();
+  await whole(lock);
+  await expect(lock.locator("input:not([type=hidden]), select").first()).toBeEnabled();
 }
 
 const close = async (/** @type {Locator} */ window) => {
@@ -183,10 +195,10 @@ test("what a rule locks in a roll, a ward, a clue, moved ranks, the party, a new
     await expect(far).toHaveCount(1);
     await weave.screenshot({ path: `${SHOTS}/ward-locked.png` });
     await opened(far, "out of reach");
-    await far.locator("input").check({ force: true });
+    await far.locator("input:not([type=hidden])").check({ force: true });
     await weave.screenshot({ path: `${SHOTS}/ward-open.png` });
     await far.locator("[data-lock-key]").click();
-    await expect(far.locator("input")).not.toBeChecked();
+    await expect(far.locator("input:not([type=hidden])")).not.toBeChecked();
     await close(weave);
 
     // a clue the hero has: unlocked and unticked, it is taken back
@@ -207,6 +219,7 @@ test("what a rule locks in a roll, a ward, a clue, moved ranks, the party, a new
     await give.screenshot({ path: `${SHOTS}/clue-locked.png` });
     await opened(give.locator(".sots-lock"), "has it");
     await give.locator(".sots-lock input[type=checkbox]").uncheck();
+    await give.screenshot({ path: `${SHOTS}/clue-open.png` });
     await give.locator("button[data-action=ok]").click();
     await expect.poll(has).toEqual([]);
 
@@ -217,12 +230,14 @@ test("what a rule locks in a roll, a ward, a clue, moved ranks, the party, a new
     const rise = gm.locator(".sots-roll-dialog");
     await rise.locator("summary", { hasText: /move/iu }).click();
     const line = rise.locator(".sots-move-line").first();
-    await line.locator("[name=moveFrom]").selectOption({ label: "Charm" });
+    /** Picks an ability by its name: the choices say its ranks too. */
+    const choose = async (/** @type {Locator} */ list, /** @type {string} */ name) => list.selectOption(await list.locator("option", { hasText: name }).first().getAttribute("value"));
+    await choose(line.locator("[name=moveFrom]"), "Charm");
     const to = line.locator("[name=moveTo]");
     await expect(to.locator("optgroup[label*='another kind']").first()).toBeAttached();
     await rise.screenshot({ path: `${SHOTS}/ranks-locked.png` });
     await to.click({ button: "right" });
-    await to.selectOption({ label: "Athletics" });
+    await choose(to, "Athletics");
     await line.locator("[name=moveStays]").fill("1");
     await rise.screenshot({ path: `${SHOTS}/ranks-open.png` });
     await rise.locator("button[data-action=ok]").click();
@@ -268,6 +283,9 @@ test("what a rule locks in a roll, a ward, a clue, moved ranks, the party, a new
     }, /** @type {const} */ ([ids.actors.friend, NAME]));
     const { walk, close: closeWalk } = await openWalk(gm);
     const ancestry = walk.locator(".sots-lock", { has: gm.locator("[name=ancestry]") });
+    // a hero with ranks opens further on
+    await walk.locator('tr[data-step="0"] .sots-walk-line').click();
+    await expect(ancestry).toBeVisible();
     await walk.screenshot({ path: `${SHOTS}/ancestry-locked.png` });
     await opened(ancestry, "the rule is off");
     await ancestry.locator("select").selectOption({ label: `${NAME} Reedfolk` });

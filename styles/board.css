@@ -275,16 +275,13 @@
   border-radius: 50%;
   object-fit: cover;
   object-position: top;
-  opacity: 0.55;
+  background: var(--sots-extras-night-soft);
+  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras.sots-board .sots-who input:checked + img {
   border-color: var(--sots-extras-ink);
   opacity: 1;
-}
-
-.sots-extras.sots-board .sots-who input:disabled + img {
-  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras.sots-board .sots-who input:focus-visible + img {

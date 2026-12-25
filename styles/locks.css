@@ -47,10 +47,25 @@
   font-size: var(--sots-extras-text-12);
 }
 
+/* a narrow place: the control in its whole width, the reason and the lock under it */
+.sots-extras .sots-walk-pick > .sots-lock,
+.sots-extras .sots-party-made > .sots-lock {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--sots-extras-space-4);
+  font-weight: 400;
+}
+
+.sots-extras .sots-walk-pick > .sots-lock > fieldset > *,
+.sots-extras .sots-party-made > .sots-lock > fieldset > * {
+  grid-column: 1 / -1;
+}
+
 /* a switch keeps its place at the end of its row, the reason before it */
 .sots-extras .sots-option > .sots-lock {
+  flex: none;
   flex-flow: row-reverse nowrap;
-  text-align: right;
 }
 
 /* a row of a board, locked whole: it keeps its width, the reason after it */

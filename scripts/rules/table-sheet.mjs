@@ -150,7 +150,8 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     super._configureRenderOptions(options);
     if (options.isFirstRender) {
       this.#editing = false;
-      options.position = { width: this.#width(), height: "auto", ...options.position };
+      // Foundry has filled in where the window stands by now, with the width every table starts from
+      options.position = { ...options.position, width: this.#width(), height: "auto" };
     }
   }
 

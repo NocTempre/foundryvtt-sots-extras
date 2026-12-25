@@ -1,0 +1,1 @@
+A rules table with many columns, such as how dangerous a foe is, opens wide enough for all of them. On the Party sheet a hero's column is never narrower than their face, so a long party scrolls sideways instead of standing letter under letter.

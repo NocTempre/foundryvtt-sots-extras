@@ -4,6 +4,7 @@
  * the picture, then tied to one of the scene's clues), and the scene screen's
  * Map shows it: every spot to the GM, a spot to the players once its clue is found.
  */
+import { browseArt } from "../sheet/art.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, abilityName, clueName, clueOf } from "./clue.mjs";
 import { beatsOf, listOf } from "./beats.mjs";
@@ -122,11 +123,10 @@ function pictureFields(app, element) {
     const button = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target).closest("[data-sots-spot]"));
     if (!button) return;
     if (button.dataset.sotsSpot === "browse") {
-      const FilePicker = /** @type {any} */ (foundry.applications.apps.FilePicker).implementation;
-      void new FilePicker({ type: "image", current: src.value, callback: (/** @type {string} */ path) => {
+      void browseArt(src.value, (path) => {
         src.value = path;
         show();
-      } }).render(true);
+      });
       return;
     }
     button.closest("li")?.remove();

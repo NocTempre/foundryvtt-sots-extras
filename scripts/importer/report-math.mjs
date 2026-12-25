@@ -4,6 +4,7 @@
  * it. Pure, so the unit tests check it without Foundry.
  */
 import { hash } from "../hash.mjs";
+import { typeless } from "../sheet/art-math.mjs";
 import { print } from "./keep-math.mjs";
 import { isObject } from "./take-out-math.mjs";
 
@@ -13,8 +14,8 @@ import { isObject } from "./take-out-math.mjs";
 /** What says nothing of a document's content. */
 const NOISE = new Set(["_stats"]);
 
-/** A short mark of a value, to tell later whether it still stands. */
-export const mark = (/** @type {unknown} */ v) => hash(print(v));
+/** A short mark of a value, to tell later whether it still stands. A picture whose file has another type now is still that picture. */
+export const mark = (/** @type {unknown} */ v) => hash(typeless(print(v)));
 
 /**
  * What stood where two versions of some data differ, as deep as they both go.

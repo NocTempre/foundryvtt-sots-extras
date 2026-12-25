@@ -141,6 +141,7 @@ export class Keeper {
       const left = marks.get(field.key);
       const how = judge({ left, now: mark(now), book: mark(book), empty: isEmpty(now) && !field.firm });
       // before the marks began, the same words in other tags are the book's
+      if (how === "same" && typeof now === "string" && now !== book) return { field, how: "write", now, book }; // the same picture, its file of another type
       return { field, how: how === "keep" && left === undefined && typeof now === "string" && plain(now) === plain(book) ? "same" : how, now, book };
     });
   }

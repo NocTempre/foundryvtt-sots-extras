@@ -5,6 +5,7 @@
  * the sheets keep their typed wordmark and plain paper.
  */
 import { MODULE_ID } from "./pack.mjs";
+import { stemOf } from "./art-math.mjs";
 
 /** The world setting that holds the imported art's paths. */
 export const ART = "art";
@@ -24,11 +25,29 @@ export function library() {
 }
 
 /**
- * Notes a picture an import took; a second import of the same file replaces its entry.
+ * Notes a picture an import took; a second import of the same picture replaces its entry, whatever type its file had.
  * @param {Imported} entry
  */
 export async function addToLibrary(entry) {
-  await game.settings?.set(MODULE_ID, LIBRARY, [...library().filter((e) => e.path !== entry.path), entry]);
+  await game.settings?.set(MODULE_ID, LIBRARY, [...library().filter((e) => stemOf(e.path) !== stemOf(entry.path)), entry]);
+}
+
+/** The world's own folder for this module: every picture an import took or a player gave is in it. */
+export const ART_FOLDER = () => `worlds/${game.world?.id}/${MODULE_ID}`;
+
+/**
+ * Opens Foundry's file picker on the world's own folder, or where a picture of
+ * the world is now; never in the folder of a module or of the system, where a
+ * stock picture is and an update takes away what is added.
+ * @param {string} current the picture there now
+ * @param {(path: string) => void} callback
+ */
+export async function browseArt(current, callback) {
+  const FilePicker = /** @type {any} */ (foundry).applications.apps.FilePicker.implementation;
+  const world = `worlds/${game.world?.id}`;
+  // the folder is there once a book is in
+  const start = library().length ? ART_FOLDER() : world;
+  await new FilePicker({ type: "image", current: current.startsWith(`${world}/`) ? current : start, callback }).browse();
 }
 
 /**
@@ -37,11 +56,11 @@ export async function addToLibrary(entry) {
  * @param {string|Blob} body
  * @param {string} type
  * @param {string} [sub] a folder inside it
- * @returns {Promise<string>} its path
+ * @returns {Promise<string>} its path: an optimizer may have given the file another type on its way in
  */
 export async function upload(name, body, type, sub = "") {
   const picker = /** @type {any} */ (foundry).applications.apps.FilePicker.implementation;
-  const dir = `worlds/${game.world?.id}/${MODULE_ID}${sub ? `/${sub}` : ""}`;
+  const dir = `${ART_FOLDER()}${sub ? `/${sub}` : ""}`;
   for (const at of sub ? [dir.slice(0, -sub.length - 1), dir] : [dir]) {
     try {
       await picker.createDirectory("data", at);
@@ -49,8 +68,8 @@ export async function upload(name, body, type, sub = "") {
       // it is there already
     }
   }
-  await picker.upload("data", dir, new File([body], name, { type }), {}, { notify: false });
-  return `${dir}/${name}`;
+  const taken = await picker.upload("data", dir, new File([body], name, { type }), {}, { notify: false });
+  return String(taken?.path || `${dir}/${name}`);
 }
 
 /** The art the sheets use, and the scene screen for a spirit world with no picture of its own, by its use. */

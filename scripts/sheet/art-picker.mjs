@@ -5,12 +5,13 @@
  * user's own imports took. For a portrait it then cuts a square from the
  * picture, so a hero can take a face from a group scene. The cut is drawn
  * here and saved as its own file; a player who may not upload files has the
- * GM's client save it for them.
+ * GM's client save it for them. Anyone may give a picture of their own the
+ * same way: it always goes in the world's folder.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { library, upload } from "./art.mjs";
+import { browseArt, library, upload } from "./art.mjs";
 import { firstCrop, fitCrop, resizeCrop } from "./crop-math.mjs";
-import { onRelay, relay } from "../relay.mjs";
+import { gmHere, onRelay, relay } from "../relay.mjs";
 import { words } from "../text.mjs";
 import { mayHold } from "../find.mjs";
 import { blobOf, urlOf } from "../picture.mjs";
@@ -21,23 +22,32 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** The side, in pixels, of a saved portrait. */
 const SIDE = 400;
-/** The largest saved portrait the GM's client accepts from a player, in bytes. */
-const MOST_BYTES = 400_000;
-/** How much longer a file is when it is sent as text. */
-const AS_TEXT = 1.4;
+/** The longest side of a picture of one's own that is kept whole. */
+const LONGEST = 800;
+/** The largest picture the GM's client accepts from a player, as text. */
+const MOST = 2_000_000;
+/** What a picture sent as text begins with; a browser that can't write WebP sends PNG. */
+const SENT = /^data:image\/(?<type>webp|png);base64,/u;
 
 const t = words("Picker");
 
 /**
- * Saves a cut portrait as the actor's picture.
- * @param {any} actor
+ * Saves a picture of someone's own for an actor or an item, in the world's folder.
+ * @param {any} doc
  * @param {Blob} blob
  */
-async function savePortrait(actor, blob) {
-  const path = await upload(`${actor.id}.webp`, blob, "image/webp", "portraits");
+async function saveOwn(doc, blob) {
+  const path = await upload(`${doc.id}.${blob.type.split("/").pop()}`, blob, blob.type, "portraits");
   // the file keeps its name: a new cut is told apart by its query
-  await actor.update({ img: `${path}?v=${Date.now()}` });
+  await doc.update({ img: `${path}?v=${Date.now()}` });
 }
+
+/**
+ * The same from any seat: a player's goes through the GM's client, since few players may write files.
+ * @param {any} doc
+ * @returns {(blob: Blob, data: string) => Promise<unknown>}
+ */
+const keepOwn = (doc) => (blob, data) => (game.user?.isGM || (!gmHere() && game.user?.can("FILES_UPLOAD")) ? saveOwn(doc, blob) : relay("picture", { uuid: doc.uuid, data }));
 
 /**
  * The imported pictures this user may pick from: all of them for the GM, the
@@ -53,10 +63,9 @@ const open = () => library().filter((e) => game.user?.isGM || e.use === "foe");
  * @property {string} [kind] the kind of picture shown first
  * @property {boolean} [square] cut a square before saving
  * @property {string} [current] the picture the slot has now
- * @property {string} [browse] a FilePicker's starting path, for users who may browse
  * @property {string} note a line on what the pick changes
  * @property {(path: string) => Promise<unknown>} use saves a picked picture's path
- * @property {(blob: Blob, data: string) => Promise<unknown>} [cut] saves a cut square
+ * @property {(blob: Blob, data: string) => Promise<unknown>} [own] saves a cut square, or a picture of the user's own
  */
 
 /** The picker's window. */
@@ -65,7 +74,7 @@ export class ArtPicker extends RedrawsParts(HandlebarsApplicationMixin(Applicati
     classes: ["sots-extras", "sots-frame", "sots-picker"],
     window: { title: "SOTS-EXTRAS.Picker.Title", resizable: true },
     position: opensAt("page", "low"),
-    actions: { kind: ArtPicker.#onKind, pick: ArtPicker.#onPick, choose: ArtPicker.#onChoose, back: ArtPicker.#onBack, use: ArtPicker.#onUse, browse: ArtPicker.#onBrowse },
+    actions: { kind: ArtPicker.#onKind, pick: ArtPicker.#onPick, choose: ArtPicker.#onChoose, back: ArtPicker.#onBack, use: ArtPicker.#onUse, browse: ArtPicker.#onBrowse, upload: ArtPicker.#onUpload },
   });
 
   static PARTS = partsOf("art-picker", ["crop", "kinds", "grid", "foot"], { grid: [""] });
@@ -75,8 +84,10 @@ export class ArtPicker extends RedrawsParts(HandlebarsApplicationMixin(Applicati
   #kind = "all";
   #book = "";
   #chosen = "";
-  /** @type {import("./art.mjs").Imported|null} */
+  /** @type {{path: string}|null} */
   #picked = null;
+  /** A picture of the user's own, as long as the window has it. */
+  #file = "";
   /** @type {import("./crop-math.mjs").Crop|null} */
   #crop = null;
   #natural = { width: 0, height: 0 };
@@ -106,6 +117,7 @@ export class ArtPicker extends RedrawsParts(HandlebarsApplicationMixin(Applicati
       entries: shown.map((e) => ({ ...e, kind: game.i18n?.localize(`SOTS-EXTRAS.Import.Use.${e.use}`) ?? e.use, on: e.path === this.#chosen })),
       chosen: Boolean(this.#chosen),
       empty: !all.length,
+      mayUpload: Boolean(this.#slot.own),
       canBrowse: Boolean(game.user?.can("FILES_BROWSE")),
     };
   }
@@ -204,11 +216,66 @@ export class ArtPicker extends RedrawsParts(HandlebarsApplicationMixin(Applicati
   /** @this {ArtPicker} */
   static async #onBrowse() {
     const slot = this.#slot;
-    const FP = foundry.applications.apps.FilePicker.implementation;
-    await new FP({ type: "image", current: slot.browse ?? slot.current ?? "", callback: (/** @type {string} */ path) => {
+    await browseArt(slot.current ?? "", (path) => {
       void slot.use(path);
-    } }).browse();
+    });
     void this.close();
+  }
+
+  /**
+   * Takes a picture from the user's own computer: a portrait is cut to a square first, any other is kept whole.
+   * @this {ArtPicker}
+   */
+  static #onUpload() {
+    const input = Object.assign(document.createElement("input"), { type: "file", accept: "image/*" });
+    input.addEventListener("change", () => {
+      const file = input.files?.[0];
+      if (file) void this.#take(file);
+    });
+    input.click();
+  }
+
+  /** @param {File} file */
+  async #take(file) {
+    const img = new Image();
+    URL.revokeObjectURL(this.#file);
+    this.#file = URL.createObjectURL(file);
+    img.src = this.#file;
+    try {
+      await img.decode();
+    } catch {
+      ui.notifications?.warn(t("NoPicture", { name: file.name }), { console: false });
+      return;
+    }
+    if (this.#slot.square) {
+      this.#picked = { path: this.#file };
+      this.#crop = null;
+      await this.render();
+      return;
+    }
+    const part = Math.min(1, LONGEST / Math.max(img.naturalWidth, img.naturalHeight));
+    await this.#keep(img, { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight }, { width: Math.round(img.naturalWidth * part), height: Math.round(img.naturalHeight * part) });
+  }
+
+  /**
+   * Draws part of a picture at a size, saves it for the slot and closes.
+   * @param {HTMLImageElement} img
+   * @param {{x: number, y: number, width: number, height: number}} from
+   * @param {{width: number, height: number}} size
+   */
+  async #keep(img, from, size) {
+    const canvas = Object.assign(document.createElement("canvas"), size);
+    canvas.getContext("2d")?.drawImage(img, from.x, from.y, from.width, from.height, 0, 0, size.width, size.height);
+    const blob = await blobOf(canvas);
+    if (!blob) return;
+    await this.#slot.own?.(blob, urlOf(canvas));
+    void this.close();
+  }
+
+  /** @override */
+  _onClose(/** @type {any} */ options) {
+    void super._onClose(options);
+    URL.revokeObjectURL(this.#file);
   }
 
   /**
@@ -236,14 +303,7 @@ export class ArtPicker extends RedrawsParts(HandlebarsApplicationMixin(Applicati
     const img = /** @type {HTMLImageElement|null} */ (this.element.querySelector(".sots-crop-frame img"));
     const crop = this.#crop;
     if (!img || !crop) return;
-    const canvas = document.createElement("canvas");
-    canvas.width = SIDE;
-    canvas.height = SIDE;
-    canvas.getContext("2d")?.drawImage(img, crop.x, crop.y, crop.size, crop.size, 0, 0, SIDE, SIDE);
-    const blob = await blobOf(canvas);
-    if (!blob) return;
-    await this.#slot.cut?.(blob, urlOf(canvas));
-    void this.close();
+    await this.#keep(img, { x: crop.x, y: crop.y, width: crop.size, height: crop.size }, { width: SIDE, height: SIDE });
   }
 }
 
@@ -270,7 +330,7 @@ export function pickPortrait(actor) {
     current: String(actor.img ?? ""),
     note: t("Note.Portrait"),
     use: (path) => actor.update({ img: path }),
-    cut: (blob, data) => (game.user?.can("FILES_UPLOAD") ? savePortrait(actor, blob) : relay("portrait", { actorId: actor.id, data })),
+    own: keepOwn(actor),
   });
 }
 
@@ -288,7 +348,7 @@ export async function onPortrait() {
  */
 export async function onPicture() {
   const item = this.document;
-  if (this.isEditable) await openPicker({ id: `sots-extras-picker-${item.id}`, title: t("Slot.Item"), target: String(item.name), current: String(item.img ?? ""), note: "", use: (path) => item.update({ img: path }) });
+  if (this.isEditable) await openPicker({ id: `sots-extras-picker-${item.id}`, title: t("Slot.Item"), target: String(item.name), current: String(item.img ?? ""), note: "", use: (path) => item.update({ img: path }), own: keepOwn(item) });
 }
 
 /**
@@ -322,13 +382,13 @@ export function pickWorldArt(where, current, use) {
 }
 
 export function registerPicker() {
-  // the GM's client saves a player's cut, for a hero that player owns
-  onRelay("portrait", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const actor = game.actors?.get(String(data?.actorId));
+  // the GM's client saves a player's picture, for a hero or a thing of theirs
+  onRelay("picture", async (/** @type {any} */ data, /** @type {string} */ userId) => {
+    const doc = await /** @type {any} */ (foundry).utils.fromUuid(String(data?.uuid));
     const user = game.users?.get(userId);
     const url = String(data?.data ?? "");
-    if (!actor || !user || !actor.testUserPermission(/** @type {any} */ (user), "OWNER")) return;
-    if (!url.startsWith("data:image/webp;base64,") || url.length > MOST_BYTES * AS_TEXT) return;
-    await savePortrait(actor, await (await fetch(url)).blob());
+    if (!["Actor", "Item"].includes(doc?.documentName) || !user || !doc.testUserPermission(user, "OWNER")) return;
+    if (!SENT.test(url) || url.length > MOST) return;
+    await saveOwn(doc, await (await fetch(url)).blob());
   });
 }

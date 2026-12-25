@@ -103,9 +103,8 @@
     "n": 15,
     "kind": "breaks",
     "case": "A chapter's picture page opens with its top out of sight, the heads cut off.",
-    "state": "flaw",
-    "test": "tools/e2e/portrait.spec.mjs",
-    "failed": "Not run on the old code yet. Seen in a live picture of Dec 25: the page stood under the header. A page built the same way in Chromium moved up by the banner's height, 160 pixels, once the banner loaded."
+    "state": "holds",
+    "tried": "The script that took the antagonist's picture had scrolled the image to the middle of the window just before. Measured live: the page asked for keeps its place when the banner loads late, with all pages in one scroll, with one page, scrolled down, and in a small window."
   },
   {
     "n": 16,

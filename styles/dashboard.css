@@ -323,6 +323,14 @@
   color: var(--sots-extras-text);
 }
 
+.sots-extras.sots-dashboard .sots-clue-states button:where(:first-child) {
+  border-radius: var(--sots-extras-corner-4) 0 0 var(--sots-extras-corner-4);
+}
+
+.sots-extras.sots-dashboard .sots-clue-states button:where(:last-child) {
+  border-radius: 0 var(--sots-extras-corner-4) var(--sots-extras-corner-4) 0;
+}
+
 .sots-extras.sots-dashboard .sots-clue-states button:where(:disabled) {
   opacity: var(--sots-extras-shape-off);
 }
@@ -1057,6 +1065,7 @@
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
   background: var(--sots-extras-night);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras.sots-dashboard .sots-screen-tools button {
@@ -1236,7 +1245,7 @@
   min-height: 2.125rem;
   padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-paper);
   box-shadow: 0 2px 0.5rem var(--sots-extras-shadow);
   color: var(--sots-extras-ink);
@@ -1255,14 +1264,24 @@
   grid-template-columns: 2.125rem minmax(0, 1fr) 2.125rem;
   background: var(--sots-extras-paper);
   box-shadow: 0 2px 0.5rem var(--sots-extras-shadow);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras.sots-dashboard .sots-screen-beat button {
   padding: 0;
   border-color: var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-4);
+  border-radius: 0;
   background: var(--sots-extras-ink);
   color: var(--sots-extras-on-fill);
+}
+
+/* the bar's own ends are round, not where its arrows meet the name */
+.sots-extras.sots-dashboard .sots-screen-beat button:where(:first-child) {
+  border-radius: var(--sots-extras-corner-4) 0 0 var(--sots-extras-corner-4);
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat button:where(:last-child) {
+  border-radius: 0 var(--sots-extras-corner-4) var(--sots-extras-corner-4) 0;
 }
 
 .sots-extras.sots-dashboard .sots-screen-beat span {
@@ -1297,6 +1316,7 @@
   height: 1.5rem;
   padding: 0 var(--sots-extras-space-4);
   border: 2px solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: transparent;
   color: var(--sots-extras-ink);
   font-weight: var(--sots-extras-weight-bold);

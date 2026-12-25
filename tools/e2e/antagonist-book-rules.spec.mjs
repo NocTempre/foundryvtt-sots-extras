@@ -116,6 +116,7 @@ test("a ward guards Health or Morale, whichever is picked as it is used", { tag:
     await expect.poll(halved).toEqual([false, true]);
     await gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).nextRound().then(() => undefined), ids.combat);
     await expect.poll(halved).toEqual([false, false]);
+    await expect(dialog).toHaveCount(0);
     await use();
     await dialog.locator("button[data-action=ok]").click();
     await expect.poll(halved).toEqual([true, false]);

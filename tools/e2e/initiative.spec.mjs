@@ -74,6 +74,12 @@ test("the player whose hero has the turn passes it to another", { tag: ["@core.6
     await gm.locator(`#chat [data-message-id="${lastId}"] [data-sots-pass]`, { hasText: TWO }).click();
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).round, combat)).toBe(2);
     await expect.poll(onTurn).toBe(TWO);
+    // the fight ends in the middle of a turn: its last card is spent too
+    const open = gm.locator("#chat .chat-message", { has: gm.locator(".sots-pass-card") }).last().locator("[data-sots-pass]");
+    await expect(open).toHaveText([ONE]);
+    await expect(open).toBeEnabled();
+    await gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).delete(), combat);
+    await expect(open).toBeDisabled();
   } finally {
     await gm.evaluate(async ([one, two, id]) => {
       const g = /** @type {any} */ (game);

@@ -478,8 +478,8 @@
   }
 }
 
-/* the last button and the last list stand clear of the corner that sizes the window */
-.sots-extras.application > .window-content :is(.form-footer, .sots-design-foot) {
+/* the last button and the last list stand clear of the corner that sizes the window; a loose one has no such corner */
+.sots-extras.application:not(.sots-loose) > .window-content :is(.form-footer, .sots-design-foot) {
   margin-right: var(--sots-extras-space-16);
 }
 

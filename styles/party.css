@@ -275,6 +275,11 @@
   margin-bottom: var(--sots-extras-space-3);
 }
 
+/* clear of the corner that sizes the window, where the list is the last row */
+.sots-extras .sots-party-factions .sots-party-made {
+  margin-right: var(--sots-extras-space-20);
+}
+
 .sots-extras .sots-party-made input[type="text"],
 .sots-extras .sots-party-made select {
   flex: 1;

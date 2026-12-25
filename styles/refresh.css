@@ -111,6 +111,7 @@
 }
 
 .sots-extras .sots-tower {
+  display: block;
   position: relative;
   width: 2.5rem;
   height: calc(2.5rem + var(--sots-extras-rise) * var(--sots-extras-squeeze, 1));

@@ -226,6 +226,8 @@ export async function barePictures(gm, book) {
  */
 export async function takeOut(gm, book, shot) {
   const app = await openImporter(gm);
+  // a site's articles have a page of their own
+  if (book.startsWith("web-")) await app.locator('.sots-tabs [data-tab="articles"]').click();
   const button = app.locator(`[data-action=takeOut][data-source=${book}]`);
   await expect(button).toBeVisible();
   if (shot) await gm.screenshot({ path: shot("take-out.png") });

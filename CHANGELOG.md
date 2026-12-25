@@ -188,9 +188,10 @@ journals *The city* and *The world* instead, and your scenes stay as they are.
 - The GM sets colours, icons, paper, pictures, shapes, corners, spacing and starting
   fonts in one Style window, with a preview, and picks from every game-icons.net
   icon there. GUMSHOE's own sheets follow it. A look is a style you can copy, name
-  and take to another world; *Foundry default*, plain and
-  dark as Foundry's own windows, with their lettering, comes beside ours. There
-  only points, coins and the Health and Morale circles have colours.
+  and take to another world; *Foundry default*, plain
+  and dark as Foundry's own windows with colour on points and coins alone, comes
+  beside ours. Buttons, fields, cards and windows are as slightly rounded as
+  Foundry's own, and the window sets by how much.
 - What can't be changed right now stays in its place, greyed, and says why. The GM
   can right-click it to change it anyway.
 

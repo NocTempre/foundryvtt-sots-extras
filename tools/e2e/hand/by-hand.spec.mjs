@@ -200,6 +200,15 @@ test("rules values and tables", async ({ gm }) => {
   /** @type {any} */
   const want = { ...all, tables: {} };
   for (const [key, value] of Object.entries(all)) if (key !== "tables" && value !== null) await put(form.locator(`[name="${key}"]`), value);
+  /** A list in a cell, typed part by part. */
+  const typeParts = async (/** @type {import("@playwright/test").Locator} */ win, /** @type {string} */ at, /** @type {any[]} */ parts) => {
+    const [table, row, key] = at.split(".");
+    for (const [n, part] of parts.entries()) {
+      const cell = (/** @type {string} */ k) => win.locator(`[name="tables.${at}.${n}.${k}"]`);
+      if (!(await cell(Object.keys(part)[0]).count())) await win.locator(`button[data-action=addEntry][data-table="${table}"][data-row="${row}"][data-key="${key}"]`).click();
+      for (const [k, v] of Object.entries(part)) if (v !== null) await put(cell(k), v);
+    }
+  };
   const typeTable = async (/** @type {import("@playwright/test").Locator} */ win, /** @type {string} */ id, /** @type {any[]} */ rows) => {
     const add = win.locator(`button[data-action=addRow][data-table="${id}"]`);
     if (await add.count()) await toPageOf(add);
@@ -211,7 +220,8 @@ test("rules values and tables", async ({ gm }) => {
       if ((await add.count()) && !(await cell(Object.keys(row)[0]).count())) await add.click();
       await expect(cell(Object.keys(row)[0])).toBeAttached();
       for (const [key, value] of Object.entries(row)) {
-        if (value !== null) await put(cell(key), value);
+        if (Array.isArray(value)) await typeParts(win, `${id}.${r}.${key}`, value);
+        else if (value !== null) await put(cell(key), value);
       }
     }
   };
@@ -302,7 +312,7 @@ test("an ability a book adds, made on a hero", async ({ gm }) => {
     const uuid = await gm.evaluate(async (u) => (await /** @type {any} */ (foundry).utils.fromUuid(u)).items.contents.at(-1).uuid, hero);
     await row.locator(".sots-name").click({ button: "right" });
     await gm.locator(".sots-roll-dialog [data-menu=sotsDoes]").click();
-    const does = gm.locator("dialog.application", { hasText: "What it does" });
+    const does = gm.locator("dialog.application", { has: gm.locator("[name=opens]") });
     await does.locator("[name=opens]").check();
     await does.locator("[name=lives]").check();
     await does.locator("button[data-action=ok]").click();
@@ -495,6 +505,8 @@ test("foes and people", async ({ gm }) => {
     for (const [i, f] of forms.entries()) await type(names.nth(i), f.name);
     const turn = async (/** @type {number} */ i) => {
       const button = win.locator(".sots-foe-form [data-action=form]").nth(i);
+      // what the last form was typed on may be another page
+      await toPageOf(button);
       await button.click();
       await expect(button).toHaveAttribute("aria-pressed", "true");
     };

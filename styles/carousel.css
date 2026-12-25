@@ -174,7 +174,7 @@
   margin: var(--sots-extras-space-2) 0;
   padding: 0;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-on-night);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-night-soft);
   color: var(--sots-extras-on-night);
   font-size: var(--sots-extras-text-14);
@@ -193,7 +193,7 @@
   margin: var(--sots-extras-space-2) 0 0;
   padding: 0 var(--sots-extras-space-6);
   border: 0;
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-live);
   color: var(--sots-extras-on-turn, var(--sots-extras-c-text));
   font: var(--sots-extras-weight-half) var(--sots-extras-text-13)/1.4 var(--sots-extras-serif);
@@ -294,7 +294,7 @@
   height: 100%;
   min-height: 14rem;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   box-shadow: none;
   contain: size;
 }
@@ -392,7 +392,7 @@
   margin: 0;
   padding: var(--sots-extras-space-3) var(--sots-extras-space-9);
   border: var(--sots-extras-size-line-thin) solid color-mix(in srgb, var(--sots-extras-c-ink) 35%, transparent);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-card-field);
   color: var(--sots-extras-c-text);
   font: var(--sots-extras-weight-half) var(--sots-extras-text-15)/1.3 var(--sots-extras-serif);
@@ -462,7 +462,7 @@
   height: 1.25rem;
   padding: 0 var(--sots-extras-space-4);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-c-text);
   font-size: var(--sots-extras-text-12);

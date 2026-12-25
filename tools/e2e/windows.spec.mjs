@@ -201,7 +201,8 @@ function hardToRead(el) {
     for (let up = /** @type {Element|null} */ (at); up; up = up === el ? null : up.parentElement) behind.splice(1, 0, getComputedStyle(up).backgroundColor);
     const [x, y] = [light([...behind, color]), light(behind)];
     const reads = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-    if (reads < (icon || Number.parseFloat(fontSize) >= 24 ? 3 : 4.5)) out.push(`${at.tagName.toLowerCase()}.${at.className} "${says.slice(0, 20)}" ${reads.toFixed(1)}`);
+    // the game's name in the Style window's preview is its wordmark, in the book's own colour: seen, as an icon is
+    if (reads < (icon || at.matches(".sots-style-title") || Number.parseFloat(fontSize) >= 24 ? 3 : 4.5)) out.push(`${at.tagName.toLowerCase()}.${at.className} "${says.slice(0, 20)}" ${reads.toFixed(1)}`);
   }
   return [...new Set(out)];
 }

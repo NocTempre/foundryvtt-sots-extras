@@ -271,7 +271,7 @@
   height: var(--sots-extras-bar-picture, 1.75rem);
   padding: 0;
   border: 0;
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
 }
 
@@ -317,7 +317,7 @@
 
 .sots-extras.application > .window-header input:is(.sots-bar-name, .title):enabled {
   border-color: currentcolor;
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 /* one that can't be typed in is bar like the rest, to move the window by */
@@ -405,7 +405,7 @@
 }
 
 .sots-extras.application > .window-header .header-control[aria-pressed="true"] {
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-on-banner);
   color: var(--sots-extras-banner);
 }
@@ -478,8 +478,8 @@
   }
 }
 
-/* the last button and the last list stand clear of the corner that sizes the window */
-.sots-extras.application > .window-content :is(.form-footer, .sots-design-foot) {
+/* the last button and the last list stand clear of the corner that sizes the window; a loose one has no such corner */
+.sots-extras.application:not(.sots-loose) > .window-content :is(.form-footer, .sots-design-foot) {
   margin-right: var(--sots-extras-space-16);
 }
 

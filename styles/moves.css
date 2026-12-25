@@ -43,7 +43,7 @@
   padding-right: 0;
 }
 
-.sots-extras .sots-moves > button {
+.sots-extras .sots-moves > button:not(:where(.sots-more)) {
   width: 1.5rem;
   height: 1.5rem;
   min-height: 0;

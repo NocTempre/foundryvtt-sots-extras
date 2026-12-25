@@ -106,6 +106,7 @@
 .sots-extras .sots-toolbar > button {
   padding: var(--sots-extras-space-2) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
 }
 
@@ -271,6 +272,7 @@
   height: 0.8125rem;
   margin: 0;
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   accent-color: var(--sots-extras-ink);
 }
 
@@ -452,6 +454,7 @@
 /* its menu is Foundry's, on the book's paper over a board and a card alike */
 .sots-extras.sots-best-menu {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-paper);
   color: var(--sots-extras-text);
   font-family: var(--sots-extras-serif);
@@ -794,7 +797,7 @@
   width: 0.75rem;
   height: 0.8125rem;
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 /* it answers a press as far as the least a target may be */
@@ -1095,6 +1098,7 @@
   align-items: center;
   padding: 0 var(--sots-extras-space-24) 0 var(--sots-extras-space-4);
   border: var(--sots-extras-size-line-thin) solid color-mix(in srgb, var(--sots-extras-ink) 40%, transparent);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras .sots-effect input[type="number"] {
@@ -1516,7 +1520,7 @@
   width: auto;
   padding: 0 var(--sots-extras-space-8);
   border: 0;
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-slate);
   color: var(--sots-extras-c-cream);
   font-family: inherit;
@@ -1579,7 +1583,7 @@
   flex: none;
   padding: 0 var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
   font-size: 0.8em;
   font-variant: var(--sots-extras-shape-caps);
@@ -1920,7 +1924,7 @@
   height: auto;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-desk-dim);
   color: var(--sots-extras-c-desk-text);
   font-family: inherit;
@@ -2046,12 +2050,13 @@
   width: auto;
   height: auto;
   padding: var(--sots-extras-space-3) var(--sots-extras-space-12);
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   font-family: inherit;
 }
 
 .sots-extras.sots-picker .sots-picker-back {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-text);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: inherit;
   font-style: italic;
@@ -2207,7 +2212,7 @@
 .sots-extras.sots-clue .sots-clue-body select,
 .sots-extras.sots-clue .sots-clue-field input,
 .sots-extras.sots-clue .sots-clue-field textarea {
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-15);
 }
@@ -2286,6 +2291,7 @@
 .sots-extras.sots-chat-pass {
   padding: 0;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-on-night);
   color: var(--sots-extras-c-desk-text);
 }
@@ -2331,7 +2337,7 @@
   min-height: 0;
   padding: 1px var(--sots-extras-space-8);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-slate);
   white-space: normal;
   color: var(--sots-extras-c-on-night);
@@ -2728,6 +2734,7 @@
 .sots-extras.sots-hero .sots-bucket .sots-refill {
   width: 1.125rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   text-align: center;
 }
 
@@ -2778,6 +2785,7 @@
 .sots-extras.sots-hero .sots-journal-box .sots-journal-bar > button {
   padding: var(--sots-extras-space-2) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
 }
 
@@ -2825,7 +2833,7 @@
 }
 
 .sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input[type="number"] {
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-15);
   width: 3rem;
@@ -2983,6 +2991,7 @@
 .sots-extras .sots-foe-figure-take {
   padding: 0 var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   color: var(--sots-extras-ink);
 }
 

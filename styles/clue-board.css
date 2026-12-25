@@ -42,6 +42,7 @@
   min-height: 2rem;
   padding: 0 var(--sots-extras-space-12);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
@@ -120,6 +121,7 @@
   flex-direction: column;
   padding: var(--sots-extras-space-14) var(--sots-extras-space-10) var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
 }
 

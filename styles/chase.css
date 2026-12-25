@@ -28,6 +28,7 @@
   min-height: var(--sots-extras-space-24);
   padding: 0 var(--sots-extras-space-8);
   border: var(--sots-extras-size-line) dashed var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   cursor: pointer;
 }
@@ -55,7 +56,7 @@
   margin: 0;
   padding: var(--sots-extras-space-1) var(--sots-extras-space-9);
   border: var(--sots-extras-size-line) solid var(--sots-extras-said, var(--sots-extras-ink));
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-said, var(--sots-extras-ink));
   font: var(--sots-extras-weight-half) var(--sots-extras-text-16)/1.2 var(--sots-extras-serif);
@@ -105,7 +106,7 @@
   width: auto;
   height: 1.625rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  border-radius: var(--sots-extras-corner-2);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font: 400 var(--sots-extras-text-16)/1 var(--sots-extras-serif);
@@ -153,6 +154,7 @@
 
 .sots-extras .sots-pursuit-sheet {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   padding: var(--sots-extras-space-8) var(--sots-extras-space-12);
 }
@@ -190,6 +192,7 @@
   gap: var(--sots-extras-space-6);
   padding: var(--sots-extras-space-6);
   border: 3px solid var(--sots-extras-now);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-paper);
 }
 
@@ -211,7 +214,7 @@
   align-items: center;
   padding: var(--sots-extras-space-4) var(--sots-extras-space-10);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras .sots-pursuit-box > b {
@@ -248,7 +251,7 @@
 
 .sots-extras .sots-pursuit-sum .is-meet b {
   min-width: 2.5rem;
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-ink);
   color: var(--sots-extras-on-fill);
 }
@@ -264,6 +267,7 @@
   align-items: end;
   padding: var(--sots-extras-space-6) var(--sots-extras-space-12);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
@@ -376,6 +380,7 @@
 .sots-extras .sots-chase-rest,
 .sots-extras .sots-chase-said {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
 }
@@ -403,7 +408,7 @@
   margin: var(--sots-extras-space-8) 0;
   padding: var(--sots-extras-space-10);
   border: var(--sots-extras-size-line) dashed var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   text-align: center;
 }
 
@@ -453,7 +458,7 @@
   margin: 0;
   padding: 0;
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   background: transparent;
   color: var(--sots-extras-ink);
   font-size: var(--sots-extras-text-14);
@@ -641,7 +646,7 @@
   .sots-extras .sots-chase-pick select::picker(select) {
     padding: var(--sots-extras-space-4);
     border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-    border-radius: var(--sots-extras-corner-3);
+    border-radius: var(--sots-extras-corner-4);
     background: var(--sots-extras-c-field);
     color: var(--sots-extras-text);
   }
@@ -670,6 +675,12 @@
   padding: var(--sots-extras-space-4) var(--sots-extras-space-10);
 }
 
+/* dozens of people leave the sides their room */
+.sots-extras .sots-chase-rest[data-endless] {
+  flex: none;
+  max-height: 9rem;
+}
+
 .sots-extras .sots-chase-rest.is-empty {
   border: var(--sots-extras-size-line) dashed var(--sots-extras-ink);
 }
@@ -695,7 +706,7 @@
   min-height: 1.625rem;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-9);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   line-height: 1.25rem;
 }
 
@@ -788,7 +799,7 @@
   margin: 0 var(--sots-extras-space-3);
   padding: 0 var(--sots-extras-space-5);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-radius: var(--sots-extras-corner-3);
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
   font: 400 var(--sots-extras-text-14)/1.2 var(--sots-extras-serif);

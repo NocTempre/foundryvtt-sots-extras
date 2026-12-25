@@ -23,6 +23,7 @@
   grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
   margin-bottom: var(--sots-extras-space-6);
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-4);
 }
 
 .sots-extras .sots-life button.sots-life-level {
@@ -181,7 +182,7 @@
   min-height: 2rem;
   margin: 0;
   border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
-  border-radius: 0;
+  border-radius: var(--sots-extras-corner-4);
   background: none;
   color: var(--sots-extras-ink);
   font: var(--sots-extras-weight-half) var(--sots-extras-text-16)/1 var(--sots-extras-serif);

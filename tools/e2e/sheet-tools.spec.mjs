@@ -6,7 +6,7 @@
  * mark Health. A shot of the sheet and the mini sheet goes to
  * aia-tmp/shots/session. What it made is deleted after.
  */
-import { expect, test, toTab } from "./fixtures.mjs";
+import { expect, test, toTab, toPageOf } from "./fixtures.mjs";
 
 const NAME = "sots-extras tools check";
 const SHOTS = "aia-tmp/shots/session";
@@ -54,6 +54,7 @@ test("an unimported ability says so; groups fold and stay folded, page tabs swit
     // M or F, beside True Name, words the printed Talent; a name the GM typed stays
     const stealth = sheet.locator(".sots-grow-row", { hasText: "Stealth" }).locator(".sots-talent");
     await expect(stealth).toHaveText("Where’d She Go?");
+    await toPageOf(sheet.locator(".sots-ident"));
     await sheet.getByRole("radio", { name: "Male", exact: true }).check();
     await expect(stealth).toHaveText("Where’d He Go?");
     await sheet.locator(".sots-ident").screenshot({ path: `${SHOTS}/gender.png` });

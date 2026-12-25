@@ -1,0 +1,151 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Values typed on one page of Rules values are lost when another page opens or a table gains a row.",
+    "state": "holds",
+    "tried": "tools/e2e/rules.spec.mjs types on several pages, adds rows and saves them all."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "The window closes on changes not saved, and says nothing.",
+    "state": "flaw",
+    "test": "tools/e2e/window-pages.spec.mjs",
+    "failed": "the click on the question timed out after 15 seconds: no question came"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Another person's change redraws the window and takes half-typed words, the focus or the open page.",
+    "state": "holds",
+    "tried": "tools/e2e/parts.spec.mjs types half a sentence on a hero through another change; by hand the same on a clue sheet and on Rules values."
+  },
+  {
+    "n": 4,
+    "kind": "misread",
+    "case": "A value left blank and a value of 0 look or save the same.",
+    "state": "holds",
+    "tried": "By hand on the live module at 1366x768: 0 was saved as 0 and shown again; the emptied one was gone, and listed under Left blank."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "A wrong value on a page that is shut stops Save, and nobody is told where it is.",
+    "state": "flaw",
+    "test": "tools/e2e/window-pages.spec.mjs",
+    "failed": "expected the field to be visible, received hidden"
+  },
+  {
+    "n": 6,
+    "kind": "misread",
+    "case": "Left blank lists values without saying where they are or whether they must be filled.",
+    "state": "flaw",
+    "test": "tools/e2e/window-pages.spec.mjs",
+    "failed": "expected \"can stay blank\", received \"Leave one blank to turn off what uses it.\""
+  },
+  {
+    "n": 7,
+    "kind": "misread",
+    "case": "The same value stands on two pages, and only one of them is saved.",
+    "state": "holds",
+    "tried": "tools/e2e/rules.spec.mjs counts one box for each group of values and each table, and every field's name occurs once."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "At 1366 by 768 a page still scrolls through controls, or its Save falls off the screen.",
+    "state": "holds",
+    "tried": "tools/e2e/windows.spec.mjs measures the windows at that size: each fits the screen, its buttons stay in reach, and the clue, attack and Style shapes pages scroll past no control."
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "With many heroes the clue drawer's portraits push the clues away, and a hero without a picture shows a broken one.",
+    "state": "flaw",
+    "test": "tools/e2e/clue-drawer.spec.mjs",
+    "failed": "expected 0 broken pictures, received 1"
+  },
+  {
+    "n": 10,
+    "kind": "misread",
+    "case": "Nobody can tell that a portrait picked in the clue drawer gets the clues marked found.",
+    "state": "flaw",
+    "test": "tools/e2e/clue-drawer.spec.mjs",
+    "failed": "expected a tooltip with \"a clue marked found goes to them\", received \"sots-extras drawer hero (0 found)\""
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "A player's clue drawer shows the GM's Table page, notes or clues not found.",
+    "state": "holds",
+    "tried": "By hand on the live module at 1366x768: a player saw none of them; tools/e2e/clue-drawer.spec.mjs looks for the GM's words on the player's side."
+  },
+  {
+    "n": 12,
+    "kind": "misread",
+    "case": "Skills needed and Core look the same on and off.",
+    "state": "holds",
+    "tried": "By hand on the live module at 1366x768: each switches between an open and a crossed-out eye."
+  },
+  {
+    "n": 13,
+    "kind": "misread",
+    "case": "A clue's state boxes have no names, and a wrong press can't be taken back.",
+    "state": "holds",
+    "tried": "By hand on the live module at 1366x768: they are named Not found, Lead found and Clue found; a press on Not found takes the others back."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Words typed on a clue sheet's first page are lost when its third opens.",
+    "state": "holds",
+    "tried": "By hand on the live module at 1366x768: typed, turned to page three and back: there, and saved."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "A special or a Talent shows an attack's page, or the window goes blank when the kind changes on page two.",
+    "state": "holds",
+    "tried": "By hand on the live module at 1366x768: the kind changed by a script while page two was open; the fields showed, without tabs."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "A description typed before the Hero page came is gone, or stands in two places.",
+    "state": "holds",
+    "tried": "By hand on the live module at 1366x768: one written beforehand shows, on the Hero page alone."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "A long name is cut off on the hero sheet with no way to read it.",
+    "state": "flaw",
+    "test": "tools/e2e/window-pages.spec.mjs",
+    "failed": "expected the whole name in the tooltip, received \"\""
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "The Style window made narrow squeezes its two columns of shapes.",
+    "state": "flaw",
+    "test": "tools/e2e/window-pages.spec.mjs",
+    "failed": "expected 1 column, received 2"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "The pages can't be turned, or told apart, by keyboard and screen reader.",
+    "state": "flaw",
+    "test": "tools/e2e/window-pages.spec.mjs",
+    "failed": "expected a tab that says whether it is open, found no element with the role"
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "Two GMs have Rules values open, and the second Save undoes the first.",
+    "state": "flaw",
+    "test": "tools/e2e/window-pages.spec.mjs",
+    "failed": "expected \"1 change not saved.\", received \"2 changes not saved.\""
+  }
+]

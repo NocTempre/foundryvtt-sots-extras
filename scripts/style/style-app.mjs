@@ -14,6 +14,8 @@ import { changedKeys, groupKey, saveDraft, startingDraft, worldDraft } from "./s
 import { FACE_IDS, FONT_KINDS, PAGE, PICKS, SIZES, START, isColor, styleWarnings, wholeStyle } from "./style-math.mjs";
 import { previewHtml, previewVars } from "./style-preview.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
+import { AsksToClose } from "../sheet/leaving.mjs";
 
 /** @typedef {import("./style-draft.mjs").Draft} Draft */
 /** @typedef {{near: string}|{read: true}} Warning */
@@ -30,8 +32,8 @@ const MARKS = {
 const TRACKS = /** @type {const} */ (["health", "morale"]);
 const BANDS = ["", "1", "2", "3"];
 const ART = /** @type {const} */ (["logo", "paper", "backdrop"]);
-/** The shapes in the order the window shows them. */
-const SHAPES = { frames: ["tint", "titles", "frame", "edge", "bend", "inside", "handle", "journals"], boxes: ["box", "cut", "banner", "corner", "line"], sizes: ["pip", "gap"] };
+/** The shapes in the order the window shows them, in two columns; the fonts end the second. */
+const SHAPES = [{ frames: ["tint", "titles", "frame", "edge", "bend", "inside", "handle", "journals"], sizes: ["corner", "line", "pip", "gap"] }, { boxes: ["box", "cut", "banner"] }];
 
 /**
  * The tab a value is changed on.
@@ -52,7 +54,7 @@ function fitPreview(/** @type {Element} */ room) {
 }
 
 /** The window, for the GM. */
-export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-style",
     classes: ["sots-extras", "sots-frame", "sots-style"],
@@ -69,7 +71,7 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
     },
   });
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/style.hbs`, scrollable: [".sots-style-pane"] } };
+  static PARTS = partsOf("style", ["tabs", "pane", "foot"], { pane: [""] });
 
   static TABS = { primary: { initial: "colours", tabs: ["colours", "paper", "shapes"].map((id) => ({ id, label: `SOTS-EXTRAS.Style.Tab.${id}` })) } };
 
@@ -110,9 +112,14 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return [key, `icon-${key}`].some((k) => k in this.#start && this.#draft[k] !== this.#start[k]);
   }
 
+  /** How many changes wait for the Save button. */
+  get unsaved() {
+    return changedKeys(this.#draft, worldDraft()).length;
+  }
+
   /** What the foot says of the unsaved changes, and the first of the warnings. */
   #foot() {
-    const n = changedKeys(this.#draft, worldDraft()).length;
+    const n = this.unsaved;
     const warned = Object.entries(this.#warnings()).map(([key, warning]) => t("Warned", { name: this.#nameOf(key), warning: this.#says(warning, true) }));
     const [first = "", ...more] = warned;
     const says = n === 1 ? t("One") : t("Many", { n });
@@ -155,7 +162,7 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
       pages: [["pages", "words"], ["screen", "windows"]].map((side) => side.map((id) => group(id, Object.keys(PAGE[id] ?? {}), false))),
       title: row("title", false),
       art: ART.map((id) => ({ id, name: t(`Art.${id}`), hint: t(`Art.${id}Hint`), path: draft[`art-${id}`] })),
-      shapes: Object.entries(SHAPES).map(([id, keys]) => ({ title: t(`Group.${id}`), rows: keys.map((key) => shape(key)) })),
+      shapes: SHAPES.map((side, i) => ({ groups: Object.entries(side).map(([id, keys]) => ({ title: t(`Group.${id}`), rows: keys.map((key) => shape(key)) })), fonts: i === SHAPES.length - 1 })),
       fonts: FONT_KINDS.map((kind) => ({
         ...base(`font-${kind}`, fonts(`Kind.${kind}`)),
         options: [...(kind === "all" ? [] : [{ id: "", label: fonts("Same") }]), ...FACE_IDS.map((id) => ({ id, label: fonts(`Face.${id}`) }))].map((o) => ({ ...o, on: o.id === draft[`font-${kind}`] })),
@@ -178,6 +185,8 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    // what was said in place may stand in a part left alone
+    this.#showFoot();
     this.#showPreview();
     this.#sized.disconnect();
     const room = this.element.querySelector(".sots-style-preview");

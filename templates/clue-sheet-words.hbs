@@ -1,0 +1,20 @@
+<div class="sots-part">
+  <header class="sots-clue-band">
+    <input type="text" name="name" value="{{item.name}}" aria-label="{{localize "SOTS-EXTRAS.Clue.Name"}}" {{#unless editable}}disabled{{/unless}}>
+    {{#if system.scene}}<span>{{localize "SOTS-EXTRAS.Clue.InScene" n=system.scene}}</span>{{/if}}
+  </header>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Lead"}}</span>
+    <textarea name="system.lead" rows="2" {{#unless editable}}disabled{{/unless}}>{{system.lead}}</textarea>
+  </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Text"}}</span>
+    <textarea name="system.text" rows="4" {{#unless editable}}disabled{{/unless}}>{{system.text}}</textarea>
+  </label>
+  {{#if isGM}}
+  <label class="sots-clue-field is-gm">
+    <span>{{localize "SOTS-EXTRAS.Clue.Gm"}}</span>
+    <textarea name="system.gm" rows="3" {{#unless editable}}disabled{{/unless}}>{{system.gm}}</textarea>
+  </label>
+  {{/if}}
+</div>

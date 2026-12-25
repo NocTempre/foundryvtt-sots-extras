@@ -1,0 +1,24 @@
+<div class="sots-part">
+  <div class="sots-clue-where">
+    <label class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.Rank"}}</span>
+      <input type="number" name="system.rank" value="{{system.rank}}" min="1" step="1" placeholder="1" {{#unless editable}}disabled{{/unless}}>
+    </label>
+    <label class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.Note"}}</span>
+      <input type="text" name="system.note" value="{{system.note}}" {{#unless editable}}disabled{{/unless}}>
+    </label>
+  </div>
+  <div class="sots-clue-where">
+    <label class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.Scene"}}</span>
+      <input type="number" name="system.scene" value="{{system.scene}}" step="1" {{#unless editable}}disabled{{/unless}}>
+    </label>
+    <label class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.Section"}}</span>
+      <select name="beat" {{#unless (and editable beats.length)}}disabled{{/unless}}>
+        {{#each beats}}<option value="{{id}}" {{#if chosen}}selected{{/if}}>{{label}}</option>{{else}}<option value="">{{localize "SOTS-EXTRAS.Clue.NoBeats"}}</option>{{/each}}
+      </select>
+    </label>
+  </div>
+</div>

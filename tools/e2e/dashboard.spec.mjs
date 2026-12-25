@@ -6,7 +6,7 @@
  * what was found. What it made is deleted after.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 import { begin, cleanup, drawer, importBook, moveTo, navTo, pdf, register } from "./lf.mjs";
 
 test("the dashboard shows who can find each clue, owes core clues and keeps what is found", { tag: ["@core.2.7", "@core.51.9", "@core.212.20", "@lf.3.1"] }, async ({ gm }) => {
@@ -114,10 +114,12 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     const tries = () => gm.evaluate(() => (/** @type {any} */ (game).settings.get("sots-extras", "stage").tries ?? []).length);
     await expect(dash.locator("[data-action=hints]")).toHaveAttribute("aria-pressed", "false");
     await expect.poll(tries).toBe(0);
+    await toPageOf(dash.locator("[data-action=hints]"));
     await dash.locator("[data-action=hints]").click();
     await expect.poll(tries).toBeGreaterThan(0);
     await dash.locator("[data-action=hints]").click();
     await expect.poll(tries).toBe(0);
+    await toPageOf(followed);
     // the ways out are named, not buttons: Foundry's navigation is where the table moves on
     await expect(dash.locator(".sots-scene-out[data-scene=\"2\"]")).toHaveText(await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.book === "lf" && s.getFlag("sots-extras", "adventure").n === 2).name));
     await expect(dash.locator("[data-action=go], [data-action=makeCurrent], [data-action=leavePrep], .sots-screen-map [role=button]")).toHaveCount(0);

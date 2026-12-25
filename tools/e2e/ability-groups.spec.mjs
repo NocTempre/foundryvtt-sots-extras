@@ -5,7 +5,7 @@
  * its groups out as the table says, with the GM's own ability in place.
  * Everything the spec made is deleted after, and the world's rules put back.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 
 const HERO = "sots-extras groups hero";
 
@@ -17,6 +17,7 @@ test("the GM reorganizes the ability groups and a new hero follows them", async 
       await new RulesApp().render({ force: true });
     });
     const grid = gm.locator("#sots-extras-rules .sots-table[data-table=abilityGroups]");
+    await toPageOf(grid);
     // the blank sheet's own groups are the starting rows
     await expect(grid.locator("tbody > tr")).toHaveCount(6);
     await expect(grid.locator("input[name='tables.abilityGroups.4.name']")).toHaveValue("Warrior");

@@ -1,0 +1,5 @@
+<footer class="sots-picker-foot">
+  <p class="sots-picker-hint">{{slot.note}}</p>
+  {{#if canBrowse}}<button type="button" class="sots-picker-back" data-action="browse">{{localize "SOTS-EXTRAS.Picker.Browse"}}</button>{{/if}}
+  <button type="button" class="sots-picker-use" data-action="choose" {{#unless chosen}}disabled{{/unless}}>{{localize "SOTS-EXTRAS.Picker.Use"}}</button>
+</footer>

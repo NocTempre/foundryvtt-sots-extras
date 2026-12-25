@@ -4,6 +4,7 @@
   <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Alertness"}}</span><input type="number" name="system.stats.alertness" value="{{alertness.n}}"></label>
   <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Stealth"}}</span><input type="number" name="system.stats.stealth" value="{{stealth.n}}"></label>
   <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.FoeCard.DefeatGives"}}</span><input type="number" min="0" name="flags.sots-extras.foe.refresh" value="{{refresh}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Refresh'}}"></label>
+  {{#if guards}}<label class="sots-inline-field" data-tooltip="{{localize 'SOTS-EXTRAS.FoeCard.VillainHint'}}"><input type="checkbox" name="flags.sots-extras.foe.villain" {{checked villain}}><span>{{localize "SOTS-EXTRAS.FoeCard.Villain"}}</span></label>{{/if}}
   {{else}}
   <span>{{localize "SOTS-EXTRAS.Foe.Alertness"}} <b>{{alertness.said}}</b></span>
   <span>{{localize "SOTS-EXTRAS.Foe.Stealth"}} <b>{{stealth.said}}</b></span>

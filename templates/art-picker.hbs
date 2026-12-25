@@ -1,39 +1,14 @@
 <div class="sots-picker-body">
   <header class="sots-picker-band"><h2>{{slot.title}}</h2><span>{{slot.target}}</span></header>
   {{#if picked}}
-  <p class="sots-picker-hint">{{localize "SOTS-EXTRAS.Picker.CropHint"}}</p>
-  <div class="sots-crop-frame">
-    <img src="{{picked.path}}" alt="">
-    <div class="sots-crop-box" aria-label="{{localize "SOTS-EXTRAS.Picker.Square"}}"></div>
-  </div>
-  <footer class="sots-picker-foot">
-    <button type="button" class="sots-picker-back" data-action="back">{{localize "SOTS-EXTRAS.Picker.Back"}}</button>
-    <label>{{localize "SOTS-EXTRAS.Picker.Size"}} <input type="range" name="size" min="32" step="1"></label>
-    <button type="button" class="sots-picker-use" data-action="use">{{localize "SOTS-EXTRAS.Picker.Use"}}</button>
-  </footer>
+  <div data-application-part="crop"></div>
   {{else}}
-  <nav class="sots-picker-kinds">
-    {{#each kinds}}<button type="button" class="sots-picker-kind {{#if on}}is-on{{/if}}" data-action="kind" data-use="{{use}}">{{label}}</button>{{/each}}
-    {{#if books.length}}
-    <select name="book" aria-label="{{localize "SOTS-EXTRAS.Picker.Book"}}">
-      <option value="">{{localize "SOTS-EXTRAS.Picker.AllBooks"}}</option>
-      {{#each books}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}
-    </select>
-    {{/if}}
-  </nav>
+  <div data-application-part="kinds"></div>
   {{#if empty}}
   <p class="sots-picker-hint">{{localize "SOTS-EXTRAS.Picker.Empty"}}</p>
   {{else}}
-  <ul class="sots-picker-grid">
-    {{#each entries}}
-    <li><button type="button" class="sots-picker-thumb {{#if on}}is-on{{/if}}" data-action="pick" data-path="{{path}}" aria-pressed="{{on}}" title="{{kind}}, {{label}}"><img src="{{path}}" alt="{{kind}}"></button></li>
-    {{/each}}
-  </ul>
+  <div data-application-part="grid"></div>
   {{/if}}
-  <footer class="sots-picker-foot">
-    <p class="sots-picker-hint">{{slot.note}}</p>
-    {{#if canBrowse}}<button type="button" class="sots-picker-back" data-action="browse">{{localize "SOTS-EXTRAS.Picker.Browse"}}</button>{{/if}}
-    <button type="button" class="sots-picker-use" data-action="choose" {{#unless chosen}}disabled{{/unless}}>{{localize "SOTS-EXTRAS.Picker.Use"}}</button>
-  </footer>
+  <div data-application-part="foot"></div>
   {{/if}}
 </div>

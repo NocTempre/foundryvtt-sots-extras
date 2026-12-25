@@ -5,7 +5,8 @@
  * the token is let go.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { HeroSheet, smallView } from "./hero-sheet.mjs";
+import { HeroSheet } from "./hero-sheet.mjs";
+import { smallView } from "./hero-view.mjs";
 import { placeStack } from "./refresh-stack.mjs";
 import { onRules } from "../rules/table-store.mjs";
 import { closestTo } from "../find.mjs";

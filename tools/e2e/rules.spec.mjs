@@ -6,7 +6,7 @@
  * own values are put back after.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 
 test("the GM sets and clears rules values from the form", async ({ gm }) => {
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
@@ -35,15 +35,20 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
     await expect(ranges.locator("tbody th")).toHaveCount(5);
     await expect(ranges.locator("[data-action=addRow], [data-action=removeRow]")).toHaveCount(0);
     await expect(ranges.locator("[name='tables.ranges.2.name']")).toHaveValue("Room");
+    await toPageOf(ranges);
     await ranges.locator("[name='tables.ranges.3.distance']").fill("8");
     // colours have their one home in the Style window
     await expect(app.locator("color-picker")).toHaveCount(0);
     fs.mkdirSync("aia-tmp/shots", { recursive: true });
+    await toPageOf(app.locator("input[name=critMargin]"));
     await app.screenshot({ path: "aia-tmp/shots/rules.png" });
     await app.locator("input[name=critMargin]").fill("7");
     await app.locator("input[name=cleaveRank]").fill("");
+    await expect(app.locator(".form-footer [role=status]")).toHaveText("3 changes not saved.");
+    await expect(app.locator(".sots-tabs .is-dirty")).toHaveText(["Fights", "Attacks", "Distances and wards"]);
     // a table grows a row at a time, and what is typed survives the redraw
     const fees = app.locator(".sots-table[data-table=fees]");
+    await toPageOf(fees);
     await fees.locator("[data-action=addRow]").click();
     await fees.locator("input[name='tables.fees.0.name']").fill("Level one");
     await fees.locator("input[name='tables.fees.0.cost']").fill("2");
@@ -55,13 +60,18 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
     await fees.locator("input[name='tables.fees.2.name']").fill("Gone");
     await fees.locator("[data-action=removeRow][data-row='2']").click();
     await expect(fees.locator("tbody tr")).toHaveCount(2);
-    await fees.screenshot({ path: "aia-tmp/shots/rules-table.png" });
+    await app.screenshot({ path: "aia-tmp/shots/rules-table.png" });
+    // a blank value's line opens its page and enters its field
+    await app.locator(".sots-tabs [data-tab=off]").click();
+    await app.locator(".sots-rules-off label[for=sots-rules-healthTest]").click();
+    await expect(app.locator("input[name=healthTest]")).toBeFocused();
     await app.locator("button[type=submit]").click();
     await expect(app).toHaveCount(0);
     expect(await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"))).toEqual({
       critMargin: 7,
       tables: {
         effects: [],
+        // a table with a sheet of its own: the form leaves it, and it reads whole
         healthBands: [
           { name: null, edge: null, penalty: null, does: null },
           { name: null, edge: null, penalty: null, does: null },

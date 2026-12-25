@@ -81,6 +81,17 @@ export const hero = (/** @type {Page} */ page) => page.evaluate((name) => {
   return { health: pool("Health"), morale: pool("Morale"), athletics: pool("Athletics"), charm: pool("Charm"), wealth: Number(sheet.wealth ?? 0), earned: Number(sheet.advanceEarned ?? 0) };
 }, HERO);
 
+/** Runs a made-up adventure with a faction of its own, and offers none of the world's: both start as an imported book has them. */
+export const ownFactions = (/** @type {Page} */ page, /** @type {string} */ faction) => page.evaluate(async (name) => {
+  const g = /** @type {any} */ (game);
+  const { JournalEntry, Scene } = /** @type {any} */ (foundry).documents;
+  const rules = g.settings.get("sots-extras", "rules");
+  await g.settings.set("sots-extras", "rules", { ...rules, tables: { ...rules.tables, factions: [] } });
+  const book = await JournalEntry.create({ name: "Example adventure", flags: { "sots-extras": { adventure: true, factions: [{ id: "a", name, uuid: "" }] } } });
+  await Scene.create({ name: "Example street", tokenVision: false, flags: { "sots-extras": { adventure: { journal: book.id, book: book.id, n: 1, title: "Example street", kind: "", ins: [], outs: [], clues: [], lines: [], sections: {} } } } });
+  await g.settings.set("sots-extras", "stage", { adventure: book.id });
+}, faction);
+
 /** Makes the example party of these heroes the one that plays; page.mjs puts the setting back. */
 export const playing = (/** @type {Page} */ page, /** @type {string[]} */ names) => page.evaluate(async (all) => {
   const g = /** @type {any} */ (game);

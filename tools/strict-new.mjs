@@ -8,14 +8,8 @@ import tseslint from "typescript-eslint";
 
 /** The files still to be brought up to LATER. None is added: the list only shrinks, and goes with LATER when it is empty. */
 export const LEFT = [
-  "scripts/dashboard/clue-manager.mjs",
-  "scripts/importer/importer.mjs",
-  "scripts/rules/chase-app.mjs",
   "scripts/rules/references.mjs",
   "scripts/rules/table-store.mjs",
-  "scripts/sheet/foe-sheet.mjs",
-  "scripts/sheet/hero-sheet.mjs",
-  "scripts/sheet/hero-walk.mjs",
 ];
 
 /**

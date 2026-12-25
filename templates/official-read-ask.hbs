@@ -1,0 +1,6 @@
+<section class="sots-official-ask">
+  <h3>{{localize "SOTS-EXTRAS.Official.File"}}</h3>
+  <label class="sots-official-drop {{#if busy}}is-busy{{/if}}"><span>{{localize "SOTS-EXTRAS.Official.Drop"}} <u>{{localize "SOTS-EXTRAS.Official.Choose"}}</u></span><input type="file" name="sheet" accept="application/pdf,.pdf,image/*" {{#if busy}}disabled{{/if}}></label>
+  <p class="sots-official-how">{{localize "SOTS-EXTRAS.Official.What"}}</p>
+  {{#if status}}<p class="sots-official-note" role="status">{{status}}</p>{{/if}}
+</section>

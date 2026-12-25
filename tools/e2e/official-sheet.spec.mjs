@@ -97,6 +97,7 @@ async function type(/** @type {Page} */ gm, /** @type {string} */ name) {
     await rows.last().press("Tab");
     await expect(rows.last()).toHaveValue(value);
   };
+  await tab("hero");
   await fill("[data-list=profession]", "Candle maker");
   await fill("[name='flags.sots-extras.sheet.adjectives']", "Loud, kind");
   await sheet.locator("[name='flags.sots-extras.sheet.trueName']").check();

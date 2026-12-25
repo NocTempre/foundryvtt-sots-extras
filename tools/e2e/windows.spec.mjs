@@ -23,6 +23,10 @@ const WINDOWS = /** @type {Record<string, {subject: string, open: (ids: Ids) => 
   hero: { subject: "frame-hero", open: ({ hero }) => /** @type {any} */ (game).actors.get(hero).sheet.render({ force: true }) },
   foe: { subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.render({ force: true }) },
   journal: { subject: "c-bar", open: () => /** @type {any} */ (game).journal.getName("sots-extras windows check journal").sheet.render({ force: true }) },
+  rules: { subject: "c-bar", open: () => {
+    const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.rules");
+    return new Window().render({ force: true });
+  } },
   fonts: { subject: "c-bar", open: () => {
     const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.fonts");
     return new Window().render({ force: true });
@@ -111,6 +115,43 @@ function frameOf(el) {
 }
 
 /**
+ * The fields that are dark in a window whose page is light, as Foundry's dark
+ * interface makes them, and those under the corner that sizes the window.
+ * @param {Element} el
+ */
+function strayFields(el) {
+  const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  const content = /** @type {HTMLElement} */ (el.querySelector(":scope > .window-content"));
+  const probe = document.createElement("i");
+  probe.style.color = "var(--sots-extras-ink)";
+  content.append(probe);
+  const ink = getComputedStyle(probe).color;
+  probe.remove();
+  // a result stands in ink on purpose
+  const dark = (/** @type {Element} */ at) => {
+    if (!canvas || getComputedStyle(at).backgroundColor === ink) return false;
+    canvas.fillStyle = "white";
+    canvas.fillRect(0, 0, 1, 1);
+    canvas.fillStyle = getComputedStyle(at).backgroundColor;
+    canvas.fillRect(0, 0, 1, 1);
+    return Math.max(...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)) < 110;
+  };
+  const corner = el.querySelector(":scope > .window-resize-handle")?.getBoundingClientRect();
+  const under = (/** @type {DOMRect} */ b) => Boolean(corner && b.right > corner.left + 1 && b.bottom > corner.top + 1 && b.top < corner.bottom);
+  /** Whether any of it shows: not a field for the keyboard alone, nor one scrolled away. */
+  const shows = (/** @type {Element} */ at) => {
+    const { width, height, top } = at.getBoundingClientRect();
+    if (Math.min(width, height) < 2 || !at.checkVisibility()) return false;
+    for (let up = at.parentElement; up && up !== el; up = up.parentElement) if (getComputedStyle(up).overflowY !== "visible" && top >= up.getBoundingClientRect().bottom) return false;
+    return true;
+  };
+  if (dark(content)) return [];
+  return [...content.querySelectorAll("input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea, button[type=submit]")]
+    .filter((at) => shows(at) && ((!at.matches("button") && dark(at)) || under(at.getBoundingClientRect())))
+    .map((at) => `${at.tagName.toLowerCase()} ${at.getAttribute("name") ?? at.className}`);
+}
+
+/**
  * The words and icons in a window that are hard to read on what is behind them.
  * @param {Element} el
  */
@@ -141,6 +182,83 @@ function hardToRead(el) {
   return [...new Set(out)];
 }
 
+/**
+ * The controls in a window that are easy to miss: smaller than the least a
+ * target may be, and so close to another that a press meant for one lands on
+ * its neighbour. A link in running text is as tall as its line, and a circle
+ * of a track or a rating has the same number to type once the sheet is edited.
+ * @param {Element} el
+ */
+function easyToMiss(el) {
+  const seen = [...el.querySelectorAll(":scope > .window-content :is(button, input, select, textarea, summary, a[data-action])")]
+    .filter((at) => at.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !at.matches(":disabled, p a, .sots-pip, .sots-tpip"))
+    .map((at) => ({ at, box: at.getBoundingClientRect() }))
+    .filter(({ box }) => box.width > 0 && box.height > 0);
+  /** How far a point is from a box. */
+  const off = (/** @type {number} */ x, /** @type {number} */ y, /** @type {DOMRect} */ b) => Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
+  const near = (/** @type {{at: Element, box: DOMRect}} */ one, /** @type {{at: Element, box: DOMRect}} */ other) => other.at !== one.at && !other.at.contains(one.at) && !one.at.contains(other.at) && off(one.box.x + one.box.width / 2, one.box.y + one.box.height / 2, other.box) < 12;
+  const small = seen.filter(({ box }) => Math.min(box.width, box.height) < 23.5);
+  return [...new Set(small.filter((one) => seen.some((other) => near(one, other))).map(({ at, box }) => `${at.tagName.toLowerCase()}.${at.className} ${Math.round(box.width)}x${Math.round(box.height)}`))];
+}
+
+/**
+ * The pages of a window that make its user scroll through controls: more
+ * than the page shows, with a control past its end.
+ * @param {Element} el
+ */
+function scrollsThrough(el) {
+  const content = /** @type {HTMLElement} */ (el.querySelector(":scope > .window-content"));
+  const controls = [...content.querySelectorAll("button, input, select, textarea, multi-select")].filter((at) => at.checkVisibility());
+  const past = (/** @type {Element} */ at) => {
+    for (let up = at.parentElement; up && up !== el; up = up.parentElement) {
+      if (["auto", "scroll"].includes(getComputedStyle(up).overflowY) && at.getBoundingClientRect().bottom > up.getBoundingClientRect().bottom + 1) return true;
+    }
+    return false;
+  };
+  return controls.filter((at) => past(at)).map((at) => at.getAttribute("name") ?? at.id);
+}
+
+test("a window's form fits its pages, with nothing to scroll through", async ({ gm }) => {
+  await gm.setViewportSize(SCREEN);
+  try {
+    await gm.evaluate(async (name) => {
+      const Items = /** @type {any} */ (foundry).documents.Item;
+      await Items.createDocuments([{ name: `${name} clue`, type: "sots-extras.clue" }, { name: `${name} attack`, type: "sots-extras.ability", system: { kind: "attack" } }]);
+    }, NAME);
+    for (const [what, tabs] of Object.entries({ clue: 3, attack: 2, style: 1 })) {
+      const id = await gm.evaluate(async ([name, kind]) => {
+        const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.style");
+        const app = kind === "style" ? new Window() : /** @type {any} */ (game).items.getName(`${name} ${kind}`).sheet;
+        await app.render({ force: true });
+        return app.id;
+      }, /** @type {const} */ ([NAME, what]));
+      const win = gm.locator(`[id="${id}"]`);
+      const pages = win.locator(".sots-tabs a");
+      // of the Style window's pages only the shapes are a form: the others are lists of colours
+      const turned = what === "style" ? [win.locator(".sots-tabs [data-tab=shapes]")] : await pages.all();
+      expect(turned).toHaveLength(tabs);
+      for (const [n, page] of turned.entries()) {
+        await page.click();
+        await expect(page).toHaveClass(/active/u);
+        // the page that is open looks open
+        const [now, others] = await win.locator(".sots-tabs").evaluate((nav) => {
+          const fill = (/** @type {Element} */ el) => getComputedStyle(el).backgroundColor;
+          return [fill(/** @type {Element} */ (nav.querySelector("a.active"))), [...nav.querySelectorAll("a:not(.active)")].map((el) => fill(el))];
+        });
+        expect(others, `${what}, page ${n + 1}`).not.toContain(now);
+        await win.screenshot({ path: `${SHOTS}/${what}-page-${n + 1}.png` });
+        expect.soft(await win.evaluate(scrollsThrough), `${what}, page ${n + 1}`).toEqual([]);
+        expect.soft(await win.evaluate(strayFields), `${what}, page ${n + 1}: its fields are light and clear of the corner`).toEqual([]);
+      }
+      await gm.evaluate((k) => /** @type {any} */ (foundry).applications.instances.get(k)?.close({ animate: false }), id);
+    }
+  } finally {
+    await gm.evaluate(async (name) => {
+      for (const item of /** @type {any} */ (game).items.filter((/** @type {any} */ x) => x.name.startsWith(name))) await item.delete();
+    }, NAME);
+  }
+});
+
 test("every window wears the one frame, in the colour of what it is about", async ({ gm, player }) => {
   test.setTimeout(600_000);
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -168,6 +286,8 @@ test("every window wears the one frame, in the colour of what it is about", asyn
         const frame = await win.evaluate(frameOf);
         await win.screenshot({ path: `${SHOTS}/${name}.png` });
         expect.soft(await win.evaluate(hardToRead), `${name}: every word and icon can be read`).toEqual([]);
+        expect.soft(await win.evaluate(easyToMiss), `${name}: every control is big enough, or stands clear of the next`).toEqual([]);
+        expect.soft(await win.evaluate(strayFields), `${name}: its fields are light and clear of the corner`).toEqual([]);
         expect.soft(frame.takes, `${name}: its colour`).toContain(subject);
         expect.soft(frame.contrast, `${name}: the title can be read`).toBeGreaterThanOrEqual(4.5);
         expect.soft([frame.last, frame.small, frame.repeated], `${name}: close is last, every button is big enough, and the head is in the bar alone`).toEqual(["close", [], 0]);

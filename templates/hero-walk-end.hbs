@@ -1,0 +1,2 @@
+{{#if (or done last)}}<button type="button" class="sots-walk-end is-main" data-action="endWalk">{{localize "SOTS-EXTRAS.Walk.Done"}}</button>
+{{else}}<button type="button" class="sots-walk-end" data-action="resetStep" {{#unless reset.some}}disabled{{/unless}}>{{localize "SOTS-EXTRAS.Walk.Reset"}}</button>{{/if}}

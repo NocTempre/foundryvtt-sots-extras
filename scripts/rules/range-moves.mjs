@@ -106,7 +106,7 @@ export async function changeRanges(change) {
 
 /** A fight not begun yet takes how far off its foes start, over the tracker. */
 function startsField(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
-  element.querySelector(".sots-fight-range")?.remove();
+  element.querySelector(".sots-fight-range:not(.sots-fight-bout)")?.remove();
   const combat = app.viewed;
   const names = bandNames();
   if (!game.user?.isGM || !combat || combat.started || !names.length) return;

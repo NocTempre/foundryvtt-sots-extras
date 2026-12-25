@@ -101,7 +101,6 @@
       "EndRace": "End the race",
       "CloseRace": "Close the race",
       "OneMore": "One more round",
-      "May": "{names} may",
       "Choice": {
         "surrender": "Surrender",
         "fight": "Fight",
@@ -120,7 +119,12 @@
         "Title": "Wins",
         "usual": "when nobody is left on the other side",
         "empty": "when the other pool is empty",
-        "lead": "at a lead of"
+        "lead": "at a lead of",
+        "nobody": "nobody else",
+        "and": "and",
+        "Who": "Who has to be beaten as well",
+        "isBeaten": "is beaten",
+        "andBeaten": "and {name} is beaten"
       },
       "AheadBy": "{name} by {n}",
       "Even": "Even",
@@ -189,7 +193,11 @@
         "tie": "The race is a tie: {names}.",
         "nobody": "Nobody is left in the race."
       },
-      "PointsLater": "Points go on after the die is seen"
+      "PointsLater": "Points go on after the die is seen",
+      "InFight": "In the fight: {names}.",
+      "IsBeaten": "Is beaten",
+      "NoneLeft": "{pool} has no points left.",
+      "Stands": "{name} still stands, so nobody has won yet."
     },
     "Special": {
       "AddsN": "What it adds to the die"

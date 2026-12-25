@@ -60,7 +60,26 @@
       "ShowCore": "Players see it is core",
       "ShowTable": "As the table's setting says",
       "ShowYes": "Yes",
-      "ShowNo": "No"
+      "ShowNo": "No",
+      "Adrift": "Nothing leads here: it never shows until a clue opens it, or you untick this",
+      "Delete": {
+        "Title": "Delete the clue",
+        "Ask": "Delete “{name}”?",
+        "Go": "Its links go with it: {a}.",
+        "GoBoth": "Its links go with it: {a} and {b}.",
+        "Lead": "1 lead",
+        "Leads": "{n} leads",
+        "Path": "1 path between rooms",
+        "Paths": "{n} paths between rooms",
+        "Unreachable": "Nobody could reach these any more:",
+        "Clue": "{name}, a clue",
+        "ClueIn": "{name}, a clue in {scene}",
+        "Room": "{name}, a room",
+        "RoomIn": "{name}, a room in {scene}",
+        "Scene": "{name}, a scene",
+        "Yes": "Delete it",
+        "No": "Keep it"
+      }
     },
     "Scene": {
       "Adventure": "Adventure scene",

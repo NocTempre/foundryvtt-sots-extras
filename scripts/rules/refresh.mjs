@@ -8,6 +8,7 @@
  * Tokens earned in a chase wait until it ends; when a new scene begins, the GM
  * says whether those left are discarded.
  */
+import { isBout } from "./bout.mjs";
 import { groupColor, groupOf } from "../sheet/ability-groups.mjs";
 import { boardHead, stackField } from "../sheet/board-parts.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
@@ -284,9 +285,9 @@ export function registerRefresh() {
 
     return undefined;
   });
-  // the GM marks a foe defeated: its tokens go to the party. An ally who falls gives none, nor a foe who fled
+  // the GM marks a foe defeated: its tokens go to the party. An ally who falls gives none, nor a foe who fled, nor one in a friendly bout
   Hooks.on("updateCombatant", (/** @type {any} */ combatant, /** @type {any} */ changes, /** @type {any} */ _options, /** @type {string} */ userId) => {
-    if (changes?.defeated === true && combatant.getFlag(MODULE_ID, "left") !== "fled" && userId === game.user?.id && isFoe(combatant)) void awardRefresh(combatant.actor);
+    if (changes?.defeated === true && combatant.getFlag(MODULE_ID, "left") !== "fled" && userId === game.user?.id && isFoe(combatant) && !isBout(combatant.parent)) void awardRefresh(combatant.actor);
   });
   Hooks.on("updateScene", (/** @type {any} */ _scene, /** @type {any} */ changes) => {
     if (changes.active === true && game.users?.activeGM?.isSelf) void sceneBegan();

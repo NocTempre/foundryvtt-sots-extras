@@ -610,8 +610,27 @@
   font: 400 var(--sots-extras-text-20)/1.2 var(--sots-extras-display);
 }
 
-.sots-extras .sots-pursuit-sheet p + .sots-pursuit-row {
+.sots-extras .sots-pursuit-sheet :is(p, .sots-pursuit-row) + :is(p, .sots-pursuit-row) {
   margin-top: var(--sots-extras-space-6);
+}
+
+/* the names of those caught in one column, their answers in the next */
+.sots-extras .sots-pursuit-loser > b {
+  width: 9rem;
+  overflow-wrap: anywhere;
+}
+
+.sots-extras .sots-pursuit-list > p {
+  padding: var(--sots-extras-space-8) var(--sots-extras-space-10);
+}
+
+.sots-extras .sots-pursuit-sheet[role="status"] {
+  border: 3px solid var(--sots-extras-now);
+}
+
+.sots-extras .sots-pursuit-sheet[role="status"] > p {
+  flex: 1;
+  margin: 0;
 }
 
 /* whoever is up */
@@ -715,10 +734,6 @@
   min-height: 1.875rem;
   padding: var(--sots-extras-space-1) var(--sots-extras-space-10);
   border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-}
-
-.sots-extras .sots-pursuit-list > p {
-  padding: var(--sots-extras-space-8) var(--sots-extras-space-10);
 }
 
 .sots-extras .sots-pursuit-who.is-setup {

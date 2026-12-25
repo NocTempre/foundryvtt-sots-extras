@@ -24,6 +24,14 @@ export function advancement(sheet) {
 }
 
 /**
+ * How many adventures a hero has finished: the number on the sheet, or, while
+ * nobody has put one there, as many as the points earned come to.
+ * @param {any} sheet the hero's sheet flags
+ * @param {number} each the points one adventure gives
+ */
+export const finishedOf = (sheet, each) => (Number.isInteger(sheet?.finished) ? whole(sheet.finished) : Math.floor(whole(sheet?.advanceEarned) / Math.max(1, each)));
+
+/**
  * Points laid out by what one thing costs: the groups that buy one, what is over, and how many that is short of the next.
  * @param {number} n
  * @param {number} size a cost of 0 makes no groups

@@ -15,7 +15,7 @@ import { signed } from "../sheet/how-math.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { heroPenalty } from "./band-watch.mjs";
-import { contestFrom, crewOf, givesBack, isPooled, namesOf, partsOf, partyOf, placed, raised, switched, tested } from "./chase-math.mjs";
+import { chose, contestFrom, crewOf, givesBack, isPooled, namesOf, partsOf, partyOf, placed, raised, switched, tested } from "./chase-math.mjs";
 import { fieldPenalty } from "./field.mjs";
 import { answersFor, followTest, isFollowed, onFollowed } from "./follow.mjs";
 import { doesOf } from "./does.mjs";
@@ -404,6 +404,9 @@ export async function convert(id, n) {
 /** Someone who goes along is left behind, or abandoned to those who pursue: by the one they went with. */
 export const leaveBehind = (/** @type {string} */ id) => relay(KIND, { do: "leave", row: id });
 
+/** One of those who lost says what they do: their player, or the GM for anyone. */
+export const choose = (/** @type {string} */ id, /** @type {string} */ what) => (game.user?.isGM ? save((c) => chose(c, id, what)) : relay(KIND, { do: "choose", row: id, what }));
+
 /** What someone rolled in the chat: with which ability, or as an attack; null where it is not theirs. */
 function rolledBy(/** @type {any} */ message, /** @type {any} */ actor) {
   const item = /** @type {any} */ (message.system?.abilityUuid ? foundry.utils.fromUuidSync(message.system.abilityUuid, { strict: false }) : null);
@@ -450,6 +453,7 @@ const pointOn = (/** @type {any} */ test) =>
 const ASKED = {
   leave: ({ c, r, user }) => (r.ride && owns(user, c.rows.find((x) => x.id === r.ride)) ? save((now) => placed(now, r.id, whyLeft(now, r))) : undefined),
   ability: ({ r, user, data }) => (actorOf(r)?.type === "pc" && owns(user, r) ? switchTo(r.id, String(data.key)) : undefined),
+  choose: ({ r, user, data }) => (actorOf(r)?.type === "pc" && owns(user, r) ? save((now) => chose(now, r.id, String(data.what))) : undefined),
   // the test is the player's own, rolled for this hero
   test: ({ r, user, data }) => {
     const test = /** @type {any} */ (game.messages?.get(String(data.test)));

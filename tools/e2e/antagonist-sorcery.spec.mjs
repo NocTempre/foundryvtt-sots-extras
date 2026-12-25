@@ -121,7 +121,7 @@ test("a true name called for one's own mind ends a possession", { tag: "@antagon
     const call = player.locator(".sots-hero [data-application-part=names] [data-action=callName]");
     await call.click();
     const dialog = player.locator(".sots-roll-dialog");
-    await dialog.locator("[name=what]").selectOption("mind");
+    await dialog.locator("[name=what][value=mind]").check();
     await dialog.locator("button[data-action=ok]").click();
     for (const page of [gm, player]) await expect.poll(() => state(page)).toEqual({ possessed: false, used: true, tokens: 0 });
     await expect(call).toBeDisabled();

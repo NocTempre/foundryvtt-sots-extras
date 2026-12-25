@@ -5,6 +5,13 @@
     <label><span>{{localize "SOTS-EXTRAS.Names.Mine"}}</span> <input type="text" class="sots-lined" name="flags.sots-extras.names.own" value="{{names.own}}" autocomplete="off"></label>
     <label><span>{{localize "SOTS-EXTRAS.Names.Told"}}</span> <input type="text" class="sots-lined" name="flags.sots-extras.names.told" value="{{names.told}}" autocomplete="off"></label>
     <label class="is-tall"><span>{{localize "SOTS-EXTRAS.Names.Known"}}</span> <textarea name="flags.sots-extras.names.known" rows="2">{{names.known}}</textarea></label>
+    {{#each names.friends}}
+    <div class="sots-names-calls">
+      <b>{{name}}</b>
+      <button type="button" data-action="callName" data-friend="{{uuid}}" {{#if used}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Names.CallFriend"}}</button>
+      {{#if used}}<small>{{localize "SOTS-EXTRAS.Names.FriendUsed"}}</small>{{/if}}
+    </div>
+    {{/each}}
     {{#if names.calls}}
     <div class="sots-names-calls">
       <button type="button" data-action="callName" {{#if names.used}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Names.Call"}}</button>

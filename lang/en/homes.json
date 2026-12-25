@@ -59,7 +59,8 @@
         "To": "Points to",
         "Tax": "GM's tax",
         "Another": "Another one",
-        "MoveHint": "The GM has to agree. Between the first game and the second it is free, so the cost starts at 0 until a hero has earned the points of more than one adventure (SotS p. 99).",
+        "Finished": "Adventures finished",
+        "MoveHint": "The GM has to agree. Between the first adventure and the second it is free (SotS p. 99). An adventure that ends counts itself here.",
         "MoveShort": "{name} does not have that many ranks."
       },
       "Template": {

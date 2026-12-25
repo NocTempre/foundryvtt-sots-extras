@@ -444,6 +444,22 @@
   line-height: 1.25;
 }
 
+/* what a fight changes, a row for each: numbers per Hero, and points a friendly bout gives back */
+.sots-extras.sots-board .sots-per-hero {
+  margin: 0;
+  background: none;
+}
+
+.sots-extras.sots-board .sots-per-hero :is(th, td) {
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-6);
+  text-align: start;
+}
+
+.sots-extras.sots-board .sots-per-hero input {
+  width: 4rem;
+  text-align: center;
+}
+
 .sots-extras.sots-roll-dialog .sots-sum .form-group > input {
   width: 5rem;
   text-align: center;

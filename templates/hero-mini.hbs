@@ -15,8 +15,27 @@
         {{/each}}
       </div>
     </div>
+    {{#if gm}}
+    <div class="sots-statbox">
+      <span class="sots-mini top-left">Threshold</span><span class="sots-mini top-right">Armor</span>
+      {{#each gm.box}}<output aria-label="{{label}}" data-stat="{{key}}" {{#if changed}}class="is-changed" data-tooltip="{{changed}}"{{else}}data-tooltip{{/if}}>{{value}}</output>{{/each}}
+      <span class="sots-mini bottom-left">Threshold</span><span class="sots-mini bottom-right">Grit</span>
+    </div>
+    {{/if}}
     <button type="button" class="sots-mini-toggle" data-action="openFull" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Grow'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Mini.Grow'}}"><i class="fa-solid fa-chevron-down"></i></button>
   </header>
+  {{#if gm.effects}}
+  <div class="sots-in-effect">
+    {{#each gm.effects}}
+    <span class="sots-effect" data-entry="{{key}}">
+      {{#if img}}<i class="sots-coin" {{#if color}}style="--sots-extras-coin: {{color}}"{{/if}}><img src="{{img}}" alt=""></i>{{/if}}
+      <span>{{label}}</span>{{#if (ne n null)}} <b>{{n}}</b>{{/if}}
+      {{#if ends}}<em>{{ends}}</em>{{/if}}
+      {{#unless fixed}}<button type="button" class="sots-remove" data-action="endEffect" aria-label="{{localize 'SOTS-EXTRAS.InEffect.End' what=label}}"><i class="fa-solid fa-xmark"></i></button>{{/unless}}
+    </span>
+    {{/each}}
+  </div>
+  {{/if}}
   <div class="sots-mini-cols">
     <ul class="sots-mini-trained is-investigative" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Investigative'}}">
       {{#each investigative}}

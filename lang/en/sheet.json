@@ -559,7 +559,8 @@
       "Discarded": "The scene is over. Unused Refresh tokens discarded: {n}.",
       "Ended": "A new scene has begun. Unused tokens: {n}",
       "Discard": "Discard {n}",
-      "Keep": "Keep them",
+      "Keep": "Keep",
+      "Left": "Tokens left from the last scene: {n}",
       "Fewer": "One token fewer",
       "More": "One token more",
       "OnStack": "on the stack",
@@ -910,12 +911,14 @@
       "Call": "Call on it",
       "Used": "Called on this adventure",
       "Tokens": "My own Refresh tokens",
-      "CallTitle": "True name: {name}",
-      "For": "It gives",
+      "CallTitle": "Call on {name}'s true name",
+      "CallFriend": "Call on the name",
+      "FriendUsed": "called this adventure",
+      "Held": "{name} is possessed.",
       "Gives": {
-        "tokens": "{n} Refresh tokens of my own",
-        "shape": "my true shape back",
-        "mind": "my own mind back"
+        "tokens": "{n} Refresh tokens, for {name} alone",
+        "shape": "End a transformation",
+        "mind": "End a possession"
       },
       "Did": {
         "tokens": "{name} is called by their true name: {n} Refresh tokens of their own.",

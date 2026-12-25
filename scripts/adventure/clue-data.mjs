@@ -30,6 +30,8 @@ export class ClueData extends foundry.abstract.TypeDataModel {
       // which of those are mandatory, and how many of the others it needs; one while null
       must: names(),
       need: new f.NumberField({ integer: true, min: 0, nullable: true, initial: null }),
+      // nothing leads here since the clue that did was deleted, so it never shows until one does
+      adrift: new f.BooleanField({ initial: false }),
       rank: new f.NumberField({ integer: true, min: 1, nullable: true, initial: null }),
       // the heroes it is for, by actor id; anyone's while empty
       meant: names(),

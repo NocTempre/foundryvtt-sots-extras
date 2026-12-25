@@ -70,6 +70,28 @@ export function withWay(rooms, a, b, change) {
   return { ...rooms, ways: rooms.ways.map((w) => (joins(w, a, b) ? { ...w, ...change } : w)) };
 }
 
+/** The rooms with a clue gone: no way needs it any more, and one that needed nothing else goes with it, unless the GM had opened it. */
+export const withoutNeed = (/** @type {Rooms} */ rooms, /** @type {string} */ uuid) => ({
+  ...rooms,
+  ways: rooms.ways.filter((w) => w.open || w.needs.length !== 1 || w.needs[0] !== uuid).map((w) => ({ ...w, needs: w.needs.filter((x) => x !== uuid) })),
+});
+
+/** The rooms some row of ways leads to, from where the party is or else the first. */
+function reached(/** @type {Rooms} */ rooms) {
+  const has = new Set([rooms.here || rooms.list[0]?.id]);
+  for (let was = 0; was < has.size;) {
+    was = has.size;
+    for (const w of rooms.ways) if (has.has(w.a) || has.has(w.b)) has.add(w.a).add(w.b);
+  }
+  return has;
+}
+
+/** The rooms a change of the ways leaves without any way there. */
+export function cutOff(/** @type {Rooms} */ before, /** @type {Rooms} */ after) {
+  const [was, now] = [reached(before), reached(after)];
+  return before.list.filter((r) => was.has(r.id) && !now.has(r.id));
+}
+
 /** A room moved up or down the list by one place. */
 export function shifted(/** @type {Rooms} */ rooms, /** @type {string} */ id, /** @type {number} */ by) {
   const list = [...rooms.list];

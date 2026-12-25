@@ -125,6 +125,11 @@ export function registerMiniSheet() {
   Hooks.on("updateItem", (/** @type {any} */ doc) => {
     if (ours(doc)) void showMini();
   });
+  for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect", "createItem", "deleteItem"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ doc) => {
+      if (ours(doc)) void showMini();
+    });
+  }
   Hooks.on("deleteToken", () => {
     void showMini();
   });

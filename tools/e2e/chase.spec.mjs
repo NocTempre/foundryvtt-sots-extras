@@ -315,7 +315,13 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     if ((await kept()).ask) await chase.locator("[data-action=stay]").last().click();
     await goes("Runner", false);
     await expect(chase.locator(".sots-pursuit-sheet h3")).toContainText("Caught");
-    await chase.locator("[data-action=choose][data-k=fight]").click();
+    // each one caught answers alone, and only who fights is in the fight
+    const loser = (/** @type {string} */ name) => chase.locator(".sots-pursuit-loser", { hasText: name });
+    await loser("Guard").locator("[data-k=surrender]").click();
+    await loser("Runner").locator("[data-k=fight]").click();
+    await expect(loser("Guard").locator("[data-k=surrender]")).toHaveAttribute("aria-pressed", "true");
+    await expect(chase.locator(".sots-pursuit-sheet")).toContainText("In the fight: Runner.");
+    await expect(theirs.locator(".sots-pursuit-loser")).toHaveCount(0);
     await look("chase-end");
     // two fights saved before play, as an import leaves them: the tracker is on the first, the second holds the runner
     const over = await gm.evaluate(async ({ scene: at, foes: [foe] }) => {

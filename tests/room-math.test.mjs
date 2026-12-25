@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { around, boxIn, goTo, isOpen, known, roomsFrom, shifted, wayOf, withWay, without } from "../scripts/adventure/room-math.mjs";
+import { around, boxIn, cutOff, goTo, isOpen, known, roomsFrom, shifted, wayOf, withWay, without, withoutNeed } from "../scripts/adventure/room-math.mjs";
 
 const made = () => /** @type {import("../scripts/adventure/room-math.mjs").Rooms} */ (roomsFrom({ here: "a", list: [{ id: "a", n: 1, name: "Yard", shown: true, holds: ["x"] }, { id: "b", n: 2, name: "Barn" }, { id: "c", n: 3, name: "Loft", x: 140 }], ways: [{ a: "a", b: "b", note: "Behind the hay", needs: ["k"] }, { a: "b", b: "gone" }] }));
 const none = () => false;
@@ -51,4 +51,14 @@ void test("ways are the same both ways round, and go with their room", () => {
 void test("a box on a picture is moved back in when it would reach past the edge", () => {
   assert.deepEqual(boxIn({ x: "90", y: 0, w: 30, h: 40 }), { x: 70, y: 0, w: 30, h: 40 });
   assert.deepEqual(boxIn({ x: -5, y: 300, w: 20, h: "" }), { x: 0, y: 100, w: 20, h: 0 });
+});
+
+void test("a clue gone takes the ways that needed only it, and the rooms behind them are cut off", () => {
+  const rooms = withWay(withWay(made(), "b", "c", {}), "a", "c", { needs: ["k", "m"] });
+  const left = withoutNeed(rooms, "k");
+  assert.deepEqual(left.ways.map((w) => [w.a, w.b, w.needs]), [["b", "c", []], ["a", "c", ["m"]]]);
+  assert.deepEqual(names(cutOff(rooms, left)), []);
+  const lone = withWay(made(), "b", "c", {});
+  assert.deepEqual(names(cutOff(lone, withoutNeed(lone, "k"))), ["b", "c"]);
+  assert.equal(withoutNeed(withWay(made(), "a", "b", { open: true }), "k").ways.length, 1);
 });

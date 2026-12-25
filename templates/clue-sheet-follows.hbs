@@ -4,6 +4,9 @@
     <multi-select name="opens" {{#unless editable}}disabled{{/unless}}>{{selectOptions openerOptions selected=opens valueAttr="value" labelAttr="label"}}</multi-select>
     <p class="hint">{{localize "SOTS-EXTRAS.Clue.FollowsHint"}}</p>
   </div>
+  {{#unless opens.length}}{{#if system.adrift}}
+  <label class="sots-clue-field"><input type="checkbox" name="system.adrift" checked {{#unless editable}}disabled{{/unless}}> <span>{{localize "SOTS-EXTRAS.Clue.Adrift"}}</span></label>
+  {{/if}}{{/unless}}
   {{#if several}}
   <div class="sots-clue-field">
     <span>{{localize "SOTS-EXTRAS.Clue.Must"}}</span>

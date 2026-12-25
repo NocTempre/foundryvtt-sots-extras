@@ -2,16 +2,17 @@
  * The Refresh tokens on every screen: a stack with a token for each one there,
  * beside it those a chase holds back, drawn hollow, and the hero's own.
  * It only shows them; a hero takes one beside an ability (refresh.mjs). The GM
- * clicks it for the Party sheet's Pools tab, with everything that adds tokens or discards them.
+ * clicks it for the Party sheet's Pools tab, with everything that adds tokens
+ * or discards them. When a scene has ended with tokens left, a small question
+ * stands right above the count, for the GM.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { partyActor } from "../party.mjs";
 import { selectedHero } from "./mini-sheet.mjs";
 import { openParty } from "./party-sheet.mjs";
 import { refreshPool } from "./pools.mjs";
 import { tower } from "./tower.mjs";
 import { namesOf } from "../rules/names.mjs";
-import { asking } from "../rules/refresh.mjs";
+import { asking, endScene, unused } from "../rules/refresh.mjs";
 import { onRules, paletteColor } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
@@ -48,6 +49,7 @@ export async function showStack() {
   const own = hero ? namesOf(hero).tokens : 0;
   const html = await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/refresh-stack.hbs`, {
     gm: game.user.isGM,
+    asks: game.user.isGM && asking() ? { n: unused() } : null,
     color: paletteColor("refresh"),
     says: held ? t("SaysHeld", { n, held }) : t("Says", { n }),
     party: tower(n, { label: t("Stack") }),
@@ -62,7 +64,9 @@ export async function showStack() {
   if (!was) {
     document.getElementById("interface")?.append(el);
     el.addEventListener("click", (event) => {
-      if (closestTo(event.target, "button")) void openParty("pools");
+      const end = closestTo(event.target, "[data-end-scene]");
+      if (end) void endScene(end.dataset.endScene === "keep");
+      else if (closestTo(event.target, "button")) void openParty("pools");
     });
   }
   if (focused) el.querySelector("button")?.focus();
@@ -96,37 +100,22 @@ export function placeStack() {
   el.style.bottom = `${window.innerHeight - Math.min(window.innerHeight, ...over(right, onBox ? [...low, "chat-message"] : low)) + ABOVE}px`;
 }
 
-let asked = false;
-
-/** The tokens changed: the stack and an open Party sheet follow, and a scene that ended opens the sheet's Pools tab for the GM. */
-export function followTokens() {
-  void showStack();
-  const [asks, before] = [asking(), asked];
-  asked = asks;
-  if (!asks || before || !game.users?.activeGM?.isSelf) return;
-  // over a fight it waits as its title bar, clear of the cards and maps; a sheet the GM has open already stays as it is
-  const sheet = /** @type {any} */ (partyActor()?.sheet);
-  const waits = game.combat?.started && !sheet?.rendered;
-  void openParty("pools").then(() => (waits ? sheet?.minimize() : null));
-}
-
 export function registerRefreshStack() {
-  Hooks.once("ready", followTokens);
-  // the fight it waited for is over
-  Hooks.on("deleteCombat", () => {
-    const sheet = /** @type {any} */ (partyActor()?.sheet);
-    if (asking() && sheet?.minimized && !game.combat?.started) void openParty("pools");
+  Hooks.once("ready", () => {
+    void showStack();
   });
   Hooks.on("controlToken", () => {
     void showStack();
   });
   Hooks.on("updateActor", (/** @type {any} */ actor) => {
-    if (actor.type === "pc") followTokens();
+    if (actor.type === "pc") void showStack();
   });
   Hooks.on("updateUser", (/** @type {any} */ user) => {
     if (user.isSelf) void showStack();
   });
-  onRules(followTokens);
+  onRules(() => {
+    void showStack();
+  });
   window.addEventListener("resize", placeStack);
   Hooks.on("collapseSidebar", placeStack);
   document.addEventListener("transitionend", (event) => {

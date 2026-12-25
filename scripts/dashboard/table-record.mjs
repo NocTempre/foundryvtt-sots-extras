@@ -37,7 +37,7 @@ export const scenesOf = (journal) => settled(storedScenes(journal));
  * @property {number} [n] the open scene's number
  * @property {string} [sceneId] the open scene's Scene, where whoever is in it stands
  * @property {string|null} [presented] the journal page on the stage, by uuid
- * @property {{uuid: string, name: string, img: string, initial?: string, line: string, fight?: string}|null} [speaker] who is speaking, their line, and the fight it was said in
+ * @property {{uuid: string, name: string, img: string, initial?: string, line: string, named?: boolean, fight?: string}|null} [speaker] who is speaking, their line, whether the players read the name of one who is hidden, and the fight it was said in
  * @property {string[]} [shown] the journal pages presented, in order, by uuid
  * @property {{key: string, name: string, who: string}[]} [tries] abilities that would find a clue still unfound
  * @property {ReturnType<typeof import("./clue-flow.mjs").playersView>} [leads] what the players know of the open scene, in their words only

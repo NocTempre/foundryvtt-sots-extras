@@ -196,9 +196,15 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
       await g.actors.getName("sots-extras refresh hero").setFlag("sots-extras", "names", { tokens: 2 });
       await scene.update({ active: true });
     }, SCENE);
-    await expect(tab.locator(".is-asking")).toContainText("Unused tokens: 12");
+    const askOn = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sots-extras-refresh .sots-refresh-ask");
+    const asks = askOn(gm);
+    await expect(asks).toContainText("Tokens left from the last scene: 12");
+    await expect(askOn(player)).toHaveCount(0);
+    // it is small, and the Party sheet stays shut
+    await expect(sheet).toHaveCount(0);
     await gm.screenshot({ path: `${SHOTS}/gm-ended.png` });
-    await tab.locator("[data-do=endScene]").first().click();
+    await asks.locator("[data-end-scene=discard]").click();
+    await expect(asks).toHaveCount(0);
     await expect.poll(pool).toBe(0);
     // the 0 in the empty place is written like the word under it, light on the scene
     const zero = stack(gm).locator(".sots-tower i").last();
@@ -228,20 +234,21 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
     }, FOE);
     await expect.poll(pool).toBe(3);
 
-    // over a fight that is on, the question waits as a title bar, and opens when the fight is over
+    // in a fight it stands there too, and keeps the tokens
     await closeParty(gm);
     await gm.evaluate(async (name) => {
       await /** @type {any} */ (game).combat.startCombat();
       const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name, active: false, tokenVision: false });
       await scene.update({ active: true });
     }, SCENE);
-    await expect(sheet).toHaveClass(/minimized/u);
+    await expect(asks).toBeVisible();
     await gm.screenshot({ path: `${SHOTS}/gm-fight.png` });
     await gm.evaluate(async () => {
       await /** @type {any} */ (game).combat.delete();
     });
-    await expect(sheet).not.toHaveClass(/minimiz/u);
-    await expect(tab.locator(".is-asking")).toBeVisible();
+    await asks.locator("[data-end-scene=keep]").click();
+    await expect(asks).toHaveCount(0);
+    expect(await pool()).toBe(3);
   } finally {
     await player.evaluate(async () => {
       const F = /** @type {any} */ (foundry);

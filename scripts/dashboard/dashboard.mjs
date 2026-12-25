@@ -27,7 +27,7 @@ import { threadEnds, threadKey } from "./board-math.mjs";
 import { actorWith } from "../find.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { heroesHere, isUnseen } from "../party.mjs";
-import { art, castCards, initial, leave, place, turnEye, wireBar } from "./cast-bar.mjs";
+import { art, castCards, heardAs, initial, leave, place, turnEye, wireBar } from "./cast-bar.mjs";
 import { placeCarousel } from "./carousel.mjs";
 import { DASHBOARD, STAGE, adventures, onScreen, progressOf, running, saveProgress, scenesOf, setStage, stageNow, tableOn } from "./table-record.mjs";
 import { abilityNames, heroes, looksOf, tokensOf } from "./table-heroes.mjs";
@@ -187,6 +187,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       picture: DashboardApp.#onPicture,
       fold: DashboardApp.#onFold,
       speak: DashboardApp.#onSpeak,
+      speakAs: DashboardApp.#onSpeakAs,
       say: DashboardApp.#onSay,
       eye: DashboardApp.#onEye,
       newAdventure: () => { void beginAdventure(); },
@@ -377,7 +378,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const mode = modeOf(this.#mode ?? stage.mode);
     const fight = Boolean(combat?.started);
     // in a fight the carousel is the stage: only a line said during it shows there too
-    const speaker = fight && stage.speaker?.fight !== combat.id ? null : stage.speaker;
+    const speaker = heardAs(fight && stage.speaker?.fight !== combat.id ? null : stage.speaker, game.scenes?.get(stage.sceneId ?? "") ?? game.scenes?.active);
     // the GM's seat builds its map on every render, since that keeps the players' trail and picture in step
     const map = game.user?.isGM ? await gmMap(this.#adventure(), this.#seat) : playerMap(stage, this.#graph);
     const base = { mode, stage: { ...stage, presented: handoutOf(stage.presented ?? ""), shown: (stage.shown ?? []).map(handoutOf).filter(Boolean) }, speaker, backdrop: backdropNow(), fight, map: mode === "map" ? map : null, tableNotes: boardNow().table ?? "", canNote: gmHere(), pane: this.pane, isGM: Boolean(game.user?.isGM) };
@@ -521,7 +522,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     });
     const line = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=line]"));
     line?.addEventListener("change", () => {
-      void setStage({ speaker: { ...(/** @type {any} */ (stageNow().speaker)), line: line.value } });
+      const now = /** @type {any} */ (stageNow().speaker);
+      // a hidden speaker was named for the one line: the next is said as Hidden again
+      void setStage({ speaker: { ...now, line: line.value, named: Boolean(now.named && !now.line) } });
     });
     // a scene's questions and the table's answers, written as the GM types them
     for (const field of /** @type {NodeListOf<HTMLInputElement|HTMLTextAreaElement>} */ (part.querySelectorAll("[data-opening]"))) {
@@ -965,6 +968,17 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     // by the name its token goes by, as its place in the bar does
     const name = peopleIn(game.scenes?.viewed).find((p) => p.uuid === uuid)?.name ?? seenName(actor);
     if (actor) await setStage({ speaker: { uuid, name, img: art(actor.img), initial: initial(name), line: "", fight: fightNow() } });
+  }
+
+  /**
+   * Has the players read a hidden speaker's name for this line, or "Hidden" again. The eye stays shut.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onSpeakAs(_event, target) {
+    const { speaker } = stageNow();
+    if (speaker) await setStage({ speaker: { ...speaker, named: target.dataset.as === "name" } });
   }
 
   /**

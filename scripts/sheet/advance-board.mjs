@@ -83,12 +83,17 @@ function drawPrice(/** @type {HTMLElement} */ part, /** @type {HTMLInputElement}
   price.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+/** @typedef {{price: number, finished: number, abilities: Movable[]}} Move price: from the second finished adventure on; finished: how many the hero has */
+
+/** Moving ranks is free between the first adventure and the second (SotS p. 99). */
+const moveCost = (/** @type {number} */ price, /** @type {number} */ finished) => (finished > 1 ? price : 0);
+
 /**
  * Keeps the part that moves ranks in step.
  * @param {HTMLElement} part
- * @param {{cost: number, abilities: Movable[]}} move
+ * @param {Move} move
  */
-function followMoves(part, { cost, abilities }) {
+function followMoves(part, { price: full, abilities }) {
   part.querySelector("[data-sots-move-more]")?.addEventListener("click", (e) => {
     /** @type {HTMLElement} */ (e.currentTarget).insertAdjacentHTML("beforebegin", moveLine(abilities));
   });
@@ -108,14 +113,17 @@ function followMoves(part, { cost, abilities }) {
     if (line) drawMove(line, abilities, true);
     // the first line picked brings the price, and each line its tax, for the GM to type over
     const price = /** @type {HTMLInputElement|null} */ (part.querySelector("[name=moveCost]"));
+    const cost = moveCost(full, whole(/** @type {HTMLInputElement|null} */ (part.querySelector("[name=finished]"))?.value));
+    const says = part.querySelector("summary");
+    if (field.name === "finished" && says) says.textContent = t("Move", { n: cost });
     if (price) drawPrice(part, price, field.name, cost);
   });
 }
 
 /**
  * Asks which ranks a hero takes, and which move.
- * @param {{name: string, left: number, lines: Line[], move: {cost: number, abilities: Movable[]}|null}} hero left: Advancement points; move: none while the rules do not price it
- * @returns {Promise<{rises: {key: string, n: number, cost: number}[], moves: import("../rules/fate-math.mjs").Move[], moveCost: number}|null>}
+ * @param {{name: string, left: number, lines: Line[], move: Move|null}} hero left: Advancement points; move: none while the rules do not price it
+ * @returns {Promise<{rises: {key: string, n: number, cost: number}[], moves: import("../rules/fate-math.mjs").Move[], moveCost: number, finished: number}|null>}
  */
 export async function askRises({ name, left, lines, move }) {
   const row = (/** @type {Line} */ x) =>
@@ -123,7 +131,7 @@ export async function askRises({ name, left, lines, move }) {
   const [bought, shared] = [lines.filter((x) => !x.temporary), lines.filter((x) => x.temporary)];
   const headings = [...new Set(bought.map((x) => x.heading))];
   const content = `${boardHead({ name, color: paletteColor("advance"), icon: paletteIcon("advance") })}${
-    bought.length || move ? `<fieldset class="sots-rises"><legend>${esc(t("WithPoints"))}</legend><div class="sots-rise-points">${points(left, 0)}</div><div class="sots-rise-list">${headings.map((h) => `<h4>${esc(h)}</h4>${bought.filter((x) => x.heading === h).map(row).join("")}`).join("")}</div>${move ? `<details class="sots-moves"><summary>${esc(t("Move", { n: move.cost }))}</summary>${moveLine(move.abilities)}<button type="button" class="sots-more" data-sots-move-more><i class="fa-solid fa-plus" inert></i> ${esc(t("Another"))}</button>${stackField({ name: "moveCost", label: t("Cost"), value: 0, color: paletteColor("advance") })}<p class="hint">${esc(t("MoveHint"))}</p></details>` : ""}</fieldset>` : ""
+    bought.length || move ? `<fieldset class="sots-rises"><legend>${esc(t("WithPoints"))}</legend><div class="sots-rise-points">${points(left, 0)}</div><div class="sots-rise-list">${headings.map((h) => `<h4>${esc(h)}</h4>${bought.filter((x) => x.heading === h).map(row).join("")}`).join("")}</div>${move ? `<details class="sots-moves"><summary>${esc(t("Move", { n: moveCost(move.price, move.finished) }))}</summary>${stackField({ name: "finished", label: t("Finished"), value: move.finished, color: paletteColor("advance") })}${moveLine(move.abilities)}<button type="button" class="sots-more" data-sots-move-more><i class="fa-solid fa-plus" inert></i> ${esc(t("Another"))}</button>${stackField({ name: "moveCost", label: t("Cost"), value: 0, color: paletteColor("advance") })}<p class="hint">${esc(t("MoveHint"))}</p></details>` : ""}</fieldset>` : ""
   }${shared.length ? `<fieldset class="sots-rises"><legend>${temporaryIcon()}${esc(t("WithParty"))}</legend>${shared.map(row).join("")}</fieldset>` : ""}`;
   const got = await ask(t("SpendTitle", { name }), content, t("Spend"), {}, {
     cls: "sots-advancing",
@@ -167,5 +175,6 @@ export async function askRises({ name, left, lines, move }) {
     rises: lines.map((x) => ({ key: x.key, n: Math.min(x.most, whole(got[`n:${x.key}`])), cost: whole(got[`c:${x.key}`]) })).filter((r) => r.n),
     moves: from.map((id, i) => ({ from: id, to: to[i], points: Math.max(0, (move?.abilities.find((a) => a.id === id)?.rating ?? 0) - whole(stays[i])) })),
     moveCost: whole(got.moveCost),
+    finished: whole(got.finished),
   };
 }

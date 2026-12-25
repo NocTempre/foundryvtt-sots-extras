@@ -1,0 +1,1 @@
+- A battle may take two things to win: the other pool empty, and a person beaten. The window says who still stands (PBoS p. 159).

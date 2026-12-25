@@ -830,7 +830,13 @@
       "Roll": "Roll",
       "Waits": "not rolled yet",
       "Passed": "Passed",
-      "Failed": "Failed"
+      "Failed": "Failed",
+      "More": "Another Difficulty",
+      "Less": "Take this Difficulty out",
+      "Gives": "What it gives",
+      "Met": "Met",
+      "Missed": "Missed",
+      "MetOf": "Met {n} of {all}"
     },
     "Assist": {
       "Asks": "{name} leads a test of {ability} (Difficulty {n}). Who is in on it?",
@@ -1201,6 +1207,19 @@
         "fury": "berserk: {n} Morale lost"
       }
     },
+    "Bout": {
+      "Field": "Friendly bout",
+      "Over": "The bout is over",
+      "Hero": "Hero",
+      "Spent": "Spent in the bout",
+      "Back": "Gets back",
+      "Left": "{n} of {of} left",
+      "Give": "Give {n} points back",
+      "GiveOne": "Give 1 point back",
+      "Leave": "Leave them spent",
+      "Row": "{name} {ability} +{n}",
+      "Did": "Points from the friendly bout come back: {what}."
+    },
     "Muster": {
       "Field": "How many",
       "Each": "for each hero",
@@ -1209,6 +1228,14 @@
       "Many": "{name}: {n} come.",
       "PerHero": "{name}: {each} for each hero, {n} in all.",
       "Track": "{name}: {track} {each} for each hero, {n} in all.",
+      "Ask": "Numbers per Hero",
+      "Heroes": "Heroes in this fight: {n}",
+      "Foe": "Foe",
+      "Sheet": "On the sheet",
+      "OnSheet": "{n} per Hero",
+      "Fight": "In this fight",
+      "Use": "Use these",
+      "Leave": "Leave as on the sheet",
       "Shown": "{n}",
       "ShownEach": "{n} for each hero",
       "Unnamed": "Unnamed fight",

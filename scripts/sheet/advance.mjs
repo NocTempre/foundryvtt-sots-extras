@@ -8,7 +8,7 @@
 import { MODULE_ID } from "./pack.mjs";
 import { groupColor, groupOf } from "./ability-groups.mjs";
 import { askRises } from "./advance-board.mjs";
-import { advancement, inGroups } from "./homes.mjs";
+import { advancement, finishedOf, inGroups } from "./homes.mjs";
 import { add, read, update } from "./lists.mjs";
 import { groupedPips } from "./pips.mjs";
 import { leftOf, takeTemporary, TEMPORARY, temporaries, temporaryOf } from "./temporary.mjs";
@@ -26,19 +26,14 @@ const t = words("Homes.Advance");
 
 const PRICES = { general: "advanceGeneral", track: "advanceTrack", investigative: "advanceInvestigative", ally: "advanceAlly", enemy: "advanceEnemy" };
 /** @typedef {keyof typeof PRICES} Rise */
-/**
- * What moving ranks costs; nothing while the rules do not say. It is free
- * between the first game and the second (SotS p. 99): while a hero has earned
- * the points of one adventure at most.
- */
-const moveCost = (/** @type {number} */ earned) => {
+/** What moving ranks costs from the second finished adventure on; nothing while the rules do not say. */
+const movePrice = () => {
   const n = /** @type {unknown} */ (rulesValues().advanceMove);
-  if (typeof n !== "number") return null;
-  return earned <= int(rulesValues().advancePoints) ? 0 : Math.max(0, int(n));
+  return typeof n === "number" ? Math.max(0, int(n)) : null;
 };
 
 /** Whether there is anything to raise a rank with: a price the rules hold, or ranks the party shares. */
-export const spendsOffered = () => temporaries().length > 0 || moveCost(0) !== null || Object.values(PRICES).some((k) => int(rulesValues()[k]) > 0);
+export const spendsOffered = () => temporaries().length > 0 || movePrice() !== null || Object.values(PRICES).some((k) => int(rulesValues()[k]) > 0);
 
 /**
  * The points left as the sheet draws them: grouped by what an Investigative
@@ -215,15 +210,18 @@ export async function spendAdvance(actor) {
   const info = (/** @type {string} */ key, /** @type {Record<string, any>} */ data) => {
     void ui.notifications?.info(t(key, data));
   };
-  const { left, earned } = advancement(actor.getFlag(MODULE_ID, "sheet"));
+  const sheet = actor.getFlag(MODULE_ID, "sheet");
+  const { left } = advancement(sheet);
   const lines = linesOf(actor, left);
-  const [cost, abilities] = [moveCost(earned), movable(actor)];
-  if (!lines.length && cost === null) {
+  const [price, abilities] = [movePrice(), movable(actor)];
+  const finished = finishedOf(sheet, int(rulesValues().advancePoints));
+  if (!lines.length && price === null) {
     info("TooFew", { n: left });
     return;
   }
-  const got = await askRises({ name: actor.name, left, lines, move: cost === null ? null : { cost, abilities } });
+  const got = await askRises({ name: actor.name, left, lines, move: price === null ? null : { price, finished, abilities } });
   if (!got) return;
+  if (price !== null && got.finished !== finished) await actor.setFlag(MODULE_ID, "sheet", { finished: got.finished });
   const { changed, short } = movedRanks(abilities, got.moves);
   if (short) {
     info("MoveShort", { name: short });

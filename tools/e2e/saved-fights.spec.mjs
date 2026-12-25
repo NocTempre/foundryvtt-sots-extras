@@ -183,6 +183,19 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
         return card.includes("data-sots-pass") ? card : "";
       });
       await expect.poll(opens).toContain(HERO);
+      // what the sheet gives per Hero is offered, and nothing changes until the GM presses
+      const offer = gm.locator(".sots-roll-dialog", { hasText: "In this fight" });
+      await expect(offer.locator("input[type=number]")).toHaveValue(String(7 * count));
+      await expect(offer).toContainText("7 per Hero");
+      expect((await shape(gm, id)).foes.find((/** @type {any} */ f) => f.actor === ids.boss)?.health).toEqual([7, 7]);
+      await offer.screenshot({ path: `${SHOTS}/per-hero.png` });
+      await offer.locator("button[data-action=ok]").click();
+      await expect.poll(async () => (await shape(gm, id)).foes.find((/** @type {any} */ f) => f.actor === ids.boss)?.health).toEqual([7 * count, 7 * count]);
+      // the sheet keeps its number
+      expect(await gm.evaluate((boss) => {
+        const { system, flags } = /** @type {any} */ (game).actors.get(boss);
+        return [system.resources.health.max, flags["sots-extras"].foe.perHero.health];
+      }, ids.boss)).toEqual([7, true]);
       expect(await opens()).toContain("Saved Boss");
       return shape(gm, id);
     };
@@ -208,11 +221,7 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
     expect(hand.heroes.every((/** @type {string} */ h) => h.endsWith(" 1") && !h.includes("no token"))).toBe(true);
     // off the tracker first: Foundry's own hover looks for the fight a row was in, which is gone
     await gm.mouse.move(700, 4);
-    await gm.evaluate(async ([id, boss]) => {
-      const g = /** @type {any} */ (game);
-      await g.combats.get(id).delete();
-      await g.actors.get(boss).update({ "system.resources.health": { value: 7, max: 7 }, "flags.sots-extras.foe.perHero.health": true });
-    }, [byHand, ids.boss]);
+    await gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).delete().then(() => undefined), byHand);
 
     // the imported ones, two on one scene, told apart by name with the tracker's own arrows
     await goTo(made.scenes[0]);

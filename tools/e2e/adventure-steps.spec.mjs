@@ -12,8 +12,8 @@ import fs from "node:fs";
 import { dragCoin, giveFirst } from "./fight-stage.mjs";
 import { expect, test } from "./fixtures.mjs";
 import { cleanup, importBook, moveTo } from "./lf.mjs";
-import { collapse, sidebar } from "./play.mjs";
-import { poolsBack, poolsNow, putAwayAsks, setPools, tokensNow } from "./pools.mjs";
+import { collapse, sidebar, useSums } from "./play.mjs";
+import { poolsBack, poolsNow, setPools, tokensNow } from "./pools.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const PDF = { core: process.env.SOTS_PDF_CORE, lf: process.env.SOTS_PDF_LF };
@@ -60,11 +60,7 @@ async function begin(gm, player, book) {
   await importBook(gm, { id: book, label: LABEL[book], file: String(PDF[book]) });
   const user = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
   const was = await poolsNow(gm);
-  const leave = await putAwayAsks(gm);
-  restore = async () => {
-    await leave();
-    await poolsBack(gm, was);
-  };
+  restore = () => poolsBack(gm, was);
   await setPools(gm, [{ id: "party", value: 0 }]);
   return gm.evaluate(async ([id, key, names, ranks]) => {
     const g = /** @type {any} */ (game);
@@ -139,6 +135,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
       await to(gm, player, 1);
       await sidebar(gm, "combat");
       await gm.locator("#sidebar #combat").getByRole("button", { name: "Start Combat" }).click();
+      await useSums(gm);
       await expect(steps).toBeVisible();
       // three Mooks for each of the two heroes
       await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).combat.combatants.filter((/** @type {any} */ c) => /\(Mooks?\)/u.test(c.name)).length)).toBe(6);
@@ -343,6 +340,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
       expect(leader).toBeGreaterThan(1);
       await sidebar(gm, "combat");
       await gm.locator("#sidebar #combat").getByRole("button", { name: "Start Combat" }).click();
+      await useSums(gm);
       await expect(steps).toBeVisible();
       // the leader's Health goes by the number of heroes, and the GM is told so
       await sidebar(gm, "chat");

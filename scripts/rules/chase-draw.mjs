@@ -9,7 +9,7 @@ import { iconHtml } from "../sheet/icons.mjs";
 import { signed } from "../sheet/how-math.mjs";
 import { pipsHtml } from "../sheet/pips.mjs";
 import { stackHtml } from "../sheet/stack.mjs";
-import { crewOf, inOrder, isBolting, isFresh, isLocked, isPooled, leadBy, leadOf, otherActs, partyOf, sideLead, startsOf } from "./chase-math.mjs";
+import { crewOf, inOrder, isBolting, isFresh, isLocked, isPooled, leadBy, leadOf, losersOf, otherActs, partyOf, sideLead, startsOf, stillStands } from "./chase-math.mjs";
 import { abilityName, abilityOf, actorOf, boosted, endingOf, leastFor, nameList, pays, pointsOf, poolHolder, specialsBlank, specialsFor, sumOf, testsWith } from "./chase.mjs";
 import { openFight } from "./chase-fight.mjs";
 import { malusGives, malusOf } from "./malus.mjs";
@@ -209,8 +209,10 @@ function poolOf(/** @type {Contest} */ c, /** @type {"a"|"b"} */ side) {
 
 /** How a side wins: picked by the GM, and said to the rest where it is not the usual way. */
 function winsOf(/** @type {Contest} */ c, /** @type {"a"|"b"} */ side) {
-  const { wins, at } = c.wins[side];
-  return { side, wins, at, lead: wins === "lead", may: gm() && !c.over, ways: { "": t("Wins.usual"), "empty": t("Wins.empty"), "lead": t("Wins.lead") }, says: wins ? `${t(`Wins.${wins}`)}${wins === "lead" ? ` ${at}` : ""}` : "" };
+  const { wins, at, beaten = "" } = c.wins[side];
+  const others = c.rows.filter((r) => r.side !== side && (!("in" in r) || r.in));
+  const foe = wins === "empty" ? others.find((r) => r.id === beaten) : undefined;
+  return { side, wins, at, lead: wins === "lead", empty: wins === "empty", beaten: foe?.id ?? "", beats: { "": t("Wins.nobody"), ...Object.fromEntries(others.map((r) => [r.id, r.name])) }, may: gm() && !c.over, ways: { "": t("Wins.usual"), "empty": t("Wins.empty"), "lead": t("Wins.lead") }, says: wins ? `${t(`Wins.${wins}`)}${wins === "lead" ? ` ${at}` : ""}${foe ? ` ${t("Wins.andBeaten", { name: foe.name })}` : ""}` : "" };
 }
 
 /** Between two pools: who is ahead, and the tests that bring points back. */
@@ -251,10 +253,12 @@ export function optionsOf(/** @type {Contest} */ c, /** @type {Row} */ r) {
   const lead = c.rows.find((x) => x.id === leadOf(c, r.id)) ?? r;
   const crew = crewOf(c, r.id);
   const outWord = () => {
+    if (isPooled(c)) return "IsBeaten";
     if (chase) return r.side === "a" ? "IsCaught" : "FallsBehind";
     return "IsOut";
   };
   const whichWhy = () => {
+    if (isPooled(c)) return "out";
     if (chase) return r.side === "a" ? "caught" : "behind";
     return "out";
   };
@@ -344,12 +348,15 @@ export function askingOf(/** @type {Contest} */ c) {
 export function overOf(/** @type {Contest} */ c) {
   if (c.kind === "race") return { title: endingOf(c), tie: gm() && new Set(c.over?.map((id) => leadOf(c, id))).size > 1 };
   if (isPooled(c)) return { title: endingOf(c) };
-  const caught = c.rows.filter((r) => r.side === "a" && r.out?.why === "caught");
-  const losers = caught.length ? caught : c.rows.filter((r) => r.side === "b");
-  const fights = gm() && (Boolean(c.fight) || c.choice === "fight");
+  const losers = losersOf(c);
+  const fighting = losers.filter((r) => c.choices[r.id] === "fight");
+  const fights = gm() && (Boolean(c.fight) || fighting.length > 0);
+  // each of them answers alone: the GM for anyone, a player for their own hero
+  const mine = c.fight ? [] : losers.filter((r) => gm() || (actorOf(r)?.type === "pc" && actorOf(r).isOwner));
   return {
-    title: endingOf(c), choices: gm() && !c.fight ? { says: t("May", { names: nameList(losers) }), list: ["surrender", "fight", "hide", "talk"].map((k) => ({ k, says: t(`Choice.${k}`), on: c.choice === k })) } : null,
-    fight: fights ? openFight(c, "plan") : null,
+    title: endingOf(c),
+    losers: mine.map((r) => ({ id: r.id, name: r.name, img: actorOf(r)?.img, side: sideColor(r, actorOf(r)), list: ["surrender", "fight", "hide", "talk"].map((k) => ({ k, says: t(`Choice.${k}`), on: c.choices[r.id] === k })) })),
+    fight: fights ? { ...openFight(c, "plan"), who: c.fight ? "" : t("InFight", { names: nameList(fighting) }) } : null,
   };
 }
 
@@ -405,6 +412,16 @@ function gmOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   return { every: c.over ? null : everyOf(c.rows.filter((r) => !r.out), isFresh(c)), picked: picked && !c.over ? optionsOf(c, picked) : null, ask: c.ask ? askingOf(c) : null, waiting: false };
 }
 
+/** Between two pools, one is empty and someone still has to be beaten: what is so, for everyone, and the GM's way on to a fight. */
+function standsOf(/** @type {Contest} */ c) {
+  if (c.over || !isPooled(c)) return null;
+  const side = /** @type {const} */ (["a", "b"]).find((s) => stillStands(c, s));
+  const foe = side ? stillStands(c, side) : null;
+  if (!side || !foe) return null;
+  const pool = poolOf(c, side === "a" ? "b" : "a")?.name ?? t(`Side.${foe.side}`);
+  return { img: actorOf(foe)?.img, side: sideColor(foe, actorOf(foe)), empty: t("NoneLeft", { pool }), says: t("Stands", { name: foe.name }), gm: gm() && !c.ask };
+}
+
 /** Everything the window shows of one under way. */
 export function playOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   const up = c.rows.find((r) => r.id === c.up);
@@ -420,6 +437,6 @@ export function playOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   return {
     play: true, gm: gm(), c, over: Boolean(c.over), rounds: c.rounds, minRounds: c.round,
     ...listsOf(c, units), ...gmOf(look, c),
-    between: betweenOf(c), out: outsOf(look, c), said: saidOf(c), turn: turnOf(), end: c.over ? overOf(c) : null,
+    between: betweenOf(c), stands: standsOf(c), out: outsOf(look, c), said: saidOf(c), turn: turnOf(), end: c.over ? overOf(c) : null,
   };
 }

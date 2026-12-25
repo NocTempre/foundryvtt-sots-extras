@@ -188,6 +188,7 @@ test("a full tab stays on the smallest screen, and a new pool is ready to name",
     const many = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, name: i === 3 ? "Example stores of lamp oil, rope and biscuit for a long winter at sea" : `Example pool ${i}`, value: i === 5 ? 40 : 2, max: i === 5 ? 40 : 3 }));
     await setPools(gm, [{ id: "party", value: 60 }, ...many]);
     await newScene(gm);
+    await open(gm);
     await expect(tab(gm).locator(".is-asking")).toBeVisible();
     const sheet = gm.locator(".sots-party");
     const inside = async () => {

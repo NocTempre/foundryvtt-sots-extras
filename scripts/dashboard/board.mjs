@@ -5,7 +5,9 @@
  * what the table has found, and each change a player asks for.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { boardHead } from "../sheet/board-parts.mjs";
 import { inTurn } from "../sheet/writes.mjs";
+import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { seatName } from "../adventure/scene-names.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { MOST, SIZE, changed, layout, standing, threadsOf } from "./board-math.mjs";
@@ -77,7 +79,7 @@ export async function mayErase(/** @type {string} */ id) {
   const note = boardNow().notes?.[id];
   if (!note || note.by === writerOf(game.user)) return true;
   const title = b("Erase");
-  return Boolean(await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title }, content: `<p>${esc(b("EraseSure", { name: note.by, text: short(note.text) || b("Empty") }))}</p>`, rejectClose: false })));
+  return Boolean(await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title }, content: `${boardHead({ name: title, color: paletteColor("clue"), icon: paletteIcon("clue") })}<p>${esc(b("EraseSure", { name: note.by, text: short(note.text) || b("Empty") }))}</p>`, rejectClose: false })));
 }
 
 /** The Scene of the running adventure with a number. */

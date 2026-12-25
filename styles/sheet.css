@@ -2576,9 +2576,17 @@
 
 .sots-extras .sots-mini-head {
   display: grid;
-  grid-template-columns: 4rem 1fr auto;
+  grid-template-columns: 4rem 1fr auto auto;
   gap: var(--sots-extras-space-8);
   align-items: start;
+}
+
+.sots-extras .sots-mini-head > .sots-statbox {
+  grid-template-columns: 3.5rem 3.5rem;
+}
+
+.sots-extras .sots-mini-head > .sots-mini-toggle {
+  grid-column: -2;
 }
 
 .sots-extras .sots-mini-img {
@@ -2997,7 +3005,7 @@
   color: var(--sots-extras-ink);
 }
 
-.sots-extras .sots-statbox input.is-changed {
+.sots-extras .sots-statbox :is(input, output).is-changed {
   color: var(--sots-extras-changed);
   font-weight: 700;
 }

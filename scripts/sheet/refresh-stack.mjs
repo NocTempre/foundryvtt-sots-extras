@@ -132,8 +132,6 @@ export function registerRefreshStack() {
   onRules(() => {
     void showStack();
   });
-  // the cast comes, goes and grows with the scene screen
-  for (const hook of ["renderDashboardApp", "closeDashboardApp"]) Hooks.on(/** @type {any} */ (hook), placeStack);
   window.addEventListener("resize", placeStack);
   Hooks.on("collapseSidebar", placeStack);
   document.addEventListener("transitionend", (event) => {

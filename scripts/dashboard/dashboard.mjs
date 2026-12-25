@@ -55,6 +55,7 @@ import { setEffect } from "../rules/in-effect.mjs";
 import { ranksNow } from "../rules/ranks.mjs";
 import { cleanseScar, enterScar, setScar } from "../rules/scars.mjs";
 import { setQuestions } from "../adventure/title.mjs";
+import { placeStack } from "../sheet/refresh-stack.mjs";
 import { esc, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { paced } from "../soon.mjs";
@@ -275,6 +276,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       const beats = this.element.querySelector(".sots-screen-beats")?.getBoundingClientRect().bottom;
       placeCarousel({ large: true, left: stage.left, top: beats ? beats + GAP : stage.top, right, bottom: Math.min(stage.bottom, dock) });
     }
+    // what is asked beside the count stands clear of the cast
+    placeStack();
   }
 
   /** What this seat looks at: the stage, the map, or the canvas with the screen stepped aside. */
@@ -1394,8 +1397,8 @@ export function registerDashboard() {
   Hooks.on("renderSceneNavigation", navTools);
   Hooks.on("renderSceneControls", syncRail);
   // the frame's tools moving or folding move the room the screen has
-  // the navigation's list slides open: the screen makes room once it has
-  Hooks.on("collapseSceneNavigation", () => setTimeout(() => screen()?.refit(), SLIDES));
+  // the navigation's list and the sidebar slide: the screen makes room once they have
+  for (const hook of /** @type {const} */ (["collapseSceneNavigation", "collapseSidebar"])) Hooks.on(hook, () => setTimeout(() => screen()?.refit(), SLIDES));
   for (const hook of ["collapseSidebar", "collapseSceneNavigation", "renderSceneNavigation", "renderSceneControls", "renderHotbar", `${MODULE_ID}.carousel`, `${MODULE_ID}.mini`]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
   // a scene opened from Foundry's navigation brings its own view: the screen for an adventure's scene, the canvas for any other
   // the GM viewing an adventure's scene that is not the table's prepares it there

@@ -42,6 +42,9 @@ test("a ward lasts for the scene, in a fight or out of one", { tag: ["@core.76.2
     await open();
     const button = board.locator("button[data-action=ward]");
     await expect(button).toHaveText("Weave a ward");
+    // off the corner, where closing the last window left a tooltip
+    await button.hover();
+    await expect(player.locator("#tooltip.active", { hasText: "Close Window" })).toHaveCount(0);
     await player.screenshot({ path: `${SHOTS}/board.png` });
     await button.click();
     const weave = player.locator(".sots-ward-dialog");

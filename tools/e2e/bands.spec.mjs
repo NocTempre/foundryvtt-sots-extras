@@ -145,8 +145,11 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
     await expect(health.locator(".sots-band.is-lasting")).toContainText("+1 for the adventure");
     await expect(health.locator(".sots-band")).toHaveCount(1);
     // the same fall again, undone: the rise from the one before stays
+    const falls = gm.locator("#sidebar .chat-message", { hasText: "is Battered" });
+    const before = await falls.count();
     await setHealth(-6);
-    await gm.locator("#sidebar .chat-message", { hasText: "is Battered" }).last().locator("[data-sots-band-undo]").click();
+    await expect(falls).toHaveCount(before + 1);
+    await falls.last().locator("[data-sots-band-undo]").click();
     await expect(last().locator(".sots-band-card")).toContainText("goes back to 2");
     await expect(health.locator(".sots-band.is-lasting")).toContainText("+1 for the adventure");
     // a rise from each track: they do not add up

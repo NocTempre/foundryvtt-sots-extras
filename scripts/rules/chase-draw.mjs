@@ -284,6 +284,9 @@ function partsOfRule(look, c, x, may) {
   });
 }
 
+/** What is said on hover of a rule: what its few words leave open, and the book's own text once it is imported. */
+const tipOf = (/** @type {Contest} */ c, /** @type {string} */ rule) => [["foe", "sail"].includes(rule) ? t(`Rule.${rule}.tip`) : "", toldIn(c, rule)].filter(Boolean).join(". ");
+
 /** The rules in one box, ways to win first in the order they came, each with how it joins the one above. */
 function rulesIn(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {Zone} */ zone, /** @type {boolean} */ both) {
   const may = look.edit;
@@ -297,7 +300,7 @@ function rulesIn(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {
   return [...wins, ...rest].map((x) => {
     const { join, why, hand } = joinOf(c.rules, x, both);
     return {
-      rule: x.rule, on: x.on, may, lead: hand && join === "and" && lead(x) ? t("Win.when") : lead(x), parts: partsOfRule(look, c, x, may), tip: [x.rule === "foe" ? t("Rule.foe.tip") : "", toldIn(c, x.rule)].filter(Boolean).join(". "),
+      rule: x.rule, on: x.on, may, lead: hand && join === "and" && lead(x) ? t("Win.when") : lead(x), parts: partsOfRule(look, c, x, may), tip: tipOf(c, x.rule),
       ties: Boolean(RULES[x.rule].win) && join === "and" && (!why || hand), out: t("TakeOut", { name: t(`Rule.${x.rule}.Name`) }),
       join: { name: `${zone}.${x.rule}.join`, why: why ? whyLocked(why) : "", hand, fixed: why === "beside", word: !may && (hand || (!why && RULES[x.rule].win)) ? t(`Join.${join}`) : "", label: t("Join.label"), list: ["and", "or"].map((k) => ({ k, says: t(`Join.${k}`), on: join === k })) },
     };
@@ -320,7 +323,7 @@ function rulesPage(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type
   return {
     // while it is played a box with nothing in it says nothing
     zones: zones.filter((z) => may || z.usual || z.rules.length),
-    bucket: may ? inBucket(c.rules, c.kind).map((rule) => ({ rule, held: rule === held, says: t(`Rule.${rule}.Name`), sign: signOf(rule), tip: toldIn(c, rule) })) : null,
+    bucket: may ? inBucket(c.rules, c.kind).map((rule) => ({ rule, held: rule === held, says: t(`Rule.${rule}.Name`), sign: signOf(rule), tip: tipOf(c, rule) })) : null,
   };
 }
 

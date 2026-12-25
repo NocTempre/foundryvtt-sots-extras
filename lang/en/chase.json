@@ -83,7 +83,8 @@
         },
         "sail": {
           "Name": "Vehicles",
-          "says": "Allow vehicles {sail}"
+          "says": "Allow vehicles {sail}",
+          "tip": "A craft with points of its own: those aboard pay nothing. A boat the heroes row themselves is a group"
         },
         "bolt": {
           "Name": "Bolting",

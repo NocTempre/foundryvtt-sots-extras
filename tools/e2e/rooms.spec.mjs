@@ -5,7 +5,7 @@
  * here, deleted after.
  */
 import { expect, stagePen, test } from "./fixtures.mjs";
-import { drawer } from "./lf.mjs";
+import { drawer, rail } from "./lf.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
 
 const NAME = "sots-extras rooms check";
@@ -43,10 +43,8 @@ test("rooms stand in the row and on the map, and a path waits for its clue", { t
       await g.scenes.get(id).activate();
     }, /** @type {const} */ ([scene, PLAN]));
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage").n)).toBe(1);
-    await gm.evaluate(async () => {
-      const g = /** @type {any} */ (game);
-      await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), mode: "map" });
-    });
+    // by the button the GM has: written past the screen, the setting is lost where the screen is writing it too
+    await rail(gm, "map");
 
     // the rooms are made by hand on the picture, named, given their key, and dragged to their place
     await expect(dash.locator("[data-action=beatAdd]")).toHaveCount(0);

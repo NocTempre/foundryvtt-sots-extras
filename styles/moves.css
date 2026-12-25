@@ -78,16 +78,23 @@
   white-space: nowrap;
 }
 
-/* on a scene card they stand at the end of its name, which wraps beside them */
-.sots-extras .sots-screen-tile:is(:hover, :focus-within) .sots-screen-name:has(.sots-moves) {
-  display: block;
+/* on a scene card they lie over the end of its name, by margins as wide and as high as they are: were the card to grow with them, the row would move as a press takes the keys off it, and the press would miss */
+.sots-extras .sots-screen-name:has(> .sots-moves) {
+  background: inherit;
 }
 
 .sots-extras .sots-screen-name > .sots-moves {
+  position: relative;
   float: right;
+  margin: 0 0 calc(-1 * var(--sots-extras-space-20)) calc(-1 * var(--sots-extras-space-20));
+  background: inherit;
 }
 
-/* the sheets' rows and the scene's cards are narrow: there the buttons come with the pointer or the keys, as the cross does, and take their room only then */
+.sots-extras .sots-screen-name > .sots-moves > button {
+  height: 0.625rem;
+}
+
+/* the sheets' rows and the scene's cards are narrow: there the buttons come with the pointer or the keys, as the cross does */
 .sots-extras :is([data-entry], [data-item-id]):not(:hover, :focus-within) > .sots-moves,
 .sots-extras :is([data-faction], [data-pool], .sots-screen-tile):not(:hover, :focus-within) .sots-moves {
   display: none;

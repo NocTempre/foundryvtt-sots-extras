@@ -115,6 +115,30 @@ function frameOf(el) {
 }
 
 /**
+ * The fields that are dark in a window whose page is light, as Foundry's dark
+ * interface makes them, and those under the corner that sizes the window.
+ * @param {Element} el
+ */
+function strayFields(el) {
+  const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  const dark = (/** @type {Element} */ at) => {
+    if (!canvas) return false;
+    canvas.fillStyle = "white";
+    canvas.fillRect(0, 0, 1, 1);
+    canvas.fillStyle = getComputedStyle(at).backgroundColor;
+    canvas.fillRect(0, 0, 1, 1);
+    return Math.max(...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)) < 110;
+  };
+  const corner = el.querySelector(":scope > .window-resize-handle")?.getBoundingClientRect();
+  const under = (/** @type {DOMRect} */ b) => Boolean(corner && b.right > corner.left + 1 && b.bottom > corner.top + 1 && b.top < corner.bottom);
+  const content = /** @type {HTMLElement} */ (el.querySelector(":scope > .window-content"));
+  if (dark(content)) return [];
+  return [...content.querySelectorAll("input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea, button[type=submit]")]
+    .filter((at) => at.checkVisibility() && ((!at.matches("button") && dark(at)) || under(at.getBoundingClientRect())))
+    .map((at) => `${at.tagName.toLowerCase()} ${at.getAttribute("name") ?? at.className}`);
+}
+
+/**
  * The words and icons in a window that are hard to read on what is behind them.
  * @param {Element} el
  */
@@ -211,6 +235,7 @@ test("a window's form fits its pages, with nothing to scroll through", async ({ 
         expect(others, `${what}, page ${n + 1}`).not.toContain(now);
         await win.screenshot({ path: `${SHOTS}/${what}-page-${n + 1}.png` });
         expect.soft(await win.evaluate(scrollsThrough), `${what}, page ${n + 1}`).toEqual([]);
+        expect.soft(await win.evaluate(strayFields), `${what}, page ${n + 1}: its fields are light and clear of the corner`).toEqual([]);
       }
       await gm.evaluate((k) => /** @type {any} */ (foundry).applications.instances.get(k)?.close({ animate: false }), id);
     }
@@ -249,6 +274,7 @@ test("every window wears the one frame, in the colour of what it is about", asyn
         await win.screenshot({ path: `${SHOTS}/${name}.png` });
         expect.soft(await win.evaluate(hardToRead), `${name}: every word and icon can be read`).toEqual([]);
         expect.soft(await win.evaluate(easyToMiss), `${name}: every control is big enough, or stands clear of the next`).toEqual([]);
+        expect.soft(await win.evaluate(strayFields), `${name}: its fields are light and clear of the corner`).toEqual([]);
         expect.soft(frame.takes, `${name}: its colour`).toContain(subject);
         expect.soft(frame.contrast, `${name}: the title can be read`).toBeGreaterThanOrEqual(4.5);
         expect.soft([frame.last, frame.small, frame.repeated], `${name}: close is last, every button is big enough, and the head is in the bar alone`).toEqual(["close", [], 0]);

@@ -1581,7 +1581,7 @@
 .sots-extras.sots-rules .form-footer {
   display: flex;
   align-items: center;
-  margin-top: var(--sots-extras-space-8);
+  margin: var(--sots-extras-space-8) var(--sots-extras-size-tap) 0 0; /* clear of the corner that sizes it */
 }
 
 .sots-extras.sots-rules .form-footer [role="status"] {

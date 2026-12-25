@@ -22,9 +22,9 @@
   border-radius: var(--sots-extras-size-bend);
 }
 
-/* the names Foundry's own rules read for a field, so none wears the dark interface on the paper */
-.sots-extras.sots-frame,
-.sots-extras.sots-dressed {
+/* the names Foundry's own rules read for a field, set on the field as Foundry's dark interface does, so none is dark on the paper */
+.sots-extras.sots-frame > .window-content :is(input, select, textarea),
+.sots-extras.sots-dressed > .window-content :is(input, select, textarea) {
   --input-background-color: var(--sots-extras-c-field);
   --input-text-color: var(--sots-extras-text);
   --input-border-color: var(--sots-extras-ink);

@@ -1182,7 +1182,14 @@
   height: 1.25rem;
 }
 
+/* the list's arrow comes with the pointer, over the name, and takes no room from it */
+.sots-extras .sots-entry-name input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  right: 0;
+}
+
 .sots-extras .sots-entry-name {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--sots-extras-space-3);
@@ -2635,6 +2642,7 @@
 
 .sots-extras.sots-clue .sots-clue-body {
   display: grid;
+  padding-bottom: var(--sots-extras-space-16); /* clear of the corner that sizes it */
   gap: var(--sots-extras-space-8);
   font-family: var(--sots-extras-serif);
 }

@@ -18,6 +18,8 @@
   --button-hover-text-color: var(--sots-extras-cream);
   --button-hover-border-color: var(--sots-extras-ink);
   --button-hover-background-color: var(--sots-extras-ink);
+
+  color-scheme: light;
 }
 
 /* The page list */

@@ -154,7 +154,8 @@
   text-align: center;
 }
 
-.sots-extras.sots-contest button[data-action] {
+.sots-extras.sots-contest .window-content button[data-action] {
+  display: inline-flex;
   width: auto;
   min-height: 1.75rem;
   background: var(--sots-extras-cream);
@@ -162,7 +163,58 @@
   color: var(--sots-extras-text);
 }
 
-.sots-extras.sots-contest button[data-action="roll"] {
+.sots-extras.sots-contest .window-content,
+.sots-extras.sots-contest .sots-reference-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sots-extras.sots-contest .sots-reference-body {
+  flex: 1 1 auto;
+}
+
+.sots-extras.sots-contest .sots-contest-rows {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.sots-extras.sots-contest .sots-contest-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-8);
+  align-items: center;
+}
+
+.sots-extras.sots-contest .sots-contest-set input[type="number"] {
+  height: 1.75rem;
+  font-size: var(--sots-extras-text-16);
+}
+
+.sots-extras.sots-contest select {
+  width: auto;
+  height: 1.75rem;
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-contest td > select {
+  display: block;
+  margin-inline: auto;
+}
+
+.sots-extras.sots-contest .window-content button[data-action="up"] {
+  width: 1.75rem;
+  padding: 0;
+}
+
+.sots-extras.sots-contest .window-content button[data-action="up"][aria-pressed="true"] {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
+}
+
+.sots-extras.sots-contest .window-content button[data-action="roll"] {
   background: var(--sots-extras-ink);
   color: var(--sots-extras-on-fill);
 }
@@ -181,6 +233,8 @@
 }
 
 .sots-extras.sots-contest .sots-contest-end {
+  flex: none;
+  align-self: flex-start;
   margin-top: var(--sots-extras-space-8);
 }
 

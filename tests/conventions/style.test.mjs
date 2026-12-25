@@ -74,7 +74,7 @@ void test("one place says how large a window opens, draws its tabs, and gives it
 });
 
 /** The windows with a frame and no pen: they hold objects of the game in play, and are worked all the time. */
-const HOLDERS = ["ContestApp"];
+const HOLDERS = /** @type {string[]} */ ([]);
 /** What fills the scene, and is no window. */
 const SCREEN = ["CarouselApp", "DashboardApp"];
 

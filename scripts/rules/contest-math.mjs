@@ -5,7 +5,7 @@
  */
 
 /** @typedef {{id: string, name: string, uuid: string, side: "a"|"b", difficulty: number, extra: number, out: boolean, done: boolean, last: number|null, test?: string}} Row extra: this round's change */
-/** @typedef {{kind: "contest", key: string, ability: string, round: number, rows: Row[], over: string[]|null}} Contest over: the winners' ids, once it ends */
+/** @typedef {{kind: "contest", key: string, ability: string, round: number, rows: Row[], over: string[]|null, open?: boolean}} Contest over: the winners' ids, once it ends; open: the GM has the pen on, and nothing goes on or ends until it is off */
 
 /** The Difficulty a row tests against this round. */
 export const against = (/** @type {Row} */ row) => row.difficulty + row.extra;
@@ -23,6 +23,7 @@ export const mayTest = (c) => (c.over ? null : (c.rows.find((r) => !r.out && !r.
  * @returns {Contest}
  */
 export function settle(c) {
+  if (c.open) return c;
   const left = c.rows.filter((r) => !r.out);
   if (new Set(left.map((r) => r.side)).size < 2) return { ...c, over: left.map((r) => r.id) };
   // the GM put someone back in: it goes on
@@ -53,6 +54,33 @@ export function tested(c, id, by, test = "") {
 export function raised(c, test, n) {
   if (!test || c.rows.every((r) => !(r.test === test && !r.out))) return c;
   return { ...c, rows: c.rows.map((r) => (r.test === test && !r.out ? { ...r, last: Number(r.last) + n } : r)) };
+}
+
+/** The pen goes on, while it runs. */
+export const opened = (/** @type {Contest} */ c) => (c.over || c.open ? c : { ...c, open: true });
+
+/** The pen goes off: it goes on from how it stands, or ends by it. */
+export const closed = (/** @type {Contest} */ c) => (c.open ? settle({ ...c, open: false }) : c);
+
+/** Someone tests next, back in it if they were out: those before them have tested this round, and nobody after them has. */
+export function upSet(/** @type {Contest} */ c, /** @type {string} */ id) {
+  const at = c.rows.findIndex((r) => r.id === id);
+  if (at === -1) return c;
+  return { ...c, rows: c.rows.map((r, i) => ({ ...r, done: i < at, ...(i === at ? { out: false, last: null, test: "" } : {}) })) };
+}
+
+/** What someone's last test came to, null for none: below 0 it is a failure, which puts them out of it. */
+export const lastSet = (/** @type {Contest} */ c, /** @type {string} */ id, /** @type {number|null} */ last) => ({ ...c, rows: c.rows.map((r) => (r.id === id ? { ...r, last, out: (last ?? 0) < 0 } : r)) });
+
+/**
+ * Someone comes in while it runs, behind those who go before them, and tests from the next round on.
+ * @param {Contest} c
+ * @param {Row} row
+ * @param {(r: Row) => boolean} before whether one of them goes before the new one
+ */
+export function joined(c, row, before) {
+  const at = c.rows.findLastIndex(before) + 1;
+  return { ...c, rows: c.rows.toSpliced(at, 0, { ...row, done: true }) };
 }
 
 /**

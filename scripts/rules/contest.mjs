@@ -7,6 +7,7 @@
  * kept in the world where a chase or race is too (chase.mjs); contest-math.mjs
  * turns it.
  */
+import { WithPen } from "../frame.mjs";
 import { heroesHere } from "../party.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey, generalsOf } from "../sheet/abilities.mjs";
@@ -14,7 +15,7 @@ import { boardHead } from "../sheet/board-parts.mjs";
 import { ask, rollFoeTest } from "../sheet/rolls.mjs";
 import { inTurn, KeepsTyping } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
-import { against, inOrder, mayTest, raised, settle, tested } from "./contest-math.mjs";
+import { against, closed, inOrder, joined, lastSet, mayTest, opened, raised, settle, tested, upSet } from "./contest-math.mjs";
 import { rankIn } from "./chase-people.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
 import { rulesValues } from "./rules.mjs";
@@ -81,12 +82,8 @@ const row = (id, change) => save((c) => settle({ ...c, rows: c.rows.map((r) => (
 /** The hero's ability it turns on. */
 const abilityOf = (/** @type {any} */ actor, /** @type {string} */ key) => actor?.items?.find((/** @type {any} */ i) => i.type === "generalAbility" && abilityKey(i, MODULE_ID) === key);
 
-/** The GM asks what it is and who is in it. */
-async function startContest() {
-  if (kept()?.rows) {
-    void ui.notifications?.info(game.i18n?.localize("SOTS-EXTRAS.Pursuit.OneAtATime") ?? "");
-    return;
-  }
+/** Who could be in one, each with the side they are likely on, and what the heroes can test. */
+function peopleHere() {
   const heroes = heroesHere();
   const canvas = /** @type {any} */ (globalThis).canvas;
   const picked = selectedActors();
@@ -100,6 +97,25 @@ async function startContest() {
   })];
   /** @type {Map<string, string>} */
   const abilities = new Map(heroes.flatMap((a) => generalsOf(a).map((i) => /** @type {[string, string]} */ ([abilityKey(i, MODULE_ID), i.name]))).filter(([k]) => k));
+  return { people, abilities };
+}
+
+/** Someone as a contest keeps them. */
+const personOf = (/** @type {{name: string, uuid: string}} */ { name, uuid }, /** @type {"a"|"b"} */ side, /** @type {number} */ difficulty) => ({ id: foundry.utils.randomID(), name, uuid, side, difficulty, extra: 0, out: false, done: false, last: null });
+
+/** What says who of them goes first. */
+const placeOf = (/** @type {string} */ uuid, /** @type {string} */ key) => {
+  const actor = actorOf(uuid);
+  return { uuid, rank: rankIn(actor, key), foe: actor?.type !== "pc" };
+};
+
+/** The GM asks what it is and who is in it. */
+async function startContest() {
+  if (kept()?.rows) {
+    void ui.notifications?.info(game.i18n?.localize("SOTS-EXTRAS.Pursuit.OneAtATime") ?? "");
+    return;
+  }
+  const { people, abilities } = peopleHere();
   if (people.length < 2 || !abilities.size) {
     void ui.notifications?.info(t("NoPeople"));
     return;
@@ -121,10 +137,9 @@ async function startContest() {
   const all = people.flatMap((p, i) => {
     const side = answers[`side${i}`];
     if (!side) return [];
-    const actor = actorOf(p.uuid);
-    return [{ id: foundry.utils.randomID(), name: p.name, uuid: p.uuid, side: /** @type {"a"|"b"} */ (side), rank: rankIn(actor, answers.key), foe: actor?.type !== "pc", difficulty: int(answers[`difficulty${i}`]) || base }];
+    return [{ ...placeOf(p.uuid, answers.key), row: personOf(p, /** @type {"a"|"b"} */ (side), int(answers[`difficulty${i}`]) || base) }];
   });
-  const rows = inOrder(all, answers.bolts).map(({ id, name, uuid, side, difficulty }) => ({ id, name, uuid, side, difficulty, extra: 0, out: false, done: false, last: null }));
+  const rows = inOrder(all, answers.bolts).map(({ row: r }) => r);
   if (new Set(rows.map((r) => r.side)).size < 2) {
     void ui.notifications?.warn(t("TwoSides"), { console: false });
     return;
@@ -132,16 +147,57 @@ async function startContest() {
   await game.settings?.set(MODULE_ID, /** @type {any} */ (SETTING), /** @type {any} */ ({ kind: "contest", key: answers.key, ability: abilities.get(answers.key) ?? "", round: 1, rows, over: null }));
 }
 
-class ContestApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
+/**
+ * With the pen on, someone is put on a side or taken out of it: whoever was not in it comes in, with the Difficulty the rules start from.
+ * @param {string} id a row's, or the uuid of one who is in none
+ * @param {string} side
+ */
+const sideSet = (id, side) => save((c) => {
+  if (!side) return { ...c, rows: c.rows.filter((r) => r.id !== id) };
+  const on = /** @type {"a"|"b"} */ (side);
+  if (c.rows.some((r) => r.id === id)) return { ...c, rows: c.rows.map((r) => (r.id === id ? { ...r, side: on } : r)) };
+  const who = peopleHere().people.find((p) => p.uuid === id);
+  if (!who) return c;
+  const mine = placeOf(id, c.key);
+  return joined(c, personOf(who, on, int(rulesValues().chaseTest)), (r) => inOrder([placeOf(r.uuid, c.key), mine])[1] === mine);
+});
+
+/** What each field does with what is typed in it: id is the row's. */
+const TYPED = /** @type {Record<string, (id: string, value: string) => Promise<void>>} */ ({
+  difficulty: (id, value) => row(id, () => ({ difficulty: int(value) })),
+  extra: (id, value) => row(id, () => ({ extra: int(value) })),
+  last: (id, value) => save((c) => lastSet(c, id, value.trim() ? int(value) : null)),
+  side: sideSet,
+  round: (_id, value) => save((c) => ({ ...c, round: Math.max(1, int(value)) })),
+  key: (_id, value) => save((c) => ({ ...c, key: value, ability: peopleHere().abilities.get(value) ?? c.ability })),
+});
+
+class ContestApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))), "editBoard") {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-reference", "sots-contest"],
     window: { title: "SOTS-EXTRAS.Contest.Title", icon: "fa-solid fa-scale-balanced", resizable: true, minimizable: true },
     position: opensAt("form"),
-    actions: { roll: ContestApp.#onRoll, out: ContestApp.#onOut, end: ContestApp.#onEnd },
+    actions: { roll: ContestApp.#onRoll, out: ContestApp.#onOut, up: ContestApp.#onUp, editBoard: ContestApp.#onPen, end: ContestApp.#onEnd },
   });
 
   static PARTS = partsOf("contest", ["round", "rows"]);
+
+  /** @override */
+  get mayEdit() {
+    return Boolean(game.user?.isGM);
+  }
+
+  get editing() {
+    return Boolean(game.user?.isGM && contest()?.open);
+  }
+
+  /** @override */
+  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onRender(context, options);
+    const pen = /** @type {HTMLButtonElement|null} */ (this.element.querySelector(":scope > .window-header [data-action=editBoard]"));
+    if (pen) pen.disabled = Boolean(contest()?.over);
+  }
 
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
@@ -149,9 +205,15 @@ class ContestApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(App
     const c = contest();
     if (!c) return base;
     const may = mayTest(c);
+    const { editing } = this;
+    const sides = Object.fromEntries([["", t("NotIn")], ["a", t("Sides.a")], ["b", t("Sides.b")]]);
+    const here = editing ? peopleHere() : null;
     return Object.assign(base, {
       gm: game.user?.isGM,
       says: t("Round", { ability: c.ability, n: c.round }),
+      editing, sides, round: c.round, key: c.key, waits: c.open && !editing ? t("Changing") : "",
+      abilities: here ? { [c.key]: c.ability, ...Object.fromEntries(here.abilities) } : {},
+      others: (here?.people ?? []).filter((p) => c.rows.every((r) => r.uuid !== p.uuid)),
       over: c.over ? ending(c) : "",
       rows: c.rows.map((r) => {
         const mine = Boolean(actorOf(r.uuid)?.isOwner);
@@ -159,7 +221,7 @@ class ContestApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(App
           if (r.last === null) return "";
           return r.last < 0 ? t("Failed", { n: -r.last }) : t("Beat", { n: r.last });
         };
-        return { ...r, side: t(`Sides.${r.side}`), total: against(r), now: may === r.id, mine: mine && may === r.id, won: c.over?.includes(r.id), result: resultSays() };
+        return { ...r, on: r.side, side: t(`Sides.${r.side}`), total: against(r), now: may === r.id, mine: mine && may === r.id && !c.open, types: editing || (game.user?.isGM && !c.open && may === r.id), next: t("Next", { name: r.name }), won: c.over?.includes(r.id), result: resultSays() };
       }),
     });
   }
@@ -167,9 +229,9 @@ class ContestApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(App
   /** @override */
   _attachPartListeners(/** @type {string} */ id, /** @type {HTMLElement} */ part, /** @type {any} */ options) {
     super._attachPartListeners(id, part, options);
-    for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("input[data-field]"))) {
+    for (const el of /** @type {NodeListOf<HTMLInputElement|HTMLSelectElement>} */ (part.querySelectorAll("[data-field]"))) {
       el.addEventListener("change", () => {
-        void row(String(el.closest("[data-row]")?.getAttribute("data-row")), () => ({ [String(el.dataset.field)]: int(el.value) }));
+        void TYPED[String(el.dataset.field)](String(el.closest("[data-row]")?.getAttribute("data-row")), el.value);
       });
     }
   }
@@ -183,7 +245,7 @@ class ContestApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(App
     const r = ContestApp.#row(target);
     const c = contest();
     const actor = r ? actorOf(r.uuid) : null;
-    if (!r || !c || !actor?.isOwner) return;
+    if (!r || !c || c.open || !actor?.isOwner) return;
     const difficulty = against(r);
     if (actor.type !== "pc") {
       const total = await rollFoeTest({ actor, name: c.ability, ability: c.key, difficulty });
@@ -201,6 +263,15 @@ class ContestApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(App
   static async #onOut(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
     const r = ContestApp.#row(target);
     if (r && game.user?.isGM) await row(r.id, (now) => ({ out: !now.out }));
+  }
+
+  static async #onUp(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const r = ContestApp.#row(target);
+    if (r && game.user?.isGM) await save((c) => (c.open ? upSet(c, r.id) : c));
+  }
+
+  static async #onPen() {
+    if (game.user?.isGM) await save((c) => (c.open ? closed(c) : opened(c)));
   }
 
   static async #onEnd() {

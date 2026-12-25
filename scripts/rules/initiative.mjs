@@ -242,14 +242,16 @@ export function registerInitiative() {
   Hooks.on("updateCombatant", (/** @type {any} */ c, /** @type {any} */ changes) => {
     if (changes.system && game.users?.activeGM?.isSelf) void redraw(c.parent);
   });
-  // only the one who has the turn sees the buttons live, and a card goes dead when its turn ends
+  // only the one who has the turn sees the buttons live, and a card goes dead when its turn or its fight ends
   onCard(liven);
-  Hooks.on("updateCombat", (/** @type {any} */ combat) => {
-    for (const message of /** @type {any[]} */ ([...(game.messages ?? [])])) {
-      if (message.getFlag(MODULE_ID, "pass")?.combat !== combat.id) continue;
-      for (const html of document.querySelectorAll(`[data-message-id="${message.id}"]`)) liven(message, /** @type {HTMLElement} */ (html));
-    }
-  });
+  for (const hook of ["updateCombat", "deleteCombat"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ combat) => {
+      for (const message of /** @type {any[]} */ ([...(game.messages ?? [])])) {
+        if (message.getFlag(MODULE_ID, "pass")?.combat !== combat.id) continue;
+        for (const html of document.querySelectorAll(`[data-message-id="${message.id}"]`)) liven(message, /** @type {HTMLElement} */ (html));
+      }
+    });
+  }
   onRelay("pass", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const pass = message?.getFlag(MODULE_ID, "pass");

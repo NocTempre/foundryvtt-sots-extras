@@ -124,12 +124,25 @@ function keepSpace(/** @type {KeyboardEvent} */ event) {
   if (event.key === " " && closestTo(event.target, ".sots-extras :is(button, summary)")) event.stopPropagation();
 }
 
+/** Holds a question open while a field it needs is empty: Foundry closes it on its button without asking the form. */
+function holdOpen(/** @type {MouseEvent} */ event) {
+  const button = closestTo(event.target, "dialog.sots-extras button[data-action=ok]");
+  const form = button instanceof HTMLButtonElement ? button.form : null;
+  const empty = /** @type {HTMLInputElement[]} */ ([...form?.elements ?? []]).find((el) => el.required && el.validity.valueMissing && el.checkVisibility());
+  if (!empty) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  empty.reportValidity();
+}
+
 /** Keeps every window's frame in step with what the window shows. */
 export function registerFrame() {
   // before Foundry's own tooltip looks at the field
   document.addEventListener("pointerover", sayCut);
   // Foundry's keys listen on the window, one step further out
   document.addEventListener("keydown", keepSpace);
+  // before the button's own
+  document.addEventListener("click", holdOpen, true);
   Hooks.on(/** @type {any} */ ("preRenderApplicationV2"), askFrame);
   Hooks.on(/** @type {any} */ ("renderApplicationV2"), (/** @type {any} */ app, /** @type {unknown} */ _element, /** @type {unknown} */ _context, /** @type {any} */ options) => {
     if (!isOurs(app)) return;

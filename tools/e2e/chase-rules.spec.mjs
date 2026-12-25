@@ -7,7 +7,7 @@
  * bar. All it made is deleted.
  */
 import { expect, test } from "./fixtures.mjs";
-import { away, begin, goes, kept, light, openBoard, put, putOn, rowOf, rule, say, toTab } from "./chase-board.mjs";
+import { away, begin, goes, kept, light, openBoard, pen, put, putOn, rowOf, rule, say, toTab } from "./chase-board.mjs";
 import { asParty } from "./made.mjs";
 
 const NAME = "sots-extras chase rules check";
@@ -137,8 +137,7 @@ test("a chase takes any ability, other things done count, and leads add up", { t
       await expect.poll(async () => (await kept(gm)).round).toBe(round);
       for (const [name, difficulty] of /** @type {const} */ ([["Runner", 0], ["Ada", 1]])) {
         leads[name] = leads[name] + (await rolls(name, difficulty)) - difficulty;
-        // the GM may change it by hand, so it stands in a field while the race runs
-        if (round === 1) await expect(rowOf(app, name).locator("[name=lead]"), name).toHaveValue(String(leads[name]));
+        if (round === 1) await expect(rowOf(app, name).locator("small"), name).toHaveText(new RegExp(`total lead ${leads[name]}$`, "u"));
       }
     }
     const [runner, ada] = [leads.Runner, leads.Ada];
@@ -188,7 +187,9 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     }
     await app.screenshot({ path: "aia-tmp/shots/chase-lead.png" });
     // a round limit put in while it runs counts from the round it came in
+    await pen(app, true);
     await rule(app, "rounds", "all", { n: 4 });
+    await pen(app, false);
     await expect(app.locator(".window-title")).toHaveText("Chase, round 2 of 5");
     await away(app);
   } finally {

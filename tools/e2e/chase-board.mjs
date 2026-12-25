@@ -31,6 +31,14 @@ const pressed = async (/** @type {Locator} */ at) => {
   await expect(at).toHaveAttribute("aria-pressed", "true");
 };
 
+/** Turns the GM's pen on, to change one under way, or off, to go on with it. */
+export async function pen(/** @type {Locator} */ app, /** @type {boolean} */ on) {
+  const button = app.locator(".window-header [data-action=editBoard]");
+  await expect(button).toHaveAttribute("aria-pressed", String(!on));
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", String(on));
+}
+
 /** Picks someone up and puts them in a side's box, or out of it. */
 export async function put(/** @type {Locator} */ app, /** @type {string} */ name, /** @type {string} */ side) {
   await toTab(app, "who");

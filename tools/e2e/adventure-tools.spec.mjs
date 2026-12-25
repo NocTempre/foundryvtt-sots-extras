@@ -4,7 +4,7 @@
  * something else than a lead starts, a foe with two forms, and a battle as a
  * chase between two pools. All it made is deleted.
  */
-import { begin, kept, light, openBoard, put, rule, say, toTab } from "./chase-board.mjs";
+import { begin, kept, light, openBoard, pen, put, rule, say, toTab } from "./chase-board.mjs";
 import { expect, test } from "./fixtures.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
@@ -300,6 +300,7 @@ test("a battle runs between two pools, with a lead and points that come back", {
     await expect(app.locator(".sots-pursuit-sheet[role=status]")).toContainText("Made-up raiders");
     expect((await kept(gm)).over).toBeNull();
     await app.screenshot({ path: `${SHOTS}/battle-stands.png` });
+    await pen(app, true);
     await put(app, "Made-up raiders", "");
     await expect.poll(async () => Boolean((await kept(gm)).over)).toBe(true);
     await expect(app.locator(".sots-pursuit-sheet")).toContainText("Made-up barges");

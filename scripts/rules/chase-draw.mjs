@@ -27,7 +27,7 @@ import { int } from "../numbers.mjs";
 /** @typedef {import("./chase-rules.mjs").Side} Side */
 /** @typedef {import("./chase-rules.mjs").Zone} Zone */
 /** @typedef {import("./chase.mjs").Turn} Turn */
-/** @typedef {{held: string, full: string, turn: Turn & {mod: boolean, other: string}, says: string[], beat: string}} Look whose name or which rule is picked up; the list of abilities that is open in full; what this seat means to spend; what to say of the beat it came from; the name of the beat it is kept for, "" for a chase that will start */
+/** @typedef {{held: string, full: string, turn: Turn & {mod: boolean, other: string}, says: string[], beat: string, edit: boolean}} Look whose name or which rule is picked up; the list of abilities that is open in full; what this seat means to spend; what to say of the beat it came from; the name of the beat it is kept for, "" for a chase that will start; whether it is being set up or edited, not played */
 
 const t = words("Pursuit");
 /** Whether this seat is the GM's. */
@@ -146,6 +146,13 @@ const marksOf = (/** @type {Contest} */ c, /** @type {Row} */ r, /** @type {bool
   ...(ruleFor(c.rules, "foe", otherSide(/** @type {Side} */ (r.side))) ? [{ mark: "skull", icon: MARKS.skull, on: r.skull, says: t("Mark.skull") }] : []),
 ] : []);
 
+/** What a row is given while the chase is set up or edited; in play it only shows which marks are lit. */
+const editsOf = (/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {Row} */ r, /** @type {boolean} */ tests) => ({
+  facts: look.edit && tests ? factsOf(r, actorOf(r)) : [],
+  own: look.edit && tests && !ruleFor(c.rules, "diff", r.side) ? { n: r.difficulty ?? "", label: t("DifficultyOf", { name: r.name }) } : null,
+  marks: marksOf(c, r, tests).filter((m) => look.edit || m.on).map((m) => ({ ...m, may: look.edit })),
+});
+
 /**
  * One of them, in its frame.
  * @param {Look} look
@@ -156,35 +163,38 @@ const marksOf = (/** @type {Contest} */ c, /** @type {Row} */ r, /** @type {bool
 function rowOf(look, c, r, how) {
   const actor = actorOf(r);
   const tests = !how && Boolean(r.side) && !r.out;
-  const may = gm() && !c.over;
+  const may = look.edit || (gm() && !r.out && mayRegroup(c, r.side));
   const picks = tests && !ruleFor(c.rules, "key", r.side) && (c.round ? isFresh(c) && (gm() || (isHero(actor) && actor.isOwner)) : true);
   const points = (/** @type {string} */ key) => (sees(r) && (key === MALUS || abilityOf(actor, key)) ? pointsOf({ ...r, key }).all : null);
   const { says, lead } = c.round ? taleOf(c, r, tests) : { says: [], lead: null };
+  // while it is edited a row says what may be changed, not how the round goes
+  const tells = look.edit && !r.out ? [] : says;
   return {
     id: r.id, name: r.name, how, held: look.held === r.id, up: c.up === r.id, may,
-    facts: !c.round && tests ? factsOf(r, actor) : [],
-    says: says.join(" · "), lead, leadMay: may && lead !== null, now: gm() && mayGo(c, r),
+    says: tells.join(" · "), lead, leadMay: look.edit && lead !== null, now: gm() && !look.edit && mayGo(c, r),
     picks: picks ? abilityPick({ name: "key", key: r.key, label: t("TestsWith", { name: r.name }), full: look.full === `row.${r.id}`, all: testsWith(actor), points }) : null,
-    own: tests && !c.round && !ruleFor(c.rules, "diff", r.side) ? { n: r.difficulty ?? "", label: t("DifficultyOf", { name: r.name }) } : null,
-    ...coinsOf(c, r, actor, picks), marks: marksOf(c, r, tests).map((m) => ({ ...m, may })),
+    ...editsOf(look, c, r, tests), ...coinsOf(c, r, actor, picks),
   };
 }
+
+/** Whether the rules of a chase under way let those of a side join and leave each other (SotS p. 58-59): that is play, not editing. */
+export const mayRegroup = (/** @type {Contest} */ c, /** @type {string} */ side) => Boolean(c.round && !c.over && side && (ruleFor(c.rules, "link", side) ?? ruleFor(c.rules, "sail", side)));
 
 /** The box left of someone's name, that takes others into their group or aboard. */
 const boxOf = (/** @type {"link"|"sail"} */ mark, /** @type {string} */ id, /** @type {boolean} */ on, /** @type {boolean} */ full, /** @type {boolean} */ may) => ({ mark, id, icon: MARKS[mark], on, may, says: t(`Mark.${mark}${full ? "Full" : ""}`), told: toldOf(mark) });
 
 /** Those of a side as its box lists them: each group in one box, each vehicle in it with those aboard. */
 function groupsOf(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {Side} */ side) {
-  const may = gm() && !c.over;
+  const joins = look.edit || (gm() && !c.over);
   const tests = c.round ? inOrder(c) : c.rows.filter((r) => isIn(r) && !r.ride && !r.aboard);
   const [links, sails] = [ruleFor(c.rules, "link", side), ruleFor(c.rules, "sail", side)];
   return tests.filter((r) => r.side === side).map((lead) => {
     const crew = crewOf(c, lead.id);
     return {
-      link: links ? boxOf("link", lead.id, lead.lit || crew.length > 1, crew.length > 1, may) : null,
+      link: links ? boxOf("link", lead.id, lead.lit || crew.length > 1, crew.length > 1, joins) : null,
       units: crew.map((r) => {
         const aboard = aboardOf(c, r.id);
-        return { follows: r !== lead, sail: sails ? boxOf("sail", r.id, r.sail, aboard.length > 0, may) : null, rows: [rowOf(look, c, r, r === lead ? "" : "with"), ...aboard.map((x) => rowOf(look, c, x, "along"))] };
+        return { follows: r !== lead, sail: sails && (look.edit || r.sail) ? boxOf("sail", r.id, r.sail, aboard.length > 0, look.edit) : null, rows: [rowOf(look, c, r, r === lead ? "" : "with"), ...aboard.map((x) => rowOf(look, c, x, "along"))] };
       }),
     };
   });
@@ -225,7 +235,7 @@ const sayFor = (/** @type {Rule} */ x) => (["pool", "beat"].includes(x.rule) ? x
 
 /** The rules in one box, ways to win first in the order they came, each with how it joins the one above. */
 function rulesIn(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {Zone} */ zone, /** @type {boolean} */ both) {
-  const may = gm() && !c.over;
+  const may = look.edit;
   const wins = winsIn(c.rules, zone);
   const rest = RULE_IDS.filter((x) => !RULES[x].win).flatMap((x) => ruleIn(c.rules, x, zone) ?? []);
   const lead = (/** @type {Rule} */ x) => {
@@ -238,7 +248,7 @@ function rulesIn(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {
     return {
       rule: x.rule, on: x.on, may, lead: lead(x), parts: partsOfRule(look, x, may), tip: [x.rule === "foe" ? t("Rule.foe.tip") : "", toldOf(x.rule)].filter(Boolean).join(". "),
       ties: Boolean(RULES[x.rule].win) && join === "and" && !why, out: t("TakeOut", { name: t(`Rule.${x.rule}.Name`) }),
-      join: { name: `${zone}.${x.rule}.join`, locked: Boolean(why) || !may, why: why ? t(`Join.${why}`) : "", label: why ? t(`Join.${why}`) : t("Join.label"), list: ["and", "or"].map((k) => ({ k, says: t(`Join.${k}`), on: join === k })) },
+      join: { name: `${zone}.${x.rule}.join`, locked: Boolean(why), word: !may && !why && RULES[x.rule].win ? t(`Join.${join}`) : "", why: why ? t(`Join.${why}`) : "", label: why ? t(`Join.${why}`) : t("Join.label"), list: ["and", "or"].map((k) => ({ k, says: t(`Join.${k}`), on: join === k })) },
     };
   });
 }
@@ -253,10 +263,12 @@ function signOf(/** @type {string} */ rule) {
 
 /** The page of rules: the three boxes, and the bucket with those in none. */
 function rulesPage(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {boolean} */ both) {
-  const may = gm() && !c.over;
+  const may = look.edit;
   const held = look.held.startsWith(RULE) ? look.held.slice(RULE.length) : "";
+  const zones = ZONES.map((zone) => ({ zone, title: zoneName(zone), all: zone === "all", here: may && Boolean(held) && mayStand(/** @type {any} */ (held), zone) && !ruleIn(c.rules, held, zone), usual: both && zone !== "all" ? { says: t(`Usual.${zone}`), tip: toldOf(USUAL_WIN) } : null, rules: rulesIn(look, c, zone, both), may }));
   return {
-    zones: ZONES.map((zone) => ({ zone, title: zoneName(zone), all: zone === "all", here: may && Boolean(held) && mayStand(/** @type {any} */ (held), zone) && !ruleIn(c.rules, held, zone), usual: both && zone !== "all" ? { says: t(`Usual.${zone}`), tip: toldOf(USUAL_WIN) } : null, rules: rulesIn(look, c, zone, both), may })),
+    // while it is played a box with nothing in it says nothing
+    zones: zones.filter((z) => may || z.usual || z.rules.length),
     bucket: may ? inBucket(c.rules).map((rule) => ({ rule, held: rule === held, says: t(`Rule.${rule}.Name`), sign: signOf(rule), tip: toldOf(rule) })) : null,
   };
 }
@@ -297,6 +309,7 @@ export const titleOf = (/** @type {Contest|null} */ c) => {
 function footOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   if (!gm()) return null;
   if (!c.round) return { need: needOf(c), begins: !look.beat, says: look.beat ? t("SaveToBeat") : t("Start"), title: look.beat, from: look.says };
+  if (look.edit) return null;
   const goes = !c.over && !c.ask;
   return { play: true, goes, scatters: goes && c.both && inOrder(c).filter((r) => r.side === "a").length > 1, over: Boolean(c.over) };
 }
@@ -304,18 +317,20 @@ function footOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
 /** Both pages and the foot, while it is set up and while it runs. */
 export function boardOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   const both = c.round ? c.both : bothSides(c);
-  const may = gm() && !c.over;
+  const may = look.edit;
   const person = c.rows.find((r) => r.id === look.held);
   const at = person && isIn(person) ? person.side : "";
-  const heads = (/** @type {Side} */ side) => !c.round && !ruleFor(c.rules, "diff", side) && c.rows.some((r) => r.side === side);
+  const goesWith = Boolean(person?.ride || person?.aboard);
+  const heads = (/** @type {Side} */ side) => may && !ruleFor(c.rules, "diff", side) && c.rows.some((r) => r.side === side);
   const marks = (/** @type {Side} */ side) => Number(Boolean(ruleFor(c.rules, "bolt", side))) + Number(Boolean(ruleFor(c.rules, "foe", otherSide(side))));
   return {
     gm: gm(), play: Boolean(c.round), may,
-    lists: SIDES.map((side) => ({ side, title: zoneName(side), here: may && Boolean(person) && at !== side, groups: groupsOf(look, c, side), heads: heads(side), marks: marks(side), setup: !c.round, gone: c.both })),
+    // a race has one side: the other's box is there to fill, not to play with
+    lists: SIDES.filter((side) => may || c.both || c.rows.some((r) => r.side === side)).map((side) => ({ side, title: zoneName(side), here: Boolean(person) && (at === side ? goesWith : may), groups: groupsOf(look, c, side), heads: heads(side), marks: marks(side), setup: may, gone: c.both })),
     hereOut: may && Boolean(at),
-    rest: c.rows.filter((r) => !isIn(r)).map((r) => ({ ...rowOf(look, c, r, ""), marks: [] })),
-    lead: leadBar(c), rules: rulesPage(look, c, both), foot: footOf(look, c),
-    said: c.over ? [] : c.said.map((x) => t(`Said.${x.key}`, x.data)),
+    rest: c.rows.filter((r) => (may ? !isIn(r) : r.out)).map((r) => ({ ...rowOf(look, c, r, ""), marks: [] })),
+    lead: may ? null : leadBar(c), rules: rulesPage(look, c, both), foot: footOf(look, c),
+    said: c.over || may ? [] : c.said.map((x) => t(`Said.${x.key}`, x.data)),
   };
 }
 

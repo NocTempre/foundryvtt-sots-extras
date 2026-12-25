@@ -206,6 +206,8 @@
       "Special": "Special",
       "SomethingElse": "Something else",
       "Abandon": "Abandon {name}",
+      "IsGone": "{name} is gone from this world.",
+      "GoOnWithout": "Go on without {name}",
       "LeaveBehind": "Leave {name} behind",
       "Works": "{what}: it works",
       "Fails": "{what}: it fails",

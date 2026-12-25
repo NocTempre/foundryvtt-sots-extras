@@ -1,4 +1,4 @@
-<div class="sots-chase-foot">
+<div class="sots-chase-foot {{#unless foot}}is-none{{/unless}}">
 {{#with foot}}
 {{#if play}}
   {{#if scatters}}<button type="button" class="sots-pursuit-press" data-action="ask" data-what="scatter">{{localize "SOTS-EXTRAS.Pursuit.Scatter"}}</button>{{/if}}

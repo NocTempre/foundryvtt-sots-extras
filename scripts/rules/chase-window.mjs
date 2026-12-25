@@ -3,9 +3,10 @@
  * chase-draw.mjs and chase-turn.mjs say what it shows, chase.mjs keeps the chase.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { WithPen } from "../frame.mjs";
 import { partsOf, RedrawsParts, showPages } from "../sheet/parts.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
-import { boardOf, gm, MORE, NOTHING, RULE, titleOf } from "./chase-draw.mjs";
+import { boardOf, gm, mayRegroup, MORE, NOTHING, RULE, titleOf } from "./chase-draw.mjs";
 import { openFight } from "./chase-fight.mjs";
 import { alone, bothSides, contestFrom, dropped, ended, goesNow, isIn, leadSet, litOr, oneMore, ruled, scattered, started, stays, tidied, typedIn } from "./chase-math.mjs";
 import { VEHICLE, actorOf, fromBeat, onTheirOwn, people, pointsOf, synced, toBeat, usualOf } from "./chase-people.mjs";
@@ -62,14 +63,14 @@ const TYPED = /** @type {Partial<Record<string, (c: Contest, typed: {id: string,
 });
 
 /** The Chase window, for the GM to set one up in and for every seat while it runs. */
-export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
+export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))), "editBoard") {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: `${MODULE_ID}-chase`,
     classes: ["sots-extras", "sots-frame", "sots-pursuit"],
     window: { resizable: true, minimizable: true, title: "SOTS-EXTRAS.Pursuit.Chase", icon: "fa-solid fa-person-running" },
     position: opensAt("broad"),
     actions: {
-      begin: PursuitApp.#onBegin, saveBeat: PursuitApp.#onSaveBeat, need: PursuitApp.#onNeed, pick: PursuitApp.#onPick, chip: PursuitApp.#onChip, here: PursuitApp.#onHere, out: PursuitApp.#onOut, back: PursuitApp.#onBack, mark: PursuitApp.#onMark, give: PursuitApp.#onGive,
+      editBoard: PursuitApp.#onPen, begin: PursuitApp.#onBegin, saveBeat: PursuitApp.#onSaveBeat, need: PursuitApp.#onNeed, pick: PursuitApp.#onPick, chip: PursuitApp.#onChip, here: PursuitApp.#onHere, out: PursuitApp.#onOut, back: PursuitApp.#onBack, mark: PursuitApp.#onMark, give: PursuitApp.#onGive,
       roll: PursuitApp.#onRoll, point: PursuitApp.#onPoint, special: PursuitApp.#onSpecial, more: PursuitApp.#onMore, modifier: PursuitApp.#onModifier, other: PursuitApp.#onOther, leave: PursuitApp.#onLeave, now: PursuitApp.#onNow,
       stay: PursuitApp.#onStay, ask: PursuitApp.#onAsk, scatter: PursuitApp.#onScatter, broke: PursuitApp.#onBroke, again: PursuitApp.#onAgain, choose: PursuitApp.#onChoose, fight: PursuitApp.#onFight, end: PursuitApp.#onEnd, putAway: PursuitApp.#onPutAway,
     },
@@ -81,6 +82,9 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
 
   /** @type {Contest|null} what the GM sets up, before it starts */
   draft = null;
+
+  /** Whether the GM edits the one under way: its pen. */
+  #pen = false;
 
   /** @type {Beat|null} the beat it was filled in from, or is kept for */
   #beat = null;
@@ -106,6 +110,16 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
   /** What it shows: the one being set up, or the one under way. */
   get now() {
     return this.draft ?? pursuit();
+  }
+
+  /** Whether what is set up can be changed: always before it starts, and with the pen on after. */
+  get editing() {
+    return gm() && (Boolean(this.draft) || (this.#pen && !this.now?.over));
+  }
+
+  /** @override */
+  get mayEdit() {
+    return gm();
   }
 
   /** @override */
@@ -144,8 +158,8 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     if (this.draft) this.draft = withoutGone(this.draft);
     const c = this.now;
     if (!c) return base;
-    const look = { held: this.#held, full: this.#full, turn: this.#mine(c), says: this.#says, beat: this.#beat?.keeps ? this.#beat.title : "" };
-    return Object.assign(base, { pages: Object.values(base.tabs ?? {}), board: true, ...boardOf(look, c), ...(c.round ? turnOf(look, c) : {}) });
+    const look = { edit: this.editing, held: this.#held, full: this.#full, turn: this.#mine(c), says: this.#says, beat: this.#beat?.keeps ? this.#beat.title : "" };
+    return Object.assign(base, { pages: Object.values(base.tabs ?? {}), board: true, ...boardOf(look, c), ...(c.round && !look.edit ? turnOf(look, c) : {}) });
   }
 
   /** @override */
@@ -202,10 +216,13 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     this.element.dataset.page = String(this.tabGroups.primary);
     if (this.window.title) this.window.title.textContent = this.title;
     this.#open(this.#held.startsWith(RULE) ? { rule: /** @type {RuleId} */ (this.#held.slice(RULE.length)), from: "" } : null);
-    const up = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-chase-who.is-up"));
-    if (up && options.parts.includes("lists")) up.scrollIntoView({ block: "nearest" });
+    // the pen is for one under way: one being set up can always be changed, and one that is over no more
+    const pen = /** @type {HTMLButtonElement|null} */ (this.element.querySelector(":scope > .window-header [data-action=editBoard]"));
+    if (pen) pen.disabled = Boolean(this.draft ?? this.now?.over);
     // it is as tall as what is in it: grown past the screen's edge, it moves up
     this.setPosition({});
+    const up = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-chase-who.is-up"));
+    if (up && (options.parts.includes("lists") || options.parts.includes("turn"))) up.scrollIntoView({ block: "nearest" });
   }
 
   /** @override */
@@ -264,7 +281,16 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     }
     const box = /** @type {HTMLElement|null} */ (at.closest("[data-side]"));
     const row = /** @type {HTMLElement|null} */ (at.closest("[data-row]"));
+    if (!this.editing && !this.#mayStand(held.person, box, row)) return null;
     return row && box?.dataset.side && row.dataset.row !== held.person ? row : box;
+  }
+
+  /** While it is played, someone may only join others of their side, or leave them. */
+  #mayStand(/** @type {string} */ id, /** @type {HTMLElement|null} */ box, /** @type {HTMLElement|null} */ row) {
+    const c = this.now;
+    const me = c?.rows.find((r) => r.id === id);
+    if (!c || !me || me.out || !mayRegroup(c, me.side) || box?.dataset.side !== me.side) return false;
+    return Boolean(me.ride || me.aboard || (row && row.dataset.row !== id));
   }
 
   /** Puts someone or a rule where it was dropped, or where the second click was. */
@@ -369,6 +395,7 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     const d = this.draft;
     if (!d || !gm() || missingOf(d.rules, d.rows)) return;
     this.draft = null;
+    this.#pen = false;
     // whoever is up tests there
     this.changeTab("who", "primary");
     // what is typed until it is kept would be in neither the draft nor the chase
@@ -387,6 +414,18 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
     for (const r of /** @type {Row[]} */ (inside)) await boost(r, int(r.give));
     this.#held = "";
     await keep(started({ ...d, both: bothSides(d), rows: [...inside, ...d.rows.filter((r) => !r.side)].map((r) => ({ ...r, give: undefined })) }));
+  }
+
+  /**
+   * The pen: from play to what was set up and back, on the page that is open.
+   * @this {PursuitApp}
+   */
+  static async #onPen() {
+    if (!gm() || this.draft || this.now?.over) return;
+    this.#pen = !this.#pen;
+    this.#held = "";
+    this.#full = "";
+    await this.render();
   }
 
   /** @this {PursuitApp} */
@@ -458,7 +497,7 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
       return;
     }
     const row = this.now?.rows.find((r) => r.id === id);
-    if (!row || !gm()) return;
+    if (!row || !this.editing) return;
     const key = mark === "sail" || mark === "bolt" ? mark : "skull";
     const on = !row[key];
     await this.#change((c) => tidied(rowSet(c, id, { [key]: on })));
@@ -512,7 +551,10 @@ export class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMi
   }
 
   static async #onLeave(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    await leaveBehind(PursuitApp.#who(target));
+    const id = PursuitApp.#who(target);
+    // whoever is up is left out of it only where they are gone from the world
+    if (id === pursuit()?.up) await save((c) => dropped(c, id, { to: "" }));
+    else await leaveBehind(id);
   }
 
   static async #onNow(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {

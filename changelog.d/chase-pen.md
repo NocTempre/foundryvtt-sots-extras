@@ -1,0 +1,1 @@
+A chase under way shows only itself and what is done on a turn. The pen in the title bar opens its setup again, to change anything on the fly, and a chase waits for no one deleted on their turn: the GM goes on without them by a button.

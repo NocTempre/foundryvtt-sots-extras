@@ -87,8 +87,9 @@ journals *The city* and *The world* instead, and your scenes stay as they are.
 - What a beat asks can put an effect on the heroes, one a failed test leaves or
   one they buy with points: a ward to blunder into, a fear, a vision.
 - A scene is one list of parts: its beats and the rooms on its map are the same
-  thing now, in one row over the stage. Paths between them can stay closed until
-  a clue is found. Any scene can hold questions for the table.
+  thing now, in one row over the stage, or in even columns from six on. Paths
+  between them can stay closed until a clue is found. Any scene can hold
+  questions for the table.
 - A clue can be meant for some of the heroes alone, and can cost Health or
   Morale to find. A clue's sheet has three pages, and the clue drawer two.
 - Deleting a clue takes its links with it, and first names what nobody could

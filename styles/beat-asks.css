@@ -125,12 +125,23 @@
   color: var(--sots-extras-on-night);
 }
 
-.sots-extras.sots-dashboard .sots-screen-endings button.is-out {
+/* the endings stand in the row's own columns, their word over them */
+.sots-extras.sots-dashboard .is-columns .sots-screen-endings {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.sots-extras.sots-dashboard .is-columns .sots-screen-endings > b {
+  grid-column: 1 / -1;
+}
+
+.sots-extras.sots-dashboard .sots-screen-endings .sots-screen-part:has(> .is-out) {
   outline: var(--sots-extras-size-line-thin) dashed var(--sots-extras-on-night);
   background: transparent;
   opacity: 0.65;
 }
 
-.sots-extras.sots-dashboard .sots-screen-endings button.is-out::before {
+.sots-extras.sots-dashboard .sots-screen-endings button.is-out > .sots-part-mark::before {
   content: none;
 }

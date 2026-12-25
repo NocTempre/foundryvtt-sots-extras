@@ -137,12 +137,23 @@ test("twelve rooms, their paths and seven long steps can all be reached", { tag:
     });
     expect.soft(apart.under, "the map stands under the row").toBe(true);
     expect.soft(apart.tall, "and is still a map").toBeGreaterThan(200);
+    // even columns: every box as wide as the next, and the names of a column under one another
+    const columns = () => dash.locator(".sots-screen-part").evaluateAll((all) => {
+      const at = (/** @type {Element|null} */ el) => Math.round(/** @type {Element} */ (el).getBoundingClientRect().left);
+      return {
+        widths: new Set(all.map((el) => Math.round(el.getBoundingClientRect().width))).size,
+        boxes: new Set(all.map(at)).size,
+        names: new Set(all.map((el) => at(el.querySelector(".sots-part-mark + span")))).size,
+      };
+    });
+    expect.soft(await columns(), "three even columns").toEqual({ widths: 1, boxes: 3, names: 3 });
     // the last room by the keys alone, and the paths after it
     await steps.last().press("Enter");
     await dash.locator("[data-action=beatGo]").press("Enter");
     await expect(dash.locator(".sots-screen-beat b")).toHaveText("12. Made-up long hut number 12");
     await stagePen(gm);
     expect.soft(await outOfReach(steps), "the row with the pen on").toEqual([]);
+    expect.soft(await columns(), "three even columns with the pen on").toEqual({ widths: 1, boxes: 3, names: 3 });
     const tops = await dash.locator(":is([data-action=beatAdd], [data-action=beatRemove], [data-action=beatMove])").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top)));
     expect.soft(new Set(tops).size, "the card's four buttons on one line").toBe(1);
     await gm.screenshot({ path: `${SHOTS}/paths-gm.png` });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { allOf, bestLead, chose, contestFrom, counting, crewOf, dropped, ended, givesBack, goesNow, inOrder, isFresh, isTie, leadBy, leadLine, leadSet, litOr, mayGo, oneMore, partsOf, placed, raised, scattered, started, stays, stillStands, tested, tidied, typedIn } from "../scripts/rules/chase-math.mjs";
+import { allOf, bestLead, chose, contestFrom, counting, crewOf, dropped, ended, givesBack, goesNow, inOrder, isFresh, isTie, leadBy, leadLine, leadSet, litOr, mayGo, oneMore, partsOf, partyOf, placed, raised, ruled, scattered, started, stays, stillStands, tested, tidied, toldApart, typedIn } from "../scripts/rules/chase-math.mjs";
 import { inBucket, joinOf, missingOf, moved, ruleFor, rulesFrom, waysOf } from "../scripts/rules/chase-rules.mjs";
 
 const row = (/** @type {string} */ id, /** @type {string} */ side, /** @type {number|null} */ rank, more = {}) => ({ id, name: id, uuid: id, side, rank, foe: rank === null, difficulty: 5, ...more });
@@ -260,4 +260,28 @@ void test("a number a running chase can't have changes nothing, and an emptied o
   assert.equal(typedIn(on, at, "n", 6).rules[0].n, 6);
   assert.equal(typedIn(on, { rule: "diff", on: "all" }, "n", 0).rules[1].n, 0);
   assert.deepEqual([0, null, 1].map((n) => typedIn({ ...on, round: 0 }, at, "n", n).rules[0].n), [null, null, 1]);
+});
+
+void test("those of one name are told apart by a number, and nobody gets a name another has", () => {
+  const as = (/** @type {string[]} */ ...names) => toldApart(names.map((name) => ({ name }))).map((r) => r.name);
+  assert.deepEqual(as("guard", "ash", "guard", "guard"), ["guard 1", "ash", "guard 2", "guard 3"]);
+  assert.deepEqual(as("guard", "guard 1", "guard"), ["guard 2", "guard 1", "guard 3"]);
+  assert.deepEqual(as("guard", "ash"), ["guard", "ash"]);
+});
+
+void test("an Investigative point is a side's, and in a race each racer's own", () => {
+  const two = [row("x", "b", 1), row("y", "b", 2)];
+  const used = (/** @type {any[]} */ rows) => {
+    const c = tested(start(rows), "x", 1, { point: "Law" });
+    return ["x", "y"].map((id) => c.used[partyOf(c, id)] ?? "");
+  };
+  assert.deepEqual(used([...two, row("r", "a", 9)]), ["Law", "Law"]);
+  assert.deepEqual(used(two), ["Law", ""]);
+});
+
+void test("a rule taken out halfway brings nobody back, and holds for no test after it", () => {
+  const c = tested(start([row("r", "a", 1), row("s", "a", 2), row("p", "b", 3), row("q", "b", 4)]), "r", 1);
+  const before = tested(tested(c, "s", 1), "p", -1);
+  const after = tested(ruled(before, before.rules.filter((/** @type {any} */ x) => x.rule !== "fail")), "q", -1);
+  assert.deepEqual(["p", "q"].map((id) => at(after, id).out?.why ?? "in"), ["behind", "in"]);
 });

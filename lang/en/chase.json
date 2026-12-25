@@ -183,6 +183,7 @@
       },
       "PointBought": "Investigative point from {pool}",
       "PointCosts": "{n} from {pool}",
+      "NotBoth": "Not enough {pool} left for both",
       "ActHarder": "Any other action: Difficulty {n}",
       "Difficulty": "Difficulty",
       "NoPoints": "no points",

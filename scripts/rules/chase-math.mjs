@@ -45,6 +45,25 @@ export const contestFrom = (c) => ({ ...BLANK, ...c, kind: "chase", rules: rules
 
 export const rowOf = (/** @type {Contest} */ c, /** @type {string|null} */ id) => c.rows.find((r) => r.id === id);
 
+/**
+ * Those of one name told apart by a number after it.
+ * @template {{name: string}} T
+ * @param {T[]} rows
+ * @returns {T[]}
+ */
+export function toldApart(rows) {
+  /** @type {Map<string, number>} */
+  const seen = new Map();
+  const taken = new Set(rows.map((r) => r.name));
+  return rows.map((r) => {
+    if (rows.filter((x) => x.name === r.name).length === 1) return r;
+    let n = seen.get(r.name) ?? 0;
+    do n += 1; while (taken.has(`${r.name} ${n}`));
+    seen.set(r.name, n);
+    return { ...r, name: `${r.name} ${n}` };
+  });
+}
+
 /** Whether someone is still in it. */
 export const isIn = (/** @type {Row} */ r) => Boolean(r.side) && !r.out;
 

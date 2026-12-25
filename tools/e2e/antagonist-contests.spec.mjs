@@ -5,7 +5,7 @@
  * cannot be, a foe's rank in a contest, and a crowd on a small screen. Made-up
  * people and values; all it made is deleted.
  */
-import { begin, kept, names, openBoard, put, rowOf as line, rule } from "./chase-board.mjs";
+import { begin, goes, kept, names, openBoard, put, rowOf as line, rule } from "./chase-board.mjs";
 import { cardsIn, expect, test } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 
@@ -338,6 +338,58 @@ test("a crowd is moved by the keys alone, and stays within reach on a small scre
     expect(Math.max(...over), `past the side: ${over.join(", ")}`).toBeLessThanOrEqual(0);
   } finally {
     await gm.setViewportSize({ width: 1600, height: 1000 });
+    await clear();
+  }
+});
+
+test("a number shows whole, those of one name are told apart, and a pool pays for no more than it holds", { tag: ["@antagonist.chase-board.1", "@antagonist.chase-board.7", "@antagonist.chase-board.10"] }, async ({ gm, player }) => {
+  const speed = { type: "sots-extras.ability", name: "Made-up speed", system: { kind: "special", cost: 3, pool: "own", does: [{ stat: "chase", n: 2 }] }, flags: { "sots-extras": { special: true } } };
+  const { actors, scene, clear } = await stage(gm, player, "sots-extras chase alike", [{ name: "Ada", rank: 8, points: 6 }, { name: "Bo", rank: 3, points: 3 }], [{ name: "Guard", pools: [own(9)] }, { name: "Beast", pools: [own(5)], items: [speed] }]);
+  const chase = gm.locator("#sots-extras-chase");
+  const turn = chase.locator(".sots-pursuit-turn");
+  try {
+    await gm.evaluate(async ([at, id]) => {
+      await /** @type {any} */ (game).scenes.get(at).createEmbeddedDocuments("Token", [{ actorId: id, actorLink: true, name: "Guard", x: 700, y: 400, disposition: -1 }]);
+    }, /** @type {const} */ ([scene, actors.Guard]));
+    await openBoard(gm);
+    // two of one name are told apart from the start
+    for (const [name, side] of [["Guard 1", "b"], ["Guard 2", "b"], ["Beast", "a"], ["Ada", "a"], ["Bo", "a"]]) await put(chase, name, side);
+    await rule(chase, "key", "all", { key: "athletics" });
+    await rule(chase, "fail", "all");
+    await rule(chase, "lead", "a", { n: 125 });
+    const field = chase.locator("[name='a.lead.n']");
+    for (const at of [field, chase.locator("[data-zone=a]")]) {
+      await at.hover();
+      expect(await field.evaluate((el) => el.scrollWidth <= el.clientWidth), "all three digits show").toBe(true);
+    }
+    await begin(chase);
+    // the beast has 5: either costs 3, and both would cost 6
+    const up = chase.locator(".sots-chase-who.is-up .sots-chase-name > b");
+    for (let i = 0; i < 2 && (await up.textContent())?.trim() !== "Beast"; i++) await goes(gm, String((await up.textContent())?.trim()), 1);
+    await expect(up).toHaveText("Beast");
+    const [point, special] = ["point", "special"].map((action) => turn.locator(`[data-action=${action}]`).nth(1));
+    await point.click();
+    await expect(special).toBeDisabled();
+    await expect(special).toHaveAttribute("data-tooltip-text", "Not enough Made-up dread left for both");
+    await turn.locator("[data-action=point]").first().click();
+    await special.click();
+    await expect(point).toBeDisabled();
+    await turn.locator("[data-action=special]").first().click();
+    await expect(point).toBeEnabled();
+    // while the GM is asked, nobody rolls
+    await chase.locator("[data-action=ask][data-what=fight]").click();
+    await expect(turn).toHaveCount(0);
+    await expect(player.locator("#sots-extras-chase [data-action=roll]")).toHaveCount(0);
+    await chase.locator("[data-action=ask][data-what='']").click();
+    await expect(turn).toBeVisible();
+    // one is caught, and each who may stay has a name of their own
+    await gm.evaluate(async () => {
+      const { save } = await import(new URL("/modules/sots-extras/scripts/rules/chase.mjs", location.href).href);
+      const { tested } = await import(new URL("/modules/sots-extras/scripts/rules/chase-math.mjs", location.href).href);
+      await save((/** @type {any} */ c) => tested(c, c.up, -1));
+    });
+    await expect(chase.locator("[data-action=stay]")).toHaveText(["Guard 1", "Guard 2", "Nobody, all keep on"]);
+  } finally {
     await clear();
   }
 });

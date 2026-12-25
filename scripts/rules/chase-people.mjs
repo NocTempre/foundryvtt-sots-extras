@@ -10,7 +10,7 @@ import { ability as registered, abilityKey } from "../sheet/abilities.mjs";
 import { isAbilityItem } from "../sheet/ability-item.mjs";
 import { read } from "../sheet/lists.mjs";
 import { boostOf } from "./boost.mjs";
-import { contestFrom } from "./chase-math.mjs";
+import { contestFrom, toldApart } from "./chase-math.mjs";
 import { ruleFor, valuesFrom } from "./chase-rules.mjs";
 import { doesOf } from "./does.mjs";
 import { malusGives, malusOf } from "./malus.mjs";
@@ -150,7 +150,7 @@ const person = (/** @type {any} */ actor, /** @type {string} */ name, /** @type 
 /** Those who may be in it: the party, and who stands on the scene, as many as each token stands for. */
 export function people() {
   const tokens = tokensHere().filter((x) => x.actor?.type === "npc");
-  return [...heroesHere().map((a) => person(a, a.name, a)), ...tokens.flatMap((x) => Array.from({ length: manyOf(x) }, (_, i, all = manyOf(x)) => person(x.actor, all > 1 ? `${x.name} ${i + 1}` : x.name, x)))];
+  return toldApart([...heroesHere().map((a) => person(a, a.name, a)), ...tokens.flatMap((x) => Array.from({ length: manyOf(x) }, () => person(x.actor, x.name, x)))]);
 }
 
 /**
@@ -164,10 +164,10 @@ export async function onTheirOwn(rows) {
     const { uuid } = x.actor ?? {};
     if (manyOf(x) > 1 && rows.some((r) => r.uuid === uuid) && !each.has(uuid)) each.set(uuid, await spreadOut(x, manyOf(x)));
   }
-  return rows.map((r) => {
+  return toldApart(rows.map((r) => {
     const token = each.get(r.uuid)?.shift();
     return token ? { ...r, uuid: String(token.actor.uuid), name: String(token.name) } : r;
-  });
+  }));
 }
 
 /** The actor of the world someone's token was made of: what a beat keeps. */
@@ -219,7 +219,7 @@ export function fromBeat(chase) {
   // in the order the beat names them
   const order = [...named.keys()];
   const at = (/** @type {Row} */ r) => (order.includes(r.id) ? order.indexOf(r.id) : order.length);
-  return { draft: synced(contestFrom({ rules, rows: placed.toSorted((x, y) => at(x) - at(y)) })), gone };
+  return { draft: synced(contestFrom({ rules, rows: toldApart(placed).toSorted((x, y) => at(x) - at(y)) })), gone };
 }
 
 /**

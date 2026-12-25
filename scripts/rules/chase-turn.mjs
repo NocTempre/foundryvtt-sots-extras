@@ -11,6 +11,7 @@ import { openFight } from "./chase-fight.mjs";
 import { crewOf, inOrder, isTie, losersOf, otherActs, partyOf, stillStands } from "./chase-math.mjs";
 import { MALUS, abilityOf, actorOf, boughtPoint, goingCosts, isHero, nameList, pays, specialsBlank, specialsFor } from "./chase-people.mjs";
 import { ruleFor } from "./chase-rules.mjs";
+import { malusOf } from "./malus.mjs";
 import { endingOf, sumOf } from "./chase.mjs";
 import { optionOn } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
@@ -33,10 +34,10 @@ const needSays = (/** @type {number} */ need) => {
 };
 
 /** The Investigative points that may go on the test: a hero's own, or one a foe buys with its pool. */
-function pointsFor(/** @type {any} */ actor, /** @type {string} */ on) {
-  if (isHero(actor)) return /** @type {any[]} */ (actor.items.contents).filter((i) => i.type === "investigativeAbility" && int(i.system.pool) > 0).map((i) => ({ id: i.id, name: i.name, n: int(i.system.pool), color: itemColor(i), icon: iconOf(i), on: on === i.id }));
+function pointsFor(/** @type {any} */ actor, /** @type {string} */ on, /** @type {number} */ taken) {
+  if (isHero(actor)) return /** @type {any[]} */ (actor.items.contents).filter((i) => i.type === "investigativeAbility" && int(i.system.pool) > 0).map((i) => ({ id: i.id, name: i.name, n: int(i.system.pool), color: itemColor(i), icon: iconOf(i), on: on === i.id, short: "" }));
   const bought = boughtPoint(actor);
-  return bought ? [{ id: MALUS, name: t("PointCosts", { n: bought.cost, pool: bought.pool.name }), n: 0, color: paletteColor("foe"), icon: "", on: on === MALUS }] : [];
+  return bought ? [{ id: MALUS, name: t("PointCosts", { n: bought.cost, pool: bought.pool.name }), n: 0, color: paletteColor("foe"), icon: "", on: on === MALUS, short: bought.cost + taken > bought.pool.value ? t("NotBoth", { pool: bought.pool.name }) : "" }] : [];
 }
 
 const specialName = (/** @type {{name: string, cost: number, pool: string}} */ s) => (s.cost ? t("SpecialCosts", { name: s.name, n: s.cost, pool: s.pool }) : s.name);
@@ -53,9 +54,13 @@ function extrasOf(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type 
   const hero = isHero(actor);
   const bonus = int(rulesValues().generalSpendBonus);
   const used = c.used[partyOf(c, r.id)] ?? "";
+  const pool = malusOf(actor);
+  // both come out of the one pool
+  const taken = sum.special && sum.special.poolId === pool?.id ? sum.special.cost : 0;
+  const short = (/** @type {{can: boolean, cost: number, poolId: string}} */ s) => (s.can && s.poolId === pool?.id && s.cost + (sum.point?.cost ?? 0) > pool.value ? t("NotBoth", { pool: pool.name }) : "");
   return {
-    points: bonus && !used ? pointsFor(actor, sum.point ? look.turn.point : "") : [], noPoint: !sum.point, bonus: signed(bonus), pointed: Boolean(bonus) && (hero || !gm() || Boolean(boughtPoint(actor)) || Boolean(used)), used: used ? t("PointUsed", { name: used }) : "",
-    specials: specialsFor(r).map((s) => ({ ...s, n: signed(s.n), on: sum.special?.id === s.id, says: specialName(s) })), noSpecial: !sum.special, malus: paletteColor("foe"),
+    points: bonus && !used ? pointsFor(actor, sum.point ? look.turn.point : "", taken) : [], noPoint: !sum.point, bonus: signed(bonus), pointed: Boolean(bonus) && (hero || !gm() || Boolean(boughtPoint(actor)) || Boolean(used)), used: used ? t("PointUsed", { name: used }) : "",
+    specials: specialsFor(r).map((s) => ({ ...s, n: signed(s.n), short: short(s), on: sum.special?.id === s.id, says: specialName(s) })), noSpecial: !sum.special, malus: paletteColor("foe"),
     blank: gm() && !hero ? specialsBlank(r).map((s) => ({ id: s.id, name: specialName(s), on: look.turn.other === s.id })) : [], other: Boolean(look.turn.other),
     ...meetOf(sum, bonus),
   };
@@ -127,7 +132,8 @@ export function turnOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   const actor = up ? actorOf(up) : null;
   const mine = Boolean(actor?.isOwner) && (gm() || isHero(actor));
   const panel = () => {
-    if (c.over || !up) return null;
+    // nobody rolls until the GM has answered
+    if (c.over || c.ask || !up) return null;
     // what others mean to spend is theirs to show
     return mine ? panelOf(look, c, up, sumOf(c, up, look.turn)) : { waits: t("IsUp", { names: nameList(crewOf(c, up.id)) }) };
   };

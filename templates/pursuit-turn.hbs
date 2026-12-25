@@ -13,14 +13,14 @@
   <div class="sots-pursuit-box">
     <b>{{turn.bonus}}</b>
     {{#if turn.used}}<span>{{turn.used}}</span>
-    {{else if turn.points.length}}<button type="button" class="sots-pursuit-press" data-action="point" data-id="" aria-pressed="{{#if turn.noPoint}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Pick.Off"}}</button>{{#each turn.points}}<button type="button" class="sots-pursuit-press" data-action="point" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" style="--sots-extras-dot: {{color}}">{{{icon}}}{{name}}{{#if n}} ({{n}}){{/if}}</button>{{/each}}
+    {{else if turn.points.length}}<button type="button" class="sots-pursuit-press" data-action="point" data-id="" aria-pressed="{{#if turn.noPoint}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Pick.Off"}}</button>{{#each turn.points}}<button type="button" class="sots-pursuit-press" data-action="point" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#if short}}disabled data-tooltip-text="{{short}}"{{/if}} style="--sots-extras-dot: {{color}}">{{{icon}}}{{name}}{{#if n}} ({{n}}){{/if}}</button>{{/each}}
     {{else}}<span>{{localize "SOTS-EXTRAS.Pursuit.NoPointsLeft"}}</span>{{/if}}
   </div>
   {{/if}}
   {{#if (or turn.specials.length turn.other)}}
   <div class="sots-pursuit-box">
     {{#if turn.specials.length}}<button type="button" class="sots-pursuit-press" data-action="special" data-id="" aria-pressed="{{#if turn.noSpecial}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Pick.Off"}}</button>{{/if}}
-    {{#each turn.specials}}<button type="button" class="sots-pursuit-press" data-action="special" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#unless can}}disabled{{/unless}} {{#if @root.turn.malus}}style="--sots-extras-dot: {{@root.turn.malus}}"{{/if}}><b>{{n}}</b> {{says}}</button>{{/each}}
+    {{#each turn.specials}}<button type="button" class="sots-pursuit-press" data-action="special" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#if short}}disabled data-tooltip-text="{{short}}"{{else}}{{#unless can}}disabled{{/unless}}{{/if}} {{#if @root.turn.malus}}style="--sots-extras-dot: {{@root.turn.malus}}"{{/if}}><b>{{n}}</b> {{says}}</button>{{/each}}
     {{#if turn.other}}<select name="other" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.Special'}}">{{#each turn.blank}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select><label>+<input type="number" min="1" step="1" name="adds" value="" aria-label="{{localize 'SOTS-EXTRAS.Special.AddsN'}}"></label>{{/if}}
   </div>
   {{/if}}

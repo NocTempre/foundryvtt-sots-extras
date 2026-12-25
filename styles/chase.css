@@ -572,7 +572,7 @@
   appearance: textfield;
 }
 
-.sots-extras .sots-pursuit-body :is(.sots-chase-fill, .sots-chase-stack input)::-webkit-inner-spin-button {
+.sots-extras .sots-pursuit-body .sots-chase-pages input[type="number"]::-webkit-inner-spin-button {
   display: none;
 }
 
@@ -734,6 +734,8 @@
 
 .sots-extras .sots-pursuit-body .sots-chase-rule input[type="number"] {
   width: 2.5rem;
+  appearance: textfield;
+  padding-inline: var(--sots-extras-space-2);
   margin-inline: var(--sots-extras-space-2);
 }
 

@@ -239,6 +239,7 @@ test("a hero deleted since keeps the turn, and a round told goes only once the G
     const sure = gm.locator("dialog.sots-roll-dialog");
     await montage.locator("[data-action=montageRemove]").click();
     await sure.locator("[data-action=no]").click();
+    await expect(sure).toHaveCount(0);
     await expect(montage.locator("fieldset")).toHaveCount(1);
     await montage.locator("[data-action=montageRemove]").click();
     await sure.locator("[data-action=yes]").click();

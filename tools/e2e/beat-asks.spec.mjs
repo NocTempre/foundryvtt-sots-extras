@@ -216,7 +216,8 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await expect(names(app, "b")).toHaveText(HEROES);
       await expect(names(app, "")).toHaveText([FOE]);
       await says({ "all.key.key": "burglary", "b.beat.n": "3", "all.diff.n": "4" });
-      // a second one takes its place
+      // a second one takes its place; the board is moved off its button first
+      await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-chase").setPosition({ top: 620 }));
       await button.last().click();
       await expect(app).toContainText("Filled in from Made-up flight");
       await expect(names(app, "a")).toHaveText([FOE]);

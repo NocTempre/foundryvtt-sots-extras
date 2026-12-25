@@ -408,7 +408,13 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    */
   async runAdventure(id) {
     if (game.user?.isGM) prepare("");
-    if (!game.user?.isGM || id === running()?.id || adventures().every((/** @type {any} */ j) => j.id !== id)) return;
+    const { adventure } = stageNow();
+    if (!game.user?.isGM || id === adventure || adventures().every((/** @type {any} */ j) => j.id !== id)) return;
+    // the world's first adventure runs unpicked: it is only written down, so that another that sorts before it doesn't take the table
+    if (!adventure && id === running()?.id) {
+      await setStage({ adventure: id });
+      return;
+    }
     this.#prep = null;
     this.#looking = "";
     await setStage({ adventure: id, presented: null, speaker: null, shown: [], trail: [], picture: null, places: null, tries: [], hints: {}, leads: { open: [], known: [] } });
@@ -707,6 +713,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     // the notes are the scene's on the screen, the one being prepared included
     const n = this.#prep ?? tableOn(journal, progressOf(id)) ?? scenesOf(journal)[0]?.n;
     await journal.setFlag(MODULE_ID, "notes", { ...journal.getFlag(MODULE_ID, "notes"), [n]: text });
+    // what the press that left the field drew while this was being saved still has the note before it
+    const field = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=notes]"));
+    if (field && field.value !== text && !field.matches(":focus")) await this.render({ parts: ["notes"] });
   }
 
   /**

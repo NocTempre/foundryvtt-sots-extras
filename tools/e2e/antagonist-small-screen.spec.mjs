@@ -117,6 +117,7 @@ test("twelve rooms, their paths and seven long steps can all be reached", { tag:
     }, /** @type {const} */ ([scene, PLAN, TITLES]));
     // the table is on the scene before its map is shown
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage").adventure)).toBe(journal);
+    await expect(gm.locator("#sots-extras-dashboard .sots-screen")).toHaveAttribute("data-n", "1");
     await gm.evaluate(async () => {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), mode: "map" });

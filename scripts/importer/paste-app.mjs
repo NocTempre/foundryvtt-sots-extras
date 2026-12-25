@@ -41,6 +41,8 @@ export class PasteApp extends HandlebarsApplicationMixin(ApplicationV2) {
   refuse(/** @type {string} */ why) {
     const note = /** @type {HTMLElement|null} */ (this.element.querySelector("[role=status]"));
     if (note) [note.textContent, note.hidden] = [t(why), false];
+    // the window grows by it, so that its buttons stay in sight
+    this.setPosition({ height: "auto" });
     /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("[name=pasted]"))?.select();
   }
 

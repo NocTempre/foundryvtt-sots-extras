@@ -126,6 +126,7 @@ test("why no foe was made is said in the window, and the next paste goes over th
   const app = await bring(gm, "foe");
   await paste(app.locator("[name=pasted]"), "A shopping list");
   await expect(app.locator("[role=status]")).toContainText("No foe was made");
+  await expect(app.locator("[data-action=close]").last()).toBeInViewport({ ratio: 1 });
   await shot(app, "refused");
   expect(await gm.evaluate(() => getSelection()?.toString() || /** @type {HTMLTextAreaElement} */ (document.activeElement).value)).toBe("A shopping list");
 });

@@ -109,6 +109,7 @@
   position: sticky;
   bottom: 0;
   background: var(--sots-extras-paper);
+  box-shadow: 0 0 0 var(--sots-extras-space-4) var(--sots-extras-paper);
 }
 
 .sots-extras.sots-table-sheet .sots-table > .sots-table-add:hover {

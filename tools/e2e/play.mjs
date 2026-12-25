@@ -310,6 +310,29 @@ async function walkRooms(gm, player, count, shot) {
 }
 
 /**
+ * The live buttons on the card of the turn that is on. The card comes a moment
+ * after the turn does, and an ended fight's last card still looks live.
+ * @param {Page} gm
+ * @param {Page} page the seat to press them on
+ */
+async function turnButtons(gm, page) {
+  let id = "";
+  await expect.poll(async () => {
+    id = await gm.evaluate(() => {
+      const c = /** @type {any} */ (game).combat;
+      return String(/** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => {
+        const turn = m.getFlag("sots-extras", "pass");
+        return turn?.combat === c.id && turn.round === c.round && turn.from === c.combatant?.id;
+      })?.id ?? "");
+    });
+    return id;
+  }, { message: "the card of the turn that is on" }).not.toBe("");
+  const buttons = page.locator(`#sidebar #chat .chat-message[data-message-id="${id}"] .sots-pass-card [data-sots-pass]:enabled`);
+  await expect(buttons.first()).toBeVisible();
+  return buttons;
+}
+
+/**
  * Plays the scene's fight, from the Cast drawer to the tracker's End Combat.
  * @param {Page} gm
  * @param {Page} player
@@ -325,7 +348,8 @@ export async function fight(gm, player, heroName, n, { shots, bands }) {
     for (const { actor } of foes) {
       const down = /** @type {any} */ (globalThis).CONFIG.specialStatusEffects.DEFEATED;
       if (actor.statuses.has(down)) await actor.toggleStatusEffect(down, { active: false });
-      const { value, max } = actor.system.resources.health;
+      // a foe the core book prints has no tracks without it
+      const { value, max } = actor.system.resources?.health ?? {};
       if (value < max) await actor.update({ "system.resources.health.value": max });
     }
     const does = (/** @type {any} */ { actor }) => Number(Boolean(actor.system.stats.hitThreshold)) * 4 + Number(actor.items.some((/** @type {any} */ i) => i.system.kind === "attack")) * 2 + Number(Boolean(Object.keys(actor.getFlag("sots-extras", "foe")?.forms ?? {}).length));
@@ -357,7 +381,7 @@ export async function fight(gm, player, heroName, n, { shots, bands }) {
   // the GM gives the hero the first turn, and the player aims and attacks from the hero's card
   const pass = async (/** @type {Page} */ page, /** @type {string} */ to) => {
     await sidebar(page, "chat");
-    await page.locator("#sidebar #chat .chat-message .sots-pass-card [data-sots-pass]:enabled", { hasText: to }).last().click();
+    await (await turnButtons(gm, page)).filter({ hasText: to }).last().click();
   };
   await sidebar(gm, "chat");
   await giveFirst(gm, heroName);
@@ -366,7 +390,7 @@ export async function fight(gm, player, heroName, n, { shots, bands }) {
   // as it is now that the heroes are there: a book may give its Health per Hero, and its tokens go to the party once
   const foe = { ...picked, ...(await gm.evaluate((id) => {
     const { actor } = /** @type {any} */ (game).combat.combatants.get(id);
-    const { value, min } = actor.system.resources.health;
+    const { value, min } = actor.system.resources?.health ?? {};
     const { refresh, refreshed } = actor.getFlag("sots-extras", "foe") ?? {};
     return { health: value, least: Number(min ?? 0), refresh: refreshed ? 0 : Number(refresh ?? 0) };
   }, picked.combatant)) };
@@ -432,7 +456,7 @@ export async function fight(gm, player, heroName, n, { shots, bands }) {
   await sidebar(gm, "chat");
   while ((await round()) === 1) {
     const now = await turn();
-    const offered = gm.locator("#sidebar #chat .chat-message").filter({ has: gm.locator(".sots-pass-card [data-sots-pass]:enabled") }).last().locator("[data-sots-pass]:enabled");
+    const offered = await turnButtons(gm, gm);
     const names = await offered.allInnerTexts();
     await offered.nth(Math.max(0, names.findIndex((x) => x.includes(heroName)))).click();
     await expect.poll(async () => `${await round()} ${await turn()}`).not.toBe(`1 ${now}`);

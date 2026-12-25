@@ -66,6 +66,13 @@
   float: right;
 }
 
+/* over the end of a faction's name, which else would wrap anew and push the rows below from under the pointer */
+.sots-extras .sots-party-faction > .sots-moves {
+  position: absolute;
+  right: 1.25rem;
+  background: var(--sots-extras-cream);
+}
+
 /* the sheets' rows and the scene's cards are narrow: there the buttons come with the pointer or the keys, as the cross does, and take their room only then */
 .sots-extras :is([data-entry], [data-item-id]):not(:hover, :focus-within) > .sots-moves,
 .sots-extras :is([data-faction], [data-pool], .sots-screen-tile):not(:hover, :focus-within) .sots-moves {

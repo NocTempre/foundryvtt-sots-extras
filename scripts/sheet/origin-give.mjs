@@ -7,7 +7,7 @@
  * hero an Ancestry only while the hero is made.
  */
 import { boardHead } from "./board-parts.mjs";
-import { abilityGroups, abilityOf, groupColor, groupOf } from "./ability-groups.mjs";
+import { abilityGroups, abilityOf, groupColor, groupOf, placeOf } from "./ability-groups.mjs";
 import { ability } from "./abilities.mjs";
 import { advanced, professionOf, started } from "./hero-build.mjs";
 import { iconHtml } from "./icons.mjs";
@@ -24,11 +24,14 @@ import { esc, words } from "../text.mjs";
 const t = words("Give");
 const RANK = "rank.";
 
+/** Where an ability stands on the sheet; one the table does not name comes last. */
+const sheetPlace = (/** @type {any} */ i) => placeOf(String(i.getFlag(MODULE_ID, "key") ?? ""))?.sort ?? Infinity;
+
 /** The Investigative abilities ranks may move between: the Ancestry's own, which is new, then those with ranks and those it opens. */
 function movable(/** @type {any} */ actor, /** @type {any} */ def) {
   const links = /** @type {string[]} */ (def.system.abilities);
   const opened = links.filter((x) => ability(x)).map((x) => abilityOf(actor, x)).filter(Boolean);
-  const ranked = actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" && !temporaryOf(i) && i.system.rating > 0);
+  const ranked = actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" && !temporaryOf(i) && i.system.rating > 0).sort((/** @type {any} */ a, /** @type {any} */ b) => sheetPlace(a) - sheetPlace(b));
   const own = links.find((x) => !ability(x));
   const had = own && ranked.find((/** @type {any} */ i) => i.getFlag(MODULE_ID, "source") === own);
   const never = new Set(def.system.forbidden);

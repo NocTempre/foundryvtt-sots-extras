@@ -803,8 +803,15 @@
   flex: 1 0 100%;
 }
 
+/* half a window is narrow: its line goes on under itself, and a long pick is cut */
+.sots-extras .sots-pursuit-list .sots-pursuit-wins {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
 .sots-extras .sots-pursuit-body .sots-pursuit-wins > select {
   width: auto;
+  max-width: 100%;
 }
 
 .sots-extras .sots-pursuit-body .sots-pursuit-between input:not(.sots-stack-n),

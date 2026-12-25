@@ -181,7 +181,7 @@ test("a scene and a beat pick a kind, the same player solves, and Custom starts 
       await montage.locator("[data-montage-part=label]").fill("Made by hand");
       await montage.locator("[data-montage-part=label]").press("Tab");
       await montage.locator("[data-action=montageAdd]").click();
-      await expect(montage.locator("fieldset .sots-montage-turn b").first()).toHaveText("Made by hand");
+      await expect(montage.locator("fieldset .sots-montage-turn b").last()).toHaveText("Made by hand");
     });
   });
 });

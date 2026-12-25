@@ -54,13 +54,21 @@ function writtenIn(cls, source) {
 /** The mark of how a document looks now; a picture whose file has another type looks the same. */
 export const markOf = (/** @type {any} */ doc) => hash(typeless(print(writtenIn(doc.constructor, still(doc.toObject())))));
 
-/** The clue fields that came after 2026.12.23, whose marks held every field there was. */
-const LATER = ["costs", "meant", "place"];
+/** The fields 2026.12.23 knew of the module's own types: its marks held every field there was. */
+const THEN = new Map([
+  [CLUE, ["key", "book", "scene", "text", "gm", "note", "abilities", "allegiances", "unlinked", "general", "core", "together", "after", "lead", "also", "must", "need", "rank", "fact", "scenes", "beats", "showSkills", "showCore"]],
+  [ORIGIN, ["kind", "abilities", "forbidden", "attacks", "factions", "armor", "lifestyle", "note", "ref"]],
+  [ABILITY_ITEM, ["kind", "ability", "bonus", "damage", "tracks", "dodgeable", "size", "price", "ranges", "drain", "tags", "use", "cost", "orCost", "together", "asks", "does", "uses", "round", "pool", "note", "ref", "talent"]],
+]);
 
 /** The mark 2026.12.23 gave a document that looks like this one. */
 function oldMarkOf(/** @type {any} */ doc) {
   const source = doc.toObject();
-  if (doc.type === CLUE) for (const k of LATER) if (print(source.system[k]) === print(blankOf(doc.constructor, CLUE).system[k])) Reflect.deleteProperty(source.system, k);
+  // an actor's own items had every field there was as well
+  for (const { type, system } of [source, ...(source.items ?? [])]) {
+    const then = THEN.get(type);
+    if (then) for (const k of Object.keys(system)) if (!then.includes(k) && print(system[k]) === print(blankOf(foundry.documents.Item, type).system[k])) Reflect.deleteProperty(system, k);
+  }
   return hash(wholeOf(source));
 }
 
@@ -115,10 +123,16 @@ async function updateAll(docs, change) {
 /**
  * Before an import: what the table has worked on, which that import must not stamp as its own.
  * @param {string} book
+ * @param {Map<string, any>} [asLeft] takes the data of each document nobody has worked on, by its uuid
  * @returns {Promise<Set<string>>}
  */
-export async function workedOn(book) {
-  return new Set((await broughtBy(book)).filter((d) => !fits(d)).map((d) => String(d.uuid)));
+export async function workedOn(book, asLeft) {
+  const worked = new Set();
+  for (const doc of await broughtBy(book)) {
+    if (fits(doc)) asLeft?.set(String(doc.uuid), still(doc.toObject()));
+    else worked.add(String(doc.uuid));
+  }
+  return worked;
 }
 
 /**

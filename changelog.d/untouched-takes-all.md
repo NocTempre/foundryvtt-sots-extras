@@ -1,0 +1,1 @@
+- Importing a book again writes all of the book's words where nobody has worked on a document, also those a new version of the module reads for the first time. Before, some were listed as yours though nobody had touched them.

@@ -11,7 +11,7 @@ import { abilityGroups } from "../sheet/ability-groups.mjs";
 import { groupKey, seedOf } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
 import { changedKeys, draftOf, restyles, saveDraft, startOf } from "./style-draft.mjs";
-import { isGone, isStyle, ownStyles, SHIPPED, styleDoc, usedStyle, useStyle } from "./style-doc.mjs";
+import { baseOf, isGone, isStyle, ownStyles, SHIPPED, styleDoc, usedStyle, useStyle } from "./style-doc.mjs";
 import { STYLE_HOOK } from "./style.mjs";
 import { FACE_IDS, FONT_KINDS, PAGE, PICKS, SIZES, START, isColor, styleWarnings, twinOf, wholeStyle } from "./style-math.mjs";
 import { pickIcon } from "./icon-picker.mjs";
@@ -43,7 +43,7 @@ const SHAPES = [{ frames: ["tint", "titles", "frame", "edge", "window", "bend", 
  * @returns {string}
  */
 function tabOf(/** @type {string} */ key) {
-  if (key === "title" || key.startsWith("art-")) return "pictures";
+  if (["title", "pictures"].includes(key) || key.startsWith("art-")) return "pictures";
   if (Object.values(PAGE).some((group) => key in group)) return "paper";
   return key in START ? "shapes" : "colours";
 }
@@ -53,6 +53,14 @@ const DRAG = "sots-extras-style";
 
 /** What a style is called: a shipped one by the module, another by its table. */
 const nameOf = (/** @type {string} */ id) => (id in SHIPPED ? t(`Shipped.${id || "own"}`) : String(styleDoc(id)?.name ?? ""));
+
+/** A name no other style has: with a number where one has it. */
+function freeName(/** @type {string} */ name, id = "") {
+  const taken = new Set([...Object.keys(SHIPPED).map(nameOf), ...ownStyles().filter((doc) => doc.id !== id).map((doc) => String(doc.name))]);
+  let free = name;
+  for (let n = 2; taken.has(free); n += 1) free = t("Again", { name, n });
+  return free;
+}
 
 /** Draws the whole preview smaller when wide spacing or a tall wordmark would cut off its end. */
 function fitPreview(/** @type {Element} */ room) {
@@ -88,6 +96,8 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
   /** The style in the window's socket: a shipped one's key or a table's id; for everyone once saved. */
   #style = usedStyle();
   #draft = draftOf(this.#style);
+  /** The same as the world had it when last looked at, to tell what is changed here from what changed there. */
+  #was = { ...this.#draft };
   #start = startOf(this.#style);
   /** Its name, as typed. */
   #name = nameOf(this.#style);
@@ -146,7 +156,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
 
   /** How many changes wait for the Save button. */
   get unsaved() {
-    return changedKeys(this.#draft, draftOf(this.#style)).length + Number(this.#name !== nameOf(this.#style)) + Number(this.#style !== usedStyle() || isGone());
+    return changedKeys(this.#draft, this.#was).length + Number(this.#name !== nameOf(this.#style)) + Number(this.#style !== usedStyle() || isGone());
   }
 
   /** What the foot says of the unsaved changes, and the first of the warnings. */
@@ -158,8 +168,12 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     const says = n === 1 ? t("One") : t("Many", { n });
     const warns = more.length > 0 ? t("More", { first, n: more.length }) : t("Only", { first });
     // a shipped style stays as it is: what is changed in it makes one of the GM's own
-    const makes = this.#style in SHIPPED && restyles(this.#draft, this.#style) ? ` ${t("Makes", { name: t("Made", { name: this.#name }) })}` : "";
-    return { dirty: n > 0, says: n > 0 ? `${says}${makes}` : t("None"), warns: n > 0 && first ? warns : "" };
+    const shipped = this.#style in SHIPPED;
+    const lines = [];
+    if (restyles(this.#draft, this.#was)) lines.push(says, shipped ? t("Makes", { name: freeName(t("Made", { name: this.#name })) }) : t("Changes", { name: nameOf(this.#style) }));
+    else if (this.#style !== usedStyle() || isGone()) lines.push(t("Not", { name: this.#name }));
+    else lines.push(n > 0 ? says : t("None"));
+    return { dirty: n > 0, says: lines.join(" "), warns: n > 0 && first ? warns : "" };
   }
 
   /** The socket: the style in it, and the others that can go there. */
@@ -172,18 +186,28 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
   /** Puts a style in the socket, its look in the preview; the pictures picked stay, as they are the world's. */
   async wear(/** @type {string} */ id) {
     if (id === this.#style && this.rendered) return;
-    if (restyles(this.#draft, this.#style) && !(await mayLeave())) return;
+    if (restyles(this.#draft, this.#was) && !(await mayLeave())) return;
     const pictures = Object.fromEntries(Object.entries(this.#draft).filter(([key]) => key.startsWith("art-")));
     this.#take(id);
     Object.assign(this.#draft, pictures);
+    const [had, onSocket] = [this.#left, this.rendered && Boolean(this.element.ownerDocument.activeElement?.closest(".sots-style-others"))];
     await this.render({ force: true });
+    // the style that was pressed went up: the keyboard stays among the others
+    if (onSocket) /** @type {HTMLElement|null} */ (this.element.querySelector(`[data-style="${CSS.escape(had)}"]`))?.focus();
   }
 
+  /** The style that was in the socket before this one. */
+  #left = "";
+
   #take(/** @type {string} */ id) {
+    this.#left = this.#style;
     this.#style = id;
     this.#draft = draftOf(id);
+    this.#was = { ...this.#draft };
     this.#start = startOf(id);
     this.#name = nameOf(id);
+    this.#called = this.#name;
+    this.#base = baseOf(id);
   }
 
   /** Something was dropped in the socket. */
@@ -198,14 +222,36 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     else ui.notifications?.warn(t("NoStyle"), { console: false });
   }
 
-  /** A style changed on some seat: the socket follows, and one deleted leaves it. */
+  /**
+   * A style changed on some seat: what is not changed in this window follows.
+   * The changes made here stay, also where the style was deleted: they are
+   * then changes to the shipped one it began as.
+   */
   #follow = () => {
-    if (!(this.#style in SHIPPED) && !styleDoc(this.#style)) this.#take(usedStyle());
+    if (!(this.#style in SHIPPED) && !styleDoc(this.#style)) {
+      if (restyles(this.#draft, this.#was)) {
+        this.#style = this.#base;
+        this.#was = draftOf(this.#style);
+        this.#name = nameOf(this.#style);
+      } else this.#take(usedStyle());
+    } else {
+      const now = draftOf(this.#style);
+      for (const [key, value] of Object.entries(now)) if (this.#draft[key] === this.#was[key]) this.#draft[key] = value;
+      if (this.#name === this.#called) this.#name = nameOf(this.#style);
+      this.#was = now;
+    }
+    this.#called = nameOf(this.#style);
+    this.#start = startOf(this.#style);
     void this.render();
   };
 
+  /** The shipped style it began as, known also once the table is gone. */
+  #base = baseOf(this.#style);
+  /** What the world calls it. */
+  #called = this.#name;
+
   #tabs() {
-    const unsaved = new Set(changedKeys(this.#draft, draftOf(this.#style)).map(tabOf));
+    const unsaved = new Set(changedKeys(this.#draft, this.#was).map(tabOf));
     return Object.values(this._prepareTabs("primary")).map((tab) => ({ ...tab, dirty: unsaved.has(tab.id) }));
   }
 
@@ -234,6 +280,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
       ],
       pages: [["pages", "words"], ["screen", "windows"]].map((side) => side.map((id) => group(id, Object.keys(PAGE[id] ?? {}), false))),
       title: row("title", false),
+      under: shape("pictures"),
       art: ART.map((id) => ({ id, name: t(`Art.${id}`), hint: t(`Art.${id}Hint`), path: draft[`art-${id}`] })),
       shapes: SHAPES.map((side, i) => ({ groups: Object.entries(side).map(([id, keys]) => ({ title: t(`Group.${id}`), note: id === "frames" ? t("FramesNote") : "", rows: keys.map((key) => shape(key)) })), fonts: i === SHAPES.length - 1 })),
       fonts: FONT_KINDS.map((kind) => ({
@@ -423,8 +470,8 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
 
   /** @this {StyleApp} */
   static async #onSave() {
-    const name = this.#name;
-    const id = await saveDraft(this.#draft, this.#style, t("Made", { name }));
+    const name = this.#style in SHIPPED ? this.#name : freeName(this.#name, this.#style);
+    const id = await saveDraft(this.#draft, this.#style, freeName(t("Made", { name })));
     const doc = styleDoc(id);
     if (doc && id === this.#style && doc.name !== name) await doc.update({ name });
     if (id !== usedStyle() || isGone()) await useStyle(id);

@@ -6,6 +6,7 @@
  */
 import { MODULE_ID } from "./pack.mjs";
 import { stemOf } from "./art-math.mjs";
+import { STYLE_HOOK, styleOf } from "../style/style.mjs";
 
 /** The world setting that holds the imported art's paths. */
 export const ART = "art";
@@ -78,8 +79,9 @@ export const SHEET_ART = /** @type {const} */ (["logo", "paper", "spirit"]);
 /** @param {Record<string, string>|undefined} art */
 function apply(art) {
   const root = document.documentElement.style;
+  const plain = styleOf().pictures === "plain";
   for (const use of SHEET_ART) {
-    const path = art?.[use];
+    const path = plain && use === "paper" ? "" : art?.[use];
     if (path) root.setProperty(`--sots-extras-art-${use}`, `url("${foundry.utils.getRoute(path)}")`);
     else root.removeProperty(`--sots-extras-art-${use}`);
     if (path) document.body.dataset[`sotsExtrasArt${use[0].toUpperCase()}${use.slice(1)}`] = "1";
@@ -108,7 +110,9 @@ export function registerArt() {
     } });
     game.settings?.register(MODULE_ID, LIBRARY, /** @type {any} */ ({ scope: "world", config: false, type: Array, default: [] }));
   });
-  Hooks.once("ready", () => {
+  const wear = () => {
     apply(sheetArt());
-  });
+  };
+  Hooks.once("ready", wear);
+  Hooks.on(/** @type {any} */ (STYLE_HOOK), wear);
 }

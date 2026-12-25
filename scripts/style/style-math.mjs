@@ -25,6 +25,8 @@ export const PICKS = /** @type {const} */ ({
   handle: ["lines", "dots"],
   journals: ["every", "module", "none"],
   window: ["round", "cut", "square"],
+  // the world's pictures under a sheet's paper and behind GUMSHOE's sheets
+  pictures: ["shown", "plain"],
 });
 
 /** The shapes that are a number of pixels, at Foundry's usual font size. */
@@ -77,7 +79,7 @@ export const FOUNDRY = /** @type {Style} */ ({
   "on-bar": "#f7f3e8", "focus": "#c9593f", "title": "#ff6400",
   // headings and buttons: --color-border of its light theme
   "ink": "#303260",
-  "box": "square", "banner": "straight", "tint": "neutral", "titles": "text", "frame": "none", "journals": "none", "window": "round",
+  "box": "square", "banner": "straight", "tint": "neutral", "titles": "text", "frame": "none", "journals": "none", "window": "round", "pictures": "plain",
   "bend": 6, "corner": 4, "line": 1, "edge": 1,
   "font-all": "foundry",
 });

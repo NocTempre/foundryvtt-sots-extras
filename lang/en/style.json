@@ -12,7 +12,10 @@
       "NoStyle": "Only one of this world's styles goes in here.",
       "Gone": "The style that was in use is gone. This is the original look.",
       "Made": "{name}, changed",
+      "Again": "{name} {n}",
       "Makes": "Saving makes a style of your own, “{name}”.",
+      "Changes": "Saving changes “{name}” itself.",
+      "Not": "“{name}” is not in use yet: save to give it to everyone.",
       "Shipped": {
         "own": "Swords of the Serpentine",
         "foundry": "Foundry default"
@@ -122,6 +125,7 @@
         "inside": "Space inside a window",
         "handle": "Corner that sizes a window",
         "journals": "Journals in this look",
+        "pictures": "Paper and backdrop",
         "pip": "Size of a pip",
         "gap": "Space between things"
       },
@@ -132,6 +136,8 @@
         "text": "As the text",
         "lines": "Lines",
         "dots": "Dots",
+        "shown": "Shown",
+        "plain": "Left out",
         "every": "Every journal",
         "module": "Books’, adventures’ and heroes’",
         "cut": "Cut",
@@ -144,6 +150,7 @@
         "single": "Single",
         "none": "None"
       },
+      "PicturesNote": "These belong to the world: another style shows the same ones, and none goes along with a style.",
       "Art": {
         "logo": "Wordmark",
         "paper": "Paper",

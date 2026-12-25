@@ -55,8 +55,8 @@ export function startOf(/** @type {string} */ id) {
 /** The keys of the values that differ. */
 export const changedKeys = (/** @type {Draft} */ now, /** @type {Draft} */ before) => Object.keys(now).filter((key) => now[key] !== before[key]);
 
-/** Whether a draft changes the look of a style, and not only the pictures. */
-export const restyles = (/** @type {Draft} */ draft, /** @type {string} */ id) => changedKeys(draft, draftOf(id)).some((key) => !isArt(key));
+/** Whether a draft changes the look, and not only the pictures. */
+export const restyles = (/** @type {Draft} */ now, /** @type {Draft} */ before) => changedKeys(now, before).some((key) => !isArt(key));
 
 /**
  * Puts a draft in the world, each home only where the draft changes it. What

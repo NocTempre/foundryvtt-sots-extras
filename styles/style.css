@@ -370,9 +370,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--sots-extras-space-6);
+  max-height: 6rem; /* three rows, then it scrolls: there may be any number */
 }
 
 .sots-extras.sots-style .sots-style-others button {
+  overflow: hidden;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   padding: var(--sots-extras-space-3) var(--sots-extras-space-10);
   border: var(--sots-extras-size-line-thin) dashed var(--sots-extras-ink);
   border-radius: var(--sots-extras-corner-2);

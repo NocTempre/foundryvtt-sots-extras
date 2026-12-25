@@ -1,0 +1,150 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Deleting the style in use while its window has unsaved changes loses them.",
+    "state": "flaw",
+    "test": "tools/e2e/style.spec.mjs",
+    "failed": "Read in the code before the test was run: the window took the look in use, and the changes were gone without a word"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Two GMs change one style, and the last to save wipes the other's change.",
+    "state": "flaw",
+    "test": "tools/e2e/style.spec.mjs",
+    "failed": "Read in the code before the test was run: the window kept the old colour and wrote it back"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "A style with a bad, missing or strange row breaks the look for everyone.",
+    "state": "holds",
+    "tried": "By reading and tests/style-math.test.mjs: each value is checked by itself and falls back alone, and a row of an ability group this world lacks is kept"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "An ordinary table, or something else, is taken for a style.",
+    "state": "holds",
+    "tried": "tools/e2e/style.spec.mjs: an ordinary table is refused with a sentence and the socket keeps its style; one from a compendium is refused the same way"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Foundry default keeps marks of the game's look on real sheets.",
+    "state": "flaw",
+    "test": "tools/e2e/style.spec.mjs",
+    "failed": "By reading: the paper picture an import brings stayed under every sheet in the plain look"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "The round sample beside Headings and buttons keeps the old colour.",
+    "state": "holds",
+    "tried": "A fault of the drawing alone: the window draws the disc from the draft's own colour"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Changing Heroes or General shows nothing in the plain style's preview.",
+    "state": "declined",
+    "reason": "Neutral frames are what that style is; both colours still mark discs, dots and rings, and General's points are in the preview"
+  },
+  {
+    "n": 8,
+    "kind": "misread",
+    "case": "A GM presses a style, sees the window change and thinks everyone has it.",
+    "state": "flaw",
+    "test": "tools/e2e/style.spec.mjs",
+    "failed": "The foot said \"1 change not saved.\", which names no style"
+  },
+  {
+    "n": 9,
+    "kind": "misread",
+    "case": "After the style in use was deleted, \"1 change not saved\" sends the GM looking for a change.",
+    "state": "holds",
+    "tried": "tools/e2e/style.spec.mjs: the socket says the style is gone, and the foot, mended with case 8, that the original is not in use yet"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Changing a shipped style twice gives two styles with one name.",
+    "state": "flaw",
+    "test": "tools/e2e/style.spec.mjs",
+    "failed": "By reading: every new style was named \"Swords of the Serpentine, changed\""
+  },
+  {
+    "n": 11,
+    "kind": "misread",
+    "case": "The GM changes a style of their own, thinking it is a copy.",
+    "state": "holds",
+    "tried": "tools/e2e/style.spec.mjs: the foot says that saving changes it itself, words added with case 8; a copy is Foundry's own Duplicate"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "A style's name may be empty or one that another style has.",
+    "state": "flaw",
+    "test": "tools/e2e/style.spec.mjs",
+    "failed": "By reading: an empty name kept the old one, but a name could be given twice"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Many styles or long names push the preview or Save out of the window.",
+    "state": "holds",
+    "tried": "The others scroll after three rows and a long name is cut, whole on hover (styles/style.css); the preview fits itself to its room"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Colour codes are cut off in Foundry's letters.",
+    "state": "holds",
+    "tried": "The drawing had other letters than Foundry's; looked at in the live pictures"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "A half typed or wrong colour is saved.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-look.spec.mjs: what is no colour is not taken, and the last good one comes back"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "A colour changed and changed back still counts.",
+    "state": "holds",
+    "tried": "By reading: what is counted is what differs from the world's, in small letters"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "The keyboard loses its place as a style is pressed.",
+    "state": "flaw",
+    "test": "tools/e2e/style.spec.mjs",
+    "failed": "By reading: the button pressed leaves the list, and the focus with it"
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "A player reaches a style by a link or by being given it.",
+    "state": "declined",
+    "reason": "The table opens the Style window for a GM alone, and rolling on it is Foundry's own act, which says one row and changes nothing"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "Renaming, copying or exporting a style cuts the link to it.",
+    "state": "holds",
+    "tried": "tools/e2e/style.spec.mjs: a copy is a style of its own; the one in use is known by its id, which a new name or folder leaves alone"
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "The GM expects the pictures to go along with a style.",
+    "state": "flaw",
+    "test": "tools/e2e/style.spec.mjs",
+    "failed": "The Pictures tab did not say that its pictures are the world's"
+  }
+]

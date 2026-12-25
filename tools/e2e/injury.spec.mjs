@@ -76,7 +76,7 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", {
     for (const page of [gm, player]) await expect(card(page, "until stabilized")).toContainText("They lose 2 Health every 25 minutes until stabilized.");
     await card(gm, "until stabilized").locator("[data-sots-bleed]").click();
     await expect.poll(health).toBe(-8);
-    await expect(card(gm, "After 25 minutes, Hero loses 2 Health.")).toBeVisible();
+    await expect(card(gm, "After 25 minutes, sots-extras injury check hero loses 2 Health.")).toBeVisible();
     // the token's own icon takes the effect off, and puts the same one on
     const click = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).toggleStatusEffect("bleeding"), ids.actors.hero);
     await click();

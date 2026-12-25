@@ -5,7 +5,7 @@
 import { CUSTOM } from "../pick-math.mjs";
 
 /** @typedef {{label: string, asks: string, who: string}} Part a part of a round: its name, what it asks, and who tells it (the montage table's choices) */
-/** @typedef {{who: string[], said: string[], parts: Part[]}} Round whose turn each part is, by the hero's id, empty for the GM or nobody yet; what was said; and the parts as they were when the round began */
+/** @typedef {{beat: string, who: string[], said: string[], parts: Part[]}} Round the beat it was told in, by its id, empty for the whole scene; whose turn each part is, by the hero's id, empty for the GM or nobody yet; what was said; and the parts as they were when the round began */
 
 /** A part told by whoever told the one before it. */
 const SAME = "samePlayer";
@@ -46,7 +46,7 @@ export const roundsFrom = (list) => listed(list).map((r) => {
   /** @type {string[]} */
   const who = [];
   for (const i of parts.keys()) who.push(follows(parts, i) ? who[i - 1] : String(r?.who?.[i] ?? ""));
-  return { parts, who, said: parts.map((_, i) => String(r?.said?.[i] ?? "")) };
+  return { beat: String(r?.beat ?? ""), parts, who, said: parts.map((_, i) => String(r?.said?.[i] ?? "")) };
 }).filter((r) => r.parts.length);
 
 /**
@@ -66,13 +66,13 @@ export function montageTurns(heroes, rounds, parts) {
 }
 
 /**
- * Gives what turns from a kind of the table to parts of its own that kind's parts to start from.
+ * Gives what turns from a kind of the table to parts of its own that kind's parts to start from, unless it has some from before.
  * @param {any} now the scene's or beat's change
  * @param {any} was what it held
  * @param {(key: string) => unknown} kind a kind's parts in the table
  */
 export function startCustom(now, was, kind) {
-  if (montagePick(now?.montage) !== CUSTOM || !montagePick(was?.montage) || was.montage === CUSTOM) return;
+  if (montagePick(now?.montage) !== CUSTOM || !montagePick(was?.montage) || was.montage === CUSTOM || askedOf(partsFrom(was.montageParts)).length) return;
   const parts = partsFrom(kind(was.montage));
   if (parts.length) now.montageParts = parts;
 }

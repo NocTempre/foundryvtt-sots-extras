@@ -57,15 +57,16 @@ export const beatsOf = (flag) =>
  * One beat's row in the scene's settings.
  * @param {Beat} b
  * @param {number} i
+ * @param {string} whole the scene's own kind of montage
  * @returns {string}
  */
-function row(b, i) {
+function row(b, i, whole) {
   const at = `flags.${MODULE_ID}.adventure.sections.${i}`;
   return `<li class="sots-scene-beat">
     <div class="form-group"><label>${esc(t("Title", { n: String(i + 1) }))}</label><input type="text" name="${at}.title" value="${esc(b.title)}"><button type="button" class="icon fa-solid fa-trash" data-sots-beat="remove" aria-label="${esc(t("Remove"))}"></button></div>
     <div class="form-group stacked"><label>${esc(t("Note"))}</label><textarea name="${at}.note" rows="3">${esc(b.note ?? "")}</textarea></div>
     <div class="form-group"><label>${esc(t("Place"))}</label><input type="checkbox" name="${at}.place" ${b.place ? "checked" : ""}></div>
-    <div class="form-group"><label>${esc(t("Montage"))}</label><div class="form-fields">${montageSelect(`${at}.montage`, b.montage ?? "")}</div></div>
+    <div class="form-group"><label>${esc(t("Montage"))}</label><div class="form-fields">${montageSelect(`${at}.montage`, b.montage ?? "", whole)}</div></div>
     <input type="hidden" name="${at}.id" value="${esc(b.id)}">
   </li>`;
 }
@@ -94,14 +95,14 @@ function beatFields(app, element) {
   const set = document.createElement("fieldset");
   set.className = "sots-extras sots-scene-beats";
   set.innerHTML = `<legend>${esc(t("Beats"))}</legend><p class="hint">${esc(t("Hint"))}</p>
-    <ol class="sots-scene-beat-list">${beatsOf(a).map(row).join("")}</ol>
+    <ol class="sots-scene-beat-list">${beatsOf(a).map((b, i) => row(b, i, montagePick(a.montage))).join("")}</ol>
     <button type="button" data-sots-beat="add"><i class="fa-solid fa-plus"></i> ${esc(t("Add"))}</button>
     <input type="hidden" name="flags.${MODULE_ID}.adventure.beatsShown" value="1">`;
   const list = /** @type {HTMLElement} */ (set.querySelector("ol"));
   set.addEventListener("click", (event) => {
     const button = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target).closest("[data-sots-beat]"));
     if (!button) return;
-    if (button.dataset.sotsBeat === "add") list.insertAdjacentHTML("beforeend", row({ id: foundry.utils.randomID(), title: "", clues: [], note: "" }, list.children.length));
+    if (button.dataset.sotsBeat === "add") list.insertAdjacentHTML("beforeend", row({ id: foundry.utils.randomID(), title: "", clues: [], note: "" }, list.children.length, montagePick(a.montage)));
     else button.closest("li")?.remove();
     renumber(list);
     app.setPosition?.({ height: "auto" });

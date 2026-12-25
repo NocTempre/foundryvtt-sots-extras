@@ -49,11 +49,55 @@ async function typeKinds(/** @type {Page} */ gm, /** @type {typeof KINDS} */ kin
 
 const bare = (/** @type {any[]} */ rows) => rows.map((r) => ({ key: r.key, name: r.name, page: r.page ?? "", parts: r.parts.map((/** @type {any} */ p) => ({ label: p.label, asks: p.asks, who: p.who })) }));
 
+const roundsNow = (/** @type {Page} */ gm, /** @type {string} */ scene) => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "montage") ?? [], scene);
+
+/**
+ * The GM's notes open on a made-up scene told as the made-up round, with two heroes.
+ * @param {Page} gm
+ * @param {(at: {scene: string, heroes: string[], montage: import("@playwright/test").Locator, pick: import("@playwright/test").Locator}) => Promise<void>} work
+ */
+async function onRoad(gm, work) {
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { set: ["stage", "dashboard"].map((key) => [key, g.settings.get("sots-extras", key)]), active: g.scenes.active?.id ?? "" };
+  });
+  const clean = async () => {
+    for (const h of HEROES) await clearMade(gm, NAME, h);
+  };
+  await clean();
+  const putBack = await withKinds(gm, KINDS);
+  try {
+    const { scenes: [scene] } = await makeAdventure(gm, NAME, [{ n: 1, title: "Example road", clues: [] }]);
+    const heroes = await gm.evaluate(async ([id, names]) => {
+      const made = [];
+      for (const name of names) made.push((await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc" })).id);
+      const doc = /** @type {any} */ (game).scenes.get(id);
+      await doc.setFlag("sots-extras", "adventure", { montage: "madeUpRound" });
+      await doc.activate();
+      return made;
+    }, /** @type {const} */ ([scene, HEROES]));
+    const dash = gm.locator("#sots-extras-dashboard");
+    await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "1");
+    await drawer(gm, "notes");
+    await work({ scene, heroes, montage: dash.locator(".sots-montage"), pick: dash.locator("[data-beat-field=montage]") });
+  } finally {
+    await putBack();
+    await clean();
+    await gm.evaluate(async (w) => {
+      const g = /** @type {any} */ (game);
+      for (const [key, value] of w.set) await g.settings.set("sots-extras", key, value);
+      await g.scenes.get(w.active)?.activate();
+    }, was);
+  }
+}
+
 test("a kind of montage typed by hand is what an import writes, and its parts are put in order", { tag: ["@core.215.6"] }, async ({ gm }) => {
   const theirs = await tableNow(gm);
   // the books' own kinds where the world has them, made-up ones where it has none
   const kinds = theirs.length ? bare(theirs) : KINDS;
   const putBack = await withKinds(gm, []);
+  // each kind once, however many books brought it
+  expect(new Set(kinds.map((k) => k.key)).size).toBe(kinds.length);
   try {
     await typeKinds(gm, kinds);
     expect(bare(await tableNow(gm))).toEqual(kinds);
@@ -71,29 +115,11 @@ test("a kind of montage typed by hand is what an import writes, and its parts ar
 });
 
 test("a scene and a beat pick a kind, the same player solves, and Custom starts from the kind before", { tag: ["@core.215.6"] }, async ({ gm }) => {
-  const was = await gm.evaluate(() => {
-    const g = /** @type {any} */ (game);
-    return { set: ["stage", "dashboard"].map((key) => [key, g.settings.get("sots-extras", key)]), active: g.scenes.active?.id ?? "" };
-  });
-  const clean = async () => {
-    for (const h of HEROES) await clearMade(gm, NAME, h);
-  };
-  await clean();
-  const putBack = await withKinds(gm, KINDS);
   const shot = (/** @type {string} */ name) => gm.screenshot({ path: `aia-tmp/shots/montage-${name}.png` });
-  try {
-    fs.mkdirSync("aia-tmp/shots", { recursive: true });
-    const { scenes: [scene] } = await makeAdventure(gm, NAME, [{ n: 1, title: "Example road", clues: [] }]);
-    await gm.evaluate(async ([id, names]) => {
-      for (const name of names) await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc" });
-      await /** @type {any} */ (game).scenes.get(id).activate();
-    }, /** @type {const} */ ([scene, HEROES]));
-    const dash = gm.locator("#sots-extras-dashboard");
-    await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "1");
-    await drawer(gm, "notes");
-    const montage = dash.locator(".sots-montage");
-    const pick = dash.locator("[data-beat-field=montage]");
+  fs.mkdirSync("aia-tmp/shots", { recursive: true });
+  await onRoad(gm, async ({ scene, montage, pick }) => {
     const flag = () => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure"), scene);
+    await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).setFlag("sots-extras", "adventure.montage", ""), scene);
     await expect(montage).toHaveCount(0);
     await shot("off");
 
@@ -125,6 +151,8 @@ test("a scene and a beat pick a kind, the same player solves, and Custom starts 
       await expect(parts).toHaveCount(3);
       await parts.nth(1).locator(".sots-moves button").first().click();
       await expect(parts.first().locator("[data-montage-part=label]")).toHaveValue("Answer");
+      // the keys go on from the button on the part that moved
+      await expect(parts.first().locator(".sots-moves button:focus")).toHaveCount(1);
       await shot("custom");
       await parts.last().locator("[data-action=montagePartRemove]").click();
       await expect(parts).toHaveCount(2);
@@ -135,21 +163,106 @@ test("a scene and a beat pick a kind, the same player solves, and Custom starts 
 
     await test.step("a kind no longer in the table says so, and leads to the importer", async () => {
       await pick.selectOption({ label: "Made-up round" });
-      await putBack();
       await withKinds(gm, []);
-      await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").render({ force: true }));
-      await expect(pick.locator("option:checked")).toHaveText("Not imported yet");
+      // the open drawer follows the rules
+      await expect(pick.locator("option:checked")).toHaveText("Not in Rules values");
       await expect(montage.locator("[data-action=montageAdd]")).toHaveCount(0);
       await expect(montage.locator("[data-action=importer]")).toBeVisible();
       await shot("lost");
+      // with no kind in the table, Custom still makes a montage by hand
+      await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).setFlag("sots-extras", "adventure.sections", [{ id: "beat1", title: "Example road", clues: [], note: "" }]), scene);
+      await expect(pick.locator("option")).toHaveText(["Off", "Custom"]);
+      await pick.selectOption({ label: "Custom" });
+      await montage.locator("[data-action=montagePart]").click();
+      await montage.locator("[data-montage-part=label]").fill("Made by hand");
+      await montage.locator("[data-montage-part=label]").press("Tab");
+      await montage.locator("[data-action=montageAdd]").click();
+      await expect(montage.locator("fieldset .sots-montage-turn b").first()).toHaveText("Made by hand");
     });
-  } finally {
-    await putBack();
-    await clean();
-    await gm.evaluate(async (w) => {
-      const g = /** @type {any} */ (game);
-      for (const [key, value] of w.set) await g.settings.set("sots-extras", key, value);
-      await g.scenes.get(w.active)?.activate();
-    }, was);
-  }
+  });
+});
+
+test("words just typed are on the card asked for at once, and two changes in a row are both kept", { tag: ["@antagonist.montage.10"] }, async ({ gm }) => {
+  await onRoad(gm, async ({ montage, scene }) => {
+    await montage.locator("[data-action=montageAdd]").click();
+    const said = montage.locator("[data-montage=said]");
+    await said.first().fill("A <b>made-up</b> flood.");
+    await montage.locator("[data-action=montageAsk]").nth(1).click();
+    const asked = gm.locator("#sidebar .sots-montage-ask").last();
+    await expect(asked.locator("blockquote")).toHaveText("A <b>made-up</b> flood.");
+    // two changes before either is stored
+    await gm.evaluate(() => {
+      const [, one, two] = /** @type {NodeListOf<HTMLTextAreaElement>} */ (document.querySelectorAll("#sots-extras-dashboard [data-montage=said]"));
+      one.value = "It rose.";
+      two.value = "It fell.";
+      for (const el of [one, two]) el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await expect.poll(async () => (await roundsNow(gm, scene))[0].said).toEqual(["A <b>made-up</b> flood.", "It rose.", "It fell."]);
+  });
+});
+
+test("a beat with no kind of its own says it goes by the scene's, and its own rounds stay with it", { tag: ["@antagonist.montage.1", "@antagonist.montage.13"] }, async ({ gm }) => {
+  await onRoad(gm, async ({ montage, pick, scene }) => {
+    await montage.locator("[data-action=montageAdd]").click();
+    await expect(montage.locator("fieldset")).toHaveCount(1);
+    await montage.locator("textarea").first().fill("A made-up flood.");
+    await montage.locator("textarea").first().press("Tab");
+    await expect.poll(async () => (await roundsNow(gm, scene))[0].said[0]).toBe("A made-up flood.");
+    await expect(pick.locator("option:checked")).toHaveText("As the scene: Made-up round");
+    await pick.selectOption({ label: "Made-up pair" });
+    await expect(montage.locator("h4")).toContainText("Made-up pair");
+    await expect(montage.locator("fieldset")).toHaveCount(0);
+    await montage.locator("[data-action=montageAdd]").click();
+    await expect(montage.locator("fieldset legend")).toContainText("Round 1");
+    await pick.selectOption({ label: "As the scene: Made-up round" });
+    await expect(montage.locator("fieldset .sots-montage-turn")).toHaveCount(3);
+    await expect(montage.locator("textarea").first()).toHaveValue("A made-up flood.");
+  });
+});
+
+test("a hero deleted since keeps the turn, and a round told goes only once the GM is sure", { tag: ["@antagonist.montage.20"] }, async ({ gm }) => {
+  await onRoad(gm, async ({ montage, heroes, scene }) => {
+    await montage.locator("[data-action=montageAdd]").click();
+    await expect(montage.locator("fieldset")).toHaveCount(1);
+    await montage.locator("textarea").first().fill("A made-up flood.");
+    await montage.locator("textarea").first().press("Tab");
+    await expect.poll(async () => (await roundsNow(gm, scene))[0].said[0]).toBe("A made-up flood.");
+    const turn = montage.locator("[data-montage=who]").first();
+    const has = await turn.inputValue();
+    expect(heroes).toContain(has);
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).delete(), has);
+    await expect(turn.locator("option:checked")).toHaveText("Someone no longer in the world");
+    const sure = gm.locator("dialog.sots-roll-dialog");
+    await montage.locator("[data-action=montageRemove]").click();
+    await sure.locator("[data-action=no]").click();
+    await expect(montage.locator("fieldset")).toHaveCount(1);
+    await montage.locator("[data-action=montageRemove]").click();
+    await sure.locator("[data-action=yes]").click();
+    await expect(montage.locator("fieldset")).toHaveCount(0);
+  });
+});
+
+test("a kind with a very long name leaves the heading's own word whole", { tag: ["@antagonist.montage.19"] }, async ({ gm }) => {
+  await onRoad(gm, async ({ montage }) => {
+    await withKinds(gm, [{ ...KINDS[0], name: "A made-up kind of montage with a name as long as a sentence" }, KINDS[1]]);
+    await expect(montage.locator("h4")).toContainText("as long as a sentence");
+    const lines = await montage.locator("h4").evaluate((el) => {
+      const word = document.createRange();
+      word.selectNodeContents(/** @type {ChildNode} */ (el.firstChild));
+      return new Set([...word.getClientRects()].map((r) => Math.round(r.top))).size;
+    });
+    expect(lines).toBe(1);
+    expect(await montage.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  });
+});
+
+test("a kind out of the table says so, and a cross says what it takes out", { tag: ["@antagonist.montage.4", "@antagonist.montage.18"] }, async ({ gm }) => {
+  await onRoad(gm, async ({ montage }) => {
+    const table = await openTable(gm);
+    await expect(table.locator("[data-action=removeRow]").first()).toHaveAttribute("data-tooltip", "");
+    await expect(table.locator("[data-action=removeEntry]").first()).toHaveAttribute("data-tooltip", "");
+    await table.locator("[data-action=removeRow]").first().click();
+    await gm.locator("#sots-extras-rules button[type=submit]").click();
+    await expect(montage.locator("h4")).toContainText("Not in Rules values");
+  });
 });

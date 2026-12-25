@@ -147,7 +147,8 @@
         "montage1": "Three players",
         "montage2": "One player each"
       },
-      "Unknown": "Not imported yet",
+      "AsScene": "As the scene: {name}",
+      "Unknown": "Not in Rules values",
       "Import": "Import the kinds from a book",
       "Part": "Part",
       "Asks": "What it asks",
@@ -162,7 +163,8 @@
       "Said": "What they said",
       "Put": "Ask in the chat",
       "Add": "Add a round",
-      "Remove": "Remove this round"
+      "Remove": "Remove this round",
+      "RemoveSure": "Remove this round and what was said in it?"
     },
     "Handout": {
       "Scene": "Shown with scene",

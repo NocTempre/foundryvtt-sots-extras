@@ -41,6 +41,7 @@ import { seenName } from "../rules/sides.mjs";
 import { wireAsks } from "../adventure/beat-asks.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
 import { partsFrom } from "../adventure/montage-math.mjs";
+import { onRules } from "../rules/table-store.mjs";
 import { moveRow, wireRows } from "../rules/table-grid.mjs";
 import { addRound, askTurn, dropRound, editParts, editTurn } from "../adventure/montage.mjs";
 import { dropBeat, questionsOf, stepBeat, withEndings } from "../adventure/scene-flag.mjs";
@@ -1333,6 +1334,8 @@ export function registerDashboard() {
     void foundry.applications.instances.get("sots-extras-dashboard")?.render();
   };
   registerBoard(rerender);
+  // the kinds of montage are among the rules
+  onRules(rerender);
   // Foundry's navigation lists the running adventure's scenes: one added to it joins them, and another adventure run brings its own
   const curate = foundry.utils.debounce(() => {
     void curateNavigation();

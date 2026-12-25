@@ -60,6 +60,7 @@
         {{#each below}}<i class="sots-bubble" data-band="{{band}}"></i>{{/each}}
       </span>
       <span class="sots-xy">{{#if unfilled}}<input type="number" min="0" data-unfilled="{{key}}" placeholder="?" {{disabled ../held}} aria-label="{{name}}">{{else}}<input type="number" data-track-value="{{key}}" value="{{value}}" {{disabled ../held}} aria-label="{{name}}"><span>/{{max}}</span>{{/if}}</span>
+      {{#if perHero}}<small class="sots-per-hero" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.PerHeroHint'}}">{{localize "SOTS-EXTRAS.Foe.PerHero"}}</small>{{/if}}
       {{/if}}
     </div>
     {{/each}}

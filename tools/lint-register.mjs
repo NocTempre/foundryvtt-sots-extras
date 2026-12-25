@@ -298,16 +298,35 @@ const foeOk = (where, row, isSpecial, form = false) => {
   if (row.ends) endsOk(`${where} ends`, row.ends);
   for (const [i, own] of (row.forms ?? []).entries()) foeOk(`${where} form ${i + 1}`, own, isSpecial, true);
 };
+/** A chase's own: a lead that loses or wins, whose pool and who has to be beaten, and the points that come back. */
+const chaseOk = (/** @type {string} */ where, /** @type {{kind: string, chase?: any}} */ { kind, chase }) => {
+  if (Boolean(chase) !== (kind === "chase")) problems.push(`${where}: a chase says what is its own, and nothing else does`);
+  if (!chase) return;
+  only(where, chase, [], ["trail", "wins", "back"]);
+  only(`${where} wins`, chase.wins, [], ["a", "b"]);
+  for (const x of Object.values(chase.wins ?? {})) {
+    only(`${where} wins`, x, x.wins === "lead" ? ["wins", "at"] : ["wins"], x.wins === "lead" ? [] : ["beaten"]);
+    if (!["empty", "lead"].includes(x.wins)) problems.push(`${where}: no way to win ${x.wins}`);
+    if (x.at) opOk(`${where} wins`, x.at, ["number"]);
+  }
+  if (chase.back) {
+    only(`${where} back`, chase.back, ["of", "after", "n"]);
+    if (!["a", "b"].includes(chase.back.of)) problems.push(`${where}: no side ${chase.back.of}`);
+    for (const op of [chase.back.after, chase.back.n]) opOk(`${where} back`, op, ["number"]);
+  }
+  if (chase.trail) opOk(`${where} trail`, chase.trail, ["number"]);
+};
 /**
  * One thing a beat asks of the heroes: its kind and abilities the module's own, its numbers read off the page.
  * @param {string} where
  * @param {any} ask
  */
 const askOk = (where, ask) => {
-  only(where, ask, ["kind", "keys"], ["name", "difficulty", "damage", "track", "leaves", "against", "ends", "need", "most", "or"]);
+  only(where, ask, ["kind", "keys"], ["name", "difficulty", "damage", "track", "leaves", "against", "ends", "need", "most", "or", "chase"]);
   if (!ASK_KINDS.includes(ask.kind)) problems.push(`${where}: no ask of kind ${ask.kind}`);
   const leaves = given.effects.find((r) => r.key === ask.leaves);
   if (ask.leaves && !leaves && !ASK_LEAVES.includes(ask.leaves)) problems.push(`${where}: a failure leaves no ${ask.leaves}`);
+  chaseOk(`${where} chase`, ask);
   if (ask.kind === "buy" && !ask.leaves) problems.push(`${where}: points that buy no effect`);
   if ((leaves?.stat === "opensFoe") !== Boolean(ask.against)) problems.push(`${where}: an effect against one foe says which, and no other does`);
   if (ask.track && !TRACKS.some((x) => x.key === ask.track)) problems.push(`${where}: no track ${ask.track}`);
@@ -348,7 +367,7 @@ const linksOk = (where, row, rows, known) => {
   names(row.after ? [row.after] : [], ["clue"]);
   names(row.under ? [row.under] : [], ["beat"]);
   for (const k of [...(row.foes ?? []), ...(row.foe ? [row.foe] : [])]) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
-  for (const k of (row.asks ?? []).map((/** @type {any} */ a) => a.against).filter(Boolean)) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
+  for (const k of (row.asks ?? []).flatMap((/** @type {any} */ a) => [a.against, ...Object.values(a.chase?.wins ?? {}).map((x) => x.beaten)]).filter(Boolean)) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
   for (const k of row.meant ?? []) if (!known.hero(k)) problems.push(`${where}: ${k} is no hero`);
   for (const k of row.tables ?? []) if (!known.table(k)) problems.push(`${where}: ${k} is no table to roll on`);
 };

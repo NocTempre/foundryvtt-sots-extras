@@ -92,6 +92,11 @@ test("a new scene leaves what a chase holds, and asks of nothing once the tokens
     await expect(gm.locator("#sots-extras-chase")).toBeVisible();
     await open(gm);
     const start = await said();
+    // the GM's own number is typed: none is suggested, and a press without one asks for it
+    const own = tab(gm).locator("input:has(+ [data-do=solve])");
+    await expect(own).toHaveValue("");
+    await tab(gm).locator("[data-do=solve]:not([data-n])").click();
+    await expect(own).toBeFocused();
     // both of the tab's awards wait for the end of the chase
     await tab(gm).locator("[data-do=solve][data-n='3']").click();
     await expect.poll(async () => (await first(gm)).held).toBe(3);

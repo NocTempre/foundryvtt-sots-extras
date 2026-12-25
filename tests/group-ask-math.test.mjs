@@ -16,6 +16,13 @@ void test("askFrom: a value for everything, from whatever a form stored", () => 
   assert.equal(asksFrom({ 0: { id: "one" } })[0].id, "one");
 });
 
+void test("askFrom: a chase keeps how each side wins, and nothing of a way it doesn't", () => {
+  const { chase } = askFrom({ kind: "chase", chase: { trail: "4", wins: { a: { wins: "lead", at: "12", beaten: "Actor.x" }, b: { wins: "empty", at: "9", beaten: "Actor.y" } }, back: { of: "a", after: "6", n: 8 } } });
+  assert.deepEqual(chase, { trail: 4, wins: { a: { wins: "lead", at: 12, beaten: "" }, b: { wins: "empty", at: 0, beaten: "Actor.y" } }, back: { of: "a", after: 6, n: 8 } });
+  assert.deepEqual(askFrom({ kind: "chase" }).chase, { trail: 0, wins: { a: { wins: "", at: 0, beaten: "" }, b: { wins: "", at: 0, beaten: "" } }, back: { of: "b", after: 0, n: 0 } });
+  assert.equal("chase" in askFrom({ kind: "sum", chase: { trail: 4 } }), false);
+});
+
 void test("a test from each hero is rolled once", () => {
   const each = call({ kind: "each" }, { tries: { x: tried(0, 0, false) } });
   assert.deepEqual([mayTry(each, 0), mayTry(each, 1), isMet(each)], [false, true, false]);

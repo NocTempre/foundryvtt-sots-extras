@@ -1,9 +1,8 @@
 # Chases, races and contests
 
 In a chase, one side runs and the other pursues. In a race, everyone makes for
-the same place. Each is a tool of its own, and the window of the one under way
-opens on every seat. Put the foes on the scene first: the foes there and the
-party's heroes are who can be in it.
+the same place. Each is a tool of its own, and its window opens on every seat. The
+party's heroes and the foes on the scene can be in it: put the foes there first.
 
 ## Start a chase
 
@@ -21,9 +20,8 @@ and the rest pay a point each. A click on a picture offers the same.
 **Everyone tests with** sets one ability for all: the one the chase calls for
 (SotS p. 59). Each row has its own ability, its Difficulty, and a boost to that
 ability. A foe can spend its Malus on that boost before it starts (SotS p. 158).
-The boost lasts until the scene ends: it is an effect on the foe's card, where
-you can change it or take it off, and the foe's other tests of that ability
-can spend it, but the Malus stays spent. A boost you give a hero ends with the chase.
+It is an effect on the foe's card until the scene ends, for any test of that
+ability; the Malus stays spent. A boost you give a hero ends with the chase.
 **Bolts first** names who fled, and so tests first every round.
 
 ## Play a round
@@ -47,9 +45,11 @@ hand. Put points of the ability on the stack before the roll. Each side can also
 spend one Investigative point a round. A foe's specials are buttons on its turn:
 **+ Special** adds one that isn't there yet, with what you type for it.
 
-Whoever fails is out: a runner is caught, a pursuer falls behind. A click on
-anyone's picture lets the GM put them back in, or change their numbers. At the
-end, **Set up the fight** puts everyone in the scene's fight at the ranges you pick.
+Whoever fails is out: a runner is caught, a pursuer falls behind. The GM can click
+a picture to put them back in or change their numbers. At the end, **Set up the
+fight** starts the scene's fight with everyone in it, at the ranges you pick. A
+side that wins by a lead shows its total as a bar (SotS p. 61). A beat can hold a
+chase too: **Set up the chase** there opens this window filled in.
 
 ## End a chase early
 

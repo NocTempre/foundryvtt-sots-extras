@@ -35,10 +35,11 @@ const shown = (/** @type {"chase"|"race"} */ kind) => /** @type {PursuitApp|unde
 /**
  * Opens the tool: on the one under way, or for the GM to set one up.
  * @param {"chase"|"race"} kind
+ * @param {{ask: import("./group-ask-math.mjs").Ask, title: string}|null} [beat] the beat's chase that fills it in; one being set up starts anew from it
  */
-export async function openPursuit(kind) {
+export async function openPursuit(kind, beat = null) {
   let app = shown(kind);
-  if (!app?.now && !app?.draft && pursuit()?.kind !== kind) {
+  if (beat ? !app?.draft : !app?.now && !app?.draft && pursuit()?.kind !== kind) {
     if (!gm()) return;
     if (pursuit()) {
       void ui.notifications?.info(t("OneAtATime"));
@@ -47,8 +48,8 @@ export async function openPursuit(kind) {
     // the window of one just ended may still be closing, and would take the new one with it
     await app?.close();
     app = new APPS[kind]();
-    app.setUp();
-  }
+    app.setUp(beat);
+  } else if (beat) app?.setUp(beat);
   app ??= new APPS[kind]();
   await app.render({ force: true });
 }

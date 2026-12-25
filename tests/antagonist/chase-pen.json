@@ -1,0 +1,145 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A player has the pen in the title bar and opens the setup of a running chase.",
+    "state": "holds",
+    "tried": "tools/e2e/chase.spec.mjs: a player's window has no pen; the picture of the packet was drawn outside Foundry with the GM's title bar"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "The GM's pen takes the roll panel away from a player in the middle of a turn.",
+    "state": "declined",
+    "reason": "While the GM changes the numbers a roll would be made against, nobody rolls: the player's window says so, and what they meant to spend is there again once the pen is off."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "What was staged for a roll is lost or spent when the pen goes on and off.",
+    "state": "holds",
+    "tried": "The panel keeps it apart from the chase; the pen pays nothing and tools/e2e/chase.spec.mjs finds the chase the same after it"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "The one who is up is taken out, and it is nobody's turn or someone is skipped.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: once the pen is off the turn goes to the first who has not tested; how they left it can be picked beside the name"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Someone added in mid-round gets no turn, two turns, or resets the round.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: whoever comes in tests from the next round on; the GM can make it their turn"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Another ability in mid-chase is paid from the wrong pool.",
+    "state": "holds",
+    "tried": "The row, the panel and what a test takes all read the ability the row has now; what was staged is cut to what that pool holds"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "A foe that started without converted points can't be given any once it runs.",
+    "state": "flaw",
+    "test": "tools/e2e/chase-rules.spec.mjs",
+    "failed": "Seen in the window drawn outside Foundry: with the pen on, only the foe's own pool showed. What each has left can now be typed over there."
+  },
+  {
+    "n": 8,
+    "kind": "misread",
+    "case": "The mark for bolting looks like a button in play.",
+    "state": "holds",
+    "tried": "It is off for the pointer and the keys in play, tools/e2e/chase.spec.mjs; lit marks alone show, and it is what says why someone goes first"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "The pen hides the question who stays, or answers it.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: it is asked again once the pen is off, but where the one caught was put back in"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "A caught one put back in stays half out.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs and tools/e2e/chase.spec.mjs: back in they are no longer caught, and test from the next round or when the GM says"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "A slip in a number ends the chase under the GM's hands.",
+    "state": "flaw",
+    "test": "tools/e2e/chase-rules.spec.mjs",
+    "failed": "Read in the code: a typed lead past the one that wins ended the chase at once. Now nothing ends until the pen is off."
+  },
+  {
+    "n": 12,
+    "kind": "misread",
+    "case": "Nothing says how to get back to the chase from the setup.",
+    "state": "declined",
+    "reason": "The pen is lit and is the same button on every sheet; closed and opened again, the board is where it was, and everything typed is kept at once."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "A number typed is lost when the pen is pressed straight from the field.",
+    "state": "holds",
+    "tried": "Leaving the field keeps it, and the pen waits its turn behind that change (scripts/rules/chase.mjs, one change at a time)"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "Fewer rounds than there have been, or none, break a race.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-contests.spec.mjs: such a number changes nothing; the round itself can't pass the last"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "A rule taken out and put back throws away the leads.",
+    "state": "flaw",
+    "test": "tools/e2e/chase-rules.spec.mjs",
+    "failed": "Read in the code, not seen failing live: leads count from the round a rule for them came in, so one put back started them at 0."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "With the pen off the setup can still be changed by dragging.",
+    "state": "holds",
+    "tried": "tools/e2e/chase.spec.mjs and antagonist-contests.spec.mjs: nothing can be dragged; where groups are allowed, only onto one's own side"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "A reload with the pen on brings back a fresh setup, or a second GM is cut off.",
+    "state": "holds",
+    "tried": "The pen is kept with the chase, so a reload and a second GM find it on, at the same round and turn"
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "The pen on a finished chase promises that it can be edited.",
+    "state": "holds",
+    "tried": "It is off for good once the chase is over; the lit look is gone with it"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "A side emptied for a moment ends the chase.",
+    "state": "holds",
+    "tried": "tests/chase-math.test.mjs: a side may be empty while the pen is on; empty when it goes off, the other side has won"
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "The window jumps when the pen is pressed, and long lists are cut.",
+    "state": "holds",
+    "tried": "Foundry keeps the title bar where it is unless the window would pass the screen's end; each side's list scrolls by itself, and the pen keeps the focus"
+  }
+]

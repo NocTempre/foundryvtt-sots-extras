@@ -31,6 +31,13 @@ const pressed = async (/** @type {Locator} */ at) => {
   await expect(at).toHaveAttribute("aria-pressed", "true");
 };
 
+/** Types over a number of someone's row, or beside the rows, while the pen is on. */
+export async function typed(/** @type {Locator} */ field, /** @type {number} */ n) {
+  await field.fill(String(n));
+  await field.press("Tab");
+  await expect(field).toHaveValue(String(n));
+}
+
 /** Turns the GM's pen on, to change one under way, or off, to go on with it. */
 export async function pen(/** @type {Locator} */ app, /** @type {boolean} */ on) {
   const button = app.locator(".window-header [data-action=editBoard]");

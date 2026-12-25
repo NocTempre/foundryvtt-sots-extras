@@ -40,7 +40,9 @@ test they roll is counted by itself, and **−** and **+** set it by hand. Each 
 also spend one Investigative point a round. A foe's specials are buttons on its turn.
 
 The pen in the title bar opens the setup again on the chase under way, to move people,
-put someone back in or change a rule or a number; press it again to go on. With
+put someone back in, or change a rule, a lead, the round, what someone has left or whose
+turn it is. Nothing ends until you press it again. To make a turn anew, press **Undo** on
+its roll first, then set back with the pen what it changed. With
 **Groups** on, people join and leave each other without it. At the end, **Set up
 the fight** starts the scene's fight with whoever chose to fight. A side that wins by
 its total lead shows it as a bar (SotS p. 61). A beat can hold a chase too: **Open the

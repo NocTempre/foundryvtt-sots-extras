@@ -302,6 +302,9 @@ test("a battle runs between two pools, with a lead and points that come back", {
     await app.screenshot({ path: `${SHOTS}/battle-stands.png` });
     await pen(app, true);
     await put(app, "Made-up raiders", "");
+    // nothing ends while the pen is on
+    expect((await kept(gm)).over).toBeNull();
+    await pen(app, false);
     await expect.poll(async () => Boolean((await kept(gm)).over)).toBe(true);
     await expect(app.locator(".sots-pursuit-sheet")).toContainText("Made-up barges");
   } finally {

@@ -146,11 +146,29 @@ const marksOf = (/** @type {Contest} */ c, /** @type {Row} */ r, /** @type {bool
   ...(ruleFor(c.rules, "foe", otherSide(/** @type {Side} */ (r.side))) ? [{ mark: "skull", icon: MARKS.skull, on: r.skull, says: t("Mark.skull") }] : []),
 ] : []);
 
+/** How someone may have left it. */
+const WHYS = /** @type {const} */ (["caught", "behind", "lost", "away", "left", "with", "out"]);
+
+/** What someone has left, to be typed over: the points they test with, and a foe's own pool. */
+function fillsOf(/** @type {Row} */ r) {
+  const actor = actorOf(r);
+  const own = r.key === MALUS;
+  const malus = malusOf(actor);
+  const tests = !own && (abilityOf(actor, r.key) || actor?.type === "npc") ? [{ key: r.key, n: pointsOf(r).all, name: r.ability }] : [];
+  return [...tests, ...(malus ? [{ key: MALUS, n: malus.value, name: malus.name }] : [])].map((x) => ({ ...x, color: poolColor(x.key), label: t("Edit.Points", { name: r.name, ability: x.name }) }));
+}
+
 /** What a row is given while the chase is set up or edited; in play it only shows which marks are lit. */
 const editsOf = (/** @type {Look} */ look, /** @type {Contest} */ c, /** @type {Row} */ r, /** @type {boolean} */ tests) => ({
   facts: look.edit && tests ? factsOf(r, actorOf(r)) : [],
   own: look.edit && tests && !ruleFor(c.rules, "diff", r.side) ? { n: r.difficulty ?? "", label: t("DifficultyOf", { name: r.name }) } : null,
-  marks: marksOf(c, r, tests).filter((m) => look.edit || m.on).map((m) => ({ ...m, may: look.edit })),
+  marks: [
+    ...marksOf(c, r, tests).filter((m) => look.edit || m.on).map((m) => ({ ...m, may: look.edit })),
+    ...(look.edit && c.round && tests ? [{ mark: "up", icon: "fa-play", on: c.up === r.id, says: t("Edit.Next", { name: r.name }), may: true }] : []),
+  ],
+  // on one under way the points stand in fields, not on coins
+  ...(look.edit && c.round ? { coins: [], fills: fillsOf(r) } : {}),
+  whys: look.edit && r.out ? { list: WHYS.filter((x) => x !== "with" || r.out?.why === x).map((x) => ({ k: x, says: t(`Left.${x}`), on: r.out?.why === x })), label: t("Edit.Why", { name: r.name }) } : null,
 });
 
 /**
@@ -164,8 +182,8 @@ function rowOf(look, c, r, how) {
   const actor = actorOf(r);
   const tests = !how && Boolean(r.side) && !r.out;
   const may = look.edit || (gm() && !r.out && mayRegroup(c, r.side));
-  const picks = tests && !ruleFor(c.rules, "key", r.side) && (c.round ? isFresh(c) && (gm() || (isHero(actor) && actor.isOwner)) : true);
-  const points = (/** @type {string} */ key) => (sees(r) && (key === MALUS || abilityOf(actor, key)) ? pointsOf({ ...r, key }).all : null);
+  const picks = tests && !ruleFor(c.rules, "key", r.side) && (c.round && !look.edit ? isFresh(c) && (gm() || (isHero(actor) && actor.isOwner)) : true);
+  const points = (/** @type {string} */ key) => (sees(r) && !(look.edit && c.round) && (key === MALUS || abilityOf(actor, key)) ? pointsOf({ ...r, key }).all : null);
   const { says, lead } = c.round ? taleOf(c, r, tests) : { says: [], lead: null };
   // while it is edited a row says what may be changed, not how the round goes
   const tells = look.edit && !r.out ? [] : says;
@@ -173,7 +191,7 @@ function rowOf(look, c, r, how) {
     id: r.id, name: r.name, how, held: look.held === r.id, up: c.up === r.id, may,
     says: tells.join(" · "), lead, leadMay: look.edit && lead !== null, now: gm() && !look.edit && mayGo(c, r),
     picks: picks ? abilityPick({ name: "key", key: r.key, label: t("TestsWith", { name: r.name }), full: look.full === `row.${r.id}`, all: testsWith(actor), points }) : null,
-    ...editsOf(look, c, r, tests), ...coinsOf(c, r, actor, picks),
+    ...coinsOf(c, r, actor, picks), ...editsOf(look, c, r, tests),
   };
 }
 
@@ -305,11 +323,17 @@ export const titleOf = (/** @type {Contest|null} */ c) => {
   return last ? t("RoundOf", { n: c.round, last }) : t("Round", { n: c.round });
 };
 
+/** What is counted beside the rows: the tests of a side whose points come back after so many, and each point spent this round. */
+const tallyOf = (/** @type {Contest} */ c) => ({
+  made: SIDES.filter((side) => ruleFor(c.rules, "back", side)).map((side) => ({ side, n: c.made[side], label: t("Edit.Made", { side: zoneName(side) }) })),
+  used: Object.entries(c.used).map(([party, name]) => ({ party, says: `${SIDES.some((x) => x === party) ? zoneName(party) : nameList(c.rows.filter((r) => r.id === party))}: ${t("PointUsed", { name })}`, off: t("Edit.Unspent", { name }) })),
+});
+
 /** What stands at the foot of the window. */
 function footOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   if (!gm()) return null;
   if (!c.round) return { need: needOf(c), begins: !look.beat, says: look.beat ? t("SaveToBeat") : t("Start"), title: look.beat, from: look.says };
-  if (look.edit) return null;
+  if (look.edit) return { edits: true, round: c.round, last: lastRound(c), ...tallyOf(c) };
   const goes = !c.over && !c.ask;
   return { play: true, goes, scatters: goes && c.both && inOrder(c).filter((r) => r.side === "a").length > 1, over: Boolean(c.over) };
 }
@@ -326,7 +350,7 @@ export function boardOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   return {
     gm: gm(), play: Boolean(c.round), may,
     // a race has one side: the other's box is there to fill, not to play with
-    lists: SIDES.filter((side) => may || c.both || c.rows.some((r) => r.side === side)).map((side) => ({ side, title: zoneName(side), here: Boolean(person) && (at === side ? goesWith : may), groups: groupsOf(look, c, side), heads: heads(side), marks: marks(side), setup: may, gone: c.both })),
+    lists: SIDES.filter((side) => may || c.both || c.rows.some((r) => r.side === side)).map((side) => ({ side, title: zoneName(side), here: Boolean(person) && (at === side ? goesWith : may), groups: groupsOf(look, c, side), heads: heads(side), marks: marks(side) + Number(may && Boolean(c.round)), setup: may, gone: c.both })),
     hereOut: may && Boolean(at),
     rest: c.rows.filter((r) => (may ? !isIn(r) : r.out)).map((r) => ({ ...rowOf(look, c, r, ""), marks: [] })),
     lead: may ? null : leadBar(c), rules: rulesPage(look, c, both), foot: footOf(look, c),

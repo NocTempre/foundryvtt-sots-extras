@@ -7,12 +7,13 @@ import { WithPen } from "../frame.mjs";
 import { partsOf, RedrawsParts, showPages } from "../sheet/parts.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { boardOf, gm, mayRegroup, MORE, NOTHING, RULE, titleOf } from "./chase-draw.mjs";
+import { madeSet, roundSet, unspent, upSet, whySet } from "./chase-edit.mjs";
 import { openFight } from "./chase-fight.mjs";
 import { alone, bothSides, contestFrom, dropped, ended, goesNow, isIn, leadSet, litOr, oneMore, ruled, scattered, started, stays, tidied, typedIn } from "./chase-math.mjs";
 import { VEHICLE, actorOf, fromBeat, onTheirOwn, people, pointsOf, synced, toBeat, usualOf } from "./chase-people.mjs";
 import { mayStand, missingOf, moved, valuesFrom } from "./chase-rules.mjs";
 import { turnOf } from "./chase-turn.mjs";
-import { boost, choose, keep, leaveBehind, pursuit, rollFor, save, testWith } from "./chase.mjs";
+import { boost, choose, edit, keep, leaveBehind, pursuit, rollFor, save, setPoints, testWith } from "./chase.mjs";
 import { doesOf } from "./does.mjs";
 import { wholeRow } from "./does-math.mjs";
 import { malusGives, malusOf } from "./malus.mjs";
@@ -58,6 +59,9 @@ const TYPED = /** @type {Partial<Record<string, (c: Contest, typed: {id: string,
   },
   mod: (c, { value }) => rowSet(c, c.up, { mod: int(value) }),
   lead: (c, { id, value }) => leadSet(c, id, int(value)),
+  round: (c, { value }) => roundSet(c, int(value)),
+  made: (c, { value, act }) => madeSet(c, String(act), int(value)),
+  why: (c, { id, value }) => whySet(c, id, /** @type {import("./chase-math.mjs").Why} */ (value)),
   does: (c, { value, act }) => actSet(c, act, { does: /** @type {any} */ (value) }),
   by: (c, { value, act }) => actSet(c, act, { by: int(value) }),
 });
@@ -70,7 +74,7 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     window: { resizable: true, minimizable: true, title: "SOTS-EXTRAS.Pursuit.Chase", icon: "fa-solid fa-person-running" },
     position: opensAt("broad"),
     actions: {
-      editBoard: PursuitApp.#onPen, begin: PursuitApp.#onBegin, saveBeat: PursuitApp.#onSaveBeat, need: PursuitApp.#onNeed, pick: PursuitApp.#onPick, chip: PursuitApp.#onChip, here: PursuitApp.#onHere, out: PursuitApp.#onOut, back: PursuitApp.#onBack, mark: PursuitApp.#onMark, give: PursuitApp.#onGive,
+      editBoard: PursuitApp.#onPen, begin: PursuitApp.#onBegin, saveBeat: PursuitApp.#onSaveBeat, need: PursuitApp.#onNeed, pick: PursuitApp.#onPick, chip: PursuitApp.#onChip, here: PursuitApp.#onHere, out: PursuitApp.#onOut, back: PursuitApp.#onBack, mark: PursuitApp.#onMark, give: PursuitApp.#onGive, unspent: PursuitApp.#onUnspent,
       roll: PursuitApp.#onRoll, point: PursuitApp.#onPoint, special: PursuitApp.#onSpecial, more: PursuitApp.#onMore, modifier: PursuitApp.#onModifier, other: PursuitApp.#onOther, leave: PursuitApp.#onLeave, now: PursuitApp.#onNow,
       stay: PursuitApp.#onStay, ask: PursuitApp.#onAsk, scatter: PursuitApp.#onScatter, broke: PursuitApp.#onBroke, again: PursuitApp.#onAgain, choose: PursuitApp.#onChoose, fight: PursuitApp.#onFight, end: PursuitApp.#onEnd, putAway: PursuitApp.#onPutAway,
     },
@@ -82,9 +86,6 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
 
   /** @type {Contest|null} what the GM sets up, before it starts */
   draft = null;
-
-  /** Whether the GM edits the one under way: its pen. */
-  #pen = false;
 
   /** @type {Beat|null} the beat it was filled in from, or is kept for */
   #beat = null;
@@ -114,7 +115,7 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
 
   /** Whether what is set up can be changed: always before it starts, and with the pen on after. */
   get editing() {
-    return gm() && (Boolean(this.draft) || (this.#pen && !this.now?.over));
+    return gm() && (Boolean(this.draft) || Boolean(this.now?.open));
   }
 
   /** @override */
@@ -330,7 +331,7 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       await this.#draw();
       return true;
     }
-    if (this.draft || name !== "key" || !id) return false;
+    if (this.editing || name !== "key" || !id) return false;
     await testWith(id, value);
     return true;
   }
@@ -345,12 +346,20 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     this.#full = "";
     if ((await this.#onOwn(name, id, value)) || !gm() || !name) return;
     if (name === "other") this.#turn.other = value;
+    else if (name === "points") await this.#onPoints(id, String(el.dataset.act), int(value));
     else if (name === "adds") await this.#onAdds(int(value));
     else if (name.includes(".")) await this.#onRule(name, value);
     else {
       const change = TYPED[name];
       if (change) await this.#change((c) => change(c, { id, value, act: el.dataset.act }));
     }
+  }
+
+  /** What someone has left is their own: it is written there, and shown again from there. */
+  async #onPoints(/** @type {string} */ id, /** @type {string} */ key, /** @type {number} */ n) {
+    const r = this.editing ? this.now?.rows.find((x) => x.id === id) : null;
+    if (r) await setPoints(r, key, n);
+    await this.render();
   }
 
   /** The list opens again with every ability in it. */
@@ -395,7 +404,6 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const d = this.draft;
     if (!d || !gm() || missingOf(d.rules, d.rows)) return;
     this.draft = null;
-    this.#pen = false;
     // whoever is up tests there
     this.changeTab("who", "primary");
     // what is typed until it is kept would be in neither the draft nor the chase
@@ -422,9 +430,9 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
    */
   static async #onPen() {
     if (!gm() || this.draft || this.now?.over) return;
-    this.#pen = !this.#pen;
     this.#held = "";
     this.#full = "";
+    await edit(!this.editing);
     await this.render();
   }
 
@@ -498,11 +506,19 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     }
     const row = this.now?.rows.find((r) => r.id === id);
     if (!row || !this.editing) return;
+    if (mark === "up") {
+      await this.#change((c) => upSet(c, id));
+      return;
+    }
     const key = mark === "sail" || mark === "bolt" ? mark : "skull";
     const on = !row[key];
     await this.#change((c) => tidied(rowSet(c, id, { [key]: on })));
     // being a vehicle is the actor's own, so that every chase opens with it
     if (key === "sail") await actorOf(row)?.setFlag(MODULE_ID, VEHICLE, on);
+  }
+
+  static async #onUnspent(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    if (gm()) await save((c) => (c.open ? unspent(c, String(target.dataset.id)) : c));
   }
 
   /** @this {PursuitApp} */

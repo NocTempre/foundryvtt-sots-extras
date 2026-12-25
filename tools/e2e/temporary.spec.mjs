@@ -130,7 +130,7 @@ test("the party shares temporary ranks for one adventure", { tag: ["@core.224.3"
       return `rgb(${c.rgb.map((/** @type {number} */ x) => Math.round(x * 255)).join(", ")})`;
     });
     for (const icon of await sheet.locator(".sots-temporary .sots-extras-icon").all()) await expect(icon).toHaveCSS("background-color", glass);
-    await expect(rows.nth(0).locator("small")).toHaveText("5 of 7 left");
+    await expect(rows.nth(0).getByText("5 of 7 left", { exact: true })).toBeVisible();
     await expect(rows.nth(1).locator("td").first().locator(".sots-pip")).toHaveCount(2);
     await expect(rows.nth(1).locator("[data-field=group]")).toBeDisabled();
     await sheet.screenshot({ path: "aia-tmp/shots/temporary/hero.png" });

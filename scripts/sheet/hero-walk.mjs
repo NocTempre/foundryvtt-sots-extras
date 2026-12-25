@@ -406,7 +406,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     // the hero keeps one that is not to be picked any more
     const gone = now && !list.some((x) => x.uuid === source) ? [{ uuid: source || String(now.uuid), name: String(now.name), group: "" }] : [];
     const options = [{ uuid: OFF, name: t("Human"), group: "" }, ...gone, ...list].map((x) => ({ id: x.uuid, name: x.name, group: x.group, on: now ? x.uuid === (source || String(now.uuid)) : x.uuid === OFF }));
-    return { runs: runsOf(options), locked: this.#heldAncestry(), forced: this.#forced || (Boolean(now) && !optionOn("ancestries")), off: OFF, gives: now ? givenBy(now.system) : [], design: this.#editing && this.#designs() };
+    return { runs: runsOf(options), locked: this.#heldAncestry(), forced: this.#forced, off: OFF, gives: now ? givenBy(now.system) : [], design: this.#editing && this.#designs() };
   }
 
   /** The step before the first: the hero's Ancestry, and the ways to start, the one picked open on what there is to start from. */

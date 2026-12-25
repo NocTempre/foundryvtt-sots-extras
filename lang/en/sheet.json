@@ -687,7 +687,6 @@
         "attack": "{book}: attacks",
         "talent": "{book}: Talents"
       },
-      "Picture": "Picture: click to change",
       "KindLabel": "Kind",
       "Kind": {
         "special": "Special",

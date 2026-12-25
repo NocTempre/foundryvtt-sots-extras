@@ -371,8 +371,9 @@ export async function goPart(page, at) {
   if (await step.getAttribute("aria-current") !== "step") {
     await expect(step).toHaveAttribute("aria-pressed", "true");
     await dash.locator("[data-action=beatGo]").click();
-  }
+  } else if (await step.evaluate((el) => el.classList.contains("is-out"))) await dash.locator("[data-action=beatGo]").click();
   await expect(step).toHaveAttribute("aria-current", "step");
+  await expect(step).not.toHaveClass(/is-out/u);
   if (pane && pane !== "notes") await drawer(page, pane);
 }
 

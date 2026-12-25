@@ -4,7 +4,7 @@
   <div class="sots-screen-scroll">
 {{#if beat}}
 <div class="sots-screen-beatedit">
-  {{#if beat.away}}<button type="button" class="is-main" data-action="beatGo"><i class="fa-solid fa-person-walking" inert></i> {{localize "SOTS-EXTRAS.Foci.GoHere"}}</button>{{/if}}
+  {{#if (or beat.away beat.out)}}<button type="button" class="is-main" data-action="beatGo"><i class="fa-solid fa-person-walking" inert></i> {{localize "SOTS-EXTRAS.Foci.GoHere"}}</button>{{/if}}
   {{#if beat.place}}<button type="button" data-action="beatShow" aria-pressed="{{#if beat.shown}}true{{else}}false{{/if}}" data-tooltip="{{#if beat.shown}}{{localize "SOTS-EXTRAS.Foci.HideHint"}}{{else}}{{localize "SOTS-EXTRAS.Foci.ShowHint"}}{{/if}}"><i class="fa-solid {{#if beat.shown}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i> {{#if beat.shown}}{{localize "SOTS-EXTRAS.Foci.Hide"}}{{else}}{{localize "SOTS-EXTRAS.Foci.Show"}}{{/if}}</button>{{/if}}
   {{#if editing}}
   <div class="sots-beat-fields">

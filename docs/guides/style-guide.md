@@ -33,6 +33,7 @@ from the shared parts below.
 | Points to spend, a foe's included | The stack: `stackHtml` in `scripts/sheet/stack.mjs`, `pointsRow` on a board; the party's own in `scripts/sheet/refresh-stack.mjs` | Wherever a window shows or asks for points, in that pool's colour; a number box may stand beside it (`stackField` in `scripts/sheet/board-parts.mjs`), never in its place. + and − change the pile, a click on the pile rolls |
 | A value taken from a table | The pick list: `pickField` in `scripts/pick.mjs` | Off first, Custom with its own name and number last |
 | A roll | A click rolls, a right click opens the board: `scripts/sheet/board-parts.mjs` | The card shows every value that went in; the board lets each be changed, for one roll or saved |
+| A control that can't be changed now | The lock: `{{#sotsLock}}` in a template, `lockHtml` or, for lines of a pick list, `hold` in `scripts/locks.mjs` | The same control in the same place, greyed, its answer still marked, a few words of why beside it. The GM changes it with a right click or its lock; it then says “by hand”, and the same button puts it back |
 | Threshold, Armor and Grit | `.sots-statbox` | The sheet's box, everywhere |
 | An icon | `sotsIcon` in a template, `iconHtml` in a script | From the row's own icon in the tables, on a disc of its colour with a line in the text colour; without the disc (`bare=true`) where the ground is that colour already |
 | Anything of a foe a player might see | `seesFoe` in `scripts/rules/sees.mjs` | Ask it before drawing |

@@ -126,7 +126,9 @@ export function settle(/** @type {HTMLSelectElement} */ list) {
     const { held } = line.dataset;
     if (held === undefined && line.dataset.words === undefined) continue;
     line.dataset.words ??= line.label;
-    line.label = held === undefined ? line.dataset.words : t("Line", { name: line.dataset.words, why: held });
+    const says = held === undefined ? line.dataset.words : t("Line", { name: line.dataset.words, why: held });
+    if (line instanceof HTMLOptionElement) line.text = says;
+    else line.label = says;
     line.disabled = held !== undefined && !open;
   }
   list.parentElement?.querySelector(":scope > .sots-lock-after")?.remove();

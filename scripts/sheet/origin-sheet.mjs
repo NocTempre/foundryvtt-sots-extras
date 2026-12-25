@@ -138,6 +138,12 @@ export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     return t(`Title.${(this.#draft ?? /** @type {any} */ (this.document).system).kind}`);
   }
 
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    const { name, kind } = this.#now;
+    return { name, typed: this.isEditable, who: this.isEditable ? "" : t(`Kind.${kind}`) };
+  }
+
   /** @override */
   _configureRenderOptions(/** @type {any} */ options) {
     super._configureRenderOptions(options);
@@ -268,6 +274,14 @@ export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   /** Whether an offer's words hold what is looked for. */
   #finds(/** @type {string} */ says) {
     return says.toLocaleLowerCase().includes(this.#show.find.trim().toLocaleLowerCase());
+  }
+
+  /** @override */
+  async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onFirstRender(context, options);
+    this.element.querySelector(":scope > .window-header")?.addEventListener("change", (/** @type {Event} */ event) => {
+      void this.#onChange(/** @type {HTMLInputElement} */ (event.target));
+    });
   }
 
   /** @override */

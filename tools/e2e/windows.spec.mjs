@@ -1,27 +1,46 @@
 /**
  * Every window's frame, held to the style guide: the colour of what it is
  * about, a title that can be read on it, close at the end of the title bar, a
- * corner to size it by, and its buttons in reach however short it is made.
+ * corner to size it by, and every page of it whole, with no scroll bar, at the
+ * size it opens at and at its smallest: only a list with no natural end, which
+ * its template marks, scrolls.
  * Foundry's journal is held to it too.
  * Invented names and numbers; all it made is deleted.
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
+import { notWhole } from "./whole.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 
 const SHOTS = "aia-tmp/shots/windows";
 const NAME = "sots-extras windows check";
 const JOURNAL = `${NAME} journal`;
-/** Foundry's smallest screen, a window made as short as a user may drag it, and the smallest target. */
+/** Foundry's smallest screen, and the smallest target. */
 const SCREEN = { width: 1366, height: 768 };
-const SHORT = 360;
 const TARGET = 24;
+
+/** The windows that are not laid out here: Foundry's journal has its own pages. */
+const FOUNDRYS = ["journal"];
 
 /** @typedef {{hero: string, foe: string}} Ids */
 /** What opens each window, in the GM's page, and the colour its frame takes: a name in styles/values.css. */
 const WINDOWS = /** @type {Record<string, {subject: string, open: (ids: Ids) => unknown}>} */ ({
   hero: { subject: "frame-hero", open: ({ hero }) => /** @type {any} */ (game).actors.get(hero).sheet.render({ force: true }) },
   foe: { subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.render({ force: true }) },
+  notes: { subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.open("notes") },
+  party: { subject: "frame-hero", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/party-sheet.mjs"))).openParty() },
+  clue: { subject: "c-bar", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check clue").sheet.render({ force: true }) },
+  item: { subject: "c-bar", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check attack").sheet.render({ force: true }) },
+  origin: { subject: "frame-ancestry", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check owlfolk").sheet.render({ force: true }) },
+  importer: { subject: "c-bar", open: async () => {
+    const { ImporterApp } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/importer/importer.mjs"));
+    await new ImporterApp().render({ force: true });
+  } },
+  manager: { subject: "c-bar", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/dashboard/clue-manager.mjs"))).openClueManager(1) },
+  picture: { subject: "c-bar", open: async ({ hero }) => {
+    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/art-picker.mjs"));
+    void it.pickPortrait(/** @type {any} */ (game).actors.get(hero));
+  } },
   journal: { subject: "c-bar", open: () => /** @type {any} */ (game).journal.getName("sots-extras windows check journal").sheet.render({ force: true }) },
   rules: { subject: "c-bar", open: () => {
     const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.rules");
@@ -99,7 +118,7 @@ function frameOf(el) {
   };
   const bar = seen(backgroundColor);
   const near = (/** @type {string} */ name) => asked(name).every((v, i) => Math.abs(v - (bar[i] ?? 0)) <= 2);
-  const takes = ["frame-hero", "frame-foe", "c-bar", "frame-health"].filter((name) => near(name));
+  const takes = ["frame-hero", "frame-foe", "frame-ancestry", "c-bar", "frame-health"].filter((name) => near(name));
   const own = getComputedStyle(el).getPropertyValue("--sots-extras-frame-own") !== "" && near("frame-own") ? ["group"] : [];
   probe.remove();
   const box = el.getBoundingClientRect();
@@ -205,65 +224,33 @@ function easyToMiss(el) {
   return [...new Set(small.filter((one) => seen.some((other) => near(one, other))).map(({ at, box }) => `${at.tagName.toLowerCase()}.${at.className} ${Math.round(box.width)}x${Math.round(box.height)}`))];
 }
 
+/** The pages of a window, by the tabs that turn to them: none for a window of one page. */
+const pagesOf = (/** @type {Element} */ el) => {
+  const tabs = [...el.querySelectorAll(".sots-tabs a")];
+  const inner = (/** @type {Element} */ a) => tabs.filter((b) => b.getAttribute("data-group") === a.getAttribute("data-tab"));
+  const at = (/** @type {Element} */ a) => `.sots-tabs [data-group="${a.getAttribute("data-group")}"][data-tab="${a.getAttribute("data-tab")}"]`;
+  return tabs.filter((a) => a.getAttribute("data-group") === "primary" && !a.matches("[aria-disabled=true]")).flatMap((a) => (inner(a).length > 0 ? inner(a).map((b) => [at(a), at(b)]) : [[at(a)]]));
+};
+
 /**
- * The pages of a window that make its user scroll through controls: more
- * than the page shows, with a control past its end.
- * @param {Element} el
+ * Turns to every page of an open window, and checks that each stands whole there.
+ * @param {import("@playwright/test").Locator} win
+ * @param {string} when
  */
-function scrollsThrough(el) {
-  const content = /** @type {HTMLElement} */ (el.querySelector(":scope > .window-content"));
-  const controls = [...content.querySelectorAll("button, input, select, textarea, multi-select")].filter((at) => at.checkVisibility());
-  const past = (/** @type {Element} */ at) => {
-    for (let up = at.parentElement; up && up !== el; up = up.parentElement) {
-      if (["auto", "scroll"].includes(getComputedStyle(up).overflowY) && at.getBoundingClientRect().bottom > up.getBoundingClientRect().bottom + 1) return true;
+async function checkPages(win, when) {
+  const pages = await win.evaluate(pagesOf);
+  for (const turns of pages.length > 0 ? pages : [[]]) {
+    for (const tab of turns) {
+      const link = win.locator(tab).first();
+      await link.click();
+      await expect(link).toHaveClass(/active/u);
     }
-    return false;
-  };
-  return controls.filter((at) => past(at)).map((at) => at.getAttribute("name") ?? at.id);
+    await expect.soft.poll(() => win.evaluate(notWhole), { message: `${when}, page ${turns.at(-1) ?? "one"}: it stands whole`, timeout: 3000 }).toEqual([]);
+    expect.soft(await win.evaluate(strayFields), `${when}, page ${turns.at(-1) ?? "one"}: its fields are light and clear of the corner`).toEqual([]);
+  }
 }
 
-test("a window's form fits its pages, with nothing to scroll through", async ({ gm }) => {
-  await gm.setViewportSize(SCREEN);
-  try {
-    await gm.evaluate(async (name) => {
-      const Items = /** @type {any} */ (foundry).documents.Item;
-      await Items.createDocuments([{ name: `${name} clue`, type: "sots-extras.clue" }, { name: `${name} attack`, type: "sots-extras.ability", system: { kind: "attack" } }]);
-    }, NAME);
-    for (const [what, tabs] of Object.entries({ clue: 3, attack: 2, style: 1 })) {
-      const id = await gm.evaluate(async ([name, kind]) => {
-        const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.style");
-        const app = kind === "style" ? new Window() : /** @type {any} */ (game).items.getName(`${name} ${kind}`).sheet;
-        await app.render({ force: true });
-        return app.id;
-      }, /** @type {const} */ ([NAME, what]));
-      const win = gm.locator(`[id="${id}"]`);
-      const pages = win.locator(".sots-tabs a");
-      // of the Style window's pages only the shapes are a form: the others are lists of colours
-      const turned = what === "style" ? [win.locator(".sots-tabs [data-tab=shapes]")] : await pages.all();
-      expect(turned).toHaveLength(tabs);
-      for (const [n, page] of turned.entries()) {
-        await page.click();
-        await expect(page).toHaveClass(/active/u);
-        // the page that is open looks open
-        const [now, others] = await win.locator(".sots-tabs").evaluate((nav) => {
-          const fill = (/** @type {Element} */ el) => getComputedStyle(el).backgroundColor;
-          return [fill(/** @type {Element} */ (nav.querySelector("a.active"))), [...nav.querySelectorAll("a:not(.active)")].map((el) => fill(el))];
-        });
-        expect(others, `${what}, page ${n + 1}`).not.toContain(now);
-        await win.screenshot({ path: `${SHOTS}/${what}-page-${n + 1}.png` });
-        expect.soft(await win.evaluate(scrollsThrough), `${what}, page ${n + 1}`).toEqual([]);
-        expect.soft(await win.evaluate(strayFields), `${what}, page ${n + 1}: its fields are light and clear of the corner`).toEqual([]);
-      }
-      await gm.evaluate((k) => /** @type {any} */ (foundry).applications.instances.get(k)?.close({ animate: false }), id);
-    }
-  } finally {
-    await gm.evaluate(async (name) => {
-      for (const item of /** @type {any} */ (game).items.filter((/** @type {any} */ x) => x.name.startsWith(name))) await item.delete();
-    }, NAME);
-  }
-});
-
-test("every window wears the one frame, in the colour of what it is about", async ({ gm, player }) => {
+test("every window wears the one frame, in the colour of what it is about", { tag: ["@antagonist.whole-pages.8"] }, async ({ gm, player }) => {
   test.setTimeout(600_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   await gm.setViewportSize(SCREEN);
@@ -276,6 +263,8 @@ test("every window wears the one frame, in the colour of what it is about", asyn
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", { chaseTest: 4, airTest: 4, airHeld: 3, airDazed: 2, tables: { difficulty: [{ n: 3, name: "Mild" }, { n: 4, name: "Fair" }] } }));
     await gm.evaluate(async (name) => {
       const said = Array.from({ length: 30 }, () => "words of an example").join(" ");
+      const its = name.replace(/ journal$/u, "");
+      await /** @type {any} */ (foundry).documents.Item.createDocuments([{ name: `${its} clue`, type: "sots-extras.clue" }, { name: `${its} attack`, type: "sots-extras.ability", system: { kind: "attack", ability: "warfare" } }, { name: `${its} owlfolk`, type: "sots-extras.origin", system: { kind: "ancestry", abilities: ["vigilance", "skulduggery"], stands: ["Ears that turn", ""], forbidden: ["servility"] } }]);
       await /** @type {any} */ (foundry).documents.JournalEntry.createDocuments([{ name, categories: [{ name: "Places" }], pages: ["Harbour", "Market"].map((page) => ({ name: `Example ${page}`, type: "text", text: { content: `<p>${said}</p><h2>Example heading</h2><table><thead><tr><th>Who</th><th>Rank</th></tr></thead><tbody><tr><td>Porter</td><td>2</td></tr><tr><td>Clerk</td><td>3</td></tr></tbody></table>` } })) }]);
     }, JOURNAL);
     for (const [name, { subject, open }] of Object.entries(WINDOWS)) {
@@ -288,6 +277,8 @@ test("every window wears the one frame, in the colour of what it is about", asyn
         const win = gm.locator(`[id="${id}"]`);
         await expect.poll(async () => (await win.evaluate(frameOf)).fits, "it opens inside the screen").toBe(true);
         const frame = await win.evaluate(frameOf);
+        // a button that has just turned its colour is still on its way there
+        await win.evaluate((el) => Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)));
         await win.screenshot({ path: `${SHOTS}/${name}.png` });
         expect.soft(await win.evaluate(hardToRead), `${name}: every word and icon can be read`).toEqual([]);
         expect.soft(await win.evaluate(easyToMiss), `${name}: every control is big enough, or stands clear of the next`).toEqual([]);
@@ -297,8 +288,13 @@ test("every window wears the one frame, in the colour of what it is about", asyn
         expect.soft([frame.last, frame.small, frame.repeated], `${name}: close is last, every button is big enough, and the head is in the bar alone`).toEqual(["close", [], 0]);
         expect.soft(frame.most, `${name}: it opens no larger than the most a window may`).toBe(true);
         expect.soft(frame.grip, `${name}: the corner that sizes it`).toBeGreaterThanOrEqual(TARGET);
-        await gm.evaluate(([k, height]) => /** @type {any} */ (foundry).applications.instances.get(k).setPosition({ height }), /** @type {const} */ ([id, SHORT]));
-        await win.screenshot({ path: `${SHOTS}/${name}-short.png` });
+        if (!FOUNDRYS.includes(name)) {
+          await checkPages(win, `${name} as it opens`);
+          // as small as a user can drag it: the frame holds it at its least, page by page
+          await gm.evaluate((k) => /** @type {any} */ (foundry).applications.instances.get(k).setPosition({ width: 1, height: 1 }), id);
+          await checkPages(win, `${name} at its smallest`);
+          await win.screenshot({ path: `${SHOTS}/${name}-small.png` });
+        }
         expect.soft((await win.evaluate(frameOf)).cutOff, `${name}: its buttons stay in reach`).toEqual([]);
         await gm.evaluate((k) => /** @type {any} */ (foundry).applications.instances.get(k)?.close({ animate: false }), id);
       });
@@ -306,6 +302,7 @@ test("every window wears the one frame, in the colour of what it is about", asyn
   } finally {
     await gm.evaluate(async (name) => {
       for (const entry of /** @type {any} */ (game).journal.filter((/** @type {any} */ x) => x.name === name)) await entry.delete();
+      for (const item of /** @type {any} */ (game).items.filter((/** @type {any} */ x) => x.name.startsWith(name.replace(/ journal$/u, "")))) await item.delete();
     }, JOURNAL);
     await strikeFight(gm, player, ids);
   }

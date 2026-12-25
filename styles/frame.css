@@ -166,6 +166,147 @@
   color: inherit;
 }
 
+/* its picture and its name (scripts/bar.mjs): the title then stays for a screen reader alone, and the icon gives way to the picture */
+.sots-extras.application > .window-header > .sots-bar {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--sots-extras-space-6);
+  min-width: 0;
+  margin-inline-end: 2rem; /* bare bar to move the window by, however long the name */
+}
+
+.sots-extras.application > .window-header:is(:has(> .sots-bar > .sots-bar-name), :has(> .title)) > .window-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.sots-extras.application > .window-header:has(> .sots-bar > .sots-bar-picture)::before {
+  display: none;
+}
+
+/* the picture whole, while its small one is pointed at */
+.sots-extras.sots-bar-whole img {
+  display: block;
+  max-width: 16rem;
+  max-height: 20rem;
+  border: 0;
+}
+
+.sots-extras.application > .window-header .sots-bar-picture {
+  flex: none;
+  width: var(--sots-extras-bar-picture, 1.75rem);
+  height: var(--sots-extras-bar-picture, 1.75rem);
+  padding: 0;
+  border: 0;
+  border-radius: var(--sots-extras-corner-2);
+  background: none;
+}
+
+.sots-extras.application > .window-header button.sots-bar-picture {
+  outline: 1px solid currentcolor;
+}
+
+.sots-extras.application > .window-header button.sots-bar-picture:is(:hover, :focus-visible) {
+  outline-width: 2px;
+}
+
+.sots-extras.application > .window-header .sots-bar-picture img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: top;
+}
+
+.sots-extras.application > .window-header :is(.sots-bar-name, .title) {
+  flex: 0 1 auto;
+  overflow: hidden;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 var(--sots-extras-text-18)/1.4 var(--sots-extras-title-face, var(--sots-extras-display));
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sots-extras.application > .window-header input:is(.sots-bar-name, .title) {
+  min-width: 6rem;
+  field-sizing: content;
+}
+
+.sots-extras.application > .window-header input:is(.sots-bar-name, .title):enabled {
+  border-bottom: var(--sots-extras-size-line-thin) solid currentcolor;
+  border-radius: 0;
+}
+
+.sots-extras.application > .window-header input:is(.sots-bar-name, .title):focus {
+  outline: none;
+  border-bottom-width: 2px;
+  box-shadow: none;
+}
+
+.sots-extras.application > .window-header .sots-bar-who {
+  overflow: hidden;
+  flex-shrink: 9999;
+  font: italic 400 var(--sots-extras-text-16)/1.4 var(--sots-extras-serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sots-extras.application > .window-header > .header-control:focus-visible {
+  outline: 2px solid currentcolor;
+}
+
+/* The scene bar, of what has no single body: a taller bar, with a scene across it once one is picked, and its name on a strip of the bar's own colour at the foot */
+.sots-extras.application.has-scene-bar:not(.minimized, .minimizing) > .window-header {
+  --sots-extras-bar-picture: 2.75rem;
+
+  flex: none;
+  align-items: flex-start;
+  height: auto;
+  min-height: 3.75rem;
+  padding-block: var(--sots-extras-space-6);
+}
+
+.sots-extras.application.has-scene-bar:not(.minimized, .minimizing) > .window-header > .sots-bar {
+  align-self: flex-end;
+}
+
+.sots-extras.application.has-scene-bar:not(.minimized, .minimizing) > .window-header .sots-bar-name {
+  font-size: var(--sots-extras-text-26);
+}
+
+.sots-extras.application.has-scene:not(.minimized, .minimizing) > .window-header {
+  position: relative;
+  min-height: 8rem;
+  background: var(--sots-extras-scene) center / cover, var(--sots-extras-banner);
+}
+
+.sots-extras.application.has-scene:not(.minimized, .minimizing) > .window-header > .sots-bar {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: var(--sots-extras-space-6) var(--sots-extras-space-8);
+  background: var(--sots-extras-banner);
+  color: var(--sots-extras-on-banner);
+}
+
+.sots-extras.application.has-scene:not(.minimized, .minimizing) > .window-header > .header-control:not([aria-pressed="true"]) {
+  opacity: 1;
+  background: var(--sots-extras-banner);
+  color: var(--sots-extras-on-banner);
+}
+
 /* the one switch that turns editing on: filled while it is */
 .sots-extras.application > .window-header > .header-control[aria-pressed] {
   order: 1;
@@ -175,10 +316,6 @@
   border-radius: var(--sots-extras-corner-2);
   background: var(--sots-extras-on-banner);
   color: var(--sots-extras-banner);
-}
-
-.sots-extras.application > .window-header > .header-control:focus-visible {
-  outline: 2px solid currentcolor;
 }
 
 /* The page */
@@ -237,7 +374,7 @@
 }
 
 /* the last button and the last list stand clear of the corner that sizes the window */
-.sots-extras.application > .window-content .form-footer {
+.sots-extras.application > .window-content :is(.form-footer, .sots-design-foot) {
   margin-right: var(--sots-extras-space-16);
 }
 

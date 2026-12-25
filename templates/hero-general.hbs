@@ -1,7 +1,7 @@
 <div class="sots-general-wrap">
   <h2 class="sots-banner">{{sotsIcon group="General" bare=true}}General Abilities</h2>
   <div class="sots-box sots-general sots-list" data-category="General" data-type="generalAbility"{{#if colors.general}} style="--sots-extras-dot: {{colors.general}}"{{/if}}>
-    <div class="sots-rows">
+    <div class="sots-rows" data-endless>
     {{#each general}}
     <div class="sots-grow-row" data-item-id="{{id}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
       <span class="sots-handle draggable" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>

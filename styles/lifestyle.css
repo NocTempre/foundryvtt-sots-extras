@@ -111,7 +111,7 @@
   min-width: 0;
 }
 
-.sots-extras .sots-life-row input[type="number"] {
+.sots-extras .sots-life-row input[type="number"]:not(.sots-stack-n) {
   flex: none;
   width: 3.25rem;
   text-align: center;

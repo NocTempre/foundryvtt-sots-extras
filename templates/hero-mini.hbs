@@ -1,19 +1,15 @@
 <section class="sots-hero-mini">
   <header class="sots-mini-head">
-    <img class="sots-mini-img" src="{{actor.img}}" alt="">
-    <div class="sots-mini-who">
-      <b class="sots-mini-heroname">{{actor.name}}</b>
-      <div class="sots-mini-tracks" role="group" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Tracks'}}">
-        {{#each tracks}}
-        <div class="sots-mini-track is-{{key}}" data-item-id="{{id}}" data-shades="{{key}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
-          <b class="sots-mini-name">{{name}}</b>
-          <span class="sots-mini-band"><span class="sots-mini-word">{{band}}</span>{{#each bands}}<span class="sots-mini-word" aria-hidden="true">{{this}}</span>{{/each}}</span>
-          <button type="button" class="sots-mini-step" data-action="step" data-step="-1" aria-label="{{name}} −1">−</button>
-          <button type="button" class="sots-mini-step" data-action="step" data-step="1" aria-label="{{name}} +1">+</button>
-          <span class="sots-bubbles" role="img" aria-label="{{name}} {{pool}}">{{#each bubbles}}<i class="sots-bubble {{#if last}}is-last{{/if}} {{#if empty}}is-empty{{/if}}" data-band="{{band}}">{{#if last}}{{n}}{{/if}}</i>{{/each}}</span>
-        </div>
-        {{/each}}
+    <div class="sots-mini-tracks" role="group" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Tracks'}}">
+      {{#each tracks}}
+      <div class="sots-mini-track is-{{key}}" data-item-id="{{id}}" data-shades="{{key}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
+        <b class="sots-mini-name">{{name}}</b>
+        <span class="sots-mini-band"><span class="sots-mini-word">{{band}}</span>{{#each bands}}<span class="sots-mini-word" aria-hidden="true">{{this}}</span>{{/each}}</span>
+        <button type="button" class="sots-mini-step" data-action="step" data-step="-1" aria-label="{{name}} −1">−</button>
+        <button type="button" class="sots-mini-step" data-action="step" data-step="1" aria-label="{{name}} +1">+</button>
+        <span class="sots-bubbles" role="img" aria-label="{{name}} {{pool}}">{{#each bubbles}}<i class="sots-bubble {{#if last}}is-last{{/if}} {{#if empty}}is-empty{{/if}}" data-band="{{band}}">{{#if last}}{{n}}{{/if}}</i>{{/each}}</span>
       </div>
+      {{/each}}
     </div>
     {{#if gm}}
     <div class="sots-statbox">

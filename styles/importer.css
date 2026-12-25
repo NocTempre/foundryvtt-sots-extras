@@ -314,7 +314,8 @@
 
 .sots-extras.sots-importer [data-state="done"] .sots-importer-dot {
   border-style: solid;
-  background: var(--sots-extras-ink);
+  border-color: var(--sots-extras-c-good);
+  background: var(--sots-extras-c-good);
 }
 
 .sots-extras.sots-importer [data-state="failed"] .sots-importer-dot {
@@ -388,7 +389,6 @@
 .sots-extras.sots-importer .sots-importer-list {
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   background: var(--sots-extras-c-leaf);
   list-style: none;
 }
@@ -498,8 +498,6 @@
 /* the whole page fits its column; the box sits in shares of it */
 .sots-extras.sots-importer .sots-importer-sheet {
   flex: 1;
-  min-height: 0;
-  overflow: auto;
 }
 
 .sots-extras.sots-importer .sots-importer-paper {
@@ -530,7 +528,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--sots-extras-space-3);
-  overflow-y: auto;
   padding: var(--sots-extras-space-6);
   background: var(--sots-extras-c-leaf);
 }
@@ -573,8 +570,6 @@
 
 .sots-extras.sots-importer .sots-importer-article {
   flex: 1;
-  overflow-y: auto;
-  min-height: 0;
   padding: var(--sots-extras-space-12) var(--sots-extras-space-16);
   background: var(--sots-extras-c-leaf);
   font-size: var(--sots-extras-text-14);

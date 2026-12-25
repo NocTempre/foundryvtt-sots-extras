@@ -185,6 +185,11 @@ export class OfficialRead extends RedrawsParts(HandlebarsApplicationMixin(Applic
     return t("Ticked", { n: rows.filter((r) => r.on).length, of: rows.length });
   }
 
+  /** What its title bar shows (scripts/bar.mjs). */
+  get bar() {
+    return { who: this.#picks && !this.#read ? "" : String(this.#actor.name) };
+  }
+
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);
@@ -197,11 +202,9 @@ export class OfficialRead extends RedrawsParts(HandlebarsApplicationMixin(Applic
     const [doubt, sure] = [rows.filter((r) => r.doubt), rows.filter((r) => !r.doubt)];
     return {
       ...context,
-      name: this.#picks && !this.#read ? "" : this.#actor.name,
       heroes: this.#heroes(),
       code: this.#code,
       read: Boolean(this.#read),
-      head: this.#read ? t(code ? "CodeHead" : "ReadHead") : t("ReadOnto"),
       says: t(code ? "CodeSays" : "SheetSays"),
       busy: this.#busy,
       status: this.#status,

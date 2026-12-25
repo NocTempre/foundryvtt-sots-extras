@@ -13,27 +13,6 @@
   gap: var(--sots-extras-space-8);
 }
 
-.sots-extras .sots-official-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--sots-extras-space-4) var(--sots-extras-space-24);
-  font-variant: normal;
-  letter-spacing: normal;
-}
-
-.sots-extras .sots-official-head h2 {
-  margin: 0;
-  border: 0;
-  color: inherit;
-  font: 400 var(--sots-extras-text-22) var(--sots-extras-display);
-}
-
-.sots-extras .sots-official-head span {
-  font-style: italic;
-  font-weight: 400;
-}
-
 .sots-extras .sots-official-columns {
   display: grid;
   flex: 1;
@@ -47,7 +26,6 @@
   align-self: start;
   max-height: 100%;
   margin: 0;
-  overflow: auto;
 }
 
 .sots-extras .sots-official-page img {
@@ -69,9 +47,7 @@
 }
 
 .sots-extras .sots-official-side {
-  min-height: 0;
   padding-right: var(--sots-extras-space-8);
-  overflow-y: auto;
 }
 
 .sots-extras.sots-official h3 {
@@ -369,7 +345,6 @@
   max-height: 22rem;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 

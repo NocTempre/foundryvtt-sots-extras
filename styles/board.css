@@ -745,7 +745,6 @@
 }
 
 .sots-extras.sots-advancing .sots-rise-list {
-  overflow-y: auto;
   max-height: 15rem;
   scrollbar-gutter: stable;
 }

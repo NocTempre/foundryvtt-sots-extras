@@ -5,7 +5,7 @@
  * Maneuver; then the traps a book's import made. Made-up names and numbers;
  * all it made is deleted.
  */
-import { bring, expect, test } from "./fixtures.mjs";
+import { bring, expect, test, toPageOf } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const NAME = "sots-extras by hand";
@@ -41,11 +41,13 @@ test("a trap written by hand strikes, is dodged and is looked for, and a weapon 
       await sheet.locator("[name='system.stats.stealth']").fill("-2");
       await sheet.locator("[name='system.stats.stealth']").press("Tab");
       for (const [i, ability] of ["warfare", "sorcery", "sway"].entries()) {
+        await toPageOf(sheet.locator("[data-add-attack]"));
         await sheet.locator("[data-add-attack]").selectOption(ability);
         await expect(sheet.locator(".sots-foe-attack")).toHaveCount(i + 1);
       }
       const notes = sheet.locator("[name='system.notes']");
       if (!(await notes.count())) await sheet.locator("[data-action=notes]").click();
+      await toPageOf(notes);
       await notes.fill("A rank of Skulduggery takes out its made-up pin.");
       await notes.press("Tab");
       await expect.poll(trap).toEqual({ none: { health: true, morale: true }, stealth: -2, notes: "A rank of Skulduggery takes out its made-up pin.", attacks: ["sorcery", "sway", "warfare"] });

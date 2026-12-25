@@ -10,39 +10,8 @@
 
 .sots-extras .sots-party-page {
   flex: 1;
-  overflow: auto;
-  min-height: 0;
+  overflow-y: auto;
   scrollbar-gutter: stable;
-}
-
-.sots-extras .sots-party-shape {
-  display: flex;
-  align-items: center;
-  gap: var(--sots-extras-space-12);
-  padding: var(--sots-extras-space-6) var(--sots-extras-space-12);
-}
-
-.sots-extras .sots-party-shape img {
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 0;
-  object-fit: cover;
-  cursor: pointer;
-}
-
-.sots-extras .sots-party-shape label {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--sots-extras-space-8);
-}
-
-.sots-extras .sots-party-shape input {
-  flex: 1;
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
-  border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-cream);
-  color: var(--sots-extras-text);
 }
 
 .sots-extras .sots-party-group .sots-extras-icon {
@@ -110,7 +79,6 @@
   text-align: left;
 }
 
-.sots-extras .sots-party-shape button,
 .sots-extras .sots-party-page button {
   all: unset;
   cursor: pointer;
@@ -285,7 +253,6 @@
   border-top: 0;
 }
 
-.sots-extras .sots-party-shape button:focus-visible,
 .sots-extras .sots-party-page button:focus-visible {
   outline: 2px solid var(--sots-extras-focus);
   outline-offset: 1px;

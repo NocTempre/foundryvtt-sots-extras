@@ -1,0 +1,114 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A foe with sixteen specials and five attacks: the buttons that add one are pushed out of sight.",
+    "state": "flaw",
+    "test": "tools/e2e/whole-pages.spec.mjs",
+    "failed": "[data-action=addSpecial] while editing: expected in viewport, received viewport ratio 0"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "The Party's Abilities page cuts a long list off at the window's edge.",
+    "state": "declined",
+    "reason": "The abilities are a list with no natural end, since the GM may add to them, so that list scrolls by itself, its heads in place."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "A window made as small as it goes on a short page cuts off a taller page.",
+    "state": "holds",
+    "tried": "tools/e2e/whole-pages.spec.mjs: made smallest on Lifestyle, then each of the hero's pages in turn; the frame grows to each."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A window at the screen's lower edge grows past it when a taller page is opened.",
+    "state": "holds",
+    "tried": "tools/e2e/whole-pages.spec.mjs: the hero's sheet dragged to the lower edge, then each page in turn; all of the window stays on the screen."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "A tough foe (Health 150, Morale 100, a pool of 40) is taller than the screen.",
+    "state": "flaw",
+    "test": "tools/e2e/whole-pages.spec.mjs",
+    "failed": "in play, the page stands whole: expected [], received [\"section.window-content hides 175\"]"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Ten effects on a hero push the General page past its window.",
+    "state": "holds",
+    "tried": "tools/e2e/whole-pages.spec.mjs: ten effects with long names; the page stands whole at its smallest."
+  },
+  {
+    "n": 7,
+    "kind": "misread",
+    "case": "The best things in life end at the edge of their box, and nobody sees that there are more.",
+    "state": "holds",
+    "tried": "tools/e2e/whole-pages.spec.mjs: the last of six is reached by the keyboard and comes whole into sight; the list shows its scroll bar, which the pictures left out."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Rules values: every changed value adds a line, and the page grows past its window.",
+    "state": "flaw",
+    "test": "tools/e2e/windows.spec.mjs",
+    "failed": "rules as it opens: expected [], received a page cut off, \"div.sots-rules-pages hides 283\""
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "The largest letters and thickest lines the Style window offers leave no window whole.",
+    "state": "declined",
+    "reason": "The window grows as far as the screen allows, and past that the page scrolls: a control in reach by scrolling is better than one cut off."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Words half typed are lost when the page turns or the pen is let go.",
+    "state": "holds",
+    "tried": "tools/e2e/whole-pages.spec.mjs: notes half typed as the pen is let go, and a number half typed as the page turns; both are kept."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "A player who may open a foe's sheet reads the GM's notes on its Notes page.",
+    "state": "holds",
+    "tried": "tools/e2e/sees.spec.mjs, and the template draws them for a GM alone."
+  },
+  {
+    "n": 12,
+    "kind": "misread",
+    "case": "The eye on a foe's sheet has no word, so nobody knows what the players see.",
+    "state": "flaw",
+    "test": "tools/e2e/whole-pages.spec.mjs",
+    "failed": ".sots-foe-seen-word: expected visible, received no such element (one test for cases 12, 13 and 15; it stops at this, its first check)"
+  },
+  {
+    "n": 13,
+    "kind": "misread",
+    "case": "What can be dragged from a designer has a dashed edge, which elsewhere says that nothing is there.",
+    "state": "flaw",
+    "test": "tools/e2e/whole-pages.spec.mjs",
+    "failed": ".sots-foe-seen-word: expected visible, received no such element (one test for cases 12, 13 and 15; it stops at this, its first check); the edge was drawn dashed"
+  },
+  {
+    "n": 14,
+    "kind": "misread",
+    "case": "The import report marks what came in well with a dark red dot, as if it had failed.",
+    "state": "flaw",
+    "test": "tools/e2e/articles.spec.mjs",
+    "failed": "what came in well is marked in the colour of good news: expected \"rgb(82, 110, 87)\", received \"rgb(108, 31, 23)\""
+  },
+  {
+    "n": 15,
+    "kind": "misread",
+    "case": "The Style window's buttons are grey, and nothing says why.",
+    "state": "flaw",
+    "test": "tools/e2e/whole-pages.spec.mjs",
+    "failed": ".sots-foe-seen-word: expected visible, received no such element (one test for cases 12, 13 and 15; it stops at this, its first check); the line beside the buttons was empty"
+  }
+]

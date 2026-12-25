@@ -3,7 +3,7 @@
  * by the GM with addresses of web pages alone; and lines copied off a page
  * brought into a Rollable Table, which is the same as one typed in Foundry.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 import { hands } from "./hand/hands.mjs";
 import { differences, look } from "./hand/look.mjs";
 import { MADE_FOE } from "./made-foe.mjs";
@@ -178,6 +178,7 @@ test("a foe pasted from the foe builder is the same as one typed on a foe sheet"
     for (const item of want.items.filter((/** @type {any} */ i) => i.system.kind === "attack")) {
       const rows = win.locator(".sots-foe-attack");
       const n = await rows.count();
+      await toPageOf(win.locator("[data-add-attack]"));
       await win.locator("[data-add-attack]").selectOption(item.system.ability);
       await expect(rows).toHaveCount(n + 1);
       const cell = (/** @type {string} */ name) => rows.nth(n).locator(`[data-item-field="${name}"]`);

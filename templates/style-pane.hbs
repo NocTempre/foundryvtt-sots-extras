@@ -31,12 +31,13 @@
   {{> sides ../marks}}
   {{else if (eq id "paper")}}
   {{> sides ../pages}}
+  {{else if (eq id "pictures")}}
   <fieldset>
     <legend>{{localize "SOTS-EXTRAS.Style.Group.pictures"}}</legend>
     <div class="sots-style-pictures">
       {{#each ../art}}
       <div data-picture="{{id}}">
-        <div class="sots-style-thumb">{{#if path}}<img src="{{path}}" alt="">{{else if (eq id "logo")}}<div class="sots-style-title">Swords<br>of the<br>Serpentine</div>{{/if}}</div>
+        <div class="sots-style-thumb">{{#if path}}<img src="{{path}}" alt="">{{else if (eq id "logo")}}<div class="sots-style-title">Swords<br>of the<br>Serpentine</div>{{else}}<small>{{localize "SOTS-EXTRAS.Style.Art.None"}}</small>{{/if}}</div>
         <b>{{name}}</b>
         <p>{{hint}}</p>
         <button type="button" data-action="art" data-art="{{id}}">{{localize "SOTS-EXTRAS.Style.Art.Pick"}}</button>

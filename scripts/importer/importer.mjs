@@ -176,9 +176,9 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     },
   });
 
-  static PARTS = partsOf("importer", ["tabs", "shelf", "sites", "progress", "kept", "left", "look", "list", "page", "lands", "foot"], { list: [""] });
+  static PARTS = partsOf("importer", ["tabs", "shelf", "sites", "progress", "kept", "left", "look", "list", "page", "lands", "foot"], { frame: [".sots-importer-body"], list: [""] });
 
-  static TABS = { primary: { initial: "books", tabs: ["books", "report", "inspect"].map((id) => ({ id, label: `SOTS-EXTRAS.Import.Tab.${id}` })) } };
+  static TABS = { primary: { initial: "books", tabs: ["books", "articles", "report", "inspect"].map((id) => ({ id, label: `SOTS-EXTRAS.Import.Tab.${id}` })) } };
 
   /** @type {Shelf|null} read again whenever it may have changed */
   #shelf = null;

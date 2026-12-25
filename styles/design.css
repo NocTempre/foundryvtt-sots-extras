@@ -7,9 +7,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--sots-extras-space-6);
-  min-height: 0;
   padding: var(--sots-extras-space-4) var(--sots-extras-space-12);
-  overflow-y: auto;
+}
+
+.sots-extras.sots-design .sots-design-shelf {
+  min-height: 0;
 }
 
 .sots-extras.sots-design :is(.sots-design-made, .sots-design-shelf) {
@@ -148,19 +150,12 @@
   flex: none;
 }
 
-.sots-extras.sots-design .sots-design-name {
+.sots-extras.sots-design .sots-design-kind {
   display: flex;
   gap: var(--sots-extras-space-8);
 }
 
-.sots-extras.sots-design .sots-design-name input {
-  flex: 1;
-  color: var(--sots-extras-c-ink);
-  font-family: var(--sots-extras-display);
-  font-size: var(--sots-extras-text-20);
-}
-
-.sots-extras.sots-design .sots-design-name select {
+.sots-extras.sots-design .sots-design-kind select {
   flex: 0 1 10rem;
 }
 
@@ -263,8 +258,6 @@
 
 .sots-extras.sots-design .sots-design-offers {
   flex: 1;
-  min-height: 0;
-  overflow-y: auto;
 }
 
 .sots-extras.sots-design .sots-design-offer {
@@ -315,7 +308,7 @@
 
 .sots-extras.sots-design .sots-design-drag {
   padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
-  border: var(--sots-extras-size-line) dashed var(--sots-extras-dot);
+  border: var(--sots-extras-size-line) solid var(--sots-extras-dot);
   font-weight: 700;
 }
 
@@ -364,7 +357,6 @@
   max-height: 18rem;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   border: 0;
 }
 

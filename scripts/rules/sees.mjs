@@ -49,7 +49,7 @@ const nextOf = () => {
 export function seenNow() {
   if (!game.user?.isGM) return null;
   const now = Object.entries(CHOICES).find(([key]) => key === /** @type {any} */ (game.settings).get(MODULE_ID, FOE_SEEN))?.[1] ?? CHOICES.tracks;
-  return { icon: now.icon, label: say("Tip", { now: say(now.say), next: say(/** @type {Record<string, {say: string}>} */ (CHOICES)[nextOf()].say) }) };
+  return { icon: now.icon, word: say(now.say), label: say("Tip", { now: say(now.say), next: say(/** @type {Record<string, {say: string}>} */ (CHOICES)[nextOf()].say) }) };
 }
 
 /** The eye pressed: the setting's next choice, for every foe. */

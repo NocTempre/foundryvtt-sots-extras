@@ -63,7 +63,7 @@ const BOXES = /** @type {Record<string, {tab?: string, at: string}>} */ ({
   gear: { tab: "inventory", at: '[data-application-part="gear"] .sots-box' },
   grit: { at: '.sots-statbox input[name$="grit"]' },
   start: { tab: "lifestyle", at: '[data-application-part="lifestyle"] .sots-box' },
-  heroName: { tab: "hero", at: '.sots-cell:has(> input[name="name"]), .sots-portrait' },
+  heroName: { tab: "hero", at: ".sots-bar-name, .sots-portrait" },
 });
 
 /** The gap between the walk and the sheet, in pixels. */

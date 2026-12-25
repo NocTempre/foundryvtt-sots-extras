@@ -3,8 +3,6 @@
     "Official": {
       "SaveTitle": "Save on an official sheet",
       "ReadTitle": "Read a sheet or a code",
-      "SaveHead": "Save on the official sheet",
-      "ReadHead": "What the sheet says",
       "Sheets": "Your saved sheets",
       "SheetsHint": "your own PDFs, kept blank: this fills in a copy",
       "Add": "Add an official PDF",
@@ -102,8 +100,6 @@
         "over": "Past the circles",
         "journal": "Journal"
       },
-      "ReadOnto": "Read onto the hero",
-      "CodeHead": "What the code says",
       "CodeSays": "the code says",
       "Onto": "Hero",
       "NewHero": "A new hero",

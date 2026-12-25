@@ -225,7 +225,6 @@
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: var(--sots-extras-space-4) var(--sots-extras-space-12);
-  overflow-y: auto;
   max-height: 15rem;
   padding: var(--sots-extras-space-4) var(--sots-extras-space-4) 0 var(--sots-extras-space-16);
   scrollbar-gutter: stable;

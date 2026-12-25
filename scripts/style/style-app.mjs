@@ -41,7 +41,8 @@ const SHAPES = [{ frames: ["tint", "titles", "frame", "edge", "bend", "inside", 
  * @returns {string}
  */
 function tabOf(/** @type {string} */ key) {
-  if (key.startsWith("art-") || Object.values(PAGE).some((group) => key in group)) return "paper";
+  if (key === "title" || key.startsWith("art-")) return "pictures";
+  if (Object.values(PAGE).some((group) => key in group)) return "paper";
   return key in START ? "shapes" : "colours";
 }
 
@@ -74,7 +75,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
 
   static PARTS = partsOf("style", ["tabs", "pane", "foot"], { pane: [""] });
 
-  static TABS = { primary: { initial: "colours", tabs: ["colours", "paper", "shapes"].map((id) => ({ id, label: `SOTS-EXTRAS.Style.Tab.${id}` })) } };
+  static TABS = { primary: { initial: "colours", tabs: ["colours", "paper", "pictures", "shapes"].map((id) => ({ id, label: `SOTS-EXTRAS.Style.Tab.${id}` })) } };
 
   #draft = worldDraft();
   #start = /** @type {Draft} */ (startingDraft());
@@ -144,11 +145,12 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     const [first = "", ...more] = warned;
     const says = n === 1 ? t("One") : t("Many", { n });
     const warns = more.length > 0 ? t("More", { first, n: more.length }) : t("Only", { first });
+    const original = !Object.keys(this.#start).some((key) => this.#isChanged(key));
     return {
       dirty: n > 0,
-      says: n > 0 ? says : "",
+      says: n > 0 ? says : [t("None"), ...(original ? [t("Original")] : [])].join(" "),
       warns: n > 0 && first ? warns : "",
-      original: !Object.keys(this.#start).some((key) => this.#isChanged(key)),
+      original,
     };
   }
 

@@ -441,6 +441,7 @@ test("foes and people", async ({ gm }) => {
         const attack = i.system.kind === "attack";
         const rows = win.locator(attack ? ".sots-foe-attack" : ".sots-special");
         const n = await rows.count();
+        await toPageOf(win.locator("[data-add-attack]"));
         if (attack) await win.locator("[data-add-attack]").selectOption(i.system.ability);
         else if (sources[i.name]) await drop(win.locator(".sots-specials"), { type: "Item", uuid: sources[i.name] });
         else await win.locator("[data-action=addSpecial]").click();

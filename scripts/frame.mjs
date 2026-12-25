@@ -4,11 +4,12 @@
  * whose it is) in the title bar, so nothing is said twice. How the frame looks
  * is styles/frame.css, with the values the Style window keeps.
  */
+import { drawBar } from "./bar.mjs";
 import { closestTo } from "./find.mjs";
 import { itemColor, itemIcon } from "./sheet/ability-groups.mjs";
 import { iconUrl } from "./sheet/icons.mjs";
 import { ownFrame } from "./style/style.mjs";
-import { isSized, LEAST, scaled, sizeForFont, TALLEST, WIDTHS } from "./window-size.mjs";
+import { isSized, LEAST, MOST, scaled, sizeForFont, TALLEST, WIDTHS } from "./window-size.mjs";
 
 /** The one switch that turns a window's editing on, by its action; it stands on the title bar, filled while on. */
 const EDITS = ["toggleLock", "editTable", "editCharacter", "editWalk"];
@@ -71,11 +72,63 @@ function staysIn(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
   }).observe(element);
 }
 
-/** Tells the frame's style how small its user may make it. */
-function holdLeast(/** @type {HTMLElement} */ element) {
-  const { width = 0, height = 0 } = LEAST.find(({ of }) => element.matches(of)) ?? {};
-  if (width) element.style.setProperty("--sots-extras-least-width", `${scaled(width)}px`);
-  if (height) element.style.setProperty("--sots-extras-least-height", `${scaled(height)}px`);
+/** What a page is measured in: room for any window's head, tabs and foot, and too little for a long page. */
+const PROBE = 320;
+/** How long a page may take to turn or unfold before its window is measured again, in milliseconds. */
+const SETTLES = 50;
+
+/** What hides part of a window's page: its whole content, or any scroller but a list with no natural end, which the templates mark. */
+const strained = (/** @type {HTMLElement} */ element) => [...element.querySelectorAll("*")].filter((el) => !el.closest("[data-endless], prose-mirror") && !el.matches("textarea, select, input") && (el.matches(".window-content") || ["auto", "scroll"].includes(getComputedStyle(el).overflowY)));
+
+/**
+ * How tall a window must be for the page it shows to stand whole, its endless
+ * lists a few rows high: its own height where it is shorter than the probe,
+ * else the probe and all that is still out of sight in it.
+ * @param {HTMLElement} element
+ */
+function wholeHeight(element) {
+  const { height, minHeight, maxHeight } = element.style;
+  Object.assign(element.style, { height: "auto", minHeight: "0", maxHeight: `${PROBE}px` });
+  let whole = element.offsetHeight;
+  if (whole >= PROBE) {
+    element.style.height = `${PROBE}px`;
+    whole = PROBE + Math.max(0, ...strained(element).map((el) => el.scrollHeight - el.clientHeight));
+  }
+  Object.assign(element.style, { height, minHeight, maxHeight });
+  return whole;
+}
+
+/** Holds a window no shorter than the page it shows, or than the most a window opens at; a window that was shorter grows. */
+function holdPage(/** @type {any} */ app) {
+  const { element } = app;
+  if (!element?.isConnected || app.minimized || element.ownerDocument !== document) return;
+  const height = Math.min(Math.ceil(wholeHeight(element)), Math.floor(window.innerHeight * MOST));
+  element.style.setProperty("--sots-extras-least-height", `${height}px`);
+  if (app.position.height !== "auto" && app.position.height < height) app.setPosition({ height });
+}
+
+/** The windows whose least size is kept. */
+const held = new WeakSet();
+
+/** Tells the frame's style how small a window's user may make it, and tells it again as its page turns, unfolds or gets another width. */
+function holdLeast(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
+  const { width } = LEAST.find(({ of }) => element.matches(of)) ?? { width: WIDTHS.slim };
+  element.style.setProperty("--sots-extras-least-width", `${Math.min(scaled(width), Number(app.position.width) || Infinity)}px`);
+  // Foundry gives a window its width after its first draw, and a page is as tall as its width lets it be
+  if (!held.has(element) && Number.isFinite(app.position.width)) element.style.width = `${app.position.width}px`;
+  holdPage(app);
+  if (held.has(element)) return;
+  held.add(element);
+  const again = foundry.utils.debounce(() => {
+    holdPage(app);
+  }, SETTLES);
+  let wide = element.offsetWidth;
+  new ResizeObserver(() => {
+    if (element.offsetWidth !== wide) again();
+    wide = element.offsetWidth;
+  }).observe(element);
+  element.addEventListener("click", again);
+  element.addEventListener("toggle", again, { capture: true });
 }
 
 /** Gives a window a colour of its own, and the icon that goes with it. */
@@ -101,18 +154,19 @@ export function dropHint() {
   if (tooltip?.element && !tooltip.element.isConnected) tooltip.deactivate();
 }
 
-/** The fields that show their words in full while pointed at. */
+/** The fields, and the names in a title bar, that show their words in full while pointed at. */
 const cut = new WeakSet();
 
 /** Says in full what a field is too narrow to show. */
 function sayCut(/** @type {PointerEvent} */ event) {
-  const field = closestTo(event.target, ".sots-extras :is(input[type=text], select)");
-  if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement)) return;
+  const field = /** @type {HTMLElement|null} */ (closestTo(event.target, ".sots-extras :is(input[type=text], select, .sots-bar-name)"));
+  if (!field) return;
   if (cut.has(field)) delete field.dataset.tooltipText;
   else if (field.dataset.tooltip !== undefined || field.dataset.tooltipText) return;
   if (field.scrollWidth <= field.clientWidth) return;
   cut.add(field);
-  field.dataset.tooltipText = field instanceof HTMLSelectElement ? [...field.selectedOptions].map((o) => o.text).join(", ") : field.value;
+  if (field instanceof HTMLSelectElement) field.dataset.tooltipText = [...field.selectedOptions].map((o) => o.text).join(", ");
+  else field.dataset.tooltipText = field instanceof HTMLInputElement ? field.value : field.textContent;
 }
 
 /**
@@ -149,8 +203,9 @@ export function registerFrame() {
     const element = /** @type {HTMLElement} */ (app.element);
     // in a browser window of its own the document's is another one
     element.addEventListener("keydown", keepSpace);
+    drawBar(app, element);
     holdHeight(app, element, options?.position?.height);
-    holdLeast(element);
+    holdLeast(app, element);
     if (app instanceof foundry.applications.api.DialogV2) raiseHead(element);
     if (element.matches(".sots-ability-sheet")) colour(element, itemColor(app.document), itemIcon(app.document));
     for (const action of EDITS) element.querySelector(`:scope > .window-header [data-action=${action}]`)?.setAttribute("aria-pressed", String(Boolean(app.editing)));

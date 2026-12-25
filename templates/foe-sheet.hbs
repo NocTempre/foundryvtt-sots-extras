@@ -1,8 +1,23 @@
 <div class="sots-page sots-foe-page sots-foe-card">
+  {{#if editing}}
+  {{> sotsTabs still=true}}
+  <section class="tab sots-tab" data-group="primary" data-tab="numbers">
+    <div data-application-part="top"></div>
+    <div data-application-part="build"></div>
+    <div data-application-part="live"></div>
+    <div data-application-part="foot"></div>
+  </section>
+  <section class="tab sots-tab" data-group="primary" data-tab="acts">
+    <div data-application-part="acts"></div>
+  </section>
+  <section class="tab sots-tab" data-group="primary" data-tab="notes">
+    <div data-application-part="notes"></div>
+  </section>
+  {{else}}
   <div data-application-part="top"></div>
-  <div data-application-part="build"></div>
   <div data-application-part="live"></div>
   <div data-application-part="acts"></div>
   <div data-application-part="foot"></div>
   <div data-application-part="notes"></div>
+  {{/if}}
 </div>

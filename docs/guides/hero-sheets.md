@@ -27,10 +27,10 @@ limits. The limit comes from the book (SotS p. 18) and only warns.
 
 ## Put an effect on a hero
 
-**In effect** lists what changes the hero for a while, with how long it lasts.
+**In effect**, on the General page, lists what changes the hero for a while, with how long it lasts.
 Its **+** offers the ready-made effects, and **Custom** for one of your own.
 
-1. Open the **Actors** sidebar tab. Press **Example hero**.
+1. Open the **Actors** sidebar tab. Press **Example hero**. Open the **General** tab.
 2. Pick **Custom** under **Put an effect on**. Type `Example ward` under **Name**. Pick **Armor** under **Changes**. Type `2` under **How much**. Press **Put it on**.
 3. You see **Example ward**.
 

@@ -982,6 +982,10 @@
   -webkit-line-clamp: 2;
 }
 
+.sots-extras.sots-dashboard .sots-screen-tile .sots-unseen {
+  padding: 0 var(--sots-extras-space-5) var(--sots-extras-space-2);
+}
+
 .sots-extras.sots-dashboard .sots-screen-hint {
   display: block;
   padding: 0 var(--sots-extras-space-5);
@@ -997,14 +1001,14 @@
 .sots-extras.sots-dashboard .sots-screen-tile.has-effects {
   display: grid;
   flex-basis: 15.25rem;
-  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: auto auto auto auto 1fr;
   grid-template-columns: 5.75rem 1fr;
 }
 
 .sots-extras.sots-dashboard .sots-screen-effects {
   display: flex;
   flex-direction: column;
-  grid-row: 1 / span 4;
+  grid-row: 1 / span 5;
   grid-column: 2;
   gap: var(--sots-extras-space-3);
   padding: var(--sots-extras-space-4) var(--sots-extras-space-5);
@@ -1073,11 +1077,6 @@
 .sots-extras.sots-dashboard .sots-screen-tile.is-over .sots-screen-tools .sots-screen-cross {
   background: var(--sots-extras-spirit);
   color: var(--sots-extras-night);
-}
-
-.sots-extras.sots-dashboard .sots-screen-tile.is-hidden {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--sots-extras-on-night) 60%, transparent);
 }
 
 /* the gold frame is a toggle's: who is speaking, or the hero the GM is looking through; a hero with something to try shows it in the label under */
@@ -1180,7 +1179,7 @@
   object-position: top;
 }
 
-/* a spirit: a solid frame; a dashed one where only the GM knows */
+/* a spirit; one only the GM knows of says so under its name */
 .sots-extras.sots-dashboard .sots-screen-tile.is-spirit {
   border-color: var(--sots-extras-spirit);
   box-shadow: 0 0 0 2px var(--sots-extras-spirit);
@@ -1189,19 +1188,6 @@
 .sots-extras.sots-dashboard .sots-screen-tile.is-spirit .sots-screen-tools .sots-screen-spirit {
   background: var(--sots-extras-spirit);
   color: var(--sots-extras-night);
-}
-
-.sots-extras.sots-dashboard .sots-screen-tile.is-secret {
-  border-color: var(--sots-extras-night);
-  box-shadow: 0 0 0 2px var(--sots-extras-night);
-}
-
-.sots-extras.sots-dashboard .sots-screen-tile.is-secret::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border: 4px dashed var(--sots-extras-spirit);
-  pointer-events: none;
 }
 
 .sots-extras.sots-dashboard .sots-screen-tile.is-secret .sots-screen-tools .sots-screen-spirit {
@@ -1547,7 +1533,7 @@
 
 .sots-extras.sots-rules fieldset .form-group {
   display: grid;
-  grid-template-columns: 1fr auto 4.5em;
+  grid-template-columns: minmax(0, 1fr) auto auto 4.5em;
   gap: var(--sots-extras-space-2) var(--sots-extras-space-10);
   align-items: center;
   min-height: 2.125rem;
@@ -1561,7 +1547,7 @@
   text-align: center;
 }
 
-/* the book's word, under a value the table changed */
+/* the book's word, beside a value the table changed */
 .sots-extras.sots-rules .sots-rules-book {
   grid-column: 1 / -1;
   display: flex;
@@ -1570,6 +1556,19 @@
   margin: 0;
   font-size: 0.85em;
   font-style: italic;
+}
+
+.sots-extras.sots-rules .form-group > .sots-rules-book {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.sots-extras.sots-rules .form-group > .sots-rules-page {
+  grid-column: 3;
+}
+
+.sots-extras.sots-rules .form-group > :is(input, select) {
+  grid-column: 4;
 }
 
 .sots-extras.sots-rules .is-changed > label {

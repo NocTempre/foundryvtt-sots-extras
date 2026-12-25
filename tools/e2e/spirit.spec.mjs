@@ -46,7 +46,7 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     party = await asParty(gm, heroes);
     await gm.evaluate(async ([id, scene]) => {
       const g = /** @type {any} */ (game);
-      await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: id });
+      await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: id, mode: "stage" });
       await g.scenes.get(scene).activate();
     }, /** @type {const} */ ([journal, scenes[0]]));
     for (const page of [gm, player]) await expect(root(page).locator(".sots-screen-tile.is-hero")).toHaveCount(3);

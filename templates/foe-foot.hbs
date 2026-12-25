@@ -11,7 +11,7 @@
   <span>{{localize "SOTS-EXTRAS.Foe.Stealth"}} {{#if (and stealth.unfilled (not held))}}<input type="number" data-unfilled="stealth" placeholder="?" aria-label="{{localize "SOTS-EXTRAS.Foe.Stealth"}}">{{else}}<b>{{stealth.said}}</b>{{/if}}</span>
   {{#if reads}}<button type="button" class="sots-foe-button" data-action="notes" aria-pressed="{{#if notesOpen}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Foe.Notes"}}</button>{{/if}}
   {{/if}}
-  {{#if seen}}<button type="button" class="sots-foe-button sots-foe-seen" data-action="seen" data-tooltip aria-label="{{seen.label}}"><i class="fa-solid {{seen.icon}}"></i></button>{{/if}}
+  {{#if seen}}<button type="button" class="sots-foe-button sots-foe-seen" data-action="seen" data-tooltip aria-label="{{seen.label}}"><i class="fa-solid {{seen.icon}}"></i> <span class="sots-foe-seen-word">{{seen.word}}</span></button>{{/if}}
   {{#if opens}}<button type="button" class="sots-foe-button sots-foe-edit" data-action="toggleLock"><i class="fa-solid fa-pen"></i> {{localize "SOTS-EXTRAS.FoeCard.Edit"}}</button>{{/if}}
   {{#if defeat}}<button type="button" class="sots-foe-button sots-foe-defeat {{#if refreshed}}is-given{{/if}}" data-action="{{#if refreshed}}resetRefresh{{else}}defeated{{/if}}" data-tooltip aria-label="{{#if refreshed}}{{localize 'SOTS-EXTRAS.Refresh.ResetHint'}}{{else}}{{localize 'SOTS-EXTRAS.FoeCard.Defeat' n=worth}}{{/if}}"><i class="fa-solid fa-skull"></i> <i class="sots-coin {{#if refreshed}}is-gone{{/if}}" {{#if tokenColor}}style="--sots-extras-coin: {{tokenColor}}"{{/if}}>{{worth}}</i></button>{{/if}}
 </section>

@@ -114,7 +114,7 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     },
   });
 
-  static PARTS = partsOf("table-sheet", ["grid", "read"]);
+  static PARTS = partsOf("table-sheet", ["grid", "read"], { grid: [""] });
 
   /** Whether the GM has the grid out. */
   #editing = false;

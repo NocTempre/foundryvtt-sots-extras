@@ -1,6 +1,6 @@
 <section>
   <h3>{{localize "SOTS-EXTRAS.WebTools.Lines"}}</h3>
-  <ul class="sots-lines-list">
+  <ul class="sots-lines-list" data-endless>
     {{#each lines}}<li><input type="checkbox" name="on.{{i}}" {{#if on}}checked{{/if}} aria-label="{{localize "SOTS-EXTRAS.WebTools.Take" line=text}}"><textarea rows="1" name="line.{{i}}" aria-label="{{localize "SOTS-EXTRAS.WebTools.Line"}}">{{text}}</textarea></li>{{/each}}
   </ul>
 </section>

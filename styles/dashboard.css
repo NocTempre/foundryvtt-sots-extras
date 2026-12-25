@@ -149,7 +149,7 @@
 
 /*
  * The spirit world: the painting turned over as in a mirror and drained to the
- * spirit grey, in a solid frame of it. One flat colour: no haze, glow or motion.
+ * spirit grey, in a solid frame of it; the Style window's own where the scene has none. One flat colour: no haze, glow or motion.
  */
 .sots-extras.sots-dashboard.is-spirit:not(.is-tucked) {
   background: var(--sots-extras-night);
@@ -165,7 +165,7 @@
 }
 
 .sots-extras.sots-dashboard.is-spirit:not(.is-tucked)::before {
-  background: linear-gradient(var(--sots-extras-spirit), var(--sots-extras-spirit)), var(--sots-extras-backdrop, none) center / cover, var(--sots-extras-night-soft);
+  background: linear-gradient(var(--sots-extras-spirit), var(--sots-extras-spirit)), var(--sots-extras-backdrop, var(--sots-extras-art-spirit, none)) center / cover, var(--sots-extras-night-soft);
   background-blend-mode: color, normal;
   filter: contrast(0.7) brightness(0.8);
   transform: scaleX(-1);

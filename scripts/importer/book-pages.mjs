@@ -10,14 +10,15 @@ const t = words("Import");
 
 /** @typedef {import("./keep.mjs").Keeper} Keeper */
 /** @typedef {import("./register.mjs").Box & {page: number, spread?: boolean}} Picture a part of a page kept as a picture; a spread runs on over the next page */
-/** @typedef {{kind: string, page: number, group?: string, fields?: Record<string, any>, effects?: (import("./effect-list.mjs").EffectRow & Record<string, unknown>)[], layout?: string, flow?: import("./adventure.mjs").Flow, wild?: string[], width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, hero?: string, caption?: import("./register.mjs").Box, rewards?: {page: number, rows: import("./parts.mjs").RewardRow[]}, maps?: import("./parts.mjs").MapRow[], cut?: import("./register.mjs").Box, drawn?: boolean, spread?: boolean, of?: string, spare?: boolean, scene?: number, speaker?: string, at?: {x: number, y: number}, rows?: any[], category?: string, world?: [number, number][], title?: string, adventure?: string, pictures?: Picture[], map?: Picture & {also?: {to: string, x: number, y: number}[]}, people?: import("./setting.mjs").PersonRow[], boxes?: (import("./register.mjs").Box & {page: number, row?: string})[]}} Entry */
-/** @typedef {{key: string, use: string, page: number, path: string, foe?: string, npc?: string, hero?: string, of?: string, spare?: boolean, caption?: string}} Art a picture the importer took from the book; of: the row or entry it shows; spare: kept to pick from, and put nowhere */
+/** @typedef {{place?: string, pins?: Record<string, [number, number, number][]>, as?: string}} Drawn a picture that is a map, and becomes a scene: of a place, with the pins of each place on it; as: with the pins of another map drawn alike, by its stamp */
+/** @typedef {{kind: string, page: number, group?: string, fields?: Record<string, any>, effects?: (import("./effect-list.mjs").EffectRow & Record<string, unknown>)[], layout?: string, flow?: import("./adventure.mjs").Flow, wild?: string[], width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, look?: string, foe?: string, npc?: string, hero?: string, caption?: import("./register.mjs").Box, rewards?: {page: number, rows: import("./parts.mjs").RewardRow[]}, maps?: import("./parts.mjs").MapRow[], cut?: import("./register.mjs").Box, drawn?: boolean, spread?: boolean, of?: string, faction?: string, cell?: string, spare?: boolean, scene?: number, speaker?: string, at?: {x: number, y: number}, rows?: any[], category?: string, world?: [number, number][], title?: string, adventure?: string, pictures?: Picture[], map?: Picture & {also?: {to: string, x: number, y: number}[]} & Drawn, people?: import("./setting.mjs").PersonRow[], boxes?: (import("./register.mjs").Box & {page: number, row?: string})[]}} Entry */
+/** @typedef {{key: string, use: string, page: number, path: string, foe?: string, npc?: string, hero?: string, of?: string, faction?: string, cell?: string, map?: Drawn & {width: number, height: number}, spare?: boolean, caption?: string}} Art a picture the importer took from the book; of: the row or entry it shows; faction: the Allegiance it shows one of; cell: the cell of a rules table it goes in, as `<table>.<row>.<column>`; spare: kept to pick from, and put nowhere */
 /** @typedef {{scene: number, key: string, text: string, speaker: string, kept?: boolean}} Line a line read aloud; kept: left as the world has it */
 /** @typedef {{name: string, misses: string[], uuid?: string, pack?: string, note?: boolean}} Result uuid, pack: what was written; note: no entry but a word on what is still to do */
 /** @typedef {{at: {x: number, y: number}, fields: Record<string, any>}} Layout */
 /** @typedef {{book: {id: string, label: string}, shelf?: string}} Source shelf: a folder of its own within the source's; what the world's documents are stamped with and foldered by: a book's register, or an article's site */
 /** @typedef {Source & {entries: Record<string, {kind: string}>}} Shelf a source with all its entries, which say how many adventures it holds */
-/** @typedef {{schema: string, pdfjs: string, book: {id: string, label: string, short?: string, folio?: number, pages: number, probe: any}, layouts?: Record<string, Layout>, entries: Record<string, Entry>}} Register */
+/** @typedef {{schema: string, pdfjs: string, book: {id: string, label: string, short?: string, folio?: number, pages: number, probe: any, print?: string}, layouts?: Record<string, Layout>, entries: Record<string, Entry>}} Register */
 /** @typedef {{reg: Register, pdf: any, pages: Map<number, import("./register.mjs").Run[]>, wordsOnly?: boolean}} Reading a book being read; pages: the runs of each page read so far; wordsOnly: its pictures are not looked at */
 /** @typedef {{reg: Source, keeper: Keeper, art?: Art[]}} Writing what a source is written with; art: the pictures taken so far */
 /** @typedef {Reading & {keeper: Keeper, art: Art[], lines: Line[], skip: Set<string>}} Job an import under way; lines: what is read aloud; skip: the entries the GM left unchecked */
@@ -40,7 +41,8 @@ export async function recognise(file) {
   const pdf = await openPdf(file);
   for (const reg of await registers()) {
     if (reg.schema !== SCHEMA) continue;
-    if (!(await isBook(reg.book, pdf.pages, (n) => pageRuns(pdf.doc, n)))) continue;
+    // a map with no word on it is told by the PDF's own fingerprint
+    if (!(reg.book.print ? pdf.doc.fingerprints[0] === reg.book.print : await isBook(reg.book, pdf.pages, (n) => pageRuns(pdf.doc, n)))) continue;
     if (reg.pdfjs !== pdf.version) {
       await pdf.release();
       return { problem: t("Version", { book: reg.book.label, want: reg.pdfjs, have: pdf.version }) };

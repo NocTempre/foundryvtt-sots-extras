@@ -4,7 +4,7 @@
  * pictures. Reads them from their homes and puts them back there.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { setSheetArt, sheetArt } from "../sheet/art.mjs";
+import { setSheetArt, SHEET_ART, sheetArt } from "../sheet/art.mjs";
 import { getTable, paletteRows, seedOf } from "../rules/table-store.mjs";
 import { setRules } from "../rules/rules.mjs";
 import { setStyle, styleOf } from "./style.mjs";
@@ -35,13 +35,12 @@ export const startingDraft = () => ({ ...START, ...marksOf(seedOf("palette"), pa
 
 /** Everything as the world has it now. */
 export function worldDraft() {
-  const { logo = "", paper = "" } = sheetArt();
+  const art = sheetArt();
   return /** @type {Draft} */ ({
     ...styleOf(),
     ...marksOf(paletteRows(), paletteKey),
     ...marksOf(getTable("abilityGroups"), groupKey),
-    "art-logo": logo,
-    "art-paper": paper,
+    ...Object.fromEntries(SHEET_ART.map((use) => [`art-${use}`, art[use] ?? ""])),
     "art-backdrop": /** @type {any} */ (game.settings)?.get(MODULE_ID, BACKDROP) ?? "",
   });
 }
@@ -69,6 +68,6 @@ export async function saveDraft(/** @type {Draft} */ draft) {
   if (touches(groups, groupKey)) tables.abilityGroups = marked(groups, groupKey, draft);
   if (Object.keys(tables).length > 0) await setRules({}, tables);
   if (Object.keys(START).some((key) => changed.has(key))) await setStyle(draft);
-  if (changed.has("art-logo") || changed.has("art-paper")) await setSheetArt({ ...sheetArt(), logo: `${draft["art-logo"]}`, paper: `${draft["art-paper"]}` });
+  if (SHEET_ART.some((use) => changed.has(`art-${use}`))) await setSheetArt({ ...sheetArt(), ...Object.fromEntries(SHEET_ART.map((use) => [use, String(draft[`art-${use}`])])) });
   if (changed.has("art-backdrop")) await game.settings?.set(MODULE_ID, BACKDROP, String(draft["art-backdrop"]));
 }

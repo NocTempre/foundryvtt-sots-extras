@@ -66,6 +66,20 @@ test("a foe is built from the danger levels the world holds, one figure at a tim
     await expect(sheet.locator(".sots-special")).toHaveCount(1);
     await expect(sheet.locator(".sots-special [data-item-field=note]")).toHaveValue("in the dark");
     await sheet.screenshot({ path: `${SHOTS}/sheet.png` });
+    // a level's picture is typed in its table like any cell, and stands over its name in the quick reference
+    await gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/rules/references.mjs", location.href).href)).openTable("dangerLevels"));
+    const levels = gm.locator("#sots-extras-reference-dangerLevels");
+    await expect(levels.locator("tbody tr")).toHaveCount(2);
+    await expect(levels.locator("td img")).toHaveCount(0);
+    await levels.locator("[data-action=editTable]").click();
+    const cell = levels.locator('file-picker[name="tables.dangerLevels.1.img"] input');
+    await cell.fill("icons/svg/mystery-man.svg");
+    await cell.blur();
+    await levels.locator("[data-action=editTable]").click();
+    await expect(levels.locator("tbody tr").nth(1).locator("td").first().locator("img")).toHaveAttribute("src", "icons/svg/mystery-man.svg");
+    await expect(levels.locator("td img")).toHaveCount(1);
+    await levels.screenshot({ path: `${SHOTS}/levels.png` });
+    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-reference-dangerLevels").close());
     // the levels are the GM's to read: no quick reference of them on a player's seat
     const tools = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(() => Object.keys(/** @type {any} */ (globalThis).ui.controls?.controls?.sotsReferences?.tools ?? {}));
     expect(await tools(player)).not.toContain("dangerLevels");

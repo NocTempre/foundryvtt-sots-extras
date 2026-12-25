@@ -10,6 +10,7 @@ import { expect, test } from "./fixtures.mjs";
 import { addPdf, barePictures, importBook, importTicked, lookAt, lostPictures, openImporter, shutImporter, takeOut } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
+const MAPS = [{ id: "citymap", label: "City map without labels", file: process.env.SOTS_PDF_CITYMAP, like: "core.chapter2" }, { id: "worldmap", label: "World map without labels", file: process.env.SOTS_PDF_WORLDMAP, like: "core.chapter3" }];
 const CORE = { id: "core", label: "Swords of the Serpentine", file: process.env.SOTS_PDF_CORE };
 const PBOS = { id: "pbos", label: "Pillars Built on Sand", file: process.env.SOTS_PDF_PBOS };
 const BOOKS = ["lf", "core", "btl", "pbos"];
@@ -192,3 +193,25 @@ test("a book taken out and brought in again is what it was, and the core book's 
     expect(await barePictures(gm, id)).toEqual([]);
   }
 });
+
+for (const map of MAPS) {
+  test(`the ${map.label.toLowerCase()} is a scene with the core map's pins, the GM's until they show it`, async ({ gm, player }) => {
+    test.skip(!map.file, `SOTS_PDF_${map.id.toUpperCase()} names the user's own PDF`);
+    test.skip((await made(gm, map.id)).length > 0, "the world holds the map: this takes it out");
+    const pins = (/** @type {string} */ id) => gm.evaluate((stamp) => {
+      const scene = /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "import")?.id === stamp);
+      return scene && { size: [scene.width, scene.height], src: Boolean(scene.initialLevel?.background?.src), notes: scene.notes.contents.map((/** @type {any} */ n) => [n.pageId, n.text, n.x, n.y].join(" ")).sort() };
+    }, id);
+    try {
+      await importBook(gm, map);
+      const like = await pins(map.like);
+      expect(like.notes.length).toBeGreaterThan(0);
+      expect(await pins(`${map.id}.art1`)).toEqual({ ...like, src: true });
+      expect(await player.evaluate((id) => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "import")?.id === id)?.visible ?? false, `${map.id}.art1`)).toBe(false);
+    } finally {
+      await takeOut(gm, map.id);
+    }
+    expect(await made(gm, map.id)).toEqual([]);
+    expect((await pins(map.like)).notes.length).toBeGreaterThan(0);
+  });
+}

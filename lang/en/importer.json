@@ -40,6 +40,8 @@
         "plot": "Plot map",
         "picture": "Picture"
       },
+      "PinsWait": "Its pins come with the core book",
+      "Member": "{name}: one of them",
       "Gallery": "Rules pictures ({book})",
       "StandIns": "Foes another book prints: {n}",
       "RollTables": "Tables to roll on: {n}",

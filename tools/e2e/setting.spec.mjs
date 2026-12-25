@@ -160,6 +160,32 @@ test("the setting imports as pages, maps, clues and people, and a second import 
       }
     });
 
+    await test.step("each district's map is a scene, with the pins that fall on it", () => {
+      const parts = Object.entries(register.entries).filter(([, e]) => e.map?.place);
+      expect(parts.length).toBeGreaterThan(0);
+      for (const [key, entry] of parts) {
+        expect(first.maps[key].pins.length, key).toBe(Object.values(entry.map.pins).flat().length);
+        expect(first.maps[key].pins.every((/** @type {any} */ p) => p.opens), key).toBe(true);
+        expect(first.maps[key].src, key).toContain(`-${key}.webp`);
+      }
+    });
+
+    await test.step("each faction, level of danger and the spirit world has its picture", async () => {
+      const seen = await gm.evaluate(async () => {
+        const g = /** @type {any} */ (game);
+        const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+        const factions = await g.packs.get("world.sots-core-allegiances").getDocuments();
+        return {
+          bare: factions.filter((/** @type {any} */ f) => !f.pages.contents.some((/** @type {any} */ p) => p.type === "image" && p.src)).map((/** @type {any} */ f) => f.name),
+          levels: getTable("dangerLevels").map((/** @type {any} */ r) => Boolean(r.img)),
+          spirit: g.settings.get("sots-extras", "art").spirit ?? "",
+        };
+      });
+      expect(seen.bare).toEqual([]);
+      expect(seen.levels).toEqual([true, true, true, true]);
+      expect(seen.spirit).not.toBe("");
+    });
+
     await test.step("each hook names its place, and that place's page has it for the GM", () => {
       const pages = Object.values(first.journals).flatMap((/** @type {any} */ j) => j.pages);
       expect(first.hooks.length).toBeGreaterThan(0);

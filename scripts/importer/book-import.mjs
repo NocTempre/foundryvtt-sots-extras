@@ -29,7 +29,7 @@ import { columnsOf } from "../rules/table-schema.mjs";
 import { esc, words } from "../text.mjs";
 import { runsOf, pictureOf, captionOf } from "./book-pages.mjs";
 import { readEffects, readSections, missing, readEquipment, readWeapons, readTables, readValues, missesOf, typedFor } from "./book-read.mjs";
-import { headWith, pictured, picturePages, writeJournal, writePages, allegiancePack, putItems } from "./book-docs.mjs";
+import { pictured, picturePages, writeJournal, writePages, allegiancePack, putItems } from "./book-docs.mjs";
 import { foePackName, writeFoes, writeAway, writeSpecials, writeNpc } from "./book-foes.mjs";
 import { writeChapter } from "./book-chapter.mjs";
 import { keepReadAloud, writeStart, writeAdventure } from "./book-adventure.mjs";
@@ -234,9 +234,6 @@ const USES = ["cover", "handout", "logo", "paper", "foe", "hero", "ribbon", "map
  */
 const artOf = (key, { use, page, foe, npc, hero, of, spare }, path, caption) => ({ key, use: String(use), page, path, foe, npc, hero, of, spare, caption });
 
-/** The key of the journal that shows a book's pictures of no one place. */
-const GALLERY = "gallery";
-
 /**
  * The book's pictures that belong to no chapter or thing the import writes, as
  * a journal for the GM to show them from.
@@ -247,8 +244,7 @@ async function writeGallery(job) {
   const pictures = job.art.filter((a) => a.use === "picture" && !a.of && !a.spare);
   if (!pictures.length) return [];
   const name = t("Gallery", { book: job.reg.book.label });
-  const journal = await writeJournal(job, GALLERY, name, picturePages(job.reg, pictures).map((p) => p.data), { flag: "page" });
-  await headWith(journal, job.art.filter((a) => a.of === GALLERY), GALLERY);
+  const journal = await writeJournal(job, "gallery", name, picturePages(job.reg, pictures).map((p) => p.data), { flag: "page" });
   return [{ name, uuid: journal.uuid, misses: [] }];
 }
 

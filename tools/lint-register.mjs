@@ -637,7 +637,7 @@ const shownOk = (/** @type {Pick<Entry, "at"|"e"|"reg">} */ { at, e, reg }) => {
   const row = rows.find((r) => r.key === e.of);
   // a thing's picture is printed with it, before the next one starts
   if (e.use === "item" && row && (e.page < row.from || e.page > Math.max(row.from, row.to))) problems.push(`${at}: p. ${e.page} is not where ${e.of} is told of`);
-  if (e.use === "item" ? !row : e.of && e.of !== "gallery" && !["chapter", "adventure"].includes(reg.entries[e.of]?.kind)) problems.push(`${at}: the book has no ${e.of}`);
+  if (e.use === "item" ? !row : e.of && !["chapter", "adventure"].includes(reg.entries[e.of]?.kind)) problems.push(`${at}: the book has no ${e.of}`);
 };
 /** A picture: stored art is named by its size, drawn art by the part of the page cut out. */
 const artOk = (/** @type {Entry} */ { at, e, reg, rowsOf }) => {

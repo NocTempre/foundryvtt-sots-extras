@@ -103,7 +103,7 @@ test("the setting imports as pages, maps, clues and people, and a second import 
   "@core.318.10", "@core.318.13", "@core.318.18", "@core.320.1", "@core.320.4", "@core.320.5", "@core.321.2", "@core.321.2.2", "@core.321.10",
   "@core.321.14", "@core.322.1", "@core.322.6", "@core.323.6", "@core.324.1", "@core.324.6", "@core.325.5", "@core.326.1", "@core.327.1",
   "@core.327.2", "@core.327.4", "@core.327.9", "@core.328.1", "@core.328.5", "@core.328.5.2", "@core.331.1", "@core.334.1", "@core.337.1.2",
-  "@core.353.1",
+  "@core.353.1", "@antagonist.book-art.3", "@antagonist.book-art.19",
 ] }, async ({ gm, player }) => {
   test.skip(!file, "SOTS_PDF_CORE names the user's own core book PDF");
   test.setTimeout(1_800_000);
@@ -130,6 +130,25 @@ test("the setting imports as pages, maps, clues and people, and a second import 
     await test.step("every picture is where the register says, and shows something", async () => {
       expect(await lostPictures(gm, BOOK.id)).toEqual([]);
       expect(await barePictures(gm, BOOK.id)).toEqual([]);
+    });
+
+    await test.step("a portrait shows its foe, and a journal of pictures wears no chapter's banner", async () => {
+      const found = await gm.evaluate(async () => {
+        const g = /** @type {any} */ (game);
+        const packs = g.packs.filter((/** @type {any} */ p) => p.documentName === "Actor" && p.collection.startsWith("world.sots-core-"));
+        const foes = [...g.actors, ...(await Promise.all(packs.map((/** @type {any} */ p) => p.getDocuments()))).flat()];
+        const gallery = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.id === "core.gallery");
+        const size = async (/** @type {string} */ src) => {
+          const i = await createImageBitmap(await (await fetch(new URL(src, location.origin).href)).blob());
+          return i.width * i.height;
+        };
+        const whole = gallery?.pages.find((/** @type {any} */ p) => p.src.endsWith("-art132.webp"))?.src;
+        const own = foes.find((/** @type {any} */ a) => String(a.img).endsWith("-art63.webp"))?.img;
+        return { banner: gallery?.getFlag("sots-extras", "ribbon") ?? "", part: whole && own ? (await size(own)) / (await size(whole)) : 1 };
+      });
+      // the snake's head alone, not the captive it is coiled round
+      expect(found.part).toBeLessThan(0.5);
+      expect(found.banner).toBe("");
     });
 
     await test.step("each map is a scene, every pin on a page", () => {

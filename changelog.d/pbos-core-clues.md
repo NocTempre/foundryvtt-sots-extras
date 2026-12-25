@@ -1,0 +1,1 @@
+Core clues that Pillars Built on Sand prints in its running text are clues on the scene screen as well, among them the one that leads out of the battle at sea, and so is the vision a point buys there.

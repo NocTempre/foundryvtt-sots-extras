@@ -470,7 +470,7 @@ function sorceryHurts(actor) {
 /** @param {any} a an Allegiance's line */
 function allegianceRow(a) {
   const owed = a.side === "against" ? "Grudge" : "Favor";
-  return { ...a, circles: circles(CIRCLES.allegiance, a.rating, a.pool), owedMany: a.unranked > 1, owedLabel: `${game.i18n?.localize(`SOTS-EXTRAS.Homes.${owed}`)}: ${a.unranked}`, owedHint: game.i18n?.localize(`SOTS-EXTRAS.Homes.${owed}Hint`) };
+  return { ...a, circles: circles(Math.max(CIRCLES.allegiance, a.rating), a.rating, a.pool), owedMany: a.unranked > 1, owedLabel: `${game.i18n?.localize(`SOTS-EXTRAS.Homes.${owed}`)}: ${a.unranked}`, owedHint: game.i18n?.localize(`SOTS-EXTRAS.Homes.${owed}Hint`) };
 }
 
 /**

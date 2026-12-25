@@ -26,6 +26,26 @@ export function selectedHero() {
 /** the draw asked for last: an earlier one still rendering is dropped */
 let draw = 0;
 
+/** The row a control stands in. */
+const rowOf = (/** @type {Element|null} */ el) => /** @type {HTMLElement|null} */ (el?.closest("[data-item-id]:not(button)") ?? null);
+
+/**
+ * Puts the keyboard back where it was after a redraw: the same button of the same row, or the row's first where that one has gone.
+ * @param {HTMLElement} el the view, not drawn again yet
+ * @returns {() => void} for after it is
+ */
+function keepFocus(el) {
+  const at = document.activeElement;
+  if (!at || !el.contains(at)) return () => undefined;
+  const id = rowOf(at)?.dataset.itemId;
+  const buttons = () => [...el.querySelectorAll("button")].filter((b) => rowOf(b)?.dataset.itemId === id);
+  const n = buttons().findIndex((b) => b === at);
+  return () => {
+    const now = buttons();
+    (now.at(n) ?? now.at(0))?.focus();
+  };
+}
+
 /** Draws the mini sheet for the selected hero, or takes it away. */
 export async function showMini() {
   const mine = ++draw;
@@ -40,7 +60,9 @@ export async function showMini() {
   if (mine !== draw) return;
   const was = document.getElementById(ID);
   const el = was ?? Object.assign(document.createElement("aside"), { id: ID, className: "sots-extras sots-mini" });
+  const refocus = keepFocus(el);
   el.innerHTML = html;
+  refocus();
   if (!was) {
     document.getElementById("interface")?.append(el);
     el.addEventListener("click", act);

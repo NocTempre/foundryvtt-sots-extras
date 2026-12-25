@@ -27,6 +27,9 @@ void test("the track runs from its low end to 15 and marks current and maximum",
   assert.equal(trackCircles(3, 10, 0)[0].n, 0);
   // a value already past a raised low end still shows
   assert.equal(trackCircles(-8, 10, -5)[0].n, -8);
+  // and one past the high end
+  const high = trackCircles(17, 18, -12);
+  assert.deepEqual([high.find((c) => c.current)?.n, high.at(-1)?.n, high.at(-1)?.max], [17, 18, true]);
 });
 
 void test("keys are plain and unique", () => {

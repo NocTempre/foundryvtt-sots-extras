@@ -294,7 +294,7 @@ export function circles(count, rating, pool) {
 export const useCircles = (most, left) => Array.from({ length: most }, (_, i) => ({ n: i + 1, state: i < left ? "is-use" : "is-use is-used" }));
 
 /**
- * The track's circles from its own low end to its high end: filled up to `current`,
+ * The track's circles from its own low end to its high end, further where the hero is past it: filled up to `current`,
  * which is marked, and `max` ringed. A track with no maximum yet is empty.
  * @param {number} current
  * @param {number} max
@@ -303,7 +303,8 @@ export const useCircles = (most, left) => Array.from({ length: most }, (_, i) =>
  */
 export function trackCircles(current, max, low) {
   const out = [];
-  for (let n = Math.min(low, current); n <= CIRCLES.trackMax; n++) out.push({ n, held: max > 0 && n <= current, current: n === current, max: n === max, below: n < 0 });
+  const top = Math.max(CIRCLES.trackMax, current, max);
+  for (let n = Math.min(low, current); n <= top; n++) out.push({ n, held: max > 0 && n <= current, current: n === current, max: n === max, below: n < 0 });
   return out;
 }
 

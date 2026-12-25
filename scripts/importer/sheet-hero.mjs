@@ -4,6 +4,9 @@
  * What the sheet prints no room for goes on a page after it, a line each.
  * Pure, so entry by hand and entry by sheet can be held side by side.
  */
+import { ability } from "../sheet/abilities.mjs";
+import { CIRCLES, keyOf } from "../sheet/layout.mjs";
+
 /** @typedef {import("./sheet-places.mjs").Value} Value */
 /** @typedef {{name: string, side: "for"|"against", rating: number, pool?: number}} Ally */
 /** @typedef {{rating: number, pool: number}} Points */
@@ -53,6 +56,15 @@ const sided = (/** @type {string} */ line) => {
 /** What stands off some sheets, by the key it has on the others. */
 const MOVED = new Map([["more.ap", "ap"], ["more.ancestry", "ancestry"]]);
 const NAMED = "allegiance";
+/** How many circles a sheet has for an ability's ranks. */
+export const circlesFor = (/** @type {string} */ key) => (ability(key)?.kind === "investigative" ? CIRCLES.investigative : CIRCLES.general);
+/** The numbers past the sheet's circles, by the name before each. */
+const overIn = (/** @type {Value|undefined} */ box) => new Map(linesOf(box).flatMap((line) => {
+  const { name, n } = /^(?<name>.*) (?<n>-?\d+)$/u.exec(line)?.groups ?? {};
+  return name ? [/** @type {const} */ ([name, Number(n)])] : [];
+}));
+/** A number past the circles, named as the sheet names it. */
+const lineOf = (/** @type {Ally} */ a) => `${a.side === "against" ? "Enemy" : "Ally"}: ${oneLine(a.name)}`;
 /** The Allegiances on the sheet's own lines, each with the number its circles say. */
 const namedIn = (/** @type {Record<string, Value>} */ read) => Object.entries(read)
   .filter(([place, value]) => place.startsWith(NAMED) && Number(place.slice(NAMED.length)) && value !== null)
@@ -75,30 +87,41 @@ export function toSheet(hero, layout, now = false) {
     else if (value !== "" && value !== 0 && value !== false) out.more[key] = String(value);
   };
   for (const key of SAID) if (Object.hasOwn(hero.said, key)) put(key, hero.said[key]);
+  /** @type {string[]} */
+  const over = [];
+  /** Names a number its row has no circle for. */
+  const fit = (/** @type {string} */ place, /** @type {string} */ name, /** @type {number} */ n) => {
+    const { dots, track } = has(place) ? layout.fields[place] : {};
+    if ((dots && n > dots.at.length) || (track && (n < track.from || n >= track.from + track.at.length))) over.push(`${name} ${n}`);
+  };
   for (const [key, { rating, pool }] of Object.entries(hero.ranks)) {
-    if (TRACKS.includes(key)) out.values[key] = now ? pool : rating;
+    const track = TRACKS.includes(key);
+    fit(track ? key : `ability.${key}`, ability(key)?.name ?? key, track && now ? pool : rating);
+    if (track) out.values[key] = now ? pool : rating;
     else out.values[`ability.${key}`] = rating;
-    if (now && TRACKS.includes(key)) out.kept[key] = String(rating);
-    if (now && has(`pool.${key}`)) out.values[`pool.${key}`] = String(pool);
+    if (now && track) out.kept[key] = String(rating);
+    else if (now && has(`pool.${key}`)) out.values[`pool.${key}`] = String(pool);
+    else if (now) out.kept[`pool.${key}`] = String(pool);
   }
   if (now) out.kept.points = "now";
   const best = hero.best.map(oneLine);
   best.forEach((text, i) => {
     if (has(`best${i + 1}`)) out.values[`best${i + 1}`] = text;
   });
-  const side = (/** @type {Ally} */ a, /** @type {[string, string]} */ [good, bad]) => `${a.side === "against" ? bad : good}: ${oneLine(a.name)}`;
   hero.allegiances.forEach((a, i) => {
     if (!has(`allegiance${i + 1}`)) return;
-    out.values[`allegiance${i + 1}`] = side(a, ["Ally", "Enemy"]);
+    out.values[`allegiance${i + 1}`] = lineOf(a);
+    fit(`allegiance${i + 1}Rating`, lineOf(a), a.rating);
     out.values[`allegiance${i + 1}Rating`] = String(a.rating);
   });
   // the gear box is one run of words: a semicolon parts its items
   out.values.gear = hero.gear.map((g) => oneLine(g)).join("; ");
   out.values.spheres = hero.spheres.map(oneLine).join("\n");
   const rest = {
+    over,
     best: best.filter((_, i) => !has(`best${i + 1}`)),
-    allegiances: hero.allegiances.filter((_, i) => !has(`allegiance${i + 1}`)).map((a) => `${side(a, ["Ally", "Enemy"])} ${a.rating}`),
-    owed: hero.owed.map((a) => `${side(a, ["Favor", "Grudge"])} ${a.rating}`),
+    allegiances: hero.allegiances.filter((_, i) => !has(`allegiance${i + 1}`)).map((a) => `${lineOf(a)} ${a.rating}`),
+    owed: hero.owed.map((a) => `${a.side === "against" ? "Grudge" : "Favor"}: ${oneLine(a.name)} ${a.rating}`),
     others: hero.others.map((o) => `${oneLine(o.name)} ${o.rating}`),
     languages: hero.languages.map(oneLine),
     changes: hero.changes.map(oneLine),
@@ -116,6 +139,8 @@ export function fromSheet(values) {
   const read = Object.fromEntries(Object.entries(values).map(([k, v]) => [MOVED.get(k) ?? k, v]));
   const now = read["kept.points"] === "now";
   const text = (/** @type {string} */ key) => String(read[key] ?? "");
+  const over = overIn(read["more.over"]);
+  const past = new Map([...over].map(([name, n]) => [keyOf(name), n]));
   /** @type {SheetHero} */
   const hero = { said: {}, ranks: {}, others: [], best: BEST.map((key) => oneLine(text(key))).filter(Boolean).concat(linesOf(read["more.best"])), allegiances: [], owed: [], gear: itemsOf(text("gear")), spheres: linesOf(read.spheres), languages: linesOf(read["more.languages"]), changes: linesOf(read["more.changes"]) };
   for (const key of SAID) {
@@ -129,16 +154,20 @@ export function fromSheet(values) {
   for (const [place, value] of Object.entries(read)) {
     if (!place.startsWith("ability.") || value === null) continue;
     const key = place.slice("ability.".length);
-    const rating = Number(value);
-    const pool = Number.parseInt(text(`pool.${key}`), 10);
-    hero.ranks[key] = { rating, pool: Number.isFinite(pool) ? pool : rating };
+    const drawn = Number(value);
+    // a row that is not full is what the sheet says, whatever stands beside it
+    const rating = drawn >= circlesFor(key) ? Math.max(drawn, past.get(key) ?? 0) : drawn;
+    const boxed = Number.parseInt(text(`pool.${key}`), 10);
+    const kept = Math.min(rating, Number.parseInt(text(`kept.pool.${key}`), 10));
+    hero.ranks[key] = { rating, pool: [boxed, kept, rating].find((n) => Number.isFinite(n)) ?? rating };
   }
   for (const key of TRACKS) {
-    if (typeof read[key] !== "number") continue;
+    const at = read[key] ?? past.get(key);
+    if (typeof at !== "number") continue;
     const rating = Number.parseInt(text(`kept.${key}`), 10);
-    hero.ranks[key] = { rating: now && Number.isFinite(rating) ? rating : read[key], pool: read[key] };
+    hero.ranks[key] = { rating: now && Number.isFinite(rating) ? rating : at, pool: at };
   }
-  hero.allegiances = [...namedIn(read), ...linesOf(read["more.allegiances"]).map(sided)];
+  hero.allegiances = [...namedIn(read).map((a) => (a.rating >= CIRCLES.allegiance ? { ...a, rating: Math.max(a.rating, over.get(lineOf(a)) ?? 0) } : a)), ...linesOf(read["more.allegiances"]).map(sided)];
   hero.owed = linesOf(read["more.owed"]).map(sided);
   hero.others = linesOf(read["more.others"]).map(counted);
   return { hero, now, left: text("ancestryRating") && text("ancestryRating") !== "0" ? ["ancestryRating"] : [] };
@@ -147,7 +176,7 @@ export function fromSheet(values) {
 /** @typedef {{key: string, was: unknown, now: unknown}} Change key: `said.name`, `ranks.charm`, `gear` and so on; was: undefined for a new line; now: undefined for a line the sheet has not */
 
 /** What makes two typed names one: letters alone, whatever the case. */
-const same = (/** @type {string} */ s) => s.toLowerCase().replace(/\s+/gu, " ").trim();
+export const same = (/** @type {string} */ s) => s.toLowerCase().replace(/\s+/gu, " ").trim();
 
 /**
  * What a sheet says that the hero does not, and the lines only the hero has.

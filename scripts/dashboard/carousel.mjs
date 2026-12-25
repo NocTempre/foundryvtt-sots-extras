@@ -94,7 +94,7 @@ function cardOf(c, now, turns) {
   return {
     ...card,
     ...standing(/** @type {any} */ (game).combat, c),
-    wards: wardsOf(/** @type {any} */ (game).combat, c).map((w) => ({ id: w.id, left: w.left, label: wardSays("Left", { name: w.by }) })),
+    wards: wardsOf(actor).map((w) => ({ id: w.id, left: w.left, label: wardSays("Left", { name: w.by }) })),
     weave: Boolean(loreOf(actor)),
     wave: comesAgain(actor),
     aid: aidFor(actor).map((a) => ({ id: a.id, dice: a.dice, label: game.i18n?.format("SOTS-EXTRAS.Team.Line", { by: a.by, foe: a.foe }) })),
@@ -124,7 +124,7 @@ async function portraitOf(combat, c, i, targets) {
   const state = stateOf(c, combat.combatant);
   // the tracks, for a seat that may see the actor, as the tracker shows its resource
   const res = c.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER ? c.actor?.system?.resources : null;
-  const ward = wardsOf(combat, c).at(0);
+  const ward = wardsOf(c.actor).at(0);
   return {
     ...turn,
     ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null,
@@ -326,7 +326,7 @@ export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(Applicat
    */
   static async #onWeave(_event, target) {
     const c = CarouselApp.#ours(target);
-    if (c) await weaveWard(c);
+    if (c) await weaveWard(c.actor);
   }
 
   /**

@@ -7,6 +7,8 @@
       "Own": "{n} without what is worn or in effect",
       "Edit": "Edit",
       "DefeatGives": "Defeat gives",
+      "Villain": "Villain",
+      "VillainHint": "While Mooks stand in the fight, hits on this foe are halved.",
       "Defeat": "Defeat: {n} Refresh tokens"
     },
     "MalusSpend": {

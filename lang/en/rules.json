@@ -1055,8 +1055,8 @@
       "Was": "{seer} saw it coming: {name} had a ward up already, for the usual points.",
       "Title": "{name} weaves a ward",
       "Points": "Points of {name}",
-      "One": "{points}: one person, uses {uses} ({range})",
-      "All": "{points}: everyone chosen, uses {uses} ({range})",
+      "One": "{points}: one person, uses {uses}{range}",
+      "All": "{points}: everyone chosen, uses {uses}{range}",
       "Who": "Over whom",
       "Weave": "Weave",
       "Button": "Weave a ward",
@@ -1064,8 +1064,11 @@
       "Over": "Ward by {name}, uses left: {n}",
       "Left": "Ward by {name}: uses left",
       "Use": "With the ward: {n} to {track}",
+      "UseOf": "With {name}'s ward: {n} to {track}",
+      "NoRanges": "No ranges are set here. Choose only those within the range the points give.",
       "Drawn": "ward",
       "Half": "half for this round",
+      "Guarded": "half while Mooks guard the villain",
       "Charm": "With {item}: {n} to {track}"
     },
     "Uses": {

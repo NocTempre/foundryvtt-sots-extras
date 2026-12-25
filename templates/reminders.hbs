@@ -3,7 +3,7 @@
   <li class="sots-reminder" data-key="{{key}}">
     <i class="fa-solid {{icon}} {{#if bleeds}}is-bleeding{{/if}}" inert></i>
     <span><button type="button" class="sots-reminder-who" data-reminder="open" data-actor="{{actor}}">{{who}}</button>, {{name}}{{#if time}} <b>{{time}}</b>{{/if}}</span>
-    {{#if does}}<button type="button" class="sots-reminder-do" data-reminder="{{does}}" data-actor="{{actor}}" data-item="{{item}}" {{#if bleeds}}data-board{{/if}}>{{label}}</button>{{/if}}
+    {{#if does}}<button type="button" class="sots-reminder-do" data-reminder="{{does}}" data-actor="{{actor}}" data-item="{{item}}" data-tooltip="{{localize 'SOTS-EXTRAS.Reminders.Hint'}}" {{#if bleeds}}data-board{{/if}}>{{label}}</button>{{/if}}
   </li>
   {{/each}}
 </ul>

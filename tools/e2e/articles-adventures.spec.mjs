@@ -6,26 +6,10 @@
  * make-adventure). Nothing of an article stands here, only its key.
  */
 import { expect, test } from "./fixtures.mjs";
-import { cleanup, importTicked, lookAt, openImporter, shutImporter, takeOut, tickOnly } from "./lf.mjs";
-import { clearSite } from "./site.mjs";
+import { cleanup, takeOut } from "./lf.mjs";
+import { SITE, clearSite, importArticles } from "./site.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
-
-const SITE = "web-pelgrane";
-const PICKED = ["article4", "article7", "article41", "article42"];
-
-/** Reads the picked articles and writes them, from the window as the GM does. */
-async function importArticles(/** @type {Page} */ gm, /** @type {(name: string) => string} */ shot) {
-  const app = await openImporter(gm);
-  await lookAt(app, SITE);
-  await tickOnly(app, PICKED);
-  await expect(app.locator(".sots-importer-item.is-low .is-kept"), "every scene, clue and person reads in full").toHaveCount(0);
-  await app.locator('[data-key="adventure1/clue:clue3"]').locator("[data-action=select]").first().click();
-  await app.screenshot({ path: shot("1-review.png") });
-  await importTicked(app);
-  await app.screenshot({ path: shot("2-done.png") });
-  await shutImporter(gm);
-}
 
 /** What the import made, counted by adventure. */
 const held = (/** @type {Page} */ gm) => gm.evaluate((id) => {

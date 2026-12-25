@@ -1,6 +1,6 @@
 /**
- * What both adventures ask for beside their clues and fights, walked on a real
- * import of the user's own PDFs (SOTS_PDF_CORE and SOTS_PDF_LF; skipped
+ * What Losing Face and the core book's adventure ask for beside their clues
+ * and fights, walked on a real import of the user's own PDFs (SOTS_PDF_CORE and SOTS_PDF_LF; skipped
  * without them): ranges and surprise before the first turn, a wave, a refill,
  * montages, a test made together, harder tests, a spend shared by two heroes,
  * a foe's set loss, an ambush, a chase that ends in blows and the rewards.

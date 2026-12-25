@@ -182,9 +182,7 @@ async function onFall(item, from) {
   const was = Number(actor.getFlag(MODULE_ID, "lasting")?.[track]) || 0;
   const least = int(rules[`${track}Lasting`]);
   if (entered.includes(2) && least) {
-    // what it was, so a fall put right in the same round takes the rise back
-    const undo = { was, to, ...momentNow() };
-    await actor.update({ [`flags.${MODULE_ID}.lasting.${track}`]: Math.max(was, least), [`flags.${MODULE_ID}.lastingUndo.${track}`]: undo });
+    await actor.update({ [`flags.${MODULE_ID}.lasting.${track}`]: Math.max(was, least) });
   }
   await announce(actor, track, deepest, { from, to, was }, tested);
   if (deepest < OUT) return;
@@ -192,33 +190,16 @@ async function onFall(item, from) {
   if (track === "health") await askFate(actor);
 }
 
-/** The fight round a change happens in; none outside a fight, or before a saved one begins. */
-const momentNow = () => (game.combat?.started ? { combat: String(game.combat.id), round: game.combat.round } : { combat: "", round: 0 });
-
 /**
- * A track put back above the second band in the same round of a fight, with
- * nothing between: the lasting rise its fall set is taken back, and a line
- * says so. Outside a fight the fall's card has an Undo instead.
+ * A track that went up: what its band held back is recovered. The lasting rise
+ * of the second band stays, however soon it is healed (core pp. 79 and 83);
+ * the fall's card has an Undo for a misclick.
  * @param {any} item
- * @param {number} from
  */
-async function onRise(item, from) {
+async function onRise(item) {
   const track = trackOf(item);
   const edges = track && edgesOf(bandRows(track));
-  const actor = item.parent;
-  if (track && edges) await recovered(actor, track, bandOf(Number(item.system.pool ?? 0), edges));
-  const undo = track ? actor.getFlag(MODULE_ID, "lastingUndo")?.[track] : null;
-  if (!track || !edges || !undo) return;
-  const now = momentNow();
-  const same = Boolean(now.combat) && undo.to === from && undo.combat === now.combat && undo.round === now.round;
-  const gone = removal();
-  if (!same) {
-    await actor.update({ [`flags.${MODULE_ID}.lastingUndo.${track}`]: gone });
-    return;
-  }
-  if (bandOf(Number(item.system.pool ?? 0), edges) >= 2) return;
-  await actor.update({ [`flags.${MODULE_ID}.lasting.${track}`]: undo.was || gone, [`flags.${MODULE_ID}.lastingUndo.${track}`]: gone });
-  await postCard(actor, `<p>${esc(t("TakenBack", { name: actor.name, track: t(track) }))}</p>`);
+  if (track && edges) await recovered(item.parent, track, bandOf(Number(item.system.pool ?? 0), edges));
 }
 
 /**
@@ -239,7 +220,7 @@ async function undoFall(message) {
     return;
   }
   const gone = removal();
-  await actor.update({ [`flags.${MODULE_ID}.lasting.${flag.track}`]: flag.undo.was || gone, [`flags.${MODULE_ID}.lastingUndo.${flag.track}`]: gone });
+  await actor.update({ [`flags.${MODULE_ID}.lasting.${flag.track}`]: flag.undo.was || gone });
   if (now !== flag.undo.from) await item.update({ "system.pool": flag.undo.from });
   if (message.isOwner) await message.update({ content: String(message.content).replace(/<button[^>]*data-sots-band-undo[^>]*>.*?<\/button>/u, ""), [`flags.${MODULE_ID}.band.undo`]: gone });
   await postCard(actor, `<p>${esc(t("Undone", { name: actor.name, track: t(flag.track), n: flag.undo.from }))}</p>`);
@@ -289,7 +270,7 @@ export function registerBands() {
     void keepBands(item.parent);
     const was = options.sotsTrackWas;
     if (typeof was !== "number") return;
-    if (Number(item.system.pool ?? 0) > was) void onRise(item, was);
+    if (Number(item.system.pool ?? 0) > was) void onRise(item);
     else void onFall(item, was);
   });
   Hooks.on("createItem", (/** @type {any} */ item, /** @type {any} */ _options, /** @type {string} */ userId) => {

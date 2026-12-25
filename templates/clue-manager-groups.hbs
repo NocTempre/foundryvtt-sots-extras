@@ -1,0 +1,87 @@
+<div class="sots-part">
+{{#each groups}}
+<section class="sots-manage-beat" data-beat="{{id}}">
+  <h2>{{title}}{{#unless ../loose}} <button type="button" data-action="add">{{localize "SOTS-EXTRAS.Dashboard.Manage.Add"}}</button>{{/unless}}</h2>
+  {{#if rows.length}}
+  <table>
+    <thead><tr><th scope="col">{{localize "SOTS-EXTRAS.Dashboard.Manage.ColCore"}}</th><th scope="col">{{localize "SOTS-EXTRAS.Dashboard.Manage.ColClue"}}</th><th scope="col">{{localize "SOTS-EXTRAS.Dashboard.Manage.ColLead"}}</th><th scope="col">{{localize "SOTS-EXTRAS.Dashboard.Manage.ColLearn"}}</th><th scope="col">{{localize "SOTS-EXTRAS.Dashboard.Manage.ColFound"}}</th><th scope="col">{{localize "SOTS-EXTRAS.Dashboard.Manage.ColLeads"}}</th><th scope="col">{{localize "SOTS-EXTRAS.Dashboard.Manage.ColSees"}}</th></tr></thead>
+    <tbody>
+    {{#each rows}}
+    <tr data-item="{{uuid}}" data-clue="{{id}}" class="{{#if gaps.length}}has-gaps{{/if}}">
+      <td><button type="button" class="sots-manage-core" data-action="core" aria-pressed="{{core}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Manage.CoreHint"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Manage.CoreHint"}}"><i class="{{#if core}}fa-solid{{else}}fa-regular{{/if}} fa-diamond"></i></button></td>
+      <td class="{{#if open.title}}is-editing{{/if}}" data-open="title">
+        {{#if open.title}}
+        <label><span>{{localize "SOTS-EXTRAS.Clue.Name"}}</span><input type="text" id="{{at}}-name" name="name" value="{{editing.name}}"></label>
+        {{#if @root.loose}}
+        <label><span>{{localize "SOTS-EXTRAS.Dashboard.Manage.Home"}}</span><select id="{{at}}-home" name="home"><option value=""></option>{{#each editing.sceneOptions}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>
+        {{else}}
+        <label><span>{{localize "SOTS-EXTRAS.Clue.Section"}}</span><select id="{{at}}-beat" name="beat">{{selectOptions editing.beatOptions selected=editing.beat valueAttr="value" labelAttr="label"}}</select></label>
+        {{/if}}
+        {{#each gaps}}<em class="sots-manage-gap"><i class="fa-solid fa-triangle-exclamation"></i> {{this}}</em>{{/each}}
+        <button type="button" data-action="sheet">{{localize "SOTS-EXTRAS.Dashboard.Manage.Open"}}</button>
+        {{#unless @root.all}}<button type="button" class="sots-manage-done" data-action="done">{{localize "SOTS-EXTRAS.Dashboard.Manage.Done"}}</button>{{/unless}}
+        {{else}}
+        <button type="button" class="sots-manage-cell" data-action="edit" data-cell="title"><strong>{{name}}</strong>{{#each gaps}}<em class="sots-manage-gap"><i class="fa-solid fa-triangle-exclamation"></i> {{this}}</em>{{/each}}</button>
+        {{/if}}
+      </td>
+      <td class="{{#if open.lead}}is-editing{{/if}}" data-open="lead">
+        {{#if open.lead}}
+        {{#if whole}}
+        <label><span>{{localize "SOTS-EXTRAS.Dashboard.Manage.ColLead"}}</span><textarea id="{{at}}-system-text" name="system.text" rows="4">{{editing.text}}</textarea></label>
+        {{else}}
+        <label><span>{{localize "SOTS-EXTRAS.Dashboard.Manage.ColLead"}}</span><textarea id="{{at}}-system-lead" name="system.lead" rows="4">{{editing.lead}}</textarea></label>
+        {{/if}}
+        {{#unless @root.all}}<button type="button" class="sots-manage-done" data-action="done">{{localize "SOTS-EXTRAS.Dashboard.Manage.Done"}}</button>{{/unless}}
+        {{else}}
+        <button type="button" class="sots-manage-cell" data-action="edit" data-cell="lead">{{#if lead}}{{lead}}{{else}}<em>{{from}}</em>{{/if}}</button>
+        {{/if}}
+      </td>
+      <td class="{{#if open.learn}}is-editing{{/if}}" data-open="learn">
+        {{#if open.learn}}
+        {{#if whole}}
+        <label><span>{{localize "SOTS-EXTRAS.Dashboard.Manage.ColLearn"}}</span><textarea id="{{at}}-answer" name="answer" rows="4"></textarea></label>
+        {{else}}
+        <label><span>{{localize "SOTS-EXTRAS.Dashboard.Manage.ColLearn"}}</span><textarea id="{{at}}-system-text" name="system.text" rows="6">{{editing.text}}</textarea></label>
+        <button type="button" data-action="split" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Manage.SplitHint"}}">{{localize "SOTS-EXTRAS.Dashboard.Manage.Split"}}</button>
+        {{/if}}
+        <label><span>{{localize "SOTS-EXTRAS.Clue.Gm"}}</span><textarea id="{{at}}-system-gm" name="system.gm" rows="2">{{editing.gm}}</textarea></label>
+        {{#unless @root.all}}<button type="button" class="sots-manage-done" data-action="done">{{localize "SOTS-EXTRAS.Dashboard.Manage.Done"}}</button>{{/unless}}
+        {{else}}
+        <button type="button" class="sots-manage-cell" data-action="edit" data-cell="learn">{{#if learn}}{{learn}}{{else}}<em>{{#if whole}}{{localize "SOTS-EXTRAS.Dashboard.Manage.AllLead"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.Manage.NoText"}}{{/if}}</em>{{/if}}{{#if gm}}<span class="sots-manage-gm">{{gm}}</span>{{/if}}</button>
+        {{/if}}
+      </td>
+      <td class="{{#if open.found}}is-editing{{/if}}" data-open="found">
+        {{#if open.found}}
+        <div class="sots-manage-field"><span>{{localize "SOTS-EXTRAS.Clue.Abilities"}}</span><multi-select id="{{at}}-system-abilities" name="system.abilities">{{selectOptions editing.abilityOptions selected=editing.abilities valueAttr="value" labelAttr="label"}}</multi-select></div>
+        <div class="sots-manage-field"><span>{{localize "SOTS-EXTRAS.Clue.Allegiances"}}</span><multi-select id="{{at}}-system-allegiances" name="system.allegiances">{{selectOptions editing.allegianceOptions selected=editing.allegiances valueAttr="value" labelAttr="label"}}</multi-select></div>
+        <label><span>{{localize "SOTS-EXTRAS.Clue.Rank"}}</span><input type="number" id="{{at}}-system-rank" name="system.rank" min="1" step="1" placeholder="1" value="{{editing.rank}}"></label>
+        <label class="is-tick"><input type="checkbox" id="{{at}}-system-together" name="system.together" {{checked editing.together}}> {{localize "SOTS-EXTRAS.Clue.Together"}}</label>
+        <label class="is-tick"><input type="checkbox" id="{{at}}-system-general" name="system.general" {{checked editing.general}}> {{localize "SOTS-EXTRAS.Clue.General"}}</label>
+        {{#if who}}<strong class="sots-manage-who">{{who}}</strong>{{/if}}{{#if nobody}}<strong class="sots-manage-nobody">{{localize "SOTS-EXTRAS.Dashboard.Manage.Nobody"}}</strong>{{/if}}
+        {{#unless @root.all}}<button type="button" class="sots-manage-done" data-action="done">{{localize "SOTS-EXTRAS.Dashboard.Manage.Done"}}</button>{{/unless}}
+        {{else}}
+        <button type="button" class="sots-manage-cell" data-action="edit" data-cell="found">{{#if skills}}{{skills}}{{else}}<em>{{localize "SOTS-EXTRAS.Dashboard.RowNoFinder"}}</em>{{/if}}{{#if rank}} {{rank}}{{/if}}{{#if who}}<strong class="sots-manage-who">{{who}}</strong>{{/if}}{{#if nobody}}<strong class="sots-manage-nobody">{{localize "SOTS-EXTRAS.Dashboard.Manage.Nobody"}}</strong>{{/if}}</button>
+        {{/if}}
+      </td>
+      <td class="{{#if open.leads}}is-editing{{/if}}" data-open="leads">
+        {{#if open.leads}}
+        <div class="sots-manage-field"><span>{{localize "SOTS-EXTRAS.Dashboard.Manage.Opens"}}</span><multi-select id="{{at}}-opened" name="opened">{{selectOptions editing.others selected=editing.opened valueAttr="value" labelAttr="label"}}</multi-select></div>
+        <div class="sots-manage-field"><span>{{localize "SOTS-EXTRAS.Clue.LeadsScenes"}}</span><multi-select id="{{at}}-system-scenes" name="system.scenes">{{selectOptions editing.sceneOptions selected=editing.toScenes valueAttr="value" labelAttr="label"}}</multi-select></div>
+        <div class="sots-manage-field"><span>{{localize "SOTS-EXTRAS.Clue.LeadsBeats"}}</span><multi-select id="{{at}}-system-beats" name="system.beats">{{selectOptions editing.beatOptions selected=editing.toBeats valueAttr="value" labelAttr="label"}}</multi-select></div>
+        <div class="sots-manage-field"><span>{{localize "SOTS-EXTRAS.Clue.Follows"}}</span><multi-select id="{{at}}-opens" name="opens">{{selectOptions editing.others selected=editing.waits valueAttr="value" labelAttr="label"}}</multi-select></div>
+        <label><span>{{localize "SOTS-EXTRAS.Clue.Note"}}</span><input type="text" id="{{at}}-system-note" name="system.note" value="{{editing.note}}"></label>
+        <label><span>{{localize "SOTS-EXTRAS.Clue.Fact"}}</span><input type="text" id="{{at}}-system-fact" name="system.fact" value="{{editing.fact}}"></label>
+        {{#unless @root.all}}<button type="button" class="sots-manage-done" data-action="done">{{localize "SOTS-EXTRAS.Dashboard.Manage.Done"}}</button>{{/unless}}
+        {{else}}
+        <button type="button" class="sots-manage-cell" data-action="edit" data-cell="leads">{{#each leads}}<span>{{this}}</span>{{else}}<em>{{localize "SOTS-EXTRAS.Dashboard.Manage.Nowhere"}}</em>{{/each}}{{#if waits}}<span class="sots-manage-waits">{{waits}}</span>{{/if}}{{#if note}}<span class="sots-manage-waits">{{note}}</span>{{/if}}{{#if fact}}<span class="sots-manage-fact">{{fact}}</span>{{/if}}</button>
+        {{/if}}
+      </td>
+      <td>{{#each sees}}<button type="button" class="sots-manage-see" data-action="show" data-field="{{field}}" aria-pressed="{{on}}"><i class="fa-solid {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i> {{label}}</button>{{/each}}</td>
+    </tr>
+    {{/each}}
+    </tbody>
+  </table>
+  {{else}}<p>{{localize "SOTS-EXTRAS.Dashboard.Manage.NoClues"}}</p>{{/if}}
+</section>
+{{/each}}
+</div>

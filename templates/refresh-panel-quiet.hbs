@@ -1,0 +1,9 @@
+<section>
+  <h3>{{localize "SOTS-EXTRAS.Refresh.QuietTitle"}}</h3>
+  <div class="sots-refresh-row">{{#each heroes}}<button type="button" data-action="hero" data-id="{{id}}" aria-pressed="{{on}}">{{name}}</button>{{/each}}</div>
+  <div class="sots-refresh-row">
+    {{#each rates}}<button type="button" data-action="each" data-n="{{n}}" aria-pressed="{{on}}">{{localize "SOTS-EXTRAS.Refresh.Each" n=n}}</button>{{/each}}
+    <input type="number" min="1" step="1" data-field="each" value="{{perHero}}" aria-label="{{localize 'SOTS-EXTRAS.Refresh.EachOther'}}">
+    <button type="button" class="is-main" data-action="quiet" {{#unless quiet}}disabled{{/unless}}>{{localize "SOTS-EXTRAS.Refresh.AddN" n=quiet}}</button>
+  </div>
+</section>

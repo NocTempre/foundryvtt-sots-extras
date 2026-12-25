@@ -1,6 +1,7 @@
 {{#if isGM}}
 <section data-pane="clues" {{#if beat}}data-beat="{{beat.at}}"{{/if}} class="{{#unless (eq pane "clues")}}is-folded{{/unless}}">
   <h4>{{localize "SOTS-EXTRAS.Dashboard.Clues"}}<button type="button" class="sots-screen-hints" data-action="manage" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Manage.Title"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Manage.Title"}}"><i class="fa-solid fa-list-check"></i></button><button type="button" class="sots-screen-hints" data-action="freeLeads" aria-pressed="{{#if holdFree}}false{{else}}true{{/if}}" aria-label="{{#if holdFree}}{{localize "SOTS-EXTRAS.Dashboard.FreeOff"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.FreeOn"}}{{/if}}" data-tooltip="{{#if holdFree}}{{localize "SOTS-EXTRAS.Dashboard.FreeOff"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.FreeOn"}}{{/if}}"><i class="fa-solid fa-gift"></i></button><button type="button" class="sots-screen-close" data-action="fold" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button></h4>
+  {{> sotsTabs tabs=drawerPages still=true}}
   <div class="sots-screen-scroll">
 {{#*inline "sotsClueAble"}}{{#if able.length}}<span class="sots-clue-able">{{#each able}}<span class="sots-clue-finder" data-hero="{{id}}" data-tooltip-text="{{tip}}">{{name}}{{#each ways}} {{#if name}}<small>{{name}}</small> {{/if}}{{rank}}{{/each}}</span>{{/each}}</span>{{/if}}{{/inline}}
 {{#*inline "sotsClueRow"}}
@@ -23,18 +24,11 @@
       </div>
     </li>
 {{/inline}}
+<div class="tab" data-group="drawer" data-tab="clues">
 {{#if way}}<p class="{{#if way.open}}sots-dashboard-clear{{else}}sots-dashboard-owed{{/if}}" role="status">{{way.text}}{{#if way.wild}} {{way.wild}}{{/if}}</p>{{/if}}
-<div class="sots-clue-switches" role="group" aria-label="{{localize "SOTS-EXTRAS.Dashboard.PlayersSee"}}"><span>{{localize "SOTS-EXTRAS.Dashboard.PlayersSee"}}</span><button type="button" data-action="hints" aria-pressed="{{#if showSkills}}true{{else}}false{{/if}}"><i class="fa-solid {{#if showSkills}}fa-eye{{else}}fa-eye-slash{{/if}}"></i> {{localize "SOTS-EXTRAS.Dashboard.SeeSkills"}}</button><button type="button" data-action="cores" aria-pressed="{{#if showCore}}true{{else}}false{{/if}}"><i class="fa-solid {{#if showCore}}fa-eye{{else}}fa-eye-slash{{/if}}"></i> {{localize "SOTS-EXTRAS.Dashboard.SeeCore"}}</button></div>
 {{#if table.length}}
-<div class="sots-clue-switches" role="group" aria-label="{{localize "SOTS-EXTRAS.Dashboard.WhoLooks"}}"><span>{{localize "SOTS-EXTRAS.Dashboard.WhoLooks"}}</span>{{#each table}}<button type="button" data-action="look" data-hero="{{id}}" aria-pressed="{{looking}}"><span>{{name}}</span> <small>{{localize "SOTS-EXTRAS.Dashboard.HasFound" n=finds}}</small></button>{{/each}}</div>
+<div class="sots-clue-looks" role="group" aria-label="{{localize "SOTS-EXTRAS.Dashboard.WhoLooks"}}">{{#each table}}<button type="button" data-action="look" data-hero="{{id}}" aria-pressed="{{looking}}" aria-label="{{name}}" aria-description="{{localize "SOTS-EXTRAS.Dashboard.HasFound" name=name n=finds}}" data-tooltip-text="{{localize "SOTS-EXTRAS.Dashboard.HasFound" name=name n=finds}}">{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}{{#if finds}}<b>{{finds}}</b>{{/if}}</button>{{/each}}</div>
 {{/if}}
-    {{#if asks}}
-    <section class="sots-screen-asks" data-opening-scene="{{asks.scene}}">
-      <h5>{{localize "SOTS-EXTRAS.Opening.Ask"}}</h5>
-      {{#if asks.questions.length}}{{> "modules/sots-extras/templates/questions.hbs" questions=asks.questions}}{{/if}}
-      <button type="button" class="sots-screen-question-add" data-action="questionAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Opening.Add"}}</button>
-    </section>
-    {{/if}}
 {{#each scene.sections}}
 <section class="sots-dashboard-section {{#if open}}is-open{{/if}}" data-section="{{index}}">
   <h5>{{label}}</h5>
@@ -55,10 +49,21 @@
   {{/each}}
 </section>
 {{/if}}
+</div>
+<div class="tab" data-group="drawer" data-tab="table">
+<div class="sots-clue-switches" role="group" aria-label="{{localize "SOTS-EXTRAS.Dashboard.PlayersSee"}}"><span>{{localize "SOTS-EXTRAS.Dashboard.PlayersSee"}}</span><button type="button" data-action="hints" aria-pressed="{{#if showSkills}}true{{else}}false{{/if}}"><i class="fa-solid {{#if showSkills}}fa-eye{{else}}fa-eye-slash{{/if}}"></i> {{localize "SOTS-EXTRAS.Dashboard.SeeSkills"}}</button><button type="button" data-action="cores" aria-pressed="{{#if showCore}}true{{else}}false{{/if}}"><i class="fa-solid {{#if showCore}}fa-eye{{else}}fa-eye-slash{{/if}}"></i> {{localize "SOTS-EXTRAS.Dashboard.SeeCore"}}</button></div>
+    {{#if asks}}
+    <section class="sots-screen-asks" data-opening-scene="{{asks.scene}}">
+      <h5>{{localize "SOTS-EXTRAS.Opening.Ask"}}</h5>
+      {{#if asks.questions.length}}{{> "modules/sots-extras/templates/questions.hbs" questions=asks.questions}}{{/if}}
+      <button type="button" class="sots-screen-question-add" data-action="questionAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Opening.Add"}}</button>
+    </section>
+    {{/if}}
 <section class="sots-scene-leads" data-sots-part="leads" {{#if edit}}data-scene-id="{{scene.id}}"{{/if}}>
   <h4>{{localize "SOTS-EXTRAS.Scene.Leads"}}{{#if edit}}{{{edit.links}}}{{/if}}</h4>
   <p class="sots-scene-goes">{{#each leads}}<span class="sots-scene-out" data-scene="{{n}}">{{title}}</span>{{else}}<span class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Scene.NoLeads"}}</span>{{/each}}</p>
 </section>
+</div>
   </div>
 </section>
 {{else}}

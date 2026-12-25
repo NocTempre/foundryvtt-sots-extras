@@ -4,7 +4,7 @@
  * no rank (Favor), Iconic gear, Advancement points and Corruption's changes. Each is
  * typed or clicked on the sheet and lands where the sheet stores it.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 
 const NAME = "sots-extras homes check";
 
@@ -74,6 +74,7 @@ test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advance
   await expect.poll(async () => (await flags()).changes?.[0]?.text).toBe("A lasting change");
 
   await sheet.locator(".sots-tabs [data-tab=general]").click();
+  await toPageOf(sheet.locator(".sots-advance > summary"));
   await sheet.locator(".sots-advance > summary").click();
   const build = sheet.locator("[data-list-name=advances]");
   await build.locator("[name='flags.sots-extras.sheet.advanceEarned']").fill("4");
@@ -84,6 +85,7 @@ test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advance
   await expect(sheet.locator(".sots-advance-left")).toHaveText("1");
 
   await sheet.screenshot({ path: "aia-tmp/shots/hero-homes.png" });
+  await toPageOf(sheet.locator(".sots-allegiances"));
   await sheet.locator(".sots-allegiances").screenshot({ path: "aia-tmp/shots/hero-homes-allegiance.png" });
   await gm.evaluate(async ([name, before]) => {
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();

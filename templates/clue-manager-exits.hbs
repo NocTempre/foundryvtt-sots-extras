@@ -1,0 +1,6 @@
+<section class="sots-manage-exits">
+  <h2>{{localize "SOTS-EXTRAS.Dashboard.Manage.CanLeave"}}</h2>
+  {{#if heroless}}<p>{{localize "SOTS-EXTRAS.Dashboard.Manage.NoHeroes"}}</p>{{else}}
+  <div>{{#each exits}}<div class="sots-manage-exit is-{{state}} {{#if good}}is-good{{/if}}"><strong>{{title}}</strong><p>{{text}}</p></div>{{else}}<p>{{localize "SOTS-EXTRAS.Dashboard.Manage.NoExits"}}</p>{{/each}}</div>
+  {{/if}}
+</section>

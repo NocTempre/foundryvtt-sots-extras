@@ -292,7 +292,7 @@
 }
 
 .sots-extras.sots-design .sots-design-offer button:disabled {
-  opacity: 0.4;
+  opacity: var(--sots-extras-shape-off);
 }
 
 /* what can be done with it, always in view */

@@ -196,7 +196,7 @@
 }
 
 .sots-extras .sots-life button.sots-life-go:disabled {
-  opacity: 0.45;
+  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras .sots-life .sots-life-side .sots-life-go {

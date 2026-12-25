@@ -3,7 +3,7 @@
  * hero, cannot move the party pool, keeps what they are typing when the GM
  * moves it, and can only look at a foe they do not own. Clean console on both.
  */
-import { expect, test, toTab } from "./fixtures.mjs";
+import { expect, test, toTab, toPageOf } from "./fixtures.mjs";
 
 const HERO = "sots-extras player hero";
 const FOE = "sots-extras player foe";
@@ -55,6 +55,7 @@ test("a player plays their own hero and only looks at a foe", async ({ gm, playe
   await player.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.edit("character"), HERO);
   // typing in Adjectives while the GM moves the Refresh tokens: the text stays, the stack follows
   const gear = sheet.locator("textarea[name='flags.sots-extras.sheet.adjectives']");
+  await toPageOf(gear);
   await gear.click();
   await gear.pressSequentially("rope, lantern");
   await gm.evaluate((p) => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", p.map((/** @type {any} */ x, /** @type {number} */ i) => (i ? x : { ...x, value: x.value + 1 }))), pool);

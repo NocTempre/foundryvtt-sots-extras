@@ -26,8 +26,10 @@ export function hurtIn(cell) {
 
 /**
  * What a spend does to the target alone (band 0) or to everyone within a
- * band. The table's row for the points counts, or its last where they go past
- * it; with no such cell the target takes a die and the bonus for each point.
+ * band. The table's row for the points counts; past its last row each point
+ * more adds a die to that row, as one row does to the next (core p. 114, and
+ * Losing Face p. 8 sets no most). With no such cell the target takes a die and
+ * the bonus for each point.
  * @param {Record<string, any>[]} rows the table's
  * @param {number|undefined} bonus the rules' bonus a point
  * @param {number} points
@@ -37,8 +39,11 @@ export function hurtIn(cell) {
 export function hurtFor(rows, bonus, points, band) {
   if (points < 1) return null;
   const row = rows.filter((r) => Number(r.spend) >= 1 && Number(r.spend) <= points).sort((a, b) => Number(b.spend) - Number(a.spend)).at(0);
-  if (band) return hurtIn(row?.[AREAS[band - 1]]);
-  return hurtIn(row?.single) ?? (typeof bonus === "number" ? { dice: points, flat: points * bonus } : null);
+  const past = row && rows.every((r) => !(Number(r.spend) > Number(row.spend))) ? points - Number(row.spend) : 0;
+  const hurt = hurtIn(row?.[band ? AREAS[band - 1] : "single"]);
+  if (hurt) return { ...hurt, dice: hurt.dice + past };
+  if (band) return null;
+  return typeof bonus === "number" ? { dice: points, flat: points * bonus } : null;
 }
 
 /** The damage as a roll's formula. */

@@ -5,7 +5,7 @@
  * The GM's list of every clue says what each lacks, and mends it. Everything
  * the spec made is deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
 
 const HERO = "sots-extras clue hero";
@@ -58,6 +58,7 @@ test("free leads are given, a look finds what it reaches, and the GM's list mend
       const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
       if (s.pane !== "clues") await s.togglePane("clues");
     });
+    await toPageOf(gm.locator(".sots-dashboard [data-action=hints]"));
     await gm.locator(".sots-dashboard [data-action=hints]").click();
     await player.screenshot({ path: "aia-tmp/shots/clues-player-before.png" });
 
@@ -85,6 +86,7 @@ test("free leads are given, a look finds what it reaches, and the GM's list mend
       const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
       if (s.pane !== "clues") await s.togglePane("clues");
     });
+    await toPageOf(pane.locator("li[data-clue=open]"));
     await pane.locator("li[data-clue=open] [data-state=none]").click();
     await expect(leads.locator(".sots-screen-leads")).not.toContainText("Made-up open.");
     await gm.waitForTimeout(1500);

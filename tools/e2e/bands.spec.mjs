@@ -133,7 +133,7 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
     await expect(health.locator(".sots-band")).toHaveCount(0);
     await expect(gm.locator("#sidebar .chat-message", { hasText: "is Felled" }).locator("[data-sots-band-undo]")).toHaveCount(0);
 
-    // in a fight, a fall put right in the same round drops the lasting rise it set
+    // in a fight, healing in the same round leaves the lasting rise (core p. 79): only the card's Undo takes it back
     await gm.evaluate(async ([c, name]) => {
       const combat = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ name: c, active: true });
       await combat.createEmbeddedDocuments("Combatant", [{ actorId: /** @type {any} */ (game).actors.getName(name).id }]);
@@ -142,8 +142,23 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
     await setHealth(-6);
     await expect(health.locator(".sots-band.is-lasting")).toContainText("+1 for the adventure");
     await setHealth(2);
-    await expect(last().locator(".sots-band-card")).toContainText("put right in the same round");
-    await expect(health.locator(".sots-band.is-lasting")).toHaveCount(0);
+    await expect(health.locator(".sots-band.is-lasting")).toContainText("+1 for the adventure");
+    await expect(health.locator(".sots-band")).toHaveCount(1);
+    // the same fall again, undone: the rise from the one before stays
+    const falls = gm.locator("#sidebar .chat-message", { hasText: "is Battered" });
+    const before = await falls.count();
+    await setHealth(-6);
+    await expect(falls).toHaveCount(before + 1);
+    await falls.last().locator("[data-sots-band-undo]").click();
+    await expect(last().locator(".sots-band-card")).toContainText("goes back to 2");
+    await expect(health.locator(".sots-band.is-lasting")).toContainText("+1 for the adventure");
+    // a rise from each track: they do not add up
+    expect(await gm.evaluate(async (name) => {
+      const { heroPenalty } = await import(new URL("/modules/sots-extras/scripts/rules/band-watch.mjs", location.href).href);
+      const actor = /** @type {any} */ (game).actors.getName(name);
+      await actor.setFlag("sots-extras", "lasting", { health: 1, morale: 1 });
+      return heroPenalty(actor).map((/** @type {any} */ x) => x.n);
+    }, HERO)).toEqual([1]);
   } finally {
     await gm.evaluate(async ([name, rules, fight]) => {
       const g = /** @type {any} */ (game);

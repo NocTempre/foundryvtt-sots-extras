@@ -80,8 +80,8 @@ Picking who is looking gives them the credit, and dims what they cannot find.
 Players see open leads and what they know. What finds a lead, and that it is
 core, stay hidden until you show them, or choose for one clue in the manager.
 
-1. Open the **Stage Manager** scene controls. You see **Players see, on each open lead**.
-2. Press **Skills needed**. Press **Core**.
+1. Open the **Stage Manager** scene controls. You see **Clues**.
+2. Press **Table**. Press **Skills needed**. Press **Core**.
 
 ## Keep leads back
 

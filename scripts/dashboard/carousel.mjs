@@ -44,6 +44,7 @@ import { withWorn } from "../rules/worn.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 import { closestTo, mayHold } from "../find.mjs";
 import { SOON } from "../soon.mjs";
 
@@ -94,7 +95,7 @@ function cardOf(c, now, turns) {
   return {
     ...card,
     ...standing(/** @type {any} */ (game).combat, c),
-    wards: wardsOf(/** @type {any} */ (game).combat, c).map((w) => ({ id: w.id, left: w.left, label: wardSays("Left", { name: w.by }) })),
+    wards: wardsOf(actor).map((w) => ({ id: w.id, left: w.left, label: wardSays("Left", { name: w.by }) })),
     weave: Boolean(loreOf(actor)),
     wave: comesAgain(actor),
     aid: aidFor(actor).map((a) => ({ id: a.id, dice: a.dice, label: game.i18n?.format("SOTS-EXTRAS.Team.Line", { by: a.by, foe: a.foe }) })),
@@ -124,7 +125,7 @@ async function portraitOf(combat, c, i, targets) {
   const state = stateOf(c, combat.combatant);
   // the tracks, for a seat that may see the actor, as the tracker shows its resource
   const res = c.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER ? c.actor?.system?.resources : null;
-  const ward = wardsOf(combat, c).at(0);
+  const ward = wardsOf(c.actor).at(0);
   return {
     ...turn,
     ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null,
@@ -176,7 +177,7 @@ function changed(actor, el) {
 }
 
 /** The row of portraits, one entry per combatant. */
-export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(ApplicationV2)) {
+export class CarouselApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-carousel",
     tag: "nav",
@@ -220,7 +221,7 @@ export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(Applicat
   /** What this seat picked on the range maps. */
   #seat = newSeat();
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/carousel.hbs`, scrollable: [""], templates: ["carousel-turn", "range-maps", "opening", "range-unit", "marks"].map((name) => `modules/${MODULE_ID}/templates/${name}.hbs`) } };
+  static PARTS = partsOf("carousel", ["round", "row", "heroes", "up", "foes", "maps"], { frame: [""] }, ["carousel-turn", "range-maps", "opening", "range-unit", "marks"]);
 
   /** @override */
   async _prepareContext(options) {
@@ -326,7 +327,7 @@ export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(Applicat
    */
   static async #onWeave(_event, target) {
     const c = CarouselApp.#ours(target);
-    if (c) await weaveWard(c);
+    if (c) await weaveWard(c.actor);
   }
 
   /**
@@ -411,10 +412,12 @@ export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(Applicat
       if (el.dataset.field === "aid") void setAid(/** @type {any} */ (game).combat?.combatants.get(card), String(el.dataset.aid), Number(el.value));
       if (el.dataset.field === "surprised") void setSurprised(who, /** @type {HTMLInputElement} */ (el).checked);
     };
-    enlivenMaps(this.element, this.#seat, () => {
-      void this.render();
-    });
-    enlivenOpening(this.element);
+    if (options.parts.includes("maps")) {
+      enlivenMaps(this.element, this.#seat, () => {
+        void this.render();
+      });
+      enlivenOpening(this.element);
+    }
     this.element.onclick = pass;
     this.element.ondblclick = pass;
     // a pointer still over the row as the fight ends or the tracker turns to another: it looks only for whom its own fight has

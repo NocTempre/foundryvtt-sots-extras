@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import { numbered } from "../../../scripts/rules/does-math.mjs";
 import { NEEDS } from "../../../scripts/rules/ranks-math.mjs";
-import { expect, test } from "../fixtures.mjs";
+import { expect, test, toPageOf } from "../fixtures.mjs";
 import { cover, differences, filled, look } from "./look.mjs";
 import { hands } from "./hands.mjs";
 
@@ -467,6 +467,7 @@ test("foes and people", async ({ gm }) => {
           const sheet = await open(id);
           if (i.name !== mine.name) await type(sheet.locator("[name=name]"), i.name);
           const tracks = attack ? { off: mine.system.tracks.filter((/** @type {string} */ x) => !i.system.tracks.includes(x)), on: i.system.tracks.filter((/** @type {string} */ x) => !mine.system.tracks.includes(x)) } : { off: [], on: [] };
+          if (attack) await toPageOf(sheet.locator('multi-select[name="system.tracks"]'));
           for (const track of tracks.off) {
             await sheet.locator(`multi-select[name="system.tracks"] [data-key=${track}] .remove`).click();
             await expect.poll(async () => (await look(gm, id)).system.tracks).not.toContain(track);

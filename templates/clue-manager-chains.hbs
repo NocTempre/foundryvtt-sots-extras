@@ -1,0 +1,16 @@
+<div class="sots-part">
+{{#with chains}}
+<ul class="sots-chains-key">
+  {{#unless none}}<li><svg aria-hidden="true" class="sots-chains-lines" viewBox="0 0 34 8"><g class="is-good"><path d="M0 4H34"></path></g></svg>{{localize "SOTS-EXTRAS.Dashboard.Chains.KeyGood"}}</li><li><svg aria-hidden="true" class="sots-chains-lines" viewBox="0 0 34 8"><g class="is-cut"><path d="M0 4H34"></path></g></svg>{{localize "SOTS-EXTRAS.Dashboard.Chains.KeyCut"}}</li>{{/unless}}
+  <li><svg aria-hidden="true" class="sots-chains-lines is-tip" viewBox="0 0 14 14"><g class="is-must"><path class="sots-chains-tip" d="M12 7l-10 -6v12z"></path></g></svg>{{localize "SOTS-EXTRAS.Dashboard.Chains.Mandatory"}}</li><li><svg aria-hidden="true" class="sots-chains-lines is-tip" viewBox="0 0 14 14"><g><path class="sots-chains-tip" d="M12 7l-10 -6v12z"></path></g></svg>{{localize "SOTS-EXTRAS.Dashboard.Chains.Optional"}}</li>
+</ul>
+<div class="sots-chains {{#if linking}}is-linking{{/if}}">
+  <div class="sots-chains-sheet" style="width: calc({{w}} * var(--sots-extras-unit)); height: calc({{h}} * var(--sots-extras-unit))">
+    {{#each bands}}<div class="sots-chains-band" data-band="{{id}}" style="left: calc({{x}} * var(--sots-extras-unit)); width: calc({{w}} * var(--sots-extras-unit))">{{#if title}}<h2>{{title}}</h2>{{/if}}</div>{{/each}}
+    <svg aria-hidden="true" class="sots-chains-lines" viewBox="0 0 {{w}} {{h}}">{{#each lines}}<g class="{{mark}} {{#if must}}is-must{{/if}} {{#if dim}}is-dim{{/if}}"><path d="{{d}}"></path><path class="sots-chains-tip" d="{{tip}}"></path></g>{{/each}}</svg>
+    {{#each scenes}}<button type="button" class="sots-chains-scene {{mark}} {{#if dim}}is-dim{{/if}}" id="{{at}}" data-action="card" data-card="{{id}}" aria-pressed="{{on}}" style="left: calc({{x}} * var(--sots-extras-unit)); top: calc({{y}} * var(--sots-extras-unit)); width: calc({{w}} * var(--sots-extras-unit)); height: calc({{h}} * var(--sots-extras-unit))">{{name}}</button>{{/each}}
+    {{#each clues}}<button type="button" class="sots-chains-clue {{mark}} {{#if dim}}is-dim{{/if}}" id="{{at}}" data-action="card" data-card="{{id}}" data-tooltip-text="{{tip}}" aria-pressed="{{on}}" style="left: calc({{x}} * var(--sots-extras-unit)); top: calc({{y}} * var(--sots-extras-unit)); width: calc({{w}} * var(--sots-extras-unit)); height: calc({{h}} * var(--sots-extras-unit))"><strong>{{#if core}}<i class="fa-solid fa-diamond"></i> {{/if}}{{name}}</strong><span class="sots-chains-who">{{who}}</span></button>{{#if rule}}<span class="sots-chains-rule {{#if dim}}is-dim{{/if}}" style="left: calc({{rx}} * var(--sots-extras-unit)); top: calc({{ry}} * var(--sots-extras-unit))">{{rule}}</span>{{/if}}{{/each}}
+  </div>
+</div>
+{{/with}}
+</div>

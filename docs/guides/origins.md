@@ -19,7 +19,7 @@ attack, a faction's journal or a page to link it.
 
 1. Open the **Actors** sidebar tab. Press **Example hero**.
 2. Open the **Items** sidebar tab. Drag **Example origin** from the sidebar onto the window.
-3. Press **Hero**. You see **Example origin**.
+3. Open the **Hero** tab. You see **Example origin**.
 
 A new hero can also pick one in **Making a hero**. An Ancestry dropped on a hero
 in play asks whether the hero began with it or changed in play. Both need their

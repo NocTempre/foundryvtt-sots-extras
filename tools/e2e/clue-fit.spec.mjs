@@ -85,12 +85,13 @@ test("the best fitting hero comes first, with their rank, and the GM sees who ha
 
     // who has found what, once for each hero, a clue's finder kept in what the row opens to
     const pick = (/** @type {number} */ i) => pane.locator(`[data-action=look][data-hero="${ids[i]}"]`);
-    await expect(pick(1)).toContainText("0 found");
+    await expect(pick(1)).toHaveAttribute("aria-description", /: 0$/u);
+    await expect(pick(1).locator("b")).toHaveCount(0);
     await gm.screenshot({ path: "aia-tmp/shots/clue-fit.png" });
     await pick(1).click();
     await row("one").locator("[data-state=clue]").click();
-    await expect(pick(1)).toContainText("1 found");
-    await expect(pick(0)).toContainText("0 found");
+    await expect(pick(1).locator("b")).toHaveText("1");
+    await expect(pick(0).locator("b")).toHaveCount(0);
     await expect(row("one").locator(".sots-clue-finder")).toHaveCount(0);
     await row("one").locator("[data-action=clueRead]").click();
     await expect(row("one").locator(".sots-clue-read .sots-clue-finder")).toHaveCount(3);

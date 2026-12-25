@@ -313,7 +313,7 @@ const askOk = (where, ask) => {
 /** What each sort of an adventure's rows holds besides its spot: what it must, then what it may. */
 const TELLINGS = /** @type {Partial<Record<string, [string[], string[]]>>} */ ({
   scene: [["n"], ["kind", "starts", "montage", "ins", "outs", "foes", "many", "tables"]],
-  beat: [[], ["montage", "place", "name", "note", "tables", "grid", "either", "asks"]],
+  beat: [[], ["montage", "place", "name", "note", "tables", "grid", "either", "asks", "foes", "many"]],
   clue: [["text"], ["id", "finders", "general", "together", "core", "note", "gm", "after", "to", "meant", "costs"]],
   foe: [["foe"], []],
   reveal: [[], []],
@@ -343,7 +343,7 @@ const linksOk = (where, row, rows, known) => {
   for (const k of row.meant ?? []) if (!known.hero(k)) problems.push(`${where}: ${k} is no hero`);
   for (const k of row.tables ?? []) if (!known.table(k)) problems.push(`${where}: ${k} is no table to roll on`);
 };
-/** How many of each foe a scene brings. */
+/** How many of each foe a scene or a beat brings. */
 const manyOk = (/** @type {string} */ where, /** @type {any} */ row) => {
   for (const [k, many] of Object.entries(row.many ?? {})) {
     if (!row.foes?.includes(k)) problems.push(`${where}: so many of ${k}, which it does not bring`);

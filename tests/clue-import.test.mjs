@@ -75,6 +75,9 @@ void test("a scene has the beats that say something, with their clues, notes and
 void test("the foes a beat prints fight together, and a scene's others in a fight of its own", () => {
   const [scene] = read([[1, "Part 1", { is: "scene", n: 1, foes: ["foe9"] }], [2, "Hall", { is: "beat" }], [2, "Ogre", { is: "foe", foe: "foe1" }], [0, "Not the beat's."], [2, "Rats", { is: "foe", foe: "foe2" }]]);
   assert.deepEqual(scene.fights, [{ title: "Hall", foes: ["foe1", "foe2"] }, { title: "Part 1", foes: ["foe9"] }]);
+  // a beat's own from elsewhere stand with those it prints, as many as it says
+  const [raid] = read([[1, "Part 1", { is: "scene", n: 1 }], [2, "Gate", { is: "beat", foes: ["foe3", "foe4"], many: { foe3: { n: { op: "number" }, perHero: true } } }], [2, "Ogre", { is: "foe", foe: "foe1" }]]);
+  assert.deepEqual(raid.fights, [{ title: "Gate", foes: ["foe3", "foe4", "foe1"], many: { foe3: { n: 1, perHero: true } } }]);
 });
 
 void test("a clue keeps whom it is for and what finding it does, and a name loses the dash before it", () => {

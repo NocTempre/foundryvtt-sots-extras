@@ -50,7 +50,7 @@ const fightsAt = (key, scene) => Object.fromEntries((read(key).find((s) => s.n =
 
 const LAST = WORDS - 1;
 
-void test("a clue's notes for the GM stay with the GM in the first three adventures", { tags: ["@antagonist.adv-pbos-a.2"], todo: "the fix" }, () => {
+void test("a clue's notes for the GM stay with the GM in the first three adventures", { tags: ["@antagonist.adv-pbos-a.2"] }, () => {
   keepsFromPlayers("adventure1", { clue10: [[18, LAST]], clue20: [[1, 2], [25, LAST]], clue21: [[0, 1], [33, LAST]], clue25: [[109, LAST]] });
   keepsFromPlayers("adventure2", {
     clue39: [[0, 1], [12, LAST]], clue40: [[59, LAST]], clue41: [[0, 1]], clue42: [[0, 1], [14, LAST]], clue43: [[24, 28], [93, LAST]],
@@ -61,31 +61,31 @@ void test("a clue's notes for the GM stay with the GM in the first three adventu
   keepsFromPlayers("adventure3", { clue113: [[17, LAST]], clue114: [[21, LAST]], clue119: [[15, LAST]], clue122: [[8, LAST]] });
 });
 
-void test("the attack on the camp brings its attackers, and who it is about flees in a fight apart", { tags: ["@antagonist.adv-pbos-a.3"], todo: "the fix" }, () => {
+void test("the attack on the camp brings its attackers, and who it is about flees in a fight apart", { tags: ["@antagonist.adv-pbos-a.3"] }, () => {
   assert.deepEqual(fightsAt("adventure3", "scene27"), { beat120: ["foe17", "foe19"], beat121: ["standin5"], beat124: ["foe14"] });
   assert.deepEqual(fightsAt("adventure3", "scene26"), { beat117: ["standin4"], scene26: ["foe14", "foe15"] });
 });
 
-void test("the dark ending has both who throws and whom it is thrown at", { tags: ["@antagonist.adv-pbos-a.4"], todo: "the fix" }, () => {
+void test("the dark ending has both who throws and whom it is thrown at", { tags: ["@antagonist.adv-pbos-a.4"] }, () => {
   assert.deepEqual(fightsAt("adventure2", "scene20"), { scene20: ["foe10", "foe7"] });
 });
 
-void test("two Advancement where one is the rule adds one, and is not three", { tags: ["@antagonist.adv-pbos-a.14"], todo: "the fix" }, () => {
+void test("two Advancement where one is the rule adds one, and is not three", { tags: ["@antagonist.adv-pbos-a.14"] }, () => {
   const [one, more] = entries.adventure1.rewards.rows.filter((/** @type {any} */ r) => r.kind === "advance");
   assert.deepEqual([one.when, more.n], [undefined, one.n]);
 });
 
-void test("what comes at different times of the river journey fights apart, in its own numbers", { tags: ["@antagonist.adv-pbos-a.16"], todo: "the fix" }, () => {
+void test("what comes at different times of the river journey fights apart, in its own numbers", { tags: ["@antagonist.adv-pbos-a.16"] }, () => {
   assert.deepEqual(fightsAt("adventure3", "scene24"), { beat95: ["standin4"], beat98: ["foe16"], beat99: ["foe19", "standin5", "foe17"] });
   const [swamp, , rescue] = read("adventure3").find((s) => s.n === 3)?.fights ?? [];
   assert.deepEqual([swamp.many?.standin4.perHero, rescue.many?.foe19.perHero], [true, true]);
 });
 
-void test("the way to the ship asks for a test by day, by night, past the watchers and up the side", { tags: ["@antagonist.adv-pbos-a.18"], todo: "the fix" }, () => {
+void test("the way to the ship asks for a test by day, by night, past the watchers and up the side", { tags: ["@antagonist.adv-pbos-a.18"] }, () => {
   const { asks = [] } = entries.adventure1.rows.find((/** @type {any} */ r) => r.key === "beat14");
   assert.deepEqual(asks.map((/** @type {any} */ a) => [a.kind, a.keys[0].key, Boolean(a.name && a.difficulty)]), Array.from({ length: 4 }, () => ["each", "stealth", true]));
 });
 
-void test("the vampire waits in his box, in a fight apart from the raid on the warehouse", { tags: ["@antagonist.adv-pbos-a.19"], todo: "the fix" }, () => {
+void test("the vampire waits in his box, in a fight apart from the raid on the warehouse", { tags: ["@antagonist.adv-pbos-a.19"] }, () => {
   assert.deepEqual(fightsAt("adventure1", "scene6"), { beat27: ["foe1"], scene6: ["foe5", "foe6", "standin1"] });
 });

@@ -27,7 +27,7 @@ import { joined, stands } from "./register.mjs";
  * @property {Op} [starts] what starts a scene no lead goes to
  * @property {string[]} [ins] the scenes before a scene; none where the book does not say
  * @property {string[]} [outs] and after it
- * @property {string[]} [foes] the foes a scene brings whose stat blocks stand elsewhere
+ * @property {string[]} [foes] the foes a scene or a beat brings whose stat blocks stand elsewhere
  * @property {Record<string, {n: Op, perHero?: boolean}>} [many] how many of some of them it brings
  * @property {string[]} [tables] the tables to roll on in a scene or beat
  * @property {Op[][]} [grid] a printed table under a beat's heading, a row of cells each
@@ -82,7 +82,7 @@ import { joined, stands } from "./register.mjs";
  * @property {number} from its first page
  * @property {Section[]} sections its beats
  * @property {string} [revelation] what it reveals
- * @property {{title: string, foes: string[], many?: Record<string, import("../rules/muster-math.mjs").Many>}[]} fights the foes whose stat blocks stand in it, by the beat they stand in, and those it brings from elsewhere under its own title; each by its row's key
+ * @property {{title: string, foes: string[], many?: Record<string, import("../rules/muster-math.mjs").Many>}[]} fights the foes whose stat blocks stand in it, by the beat they stand in, with those the beat brings from elsewhere, and the scene's own under its title; each by its row's key
  * @property {number[]} ins the scenes before it
  * @property {number[]} outs and after it
  * @property {boolean} leads whether the book says which
@@ -246,13 +246,20 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
   const ids = new Map(rows.filter((r) => r.is === "clue").map((r) => [r.key, r.id ?? r.key]));
   let open = false;
   let aside = false;
+  /** @returns {{many?: Record<string, import("../rules/muster-math.mjs").Many>}} */
+  const manyOf = (/** @type {Row} */ row) => (row.many ? { many: Object.fromEntries(Object.entries(row.many).map(([key, { n, perHero }]) => [key, { n: Number(readerOf(row, "")(n) ?? 1), perHero: Boolean(perHero) }])) } : {});
+  /** The fight with the foes a scene or a beat brings from elsewhere. */
+  const fightOf = (/** @type {Row} */ row, /** @type {string} */ title) => (row.foes?.length ? [{ title, foes: [...row.foes], ...manyOf(row) }] : []);
   /** Reads a block of the scene being read. */
   const inScene = (/** @type {Reading} */ scene, /** @type {Block} */ b, /** @type {Row|undefined} */ row) => {
     const beat = scene.beats[scene.beats.length - 1];
     switch (row?.is) {
-      case "beat":
-        scene.beats.push(beatAt(row, b, readerOf(row, b.text)));
+      case "beat": {
+        const opened = beatAt(row, b, readerOf(row, b.text));
+        scene.beats.push(opened);
+        scene.fights.push(...fightOf(row, opened.title));
         break;
+      }
       case "reveal":
         scene.revelation = scene.revelation ? `${scene.revelation}\n${b.text}` : b.text;
         break;
@@ -283,8 +290,6 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
     }
     if (row && (row.is !== "foe" || row.foe)) aside = mayHold(ASIDE, row.is) ?? aside;
   }
-  /** @returns {{many?: Record<string, import("../rules/muster-math.mjs").Many>}} */
-  const manyOf = (/** @type {Row} */ row) => (row.many ? { many: Object.fromEntries(Object.entries(row.many).map(([key, { n, perHero }]) => [key, { n: Number(readerOf(row, "")(n) ?? 1), perHero: Boolean(perHero) }])) } : {});
   return scenes.map(({ row, beats, ...scene }) => {
     const kept = beats.filter((x) => x.clues.length || x.note || x.tables);
     for (const clue of kept.flatMap((x) => x.clues)) {
@@ -295,7 +300,8 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
     }
     // those whose blocks stand under the scene's own heading fight beside those it brings from elsewhere
     const own = scene.fights.find((f) => f.title === scene.title);
-    const fights = row.foes?.length ? [...scene.fights.filter((f) => f !== own), { title: scene.title, foes: [...(own?.foes ?? []), ...row.foes], ...manyOf(row) }] : scene.fights;
+    const [brought] = fightOf(row, scene.title);
+    const fights = brought ? [...scene.fights.filter((f) => f !== own), { ...brought, foes: [...(own?.foes ?? []), ...brought.foes] }] : scene.fights;
     return { ...scene, fights, sections: kept.map(({ key: _, ...x }) => x) };
   });
 }

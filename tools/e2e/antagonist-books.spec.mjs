@@ -138,6 +138,8 @@ test("players who look at a book's things while it is taken out are left with no
       const ownership = { default: 0, [user]: 2 };
       await writeFactions({ reg: { book: { id: book, label: name } }, keeper: new Keeper() }, "allegiances", [{ name: "Lamp Wardens", html: "<p>Made up.</p>" }]);
       const [faction] = await /** @type {any} */ (game).packs.get(`world.sots-${book}-allegiances`).getDocuments();
+      // the table is on a scene of its own: Foundry puts it on the first one made where there is none, and that one stays
+      if (!(/** @type {any} */ (game).scenes.active)) await (await d.Scene.create({ name: `${name} table`, ownership, tokenVision: false })).activate();
       const journal = await d.JournalEntry.create({ name: `${name} handout`, ownership, flags: flags("handout"), pages: [{ name: "Read me", type: "text", text: { content: "<p>Made up.</p>" } }] });
       const scene = await d.Scene.create({ name: `${name} place`, ownership, tokenVision: false, flags: flags("place") });
       await stampBook(book, new Set());
@@ -147,6 +149,7 @@ test("players who look at a book's things while it is taken out are left with no
     const uuidOf = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "sheet").allegiances, ids.hero);
     const before = await uuidOf();
     await player.waitForFunction((/** @type {any} */ x) => /** @type {any} */ (game).scenes.get(x.scene) && /** @type {any} */ (game).journal.get(x.journal) && /** @type {any} */ (game).actors.get(x.hero), ids);
+    await player.waitForFunction(() => /** @type {any} */ (game).scenes.active?.id === /** @type {any} */ (globalThis).canvas.scene?.id && !(/** @type {any} */ (globalThis).canvas.loading));
     await player.evaluate(async (x) => {
       const g = /** @type {any} */ (game);
       await g.scenes.get(x.scene).view();

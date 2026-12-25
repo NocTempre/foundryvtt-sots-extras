@@ -22,6 +22,7 @@ import { claimSanctum, dropPlace, floorPlan, giveUpSanctum, moveSanctum, putPoin
 import { optionOn } from "../rules/options.mjs";
 import { askSanctum } from "../rules/sanctum.mjs";
 import { add, read, remove, update } from "./lists.mjs";
+import { grantedColors } from "./hero-view.mjs";
 import { groupPick, leftOf, TEMPORARY, temporaryOf } from "./temporary.mjs";
 import { makeParty, partyActor } from "../party.mjs";
 import { CLUE } from "../adventure/clue.mjs";
@@ -154,13 +155,14 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const tracks = new Set(TRACKS.map((x) => x.key));
     const seen = new Set();
     const items = heroes.map((h) => /** @type {any[]} */ (h.items.contents).filter((i) => i.type.endsWith("Ability") && !i.system.linkToResource && !temporaryOf(i)));
-    /** One ability's row: the table's by its key, a hero's own by its name. */
+    const colors = heroes.map((h) => grantedColors(h));
+    /** One ability's row: the table's by its key, a hero's own by its name; the dots as on the hero's sheet. */
     const line = (/** @type {string} */ name, /** @type {boolean} */ investigative, /** @type {(item: any) => boolean} */ is) => {
       const cells = items.map((list, n) => {
         const item = list.find(is);
         if (item) seen.add(item);
         const [rating, pool] = [whole(item?.system.rating), whole(item?.system.pool)];
-        return { hero: heroes[n].id, item: item?.id, name: item?.name, by: heroes[n].name, rating, pool, pips: pipsHtml({ rating, pool, label: name }) };
+        return { hero: heroes[n].id, item: item?.id, name: item?.name, by: heroes[n].name, rating, pool, pips: pipsHtml({ rating, pool, color: item && colors[n]?.(item, abilityKey(item, MODULE_ID)), label: name }) };
       });
       return { name, cells, none: investigative && cells.every((c) => !c.rating) };
     };

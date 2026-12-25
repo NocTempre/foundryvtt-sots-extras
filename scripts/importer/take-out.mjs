@@ -266,14 +266,15 @@ export async function takeOut(book, label) {
   const origins = [...new Set([.../** @type {any[]} */ (game.items?.contents ?? []), ...brought])].filter((d) => d.type === ORIGIN);
   /** @type {Row[]} */
   const rows = brought.map((doc) => ({ id: String(doc.uuid), doc, kind: kindOf(doc), reasons: reasonsOf(doc), note: noteOf(doc), usedBy: usersOf(doc, origins).map((u) => String(u.uuid)) }));
-  const got = /** @type {Record<string, string>|null} */ (await foundry.applications.api.DialogV2.wait(/** @type {any} */ ({
+  const got = /** @type {Record<string, string>|false|null} */ (await foundry.applications.api.DialogV2.wait(/** @type {any} */ ({
     window: { title: t("Title", { book: label }), resizable: true },
     classes: ["sots-extras", "sots-roll-dialog", "sots-board", "sots-take-out"],
     position: opensAt("form"),
     content: `${boardHead({ name: label })}<p>${esc(t("Intro"))}</p><label class="sots-take-out-rules"><input type="checkbox" name="rules" checked> ${esc(t("Rules"))}</label><div class="sots-take-out-list">${listed(rows)}</div><p class="hint">${esc(t("Stays"))}</p>`,
     buttons: [
       { action: "ok", icon: "fa-solid fa-trash", label: t("Ok"), callback: (/** @type {Event} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },
-      { action: "cancel", label: t("Cancel"), default: true, callback: () => null },
+      // for null Foundry answers with the button's action
+      { action: "cancel", label: t("Cancel"), default: true, callback: () => false },
     ],
     render: (/** @type {Event} */ _e, /** @type {any} */ dialog) => { tickKinds(dialog.element); },
     rejectClose: false,

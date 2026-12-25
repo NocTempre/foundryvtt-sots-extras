@@ -235,6 +235,10 @@ test("promo: the map of an adventure’s scenes", async ({ gm, demo }) => {
 test("promo: the hero sheet, a roll and the way to a new hero", async ({ gm, player, demo }) => {
   const id = demo.heroes["The Duelist"];
   await player.setViewportSize({ width: 1440, height: 810 });
+  // the drawer an earlier picture opened stands behind the sheet
+  const leads = player.locator('#sots-extras-dashboard [data-pane="clues"]');
+  if (await leads.isVisible()) await rail(player, "clues");
+  await expect(leads).toBeHidden();
   const sheet = await sheetOf(player, id, { width: 900, height: 530 });
   await toTab(sheet, "abilities");
   await take(player, "hero");
@@ -258,7 +262,7 @@ test("promo: the foe sheet, the Party and the Style window", async ({ gm, demo }
   const party = await gm.evaluate(() => String(/** @type {any} */ (game).settings.get("sots-extras", "party")));
   // tall enough for every ability, and closed for editing
   await gm.setViewportSize({ width: 1440, height: 1500 });
-  const sheet = await sheetOf(gm, party, { width: 900, height: 1240 });
+  const sheet = await sheetOf(gm, party, { width: 900, height: 1020 });
   await sheet.locator(".window-header .header-control[aria-pressed=true]").click();
   await expect(sheet.locator(".window-header .header-control[aria-pressed=true]")).toHaveCount(0);
   await take(gm, "party", sheet);

@@ -9,6 +9,8 @@
       "RestoreAllHint": "Colours, icons, shapes and fonts. Your pictures stay.",
       "Save": "Save for everyone",
       "Unsaved": "Changed, not saved",
+      "None": "Nothing to save yet.",
+      "Original": "This is the original look.",
       "One": "1 change not saved.",
       "Many": "{n} changes not saved.",
       "More": "{first}, and {n} more.",
@@ -141,7 +143,8 @@
         "backdropHint": "Behind GUMSHOE’s hero sheet",
         "spiritHint": "On the scene screen, for a scene with no picture of its own",
         "Pick": "Pick a picture",
-        "Off": "Take it off"
+        "Off": "Take it off",
+        "None": "No picture"
       },
       "Example": {
         "banner": "Investigative Abilities",

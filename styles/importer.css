@@ -314,7 +314,8 @@
 
 .sots-extras.sots-importer [data-state="done"] .sots-importer-dot {
   border-style: solid;
-  background: var(--sots-extras-ink);
+  border-color: var(--sots-extras-c-good);
+  background: var(--sots-extras-c-good);
 }
 
 .sots-extras.sots-importer [data-state="failed"] .sots-importer-dot {

@@ -315,7 +315,7 @@
 
 .sots-extras.sots-design .sots-design-drag {
   padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
-  border: var(--sots-extras-size-line) dashed var(--sots-extras-dot);
+  border: var(--sots-extras-size-line) solid var(--sots-extras-dot);
   font-weight: 700;
 }
 

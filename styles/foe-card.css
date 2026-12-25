@@ -184,6 +184,15 @@
   height: 0.8125rem;
 }
 
+/* on the sheet, more than five tens stand as two blocks of ten side by side */
+.sots-extras.sots-foe .sots-foe-card .sots-foe-pips:has(> :nth-child(51)) {
+  grid-template-columns: repeat(20, auto);
+}
+
+.sots-extras.sots-foe .sots-foe-card .sots-foe-pips:has(> :nth-child(51)) > :nth-child(20n + 11) {
+  margin-left: var(--sots-extras-space-8);
+}
+
 .sots-extras .sots-foe-card .sots-foe-row > .sots-foe-spend {
   display: block;
   height: auto;
@@ -405,6 +414,11 @@
 
 .sots-extras .sots-foe-card .sots-foe-seen + .sots-foe-edit {
   margin-left: 0;
+}
+
+/* in the fight's card the eye stands alone, for want of room: its hint has the word */
+.sots-extras:not(.sots-foe) .sots-foe-card .sots-foe-seen-word {
+  display: none;
 }
 
 .sots-extras .sots-foe-card .sots-foe-defeat .fa-skull {

@@ -9,6 +9,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
+import { notWhole } from "./whole.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 
 const SHOTS = "aia-tmp/shots/windows";
@@ -221,26 +222,6 @@ function easyToMiss(el) {
   const near = (/** @type {{at: Element, box: DOMRect}} */ one, /** @type {{at: Element, box: DOMRect}} */ other) => other.at !== one.at && !other.at.contains(one.at) && !one.at.contains(other.at) && off(one.box.x + one.box.width / 2, one.box.y + one.box.height / 2, other.box) < 12;
   const small = seen.filter(({ box }) => Math.min(box.width, box.height) < 23.5);
   return [...new Set(small.filter((one) => seen.some((other) => near(one, other))).map(({ at, box }) => `${at.tagName.toLowerCase()}.${at.className} ${Math.round(box.width)}x${Math.round(box.height)}`))];
-}
-
-/**
- * What keeps the page a window shows from standing whole: a part that scrolls
- * or is cut off though it is no list with no natural end, a list inside
- * another, and what stands over the tabs besides the picture, the name and
- * the figures used in play.
- * @param {Element} el
- */
-function notWhole(el) {
-  const content = /** @type {HTMLElement} */ (el.querySelector(":scope > .window-content"));
-  const says = (/** @type {Element} */ at) => `${at.tagName.toLowerCase()}.${at.className}`;
-  const all = [content, ...content.querySelectorAll("*")].filter((at) => at.checkVisibility());
-  const boxes = all.filter((at) => !at.matches("textarea, select, input, img, svg, svg *") && at.clientHeight > 0 && getComputedStyle(at).overflowY !== "visible");
-  const lists = all.filter((at) => at.matches("[data-endless]"));
-  const cut = boxes.filter((at) => !at.closest("[data-endless]") && getComputedStyle(at).textOverflow !== "ellipsis" && at.scrollHeight > at.clientHeight + 2);
-  const nested = lists.filter((at) => at.parentElement?.closest("[data-endless]") && at.scrollHeight > at.clientHeight + 2);
-  const tabs = all.find((at) => at.matches(".sots-tabs:not(.is-side)"))?.getBoundingClientRect();
-  const over = tabs ? all.filter((at) => at.matches("button, input, select, textarea, p, small") && at.getBoundingClientRect().bottom <= tabs.top && !at.closest(".sots-tracks, .sots-statbox, .sots-party-shape, .sots-clue-band")) : [];
-  return [...cut.map((at) => `${says(at)} hides ${at.scrollHeight - at.clientHeight}`), ...nested.map((at) => `${says(at)} scrolls in another list`), ...over.map((at) => `${says(at)} stands over the tabs`)];
 }
 
 /** The pages of a window, by the tabs that turn to them: none for a window of one page. */

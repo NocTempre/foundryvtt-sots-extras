@@ -121,8 +121,15 @@ function frameOf(el) {
  */
 function strayFields(el) {
   const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  const content = /** @type {HTMLElement} */ (el.querySelector(":scope > .window-content"));
+  const probe = document.createElement("i");
+  probe.style.color = "var(--sots-extras-ink)";
+  content.append(probe);
+  const ink = getComputedStyle(probe).color;
+  probe.remove();
+  // a result stands in ink on purpose
   const dark = (/** @type {Element} */ at) => {
-    if (!canvas) return false;
+    if (!canvas || getComputedStyle(at).backgroundColor === ink) return false;
     canvas.fillStyle = "white";
     canvas.fillRect(0, 0, 1, 1);
     canvas.fillStyle = getComputedStyle(at).backgroundColor;
@@ -131,10 +138,16 @@ function strayFields(el) {
   };
   const corner = el.querySelector(":scope > .window-resize-handle")?.getBoundingClientRect();
   const under = (/** @type {DOMRect} */ b) => Boolean(corner && b.right > corner.left + 1 && b.bottom > corner.top + 1 && b.top < corner.bottom);
-  const content = /** @type {HTMLElement} */ (el.querySelector(":scope > .window-content"));
+  /** Whether any of it shows: not a field for the keyboard alone, nor one scrolled away. */
+  const shows = (/** @type {Element} */ at) => {
+    const { width, height, top } = at.getBoundingClientRect();
+    if (Math.min(width, height) < 2 || !at.checkVisibility()) return false;
+    for (let up = at.parentElement; up && up !== el; up = up.parentElement) if (getComputedStyle(up).overflowY !== "visible" && top >= up.getBoundingClientRect().bottom) return false;
+    return true;
+  };
   if (dark(content)) return [];
   return [...content.querySelectorAll("input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea, button[type=submit]")]
-    .filter((at) => at.checkVisibility() && ((!at.matches("button") && dark(at)) || under(at.getBoundingClientRect())))
+    .filter((at) => shows(at) && ((!at.matches("button") && dark(at)) || under(at.getBoundingClientRect())))
     .map((at) => `${at.tagName.toLowerCase()} ${at.getAttribute("name") ?? at.className}`);
 }
 

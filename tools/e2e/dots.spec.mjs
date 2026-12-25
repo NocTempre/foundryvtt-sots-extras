@@ -2,7 +2,7 @@
  * The hero sheet's dots take the colour of what they count: an ability's
  * group colour, the palette's for the tracks, and the Health circles darken
  * band by band in the palette's own shades, and Corruption stands apart from
- * its group. The GM's palette change redraws an open sheet. What it made
+ * its group. A style the GM puts in use redraws an open sheet. What it made
  * is deleted after.
  */
 import { expect, test } from "./fixtures.mjs";
@@ -34,7 +34,7 @@ test("the hero sheet's dots are coloured by what they count", async ({ gm }) => 
   }, NAME);
   const was = await gm.evaluate(async () => {
     const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
-    return { rules: /** @type {any} */ (game).settings.get("sots-extras", "rules"), bands: getTable("healthBands") };
+    return { style: /** @type {any} */ (game).settings.get("sots-extras", "style"), bands: getTable("healthBands") };
   });
   try {
     // the bands have no seed (they come with the user's book), so the spec sets edges of its own
@@ -82,21 +82,21 @@ test("the hero sheet's dots are coloured by what they count", async ({ gm }) => 
     }
     await sheet.screenshot({ path: "aia-tmp/shots/sheet-dots.png" });
 
-    // the GM's palette, saved, redraws the open sheet
-    await gm.evaluate(async () => {
-      const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
-      const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
-      const rows = getTable("palette").map((/** @type {any} */ r) => (r.key === "health" ? { ...r, color: "#00aa00" } : r));
-      await setTable("palette", rows);
-    });
+    // a style with another Health, put in use, redraws the open sheet
+    await gm.evaluate(async (name) => {
+      const { lookOf, useStyle, writeStyle } = await import(new URL("/modules/sots-extras/scripts/style/style-doc.mjs", location.href).href);
+      const look = lookOf("");
+      await useStyle(await writeStyle({ ...look, values: { ...look.values, health: "#00aa00" } }, { name, from: "" }));
+    }, NAME);
     await expect.poll(() => styleOf(gm, ".sots-track .sots-tpip.current", "background-color")).toBe("rgb(0, 170, 0)");
   } finally {
-    await gm.evaluate(async ({ pcId, rules, bands }) => {
+    await gm.evaluate(async ({ pcId, name, style, bands }) => {
       const g = /** @type {any} */ (game);
       const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
       await setTable("healthBands", bands);
-      await g.settings.set("sots-extras", "rules", rules);
+      await g.settings.set("sots-extras", "style", style);
+      for (const made of g.tables.filter((/** @type {any} */ x) => x.name === name)) await made.delete();
       await g.actors.get(pcId)?.delete();
-    }, { pcId: id, ...was });
+    }, { pcId: id, name: NAME, ...was });
   }
 });

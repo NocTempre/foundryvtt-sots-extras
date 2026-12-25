@@ -1,7 +1,7 @@
 /**
  * What each seat may see of a foe under each step of the GM's setting, and the
  * foe's own pool read and spent by its place, never its name; and the colour of
- * a foe from the rules' palette on both seats.
+ * a foe from the style in use on both seats.
  */
 import { expect, test } from "./fixtures.mjs";
 
@@ -10,7 +10,7 @@ const FOE = "Sees test foe";
 test("the GM picks what players see of a foe", async ({ gm, player }) => {
   const was = await gm.evaluate(() => {
     const s = /** @type {any} */ (game).settings;
-    return { seen: s.get("sots-extras", "foeSeen"), rules: s.get("sots-extras", "rules") };
+    return { seen: s.get("sots-extras", "foeSeen"), style: s.get("sots-extras", "style") };
   });
   try {
     await gm.evaluate(async (name) => {
@@ -39,17 +39,18 @@ test("the GM picks what players see of a foe", async ({ gm, player }) => {
     expect(spent).toEqual({ first: 3, changed: 1, rest: 2, left: 0, other: 2 });
 
     const color = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(() => document.documentElement.style.getPropertyValue("--sots-extras-c-foe").trim());
-    await gm.evaluate(async () => {
-      const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
-      const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
-      await setTable("palette", getTable("palette").map((/** @type {any} */ r) => (r.key === "foe" ? { ...r, color: "#123456" } : { ...r })));
-    });
+    await gm.evaluate(async (name) => {
+      const { lookOf, useStyle, writeStyle } = await import(new URL("/modules/sots-extras/scripts/style/style-doc.mjs", location.href).href);
+      const look = lookOf("");
+      await useStyle(await writeStyle({ ...look, values: { ...look.values, foe: "#123456" } }, { name, from: "" }));
+    }, FOE);
     for (const page of [gm, player]) await expect.poll(() => color(page)).toBe("#123456");
   } finally {
     await gm.evaluate(async ([name, before]) => {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "foeSeen", before.seen);
-      await g.settings.set("sots-extras", "rules", before.rules);
+      await g.settings.set("sots-extras", "style", before.style);
+      for (const made of g.tables.filter((/** @type {any} */ x) => x.name === name)) await made.delete();
       await g.actors.getName(name)?.delete();
     }, /** @type {const} */ ([FOE, was]));
   }

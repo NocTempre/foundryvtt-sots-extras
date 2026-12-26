@@ -10,7 +10,12 @@ import { expect, test } from "./fixtures.mjs";
 import { addPdf, barePictures, importBook, importTicked, lookAt, lostPictures, openImporter, shutImporter, takeOut } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
-const MAPS = [{ id: "citymap", label: "City map without labels", file: process.env.SOTS_PDF_CITYMAP, like: "core.chapter2" }, { id: "worldmap", label: "World map without labels", file: process.env.SOTS_PDF_WORLDMAP, like: "core.chapter3" }];
+const MAPS = [
+  { id: "citymap", label: "City map without labels", file: process.env.SOTS_PDF_CITYMAP, like: "core.chapter2" },
+  { id: "citymaplabels", label: "City map with labels", file: process.env.SOTS_PDF_CITYMAPLABELS, like: "core.chapter2" },
+  { id: "worldmap", label: "World map without labels", file: process.env.SOTS_PDF_WORLDMAP, like: "core.chapter3" },
+  { id: "worldmaplabels", label: "World map with labels", file: process.env.SOTS_PDF_WORLDMAPLABELS, like: "core.chapter3" },
+];
 const CORE = { id: "core", label: "Swords of the Serpentine", file: process.env.SOTS_PDF_CORE };
 const PBOS = { id: "pbos", label: "Pillars Built on Sand", file: process.env.SOTS_PDF_PBOS };
 const BOOKS = ["lf", "core", "btl", "pbos"];

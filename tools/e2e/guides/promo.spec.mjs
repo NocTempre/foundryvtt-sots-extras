@@ -335,7 +335,6 @@ test("promo: a chase", async ({ gm, demo }) => {
   await expect(names(window, "")).toHaveCount(HEROES.length + 1);
   for (const name of await names(window, "").allInnerTexts()) await put(window, name.trim(), name.trim() === "Hired Blade" ? "a" : "b");
   await rule(window, "key", "all", { key: "athletics" });
-  await rule(window, "fail", "all");
   await begin(window);
   await take(gm, "chase", window);
 });

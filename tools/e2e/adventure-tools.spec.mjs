@@ -266,6 +266,8 @@ test("a battle runs between two pools, with a lead and points that come back", {
     await put(app, "Made-up raiders", "b");
     await rule(app, "key", "all", { key: "malus" });
     await rule(app, "diff", "all", { n: 4 });
+    // in a battle of two pools a failed test puts nobody out
+    await app.locator("[data-rule=fail][data-on=all] [data-action=out]").click();
     // it takes two things: their pool empty, and they themselves beaten
     await rule(app, "pool", "a");
     await rule(app, "foe", "a", { n: 1 });

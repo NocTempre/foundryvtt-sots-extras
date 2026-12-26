@@ -243,7 +243,8 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await expect(app.locator("[data-action=begin]")).toHaveCount(0);
       await away(app);
       await openBoard(gm);
-      await expect(app.locator("[data-rule][data-on=all], [data-rule][data-on=a], [data-rule][data-on=b]")).toHaveCount(0);
+      // nothing of the beat is left on it, only what every chase starts from
+      expect(await app.locator("[data-rule]:is([data-on=all], [data-on=a], [data-on=b])").evaluateAll((all) => all.map((el) => el.dataset.rule))).toEqual(["fail"]);
       await expect(app).not.toContainText("Filled in from");
       // a foe with no token here is in it all the same; one who is gone for good is said to be
       const gone = (/** @type {boolean} */ whole) => gm.evaluate(async ([id, name, all]) => {

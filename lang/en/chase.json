@@ -141,7 +141,7 @@
         "someone": "Put someone in",
         "empty": "{box}: fill in the empty box",
         "skull": "{box}: mark a skull",
-        "win": "{box}: add a way to win",
+        "alone": "{box}: put someone in, or add a round limit",
         "side": "{box}: put someone in"
       },
       "Start": "Start",

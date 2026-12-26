@@ -4,7 +4,7 @@
  * three. Made-up people and values; all it made is deleted.
  */
 import { expect, test } from "./fixtures.mjs";
-import { begin, names, openBoard, put, rule } from "./chase-board.mjs";
+import { begin, names, openBoard, put } from "./chase-board.mjs";
 import { asParty } from "./made.mjs";
 
 const RULES = { chaseTest: 4, chaseAction: 2 };
@@ -33,7 +33,6 @@ test("a token that stands for three is three in a chase, each with a token of th
     await expect(names(chase, "")).toHaveText(["Ada", ...three]);
     await put(chase, "Ada", "a");
     for (const name of three) await put(chase, name, "b");
-    await rule(chase, "fail", "all");
     await begin(chase);
     const now = () => gm.evaluate((got) => {
       const g = /** @type {any} */ (game);

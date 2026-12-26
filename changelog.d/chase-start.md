@@ -1,0 +1,1 @@
+A chase with someone on both sides starts at once: the board no longer asks the pursuers, or the quarry, for another way to win. It begins with the book's own rule, that whoever fails is out (SotS p. 59), which the GM can take out.

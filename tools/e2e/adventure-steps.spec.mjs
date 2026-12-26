@@ -373,7 +373,6 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
       await put(chase, runner, "a");
       for (const name of [ONE, TWO]) await put(chase, name, "b");
       await rule(chase, "key", "all", { key: "athletics" });
-      await rule(chase, "fail", "all");
       await start(chase);
       await shot(gm, player, "lf-4-chase");
       for (let i = 0; i < 12; i++) {

@@ -19,7 +19,6 @@ test("contests: a foe turns its own points into its ability before the first tes
   const app = board(gm);
   for (const [name, side] of [[FOE, "a"], [HERO, "b"]]) await put(app, name, side);
   await rule(app, "key", "all", { key: "athletics" });
-  await rule(app, "fail", "all");
   await app.locator("[data-action=tab][data-tab=who]").click();
   await line(app, FOE).locator("[name=give]").fill("5");
   await line(app, FOE).locator("[name=give]").press("Tab");

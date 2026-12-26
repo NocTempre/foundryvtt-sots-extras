@@ -157,7 +157,10 @@ export function waysOf(rules, side, both) {
   return ways;
 }
 
-/** @typedef {{key: "someone"|"side"|"empty"|"skull"|"win", box: Zone|"", tab: "who"|"rules"}} Missing */
+/** What a chase or a contest starts from until the GM or a beat says otherwise: whoever fails is out (SotS p. 58-59). */
+export const firstRules = () => rulesFrom([{ rule: "fail", on: "all" }]);
+
+/** @typedef {{key: "someone"|"side"|"alone"|"empty"|"skull"|"win", box: Zone|"", tab: "who"|"rules"}} Missing */
 
 /**
  * What still has to be said before it can start, or nothing.
@@ -178,11 +181,12 @@ export function missingOf(rules, rows, kind = "chase") {
     const marked = (x.on === "all" ? SIDES : [otherSide(x.on)]).some((side) => on(side).some((r) => r.skull));
     if (!marked) return { key: "skull", box: x.on, tab: "who" };
   }
-  if (endsAlone(rules, both)) return null;
-  for (const side of SIDES) {
-    // nobody of the other side is ever out where nothing puts them out
-    const drops = both && (ruleFor(rules, "fail", otherSide(side)) ?? ruleFor(rules, "beat", otherSide(side)));
-    if (on(side).length && !drops && !["lead", "pool", "foe"].some((x) => ruleFor(rules, /** @type {RuleId} */ (x), side))) return { key: "win", box: side, tab: "rules" };
+  if (kind === "contest") {
+    // it is nothing but who fails first
+    const box = SIDES.find((side) => !ruleFor(rules, "fail", otherSide(side)));
+    return box ? { key: "win", box, tab: "rules" } : null;
   }
-  return null;
+  // with both sides in it either wins once nobody is left on the other, by a rule or by the GM's word (SotS p. 59)
+  if (!bare || endsAlone(rules, both) || ruleFor(rules, "lead", otherSide(bare))) return null;
+  return { key: "alone", box: bare, tab: "who" };
 }

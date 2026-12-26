@@ -12,7 +12,7 @@ import { madeSet, roundSet, unspent, upSet, whySet } from "./chase-edit.mjs";
 import { openFight } from "./chase-fight.mjs";
 import { alone, bothSides, byHand, contestFrom, dropped, ended, goesNow, isIn, leadSet, litOr, oneMore, ruled, scattered, started, stays, tidied, typedIn } from "./chase-math.mjs";
 import { VEHICLE, actorOf, fromBeat, onTheirOwn, people, pointsOf, synced, toBeat, usualOf } from "./chase-people.mjs";
-import { mayStand, missingOf, moved, valuesFrom } from "./chase-rules.mjs";
+import { firstRules, mayStand, missingOf, moved, valuesFrom } from "./chase-rules.mjs";
 import { turnOf } from "./chase-turn.mjs";
 import { boost, choose, edit, keep, leaveBehind, pursuit, rollFor, save, setPoints, testWith } from "./chase.mjs";
 import { doesOf } from "./does.mjs";
@@ -132,7 +132,7 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   }
 
   /**
-   * Begins setting one up: with nobody in it, and no rule but the one a contest is, or as a beat has it.
+   * Begins setting one up: with nobody in it, and no rule but that whoever fails is out, or as a beat has it.
    * @param {Beat|null} [beat]
    * @param {import("./chase-rules.mjs").Kind} [kind]
    */
@@ -142,7 +142,7 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     this.#says = [];
     this.#beat = beat;
     if (!beat?.chase) {
-      this.draft = synced(contestFrom({ kind, rows: people(), rules: kind === "contest" ? [{ rule: "fail", on: "all" }] : [] }));
+      this.draft = synced(contestFrom({ kind, rows: people(), rules: firstRules() }));
       return;
     }
     const { draft, gone } = fromBeat(beat.chase);

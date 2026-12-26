@@ -112,7 +112,9 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     expect([waiting.slice(0, 3), waiting.slice(3).sort()]).toEqual([["Ada", "Bo", "Cy"], ["Guard", "Runner", LATE]]);
     await expect(chase.locator("[data-action=begin]")).toBeDisabled();
     await expect(chase.locator(".sots-chase-need")).toHaveText("Put someone in");
-    for (const rules of ["link", "key", "act", "fail"]) await rule(chase, rules, "all");
+    // whoever fails is out from the start, as the book has it (SotS p. 59)
+    await expect(chase.locator("[data-rule=fail][data-on=all]")).toHaveCount(1);
+    for (const rules of ["link", "key", "act"]) await rule(chase, rules, "all");
     await rule(chase, "bolt", "a");
     // what the world's rules say stands there from the start, and can be changed
     await expect(chase.locator("[name='all.key.key']")).toHaveValue("athletics");
@@ -381,7 +383,7 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await openBoard(gm);
     for (const name of ["Runner", "Bo", "Cy", "Ada"]) await put(chase, name, "b");
     await rule(chase, "key", "all");
-    await expect(chase.locator(".sots-chase-need")).toHaveText("Pursuers: add a way to win");
+    await expect(chase.locator(".sots-chase-need")).toHaveText("Quarry: put someone in, or add a round limit");
     await rule(chase, "rounds", "all");
     await expect(chase.locator("[data-action=begin]"), "no book gives a number").toBeDisabled();
     await say(chase, "all.rounds.n", 2);

@@ -111,7 +111,6 @@ test("a used boost stays paid for, a hero's points are no foe's, and a side has 
     await openBoard(gm);
     for (const [name, side] of [["Runner", "a"], ["Ada", "b"], ["Bo", "b"]]) await put(chase, name, side);
     await rule(chase, "key", "all", { key: "athletics" });
-    await rule(chase, "fail", "all");
     await chase.locator("[data-action=tab][data-tab=who]").click();
     // 5 points for 10 of its own
     await line(chase, "Runner").locator("[name=give]").fill("5");
@@ -373,7 +372,6 @@ test("a number shows whole, those of one name are told apart, and a pool pays fo
     // two of one name are told apart from the start
     for (const [name, side] of [["Guard 1", "b"], ["Guard 2", "b"], ["Beast", "a"], ["Ada", "a"], ["Bo", "a"]]) await put(chase, name, side);
     await rule(chase, "key", "all", { key: "athletics" });
-    await rule(chase, "fail", "all");
     await rule(chase, "lead", "a", { n: 125 });
     const field = chase.locator("[name='a.lead.n']");
     for (const at of [field, chase.locator("[data-zone=a]")]) {

@@ -99,7 +99,7 @@ test("a chase takes any ability, other things done count, and leads add up", { t
   try {
     await gm.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, ids.scene);
     await open(true);
-    for (const x of ["fail", "act", "link"]) await rule(app, x, "all");
+    for (const x of ["act", "link"]) await rule(app, x, "all");
     await toTab(app, "who");
     await light(app, "Ada");
     await putOn(app, "Bo", "Ada");
@@ -178,7 +178,6 @@ test("a chase takes any ability, other things done count, and leads add up", { t
 
     // a pursuer who passes, but whom the one ahead beats by enough, loses the trail
     await open();
-    await rule(app, "fail", "all");
     await rule(app, "beat", "b", { n: 3 });
     await begin(app);
     await expect(app.locator(".sots-pursuit-lead"), "nobody wins it by a lead").toHaveCount(0);
@@ -192,7 +191,6 @@ test("a chase takes any ability, other things done count, and leads add up", { t
 
     // one that the quarry wins by a lead shows it as a bar on every seat, its own end at that number and the other open
     await open();
-    await rule(app, "fail", "all");
     await rule(app, "lead", "a");
     // it waits for the number the lead has to reach
     await expect(app.locator("[data-action=begin]")).toBeDisabled();

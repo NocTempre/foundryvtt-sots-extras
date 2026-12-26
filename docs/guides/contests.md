@@ -8,7 +8,7 @@ party's heroes and the scene's foes can be in it: put the foes there first.
 1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **Example foe**. Press **Quarry**. Press **Example hero**. Press **Pursuers**.
 
    ![](shots/chase-setup.png)
-2. Open the **Rules** tab. Press **Whoever fails is out**. Press **Everyone**.
+2. Open the **Rules** tab. You see **Whoever fails is out of the chase**.
 
    ![](shots/chase-rules.png)
 3. Press **Start**. You see **Chase, round 1**.
@@ -16,8 +16,8 @@ party's heroes and the scene's foes can be in it: put the foes there first.
    ![](shots/chase-first.png)
 
 You can also drag. A rule in **Everyone** holds for both sides, one in a side's box
-for that side alone. **Start** waits, and says for what, until someone can win. Once
-the book is imported, a rule under the pointer shows the book's own words.
+for that side alone. A side wins once nobody is left on the other (SotS p. 59). **Start**
+waits, and says for what. Imported, a rule under the pointer shows the book's own words.
 
 With **Groups** on, light the link beside someone and drop others on them: one tests
 for all, and the rest pay (SotS p. 58). **Vehicles** works alike, and nobody aboard
@@ -31,7 +31,7 @@ The lowest rank goes first, a foe before a hero of the same rank. Players press
 opens the roll's board first.
 
 1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **Example foe**. Press **Quarry**. Press **Example hero**. Press **Pursuers**.
-2. Open the **Rules** tab. Press **Whoever fails is out**. Press **Everyone**. Press **Non-chase actions**. Press **Everyone**. Type `2` under **By how much**. Press **Start**.
+2. Open the **Rules** tab. Press **Non-chase actions**. Press **Everyone**. Type `2` under **By how much**. Press **Start**.
 3. Press **+ Something else**. Press **Roll**.
 
    ![](shots/chase-round.png)

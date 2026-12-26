@@ -86,9 +86,9 @@ const healSays = (way) => {
 /**
  * What holds for a spend before anything is picked.
  * @param {any} item
- * @param {{any?: import("./any-ability.mjs").Any, as?: string}} options
+ * @param {{any?: import("./any-ability.mjs").Any, as?: string, does?: string}} options
  */
-function spendFacts(item, { any, as = "" }) {
+function spendFacts(item, { any, as = "", does = "" }) {
   const hall = hallFor(item);
   const pool = Number(item.system.pool ?? 0);
   const all = pool + (hall?.n ?? 0);
@@ -97,6 +97,7 @@ function spendFacts(item, { any, as = "" }) {
   return {
     item,
     any,
+    does,
     hall,
     pool,
     all,
@@ -167,7 +168,7 @@ function followSpend({ item, any, ways, corrupts, wanted, heals }, form) {
  * @param {Partial<Record<string, string>>} got
  * @param {import("../rules/ranks.mjs").Way} way
  */
-async function paySpend({ item, hall, pool: most, corrupts, buys }, got, way) {
+async function paySpend({ item, hall, pool: most, corrupts, buys, does }, got, way) {
   const own = Math.max(0, Math.min(most, int(got.spend)));
   // the points may have gone while the window was open
   const pool = Math.max(0, int(item.system.pool));
@@ -178,8 +179,9 @@ async function paySpend({ item, hall, pool: most, corrupts, buys }, got, way) {
   const fromHall = hallAsked(hall, got.sanctum);
   const spend = own + fromHall;
   const bought = buys ? await buy(item, got, way) : null;
-  const text = toldOf(got);
-  const told = { text, page: text ? abilityPage(way.key) : "", ...(spend && bought?.asks ? { asks: true } : {}) };
+  const text = toldOf(got) || does;
+  // a point nobody said anything of has a blank for it on its card; Corruption says what it does on one of its own
+  const told = { text, page: spend || text ? abilityPage(way.key) : "", ...(spend && bought?.asks ? { asks: true } : {}), ...(spend && !text && !bought && !corrupts ? { blank: true } : {}) };
   if (spend < 1) {
     // no point spent, as for one the GM gives: the effect has a line of its own
     if (bought || text) await tell(item.parent, bought ? boughtHtml(bought.bought) : "", { ...bought, told });
@@ -201,7 +203,7 @@ async function paySpend({ item, hall, pool: most, corrupts, buys }, got, way) {
 /**
  * A spend of one point at once, or of what the window says. Corruption always opens it: what it buys is the choice.
  * @param {any} item an investigative ability
- * @param {{menu?: any[], board?: boolean, any?: import("./any-ability.mjs").Any, as?: string}} [options] what else the window's menu offers, whether to open it, its own choice of ability, and the key of the one the point is wanted as
+ * @param {{menu?: any[], board?: boolean, any?: import("./any-ability.mjs").Any, as?: string, does?: string}} [options] what else the window's menu offers, whether to open it, its own choice of ability, the key of the one the point is wanted as, and what it does where that is known
  */
 export async function spendInvestigative(item, options = {}) {
   const facts = spendFacts(item, options);

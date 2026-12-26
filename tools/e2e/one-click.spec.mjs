@@ -142,7 +142,19 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     await expect.poll(posted).toBe(was + 1);
     const spent = player.locator("#sidebar .chat-message").last();
     await spent.scrollIntoViewIfNeeded();
+    // the card says of what, and has a line for what it does
+    await expect(spent).toContainText("spends 1 point of Charm.");
+    await expect(spent).not.toContainText("Point spend");
     await spent.screenshot({ path: `${SHOTS}/spent.png` });
+    await spent.locator("input[type=text]").fill("The gate opens for us");
+    await spent.locator("input[type=text]").press("Enter");
+    await expect(gm.locator("#sidebar .chat-message").last().locator(".sots-told")).toContainText("The gate opens for us");
+    // so does one the system posts by itself
+    await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Charm").system.spendAbility(0), ids.actors.hero);
+    await expect.poll(posted).toBe(was + 2);
+    await expect(player.locator("#sidebar .chat-message").last()).toContainText("spends 0 points of Charm.");
+    await gm.evaluate(() => /** @type {any} */ (game).messages.contents.at(-1).delete());
+    await expect.poll(posted).toBe(was + 1);
     await undoLine(gm, spent);
     await expect.poll(() => pool("Charm")).toBe(2);
 

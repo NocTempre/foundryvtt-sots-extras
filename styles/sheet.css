@@ -1462,16 +1462,16 @@
   object-fit: cover;
 }
 
-/* a test: the result large on the left, the outcome beside it, the dice small under */
-.sots-extras.sots-chat .investigator-ability-test .dice-roll {
+/* a test: the result large on the left, the outcome beside it, the dice small under; the system's own name for it goes only where our band has it */
+.sots-extras.sots-chat:has(.flavor-text) .investigator-ability-test .dice-roll {
   grid-template-areas: "body resolution" "terms terms";
   grid-template-columns: max-content 1fr;
   column-gap: var(--sots-extras-space-12);
   align-items: center;
 }
 
-.sots-extras.sots-chat .investigator-ability-test .grid-area_image,
-.sots-extras.sots-chat .investigator-ability-test .grid-area_headline {
+.sots-extras.sots-chat:has(.flavor-text) .investigator-ability-test .grid-area_image,
+.sots-extras.sots-chat:has(.flavor-text) .investigator-ability-test .grid-area_headline {
   display: none;
 }
 

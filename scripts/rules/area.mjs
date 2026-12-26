@@ -88,8 +88,8 @@ export async function buyCorruption(actor, spend) {
   }
   const lore = spend.band && spend.spare === "lore" ? loreOf(actor) : null;
   const more = spend.band && spend.spare === "corruption" && pool > points ? 1 : 0;
-  if (lore) await spendPoints(lore, 1, wayTo(lore, LORE).by ? { says: spentHtml(lore, 1, wayTo(lore, LORE)) } : {});
-  await pay(item, points + more);
+  if (lore) await spendPoints(lore, 1, { told: { text: t("SpareFor") }, ...(wayTo(lore, LORE).by ? { says: spentHtml(lore, 1, wayTo(lore, LORE)) } : {}) });
+  await pay(item, points + more, [], [t(spend.band ? "Does" : "Adds", { formula: formulaOf(hurt) }), ...(more ? [t("SpareFor")] : [])].join("; "));
   return spend.band ? { ...none, area: { band: spend.band, formula: formulaOf(hurt), spare: Boolean(lore || more) } } : { ...hurt, area: null };
 }
 

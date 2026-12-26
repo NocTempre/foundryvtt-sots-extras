@@ -52,6 +52,6 @@ export async function castSpell(item) {
     // nothing is paid until the test is rolled
     if (!(await rollTest(sorcery, { board: true, spell: { maneuver, point: hall ? `${hall.entry}:${Math.min(points, hall.n)}` : `${item.id}:${points}` } }))) return;
     if (!takes) return;
-  } else await pay(item, points);
+  } else await pay(item, points, [], said("effect"));
   await postCard(actor, `<p><b>${esc(t("Says", { name: actor.name, n: points }))}</b></p><p>${esc(effect)}</p>${takes ? `<p><b>${esc(t("Takes"))}:</b> ${esc(takes)}</p>` : ""}`, { kind: "corruption" });
 }

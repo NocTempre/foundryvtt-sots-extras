@@ -22,7 +22,7 @@ import { healWorking } from "./heal-math.mjs";
 import { isSuffocating } from "./hazards.mjs";
 import { hallChange, hallNote, isHallChange, payWith, poolWith } from "./sanctum.mjs";
 import { partyActor } from "../party.mjs";
-import { change, tell } from "./undo.mjs";
+import { change, pendUndo, tell } from "./undo.mjs";
 import { nowOf } from "./effects.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { esc, words } from "../text.mjs";
@@ -306,7 +306,13 @@ export async function healWith(item, as = "") {
 /** Pays the points of the ability that heals at the full rate, for an Undo to give back. */
 async function payFull(/** @type {any} */ skill, /** @type {number} */ cost) {
   const was = int(skill.system.pool);
-  await skill.system.spendAbility(cost);
+  // the line of the healing has the Undo for both
+  pendUndo(skill.uuid, { changes: [], told: { text: t("FullFor") } });
+  try {
+    await skill.system.spendAbility(cost);
+  } finally {
+    pendUndo(skill.uuid, null);
+  }
   return { uuid: String(skill.uuid), path: "system.pool", was, now: int(skill.system.pool) };
 }
 

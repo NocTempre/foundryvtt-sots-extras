@@ -11,6 +11,7 @@ import { save, saveValue } from "./board-save.mjs";
 import { signed } from "./how-math.mjs";
 import { damageFormula, liftOf } from "./damage-math.mjs";
 import { withTerm } from "./best-thing.mjs";
+import { formulaOf } from "../rules/corruption-math.mjs";
 import { bondOf } from "../rules/bond.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { isCorruption } from "../rules/corruption.mjs";
@@ -243,7 +244,7 @@ export async function buyDice(actor, dice) {
   const per = rulesValues().spendDice;
   const boost = dice?.boost ? actor?.items?.get(dice.boost) : null;
   const bought = boost && typeof per === "number" ? Math.min(Number(boost.system.pool), dice?.boostPoints ?? 0) : 0;
-  if (bought) await spendPoints(boost, bought);
+  if (bought) await spendPoints(boost, bought, { told: { text: words("Area")("Adds", { formula: formulaOf({ dice: bought * (per ?? 0), flat: 0 }) }) } });
   const corrupted = await buyCorruption(actor, dice?.corruption);
   return { dice: bought * (per ?? 0) + corrupted.dice + Math.max(0, Number(dice?.dice) || 0), flat: corrupted.flat, area: corrupted.area };
 }

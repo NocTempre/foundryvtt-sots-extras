@@ -160,7 +160,8 @@ async function paidFor(/** @type {any} */ combat, /** @type {Opening} */ o, /** 
   const item = c.actor.items.get(step.item);
   const had = left(item);
   if (item?.type !== "investigativeAbility" || had < 1) return undefined;
-  await spendInvestigative(item, { board: false, ...(step.do === "pay" ? {} : { as: o.side === "foes" ? "skulduggery" : "vigilance" }) });
+  const does = { pay: () => t("PayDo"), see: () => t("See", { name: c.name }), ease: () => t("Ease", { name: c.name, n: int(rulesValues().surpriseSpend) }) }[step.do]();
+  await spendInvestigative(item, { board: false, does, ...(step.do === "pay" ? {} : { as: o.side === "foes" ? "skulduggery" : "vigilance" }) });
   if (left(item) >= had) return undefined;
   if (step.do === "pay") return save(combat, { first: c.id, paid: c.id });
   if (step.do === "ease") return save(combat, { eased: [...o.eased, c.id] });

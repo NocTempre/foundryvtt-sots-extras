@@ -16,6 +16,7 @@ import { guarded, optionOn, settled, settling } from "../rules/options.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { SOAK, THRESHOLD, attackOutcome, damageTaken, drainSteps, hits, saidFormula } from "./damage-math.mjs";
 import { boardHead, pointsRow } from "./board-parts.mjs";
+import { drawSpend } from "./buy.mjs";
 import { ask, buyDice, hitDamage, rollOf } from "./rolls.mjs";
 import { enemyFields, payEnemy, readEnemy } from "./enemy-point.mjs";
 import { CIRCLES, hitTracks, lacksTrack, routeFrom } from "./layout.mjs";
@@ -621,7 +622,7 @@ async function ease(message, uuid) {
   const item = actor.items.get(String(id ?? ""));
   if (!item || int(item.system.pool) < 1) return;
   const at = message.getFlag(MODULE_ID, "card")?.targets.findIndex((/** @type {any} */ x) => x.uuid === uuid) ?? -1;
-  await spendPoints(item, 1, { changes: [{ uuid: message.uuid, path: `flags.${MODULE_ID}.card.eased.${at}`, was: 0, now: 1 }] });
+  await spendPoints(item, 1, { told: { text: t("EaseFor", { n: int(rulesValues().maneuverEase) }) }, changes: [{ uuid: message.uuid, path: `flags.${MODULE_ID}.card.eased.${at}`, was: 0, now: 1 }] });
   if (message.isOwner) await softened(message, uuid);
   else await relay("ease", { message: message.id, uuid });
 }
@@ -774,6 +775,7 @@ function dress(message, html) {
   const classes = /** @type {string[]} */ (actor?.sheet?.options.classes ?? []);
   if (!classes.includes("sots-hero")) return;
   html.classList.add("sots-extras", "sots-chat", classes.includes("sots-foe") ? "is-foe" : "is-hero");
+  drawSpend(message, html);
   const header = html.querySelector(".message-header");
   if (!header) return;
   // the roller's portrait beside their name, as the design lays a card out

@@ -111,7 +111,7 @@ async function foresee() {
   if (!got || !by || got.n === "") return;
   if (by.pays) {
     const had = int(by.pays.system.pool);
-    await spendInvestigative(by.pays, { board: false, as: "prophecy" });
+    await spendInvestigative(by.pays, { board: false, as: "prophecy", does: t("Flashback") });
     if (int(by.pays.system.pool) >= had) return;
     await putOn(by.actor, { id: FLASHBACK, name: t("Flashback"), icon: "icons/svg/clockwork.svg", stat: "note", how: "add", n: null, lasts: "scene" }, { ability: "prophecy" });
   }

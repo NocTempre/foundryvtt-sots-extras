@@ -352,9 +352,7 @@ function stampSpend(/** @type {any} */ message) {
   const { changes, made = [], ended = [], bought = null, says = "", told = null, whole = false } = spend;
   message.updateSource({
     ...(says ? { content: `<div class="sots-extras sots-band-card">${says}</div>` } : {}),
-    [`flags.${MODULE_ID}.undo`]: { changes, made, ended, tokens: null, ...(whole ? { whole } : {}) },
-    ...(bought ? { [`flags.${MODULE_ID}.bought`]: bought } : {}),
-    ...(told?.text || told?.asks ? { [`flags.${MODULE_ID}.told`]: told } : {}),
+    ...Object.fromEntries(Object.entries({ ...undoFlag({ changes, made, ended, whole }), ...(bought ? { bought } : {}), ...toldFlag(told) }).map(([key, value]) => [`flags.${MODULE_ID}.${key}`, value])),
   });
 }
 

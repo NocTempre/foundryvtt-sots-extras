@@ -3,7 +3,7 @@
  * from them (tests/antagonist/web-tools.json): a test for each flaw it found
  * on screen, and for what held. Made-up names; all it made is deleted.
  */
-import { editReference, expect, test } from "./fixtures.mjs";
+import { editReference, expect, openReference, test } from "./fixtures.mjs";
 import { MADE_FOE } from "./made-foe.mjs";
 import { keeperTab, keeperText } from "./made-keeper.mjs";
 import { paste } from "./paste.mjs";
@@ -12,7 +12,6 @@ import { paste } from "./paste.mjs";
 
 const NAME = "sots-extras web case";
 const HERO = `${NAME} hero`;
-const PANEL = "#sots-extras-reference-webTools";
 const FOE = MADE_FOE.replace("Jam Golem", NAME);
 /** Foundry's smallest screen, and the one the other tests have. */
 const SMALL = { width: 1366, height: 768 };
@@ -65,13 +64,7 @@ async function bring(/** @type {Page} */ page, /** @type {"hero"|"foe"|"lines"} 
 }
 
 /** The tools' list, open. */
-async function tools(/** @type {Page} */ page) {
-  await page.evaluate(() => {
-    /** @type {any} */ (ui).controls.controls.sotsReferences.tools.webTools.onChange(null, true);
-  });
-  await expect(page.locator(PANEL)).toBeVisible();
-  return page.locator(PANEL);
-}
+const tools = (/** @type {Page} */ page) => openReference(page, "webTools");
 
 /** A hero with its abilities, anyone's to change. */
 const hero = (/** @type {Page} */ gm) => gm.evaluate(async (name) => {

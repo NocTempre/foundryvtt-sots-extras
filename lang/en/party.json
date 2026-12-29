@@ -40,7 +40,6 @@
         "Add": "Add a faction",
         "OutOf": "Take {name} out of this adventure",
         "Reorder": "Drag to reorder, or press the up and down arrows",
-        "Tool": "Factions and the heroes",
         "None": "No factions here yet. Import a book that lists them, or type them in the rules values."
       },
       "Pools": {

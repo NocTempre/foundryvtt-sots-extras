@@ -8,7 +8,7 @@ next step. The numbers are your own [rules values](rules-values.md).
 A fall, a fire or anything else on the hazards table deals its damage to all who
 are in it. A trap is run as a foe, from its own sheet.
 
-1. Open the **Stage Manager** scene controls. Press the **Hazards** tool.
+1. Open the **Run the scene** scene controls. Press the **Hazards** tool.
 2. Pick **Example fall** under **What it is**. Type `2` under **Stories fallen**. Tick **Example hero**.
 
    ![](shots/injury-hazard.png)
@@ -21,7 +21,7 @@ A fall into a worse state of Health posts a card with its test. Who fails is mar
 Fire goes on hurting whoever is in it as each round of a fight begins, until a
 test puts it out. The card of each round has a button for that test.
 
-1. Open the **Stage Manager** scene controls. Press the **Hazards** tool.
+1. Open the **Run the scene** scene controls. Press the **Hazards** tool.
 2. Pick **Example fall** under **What it is**. Pick **Example oil (rounds: 3)** under **Goes on**. Tick **Example hero**.
 3. Press **Go**.
 

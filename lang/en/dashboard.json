@@ -302,7 +302,8 @@
       "LeadSkills": "Try {skills}",
       "LeadCore": "Core",
       "FromBeat": "There is more to learn from: {beat}",
-      "FromScene": "There is more to learn here"
+      "FromScene": "There is more to learn here",
+      "Run": "Run the scene"
     },
     "Carousel": {
       "Label": "Who is up",

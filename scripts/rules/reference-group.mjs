@@ -1,9 +1,14 @@
 /**
- * The quick references' group in Foundry's scene controls: which there are,
- * and the toggle that shows whether each one's panel is open.
+ * The quick references' group in Foundry's scene controls: which buttons there
+ * are and what stands under each, as the GM's rows place them, and the toggle
+ * that shows whether each one's window is open.
  */
+import { words } from "../text.mjs";
 import { panelId } from "./table-sheet.mjs";
-import { TABLES } from "./table-store.mjs";
+import { getTable, seedTable, specOf } from "./table-store.mjs";
+import { topicsOf } from "./topic-math.mjs";
+
+const t = words("Reference");
 
 /** The group's name in the scene controls. */
 export const GROUP = "sotsReferences";
@@ -20,20 +25,44 @@ export const VALUES = /** @type {Partial<Record<string, {icon: string, parts: Re
   },
 });
 
-/** Every reference's icon this seat has, by id, in the order the controls list them. */
-export const icons = () => ({ ...Object.fromEntries(Object.values(TABLES).flatMap((x) => (x.reference && (!x.reference.gm || game.user?.isGM) ? [[x.id, x.reference.icon]] : []))), ...Object.fromEntries(Object.entries(VALUES).map(([id, v]) => [id, v?.icon ?? ""])) });
+/** The reference that is a walk through steps, not a table to read. */
+export const WALK = "heroSteps";
 
-/** A reference's open panel, if it has one. */
-export const panel = (/** @type {string} */ id) => /** @type {any} */ (foundry.applications.instances.get(panelId(id)));
+/** The buttons the module starts with: each one's icon, and its pages with what stands on them. */
+const START = {
+  tests: { icon: "gauge-high", pages: { difficulty: ["difficulty"], bands: ["healthBands", "moraleBands"] } },
+  fighting: { icon: "hand-fist", pages: { damage: ["damageSteps"], points: ["investigativeDamage"], danger: ["dangerLevels"] } },
+  sorcery: { icon: "hat-wizard", pages: { casting: ["sorcerySteps"], corruption: ["corruption"], range: ["corruptionArea"], places: ["corruptionStages"], curses: ["curse"] } },
+  heroes: { icon: "coins", pages: { investigative: ["investigativeList"], general: ["generalList"], build: ["buildPoints"], lifestyle: ["lifestyle"], coins: ["coins"] } },
+  play: { icon: "circle-question", pages: { how: ["howToPlay"], web: ["webTools"] } },
+  walk: { icon: "list-ol", pages: { steps: [WALK] } },
+};
+seedTable("referenceTopics", () => Object.entries(START).flatMap(([key, { icon, pages }]) =>
+  Object.entries(pages).flatMap(([page, shows]) => shows.map((one) => ({ topic: t(`Topic.${key}.Title`), icon, page: t(`Topic.${key}.${page}`), shows: one })))));
 
-/** Marks in the scene controls which panels are open, however they were opened or closed. */
+/** What a reference is called. */
+export const referenceName = (/** @type {string} */ id) => t(`${id}.Title`);
+
+/** The buttons this seat has, each with the pages of its window. */
+export const topics = () => topicsOf(getTable("referenceTopics"), (id) => !specOf(id)?.reference?.gm || Boolean(game.user?.isGM), referenceName);
+
+/** Whether a button leads through the steps of making a hero: they stand under it alone. */
+export const isWalk = (/** @type {import("./topic-math.mjs").Topic} */ { pages }) => pages.every((p) => p.shows.every((id) => id === WALK));
+
+/** The window a button opens. */
+export const topicId = (/** @type {string} */ id) => `sots-extras-reference-${id}`;
+
+/** A button's window, if it is open. */
+export const panel = (/** @type {import("./topic-math.mjs").Topic} */ topic) => /** @type {any} */ (foundry.applications.instances.get(isWalk(topic) ? panelId(WALK) : topicId(topic.id)));
+
+/** Marks in the scene controls which windows are open, however they were opened or closed. */
 export function syncGroup() {
   const rail = /** @type {any} */ (ui.controls);
   const tools = rail?.controls?.[GROUP]?.tools ?? {};
-  for (const id of Object.keys(icons())) {
-    const active = Boolean(panel(id)?.rendered);
-    if (tools[id]) tools[id].active = active;
-    if (rail?.control?.name === GROUP) rail.element?.querySelector(`button.tool[data-tool="${id}"]`)?.setAttribute("aria-pressed", String(active));
+  for (const topic of topics()) {
+    const active = Boolean(panel(topic)?.rendered);
+    if (tools[topic.id]) tools[topic.id].active = active;
+    if (rail?.control?.name === GROUP) rail.element?.querySelector(`button.tool[data-tool="${topic.id}"]`)?.setAttribute("aria-pressed", String(active));
   }
 }
 
@@ -45,7 +74,7 @@ const GAP = 8;
  * @param {any} app
  */
 function besideOthers(app) {
-  const others = Object.keys(icons()).map(panel).filter((x) => x && x !== app && x.rendered && !x.minimized).map((x) => x.element.getBoundingClientRect());
+  const others = /** @type {any[]} */ ([...foundry.applications.instances.values()]).filter((x) => x.element?.classList.contains("sots-reference") && x !== app && x.rendered && !x.minimized).map((x) => x.element.getBoundingClientRect());
   const right = document.getElementById("sidebar")?.getBoundingClientRect().left ?? window.innerWidth;
   const own = app.element.getBoundingClientRect();
   const free = (/** @type {{left: number, top: number}} */ at) =>
@@ -57,7 +86,7 @@ function besideOthers(app) {
 }
 
 /**
- * A panel the scene controls keep a toggle for.
+ * A window of the quick references: the scene controls show whether it is open, and it leaves the others to be read.
  * @template {new (...args: any[]) => any} T
  * @param {T} Base
  */

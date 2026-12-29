@@ -5,7 +5,7 @@
  * numbers; all it made is deleted.
  */
 import fs from "node:fs";
-import { bring, expect, test } from "./fixtures.mjs";
+import { closeReferences, bring, expect, openReference, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const RULES = {
@@ -253,11 +253,10 @@ test("a corrupted place takes Morale once a scene, may possess, and is cleansed 
     // the quick reference keeps to the words
     const control = (/** @type {string} */ name) => gm.locator(`#scene-controls [data-control="${name}"]`);
     await control("sotsReferences").click();
-    await gm.locator('#scene-controls-tools [data-tool="corruptionStages"]').click();
-    const panel = gm.locator("#sots-extras-reference-corruptionStages");
+    const panel = await openReference(gm, "corruptionStages");
     await expect(panel.locator("thead th")).toHaveCount(4);
     await panel.screenshot({ path: "aia-tmp/shots/area/scar-reference.png" });
-    await gm.evaluate(() => /** @type {any} */ (foundry.applications.instances.get("sots-extras-reference-corruptionStages")).close());
+    await closeReferences(gm);
     await control("sotsScreen").click();
     await notesOpen();
     await expect(cleanse).toBeVisible();

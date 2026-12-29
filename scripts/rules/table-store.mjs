@@ -46,6 +46,7 @@ import moraleBands from "./tables/moraleBands.mjs";
 import ownValues from "./tables/ownValues.mjs";
 import palette from "./tables/palette.mjs";
 import style from "./tables/style.mjs";
+import referenceTopics from "./tables/referenceTopics.mjs";
 import sorcerySteps from "./tables/sorcerySteps.mjs";
 import webTools from "./tables/webTools.mjs";
 
@@ -56,7 +57,7 @@ import webTools from "./tables/webTools.mjs";
 export const RULES_SETTING = "rules";
 
 /** Every rules table, by id. */
-export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, heroTiers, heroTemplates, languages, sorcerySources, ranges, wards, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, hazards, burns, lifestyle, fees, effects, coins, abilityGroups, factions, montage, ownValues, palette, style, webTools, chaseAbilities, chaseRules });
+export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, heroTiers, heroTemplates, languages, sorcerySources, ranges, wards, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, hazards, burns, lifestyle, fees, effects, coins, abilityGroups, factions, montage, ownValues, palette, style, webTools, chaseAbilities, chaseRules, referenceTopics });
 
 /**
  * What a table is by its id, or nothing for an id no table has.

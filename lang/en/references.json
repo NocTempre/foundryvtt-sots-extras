@@ -5,7 +5,7 @@
       "Empty": "Nothing here yet: import it, or type it in Rules values ({page}).",
       "EmptyTable": "Nothing here yet: import it, or right-click its button in the scene controls to type it ({page}).",
       "NoneYet": "{name}: nothing here yet.",
-      "ToolEdits": "{name}. Right-click to edit it.",
+      "ToolEdits": "{name}. Right-click to edit the open page.",
       "Ask": "Ask heroes for a test of this Difficulty",
       "Sheet": "Quick reference",
       "difficulty": {
@@ -95,7 +95,45 @@
       "webTools": {
         "Title": "Tools on the web"
       },
-      "EmptyOwn": "Nothing here yet: press Edit above to type it."
+      "EmptyOwn": "Nothing here yet: right-click its button in the scene controls to type it.",
+      "Topic": {
+        "tests": {
+          "Title": "Tests and injury",
+          "difficulty": "Difficulty",
+          "bands": "Health and Morale"
+        },
+        "fighting": {
+          "Title": "Fighting",
+          "damage": "Damage",
+          "points": "Investigative points",
+          "danger": "Danger"
+        },
+        "sorcery": {
+          "Title": "Sorcery",
+          "casting": "Casting",
+          "corruption": "Corruption",
+          "range": "By range",
+          "places": "Places",
+          "curses": "Curses"
+        },
+        "heroes": {
+          "Title": "Heroes and money",
+          "investigative": "Investigative",
+          "general": "General",
+          "build": "Build points",
+          "lifestyle": "Lifestyle",
+          "coins": "Coins"
+        },
+        "play": {
+          "Title": "How to play",
+          "how": "How to play",
+          "web": "Tools on the web"
+        },
+        "walk": {
+          "Title": "Making a hero",
+          "steps": "Steps"
+        }
+      }
     },
     "Walk": {
       "NoHero": "No hero of yours here yet: ask the GM to make one.",

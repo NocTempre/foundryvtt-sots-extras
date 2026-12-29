@@ -1,8 +1,8 @@
 /**
  * The sheet of a rules table kept as a Rollable Table: the quick reference's
  * own page to read, on every seat, and for the GM the same rows as a grid to
- * type in, put in order, add to and take from. It opens from the quick
- * references' tools, from Foundry's own list of tables or by a link.
+ * type in, put in order, add to and take from. It opens from a right click on
+ * the quick references' tools, from Foundry's own list of tables or by a link.
  */
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { WithPen } from "../frame.mjs";
@@ -93,6 +93,17 @@ export function tableContent(spec, rows) {
 /** Whether a panel wants the room: bands side by side, rows with prose in them, or many columns. */
 export const isWide = (/** @type {Content} */ content) => Boolean(content.bands) || Boolean(content.rows?.[0]?.cells.some((c, _i, row) => Boolean(c.prose) || row.length > COLUMNS));
 
+/**
+ * Asks heroes for a test of the Difficulty in the row pressed.
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
+export function askRow(_event, target) {
+  // the row's own hint would stand over the board
+  game.tooltip?.deactivate();
+  void openAskTest(Number(target.closest("tr")?.dataset.asks));
+}
+
 /** A rules table's sheet: its quick reference to read, its grid to edit. */
 export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(DocumentSheetV2))), "editTable") {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
@@ -102,7 +113,7 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     position: opensAt("slim"),
     form: { handler: TableSheet.#onSave, submitOnChange: true, closeOnSubmit: false },
     actions: {
-      askTest: TableSheet.#onAsk,
+      askTest: askRow,
       bringIn,
       editTable: TableSheet.#onEdit,
       useBook: TableSheet.#onUseBook,
@@ -140,7 +151,7 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     const id = tableOf(options.document);
     // the world's own table of a reference stands in that reference's window; a copy, or the steps the walk shows, in one of its own
     if (docOf(id) === options.document) all.id = id === "heroSteps" ? `sots-extras-table-${id}` : panelId(id);
-    // that one its button in the scene controls calls, to read or to edit; any other is a sheet with a pen
+    // that one is edited by a right click on its button in the scene controls; any other is a sheet with a pen
     if (all.id === panelId(id)) all.classes = [...all.classes, "sots-loose"];
     const spec = /** @type {TableSpec|undefined} */ (TABLES[id]);
     all.window = { ...all.window, icon: `fa-solid ${spec?.reference?.icon ?? "fa-table-list"}` };
@@ -307,15 +318,5 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   /** @this {TableSheet} */
   static async #onEdit() {
     await this.#turn();
-  }
-
-  /**
-   * @param {PointerEvent} _event
-   * @param {HTMLElement} target
-   */
-  static #onAsk(_event, target) {
-    // the row's own hint would stand over the board
-    game.tooltip?.deactivate();
-    void openAskTest(Number(target.closest("tr")?.dataset.asks));
   }
 }

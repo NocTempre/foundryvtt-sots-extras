@@ -59,7 +59,7 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
       }
     };
     const all = (/** @type {string} */ label) => gm.locator(`#scene-controls-tools button[aria-label="${label}"]`);
-    await gm.locator('#scene-controls-layers button[aria-label="Stage Manager"]').click();
+    await gm.locator('#scene-controls-layers button[aria-label="Run the scene"]').click();
     await expect(all("Take everyone into the spirit world")).toHaveAttribute("aria-pressed", "false");
     expect([await look(gm), await look(player)]).toEqual([[false, false], [false, false]]);
     for (const page of [gm, player]) await expect.poll(() => root(page).evaluate((el) => el.style.getPropertyValue("--sots-extras-backdrop"))).toContain(PAINTING);

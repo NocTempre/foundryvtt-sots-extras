@@ -100,7 +100,7 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
     await expect(sheet.locator("[data-line]")).toHaveCount(0);
     const group = player.locator('#scene-controls [data-control="sotsReferences"]');
     if (await group.getAttribute("aria-pressed") !== "true") await group.click();
-    const tool = player.locator('#scene-controls-tools [data-tool="heroSteps"]');
+    const tool = player.locator('#scene-controls-tools [data-tool="topic-making-a-hero"]');
     await tool.click();
 
     // a hero with nothing on the sheet starts at the ready-made ones
@@ -406,7 +406,7 @@ test("a hero is made in the walk from end to end, with no sheet open", async ({ 
     }, SCENE), { timeout: 30_000 }).toBe(true);
     const group = gm.locator('#scene-controls [data-control="sotsReferences"]');
     if (await group.getAttribute("aria-pressed") !== "true") await group.click();
-    const tool = gm.locator('#scene-controls-tools [data-tool="heroSteps"]');
+    const tool = gm.locator('#scene-controls-tools [data-tool="topic-making-a-hero"]');
     await tool.click();
     await expect(walk.locator("tr[data-step]")).toHaveCount(0);
     await walk.locator("[name=who]").selectOption("new");

@@ -13,6 +13,11 @@
         "b": "Pursuers",
         "a": "Quarry"
       },
+      "Sides": {
+        "one": "One side",
+        "two": "Two sides",
+        "label": "How many sides"
+      },
       "Everyone": "Everyone",
       "NotIn": "Not in it",
       "DragActors": "Drag actors here",
@@ -141,7 +146,7 @@
         "someone": "Put someone in",
         "empty": "{box}: fill in the empty box",
         "skull": "{box}: mark a skull",
-        "alone": "{box}: put someone in, or add a round limit",
+        "win": "Add a win condition",
         "side": "{box}: put someone in"
       },
       "Start": "Start",
@@ -307,9 +312,6 @@
           "fail": {
             "says": "Whoever fails is out of the contest"
           }
-        },
-        "Missing": {
-          "win": "{box}: add that whoever fails is out"
         },
         "Acts": {
           "a": "tests",

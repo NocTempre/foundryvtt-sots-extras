@@ -8,7 +8,7 @@
  * vehicle tests for itself and for all aboard, who pay nothing.
  * Pure, so the unit tests check it without Foundry.
  */
-import { SIDES, endsAlone, joinOf, otherSide, ruleFor, ruleIn, ruleSet, rulesFrom, waysOf } from "./chase-rules.mjs";
+import { SIDES, endsAlone, forOne, joinOf, otherSide, ruleFor, ruleIn, ruleSet, rulesFrom, waysOf } from "./chase-rules.mjs";
 import { int } from "../numbers.mjs";
 
 /** @typedef {import("./chase-rules.mjs").Side} Side */
@@ -27,15 +27,15 @@ import { int } from "../numbers.mjs";
 /** @typedef {{what: "stay", id: string}|{what: "scatter"}|{what: "fight"}} Ask what the GM has to say before it goes on */
 /** @typedef {import("./chase-rules.mjs").Kind} Kind */
 /**
- * @typedef {{kind: Kind, round: number, rules: Rule[], both: boolean, from: number, up: string|null, begun: boolean, more: number, acts: Act[], used: Record<string, string>, ask: Ask|null, fight: ""|Side|"none", choices: Record<string, string>, said: Said[], rows: Row[], over: string[]|null, made: Record<Side, number>, dry: Side[], open: boolean, led: boolean}} Contest
- * round: 0 while it is set up; both: whether it began with someone on each side, so that a side wins once nobody is left on the other; from: the round leads count from;
+ * @typedef {{kind: Kind, one: boolean, round: number, rules: Rule[], both: boolean, from: number, up: string|null, begun: boolean, more: number, acts: Act[], used: Record<string, string>, ask: Ask|null, fight: ""|Side|"none", choices: Record<string, string>, said: Said[], rows: Row[], over: string[]|null, made: Record<Side, number>, dry: Side[], open: boolean, led: boolean}} Contest
+ * one: whether it is set up with everyone on one side, "b"; round: 0 while it is set up; both: whether it began with someone on each side, so that a side wins once nobody is left on the other; from: the round leads count from;
  * more: other things done with no card; used: each side's Investigative point this round; fight: who won, where it ended in one;
  * choices: what each of the losers does, by row; over: the winners; made: the tests each side made; dry: whose points were gone after the last;
  * open: the GM has the pen on (chase-edit.mjs), and nothing goes on or ends until it is off; led: whether leads counted when the pen went on
  */
 
 /** @type {Omit<Contest, "rows">} */
-const BLANK = { kind: "chase", round: 0, rules: [], both: false, from: 1, up: null, begun: false, more: 0, acts: [], used: {}, ask: null, fight: "", choices: {}, said: [], over: null, made: { a: 0, b: 0 }, dry: [], open: false, led: false };
+const BLANK = { kind: "chase", one: false, round: 0, rules: [], both: false, from: 1, up: null, begun: false, more: 0, acts: [], used: {}, ask: null, fight: "", choices: {}, said: [], over: null, made: { a: 0, b: 0 }, dry: [], open: false, led: false };
 
 /** @type {Row} */
 const PERSON = { id: "", name: "", uuid: "", foe: false, side: "", key: "", ability: "", rank: null, difficulty: null, ride: "", aboard: "", lit: false, sail: false, skull: false, bolt: false, next: 0, own: 0, mod: 0, done: false, last: null, test: "", hist: {}, out: null };
@@ -73,6 +73,17 @@ export const isIn = (/** @type {Row} */ r) => Boolean(r.side) && !r.out;
 
 /** Whether each side has someone in it. */
 export const bothSides = (/** @type {{rows: Row[]}} */ { rows }) => SIDES.every((side) => rows.some((r) => isIn(r) && r.side === side));
+
+/** Whether it has one side alone: as it is set up, or as it began. */
+export const isOne = (/** @type {Contest} */ c) => c.kind === "chase" && (c.round ? !c.both : c.one);
+
+/**
+ * Set up for everyone on one side, as in a race, or for two sides again.
+ * @param {Contest} c
+ * @param {boolean} one
+ * @returns {Contest}
+ */
+export const sided = (c, one) => (c.round || c.kind === "contest" ? c : { ...c, one, ...(one ? { rules: forOne(c.rules), rows: c.rows.map((r) => (r.side ? { ...r, side: /** @type {const} */ ("b"), skull: false } : r)) } : {}) });
 
 /** Whether a contest has a side nobody was ever put on: that is no win for the other. */
 export const isShort = (/** @type {Contest} */ c) => c.kind === "contest" && !SIDES.every((side) => c.rows.some((r) => r.side === side));

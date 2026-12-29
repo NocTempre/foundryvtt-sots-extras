@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { away, begin, goes, kept, light, listOf, names, openBoard, pen, put, putOn, rowOf, rule, say, toTab } from "./chase-board.mjs";
+import { away, begin, goes, kept, light, listOf, names, openBoard, pen, put, putOn, rowOf, rule, say, sides, toTab } from "./chase-board.mjs";
 import { asParty } from "./made.mjs";
 
 const NAME = "sots-extras chase check";
@@ -112,9 +112,7 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     expect([waiting.slice(0, 3), waiting.slice(3).sort()]).toEqual([["Ada", "Bo", "Cy"], ["Guard", "Runner", LATE]]);
     await expect(chase.locator("[data-action=begin]")).toBeDisabled();
     await expect(chase.locator(".sots-chase-need")).toHaveText("Put someone in");
-    // whoever fails is out from the start, as the book has it (SotS p. 59)
-    await expect(chase.locator("[data-rule=fail][data-on=all]")).toHaveCount(1);
-    for (const rules of ["link", "key", "act"]) await rule(chase, rules, "all");
+    for (const rules of ["link", "key", "act", "fail"]) await rule(chase, rules, "all");
     await rule(chase, "bolt", "a");
     // what the world's rules say stands there from the start, and can be changed
     await expect(chase.locator("[name='all.key.key']")).toHaveValue("athletics");
@@ -381,9 +379,15 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
 
     // a race: everyone on one side, a round limit, and the highest total lead wins
     await openBoard(gm);
-    for (const name of ["Runner", "Bo", "Cy", "Ada"]) await put(chase, name, "b");
+    // of two sides it waits for the other; on one there is no quarry to fill
+    await put(chase, "Runner", "a");
+    await expect(chase.locator(".sots-chase-need")).toHaveText("Pursuers: put someone in");
+    await sides(chase, "one");
+    await expect(names(chase, "b")).toHaveText(["Runner"]);
+    await expect(chase).not.toContainText("Quarry");
+    for (const name of ["Bo", "Cy", "Ada"]) await put(chase, name, "b");
     await rule(chase, "key", "all");
-    await expect(chase.locator(".sots-chase-need")).toHaveText("Quarry: put someone in, or add a round limit");
+    await expect(chase.locator(".sots-chase-need")).toHaveText("Add a win condition");
     await rule(chase, "rounds", "all");
     await expect(chase.locator("[data-action=begin]"), "no book gives a number").toBeDisabled();
     await say(chase, "all.rounds.n", 2);

@@ -5,7 +5,7 @@
       "Empty": "Nothing here yet: import it, or type it in Rules values ({page}).",
       "EmptyTable": "Nothing here yet: import it, or right-click its button in the scene controls to type it ({page}).",
       "NoneYet": "{name}: nothing here yet.",
-      "ToolEdits": "{name}. Right-click to edit the open page.",
+      "ToolEdits": "{name}. Right-click to edit {page}.",
       "Ask": "Ask heroes for a test of this Difficulty",
       "Sheet": "Quick reference",
       "difficulty": {

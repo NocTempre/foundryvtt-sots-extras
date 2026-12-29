@@ -11,11 +11,11 @@
  */
 import { HeroWalk, registerHeroWalk } from "../sheet/hero-walk.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { GROUP, isWalk, panel, referenceName, Toggled, topics } from "./reference-group.mjs";
+import { GROUP, isCovered, isWalk, pageRead, panel, referenceName, syncGroup, Toggled, topics } from "./reference-group.mjs";
 import { docOf, writeDocs } from "./table-docs.mjs";
 import { TableSheet } from "./table-sheet.mjs";
 import { onRules, seedOf, specOf } from "./table-store.mjs";
-import { editValues, pageRead, TopicApp } from "./topic-app.mjs";
+import { editValues, TopicApp } from "./topic-app.mjs";
 import { closestTo } from "../find.mjs";
 import { POINTER, pointer, toolsOf } from "../rail.mjs";
 import { words } from "../text.mjs";
@@ -67,22 +67,16 @@ async function edit(/** @type {Topic} */ topic) {
 }
 
 /** The GM's right click on a button, which its tooltip tells of. */
-function listenTools(/** @type {any} */ rail, /** @type {HTMLElement} */ element, /** @type {boolean} */ first) {
+function listenTools(/** @type {any} */ rail, /** @type {HTMLElement} */ element) {
   if (!game.user?.isGM) return;
   const topicAt = (/** @type {EventTarget|null} */ at) => (rail.control?.name === GROUP ? topics().find((x) => x.id === closestTo(at, "button[data-tool]")?.dataset.tool && !isWalk(x)) : undefined);
-  if (first) {
-    element.addEventListener("contextmenu", (event) => {
-      const topic = topicAt(event.target);
-      if (!topic) return;
-      event.preventDefault();
-      event.stopPropagation();
-      void edit(topic);
-    });
-  }
-  for (const button of /** @type {NodeListOf<HTMLElement>} */ (element.querySelectorAll("button[data-tool]"))) {
-    const name = topicAt(button)?.name;
-    if (name) button.dataset.tooltip = t("ToolEdits", { name });
-  }
+  element.addEventListener("contextmenu", (event) => {
+    const topic = topicAt(event.target);
+    if (!topic) return;
+    event.preventDefault();
+    event.stopPropagation();
+    void edit(topic);
+  });
 }
 
 /** The quick references' group in Foundry's scene controls, a toggle for each window, the walk's apart. */
@@ -90,8 +84,13 @@ function group(/** @type {any} */ controls) {
   const toolFor = (/** @type {Topic} */ topic) => ({
     name: topic.id, title: topic.name, icon: `fa-solid fa-${topic.icon}`, toggle: true, active: Boolean(panel(topic)?.rendered),
     onChange: (/** @type {Event} */ _event, /** @type {boolean} */ active) => {
+      const app = panel(topic);
       if (active) void open(topic);
-      else void panel(topic)?.close();
+      else if (app && isCovered(app)) {
+        // one that lies under another is brought up to be read; Foundry has let its button go
+        app.bringToFront();
+        setTimeout(syncGroup);
+      } else void app?.close();
     },
   });
   const all = topics();
@@ -103,7 +102,8 @@ export function registerReferences() {
   registerHeroWalk();
   Hooks.on("getSceneControlButtons", group);
   Hooks.on("renderSceneControls", (/** @type {any} */ rail, /** @type {any} */ element, /** @type {unknown} */ _context, /** @type {any} */ options) => {
-    listenTools(rail, element, Boolean(options?.isFirstRender));
+    if (options?.isFirstRender) listenTools(rail, element);
+    syncGroup();
   });
   onRules(() => {
     changes += 1;

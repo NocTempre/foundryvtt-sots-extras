@@ -131,7 +131,7 @@ test("the quick references open as panels on both seats and follow the rules tab
     await expect(sheet(gm, "difficulty")).toBeVisible();
     await tool(gm, TESTS).click({ button: "right" });
     await expect(sheet(gm, "difficulty")).toHaveCount(0);
-    await expect(tool(gm, TESTS)).toHaveAttribute("data-tooltip", /Right-click to edit the open page\.$/u);
+    await expect(tool(gm, TESTS)).toHaveAttribute("data-tooltip", /Right-click to edit Difficulty\.$/u);
     await tool(player, TESTS).click({ button: "right" });
     await expect(panel(player, "difficulty")).toBeVisible();
     await expect(sheet(player, "difficulty")).toHaveCount(0);

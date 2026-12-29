@@ -7,9 +7,9 @@ import { bringIn } from "../importer/bring-in.mjs";
 import { partsOf, RedrawsParts, showPages } from "../sheet/parts.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
-import { referenceName, Toggled, topicId, topics, VALUES } from "./reference-group.mjs";
+import { pageRead, readOn, referenceName, Toggled, topicId, topics, VALUES } from "./reference-group.mjs";
 import { needs, pageOf, RulesApp } from "./rules.mjs";
-import { askRow, isWide, tableContent } from "./table-sheet.mjs";
+import { askRow, isWide, noneOf, tableContent } from "./table-sheet.mjs";
 import { getTable, specOf } from "./table-store.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -32,8 +32,8 @@ function contentOf(id) {
       return read ? [t(`${id}.${part}.${line}`, Object.fromEntries(Object.entries(read).map(([k, n]) => [k, String(n)])))] : [];
     }),
   })).filter((p) => p.says.length);
-  const keys = new Set(keysOf(id));
-  return { page: [...new Set([...keys].map(pageOf))].join(", "), ...(parts.length ? { parts } : {}) };
+  const page = [...new Set(keysOf(id).map(pageOf))].join(", ");
+  return { page, ...(parts.length ? { parts } : { none: noneOf(id, page) }) };
 }
 
 /** The rules values a reference shows, in its order; none for a table's rows. */
@@ -41,15 +41,6 @@ const keysOf = (/** @type {string} */ id) => Object.values(VALUES[id]?.parts ?? 
 
 /** Opens Rules values at those a reference shows. */
 export const editValues = (/** @type {string} */ id) => RulesApp.openOn(keysOf(id)[0] ?? "");
-
-/**
- * The page each button's window was last read on, by the button's id.
- * @type {Map<string, string>}
- */
-const lastRead = new Map();
-
-/** The page a button's window opens on: the one last read, else its first. */
-export const pageRead = (/** @type {import("./topic-math.mjs").Topic} */ { id, pages }) => pages.find((p) => p.id === lastRead.get(id)) ?? pages[0];
 
 /** How wide a button's window opens, one width for all its pages: rows of words want the most, so that they stand whole on a small screen. */
 function widthFor(/** @type {import("./table-sheet.mjs").Content[]} */ contents, /** @type {number} */ pages) {
@@ -110,6 +101,6 @@ export class TopicApp extends Toggled(RedrawsParts(HandlebarsApplicationMixin(Ap
   /** @override */
   changeTab(/** @type {any[]} */ ...asked) {
     super.changeTab(...asked);
-    lastRead.set(this.topic, this.tabGroups.primary);
+    readOn(this.topic, this.tabGroups.primary);
   }
 }

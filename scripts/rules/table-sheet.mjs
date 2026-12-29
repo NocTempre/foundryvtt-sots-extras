@@ -7,6 +7,7 @@
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { WithPen } from "../frame.mjs";
 import { listOf, minutesSaid, words } from "../text.mjs";
+import { signed } from "../sheet/how-math.mjs";
 import { openAskTest } from "./ask-test.mjs";
 import { bandColumns } from "./bands.mjs";
 import { bringIn, mayBring } from "../importer/bring-in.mjs";
@@ -60,6 +61,12 @@ function bandLines(track, rows) {
   });
 }
 
+/** What a quick reference that holds nothing says: to the GM, how to fill it. */
+export const noneOf = (/** @type {string} */ id, /** @type {string} */ page) => {
+  const empty = page ? "EmptyTable" : "EmptyOwn";
+  return t(game.user?.isGM ? empty : "NoneYet", { page, name: t(`${id}.Title`) });
+};
+
 /**
  * A table as its quick reference shows it. A row with an address is a link to it, and one with a picture has it over its name.
  * @param {TableSpec} spec
@@ -68,15 +75,19 @@ function bandLines(track, rows) {
  */
 export function tableContent(spec, rows) {
   const page = pageOf(spec.id);
-  const empty = page ? "EmptyTable" : "EmptyOwn";
-  const none = t(game.user?.isGM ? empty : "NoneYet", { page, name: t(`${spec.id}.Title`) });
+  const none = noneOf(spec.id, page);
   if (spec.reference?.layout === "bands") {
     const bands = bandLines(spec.id === "moraleBands" ? "morale" : "health", rows);
     return bands.length ? { page, bands } : { page, none };
   }
   if (!rows.length) return { page, none };
+  /** @type {(c: import("./table-schema.mjs").Column, value: any) => string} yes is a word, no an empty cell, and a change to a number has its sign */
+  const said = (c, value) => {
+    if (c.type === "boolean") return value ? (game.i18n?.localize("COMMON.Yes") ?? "") : "";
+    return typeof value === "number" && spec.reference?.signed?.includes(c.key) ? signed(value) : String(value ?? "");
+  };
   // a column no row fills is left out: not every book prints it
-  const columns = columnsOf(spec).filter((c) => c.type !== "image" && (spec.reference?.shows?.includes(c.key) ?? true) && rows.some((r) => (r[c.key] ?? "") !== ""));
+  const columns = columnsOf(spec).filter((c) => c.type !== "image" && (spec.reference?.shows?.includes(c.key) ?? true) && rows.some((r) => said(c, r[c.key])));
   // a level of Difficulty asks the heroes for a test of it
   const asks = (/** @type {Row} */ r) => (spec.id === "difficulty" && game.user?.isGM && typeof r.n === "number" ? { asks: r.n } : {});
   const address = columnsOf(spec).find((c) => c.type === "url")?.key ?? "";
@@ -86,7 +97,7 @@ export function tableContent(spec, rows) {
     page,
     brings,
     heads: columns.map((c) => game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.${spec.id}.${c.key}`) ?? c.key),
-    rows: rows.map((r) => ({ ...asks(r), ...(mayBring(r.gives) ? { brings: r.gives } : {}), cells: columns.map((c, i) => ({ ...(i === 0 && r[address] ? { href: r[address] } : {}), ...(i === 0 && r[picture] ? { img: r[picture] } : {}), text: String(r[c.key] ?? ""), prose: c.type === "text", asks: c.key === "n" && "asks" in asks(r) })) })),
+    rows: rows.map((r) => ({ ...asks(r), ...(mayBring(r.gives) ? { brings: r.gives } : {}), cells: columns.map((c, i) => ({ ...(i === 0 && r[address] ? { href: r[address] } : {}), ...(i === 0 && r[picture] ? { img: r[picture] } : {}), text: said(c, r[c.key]), prose: c.type === "text", asks: c.key === "n" && "asks" in asks(r) })) })),
   };
 }
 

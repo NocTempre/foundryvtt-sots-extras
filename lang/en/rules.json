@@ -435,7 +435,7 @@
         "corruptionArea": {
           "Title": "Corruption on damage, by range",
           "spend": "Points",
-          "single": "One target",
+          "single": "One target, added to the attack",
           "point": "All at point-blank",
           "close": "All within close",
           "medium": "All within medium",
@@ -465,7 +465,7 @@
         "buildPoints": {
           "Title": "Investigative build points by players",
           "players": "Players",
-          "points": "Points"
+          "points": "Investigative points"
         },
         "heroTiers": {
           "Title": "Heroes younger or older than usual",

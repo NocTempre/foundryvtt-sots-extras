@@ -12,7 +12,6 @@ export const RULES = [
   { key: "critMargin", group: "attack", page: "LF p. 3" },
   { key: "critStep", group: "attack", page: "SotS p. 68" },
   { key: "bestBonus", group: "attack", page: "LF p. 3" },
-  { key: "bestMost", group: "attack", page: "SotS p. 17" },
   { key: "attackSpendBonus", group: "attack", page: "LF p. 3" },
   { key: "cleaveRank", group: "attack", page: "LF p. 3" },
   { key: "cleaveStep", group: "attack", page: "LF p. 3" },

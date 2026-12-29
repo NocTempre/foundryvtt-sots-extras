@@ -10,7 +10,6 @@
     "critMargin":{"op":"number","page":84,"box":{"x0":300,"y0":432,"x1":580,"y1":440}},
     "attackSpendBonus":{"op":"number","page":78,"box":{"x0":300,"y0":137.9,"x1":580,"y1":145.9}},
     "bestBonus":{"op":"number","page":33,"box":{"x0":300,"y0":467.3,"x1":580,"y1":475.3}},
-    "bestMost":{"op":"number","page":33,"box":{"x0":300,"y0":506.3,"x1":580,"y1":514.3}},
     "cleaveStep":{"op":"number","page":85,"box":{"x0":40,"y0":189.9,"x1":300,"y1":197.9}},
     "cleaveRank":{"op":"number","page":114,"box":{"x0":300,"y0":657.4,"x1":580,"y1":665.4},"word":9},
     "spendDice":{"op":"number","page":67,"box":{"x0":300,"y0":565.6,"x1":580,"y1":573.6}},

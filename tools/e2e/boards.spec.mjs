@@ -150,7 +150,7 @@ test("each value on a board can be changed for the roll, and saved where it live
     await swing.screenshot({ path: `${SHOTS}/best-hit.png` });
     await threshold(4);
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true }), ids.actors.hero);
-    await expect(player.locator(".sots-hero .sots-best .sots-best-icon")).toHaveAttribute("aria-label", /1 to a roll it relates to: \+1 on the die/u);
+    await expect(player.locator(".sots-hero .sots-best .sots-best-icon")).toHaveAttribute("aria-label", /one to a roll it relates to: \+1 on the die/u);
     await toPageOf(player.locator(".sots-hero .sots-best"));
     await player.locator(".sots-hero .sots-best").first().screenshot({ path: `${SHOTS}/best-sheet.png` });
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), ids.actors.hero);

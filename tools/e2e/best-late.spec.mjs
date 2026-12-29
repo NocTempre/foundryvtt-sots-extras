@@ -2,7 +2,7 @@
  * What is Best in Life? used after the die, wherever a hero is told to have
  * failed: its circle on the sheet mends a failed Morale test and a missed Sway
  * attack, the player has the icon on a test the GM rolled for them, a failure
- * let stand offers none, a roll takes as many as the rules values say, and points added after the die leave its bonus be.
+ * let stand offers none, and points added after the die leave its bonus be.
  * Made-up values; all it made is deleted.
  */
 import { expect, test } from "./fixtures.mjs";
@@ -22,17 +22,17 @@ test("a best thing in life counts on a failed Morale test and a missed Sway atta
   const marks = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "sheet").best.filter((/** @type {any} */ b) => b.mark).length, hero);
   const setMorale = (/** @type {number} */ n) => gm.evaluate(([id, to]) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.system.resourceId === "morale" && i.system.linkToResource).update({ "system.pool": to }).then(() => undefined), /** @type {const} */ ([hero, n]));
   const out = (/** @type {Page} */ page) => page.locator("#sidebar .chat-message .sots-band-card", { hasText: "out of the scene" });
-  /** The next test this seat rolls is this much short, whatever the die says. */
-  const shortBy = (/** @type {Page} */ page, /** @type {number} */ n) => page.evaluate((by) => /** @type {any} */ (globalThis).Hooks.once("preCreateChatMessage", (/** @type {any} */ m) => {
-    void m.updateSource({ "system.difficulty.base": m.rolls[0].total + by });
-  }), n);
-  /** Falls into the first Morale band and fails its test. */
-  const failMorale = async (/** @type {Page} */ page, by = 1) => {
+  /** The next test this seat rolls is one short, whatever the die says. */
+  const shortBy1 = (/** @type {Page} */ page) => page.evaluate(() => /** @type {any} */ (globalThis).Hooks.once("preCreateChatMessage", (/** @type {any} */ m) => {
+    void m.updateSource({ "system.difficulty.base": m.rolls[0].total + 1 });
+  }));
+  /** Falls into the first Morale band and fails its test by one. */
+  const failMorale = async (/** @type {Page} */ page) => {
     await setMorale(3);
     await setMorale(-2);
     const button = page.locator("#sidebar .chat-message [data-sots-band-test=morale]").last();
     await expect(button).toBeVisible();
-    await shortBy(page, by);
+    await shortBy1(page);
     await button.click();
     await expect(last(page).locator("[data-sots-stands]")).toHaveCount(1);
   };
@@ -90,24 +90,6 @@ test("a best thing in life counts on a failed Morale test and a missed Sway atta
     await expect(last(player).locator(".is-hit")).toHaveCount(1);
     await expect.poll(marks).toBe(4);
     await last(player).screenshot({ path: "aia-tmp/shots/best-late/sway.png" });
-
-    // a house rule of three to a roll: two mend what is two short, and it waits between them
-    await giveBest(gm, hero);
-    await gm.evaluate((r) => /** @type {any} */ (game).settings.set("sots-extras", "rules", r), { ...RULES, bestMost: 3 });
-    await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").bestMost)).toBe(3);
-    await failMorale(player, 2);
-    await circle(0).dispatchEvent("click");
-    await expect(last(player).locator("[data-sots-best].is-on")).toHaveCount(1);
-    await expect(last(player).locator("[data-sots-stands]")).toHaveCount(1);
-    await last(player).locator("[data-sots-best]").click();
-    await player.locator("#context-menu .context-item", { hasText: "A quiet stair" }).click();
-    await expect(last(player)).toContainText("Success");
-    await expect(last(player).locator("[data-sots-stands]")).toHaveCount(0);
-    await expect(last(player).locator(".sots-best-icon")).toHaveAttribute("aria-label", /\+2 for a best thing in life: Plum brandy, A quiet stair/u);
-    expect([await marks(), await out(gm).count()]).toEqual([2, were + 1]);
-    await last(player).screenshot({ path: "aia-tmp/shots/best-late/stacked.png" });
-    await gm.evaluate((r) => /** @type {any} */ (game).settings.set("sots-extras", "rules", r), RULES);
-    await setMorale(3);
 
     // points added after the die leave the bonus on it
     await giveBest(gm, hero);

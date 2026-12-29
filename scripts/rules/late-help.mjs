@@ -6,8 +6,8 @@
  * follows, and the card gives the point back as it does the roller's.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { hitTargets } from "../sheet/cards.mjs";
-import { bestIn, bestMends, inReach, isWaiting, rollerOf, shortOf, WAITS, withTerm } from "../sheet/best-thing.mjs";
+import { hitTargets, missedBy } from "../sheet/cards.mjs";
+import { bestAdds, bestIn, bestMends, inReach, isWaiting, rollerOf, shortOf, waitSays, WAITS, withTerm } from "../sheet/best-thing.mjs";
 import { helpReach, helpsWith, othersOf, pointWorth } from "../sheet/others-help.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
@@ -39,9 +39,23 @@ function choices(/** @type {any} */ message) {
   return mine.flatMap((a) => helpsWith(a).map((i) => `<option value="${esc(i.uuid)}">${esc(`${mine.length > 1 ? `${a.name}: ` : ""}${t("HelpWith", { ability: i.name, n })}`)}</option>`)).join("");
 }
 
+/** Why a roll is still open, in this user's words: how far short it fell, unless a Threshold is kept from them. */
+function openSays(/** @type {any} */ message) {
+  const card = message.getFlag(MODULE_ID, "card");
+  if (card?.kind !== "attack") return t("HelpShort", { n: shortOf(message) });
+  const n = missedBy(message, card);
+  return n ? waitSays(message, n) : t("HelpMissed");
+}
+
+/** Whether this user can see that nothing left would turn a missed attack into a hit. */
+function isPast(/** @type {any} */ message) {
+  const card = message.getFlag(MODULE_ID, "card");
+  return card?.kind === "attack" && missedBy(message, card) > bestAdds(message) + helpReach(message, abilityIn(message));
+}
+
 function draw(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
   const helped = /** @type {{name: string, ability: string, n: number}[]} */ (message.getFlag(MODULE_ID, "helped") ?? []);
-  const isOpen = message.isContentVisible !== false && open(message);
+  const isOpen = message.isContentVisible !== false && open(message) && !isPast(message);
   if (!helped.length && !isOpen) return;
   const at = html.querySelector(".message-content") ?? html;
   const box = html.querySelector(".sots-card-stands") ?? document.createElement("div");
@@ -52,8 +66,7 @@ function draw(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
   const lines = [...helped.map((h) => t("Helped", h)), ...(helped.length && best?.n > 0 ? [t("BestDone", best)] : [])].map((x) => `<span>${esc(x)}</span>`).join("");
   const options = isOpen ? choices(message) : "";
   const waits = isWaiting(message) ? " data-sots-waits" : "";
-  const attack = message.getFlag(MODULE_ID, "card")?.kind === "attack";
-  const says = isOpen && !box.querySelector("[data-sots-short]") ? `<span data-sots-short${waits}>${esc(attack ? t("HelpMissed") : t("HelpShort", { n: shortOf(message) }))}</span>` : "";
+  const says = isOpen && !box.querySelector("[data-sots-short]") ? `<span data-sots-short${waits}>${esc(openSays(message))}</span>` : "";
   box.insertAdjacentHTML("afterbegin", lines);
   const row = options ? `<div class="sots-late-help"${waits}><select aria-label="${esc(t("HelpPick"))}">${options}</select> <button type="button" data-sots-late-help>${esc(t("Help"))}</button></div>` : "";
   const stands = box.querySelector("[data-sots-stands]");
@@ -81,6 +94,12 @@ export function registerLateHelp() {
   onPress("[data-sots-late-help]", (button, message) => {
     const uuid = button.parentElement?.querySelector("select")?.value;
     if (!uuid || !message) return;
+    // spent or taken away since the card was drawn
+    if (int(/** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }))?.system?.pool) < 1) {
+      ui.notifications?.warn(t("HelpGone"), { console: false });
+      void ui.chat?.updateMessage(message);
+      return;
+    }
     button.disabled = true;
     void relay("lateHelp", { message: message.id, item: uuid }).finally(() => {
       button.disabled = false;

@@ -856,6 +856,12 @@ function dodgeHtml(/** @type {Spot} */ { message, card, at, actor, track }) {
   return by ? `<button type="button" data-sots-dodge="${at}" data-board ${actor.isOwner ? "" : "disabled"}>${esc(t("Dodge", { n: dodgeAt(actor, attackTotal(message, card)), ability: String(by.name ?? "") }))}</button>` : "";
 }
 
+/** How far an attack that missed fell short of the nearest target; 0 where this user may not see a Threshold it met. */
+export function missedBy(/** @type {any} */ message, /** @type {Card} */ card) {
+  const met = card.targets.map((x) => actorOf(x.uuid)).filter(Boolean).flatMap((actor) => tracksOf(card).filter((track) => !lacksTrack(actor, track)).map((track) => ({ sees: seesFoe(actor, "threshold"), n: thresholdOf(card, actor, track) - attackTotal(message, card) })));
+  return met.length && met.every((x) => x.sees) ? Math.max(0, Math.min(...met.map((x) => x.n))) : 0;
+}
+
 /** What an attack came to against one target on one track, with what can be done about it. */
 function attackHtml(/** @type {Spot} */ spot) {
   const { message, card, at, actor, track } = spot;

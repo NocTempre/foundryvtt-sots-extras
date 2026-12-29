@@ -472,6 +472,7 @@
       "BestOver": "This roll is settled: a best thing in life changes nothing now.",
       "HelpShort": "Short by {n}: the others may still help.",
       "HelpMissed": "A miss: the others may still help.",
+      "HelpGone": "That point is gone. The card shows what is left.",
       "HelpPick": "What you help with",
       "HelpWith": "{ability}: 1 point, +{n}",
       "Help": "Help",

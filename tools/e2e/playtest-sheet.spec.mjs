@@ -134,6 +134,11 @@ test("a hero sheet is played, or its character or itself is edited, and takes li
     await most.fill("5");
     await most.press("Tab");
     await expect.poll(own).toBe(5);
+    for (const [typed, kept] of /** @type {const} */ ([["0", 0], ["-1", 0], ["2.5", 2]])) {
+      await most.fill(typed);
+      await most.press("Tab");
+      await expect.poll(own).toBe(kept);
+    }
     await most.fill("");
     await most.press("Tab");
     await expect.poll(own).toBeNull();

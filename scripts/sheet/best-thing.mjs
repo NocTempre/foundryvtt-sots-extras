@@ -107,10 +107,11 @@ export const bestPick = (says, things, attrs = "") =>
 
 const isAttack = (/** @type {any} */ message) => message.getFlag(MODULE_ID, "card")?.kind === "attack";
 
-/** What a failure that waits says it is short of. */
-function waitSays(/** @type {any} */ message) {
-  const n = shortOf(message);
-  if (bestMends(message)) return t("BestWaits");
+/** What a failure still in reach says it is short of. */
+export function waitSays(/** @type {any} */ message, n = shortOf(message)) {
+  if (n <= bestAdds(message)) return t("BestWaits");
+  // the others' points went elsewhere while it waited
+  if (isWaiting(message) && !inReach(message)) return t("BestCannot");
   if (bestIn(message) !== "left") return t("HelpShort", { n });
   return rollsAgain() ? t("BestShortAgain", { n }) : t("BestShort", { n, add: bestBonus(), rest: n - bestBonus() });
 }
@@ -159,7 +160,7 @@ export function drawBest(message, html) {
   if (html.querySelector(".sots-best-icon")) return;
   const icon = iconFor(message);
   (html.querySelector(".dice-total") ?? content).insertAdjacentHTML("beforeend", icon);
-  if (icon && !message.getFlag(MODULE_ID, "best") && noUse(message) === "BestCannot") content.insertAdjacentHTML("beforeend", `<div class="sots-extras sots-card-targets sots-card-stands"><span>${esc(t("BestCannot"))}</span></div>`);
+  if (icon && !message.getFlag(MODULE_ID, "best") && !isWaiting(message) && noUse(message) === "BestCannot") content.insertAdjacentHTML("beforeend", `<div class="sots-extras sots-card-targets sots-card-stands"><span>${esc(t("BestCannot"))}</span></div>`);
 }
 
 /**
@@ -214,7 +215,7 @@ export function bestIn(/** @type {any} */ message) {
 }
 
 /** The most a best thing in life still to be used would add to a roll. */
-function bestAdds(/** @type {any} */ message) {
+export function bestAdds(/** @type {any} */ message) {
   if (bestIn(message) !== "left") return 0;
   return rollsAgain() ? Math.max(0, ...diceIn(message.rolls[0]).map((/** @type {any} */ d) => d.faces - d.total)) : bestBonus();
 }

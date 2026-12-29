@@ -125,6 +125,19 @@ export async function importTicked(app) {
 }
 
 /**
+ * Drags a book's ready-made heroes in from their compendium, as the GM does with those who are played; one here already stays alone.
+ * @param {import("@playwright/test").Page} gm
+ * @param {string} book
+ */
+export const dragHeroes = (gm, book) => gm.evaluate(async (name) => {
+  const g = /** @type {any} */ (game);
+  const pack = g.packs.get(`world.${name}`);
+  const here = new Set(g.actors.map((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.id));
+  for (const d of (await pack?.getDocuments()) ?? []) if (!here.has(d.getFlag("sots-extras", "import").id)) await g.actors.importFromCompendium(pack, d.id);
+}, `sots-${book}-heroes`);
+
+/**
+ * Imports a book from the window, and drags its ready-made heroes in.
  * @param {import("@playwright/test").Page} gm
  * @param {{id: string, label: string, file: string|undefined}} [book]
  */
@@ -138,6 +151,7 @@ export async function importBook(gm, book = { id: "lf", label: "Losing Face", fi
   await expect(every).toHaveAttribute("aria-pressed", "true");
   await importTicked(app);
   await shutImporter(gm);
+  await dragHeroes(gm, book.id);
   await runs(gm, book.id);
 }
 

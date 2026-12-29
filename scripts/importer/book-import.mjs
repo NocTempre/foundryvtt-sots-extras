@@ -8,6 +8,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { CIRCLES, roleFrom } from "../sheet/layout.mjs";
 import { ABILITIES, defaultRole } from "../sheet/abilities.mjs";
 import { allegianceKey, withFactions } from "./allegiance.mjs";
+import { importedHeroes } from "../sheet/ready-heroes.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { writeTable } from "./roll-table.mjs";
 import { CATEGORIES } from "../gumshoe/categories.mjs";
@@ -472,6 +473,6 @@ export async function noteImport(reg, worked, art, articles) {
   await game.settings?.set(MODULE_ID, BOOKS, {
     ...books(),
     // with no word of what an earlier take-out left
-    [reg.book.id]: { at: Date.now(), art, foes: actors.filter((a) => a.type === "npc" && !a.getFlag(MODULE_ID, "npc")).length + stored, heroes: actors.filter((a) => a.type === "pc").length, ...(articles ? { articles: [...new Set([...(had?.articles ?? []), ...articles])] } : {}) },
+    [reg.book.id]: { at: Date.now(), art, foes: actors.filter((a) => a.type === "npc" && !a.getFlag(MODULE_ID, "npc")).length + stored, heroes: (await importedHeroes(reg.book.id)).size, ...(articles ? { articles: [...new Set([...(had?.articles ?? []), ...articles])] } : {}) },
   });
 }

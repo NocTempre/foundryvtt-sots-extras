@@ -29,7 +29,7 @@ Every book whose PDF is there and every online article comes in, one after anoth
 
 1. Press **Import** on **Losing Face**. You see **Import finished**.
 
-The core book's setting comes as journals, a page a place, and its two maps as scenes whose pins open the pages. Players see a page, and its pins, once you show it to them; the people there and the plot hooks at its foot stay yours. By hand, drag a page onto a map for a pin, or a clue or character into a page.
+Ready-made heroes wait in a compendium of their own, **Ready-made heroes: Losing Face**: drag those who are played into the **Actors** tab. Only the GM sees it until you open it to the players. The core book's setting comes as journals, a page a place, and its two maps as scenes whose pins open the pages. Players see a page, and its pins, once you show it to them; the people there and the plot hooks at its foot stay yours. By hand, drag a page onto a map for a pin, or a clue or character into a page.
 
 ## Bring in an online article
 
@@ -54,7 +54,7 @@ When something looks wrong, check it here: every entry stands beside the page it
 
 ## Take it back out
 
-A book can be taken out with what it brought: scenes, journals, clues, foes and gear. What you have worked on since the import is not ticked, and says why. Heroes always stay.
+A book can be taken out with what it brought: scenes, journals, clues, foes and gear. What you have worked on since the import is not ticked, and says why. Heroes in the world always stay.
 
 1. Open the **Compendium Packs** sidebar tab. Press **Import books**.
 2. Press **Take this book out** on **Losing Face**.

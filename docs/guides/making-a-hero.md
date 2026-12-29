@@ -15,7 +15,7 @@ has imported, and [origins you make](origins.md).
 
 ## Copy a ready-made hero
 
-The first line is the starting point: the Ancestry, then a new hero, an imported hero copied whole, or a template that fills in the steps for you to change.
+The first line is the starting point: the Ancestry, then a new hero, an imported hero you may see copied whole, or a template that fills in the steps for you to change.
 
 1. Open the **Actors** sidebar tab. Press **Example hero**. Open the **Quick references** scene controls. Press the **Making a hero** tool.
 2. Press **Choose a starting point**. Tick **Copy a ready-made hero**. Pick **Example pregen** under **Ready-made hero**. Press **Copy**.

@@ -20,19 +20,13 @@ import { registerRefreshStack, showStack } from "./refresh-stack.mjs";
 import { HeroSheet, LAYOUT } from "./hero-sheet.mjs";
 import { FOLDED, MINI } from "./hero-view.mjs";
 import { registerFound } from "../adventure/found.mjs";
-import { sheetAbilities } from "./layout.mjs";
-import { calledNow } from "../rules/option-play.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { birthFlags } from "./abilities.mjs";
-import { linkNotes, notePages } from "./notes.mjs";
-import { placeOf } from "./ability-groups.mjs";
+import { bornAs } from "./ability-birth.mjs";
+import { linkNotes } from "./notes.mjs";
 import { POOLS } from "./pools.mjs";
 import { TEMPORARY } from "./temporary.mjs";
 import { registerThresholds } from "./threshold.mjs";
 import { PRESET_ID } from "../gumshoe/preset.mjs";
-
-/** The blank sheet's reading order, as the compendium sorts it. */
-const PRINT_ORDER = new Map(sheetAbilities(MODULE_ID).map((a, i) => [a.flags[MODULE_ID].key, (i + 1) * 100]));
 
 /** @returns {string} the GUMSHOE preset the world uses, or "" before the system registers it */
 function worldPreset() {
@@ -146,20 +140,13 @@ export function registerSheets() {
   Hooks.on("preCreateItem", (/** @type {any} */ item) => {
     if (!item.parent) return;
     if (item.type !== "investigativeAbility" && item.type !== "generalAbility") return;
-    const had = item.getFlag(MODULE_ID, "key");
-    const born = had === undefined ? birthFlags(item) : null;
-    const key = had ?? born?.key;
-    if (!key) return;
-    // what it does: the imported page of its key, once; the GM relinks it on the sheet
-    const page = item.getFlag(MODULE_ID, "ref") ? undefined : notePages().get(key);
-    // an unsorted arrival goes where the ability groups table puts it (the blank sheet's, until the GM changes it)
-    const place = item.sort ? null : placeOf(key);
-    const whichWhere = () => {
-      if (item.sort) return {};
-      return place ? { "sort": place.sort, "system.categoryId": place.group } : { sort: PRINT_ORDER.get(key) ?? 0 };
-    };
-    const where = whichWhere();
-    item.updateSource({ ...calledNow(key), ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...(page ? { [`flags.${MODULE_ID}.ref`]: page } : {}), ...where });
+    const born = bornAs(item);
+    if (born) item.updateSource(born);
+  });
+
+  // a ready-made hero dragged in from a compendium: the pages may have come after it
+  Hooks.on("createActor", (/** @type {any} */ actor, /** @type {any} */ _options, /** @type {string} */ userId) => {
+    if (userId === game.user?.id && actor.type === "pc" && !actor.pack && actor.getFlag(MODULE_ID, "import")) void linkNotes([actor]);
   });
 
   // the hero sheet shows its hero's journal and the pages its abilities link to: a change to either made anywhere is drawn on the sheets open on it

@@ -42,7 +42,7 @@ test("importer: bring in an online article", async ({ gm }) => {
   test.setTimeout(LONG.wait);
   try {
     await walkGuide(gm, "importer", "bring-in-an-online-article", { wait: 60_000 });
-    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).actors.filter((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "web-critical-hits").length)).toBeGreaterThan(0);
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).packs.get("world.sots-web-critical-hits-heroes")?.index.size ?? 0)).toBeGreaterThan(0);
     await shut(gm);
     await walkGuide(gm, "importer", "look-closely-at-one", { wait: 60_000 });
     await shut(gm);

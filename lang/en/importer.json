@@ -15,6 +15,7 @@
       "AllegiancesPack": "Allegiances ({book})",
       "ProfessionsPack": "Professions ({book})",
       "FoesPack": "Foes: {book}",
+      "HeroesPack": "Ready-made heroes: {book}",
       "Weapons": {
         "weapon": "Weapons",
         "firearm": "Firearms (optional)"

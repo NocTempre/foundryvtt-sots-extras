@@ -21,9 +21,6 @@ import { esc, words } from "../text.mjs";
 const t = words("Walk.Copy");
 const isAbility = (/** @type {any} */ i) => i.type === "investigativeAbility" || i.type === "generalAbility";
 
-/** The imported heroes this user may see, by name. */
-export const readyHeroes = () => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.getFlag(MODULE_ID, "import")?.id && a.visible).sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
-
 /**
  * What an item is on any hero's sheet: an ability by its key or its name, a
  * detail by its place; "" for what a hero carries.

@@ -8,6 +8,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityChoices } from "../sheet/ability-groups.mjs";
+import { heroesFor } from "../sheet/ready-heroes.mjs";
 import { lowChoice } from "../sheet/repute.mjs";
 import { allegianceName, isUuid } from "./allegiances.mjs";
 import { words, startOf } from "../text.mjs";
@@ -62,7 +63,7 @@ export function clueOf(item) {
     ...(s.need === null ? {} : { need: Number(s.need) }),
     ...(s.adrift ? { adrift: true } : {}),
     ...(s.rank ? { rank: Number(s.rank) } : {}),
-    ...(s.meant.length ? { meant: [...s.meant] } : {}),
+    ...(s.meant.length ? { meant: [...new Set(s.meant.flatMap(heroesFor))] } : {}),
     ...(s.fact.trim() ? { fact: s.fact.trim() } : {}),
     ...(s.scenes.length ? { scenes: [...s.scenes] } : {}),
     ...(s.beats.length ? { beats: [...s.beats] } : {}),

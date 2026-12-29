@@ -2,7 +2,7 @@
  * Taking a book, or a site's articles, out: its rules values, and the foes, gear, scenes, clues and
  * journals its import made. When an import ends, each document it made is
  * stamped with how it looks then; one that looks different later has been
- * worked on, and stays unless the GM ticks it. Heroes always stay. Pictures
+ * worked on, and stays unless the GM ticks it. Heroes in the world always stay. Pictures
  * stay on the server.
  */
 import { CLUE } from "../adventure/clue.mjs";
@@ -84,7 +84,7 @@ const bookOf = (/** @type {any} */ doc) => String(doc.getFlag(MODULE_ID, "import
 const packs = () => /** @type {any[]} */ ([...(game.packs ?? [])]).filter((p) => p.metadata.packageType === "world" && ["Actor", "Item", "JournalEntry"].includes(p.documentName));
 
 /**
- * Every document a book brought, in the world and its compendia, but for heroes.
+ * Every document a book brought, in the world and its compendia, but for the heroes in the world.
  * @param {string} book
  * @returns {Promise<any[]>}
  */
@@ -95,7 +95,7 @@ async function broughtBy(book) {
     const index = await pack.getIndex({ fields: [`flags.${MODULE_ID}.import`] });
     if (index.some((/** @type {any} */ e) => e.flags?.[MODULE_ID]?.import?.book === book)) stored.push(...(await pack.getDocuments()));
   }
-  return [...world, ...stored].filter((d) => bookOf(d) === book && !(d.documentName === "Actor" && d.type === "pc"));
+  return [...world, ...stored].filter((d) => bookOf(d) === book && !(d.documentName === "Actor" && d.type === "pc" && !d.pack));
 }
 
 /**

@@ -2542,13 +2542,19 @@
 /* The full sheet: every box on one page in the printed order, the whole page scrolling */
 .sots-extras.sots-hero.is-full .sots-page {
   display: grid;
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
   overflow-y: auto;
 }
 
 .sots-extras.sots-hero.is-full .sots-static,
 .sots-extras.sots-hero.is-full .sots-tabs-body,
-.sots-extras.sots-hero.is-full .sots-tab.tab {
+.sots-extras.sots-hero.is-full .sots-tab.tab,
+.sots-extras.sots-hero.is-full .sots-mid {
   display: contents;
+}
+
+.sots-extras.sots-hero.is-full :is(.sots-page, .sots-static, .sots-tab) > * {
+  grid-column: 1 / -1;
 }
 
 .sots-extras.sots-hero.is-full .sots-tabs {
@@ -2558,6 +2564,18 @@
 .sots-extras.sots-hero.is-full .sots-tabbar {
   order: 0;
   border: 0;
+}
+
+/* as printed: General abilities on the left, Allegiances and the rest beside them */
+.sots-extras.sots-hero.is-full .sots-mid > * {
+  grid-column: 2;
+  order: 4;
+}
+
+.sots-extras.sots-hero.is-full .sots-mid > .sots-general-wrap {
+  grid-row: span 3;
+  grid-column: 1;
+  order: 3;
 }
 
 .sots-extras.sots-hero.is-full .sots-tab:is(.is-abilities, .is-general) > * {
@@ -2573,20 +2591,20 @@
 }
 
 .sots-extras.sots-hero.is-full .sots-tracks {
-  order: 4;
-}
-
-.sots-extras.sots-hero.is-full .sots-tab.is-inventory > * {
   order: 5;
 }
 
-.sots-extras.sots-hero.is-full .sots-tab.is-lifestyle > * {
+.sots-extras.sots-hero.is-full .sots-tab.is-inventory > * {
   order: 6;
+}
+
+.sots-extras.sots-hero.is-full .sots-tab.is-lifestyle > * {
+  order: 7;
 }
 
 .sots-extras.sots-hero.is-full .sots-tab.is-journal > *,
 .sots-extras.sots-hero.is-full .sots-tab.is-who > :not(.sots-top) {
-  order: 7;
+  order: 8;
 }
 
 /* The small view of a hero: over the hotbar for the selected token, and as the shrunk sheet */

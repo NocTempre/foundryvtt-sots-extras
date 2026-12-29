@@ -655,8 +655,6 @@
     display: flex;
     min-height: 1.625rem;
     padding: var(--sots-extras-space-1) var(--sots-extras-space-8);
-    background: transparent;
-    color: var(--sots-extras-text);
     font: 400 var(--sots-extras-text-16)/1.2 var(--sots-extras-serif);
   }
 

@@ -380,15 +380,12 @@
   }
 
   .sots-extras.sots-walk select optgroup {
-    color: var(--sots-extras-ink);
     font-weight: var(--sots-extras-weight-half);
   }
 
   .sots-extras.sots-walk select option {
     min-height: 1.5rem;
     padding: 0 var(--sots-extras-space-8);
-    background: none;
-    color: var(--sots-extras-text);
     font-weight: normal;
   }
 

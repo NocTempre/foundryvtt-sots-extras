@@ -6,7 +6,7 @@
  * follows, and the card gives the point back as it does the roller's.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { attackTotal, outcome } from "../sheet/cards.mjs";
+import { hitTargets } from "../sheet/cards.mjs";
 import { bestIn, bestMends, inReach, isWaiting, rollerOf, shortOf, WAITS, withTerm } from "../sheet/best-thing.mjs";
 import { helpReach, helpsWith, othersOf, pointWorth } from "../sheet/others-help.mjs";
 import { inTurn } from "../sheet/writes.mjs";
@@ -15,26 +15,18 @@ import { onCard, onPress } from "../chat.mjs";
 import { change, paidMore } from "./undo.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
-import { actorWith } from "../find.mjs";
 
 const t = words("Card");
 const abilityIn = (/** @type {any} */ message) => /** @type {any} */ (foundry.utils.fromUuidSync(String(message.system?.abilityUuid ?? "")));
 /** The last roll in the log, the only one still open where nothing waits on it. */
 const isNewest = (/** @type {any} */ message) => /** @type {any[]} */ (game.messages?.contents ?? []).findLast((m) => m.rolls?.length) === message;
 
-/** Whether an attack reached nobody. */
-function missedAll(/** @type {any} */ message, /** @type {any} */ card) {
-  const tracks = /** @type {("health"|"morale")[]} */ (card.tracks ?? ["health", "morale"]);
-  const actors = card.targets.map((/** @type {any} */ x) => actorWith(x.uuid)).filter(Boolean);
-  return actors.length > 0 && Number.isFinite(attackTotal(message, card)) && !actors.some((/** @type {any} */ a) => tracks.some((track) => outcome(message, card, a, track).hit));
-}
-
 /** Whether the others may still help with a roll. */
 function open(/** @type {any} */ message) {
   const ability = abilityIn(message);
   if (message.type !== "abilityTest" || !message.rolls?.[0]?.dice.length || ability?.parent?.type !== "pc" || !bestIn(message) || !helpReach(message, ability)) return false;
   const card = message.getFlag(MODULE_ID, "card");
-  if (card?.kind === "attack") return isNewest(message) && missedAll(message, card);
+  if (card?.kind === "attack") return card.targets.length > 0 && isNewest(message) && !hitTargets(message, card).length;
   // one that decided something has done so, unless it waits
   if (!isWaiting(message) && (message.getFlag(MODULE_ID, "followed") || !isNewest(message))) return false;
   return inReach(message) && !bestMends(message);

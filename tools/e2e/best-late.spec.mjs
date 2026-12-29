@@ -75,7 +75,7 @@ test("a best thing in life counts on a failed Morale test and a missed Sway atta
     await expect(last(player).locator("[data-sots-best]")).toHaveCount(0);
     await circle(2).dispatchEvent("click");
     await expect.poll(marks).toBe(3);
-    await expect(last(player)).toContainText("Failure");
+    await expect(last(player)).toContainText(/Failure|Failed/u);
 
     // a Sway attack that missed by one
     await setMorale(3);

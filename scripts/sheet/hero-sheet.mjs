@@ -44,6 +44,7 @@ import { sortAfter } from "./groups.mjs";
 import { RedrawsParts, showPages } from "./parts.mjs";
 import { noteOwn } from "./threshold.mjs";
 import { inTurn, KeepsTyping, saidOnly } from "./writes.mjs";
+import { mendWith } from "./best-thing.mjs";
 import { MODULE_ID, PACK } from "./pack.mjs";
 import { damageModifierOf } from "./cards.mjs";
 import { boardAsked } from "./board.mjs";
@@ -944,6 +945,8 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
       const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
       const entry = /** @type {any} */ (read(list, sheet[list]).find((e) => e.id === id));
       if (!entry) return;
+      // checked off after a failed test it would mend, it is used on that test
+      if (kind === "best" && !entry.mark && mendWith(actor, id)) return;
       await this.changeList(list, (now) => update(list, now, id, { [field]: !read(list, now).find((e) => e.id === id)?.[field] }));
       return;
     } else if (kind === "box" && key) {

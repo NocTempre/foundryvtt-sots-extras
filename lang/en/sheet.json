@@ -31,7 +31,7 @@
       "PoolName": "Pool name",
       "AddPool": "Add a pool",
       "NewAbility": "New ability",
-      "BestHint": "Once each per adventure, one to a roll it relates to: +{n} on the die, before or after it is seen, or a try at a General ability with no ranks. Click this icon by a result.",
+      "BestHint": "Once each per adventure, one to a roll it relates to: +{n} on the die, before or after it is seen, or a try at a General ability with no ranks. Click this icon by a result, or its circle here after a failed test it would mend.",
       "BestHintAgain": "Once each per adventure, one to a roll it relates to: rolls the lowest die again, once it is seen, or gives a try at a General ability with no ranks. Click this icon by a result.",
       "BestUnset": "No bonus is set: import Losing Face, or fill in the Rules values.",
       "AddAbility": "Add an ability",

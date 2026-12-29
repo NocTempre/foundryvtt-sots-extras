@@ -9,6 +9,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { isRolling, rollTest } from "../sheet/rolls.mjs";
 import { isWaiting, mendable, WAITS } from "../sheet/best-thing.mjs";
+import { inTurn } from "../sheet/writes.mjs";
 import { settled } from "./options.mjs";
 
 /** @typedef {{kind: string, [key: string]: any}} Follows what a test decides: its kind, and the ids and numbers that kind needs, all fit to be stored */
@@ -71,8 +72,13 @@ export function registerFollow() {
       waiting.delete(uuid);
       if (typeof message.system?.difficulty?.base !== "number") return;
       await settled(message);
-      if (mendable(message)) await message.setFlag(MODULE_ID, WAITS, { ...what, done: false });
-      else await decide(message, what);
+      // a best thing in life already on its way to this card is counted first
+      const waits = await inTurn(message, async () => {
+        if (!mendable(message)) return false;
+        await message.setFlag(MODULE_ID, WAITS, { ...what, done: false });
+        return true;
+      });
+      if (!waits) await decide(message, what);
     })();
   });
   // whoever used a best thing on it, or let it stand, does what it decides

@@ -35,11 +35,19 @@ export function toolsOf(group, clusters) {
   return Object.fromEntries(full.flat().map((tool, order) => [tool.name, { ...tool, order }]));
 }
 
-/** Whether a group of the scene controls is one of the module's. */
-export const isOurs = (/** @type {string|undefined} */ group) => gaps.has(group ?? "");
+/** The group last pressed in the scene controls. */
+let pressed = "";
+
+/** The module's group last pressed, to go back to once Foundry has drawn the canvas again; none if another was pressed since. */
+export const groupPressed = () => (gaps.has(pressed) ? pressed : undefined);
 
 export function registerRail() {
-  Hooks.on("renderSceneControls", (/** @type {any} */ rail, /** @type {HTMLElement} */ element) => {
+  Hooks.on("renderSceneControls", (/** @type {any} */ rail, /** @type {HTMLElement} */ element, /** @type {unknown} */ _context, /** @type {any} */ options) => {
+    if (options?.isFirstRender) {
+      element.addEventListener("click", (event) => {
+        pressed = closestTo(event.target, "button[data-control]")?.dataset.control ?? pressed;
+      });
+    }
     const before = gaps.get(rail.control?.name);
     for (const button of /** @type {NodeListOf<HTMLElement>} */ (element.querySelectorAll("button[data-tool]"))) {
       const place = closestTo(button, "li") ?? button;

@@ -186,6 +186,11 @@
   flex: none;
 }
 
+/* Foundry cuts every table at its edge, which would hold the names in it */
+.sots-extras.sots-reference .sots-tab[data-endless] table {
+  overflow: visible;
+}
+
 .sots-extras.sots-reference .sots-tab[data-endless] thead {
   position: sticky;
   top: 0;

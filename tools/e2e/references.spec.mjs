@@ -126,7 +126,7 @@ test("the quick references open as panels on both seats and follow the rules tab
     for (const page of [gm, player]) await expect((await openReference(page, "difficulty")).locator("tbody")).toHaveText("99Made up");
 
     // the GM's right click on its button puts the open page's table out to edit, and away again; a player's does nothing
-    const sheet = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ id) => page.locator(`#sots-extras-reference-${id} [data-action=addRow]`);
+    const sheet = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ id) => page.locator(`#sots-extras-reference-${id} [name^="tables.${id}."]`).first();
     await tool(gm, TESTS).click({ button: "right" });
     await expect(sheet(gm, "difficulty")).toBeVisible();
     await tool(gm, TESTS).click({ button: "right" });

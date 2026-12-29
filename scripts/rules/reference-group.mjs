@@ -68,9 +68,11 @@ export function syncGroup() {
 
 /** The space between two panels, in pixels. */
 const GAP = 8;
+/** How far a panel stands down and to the right of another it has to cover, so that the one under it can still be pressed. */
+const STEP = 32;
 
 /**
- * Moves a panel that opens over other references beside the last of them, or under it, where there is room for the whole of it; else it stays.
+ * Moves a panel that opens over other references beside the last of them, or under it, where there is room for the whole of it; else a step down and to the right of the last.
  * @param {any} app
  */
 function besideOthers(app) {
@@ -82,7 +84,8 @@ function besideOthers(app) {
     && others.every((o) => at.left >= o.right || at.left + own.width <= o.left || at.top >= o.bottom || at.top + own.height <= o.top);
   if (!others.length || free(own)) return;
   const at = others.toReversed().flatMap((o) => [{ left: o.right + GAP, top: o.top }, { left: o.left - GAP - own.width, top: o.top }, { left: o.left, top: o.bottom + GAP }, { left: o.left, top: o.top - GAP - own.height }]).find(free);
-  if (at) app.setPosition(at);
+  const last = others.at(-1);
+  app.setPosition(at ?? { left: last.left + STEP, top: last.top + STEP });
 }
 
 /**

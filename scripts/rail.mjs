@@ -35,6 +35,9 @@ export function toolsOf(group, clusters) {
   return Object.fromEntries(full.flat().map((tool, order) => [tool.name, { ...tool, order }]));
 }
 
+/** Whether a group of the scene controls is one of the module's. */
+export const isOurs = (/** @type {string|undefined} */ group) => gaps.has(group ?? "");
+
 export function registerRail() {
   Hooks.on("renderSceneControls", (/** @type {any} */ rail, /** @type {HTMLElement} */ element) => {
     const before = gaps.get(rail.control?.name);

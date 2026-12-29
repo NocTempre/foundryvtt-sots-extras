@@ -52,7 +52,7 @@ test("the quick references open as panels on both seats and follow the rules tab
       }, SCENE), { timeout: 30_000 }).toBe(true);
     }
     await group(gm);
-    await expect(gm.locator("#scene-controls-tools [data-tool]")).toHaveCount(6);
+    await expect(gm.locator("#scene-controls-tools [data-tool]:visible")).toHaveCount(6);
     // the walk stands apart from the tables
     await expect(gm.locator("#scene-controls-tools .sots-rail-gap [data-tool]")).toHaveAttribute("data-tool", "topic-making-a-hero");
     await tool(gm, TESTS).click();

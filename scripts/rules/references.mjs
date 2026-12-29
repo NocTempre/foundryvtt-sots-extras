@@ -17,7 +17,7 @@ import { TableSheet } from "./table-sheet.mjs";
 import { onRules, seedOf, specOf } from "./table-store.mjs";
 import { editValues, pageRead, TopicApp } from "./topic-app.mjs";
 import { closestTo } from "../find.mjs";
-import { toolsOf } from "../rail.mjs";
+import { POINTER, pointer, toolsOf } from "../rail.mjs";
 import { words } from "../text.mjs";
 
 /** @typedef {import("./topic-math.mjs").Topic} Topic */
@@ -95,8 +95,8 @@ function group(/** @type {any} */ controls) {
     },
   });
   const all = topics();
-  const tools = toolsOf(GROUP, [all.filter((x) => !isWalk(x)), all.filter(isWalk)].map((some) => some.map(toolFor)));
-  controls[GROUP] = { name: GROUP, title: "SOTS-EXTRAS.Reference.Title", icon: "fa-solid fa-table-list", order: 101, visible: true, tools };
+  const tools = toolsOf(GROUP, [...[all.filter((x) => !isWalk(x)), all.filter(isWalk)].map((some) => some.map(toolFor)), [pointer]]);
+  controls[GROUP] = { name: GROUP, title: "SOTS-EXTRAS.Reference.Title", icon: "fa-solid fa-table-list", order: 101, visible: true, activeTool: POINTER, tools };
 }
 
 export function registerReferences() {

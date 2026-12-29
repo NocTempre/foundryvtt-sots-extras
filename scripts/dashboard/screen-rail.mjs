@@ -13,7 +13,7 @@ import { openPursuit } from "../rules/chase-app.mjs";
 import { openGrants } from "../rules/grants.mjs";
 import { hazardsOffered, openHazards } from "../rules/hazards.mjs";
 import { openCharge } from "../rules/spending.mjs";
-import { toolsOf } from "../rail.mjs";
+import { POINTER, pointer, toolsOf } from "../rail.mjs";
 import { esc, words } from "../text.mjs";
 import { allThere, crossOver } from "./spirit.mjs";
 import { adventures, progressOf, running, scenesOf, stageNow } from "./table-record.mjs";
@@ -137,8 +137,9 @@ export function railGroup(controls) {
     contestsOffered() ? [CHASE, CONTEST] : under,
     [...(hazardsOffered() ? [opens("hazards", "Hazard.Title", "fa-fire", openHazards)] : []), opens("charge", "Spending.ChargeTitle", "fa-hand-holding", openCharge), spirit],
     [opens("grants", "Grants.Title", "fa-gift", () => openGrants())],
+    [pointer],
   ]);
-  controls[RUN] = { name: RUN, title: "SOTS-EXTRAS.Screen.Run", icon: "fa-solid fa-clapperboard", order: 100, visible: true, tools, onChange: () => setTimeout(syncRail) };
+  controls[RUN] = { name: RUN, title: "SOTS-EXTRAS.Screen.Run", icon: "fa-solid fa-clapperboard", order: 100, visible: true, activeTool: POINTER, tools, onChange: () => setTimeout(syncRail) };
 }
 
 /** One of the group's tools as things stand: a toggle pressed or not, the mist's words, Handouts marked. */

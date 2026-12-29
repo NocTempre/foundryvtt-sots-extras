@@ -13,6 +13,16 @@ import { closestTo } from "./find.mjs";
  */
 const gaps = new Map();
 
+/** The tool that stands picked in a group of nothing but toggles and buttons. */
+export const POINTER = "pointer";
+
+/**
+ * Foundry lets a seat select tokens only under a tool that says so, and no
+ * toggle or button is ever the one picked. A tool it is told not to show is
+ * dropped, so this one is hidden as the controls are drawn.
+ */
+export const pointer = { name: POINTER, title: "", icon: "", interaction: true, control: true };
+
 /**
  * A group's tools for Foundry, in the order given.
  * @param {string} group
@@ -21,7 +31,7 @@ const gaps = new Map();
  */
 export function toolsOf(group, clusters) {
   const full = clusters.filter((c) => c.length);
-  gaps.set(group, new Set(full.slice(1).map(([first]) => first.name)));
+  gaps.set(group, new Set(full.slice(1).map(([first]) => first.name).filter((name) => name !== POINTER)));
   return Object.fromEntries(full.flat().map((tool, order) => [tool.name, { ...tool, order }]));
 }
 
@@ -30,7 +40,10 @@ export function registerRail() {
     const before = gaps.get(rail.control?.name);
     for (const button of /** @type {NodeListOf<HTMLElement>} */ (element.querySelectorAll("button[data-tool]"))) {
       const place = closestTo(button, "li") ?? button;
-      for (const cls of [MODULE_ID, "sots-rail-gap"]) place.classList.toggle(cls, Boolean(before?.has(button.dataset.tool ?? "")));
+      const name = button.dataset.tool ?? "";
+      const marks = { "sots-rail-gap": Boolean(before?.has(name)), "sots-rail-hidden": Boolean(before) && name === POINTER };
+      place.classList.toggle(MODULE_ID, Object.values(marks).includes(true));
+      for (const [cls, on] of Object.entries(marks)) place.classList.toggle(cls, on);
     }
   });
 }

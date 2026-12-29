@@ -1599,6 +1599,11 @@
   max-width: 12rem;
 }
 
+/* the tool that lets tokens be selected while the group is open: nothing to press */
+.sots-extras.sots-rail-hidden {
+  display: none;
+}
+
 /* a run of buttons that belong together starts here */
 .sots-extras.sots-rail-gap {
   margin-top: var(--sots-extras-space-12);

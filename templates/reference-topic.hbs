@@ -1,7 +1,7 @@
 <div class="sots-reference-topic">
 {{#if tabs}}{{> sotsTabs still=true}}{{/if}}
 {{#each pages}}
-<section class="tab sots-tab" data-group="primary" data-tab="{{id}}">
+<section class="tab sots-tab" data-group="primary" data-tab="{{id}}"{{#if endless}} data-endless{{/if}}>
   {{#each tables}}
   <div data-reference="{{id}}">
     {{#if title}}<h3>{{title}}</h3>{{/if}}

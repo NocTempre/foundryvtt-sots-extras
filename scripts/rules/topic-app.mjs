@@ -51,6 +51,13 @@ const lastRead = new Map();
 /** The page a button's window opens on: the one last read, else its first. */
 export const pageRead = (/** @type {import("./topic-math.mjs").Topic} */ { id, pages }) => pages.find((p) => p.id === lastRead.get(id)) ?? pages[0];
 
+/** How wide a button's window opens, one width for all its pages: rows of words want the most, so that they stand whole on a small screen. */
+function widthFor(/** @type {import("./table-sheet.mjs").Content[]} */ contents, /** @type {number} */ pages) {
+  if (contents.some((c) => !c.bands && isWide(c))) return "wide";
+  if (contents.some(isWide)) return "page";
+  return pages > 1 ? "form" : "slim";
+}
+
 /** One button's quick references, a page to a tab. */
 export class TopicApp extends Toggled(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
@@ -64,8 +71,7 @@ export class TopicApp extends Toggled(RedrawsParts(HandlebarsApplicationMixin(Ap
   /** @param {import("./topic-math.mjs").Topic} topic */
   constructor(topic) {
     const contents = topic.pages.flatMap((p) => p.shows).map(contentOf);
-    const bare = topic.pages.length > 1 ? "form" : "slim";
-    super(/** @type {any} */ ({ id: topicId(topic.id), window: { title: topic.name, icon: `fa-solid fa-${topic.icon}` }, position: opensAt(contents.some(isWide) ? "page" : bare) }));
+    super(/** @type {any} */ ({ id: topicId(topic.id), window: { title: topic.name, icon: `fa-solid fa-${topic.icon}` }, position: opensAt(widthFor(contents, topic.pages.length)) }));
     this.topic = topic.id;
     this.tabGroups = { primary: pageRead(topic).id };
   }
@@ -87,7 +93,11 @@ export class TopicApp extends Toggled(RedrawsParts(HandlebarsApplicationMixin(Ap
     if (!pages.some((p) => p.id === this.tabGroups.primary)) this.tabGroups.primary = pages[0]?.id ?? "";
     return Object.assign(context, {
       tabs: pages.length > 1 ? pages.map(({ id, name }) => ({ id, label: name, group: "primary" })) : null,
-      pages: pages.map(({ id, shows }) => ({ id, tables: shows.map((one) => ({ id: one, title: shows.length > 1 ? referenceName(one) : "", ...contentOf(one) })) })),
+      pages: pages.map(({ id, shows }) => {
+        const tables = shows.map((one) => ({ id: one, title: shows.length > 1 ? referenceName(one) : "", ...contentOf(one) }));
+        // a table of rows has no natural end: the GM may add to it
+        return { id, tables, endless: tables.some((x) => x.rows?.length) };
+      }),
     });
   }
 

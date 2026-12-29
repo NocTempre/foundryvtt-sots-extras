@@ -208,7 +208,7 @@ export const RULE_PAGES = [
   { id: "tracks", pages: [{ id: "bands", groups: ["health", "morale", "defeat"] }, { id: "heal", groups: ["heal", "rest"] }] },
   { id: "tests", pages: [{ id: "contest", groups: ["contest"] }, { id: "chase", tables: ["chaseAbilities", "chaseRules"] }, { id: "hazard", groups: ["hazard", "blind"] }, { id: "harm", tables: ["hazards", "burns"] }, { id: "poison", groups: ["poison"] }, { id: "montage", tables: ["montage"] }] },
   { id: "sorcery", pages: [{ id: "corruption", groups: ["corruption"] }, { id: "names", groups: ["names"] }, { id: "wards", tables: ["wards"] }, { id: "sources", tables: ["sorcerySources"] }] },
-  { id: "heroes", pages: [{ id: "build", groups: ["build"] }, { id: "start", groups: ["start"] }, { id: "advance", groups: ["advance"] }, { id: "special", groups: ["few", "origin"], tables: ["heroTiers"] }, { id: "ready", tables: ["heroTemplates"] }, { id: "languages", tables: ["languages"] }] },
+  { id: "heroes", pages: [{ id: "build", groups: ["build"] }, { id: "start", groups: ["start"] }, { id: "advance", groups: ["advance"] }, { id: "special", groups: ["few", "origin"], tables: ["heroTiers"] }, { id: "ready", tables: ["heroTemplates"] }, { id: "languages", tables: ["languages"] }, { id: "boxes", tables: ["heroBoxes"] }] },
   { id: "abilities", pages: [{ id: "general", groups: ["abilities"] }, { id: "spend", groups: ["spend"] }, { id: "groups", tables: ["abilityGroups"] }, { id: "effects", tables: ["effects"] }, { id: "own", tables: ["ownValues"] }] },
   { id: "foes", pages: [{ id: "foes", groups: ["foes"] }, { id: "refresh", groups: ["refresh"] }] },
   { id: "city", pages: [{ id: "factions", tables: ["factions"] }, { id: "fees", tables: ["fees"] }, { id: "sanctum", groups: ["sanctum"] }] },

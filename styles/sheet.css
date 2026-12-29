@@ -757,15 +757,20 @@
   font-style: italic;
 }
 
-/* General abilities, Allegiances, Wealth */
+/* General abilities with the tokens beside them; Allegiances with the languages, under the columns of abilities */
 .sots-extras .sots-mid {
   display: grid;
   grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
   gap: var(--sots-extras-space-8);
 }
 
+.sots-extras .is-abilities > .sots-mid {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
 .sots-extras .sots-general-wrap,
-.sots-extras .sots-side {
+.sots-extras .sots-side,
+.sots-extras .sots-buckets {
   display: flex;
   flex-direction: column;
 }
@@ -902,7 +907,7 @@
   font-style: italic;
 }
 
-.sots-extras .sots-allegiances {
+.sots-extras :is(.sots-allegiances, .sots-languages) {
   flex: 1;
   padding: var(--sots-extras-space-6) var(--sots-extras-space-12) var(--sots-extras-space-12);
 }
@@ -2748,6 +2753,7 @@
 
 /* Token buckets: the party's and the hero's own, each a count against its most */
 .sots-extras .sots-bucket-box {
+  flex: 1;
   padding: var(--sots-extras-space-6) var(--sots-extras-space-7) var(--sots-extras-space-12);
 }
 

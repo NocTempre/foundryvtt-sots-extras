@@ -22,11 +22,12 @@ import { temporaryOf } from "./temporary.mjs";
 import { isOrigin } from "./origin.mjs";
 import { noteOwn } from "./threshold.mjs";
 import { inTurn } from "./writes.mjs";
+import { abilityTip, boxTip, fixedTip, numbersTip } from "./hero-tips.mjs";
 import { esc, words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
 
-/** @typedef {{name: string, label: string, value: string|number, number?: boolean, tick?: {name: string, on: boolean, label: string}, options?: {id: string, name: string, on: boolean}[], over?: string}} Field */
-/** @typedef {{title?: string, group?: string, color?: string, pair?: boolean, fields: Field[]}} Section */
+/** @typedef {{name: string, label: string, value: string|number, tip: string, number?: boolean, tick?: {name: string, on: boolean, label: string, tip: string}, options?: {id: string, name: string, on: boolean, tip?: string}[], over?: string}} Field */
+/** @typedef {{title?: string, tip?: string, group?: string, color?: string, pair?: boolean, fields: Field[]}} Section */
 
 const t = words("Walk");
 const isTrack = (/** @type {any} */ i) => i.type === "generalAbility" && Boolean(i.system.linkToResource);
@@ -34,7 +35,7 @@ const isTrack = (/** @type {any} */ i) => i.type === "generalAbility" && Boolean
 const rank = (/** @type {any} */ i) => {
   const value = Number(i.system.rating) || 0;
   const cap = i.type === "investigativeAbility" ? capOf(i) : null;
-  return { name: `rank.${i.id}`, label: String(i.name), value, number: true, over: cap !== null && value > cap ? t("Over", { n: cap }) : "" };
+  return { name: `rank.${i.id}`, label: String(i.name), value, tip: abilityTip(i), number: true, over: cap !== null && value > cap ? t("Over", { n: cap }) : "" };
 };
 
 /**
@@ -49,7 +50,7 @@ export function ranksOf(actor, type) {
 }
 
 const ranks = (/** @type {any} */ actor, /** @type {"investigativeAbility"|"generalAbility"} */ type) =>
-  ranksOf(actor, type).map(({ group, items }) => ({ title: type === "generalAbility" ? "" : group, group, color: groupColor(group), pair: true, fields: items.map(rank) }));
+  ranksOf(actor, type).map(({ group, items }) => ({ title: type === "generalAbility" ? "" : group, tip: boxTip("investigative"), group, color: groupColor(group), pair: true, fields: items.map(rank) }));
 
 /** A list's lines and the blank ones the rules still give, at least one. */
 const blanks = (/** @type {number} */ have, /** @type {number} */ of) => Array.from({ length: Math.max(1, of - have) }, (_, i) => `new${have + i}`);
@@ -63,13 +64,13 @@ const blanks = (/** @type {number} */ have, /** @type {number} */ of) => Array.f
  */
 export function fieldsOf(actor, check, lines) {
   const sheet = sheetOf(actor);
-  const stat = (/** @type {string} */ key) => ({ name: `stat.${key}`, label: t(`Fixed.${key}`), value: whole(actor.system.stats?.[key]?.value ?? actor.system.stats?.[key]), number: true });
+  const stat = (/** @type {string} */ key) => ({ name: `stat.${key}`, label: t(`Fixed.${key}`), tip: fixedTip(key), value: whole(actor.system.stats?.[key]?.value ?? actor.system.stats?.[key]), number: true });
   const of = (/** @type {string} */ key) => lines.find((l) => l.key === key)?.of ?? 0;
   switch (check) {
     case "character": {
       const best = read("best", sheet.best);
-      const line = (/** @type {string} */ id, value = "") => ({ name: `best.${id}`, label: t("Pick.best"), value });
-      return [{ fields: [{ name: "adjectives", label: t("Pick.adjectives"), value: String(sheet.adjectives ?? "") }, ...best.map((b) => line(b.id, b.text)), ...blanks(best.length, of("drives")).map((id) => line(id))] }];
+      const line = (/** @type {string} */ id, value = "") => ({ name: `best.${id}`, label: t("Pick.best"), tip: boxTip("best"), value });
+      return [{ fields: [{ name: "adjectives", label: t("Pick.adjectives"), tip: boxTip("adjectives"), value: String(sheet.adjectives ?? "") }, ...best.map((b) => line(b.id, b.text)), ...blanks(best.length, of("drives")).map((id) => line(id))] }];
     }
     case "investigative": return ranks(actor, "investigativeAbility");
     case "general": return ranks(actor, "generalAbility");
@@ -79,8 +80,8 @@ export function fieldsOf(actor, check, lines) {
       const gear = actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort);
       const iconic = gear.filter((/** @type {any} */ i) => i.getFlag(MODULE_ID, "iconic")).length;
       return [{ fields: [
-        ...gear.map((/** @type {any} */ i) => ({ name: `gear.${i.id}`, label: t("Pick.gear"), value: String(i.name), tick: { name: `iconic.${i.id}`, on: Boolean(i.getFlag(MODULE_ID, "iconic")), label: t("Pick.iconic") } })),
-        ...blanks(gear.length, gear.length + of("gear") - iconic).map((id) => ({ name: `gear.${id}`, label: t("Pick.gear"), value: "" })),
+        ...gear.map((/** @type {any} */ i) => ({ name: `gear.${i.id}`, label: t("Pick.gear"), tip: boxTip("gear"), value: String(i.name), tick: { name: `iconic.${i.id}`, on: Boolean(i.getFlag(MODULE_ID, "iconic")), label: t("Pick.iconic"), tip: boxTip("iconic") } })),
+        ...blanks(gear.length, gear.length + of("gear") - iconic).map((id) => ({ name: `gear.${id}`, label: t("Pick.gear"), tip: boxTip("gear"), value: "" })),
       ] }];
     }
     case "grit": return [{ pair: true, fields: [stat("grit")] }];
@@ -88,11 +89,11 @@ export function fieldsOf(actor, check, lines) {
       const levels = getTable("lifestyle");
       const at = whole(sheet.lifestyleLevel);
       return [{ fields: [
-        { name: "wealth", label: t("Fixed.wealth"), value: wealthOf(sheet.wealth), number: true },
-        ...(levels.length ? [{ name: "lifestyle", label: t("Pick.lifestyle"), value: at, options: [{ id: "0", name: t("None"), on: !at }, ...levels.map((l, i) => ({ id: String(i + 1), name: String(l.name), on: at === i + 1 }))] }] : []),
+        { name: "wealth", label: t("Fixed.wealth"), tip: fixedTip("wealth"), value: wealthOf(sheet.wealth), number: true },
+        ...(levels.length ? [{ name: "lifestyle", label: t("Pick.lifestyle"), tip: boxTip("lifestyle"), value: at, options: [{ id: "0", name: t("None"), on: !at }, ...levels.map((l, i) => ({ id: String(i + 1), name: String(l.name), on: at === i + 1, tip: numbersTip("lifestyle", l, ["cost", "repute"]) }))] }] : []),
       ] }];
     }
-    case "heroName": return [{ fields: [{ name: "name", label: t("Pick.name"), value: String(actor.name) }] }];
+    case "heroName": return [{ fields: [{ name: "name", label: t("Pick.name"), tip: boxTip("name"), value: String(actor.name) }] }];
     default: return [];
   }
 }

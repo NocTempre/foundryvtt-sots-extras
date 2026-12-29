@@ -519,6 +519,9 @@
       "name:string",
       "penalty:integer"
     ],
+    "heroBoxes": [
+      "text:text"
+    ],
     "heroSteps": [
       "check:choice",
       "step:string",
@@ -560,7 +563,8 @@
       "ability:string",
       "ally:string",
       "name:string",
-      "ranks:integer"
+      "ranks:integer",
+      "text:text"
     ],
     "lifestyle": [
       "cost:integer",
@@ -598,7 +602,8 @@
       "name:string"
     ],
     "sorcerySources": [
-      "name:string"
+      "name:string",
+      "text:text"
     ],
     "sorcerySteps": [
       "part:text",

@@ -97,7 +97,7 @@ async function walk(gm, factionUuid) {
   await warrior.locator(".sots-row", { has: gm.locator("[data-field=name][value='Tactics of Death']") }).locator(".sots-handle").dragTo(warrior.locator(".sots-row", { has: gm.locator("[data-field=name][value='Know Monstrosities']") }));
   await expect.poll(() => warrior.locator("[data-field=name]").evaluateAll((all) => all.map((el) => /** @type {HTMLInputElement} */ (el).value))).toEqual(["Tactics of Death", "Know Monstrosities", "Spot Frailty", "New ability"]);
   await gm.evaluate(([name, what]) => /** @type {any} */ (game).actors.getName(name).sheet.edit(what), /** @type {const} */ ([HERO, "character"]));
-  await toTab(hero, "general");
+  await toTab(hero, "abilities");
   // Allegiances start empty; a faction dropped in from the sidebar becomes a line with its link
   await expect(hero.locator(".sots-line-row")).toHaveCount(0);
   const drop = await gm.evaluateHandle((uuid) => {

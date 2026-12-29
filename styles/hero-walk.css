@@ -356,3 +356,43 @@
 .sots-extras.sots-walk .is-face .sots-walk-fields input {
   flex: none;
 }
+
+/* a list opens as the page's own, so that each choice can say what it is while the mouse is on it */
+@supports (appearance: base-select) {
+  .sots-extras.sots-walk select,
+  .sots-extras.sots-walk select::picker(select) {
+    appearance: base-select;
+  }
+
+  .sots-extras.sots-walk select {
+    display: flex;
+    align-items: center;
+    padding: 0 var(--sots-extras-space-6);
+  }
+
+  .sots-extras.sots-walk select::picker(select) {
+    max-height: 20rem;
+    padding: var(--sots-extras-space-4) 0;
+    border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+    border-radius: var(--sots-extras-corner-4);
+    background: var(--sots-extras-c-field);
+    color: var(--sots-extras-text);
+  }
+
+  .sots-extras.sots-walk select optgroup {
+    color: var(--sots-extras-ink);
+    font-weight: var(--sots-extras-weight-half);
+  }
+
+  .sots-extras.sots-walk select option {
+    min-height: 1.5rem;
+    padding: 0 var(--sots-extras-space-8);
+    background: none;
+    color: var(--sots-extras-text);
+    font-weight: normal;
+  }
+
+  .sots-extras.sots-walk select option:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--sots-extras-c-turn) 40%, var(--sots-extras-c-field));
+  }
+}

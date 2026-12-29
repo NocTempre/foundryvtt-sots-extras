@@ -18,6 +18,7 @@ import { textOf } from "../text.mjs";
 /**
  * @typedef {object} Board
  * @property {boolean} [give] whether found clues go on it; they do while unset
+ * @property {boolean} [keep] whether a clue found from now on is seen by its finder alone until it is shown
  * @property {boolean} [auto] whether the links the GM set are drawn
  * @property {Card[]} [cards] what is found
  * @property {[string, string][]} [links] the GM's links with both ends found, while `auto`
@@ -25,6 +26,7 @@ import { textOf } from "../text.mjs";
  * @property {Record<string, Note>} [notes] the cards the players wrote
  * @property {string} [table] the table's own notes
  */
+/** @typedef {{id: string, scene: number, text: string, by: string}} Kept a clue this seat sees and the table does not: `by` names those who hold it */
 /** @typedef {{x: number, y: number, w: number, h: number}} Box */
 
 /** The most a card, a thread's note and the table's notes hold, and the most cards the players may write. */
@@ -47,15 +49,28 @@ export const threadEnds = (/** @type {string} */ key) => /** @type {[string, str
  */
 const without = (record, key) => Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
 
+/** Whether a clue found from now on waits for its finder to show it: moot while found clues are off the board. */
+export const keepsFound = (/** @type {Board} */ board) => Boolean(board.keep) && board.give !== false;
+
+/** @typedef {{id: string, scene: number, text: string, by: string, kind: "clue"|"lead"|"note"|"kept", loose?: boolean}} Standing a card as it stands: a loose one no thread can tie, since the table has no card for it */
+
 /**
- * What stands on the board: the found clues while they are given, and the written cards.
+ * What stands on the board: the found clues while they are given, and the written cards. A clue kept back
+ * takes the place of its lead on the seats that see it, or stands last in its scene.
  * @param {Board} board
- * @returns {{id: string, scene: number, text: string, by: string, kind: "clue"|"lead"|"note"}[]}
+ * @param {Kept[]} [kept] what this seat sees and the table does not
+ * @returns {Standing[]}
  */
-export const standing = (board) => [
-  ...(board.give === false ? [] : (board.cards ?? [])).map((c) => ({ id: c.id, scene: c.scene, text: c.text, by: c.by, kind: /** @type {"clue"|"lead"} */ (c.known ? "clue" : "lead") })),
-  ...Object.entries(board.notes ?? {}).map(([id, n]) => ({ id, ...n, kind: /** @type {const} */ ("note") })),
-];
+export function standing(board, kept = []) {
+  const own = new Map(board.give === false ? [] : kept.map((c) => [c.id, { ...c, kind: /** @type {const} */ ("kept") }]));
+  const found = (board.give === false ? [] : (board.cards ?? [])).map((c) => (c.known ? undefined : own.get(c.id)) ?? { id: c.id, scene: c.scene, text: c.text, by: c.by, kind: /** @type {"clue"|"lead"} */ (c.known ? "clue" : "lead") });
+  const on = new Set(found.map((c) => c.id));
+  return [
+    ...found,
+    ...Object.entries(board.notes ?? {}).map(([id, n]) => ({ id, ...n, kind: /** @type {const} */ ("note") })),
+    ...[...own.values()].filter((c) => !on.has(c.id)).map((c) => ({ ...c, loose: true })),
+  ];
+}
 
 /**
  * The threads to draw: the players', then the GM's links no player has drawn.
@@ -76,6 +91,7 @@ export function threadsOf(board) {
  *   | {do: "write", scene: number, text: string}
  *   | {do: "edit", id: string, text: string}
  *   | {do: "erase", id: string}
+ *   | {do: "show", id: string}
  *   | {do: "table", text: string}} Change
  */
 
@@ -130,15 +146,15 @@ export function changed(board, change, as) {
   return Object.hasOwn(CHANGES, what) ? (CHANGES[what]?.(board, change, as) ?? null) : null;
 }
 
-/** What a card needs over and under its text, for each line of it, and how many letters a line holds. */
-const LINES = { over: 46, each: 19, holds: 23 };
+/** What a card needs over and under its text, for each line of it, and how many letters a line holds; and the strip with the button on one kept back. */
+const LINES = { over: 46, each: 19, holds: 23, strip: 50 };
 
 /** How tall a card must be to show its text: a found one grows with it, up to a point; one the players write stays as it is while they type. */
-const tall = (/** @type {{kind?: string, text?: string}} */ { kind, text = "" }) => (kind === "note" ? SIZE.h : Math.min(SIZE.most, Math.max(SIZE.h, LINES.over + LINES.each * Math.ceil(text.length / LINES.holds))));
+const tall = (/** @type {{kind?: string, text?: string}} */ { kind, text = "" }) => (kind === "note" ? SIZE.h : Math.min(SIZE.most, Math.max(SIZE.h, LINES.over + LINES.each * Math.ceil(text.length / LINES.holds)) + (kind === "kept" ? LINES.strip : 0)));
 
 /**
  * Where each card sits: a band for each scene, left to right, its cards down
- * and then across in the order given. The same on every seat.
+ * and then across in the order given. The same on every seat, but for a clue kept back.
  * @param {{id: string, scene: number, kind?: string, text?: string}[]} cards
  * @returns {{w: number, h: number, bands: {scene: number, x: number, w: number}[], boxes: Box[]}}
  */

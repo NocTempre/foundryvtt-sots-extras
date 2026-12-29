@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MOST, changed, layout, standing, threadKey, threadsOf } from "../scripts/dashboard/board-math.mjs";
+import { MOST, changed, keepsFound, layout, standing, threadKey, threadsOf } from "../scripts/dashboard/board-math.mjs";
 import { boardOf } from "../scripts/dashboard/clue-flow.mjs";
 import { route } from "../scripts/dashboard/route-math.mjs";
 
@@ -54,6 +54,23 @@ void test("a written card goes with its threads; clues taken off the board come 
   assert.deepEqual(threadsOf({ ...both, give: false }), []);
   assert.equal(threadsOf(both).length, 2);
   assert.deepEqual(Object.keys(changed(both, { do: "erase", id: "new" }, as)?.threads ?? {}), [threadKey("a", "b")]);
+});
+
+void test("a clue kept back takes its lead's place on the seats that see it, or stands loose and last in its scene", () => {
+  const board = { cards: [{ ...card("a"), known: false }, card("b")], notes: { n: { scene: 1, text: "n", by: "Ada" } }, threads: { [threadKey("a", "b")]: { note: "" } } };
+  const kept = [{ id: "a", scene: 1, text: "answer", by: "Ada" }, { id: "k", scene: 1, text: "other", by: "Ada, Bo" }];
+  const seen = standing(board, kept);
+  assert.deepEqual(seen.map((c) => [c.id, c.kind, Boolean(c.loose)]), [["a", "kept", false], ["b", "clue", false], ["n", "note", false], ["k", "kept", true]]);
+  assert.deepEqual(standing(board).map((c) => c.text), ["a", "b", "n"]);
+  assert.deepEqual(standing({ ...board, give: false }, kept).map((c) => c.id), ["n"]);
+  assert.deepEqual(standing({ cards: [card("a")] }, kept.slice(0, 1)).map((c) => c.kind), ["clue"]);
+  assert.equal(changed(board, { do: "tie", a: "k", b: "b" }, as), null);
+  const [own, shared] = [layout(seen), layout(standing(board))];
+  assert.ok(own.boxes[0].h > shared.boxes[0].h);
+});
+
+void test("finders keep new clues while the switch is on and found clues go on the board", () => {
+  assert.deepEqual([{}, { keep: true }, { keep: true, give: false }].map(keepsFound), [false, true, false]);
 });
 
 void test("the GM's links show only while they are switched on, and not over a player's own", () => {

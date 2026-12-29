@@ -13,6 +13,7 @@
       "And": " and ",
       "Found": "Found",
       "FoundBy": "Found by {name}",
+      "FoundKept": "Found by {name}, not shown to the others yet",
       "Look": "See what {name} can find",
       "NoClues": "This scene has no clues to find.",
       "SceneN": "Scene {n}",
@@ -124,6 +125,7 @@
         "SplitWhere": "Put the cursor where the second clue begins, then split.",
         "SeeSkill": "Skill",
         "SeeCore": "Core",
+        "SeeFound": "Once found",
         "CoreHint": "Core: the adventure moves on through it",
         "ColCore": "Core",
         "ColClue": "Clue",
@@ -208,7 +210,7 @@
       "SeeSkills": "Skills needed",
       "SeeCore": "Core",
       "WhoLooks": "Who is looking?",
-      "HasFound": "{name} looks: a clue marked found goes to them. Found so far: {n}",
+      "HasFound": "{name} looks: a clue marked found goes to them. Shift-click for several heroes. Found so far: {n}",
       "StillOpen": "Still open from earlier scenes ({count})"
     },
     "Board": {
@@ -229,12 +231,18 @@
       "Cut": "Cut the thread",
       "NoteBy": "{name}'s card",
       "FoundBy": "Found by {name}",
+      "OnlyMe": "Only you see this",
+      "OnlyThey": "Only {name} and the GM",
+      "Show": "Show everyone",
+      "Shown": "Found by {name}, now for everyone:",
       "Open": "Still to look into",
       "OnlyYou": "Only you see these:",
       "Give": "Put found clues on the board",
       "GiveHint": "Off: the board holds only the cards the players write themselves",
       "Auto": "Draw the links for the players",
-      "AutoHint": "Dashed threads: the links you set in the clue manager, once both ends are found"
+      "AutoHint": "Dashed threads: the links you set in the clue manager, once both ends are found",
+      "Keep": "Finders show their own clues",
+      "KeepHint": "On: a clue a hero finds from now on is hidden from the other players until its finder, or you, show it"
     },
     "Screen": {
       "Title": "Stage Manager",

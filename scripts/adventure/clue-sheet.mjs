@@ -151,6 +151,7 @@ export class ClueSheet extends WithItemPen(KeepsTyping(RedrawsParts(HandlebarsAp
       shows: [
         { name: "system.showSkills", label: t("ShowSkills"), value: String(s.showSkills ?? ""), options: show },
         { name: "system.showCore", label: t("ShowCore"), value: String(s.showCore ?? ""), options: show },
+        { name: "system.showFound", label: t("ShowFound"), value: String(s.showFound ?? ""), options: show },
       ],
     });
   }

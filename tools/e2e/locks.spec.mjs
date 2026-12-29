@@ -201,7 +201,7 @@ test("what a rule locks in a roll, a ward, a clue, moved ranks, the party, a new
     await expect(gm.locator("#sidebar .chat-message").last()).toContainText("By hand, though locked: the weapon");
 
     // a ward: the friend is too far for it
-    await run(gm, "rules/wards.mjs", "weaveWard", hero);
+    await run(gm, "rules/weave.mjs", "weaveWard", hero);
     const weave = gm.locator(".sots-ward-dialog");
     const far = weave.locator(".sots-lock");
     await expect(far).toHaveCount(1);

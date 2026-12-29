@@ -64,6 +64,31 @@ void test("every subsystem that registers itself is registered, once", () => {
   assert.deepEqual(registers.filter((r) => calls.get(r) !== 1), []);
 });
 
+/** Every name a script gives others. */
+function givenBy(/** @type {string} */ file) {
+  const isGiven = (/** @type {ts.Statement} */ x) => ts.canHaveModifiers(x) && ts.getModifiers(x)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+  return new Set(parse(file).statements.flatMap((x) => {
+    if (ts.isExportDeclaration(x) && x.exportClause && ts.isNamedExports(x.exportClause)) return x.exportClause.elements.map((e) => e.name.text);
+    if (!isGiven(x)) return [];
+    if (ts.isVariableStatement(x)) return x.declarationList.declarations.map((d) => d.name.getText());
+    return ts.isFunctionDeclaration(x) || ts.isClassDeclaration(x) ? [String(x.name?.text)] : [];
+  }));
+}
+
+void test("what a live test takes from a script by its file is there", () => {
+  const address = String.raw`import\(new URL\("/modules/sots-extras/scripts/(?<file>[^"]+)", location\.href\)\.href\)`;
+  const ways = [
+    new RegExp(String.raw`\{(?<names>[^{}]+)\} = await ${address}`, "gu"),
+    new RegExp(String.raw`${address}\)\.(?<names>\w+)`, "gu"),
+    // a file and a function handed to a helper; a name worked out in the test is not known here
+    /"(?<file>[a-z]+\/[a-z-]+\.mjs)", "(?<names>\w+)"/gu,
+  ];
+  const taken = filesIn("tools/e2e", ".mjs").flatMap((spec) => ways.flatMap((way) => [...read(spec).matchAll(way)].flatMap(({ groups = {} }) =>
+    groups.names.split(",").map((n) => ({ spec, file: `scripts/${groups.file}`, name: n.split(":", 1)[0].trim() })).filter((x) => /^\w/u.test(x.name)))));
+  assert.ok(taken.length > 0);
+  assert.deepEqual(taken.filter((x) => !SCRIPTS.includes(x.file) || !givenBy(x.file).has(x.name)), []);
+});
+
 void test("a live spec takes its seats from the fixtures, which fail it on any warning or error", () => {
   const specs = filesIn("tools/e2e", ".spec.mjs");
   assert.ok(specs.length > 0);

@@ -46,7 +46,7 @@
 }
 
 .sots-extras .sots-best > .sots-over {
-  display: block;
+  flex: none;
 }
 
 /* locked, or one kind of editing on a hero sheet: what the other sets up, adds to, takes from or reorders is away */

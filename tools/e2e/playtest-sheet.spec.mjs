@@ -137,6 +137,15 @@ test("a hero sheet is played, or its character or itself is edited, and takes li
     await most.fill("");
     await most.press("Tab");
     await expect.poll(own).toBeNull();
+    // past the number, the box says so in one line of its own and takes no more room for it
+    await gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).setFlag("sots-extras", "sheet", { bestMost: 1, best: ["one", "two"].map((text, i) => ({ id: `b${i}`, text, mark: false })) }), HERO);
+    await pen.click();
+    const over = sheet.locator(".sots-best > .sots-over");
+    await expect(over).toHaveText("over 1");
+    expect((await over.boundingBox())?.height).toBeLessThan(30);
+    await sheet.locator(".window-header [data-action=toggleControls]").click();
+    await gm.locator("#context-menu li", { hasText: "Edit the sheet" }).click();
+    await expect(over).toHaveCount(0);
     await toTab(sheet, "abilities");
     const named = sheet.getByLabel("Name of Taunt");
     await named.fill("Made-up jibe");

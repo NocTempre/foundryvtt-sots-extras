@@ -128,6 +128,7 @@ test("a hero sheet is played, or its character or itself is edited, and takes li
     await expect.poll(() => item("Taunt")).toEqual([6, null]);
     await expect(cap).toHaveValue("4");
     // so has the number of best things in life a hero has: their own, else the rules'
+    await toTab(sheet, "hero");
     const most = sheet.getByLabel("What is Best in Life?: at most this many");
     const own = () => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "sheet")?.bestMost ?? null, HERO);
     await most.fill("5");
@@ -136,6 +137,7 @@ test("a hero sheet is played, or its character or itself is edited, and takes li
     await most.fill("");
     await most.press("Tab");
     await expect.poll(own).toBeNull();
+    await toTab(sheet, "abilities");
     const named = sheet.getByLabel("Name of Taunt");
     await named.fill("Made-up jibe");
     await named.press("Tab");

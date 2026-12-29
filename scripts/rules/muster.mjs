@@ -128,6 +128,7 @@ export async function spread(token, n) {
   // the number is spent: a token that says it again would bring them twice
   const copy = foundry.utils.mergeObject(token.toObject(), { [`flags.${MODULE_ID}.${MANY}`]: { n: 0, perHero: false }, actorLink: false });
   delete copy._id;
+  foundry.utils.setProperty(copy, `flags.${MODULE_ID}.from`, token.getFlag(MODULE_ID, "from") ?? token.id);
   const at = placesOn(scene, n - 1, Math.floor(token.y / (Number(scene.grid?.size) || 100)));
   const changes = await change(token, { ...(n > 1 ? { name: `${name} 1`, actorLink: false } : {}), [`flags.${MODULE_ID}.${MANY}`]: { n: 0, perHero: false } });
   const more = n > 1 ? await scene.createEmbeddedDocuments("Token", at.map((p, i) => ({ ...copy, ...p, name: `${name} ${i + 2}` }))) : [];

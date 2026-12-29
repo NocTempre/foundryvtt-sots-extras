@@ -725,6 +725,18 @@ async function give({ rows, heroes, reason = "", side = "", adventure = "" }) {
   for (const g of kept.filter((x) => x.kind === "days")) await askResist(reached.filter((a) => forHero(g, a)), "day", int(g.n));
 }
 
+/**
+ * Gives the heroes back all they have spent and lost, as the rules do between
+ * one adventure and the next, on a card with its Undo.
+ * @param {any[]} heroes
+ * @param {string} why
+ */
+export const freshen = (heroes, why) => give({
+  heroes,
+  reason: why,
+  rows: [...["general", "tracks", "lasting"].map((pick) => ({ kind: "refill", pick })), ...(REASONS.begin?.rows(heroes) ?? [])].map((g) => ({ ...g, all: true })),
+});
+
 /** @returns {Partial<Record<string, {reason: string, rows: Grant[]}>>} what each Grant button gives */
 const setups = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, SETUPS) ?? {};
 

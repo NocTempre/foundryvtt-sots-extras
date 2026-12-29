@@ -46,13 +46,11 @@ What you changed since the last import stays yours until you press that. **Put m
 
 ## Look closely at one
 
-When something looks wrong, check it against its page.
-
 1. Open the **Compendium Packs** sidebar tab. Press **Import books**.
 2. Open the **Inspect** tab. Pick **Critical Hits** under **Look closely at**.
 3. Press **Import what is ticked**. You see **Import finished**.
 
-Every entry stands beside the page it came from. One marked **(low match)** was not read in full and starts unticked. A value you type over is written in place of the book's, now and in every later import. What an online site has only to read stands under the rest, each a link.
+When something looks wrong, check it here: every entry stands beside the page it came from. One marked **(low match)** was not read in full and starts unticked. A value you type over is written in place of the book's, now and in every later import. What an online site has only to read stands under the rest, each a link.
 
 ## Take it back out
 
@@ -62,6 +60,4 @@ A book can be taken out with what it brought: scenes, journals, clues, foes and 
 2. Press **Take this book out** on **Losing Face**.
 3. Press **Take these out**.
 
-What is ticked is deleted for good. Importing the book again makes it anew. Online articles go the same way: press **Take these articles out** on the **Articles** tab.
-
-Everything the importer fills in can also be typed by hand; start with [rules values](rules-values.md).
+What is ticked is deleted for good. Importing the book again makes it anew. Online articles go the same way: press **Take these articles out** on the **Articles** tab. Everything the importer fills in can also be typed by hand; start with [rules values](rules-values.md).

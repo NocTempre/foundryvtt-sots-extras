@@ -1,0 +1,48 @@
+{
+  "SOTS-EXTRAS": {
+    "Reset": {
+      "Tool": "Reset this adventure",
+      "Title": "Reset {name}",
+      "Intro": "What you tick goes back to before the adventure was played, and this can't be undone. What you don't tick stays as it is.",
+      "All": "Everything",
+      "Nothing": "Tick what goes back to before play.",
+      "Ok": "Reset",
+      "Cancel": "Cancel",
+      "Part": {
+        "clues": "Clues found and leads given",
+        "places": "Where the party has been",
+        "foes": "Foes and people",
+        "fights": "Fights",
+        "answers": "Answers to the adventure's questions",
+        "montage": "Montage rounds",
+        "board": "What the players wrote on the clue board",
+        "notes": "Your GM notes",
+        "heroes": "The heroes' Health, Morale and points",
+        "book": "The book's own text"
+      },
+      "Note": {
+        "clues": "Also the copies the heroes hold.",
+        "places": "Also the places, paths and pictures you showed. The table goes back to the first scene.",
+        "foes": "Full Health, Morale and points, effects ended, in their first form, hidden from the players.",
+        "fights": "Each is set up again as it stood before it began.",
+        "chase": "The chase or contest under way ends.",
+        "lost": "Fought before this version kept fights, so only an import of the book brings back: {n}.",
+        "over": "Made by hand and begun before this version, so it only ends: {n}.",
+        "board": "Their cards, threads and the table's notes are deleted.",
+        "notes": "What you wrote on its scenes in play is deleted.",
+        "heroes": "All they spent and lost comes back, effects end, and Refresh tokens are discarded. What they earned stays.",
+        "book": "Your own changes to its scenes, clues and foes are replaced by what the book says. What you added stays. The importer's report can put your words back until the next import."
+      },
+      "Why": {
+        "noPdf": "needs the book's PDF: add it in the importer",
+        "busy": "an import is under way"
+      },
+      "Scenes": "{n} scenes",
+      "Scene": "1 scene",
+      "Again": "The adventure begins again",
+      "Done": "{name} is reset:",
+      "Unread": "The book was not read to its end. The importer's report says why, and goes on from there.",
+      "Import": "To have the fights from before this version again, import the book."
+    }
+  }
+}

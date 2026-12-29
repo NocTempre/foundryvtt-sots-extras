@@ -58,3 +58,7 @@ With the pen on, a scene picks its kind of montage beside its type, a part in it
 
    ![](shots/adventure-montage.png)
 4. Press **Ask in the chat**.
+
+## Play it again from the start
+
+**Reset this adventure**, beside the adventures at the top of the screen, puts an adventure back to before it was played. Tick **Everything**, or only the parts you want: the clues found, where the party has been, the foes, the fights and so on. What players and you wrote, the heroes and your changes to the book's text start unticked. A reset can't be undone. A fight fought before the module kept how fights began comes back only when you import its book again.

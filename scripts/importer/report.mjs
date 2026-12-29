@@ -41,9 +41,10 @@ export async function noteReport(sources, read, fresh) {
 /**
  * Puts the book's word over the kept values, or the table's own back.
  * @param {boolean} book
- * @param {string} [id] one row; without it, all of them
+ * @param {string|((row: KeptRow) => boolean)} [which] one row by its id, or those that fit; without it, all of them
  */
-export async function swapKept(book, id) {
+export async function swapKept(book, which) {
+  const fits = (/** @type {KeptRow} */ row) => (typeof which === "function" ? which(row) : which === undefined || row.id === which);
   const now = report();
   const rows = [...now.kept];
   // back in the opposite order, so what two rows both changed ends as it began
@@ -51,7 +52,7 @@ export async function swapKept(book, id) {
   try {
     for (const i of order) {
       const row = /** @type {KeptRow} */ (rows[i]);
-      if (Boolean(row.back) !== book && (id === undefined || row.id === id)) rows[i] = { ...(await (book ? useBook : putBack)(row)), source: row.source };
+      if (Boolean(row.back) !== book && fits(row)) rows[i] = { ...(await (book ? useBook : putBack)(row)), source: row.source };
     }
   } finally {
     // one that fails must not lose the way back of those before it

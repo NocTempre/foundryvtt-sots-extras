@@ -19,7 +19,7 @@ const t = words("Import");
 
 /** @typedef {import("./report.mjs").SourceRow} SourceRow */
 /** @typedef {{key: string, label: string, low: boolean, misses: string[]}} Item an entry as the inspection lists it */
-/** @typedef {{id: string, label: string, size: number, done?: string[], n?: number, site?: import("./article-import.mjs").Site, skip?: Set<string>, read?: import("./article-import.mjs").Read[]}} Job read: a site's articles as the inspection has them, so it is not asked again; skip: what the GM left unticked; without it, all but what is not read in full; done, n: what an import cut short has brought in already, and how many that made */
+/** @typedef {{id: string, label: string, size: number, done?: string[], n?: number, site?: import("./article-import.mjs").Site, skip?: Set<string>, others?: string[], read?: import("./article-import.mjs").Read[]}} Job read: a site's articles as the inspection has them, so it is not asked again; skip: what the GM left unticked; without it, all but what is not read in full; others: a book's entries that are not asked for, beside those; done, n: what an import cut short has brought in already, and how many that made */
 /** @typedef {{n: number, stopped: boolean, left: {key: string, name: string, uuid: string, why: string}[]}} Brought */
 /** @typedef {{done: string[], n: number, left: Brought["left"], settle?: () => Promise<void>, again?: () => Promise<void>}} SoFar a source between two entries: those behind it by key, how many it brought, what was left out, and what a pause does before and after (book-import.mjs) */
 /** @typedef {(what: string, share: number, so?: () => SoFar) => Promise<boolean>} Step says what is brought in now and how much of the source is done; false: stop here */
@@ -107,7 +107,9 @@ async function bringBook(job, keeper, step) {
   if ("problem" in got) throw new Trouble(got.problem);
   try {
     const low = (await reviewBook(got.reg, got.pdf, true)).filter((i) => i.low);
-    const skip = job.skip ?? new Set(low.map((i) => i.key));
+    const skip = job.skip ?? new Set([...low.map((i) => i.key), ...(job.others ?? [])]);
+    // gone on with after a stop, it still leaves those out
+    if (job.others) job.skip = skip;
     const end = { stopped: false };
     const count = (/** @type {import("./book-pages.mjs").Result[]} */ list) => list.filter((r) => !r.note).length;
     const results = await importBook(got.reg, got.pdf, skip, keeper, { before: new Set(job.done), step: async (kind, share, so) => {
@@ -183,7 +185,7 @@ async function bring(run, at) {
   const note = async (/** @type {SoFar} */ so) => {
     await so.settle?.();
     ({ left } = so);
-    Object.assign(row, { done: [...new Set([...before.done, ...so.done])], n: before.n + so.n });
+    Object.assign(row, { done: [...new Set([...before.done, ...so.done])], n: before.n + so.n, ...(job.skip ? { skip: [...job.skip] } : {}) });
     await noteReport(run.sources, anew, rowsOf());
     noted = Date.now();
   };

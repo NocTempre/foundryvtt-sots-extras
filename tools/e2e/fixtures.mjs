@@ -206,6 +206,8 @@ export async function openReference(page, id) {
   }, id);
   const at = page.locator(`[id="${win}"]`);
   await expect(at).toBeVisible();
+  // another window may have grown over it
+  await page.evaluate((app) => /** @type {any} */ (foundry).applications.instances.get(app).bringToFront(), win);
   if (tab) await at.locator(`[data-action=tab][data-tab="${tab}"]`).click();
   const table = at.locator(`[data-reference="${id}"]`);
   await expect(table).toBeVisible();

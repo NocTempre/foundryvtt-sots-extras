@@ -46,7 +46,8 @@ function draw(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
   const at = html.querySelector(".message-content") ?? html;
   const box = html.querySelector(".sots-card-stands") ?? document.createElement("div");
   box.className = "sots-extras sots-card-targets sots-card-stands";
-  if (!box.parentElement) at.append(box);
+  // over how the roll was made, where that is folded away at the card's foot
+  if (!box.parentElement) at.insertBefore(box, at.querySelector(":scope > .sots-card-how"));
   const best = message.getFlag(MODULE_ID, "best");
   const lines = [...helped.map((h) => t("Helped", h)), ...(helped.length && best?.n > 0 ? [t("BestDone", best)] : [])].map((x) => `<span>${esc(x)}</span>`).join("");
   const options = isOpen ? choices(message) : "";

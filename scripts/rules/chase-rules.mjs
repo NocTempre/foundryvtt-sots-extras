@@ -65,11 +65,14 @@ export const mayStand = (/** @type {RuleId} */ rule, /** @type {string} */ zone)
 /** The rule in one box alone, or none. */
 export const ruleIn = (/** @type {Rule[]} */ rules, /** @type {string} */ rule, /** @type {string} */ zone) => rules.find((x) => x.rule === rule && x.on === zone) ?? null;
 
+/** Whether a rule means nothing without another side. */
+export const needsTwo = (/** @type {Rule} */ x) => Boolean(RULES[x.rule].two);
+
+/** The one of a rule that holds for everyone once they are on one side: Everyone's, else the first side's that has it. */
+export const lends = (/** @type {Rule[]} */ rules, /** @type {RuleId} */ rule) => ruleIn(rules, rule, "all") ?? ruleIn(rules, rule, "b") ?? ruleIn(rules, rule, "a");
+
 /** The rules of two sides, for everyone on one: those that need another side are gone, and the rest hold for all. */
-export const forOne = (/** @type {Rule[]} */ rules) => /** @type {Rule[]} */ (RULE_IDS.filter((x) => !RULES[x].two).flatMap((x) => {
-  const has = ruleIn(rules, x, "all") ?? ruleIn(rules, x, "b") ?? ruleIn(rules, x, "a");
-  return has ? [{ ...has, on: "all" }] : [];
-}));
+export const forOne = (/** @type {Rule[]} */ rules) => /** @type {Rule[]} */ (rules.filter((x) => !needsTwo(x) && lends(rules, x.rule) === x).map((x) => ({ ...x, on: "all" })));
 
 /** The rule as it holds for a side, from Everyone or from its own box, or none. */
 export const ruleFor = (/** @type {Rule[]} */ rules, /** @type {RuleId} */ rule, /** @type {string} */ side) => (side ? (ruleIn(rules, rule, "all") ?? ruleIn(rules, rule, side)) : null);

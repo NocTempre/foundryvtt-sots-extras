@@ -384,6 +384,12 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await expect(chase.locator(".sots-chase-need")).toHaveText("Pursuers: put someone in");
     await sides(chase, "one");
     await expect(names(chase, "b")).toHaveText(["Runner"]);
+    await look("race-one-side");
+    // turned back, whoever had a side is on it again
+    await sides(chase, "two");
+    await expect(names(chase, "a")).toHaveText(["Runner"]);
+    await look("chase-two-sides");
+    await sides(chase, "one");
     await expect(chase).not.toContainText("Quarry");
     for (const name of ["Bo", "Cy", "Ada"]) await put(chase, name, "b");
     await rule(chase, "key", "all");

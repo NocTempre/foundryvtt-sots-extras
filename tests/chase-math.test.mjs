@@ -294,11 +294,26 @@ void test("on one side everyone stands together, and only the rules that need no
   const rows = [row("r", "a", 1, { skull: true }), row("p", "b", 2), row("x", "", 3)];
   const c = sided(setUp(rows, [{ rule: "lead", on: "a", n: 9 }, { rule: "pool", on: "b" }, { rule: "foe", on: "b", n: 1 }, { rule: "beat", on: "b", n: 3 }, { rule: "bolt", on: "a" }, all("fail")]), true);
   assert.deepEqual(c.rows.map((r) => [r.side, r.skull]), [["b", false], ["b", false], ["", false]]);
-  assert.deepEqual(c.rules.map((x) => [x.rule, x.on]), [["lead", "all"], ["fail", "all"], ["bolt", "all"]]);
+  assert.deepEqual(c.rules.map((x) => [x.rule, x.on]), [["lead", "all"], ["bolt", "all"], ["fail", "all"]]);
   assert.deepEqual(["pool", "foe", "beat"].filter((x) => inBucket(c.rules, "chase", true).includes(/** @type {any} */ (x))), []);
   assert.deepEqual([isOne(c), isOne(sided(c, false)), isOne(started(c))], [true, false, true]);
   const on = started(setUp(rows));
   assert.equal(sided(on, true), on, "one under way keeps its sides");
+});
+
+void test("turned back to two sides, whoever had a side and each rule stand where they did, and nobody gets a side by it", { tags: ["@antagonist.chase-sides.2", "@antagonist.chase-sides.3"] }, () => {
+  const was = setUp([row("r", "a", 1, { skull: true }), row("p", "b", 2), row("q", "b", 2), row("x", "", 3)], [{ rule: "lead", on: "b", n: 15 }, { rule: "pool", on: "a" }, all("diff", { n: 4 }), all("fail")]);
+  assert.deepEqual(sided(sided(was, true), false), was);
+  // what changed in between stays changed
+  let one = dropped(sided(was, true), "x", { to: "b" });
+  one = dropped(typedIn(one, { rule: "diff", on: "all" }, "n", 6), "q", { to: "" });
+  one = { ...one, rules: moved(one.rules, { rule: "fail", from: "all", to: "" }, { fresh: {} }) };
+  one = { ...one, rules: moved(one.rules, { rule: "rounds", from: "", to: "all" }, { fresh: { n: 3 } }) };
+  const back = sided(one, false);
+  assert.deepEqual(Object.fromEntries(back.rows.map((r) => [r.id, r.side])), { r: "a", p: "b", q: "", x: "" });
+  assert.deepEqual(back.rules.map((x) => [x.rule, x.on, x.n]), [["lead", "b", 15], ["pool", "a", null], ["diff", "all", 6], ["rounds", "all", 3]]);
+  // one that never had two sides guesses none
+  assert.deepEqual(sided(contestFrom({ one: true, rows: [row("p", "b", 1)], rules: [] }), false).rows.map((r) => r.side), [""]);
 });
 
 void test("a number a running chase can't have changes nothing, and an emptied one waits while it is set up", () => {

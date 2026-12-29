@@ -8,7 +8,7 @@
 import { cardOf } from "../sheet/card-store.mjs";
 import { actorOf } from "../sheet/tracks.mjs";
 import { mayStandIn } from "../sheet/card-hits.mjs";
-import { standIn } from "../sheet/card-acts.mjs";
+import { standIn } from "../sheet/stand-in.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { bandNames, combatantOf, fight } from "./field.mjs";
 import { secondTurn } from "./initiative.mjs";

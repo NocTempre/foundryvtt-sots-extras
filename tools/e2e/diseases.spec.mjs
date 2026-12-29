@@ -63,7 +63,7 @@ test("a disease does what its numbers say", { tag: ["@core.86.5", "@core.86.12",
 
     // what the stage adds to a test, offered on the board of that ability's alone
     const board = (/** @type {string} */ name) => player.evaluate(async ([id, n]) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true, difficulty: 4 });
     }, /** @type {const} */ ([ids.actors.hero, name]));
     await board("Athletics");
@@ -81,7 +81,7 @@ test("a disease does what its numbers say", { tag: ["@core.86.5", "@core.86.12",
 
     // and to the tests without air, after which the GM may ask what the water held
     await gm.evaluate(async (id) => {
-      const { startAir } = await import(new URL("/modules/sots-extras/scripts/rules/hazards.mjs", location.href).href);
+      const { startAir } = await import(new URL("/modules/sots-extras/scripts/rules/air.mjs", location.href).href);
       await startAir(/** @type {any} */ (game).actors.get(id));
     }, ids.actors.hero);
     await expect(card(gm, "has no air: round 1.").locator("[data-sots-air=still]")).toHaveText("Health test (Difficulty 7)");

@@ -13,13 +13,13 @@ import { roleOf } from "../sheet/abilities.mjs";
 import { optionOn } from "./option-on.mjs";
 import { payerOf, waysOf } from "./ranks.mjs";
 import { rulesValues } from "./rules.mjs";
-import { heroBands } from "./band-watch.mjs";
+import { heroBands } from "./hero-bands.mjs";
 import { boardHead, pointsRow, stackField } from "../sheet/board-parts.mjs";
 import { drawStack } from "../sheet/stack.mjs";
 import { paletteColor } from "./table-store.mjs";
 import { groupOf } from "../sheet/ability-groups.mjs";
 import { healWorking } from "./heal-math.mjs";
-import { isSuffocating } from "./hazards.mjs";
+import { isSuffocating } from "./air.mjs";
 import { hallChange, hallNote, isHallChange, payWith, poolWith } from "./sanctum.mjs";
 import { partyActor } from "../party.mjs";
 import { change, tell } from "./undo.mjs";
@@ -27,6 +27,7 @@ import { nowOf } from "./effects.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { ask } from "../sheet/ask.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 const t = words("Heal");
@@ -91,7 +92,6 @@ async function restore(healer, patient, track, n, { spent, working }) {
  */
 async function bolster(item, patients, { pool, skill, cost, work }) {
   const healer = item.parent;
-  const { ask } = await import("../sheet/rolls.mjs");
   const lines = (/** @type {Record<string, any>} */ got) => patients.map((p, i) => ({ i, ...work({ patient: p.uuid, points: got[`points${i}`], full: got.full }) }));
   const total = (/** @type {{points: number}[]} */ rows) => rows.reduce((n, r) => n + r.points, 0);
   const got = /** @type {any} */ (await ask(

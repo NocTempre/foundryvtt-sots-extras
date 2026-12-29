@@ -25,7 +25,7 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
     const board = gm.locator(".sots-roll-dialog");
     const foeAttacks = async () => {
       await gm.evaluate(async ([id, uuid]) => {
-        const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
         for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(x.document.uuid === uuid, { releaseOthers: false });
         void rollFoeAttack({ board: true, actor: /** @type {any} */ (game).actors.get(id), name: "Shove", ability: "warfare", bonus: 10, tracks: ["health"], dodgeable: false });
       }, [ids.actors.foe, ids.tokens.hero]);

@@ -13,8 +13,6 @@ const SCRIPTS = filesIn("scripts", ".mjs");
 
 /** Each way in to what waits, by the file that alone may load it. */
 const WAITS = { "scripts/importer/importer.mjs": "scripts/importer/open.mjs" };
-/** The most scripts that may import one another in a ring. It only goes down. */
-const RING = 45;
 
 /** @type {Map<string, string[]>} the scripts each one imports as it loads */
 const imports = new Map(SCRIPTS.map((file) => [file, parse(file).statements.flatMap((s) => ((ts.isImportDeclaration(s) || ts.isExportDeclaration(s)) && s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier) ? [path.posix.join(path.posix.dirname(file), s.moduleSpecifier.text)] : [])).filter((f) => SCRIPTS.includes(f))]));
@@ -50,10 +48,20 @@ void test("what waits registers nothing for the start, which is over when it loa
   assert.deepEqual(breaches(late, (node) => ts.isCallExpression(node) && node.expression.getText() === "Hooks.once" && /^"(?:init|i18nInit|setup|ready)"$/u.test(node.arguments.at(0)?.getText() ?? "")), []);
 });
 
-void test("the ring of scripts that import one another does not grow", () => {
-  const reach = new Map(SCRIPTS.map((f) => [f, loadedWith(f)]));
-  const rings = SCRIPTS.map((f) => [...(reach.get(f) ?? [])].filter((g) => reach.get(g)?.has(f)).length);
-  assert.ok(Math.max(...rings) <= RING, `${Math.max(...rings)} scripts now`);
+void test("no script imports another that comes back to it, as it loads or later", () => {
+  const all = new Map(SCRIPTS.map((file) => [file, new Set(imports.get(file))]));
+  for (const file of SCRIPTS) {
+    walk(parse(file), (node) => {
+      const asked = ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword ? node.arguments.at(0) : undefined;
+      if (asked && ts.isStringLiteral(asked)) all.get(file)?.add(path.posix.join(path.posix.dirname(file), asked.text));
+    });
+  }
+  // whatever imports nothing that is left is in no loop
+  for (let gone = true; gone;) {
+    gone = false;
+    for (const [file, next] of all) if ([...next].every((f) => !all.has(f))) gone = all.delete(file);
+  }
+  assert.deepEqual([...all.keys()], [], "these stand in a loop, or import one: move what both need into a file below them, or have the lower one call a hook");
 });
 
 void test("what a chat card keeps is read and written by card-store.mjs alone", () => {

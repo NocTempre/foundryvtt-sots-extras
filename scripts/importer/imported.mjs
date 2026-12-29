@@ -27,3 +27,6 @@ export function registerImported() {
     game.settings?.register(MODULE_ID, BOOKS, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {} }));
   });
 }
+
+/** The window's id, by which Foundry finds it while it is open. */
+export const IMPORTER = "sots-extras-importer";

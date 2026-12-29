@@ -12,7 +12,7 @@ import { HOUSE_ABILITIES } from "./option-items.mjs";
 import { payersOf, wealthRow } from "./wealth-test.mjs";
 import { FROM, OPTION_HOOK, optionOn } from "./option-on.mjs";
 import { change, paidMore } from "./undo.mjs";
-import { wealthLeft } from "./spending.mjs";
+import { wealthLeft } from "./wealth-ask.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey, limitRoles, storedRole } from "../sheet/abilities.mjs";
 import { withTerm } from "../sheet/best-thing.mjs";

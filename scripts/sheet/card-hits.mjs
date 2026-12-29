@@ -18,7 +18,6 @@ import { reachOf, soakAgainst, thresholdAgainst, thrownTo } from "../rules/field
 import { nowOf } from "../rules/effects.mjs";
 import { frailtyOf } from "../rules/frailty.mjs";
 import { guarded } from "../rules/options.mjs";
-import { warded } from "../rules/wards.mjs";
 import { alsoNear } from "../rules/teamwork.mjs";
 import { enemyFields } from "./enemy-point.mjs";
 import { unratedLoss } from "../rules/unrated.mjs";
@@ -243,3 +242,6 @@ export function hitTargets(message, card) {
  * @param {string} ability the combat ability's key
  */
 export const damageModifierOf = (weapon, rating, actor, ability) => int(weapon?.system.damage.modifier) + damageNow(actor, ability) - unratedLoss(actor, rating);
+
+/** What a ward leaves of a hit that already went through Armor or Grit. */
+export const warded = (/** @type {number} */ n) => Math.floor(n / Math.max(1, int(rulesValues().wardDivisor)));

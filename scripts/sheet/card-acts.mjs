@@ -9,28 +9,29 @@ import { MODULE_ID } from "./pack.mjs";
 import { actorOf, current, trackFrom } from "./tracks.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { CARD, appliedKey, attackTotal, cardOf, cardTotal, noteCard, tracksOf } from "./card-store.mjs";
-import { dodgeAt, dodger, easers, grudged, hitTargets, mayStandIn, moreFoes, outcome, refused, refusedSoak, resistedAt, shotOf, takenBy, turnedBack } from "./card-hits.mjs";
+import { dodgeAt, dodger, easers, grudged, hitTargets, moreFoes, outcome, refused, refusedSoak, resistedAt, shotOf, takenBy, turnedBack } from "./card-hits.mjs";
 import { lacksTrack } from "./layout.mjs";
 import { hurt, trackTest } from "./track-test.mjs";
 import { breakFree, putManeuver, wasHurt } from "./maneuver-effects.mjs";
-import { change, mayUndo, spendPoints } from "../rules/undo.mjs";
+import { mayUndo, spendPoints } from "../rules/undo.mjs";
 import { inTurn, removal } from "./writes.mjs";
 import { esc, words } from "../text.mjs";
 import { charmOver } from "../rules/worn.mjs";
 import { drawOn, wardsOver } from "../rules/wards.mjs";
 import { int } from "../numbers.mjs";
 import { giveBack, useUp } from "../rules/uses.mjs";
-import { attackOutcome, damageTaken, drainSteps } from "./damage-math.mjs";
+import { damageTaken, drainSteps } from "./damage-math.mjs";
 import { afterHit, beforeHit, raged, takeBack, undoHit } from "../rules/powers.mjs";
 import { thresholdAgainst } from "../rules/field.mjs";
-import { steppedRules } from "../rules/power-math.mjs";
 import { rulesValues } from "../rules/rules.mjs";
-import { ask, hitDamage } from "./rolls.mjs";
+import { ask } from "./ask.mjs";
+import { hitDamage } from "./damage-roll.mjs";
 import { boardHead } from "./board-parts.mjs";
 import { enemyFields, payEnemy, readEnemy } from "./enemy-point.mjs";
 import { optionOn } from "../rules/option-on.mjs";
 import { answersFor, followTest, onFollowed } from "../rules/follow.mjs";
 import { reload } from "../rules/loading.mjs";
+import { plainOf, withoutCrit } from "./stand-in.mjs";
 
 /** @typedef {import("./card-store.mjs").Card} Card */
 /** @typedef {import("./tracks.mjs").Track} Track */
@@ -151,35 +152,6 @@ const write = (message, uuid, track, ward = "") => inTurn(message, async () => {
 });
 
 /**
- * Has someone take the place of a target an attack hit. The damage is on the
- * card from the moment it hits; until it is applied, whose it is can change.
- * @param {any} message the attack's card, one this user may write
- * @param {number} at the target's place on the card
- * @param {{uuid: string, name: string}} by who steps in
- * @param {boolean} [anew] whether the attack is weighed again against who steps in, and may miss; else it hits them as it hit
- * @returns {Promise<import("../rules/undo.mjs").Change[]>} for the Undo of the line that says so; none when it could not be done
- */
-export async function standIn(message, at, by, anew = false) {
-  const card = /** @type {Card} */ (cardOf(message));
-  const actor = actorOf(by.uuid);
-  if (!actor || !mayStandIn(message, at) || card.targets.some((x) => actorOf(x.uuid) === actor)) return [];
-  const path = CARD;
-  const swapped = (/** @type {any[]|undefined} */ list, /** @type {any} */ one) => card.targets.map((_, i) => (i === at ? one : list?.[i] ?? null));
-  /** @type {Record<string, unknown>} */
-  const update = { [`${path}.targets`]: swapped(card.targets, { uuid: by.uuid, name: by.name }), [`${path}.stood.${at}`]: { name: card.targets[at].name } };
-  if (anew) {
-    const shot = shotOf(card);
-    const attacker = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
-    const met = Object.fromEntries(/** @type {const} */ (["health", "morale"]).map((track) => [track, thresholdAgainst(actor, track, attacker, shot)]));
-    update[`${path}.thresholds`] = swapped(card.thresholds, { health: met.health.total, morale: met.morale.total });
-    update[`${path}.why`] = swapped(card.why ?? card.targets.map(() => ({ health: "", morale: "" })), { health: met.health.parts.join(", "), morale: met.morale.parts.join(", ") });
-    // one harder to hit may take the critical's dice off it
-    if (card.damage?.crit && !attackOutcome(attackTotal(message, card), met.health.total, int(card.rating), steppedRules(rulesValues(), card.route?.tags ?? [])).crit) update[`${path}.damage`] = withoutCrit(card);
-  }
-  return change(message, update);
-}
-
-/**
  * Takes an applied hit back, the GM's undo: the track and any drained pools
  * get their points again, and the target's Apply button returns.
  * @param {any} message
@@ -205,19 +177,6 @@ async function undoApply(message, at, track) {
   const path = CARD;
   await message.update({ [`${path}.applied.${key}`]: gone, [`${path}.undo.${key}`]: gone, [`${path}.drained.${key}`]: gone, [`${path}.back.${key}`]: gone });
 }
-
-/**
- * The attack's damage without its critical's dice.
- * @param {Card} card
- * @returns {import("./damage-roll.mjs").Damage}
- */
-const plainOf = (card) => {
-  const { formula, total } = /** @type {import("./damage-roll.mjs").Damage} */ (card.damage?.crit ?? card.damage);
-  return { formula, total };
-};
-
-/** That damage as the card keeps it, in place of what it held. */
-const withoutCrit = (/** @type {Card} */ card) => new (/** @type {any} */ (foundry).data.operators.ForcedReplacement)(plainOf(card));
 
 /**
  * Gives the critical's dice up for the foes the attack may also strike, then applies the hit without them.

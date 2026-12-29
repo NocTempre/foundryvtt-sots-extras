@@ -55,7 +55,7 @@ test("a chase takes any ability, other things done count, and leads add up", { t
   /** Ada does something else on her turn, and it works. */
   const besides = async () => {
     void gm.evaluate(async (id) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Stealth"), { board: true });
     }, ids.heroes[0]);
     const board = gm.locator("dialog.sots-roll-dialog, .application.sots-roll-dialog").last();

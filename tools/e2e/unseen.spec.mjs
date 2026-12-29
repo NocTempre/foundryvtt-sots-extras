@@ -22,7 +22,7 @@ test("a player attacks a foe without being told its Threshold or Armor", { tag: 
   const seen = (/** @type {string} */ to) => gm.evaluate((v) => /** @type {any} */ (game).settings.set("sots-extras", "foeSeen", v), to);
   const open = async () => {
     void player.evaluate(async (id) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true });
     }, ids.actors.hero);
     await expect(board).toHaveCount(1);

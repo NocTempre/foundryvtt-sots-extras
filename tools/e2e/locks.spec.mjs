@@ -110,7 +110,7 @@ test("an optional rule without its book is locked, and every one forced on break
       await page.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), hero);
       // a roll with every blank number in it comes to a number
       await page.evaluate(async (id) => {
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true });
       }, hero);
       const board = page.locator(".sots-roll-dialog");
@@ -169,7 +169,7 @@ test("what a rule locks in a roll, a ward, a clue, moved ranks, the party, a new
     const attack = async (/** @type {Page} */ page) => {
       await aimAt(page, ids.tokens.foe);
       await page.evaluate(async (id) => {
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true });
       }, ids.actors.hero);
       return page.locator(".sots-roll-dialog");

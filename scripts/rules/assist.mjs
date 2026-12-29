@@ -10,10 +10,9 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
-import { rollTest } from "../sheet/rolls.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
-import { myHero } from "./corruption.mjs";
+import { myHero } from "../sheet/my-hero.mjs";
 import { rulesValues } from "./rules.mjs";
 import { mayUndo } from "./undo.mjs";
 import { onCard, onPress } from "../chat.mjs";
@@ -33,7 +32,7 @@ const t = words("Assist");
 export const mayAsk = (actor) => int(rulesValues().piggyback) > 0 && actor?.type === "pc" && /** @type {any[]} */ (game.actors?.contents ?? []).some((a) => a.type === "pc" && a.id !== actor.id && a.hasPlayerOwner);
 
 /** @returns {[string, Answer][]} the answers that stand */
-const standing = (/** @type {Call} */ call) => /** @type {[string, Answer][]} */ (Object.entries(call.answers).filter(([, a]) => a));
+export const standing = (/** @type {Call} */ call) => /** @type {[string, Answer][]} */ (Object.entries(call.answers).filter(([, a]) => a));
 
 /** Of an ally's points, those that count. */
 const counted = (/** @type {number} */ n) => Math.max(0, n - int(rulesValues().helpLost));
@@ -42,7 +41,7 @@ const counted = (/** @type {number} */ n) => Math.max(0, n - int(rulesValues().h
  * What the answers do to the test.
  * @param {Call} call
  */
-const sum = (call) => {
+export const sum = (call) => {
   const all = standing(call).map(([, a]) => a);
   return { bonus: all.reduce((n, a) => n + (a.how === "help" ? counted(a.n) : 0), 0), raise: all.filter((a) => a.how === "cannot").length * int(rulesValues().piggyback), paid: all.filter((a) => a.item && a.n).map((a) => ({ uuid: String(a.item), path: "system.pool", was: a.n, now: 0 })) };
 };
@@ -113,13 +112,6 @@ async function refund(/** @type {any} */ actor, /** @type {string} */ key, /** @
 /** A hero's own of the ability the test is of. */
 const abilityOf = (/** @type {any} */ actor, /** @type {string} */ key) => actor?.items.find((/** @type {any} */ i) => i.type === "generalAbility" && abilityKey(i, MODULE_ID) === key);
 
-/** The leader's roll, with what was given: it counts those who answered in time. */
-async function rollWithHelp(/** @type {Call} */ call, /** @type {any} */ message) {
-  const item = /** @type {any} */ (foundry.utils.fromUuidSync(call.item));
-  if (!item?.parent?.isOwner) return;
-  if (await rollTest(item, { difficulty: call.difficulty, words: call.words, help: sum(call) })) await relay("assist", { message: message.id, how: "rolled", counted: standing(call).map(([id]) => id) });
-}
-
 /**
  * A hero's own answer: they come along for a point, or help with more.
  * @param {HTMLButtonElement} button
@@ -162,15 +154,15 @@ async function onClick(button, message) {
   const call = /** @type {Call|undefined} */ (message?.getFlag(MODULE_ID, "assist"));
   if (!call || call.rolled) return;
   const how = button.dataset.sotsAssist;
-  if (how === "roll") await rollWithHelp(call, message);
-  else if (how === "undo") {
+  if (how === "undo") {
     button.disabled = true;
     await relay("assist", { message: message.id, how, hero: actorWith(button.dataset.hero)?.uuid });
   } else await answer(button, message, call);
 }
 
 export function registerAssist() {
-  onPress("[data-sots-assist]", onClick);
+  // the roll itself is assist-roll.mjs's
+  onPress("[data-sots-assist]:not([data-sots-assist=roll])", onClick);
   onCard((message, html) => {
     const call = /** @type {Call|undefined} */ (message.getFlag(MODULE_ID, "assist"));
     if (call && !(/** @type {any} */ (foundry.utils.fromUuidSync(call.leader))?.isOwner)) html.querySelector("[data-sots-assist=roll]")?.remove();

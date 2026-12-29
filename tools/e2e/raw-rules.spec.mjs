@@ -70,7 +70,7 @@ test("the ward window opens on the points typed, and says when no range is known
   const { ids, one, two } = await quiet(gm, player, "sots-extras ward points");
   try {
     void player.evaluate(async (id) => {
-      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
       void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Forgotten Lore"), { board: true });
     }, one);
     const board = player.locator(".sots-roll-dialog").first();

@@ -15,7 +15,7 @@ import { TRACKS } from "./layout.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { PRESET } from "../gumshoe/preset.mjs";
 import { boardHead } from "./board-parts.mjs";
-import { ask } from "./rolls.mjs";
+import { ask } from "./ask.mjs";
 import { esc, words } from "../text.mjs";
 
 const t = words("Walk.Copy");

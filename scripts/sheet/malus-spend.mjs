@@ -9,7 +9,7 @@ import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { tell } from "../rules/undo.mjs";
 import { boardAsked } from "./board.mjs";
 import { boardHead, pointsRow } from "./board-parts.mjs";
-import { ask } from "./rolls.mjs";
+import { ask } from "./ask.mjs";
 import { esc, words } from "../text.mjs";
 
 /** What the points may be spent as; an attack's own window has the bonus on its roll. */

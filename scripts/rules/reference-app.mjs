@@ -5,11 +5,12 @@
 import { bringIn } from "../importer/bring-in.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { icons, Toggled, VALUES } from "./reference-group.mjs";
-import { needs, pageOf, RulesApp } from "./rules.mjs";
+import { needs, pageOf } from "./rules.mjs";
 import { isWide, panelId, tableContent } from "./table-sheet.mjs";
 import { getTable, specOf } from "./table-store.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
+import { menuOf } from "../menu.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -42,7 +43,7 @@ const keysOf = (/** @type {string} */ id) => Object.values(VALUES[id]?.parts ?? 
 export const editsValues = (/** @type {string} */ id) => keysOf(id).length > 0;
 
 /** Opens Rules values at those a reference shows. */
-export const editValues = (/** @type {string} */ id) => RulesApp.openOn(keysOf(id)[0] ?? "");
+export const editValues = (/** @type {string} */ id) => menuOf("rules").openOn(keysOf(id)[0] ?? "");
 
 /** The panel of a quick reference that is no Rollable Table of the world. */
 export class ReferenceApp extends Toggled(HandlebarsApplicationMixin(ApplicationV2)) {

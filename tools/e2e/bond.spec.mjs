@@ -36,7 +36,7 @@ test("a point bonds an animal that attacks with the hero's Warfare, until the ad
   const bonded = { effects: ["Bonded to sots-extras bond check hero +2"], level: 3, foe: false };
   const free = { effects: [], level: 1, foe: true };
   const spend = () => player.evaluate(async (id) => {
-    const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+    const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
     void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Wilderness Mastery"), { board: true });
   }, ids.actors.hero);
   try {

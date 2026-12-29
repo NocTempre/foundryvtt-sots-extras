@@ -72,7 +72,7 @@ test("buying effects: change what a point buys", async ({ gm }) => {
   await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").tables?.effects?.[0])).toMatchObject({ key: "armor", n: 4 });
   // the board starts at the GM's number
   await gm.evaluate(async (name) => {
-    const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+    const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
     void spendInvestigative(/** @type {any} */ (game).actors.getName(name).items.getName("Charm"), { board: true });
   }, HERO);
   const board = gm.locator(".sots-roll-dialog");

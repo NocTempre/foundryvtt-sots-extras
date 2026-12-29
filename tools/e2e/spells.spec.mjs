@@ -21,7 +21,7 @@ test("a spell of the hero's own, with nobody to resist it and against someone", 
     const pool = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Corruption").system.pool, ids.actors.hero);
     const spend = () => {
       void player.evaluate(async (id) => {
-        const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
         void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Corruption"));
       }, ids.actors.hero);
     };

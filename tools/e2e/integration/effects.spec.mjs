@@ -135,7 +135,7 @@ test("the foe sheet lists what is in effect, to change or end", async ({ gm }) =
 test("the rules form shows the book's word, refuses a part of a number, and a player only reads it", async ({ gm, player }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const open = (/** @type {Page} */ page) => page.evaluate(async () => {
-    const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+    const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
     await new RulesApp().render({ force: true });
   });
   const shut = (/** @type {Page} */ page) => page.evaluate(async () => {

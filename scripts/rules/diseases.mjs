@@ -12,7 +12,7 @@ import { boardHead } from "../sheet/board-parts.mjs";
 import { current, trackName } from "../sheet/tracks.mjs";
 import { trackTest } from "../sheet/track-test.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { ask } from "../sheet/rolls.mjs";
+import { ask } from "../sheet/ask.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { answersFor, onFollowed } from "./follow.mjs";
 import { loseMorale } from "./frenzy.mjs";

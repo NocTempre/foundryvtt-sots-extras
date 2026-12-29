@@ -6,7 +6,7 @@
 import { allegianceKey } from "../importer/allegiance.mjs";
 import { reputeWorn, waysOf } from "../rules/ranks.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
-import { askWealth, payGrudge, wealthLeft } from "../rules/spending.mjs";
+import { askWealth, payGrudge, wealthLeft } from "../rules/wealth-ask.mjs";
 import { optionOn } from "../rules/option-on.mjs";
 import { getTable, paletteColor } from "../rules/table-store.mjs";
 import { change, tell } from "../rules/undo.mjs";

@@ -93,7 +93,7 @@ test("an Investigative point helps a General test, or stands firmer for a round"
     // a spend for the round: Armor at least 5, the Threshold up 1
     const spend = async (/** @type {string} */ boost) => {
       await gm.evaluate(async (name) => {
-        const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
         void spendInvestigative(/** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.name === "Charm"), { board: true });
       }, HERO);
       await dialog.locator(`[name=boost][value=${boost}]`).check();

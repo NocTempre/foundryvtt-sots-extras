@@ -19,7 +19,7 @@ const tableNow = (/** @type {Page} */ gm) => gm.evaluate(() => /** @type {any} *
 /** Opens Rules values on the montage table. */
 async function openTable(/** @type {Page} */ gm) {
   await gm.evaluate(async () => {
-    const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+    const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
     await new RulesApp().render({ force: true });
   });
   const table = gm.locator("#sots-extras-rules .sots-table[data-table=montage]");

@@ -33,13 +33,13 @@ const KINDS = {
   reference: { win: "#sots-extras-reference-difficulty", free: ".window-title", takes: "button[data-action=askTest]", open: (/** @type {Page} */ gm) => call(gm, "rules/references.mjs", "openTable", "difficulty") },
   question: { win: ".sots-roll-dialog", free: ".window-title", takes: "[name=difficulty]", open: async (/** @type {Page} */ gm) => {
     await gm.evaluate(async (name) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.getName(name).items.getName("Athletics"), { board: true });
     }, NAME);
   } },
   tool: { win: "#sots-extras-rules", free: ".window-title", takes: "input[type=text], input[type=number]", open: async (/** @type {Page} */ gm) => {
     await gm.evaluate(async () => {
-      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
       await new RulesApp().render({ force: true });
     });
   } },

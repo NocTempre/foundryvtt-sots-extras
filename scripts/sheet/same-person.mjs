@@ -6,7 +6,7 @@
  */
 import { boardHead } from "./board-parts.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { ask } from "./rolls.mjs";
+import { ask } from "./ask.mjs";
 import { esc, words } from "../text.mjs";
 import { WIDTHS } from "../window-size.mjs";
 

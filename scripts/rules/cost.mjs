@@ -6,7 +6,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
-import { ask } from "../sheet/rolls.mjs";
+import { ask } from "../sheet/ask.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";

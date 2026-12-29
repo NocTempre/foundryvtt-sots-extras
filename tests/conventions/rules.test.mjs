@@ -46,7 +46,8 @@ void test("the rules setting, which holds only some of the tables, is read, writ
     if (ts.isIdentifier(node)) return ["RULES_SETTING", "storedRules"].includes(node.text);
     if (ts.isTemplateTail(node)) return node.text === ".rules";
     if (ts.isStringLiteralLike(node)) return node.text === "sots-extras.rules";
-    if (!ts.isCallExpression(node)) return false;
+    // the window's button in the settings goes by the same name
+    if (!ts.isCallExpression(node) || node.expression.getText().endsWith(".registerMenu")) return false;
     const [, key] = node.arguments;
     return Boolean(key) && ts.isStringLiteralLike(key) && key.text === "rules";
   };

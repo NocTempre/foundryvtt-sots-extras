@@ -32,7 +32,7 @@ test("the GM's list says which factions the sheet suggests", { tag: ["@core.220.
     }, page);
     await expect.poll(offers).toEqual(["Lamplighters"]);
     await gm.evaluate(async () => {
-      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
       await new RulesApp().render(true);
     });
     const table = gm.locator("fieldset[data-table=factions]");

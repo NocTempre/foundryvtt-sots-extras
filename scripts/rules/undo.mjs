@@ -12,7 +12,7 @@
 import { print } from "../importer/keep-math.mjs";
 import { cardOf } from "../sheet/card-store.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { toldBlank, toldHtml } from "../sheet/told.mjs";
+import { toldBlank, toldHtml } from "../sheet/told-line.mjs";
 import { boughtHtml } from "../sheet/bought.mjs";
 import { ungranted } from "../sheet/hero-journal.mjs";
 import { undoTokens } from "../sheet/pools.mjs";

@@ -7,14 +7,13 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { OPTION_HOOK } from "../rules/option-on.mjs";
 import { words } from "../text.mjs";
-import { registerImported } from "./imported.mjs";
+import { registerImported, IMPORTER } from "./imported.mjs";
 import { registerReport } from "./report.mjs";
 import { registerRun } from "./under-way.mjs";
+import { closestTo } from "../find.mjs";
 
 const t = words("Import");
 
-/** The window's id, by which Foundry finds it while it is open. */
-export const IMPORTER = "sots-extras-importer";
 const shown = () => /** @type {import("./importer.mjs").ImporterApp|undefined} */ (foundry.applications.instances.get(IMPORTER));
 
 /** @type {{now: Promise<import("./importer.mjs").ImporterApp|null>|null}} the window on its way: a second click while it loads waits for the same one */
@@ -53,6 +52,15 @@ class ImporterMenu extends foundry.applications.api.ApplicationV2 {
     await openImporter();
     return this;
   }
+
+  /**
+   * Opens it on an entry of a book.
+   * @param {string} book
+   * @param {string} article
+   */
+  static async openOn(book, article) {
+    await (await openImporter())?.turnTo(book, article);
+  }
 }
 
 export function registerImporter() {
@@ -72,6 +80,12 @@ export function registerImporter() {
       type: /** @type {any} */ (ImporterMenu),
       restricted: true,
     });
+  });
+  // a page reference with no PDF to turn to (page-links.mjs)
+  document.addEventListener("click", (event) => {
+    if (!closestTo(event.target, "a.sots-page-link[data-no-pdf]")) return;
+    event.preventDefault();
+    void openImporter();
   });
   // a way in at the foot of the Compendium sidebar, for the GM
   Hooks.on("renderCompendiumDirectory", (/** @type {any} */ _app, /** @type {HTMLElement} */ html) => {

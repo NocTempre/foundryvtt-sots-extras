@@ -7,7 +7,8 @@
  * GM can let it stand for a player who left.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { isRolling, rollTest } from "../sheet/rolls.mjs";
+import { isRolling } from "../sheet/rolling.mjs";
+import { rollTest } from "../sheet/test-roll.mjs";
 import { isWaiting, mendable, WAITS } from "../sheet/best-thing.mjs";
 import { settled } from "./options.mjs";
 

@@ -39,7 +39,7 @@ test("Corruption on a hit hurts everyone near the target, and scars the place", 
     await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.update({ "system.stats.alertness": 2, "system.stats.stealth": -1 }), ids.tokens.brute);
     const watched = async (/** @type {string} */ name) => {
       void player.evaluate(async ([id, n]) => {
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true });
       }, /** @type {const} */ ([ids.actors.hero, name]));
       await expect(dialog.locator("[name=difficulty]")).toBeVisible();
@@ -54,7 +54,7 @@ test("Corruption on a hit hurts everyone near the target, and scars the place", 
     expect(await watched("Burglary")).toEqual(["brute in hiding (−1)"]);
     expect(await watched("Athletics")).toEqual([]);
     void player.evaluate(async (id) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: true });
     }, ids.actors.hero);
     await dialog.locator("[name=spend]").fill("12");

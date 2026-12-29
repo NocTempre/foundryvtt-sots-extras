@@ -14,7 +14,7 @@ import { iconHtml } from "./icons.mjs";
 import { CIRCLES } from "./layout.mjs";
 import { changeInto, giveOrigin, linkName, originOf } from "./origin.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { ask } from "./rolls.mjs";
+import { ask } from "./ask.mjs";
 import { stackHtml } from "./stack.mjs";
 import { temporaryOf } from "./temporary.mjs";
 import { paletteColor, paletteIcon } from "../rules/table-store.mjs";

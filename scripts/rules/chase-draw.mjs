@@ -7,7 +7,7 @@ import { groupColor, groupOf } from "../sheet/ability-groups.mjs";
 import { iconHtml } from "../sheet/icons.mjs";
 import { signed } from "../sheet/how-math.mjs";
 import { openTalent } from "../sheet/hero-view.mjs";
-import { heroPenalty } from "./band-watch.mjs";
+import { heroPenalty } from "./hero-bands.mjs";
 import { aboardOf, bestLead, bothSides, crewOf, inOrder, isFresh, isIn, isShort, lastRound, leadBy, leadLine, leadOf, leadsCount, leadToWin, mayGo } from "./chase-math.mjs";
 import { MALUS, PREPARED, abilityName, abilityOf, actorOf, flashback, goingCosts, isHero, isListed, nameList, pays, pointsOf, specialsFor, testsWith, wordsFor } from "./chase-people.mjs";
 import { RULES, RULE_IDS, SIDES, ZONES, inBucket, joinOf, mayStand, missingOf, otherSide, ruleFor, ruleIn, winsIn } from "./chase-rules.mjs";

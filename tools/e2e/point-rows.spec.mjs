@@ -122,7 +122,7 @@ test("each use of a point is on offer, told on its card and taken back, and a ro
 
     await test.step("90.4: a point ends a poison, and Undo brings it back", async () => {
       await gm.evaluate(async (id) => {
-        const { putHarm } = await import(new URL("/modules/sots-extras/scripts/rules/harm.mjs", location.href).href);
+        const { putHarm } = await import(new URL("/modules/sots-extras/scripts/rules/harm-effect.mjs", location.href).href);
         await putHarm(/** @type {any} */ (game).actors.get(id), { from: "tea", name: "Bog Tea", harm: { formula: "2", rounds: null, more: 0, lower: [], adds: 0, long: false } });
       }, ids.actors.hero);
       await player.waitForFunction((id) => /** @type {any} */ (game).actors.get(id).effects.some((/** @type {any} */ e) => e.name === "Bog Tea"), ids.actors.hero);

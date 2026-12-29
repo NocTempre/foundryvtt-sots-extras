@@ -5,7 +5,7 @@
  * something has bettered the odds is the table's to say.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { rollTest } from "../sheet/rolls.mjs";
+import { rollTest } from "../sheet/test-roll.mjs";
 import { leastToRetry } from "./retry-math.mjs";
 import { takeRetry } from "./retry-note.mjs";
 import { costOf } from "./cost.mjs";

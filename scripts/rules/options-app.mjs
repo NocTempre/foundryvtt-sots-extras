@@ -6,7 +6,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { books } from "../importer/imported.mjs";
-import { openImporter } from "../importer/open.mjs";
+import { menuOf } from "../menu.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 import { listOf, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
@@ -129,7 +129,7 @@ class OptionsApp extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))
    */
   static async #onImport(_event, target) {
     const from = FROM.find((f) => f.key === target.dataset.from);
-    if (from) await (await openImporter())?.turnTo(from.book, from.article);
+    if (from) await menuOf("importer").openOn(from.book, from.article);
   }
 
   /**

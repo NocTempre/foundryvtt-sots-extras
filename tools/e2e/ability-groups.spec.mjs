@@ -13,7 +13,7 @@ test("the GM reorganizes the ability groups and a new hero follows them", async 
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   try {
     await gm.evaluate(async () => {
-      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
       await new RulesApp().render({ force: true });
     });
     const grid = gm.locator("#sots-extras-rules .sots-table[data-table=abilityGroups]");

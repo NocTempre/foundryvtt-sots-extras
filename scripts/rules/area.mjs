@@ -6,12 +6,13 @@
  * damage is a card of its own, applied like any other.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { spentHtml } from "../sheet/buy.mjs";
+import { spentHtml } from "../sheet/bought.mjs";
 import { payerOf, wayTo } from "./ranks.mjs";
 import { boardHead, whoField } from "../sheet/board-parts.mjs";
-import { ask, post } from "../sheet/rolls.mjs";
+import { ask } from "../sheet/ask.mjs";
+import { post } from "../sheet/roll-card.mjs";
 import { AREAS, formulaOf, hurtFor } from "./corruption-math.mjs";
-import { isCorruption } from "./corruption.mjs";
+import { isCorruption } from "./corruption-cost.mjs";
 import { pay } from "./curses.mjs";
 import { spendPoints } from "./undo.mjs";
 import { bandBetween } from "./fight-math.mjs";

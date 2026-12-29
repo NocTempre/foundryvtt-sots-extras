@@ -17,7 +17,7 @@ import { sheetOf } from "./homes.mjs";
 import { TRACKS } from "./layout.mjs";
 import { read } from "./lists.mjs";
 import { pipsHtml } from "./pips.mjs";
-import { ask } from "./rolls.mjs";
+import { ask } from "./ask.mjs";
 
 /** @typedef {import("../rules/sanctum-math.mjs").Kind} Kind */
 /** @typedef {import("../rules/sanctum-math.mjs").Sanctum} Sanctum */

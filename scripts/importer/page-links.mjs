@@ -10,12 +10,11 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { registers } from "./book-pages.mjs";
-import { IMPORTER, openImporter } from "./open.mjs";
+import { IMPORTER } from "./imported.mjs";
 import { held } from "./shelf.mjs";
 import { pageRefs } from "./page-refs.mjs";
 import { bookIn } from "./scope.mjs";
 import { onCard } from "../chat.mjs";
-import { closestTo } from "../find.mjs";
 
 const SCREEN = `${MODULE_ID}-dashboard`;
 /** What is typed in, or already a link or a button, stays as it is. */
@@ -128,11 +127,6 @@ export function registerPageLinks() {
     void begin();
   });
   onCard(linkCard);
-  document.addEventListener("click", (event) => {
-    if (!closestTo(event.target, "a.sots-page-link[data-no-pdf]")) return;
-    event.preventDefault();
-    void openImporter();
-  });
   Hooks.on("renderApplicationV2", linkApp);
   // a PDF saved in the importer opens from then on
   Hooks.on("closeApplicationV2", (/** @type {any} */ app) => {

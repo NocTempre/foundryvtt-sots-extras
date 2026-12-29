@@ -78,6 +78,8 @@ let bare = /** @type {any} */ (null);
 
 /** The hook that says some lengths are over: for a fight's, with the fight. */
 export const OVER = `${MODULE_ID}.over`;
+/** Said on every client when another scene is in play, or none. */
+export const MOVED = `${MODULE_ID}.moved`;
 /** Said on the GM's client of an effect of the module's that ran its time, once it is off. */
 export const RAN_OUT = `${MODULE_ID}.ranOut`;
 
@@ -371,7 +373,7 @@ export function registerEffects() {
     scene = now;
     // with no fight on, nothing else ends what was to last a part of one
     void over(game.combat?.started ? ["scene"] : ["attack", "round", "next", "fight", "scene"]);
-    if (game.users?.activeGM?.isSelf) void import("./next-scene.mjs").then((m) => m.comeBack());
+    Hooks.callAll(/** @type {any} */ (MOVED));
     // what else a new scene brings (diseases.mjs)
     if (now) Hooks.callAll(/** @type {any} */ (`${MODULE_ID}.scene`));
   };

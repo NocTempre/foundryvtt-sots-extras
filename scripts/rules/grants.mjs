@@ -16,7 +16,7 @@ import { boardHead } from "../sheet/board-parts.mjs";
 import { granted } from "../sheet/hero-journal.mjs";
 import { comeTo, landsOf } from "../sheet/lands.mjs";
 import { add, owe, read } from "../sheet/lists.mjs";
-import { ask } from "../sheet/rolls.mjs";
+import { ask } from "../sheet/ask.mjs";
 import { factionLink, factionsFor } from "../sheet/factions.mjs";
 import { finishedOf, wealthOf } from "../sheet/homes.mjs";
 import { reputeFrom } from "../sheet/life-math.mjs";

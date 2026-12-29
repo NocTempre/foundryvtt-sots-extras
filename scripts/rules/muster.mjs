@@ -16,7 +16,7 @@ import { ask } from "../sheet/ask.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { countFor, MANY, WAITS } from "./muster-math.mjs";
-import { together } from "./initiative.mjs";
+import { together } from "./turn-groups.mjs";
 import { isMook } from "./options.mjs";
 import { isFoe } from "./sides.mjs";
 import { paletteColor, paletteIcon } from "./table-store.mjs";

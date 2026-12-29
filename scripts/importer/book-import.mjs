@@ -310,14 +310,16 @@ async function writeTwin({ reg, art, keeper }, key) {
  * @param {Job} job
  * @param {string} key
  * @param {Entry} entry
+ * @returns {Promise<boolean>} whether there was one
  */
 async function keepArt(job, key, entry) {
   const { reg, art } = job;
   const file = `/${reg.book.id}-${key}`;
   const had = library().find((e) => e.book === reg.book.id && stemOf(e.path).endsWith(file));
-  if (!had) return;
+  if (!had) return false;
   const caption = await captionOf(job, entry);
   art.push(artOf(key, entry, had.path, caption));
+  return true;
 }
 
 /**
@@ -400,25 +402,49 @@ async function keepEntry(job, key, entry) {
 }
 
 /**
+ * Whether an entry an earlier import brought in can stand as it is: what later
+ * entries take from it is there. A read-aloud text is only written with its
+ * adventure, and a picture may have left the library since.
+ * @param {Job} job
+ * @param {string} key
+ * @param {Entry} entry
+ */
+const isIn = async (job, key, entry) => entry.kind !== "readaloud" && (entry.kind !== "art" || (await keepArt(job, key, entry)));
+
+/** @typedef {{done: string[], results: Result[], settle: () => Promise<void>, again: () => Promise<void>}} SoFar an import between two entries; done: the entries behind it, by key; settle: marks what it wrote as its own; again: looks anew at what the table has worked on, after a pause */
+
+/**
  * Reads every entry of a recognised book and writes it into the world.
  * @param {Register} reg
  * @param {Awaited<ReturnType<typeof import("./pdf.mjs").openPdf>>} pdf
  * @param {Set<string>} [skip] the entries the GM left unchecked
  * @param {Keeper} [keeper] lists what it left as the table has it
- * @param {(kind: string, share: number) => Promise<boolean>} [step] told before each entry what it is and how much is done; false ends the import there
+ * @param {{step?: (kind: string, share: number, so: SoFar) => Promise<boolean>, before?: Set<string>}} [going] step: told before each entry what it is and how much is done; false ends the import there; before: the entries an import cut short has brought in already
  * @returns {Promise<Result[]>}
  */
-export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper(), step = () => Promise.resolve(true)) {
-  const worked = await workedOn(reg.book.id, keeper.asLeft);
+export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper(), { step = () => Promise.resolve(true), before = new Set() } = {}) {
+  let worked = await workedOn(reg.book.id, keeper.asLeft);
   /** @type {Job} */
   const job = { reg, pdf, pages: new Map(), art: [], lines: [], skip, keeper };
   /** @type {Result[]} */
   const results = [];
   const rank = (/** @type {Entry} */ e) => (ORDER.indexOf(e.kind) + ORDER.length + 1) % (ORDER.length + 1);
   const entries = Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b));
+  /** @type {SoFar} */
+  const so = {
+    done: [],
+    results,
+    settle: () => stampBook(reg.book.id, worked),
+    again: async () => {
+      keeper.asLeft.clear();
+      worked = await workedOn(reg.book.id, keeper.asLeft);
+    },
+  };
   for (const [i, [key, entry]] of entries.entries()) {
-    if (!(await step(entry.kind, i / entries.length))) break;
-    results.push(...[await (skip.has(key) ? keepEntry(job, key, entry) : writeEntry(job, key, entry))].flat());
+    if (!(await step(entry.kind, i / entries.length, so))) break;
+    if (skip.has(key)) results.push(...(await keepEntry(job, key, entry)));
+    else if (!before.has(key) || !(await isIn(job, key, entry))) results.push(...[await writeEntry(job, key, entry)].flat());
+    so.done.push(key);
   }
   results.push(...(await writeGallery(job)));
   await noteImport(reg, worked, job.art.length);

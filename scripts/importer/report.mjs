@@ -11,7 +11,7 @@ import { replaced } from "./report-math.mjs";
 export const REPORT = "importReport";
 
 /** @typedef {"wait"|"now"|"done"|"failed"|"skipped"} State wait: not begun, or stopped before its end */
-/** @typedef {{id: string, label: string, state: State, n: number, why: string}} SourceRow n: how many entries it brought; why: what went wrong */
+/** @typedef {{id: string, label: string, state: State, n: number, why: string, done?: string[], skip?: string[]}} SourceRow n: how many entries it brought; why: what went wrong; done: of one cut short, the entries behind it, by key; skip: those the GM left unticked */
 /** @typedef {import("./keep.mjs").Kept & {source: string}} KeptRow */
 /** @typedef {{id: string, source: string, key: string, name: string, uuid: string, why: string}} LeftRow an entry not read in full; key: what the inspection knows it by, or empty */
 /** @typedef {{at: number, sources: SourceRow[], kept: KeptRow[], left: LeftRow[]}} Report */

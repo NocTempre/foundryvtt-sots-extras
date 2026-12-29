@@ -9,7 +9,7 @@ import { BOOKS_SOLD } from "./books.mjs";
 import { sites, sourceOfSite } from "./article-import.mjs";
 import { recognise, registers } from "./book-pages.mjs";
 import { BOOKS, books, IMPORTER } from "./imported.mjs";
-import { everything, goOn, importEverything, picked, runImport, running, stopRun } from "./import-run.mjs";
+import { everything, goOn, importEverything, pauseRun, picked, resumeRun, runImport, running, stopRun } from "./import-run.mjs";
 import { Inspection } from "./inspection.mjs";
 import { SCHEMA } from "./register.mjs";
 import { dropSource, report, swapKept } from "./report.mjs";
@@ -107,7 +107,10 @@ function saysOf(/** @type {import("./report.mjs").SourceRow} */ row, /** @type {
     case "done": return counted("Brought", row.n);
     case "failed": return row.why;
     case "skipped": return t("Run.NoPdf");
-    case "now": return run?.doing ?? t("Run.Halfway");
+    case "now":
+      if (run?.paused) return t("Run.PausedAfter", { n: String(row.n) });
+      if (run) return run.doing;
+      return row.n ? t("Run.Part", { n: String(row.n) }) : t("Run.Halfway");
     default:
       if (run) return t("Run.Waiting");
       return row.n ? t("Run.Part", { n: String(row.n) }) : t("Run.NotStarted");
@@ -131,6 +134,7 @@ function reportView() {
   const failed = sources.filter((s) => s.state === "failed").length;
   const brought = sources.reduce((sum, s) => sum + s.n, 0);
   const headline = () => {
+    if (run?.paused) return t("Run.Paused");
     if (run) return t("Run.Now", { name: sources[run.at]?.label ?? "", n: String(run.at + 1), of: String(sources.filter((s) => s.state !== "skipped").length) });
     if (other) return t("Run.Elsewhere");
     if (stopped) return t("Run.Stopped");
@@ -138,7 +142,8 @@ function reportView() {
   };
   return {
     running: Boolean(run),
-    stopping: run?.stopping ?? false,
+    paused: run?.paused ?? false,
+    waits: Boolean(run?.pausing || run?.stopping),
     percent: run?.percent ?? 0,
     stopped,
     headline: headline(),
@@ -162,6 +167,8 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
       importAll: ImporterApp.#onImportAll,
       importOne: ImporterApp.#onImportOne,
       takeOut: ImporterApp.#onTakeOut,
+      pause: ImporterApp.#onPause,
+      resume: ImporterApp.#onResume,
       stop: ImporterApp.#onStop,
       goOn: ImporterApp.#onGoOn,
       swap: ImporterApp.#onSwap,
@@ -437,6 +444,14 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
    */
   static async #onSeeRules(_event, target) {
     await openOptions(target.dataset.from);
+  }
+
+  static #onPause() {
+    pauseRun();
+  }
+
+  static #onResume() {
+    resumeRun();
   }
 
   static #onStop() {

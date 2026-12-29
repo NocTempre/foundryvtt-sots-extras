@@ -236,7 +236,7 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await chat(gm, true);
     await gm.locator("#sidebar #chat .chat-message", { hasText: "to boost Athletics by 5" }).last().getByRole("button", { name: "Undo" }).click();
     await expect.poll(boost).toEqual([]);
-    expect(await pointsOf(ids.foes[0])).toBe(16);
+    await expect.poll(() => pointsOf(ids.foes[0])).toBe(16);
     await chat(gm, false);
     // a special that does not say what it adds: the GM types it once, and it stands with the others from then on
     await chase.locator("[data-action=other]").click();

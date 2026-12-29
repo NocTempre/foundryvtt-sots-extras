@@ -64,6 +64,10 @@ export async function followTest(item, difficulty, what, options = {}) {
 export const isFollowed = (/** @type {any} */ item) => waiting.has(item.uuid);
 
 export function registerFollow() {
+  // what a followed test decides is done unless it waits: the others' help (late-help.mjs) is not for one that has
+  Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => {
+    if (message.rolls?.length && waiting.has(String(message.system?.abilityUuid ?? ""))) message.updateSource({ [`flags.${MODULE_ID}.followed`]: true });
+  });
   Hooks.on("createChatMessage", (/** @type {any} */ message, /** @type {any} */ _options, /** @type {string} */ userId) => {
     void (async () => {
       const uuid = String(message.system?.abilityUuid ?? "");

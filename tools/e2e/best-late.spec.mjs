@@ -2,7 +2,7 @@
  * What is Best in Life? used after the die, wherever a hero is told to have
  * failed: its circle on the sheet mends a failed Morale test and a missed Sway
  * attack, the player has the icon on a test the GM rolled for them, a failure
- * let stand offers none, and points added after the die leave its bonus be.
+ * let stand crosses it out, and points added after the die leave its bonus be.
  * Made-up values; all it made is deleted.
  */
 import { expect, test } from "./fixtures.mjs";
@@ -67,11 +67,12 @@ test("a best thing in life counts on a failed Morale test and a missed Sway atta
     await expect(last(gm)).toContainText("Success");
     expect([await marks(), await out(gm).count()]).toEqual([2, were]);
 
-    // let stand, it is over: no icon, and a circle is a mark alone
+    // let stand, it is over: the icon is crossed out, and a circle is a mark alone
     await failMorale(player);
     await last(player).locator("[data-sots-stands]").click();
     await expect(out(gm)).toHaveCount(were + 1);
-    await expect(last(player).locator(".sots-best-icon")).toHaveCount(0);
+    await expect(last(player).locator(".sots-best-icon.is-used")).toHaveAttribute("aria-label", /settled/u);
+    await expect(last(player).locator("[data-sots-best]")).toHaveCount(0);
     await circle(2).dispatchEvent("click");
     await expect.poll(marks).toBe(3);
     await expect(last(player)).toContainText("Failure");
@@ -111,6 +112,100 @@ test("a best thing in life counts on a failed Morale test and a missed Sway atta
     })).toBe(3);
   } finally {
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "pointsAfter", false));
+    await strikeFight(gm, player, ids);
+  }
+});
+
+test("on a bigger miss a best thing in life stays offered while the others can help, and is crossed out once they cannot", async ({ gm, player }) => {
+  const ids = await stageFight(gm, player, "sots-extras late help", [
+    { key: "hero", name: "Mira", type: "pc", own: true, abilities: { Sway: 5 } },
+    { key: "ally", name: "Karla", type: "pc", own: true, abilities: { Trustworthy: 3 } },
+    { key: "foe", name: "Brute", type: "npc", system: { stats: { hitThreshold: 4 } } },
+  ]);
+  const { hero, ally } = ids.actors;
+  const setMorale = (/** @type {number} */ n) => gm.evaluate(([id, to]) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.system.resourceId === "morale" && i.system.linkToResource).update({ "system.pool": to }).then(() => undefined), /** @type {const} */ ([hero, n]));
+  const trust = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Trustworthy").system.pool, ally);
+  const total = () => gm.evaluate(() => /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.type === "abilityTest").rolls[0].total);
+  const out = gm.locator("#sidebar .chat-message .sots-band-card", { hasText: "out of the scene" });
+  const card = last(player);
+  /** Falls into the first Morale band and fails its test by so much. */
+  const failBy = async (/** @type {number} */ n) => {
+    await setMorale(3);
+    await setMorale(-2);
+    const button = player.locator("#sidebar .chat-message [data-sots-band-test=morale]").last();
+    await expect(button).toBeVisible();
+    const cards = await player.locator("#sidebar .chat-message .dice-total").count();
+    await player.evaluate((by) => /** @type {any} */ (globalThis).Hooks.once("preCreateChatMessage", (/** @type {any} */ m) => {
+      void m.updateSource({ "system.difficulty.base": m.rolls[0].total + by });
+    }), n);
+    await button.click();
+    await expect(player.locator("#sidebar .chat-message .dice-total")).toHaveCount(cards + 1);
+  };
+  try {
+    await gm.evaluate((r) => /** @type {any} */ (game).settings.set("sots-extras", "rules", r), { ...RULES, generalSpendBonus: 3, attackSpendBonus: 3 });
+    await giveBest(gm, hero);
+    await player.evaluate(() => {
+      const ui = /** @type {any} */ (globalThis).ui;
+      ui.sidebar.expand?.();
+      ui.sidebar.changeTab("chat", "primary");
+    });
+    const were = await out.count();
+
+    // four short: the glass stays lit, the card says what is missing, and nothing is decided yet
+    await failBy(4);
+    await expect(card).toContainText("Short by 4: +1 for a best thing in life, and 3 more from the others.");
+    await expect(card.locator("[data-sots-best]")).toHaveCount(1);
+    await expect(card.locator("[data-sots-stands]")).toHaveCount(1);
+    const fell = await total();
+    await player.mouse.move(5, 5);
+    await card.screenshot({ path: "aia-tmp/shots/best-late/short.png" });
+    // the ally's point goes on it, and one best thing is then enough
+    await card.locator("[data-sots-late-help]").click();
+    await expect(card).toContainText("sots-extras late help ally helps with Trustworthy: +3");
+    await expect(card).toContainText("A best thing in life would mend this.");
+    await expect(card.locator("[data-sots-late-help]")).toHaveCount(0);
+    expect([await total(), await trust(), await out.count()]).toEqual([fell + 3, 2, were]);
+    await card.locator("[data-sots-best]").click();
+    await player.locator("#context-menu .context-item", { hasText: "Plum brandy" }).click();
+    await expect(card).toContainText("Success");
+    await expect(card.locator("[data-sots-stands], [data-sots-short]")).toHaveCount(0);
+    expect([await total(), await out.count()]).toEqual([fell + 4, were]);
+    await player.mouse.move(5, 5);
+    await card.screenshot({ path: "aia-tmp/shots/best-late/mended.png" });
+
+    // the best thing first: it still waits for the others
+    await failBy(4);
+    await card.locator("[data-sots-best]").click();
+    await player.locator("#context-menu .context-item", { hasText: "A quiet stair" }).click();
+    await expect(card).toContainText("Short by 3: the others may still help.");
+    await card.locator("[data-sots-late-help]").click();
+    await expect(card).toContainText("Success");
+    expect([await trust(), await out.count()]).toEqual([1, were]);
+
+    // a missed attack takes the same help
+    await setMorale(3);
+    await aimAt(player, ids.tokens.foe);
+    await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.update({ "system.resources.morale": { max: 20, value: 20 } }), ids.tokens.foe);
+    await player.evaluate(() => /** @type {any} */ (globalThis).Hooks.once("createChatMessage", (/** @type {any} */ m) => {
+      const short = m.rolls[0].total + 3;
+      void m.update({ "system.difficulty.base": short, "flags.sots-extras.card.thresholds": [{ health: short, morale: short }] });
+    }));
+    await player.evaluate(async (id) => (await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href)).rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sway")), hero);
+    await expect(card).toContainText("A miss: the others may still help.");
+    await card.locator("[data-sots-late-help]").click();
+    await expect(card.locator(".is-hit")).toHaveCount(1);
+    await expect(card.locator(".sots-card-damage")).toHaveCount(1);
+    expect(await trust()).toBe(0);
+
+    // nobody has a point left: crossed out at once, and the failure does what it does
+    await failBy(4);
+    await expect(card.locator(".sots-best-icon.is-used")).toHaveCount(1);
+    await expect(card).toContainText("Neither a best thing in life nor the others' help can mend this.");
+    await expect(card.locator("[data-sots-best], [data-sots-stands], [data-sots-late-help]")).toHaveCount(0);
+    await expect(out).toHaveCount(were + 1);
+    await player.mouse.move(5, 5);
+    await card.screenshot({ path: "aia-tmp/shots/best-late/crossed.png" });
+  } finally {
     await strikeFight(gm, player, ids);
   }
 });

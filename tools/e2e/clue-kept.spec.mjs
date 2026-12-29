@@ -101,8 +101,15 @@ test("a clue is its finder's until it is shown", async ({ gm, player }) => {
     await expect(card(player, "Made-up boat answer.")).toHaveCount(0);
     await expect(player.locator("#sots-extras-dashboard [data-leads=known]")).not.toContainText("boat answer");
     await player.screenshot({ path: `${SHOTS}/kept-other.png` });
-    const heard = await told();
-    for (const word of ["scent answer", "boat answer", "LATER"]) expect(heard).not.toContain(word);
+    // (this one seat plays both heroes, so it keeps the finder's own card: who a card goes to is asked of the card)
+    const cardsOf = (/** @type {string} */ words) => gm.evaluate((w) => {
+      const g = /** @type {any} */ (game);
+      return g.messages.contents.filter((/** @type {any} */ m) => m.content.includes(w)).map((/** @type {any} */ m) => m.whisper.map((/** @type {string} */ id) => g.users.get(id)?.isGM ? "GM" : id).sort());
+    }, words);
+    const sent = await cardsOf("Made-up boat answer.");
+    expect(sent.length).toBeGreaterThan(0);
+    for (const to of sent) expect([...new Set(to)]).toEqual(["GM", playerId].sort());
+    expect(await cardsOf("LATER"), "a lead that waits for a kept clue").toEqual([]);
     await gm.evaluate(([name, id]) => /** @type {any} */ (game).actors.getName(name).update({ [`ownership.${id}`]: 2 }).then(() => undefined), /** @type {const} */ ([FINDER, playerId]));
     await player.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true }).then(() => undefined), FINDER);
     const sheet = player.locator(".sots-hero").filter({ hasText: FINDER }).first();

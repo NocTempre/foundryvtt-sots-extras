@@ -16,7 +16,8 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { esc, listOf, words } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";
-import { optionOn } from "./options.mjs";
+import { hallAt, holdOf, SANCTUM } from "./halls.mjs";
+import { optionOn } from "./option-on.mjs";
 import { rulesValues } from "./rules.mjs";
 import { claimed, earned, givenUp, holdFrom, holdWith, putIn, putSoFar, renewed, reordered, sanctumIn, sanctumRules, stepped, takenOut, weigh, without } from "./sanctum-math.mjs";
 import { getTable, paletteColor } from "./table-store.mjs";
@@ -28,12 +29,8 @@ import { change, rowChange, tell } from "./undo.mjs";
 /** @typedef {import("./undo.mjs").Change} Change */
 
 const t = words("Sanctum");
-const SANCTUM = "sanctum";
 const AT = `flags.${MODULE_ID}.${SANCTUM}`;
 const ABILITIES = `${AT}.abilities`;
-
-/** All a Party holds, its sanctums in their order; none while the rule is off. */
-export const holdOf = (/** @type {any} */ party = partyActor()) => holdFrom(optionOn("sanctum") ? party?.getFlag(MODULE_ID, SANCTUM) : null);
 
 /** One sanctum of a Party, the first unless told another; null while the rule is off or it has none. */
 export const sanctumOf = (/** @type {any} */ party = partyActor(), id = "") => sanctumIn(holdOf(party), id);
@@ -43,13 +40,6 @@ export const rulesNow = () => sanctumRules(rulesValues());
 
 /** What an ability goes by in a sanctum: its key, or its name where it has none. */
 export const sanctumKey = (/** @type {any} */ item) => abilityKey(item, MODULE_ID) || `name:${String(item.name).trim().toLowerCase()}`;
-
-/** The sanctum an actor is in. */
-const at = (/** @type {any} */ actor) => {
-  const hold = holdOf();
-  const site = actor?.id ? hold.sites.find((x) => x.here.includes(String(actor.id))) : null;
-  return site ? sanctumIn(hold, site.id) : null;
-};
 
 /** The colour of an entry's points. */
 export function entryColor(/** @type {{key: string, kind: string}} */ { key, kind }) {
@@ -72,7 +62,7 @@ export const whereOf = (/** @type {Entry} */ e, /** @type {string} */ name) => {
  * @returns {Hall|null}
  */
 export function hallFor(item) {
-  const s = item?.system?.linkToResource || !gmHere() ? null : at(item?.parent);
+  const s = item?.system?.linkToResource || !gmHere() ? null : hallAt(item?.parent);
   const e = s?.abilities.find((x) => x.kind !== "ally" && x.pool > 0 && x.key === sanctumKey(item));
   return s && e ? { entry: e.id, key: e.key, name: s.name, n: e.pool, where: whereOf(e, s.name) } : null;
 }
@@ -83,19 +73,12 @@ export function hallFor(item) {
  * @returns {(Hall & {ability: string})[]}
  */
 export function hallPoints(actor) {
-  const s = gmHere() ? at(actor) : null;
+  const s = gmHere() ? hallAt(actor) : null;
   return s ? s.abilities.filter((e) => e.kind === "investigative" && e.pool > 0).map((e) => ({ entry: e.id, key: e.key, name: s.name, ability: e.name, n: e.pool, where: whereOf(e, s.name) })) : [];
 }
 
 /** The Spheres the sanctum's Corruption opens to someone in it. */
-export const hallSpheres = (/** @type {any} */ actor) => at(actor)?.abilities.flatMap((e) => e.places.filter((p) => p.sphere).map((p) => ({ id: p.id, name: t("SphereAt", { sphere: p.sphere, place: p.name }), uuid: "", health: false, morale: false }))) ?? [];
-
-/**
- * The ranks the sanctum gives whoever is in it, by ability key or an Ally's page, and where each works.
- * @param {any} actor
- * @returns {{key: string, uuid: string, rank: number, where: string}[]}
- */
-export const hallRanks = (actor) => at(actor)?.abilities.filter((e) => e.kind !== "general").map((e) => ({ key: e.key, uuid: e.uuid, rank: e.ranks, where: `${e.name} (${e.places.map((p) => p.name).join(", ")})` })) ?? [];
+export const hallSpheres = (/** @type {any} */ actor) => hallAt(actor)?.abilities.flatMap((e) => e.places.filter((p) => p.sphere).map((p) => ({ id: p.id, name: t("SphereAt", { sphere: p.sphere, place: p.name }), uuid: "", health: false, morale: false }))) ?? [];
 
 /**
  * The second row of points on a board: the sanctum's, ringed, and where they work.
@@ -318,7 +301,7 @@ export function registerSanctum() {
     if (!user || party?.type !== "party" || !optionOn("sanctum")) return undefined;
     if (data.act === "spend") {
       const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data.actor ?? ""), { strict: false }));
-      if (!actor?.testUserPermission(user, "OWNER") || !at(actor)) return undefined;
+      if (!actor?.testUserPermission(user, "OWNER") || !hallAt(actor)) return undefined;
       return inTurn(party, async () => {
         const to = stepped(holdOf(party), String(data.entry), -whole(data.n));
         if (to) await party.update({ [ABILITIES]: to.abilities });

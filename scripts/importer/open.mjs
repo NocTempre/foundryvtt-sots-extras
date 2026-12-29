@@ -5,7 +5,7 @@
  * ready from the start (imported.mjs, report.mjs, under-way.mjs).
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { OPTION_HOOK } from "../rules/options.mjs";
+import { OPTION_HOOK } from "../rules/option-on.mjs";
 import { words } from "../text.mjs";
 import { registerImported } from "./imported.mjs";
 import { registerReport } from "./report.mjs";

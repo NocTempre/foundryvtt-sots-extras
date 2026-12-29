@@ -18,9 +18,11 @@ import { drawStack, leftHtml, stackHtml } from "../sheet/stack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { chasing } from "./chase.mjs";
+import { onRisen } from "./defeat.mjs";
 import { namesOf } from "./names.mjs";
 import { given, joined, refilled, released } from "./refresh-math.mjs";
-import { isMook, optionOn } from "./options.mjs";
+import { optionOn } from "./option-on.mjs";
+import { isMook } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
 import { isFoe } from "./sides.mjs";
 import { paletteColor } from "./table-store.mjs";
@@ -276,6 +278,7 @@ async function sceneBegan() {
 }
 
 export function registerRefresh() {
+  onRisen(takeBackRefresh);
   onRelay("take", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const user = game.users?.get(userId);
     const ability = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.item)));

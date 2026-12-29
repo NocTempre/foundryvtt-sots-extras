@@ -7,7 +7,7 @@
  * while the band values are unset.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { optionOn } from "./options.mjs";
+import { optionOn } from "./option-on.mjs";
 import { rulesValues } from "./rules.mjs";
 import { mayUndo } from "./undo.mjs";
 import { getTable, onRules } from "./table-store.mjs";

@@ -16,7 +16,7 @@ import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { isCorruption } from "../rules/corruption.mjs";
 import { buyCorruption, corruptionFields, corruptionSpend, strikeArea } from "../rules/area.mjs";
 import { paidFlag, spendPoints } from "../rules/undo.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { piercing } from "../rules/round-boost.mjs";
 import { esc, textOf, words } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";

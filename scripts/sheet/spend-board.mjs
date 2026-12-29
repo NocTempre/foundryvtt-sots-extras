@@ -3,7 +3,8 @@
  */
 import { abilityPage, toldField, toldOf } from "./told.mjs";
 import { hallAsked, hallFor, hallPays, hallRow } from "../rules/sanctum.mjs";
-import { boughtHtml, buy, buyFields, followBuy, spentHtml } from "./buy.mjs";
+import { boughtHtml } from "./bought.mjs";
+import { buy, buyFields, followBuy, spentHtml } from "./buy.mjs";
 import { boardAsked } from "./board.mjs";
 import { groupOf, itemColor, placeOf } from "./ability-groups.mjs";
 import { boardHead, pointsRow, switchField } from "./board-parts.mjs";

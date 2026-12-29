@@ -18,7 +18,7 @@ import { bondOf } from "../rules/bond.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { paidFlag } from "../rules/undo.mjs";
 import { blindField, blindPick } from "../rules/blind.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { diceFor, diceOf, formulaOf } from "../rules/twice.mjs";
 import { apartNow, damageNow } from "../rules/round-boost.mjs";
 import { fieldPenalty, reachOf, thrownTo } from "../rules/field.mjs";

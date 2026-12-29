@@ -13,7 +13,7 @@ import { onRelay, relay } from "../relay.mjs";
 import { bandNames, combatantOf, fight } from "./field.mjs";
 import { secondTurn } from "./initiative.mjs";
 import { within } from "./range-math.mjs";
-import { aroundOf, rangesOf } from "./range-moves.mjs";
+import { aroundOf, rangesOf } from "./ranges.mjs";
 import { rulesValues } from "./rules.mjs";
 import { isFoe, seenName } from "./sides.mjs";
 import { tell } from "./undo.mjs";

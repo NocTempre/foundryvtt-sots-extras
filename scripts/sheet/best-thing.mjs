@@ -11,7 +11,7 @@
 import { MODULE_ID } from "./pack.mjs";
 import { read, update } from "./lists.mjs";
 import { inTurn } from "./writes.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { messageOf } from "../chat.mjs";
 import { esc, words } from "../text.mjs";

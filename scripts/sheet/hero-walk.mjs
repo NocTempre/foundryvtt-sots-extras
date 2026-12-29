@@ -12,7 +12,7 @@
 import { CUSTOM, OFF } from "../pick-math.mjs";
 import { getTable, TABLES } from "../rules/table-store.mjs";
 import { change } from "../rules/undo.mjs";
-import { OPTION_HOOK, optionOn } from "../rules/options.mjs";
+import { OPTION_HOOK, optionOn } from "../rules/option-on.mjs";
 import { pickedTracks } from "../rules/sorcery-track.mjs";
 import { advanced, buildOf, sorceryRanks, sphereRanks, countsOf, factsOf, occupation, professionOf, sorceryOf, started, typeProfession } from "./hero-build.mjs";
 import { copyHero, readyHeroes } from "./hero-copy.mjs";

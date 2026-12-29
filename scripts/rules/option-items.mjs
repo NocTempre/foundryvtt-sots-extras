@@ -5,7 +5,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 
-/** @typedef {import("./options.mjs").Option} Option */
+/** @typedef {import("./option-on.mjs").Option} Option */
 
 /** Where the articles' items are kept, and the kind and key each rule's are stamped with. */
 const PACK = "world.sots-web-pelgrane-equipment";

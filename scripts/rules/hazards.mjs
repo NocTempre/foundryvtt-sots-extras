@@ -18,7 +18,6 @@ import { kindOf, nowOf, swap } from "./effects.mjs";
 import { mark } from "./defeat.mjs";
 import { burnsOf, putHarm, staysSays } from "./harm.mjs";
 import { harmFormula } from "./harm-math.mjs";
-import { expose } from "./diseases.mjs";
 import { askFor, onPaid, openFor } from "./spending.mjs";
 import { rulesValues, setRules, setTable } from "./rules.mjs";
 import { getTable, paletteIcon } from "./table-store.mjs";
@@ -507,10 +506,6 @@ const RUNS = /** @type {Record<string, (actor: any, air: Air) => Promise<void>>}
  */
 function onAir(what, flag) {
   const actor = /** @type {any} */ (flag ? foundry.utils.fromUuidSync(flag.actor) : null);
-  if (what === "expose") {
-    if (game.user?.isGM) void expose(actor);
-    return;
-  }
   const air = airOf(actor);
   // a card from a round gone by, or after the hero breathes, does nothing
   if (!actor?.isOwner || !air || air.round !== flag?.round) {
@@ -578,7 +573,8 @@ export function registerHazards() {
 
     return undefined;
   });
-  onPress("[data-sots-spare], [data-sots-air]", onClick);
+  // what they breathe in may make them ill, which diseases.mjs asks
+  onPress("[data-sots-spare], [data-sots-air]:not([data-sots-air=expose])", onClick);
   // a hand at someone's throat takes the air at once, and gives it back
   const throttled = (/** @type {any} */ effect) => (effect.getFlag(MODULE_ID, "effect") === "strangled" && game.users?.activeGM?.isSelf ? effect.parent : null);
   Hooks.on("createActiveEffect", (/** @type {any} */ effect) => {

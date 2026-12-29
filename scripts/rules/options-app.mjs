@@ -10,11 +10,11 @@ import { openImporter } from "../importer/open.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 import { listOf, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
-import { FROM, journalOf, OPTION_HOOK, optionOn } from "./options.mjs";
+import { FROM, journalOf, OPTION_HOOK, optionOn } from "./option-on.mjs";
 import { itemsFor, readItems } from "./option-items.mjs";
 
-/** @typedef {import("./options.mjs").Option} Option */
-/** @typedef {import("./options.mjs").From} From */
+/** @typedef {import("./option-on.mjs").Option} Option */
+/** @typedef {import("./option-on.mjs").From} From */
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const ID = `${MODULE_ID}-options`;

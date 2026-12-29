@@ -22,7 +22,7 @@ import { MALUS, abilityName, abilityOf, actorOf, boughtPoint, goingCosts, isHero
 import { fieldPenalty } from "./field.mjs";
 import { answersFor, followTest, isFollowed, onFollowed } from "./follow.mjs";
 import { malusGives, malusOf, malusUsed, spendMalus } from "./malus.mjs";
-import { optionOn } from "./options.mjs";
+import { optionOn } from "./option-on.mjs";
 import { rulesValues } from "./rules.mjs";
 import { playersSee } from "./sees.mjs";
 import { boostChange, boostOf, setBoost } from "./boost.mjs";

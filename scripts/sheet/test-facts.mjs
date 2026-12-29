@@ -21,7 +21,7 @@ import { cureFor, lent, maneuverHelp, readyFor, spheresLent, usesOf, wornFor } f
 import { nameOf, rankOf } from "../rules/ranks.mjs";
 import { isBerserk, rageOf } from "../rules/frenzy.mjs";
 import { isCorruption } from "../rules/corruption.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { nowOf } from "../rules/effects.mjs";
 import { diceOf, manyDice } from "../rules/twice.mjs";
 import { watchNow } from "../rules/round-boost.mjs";
@@ -39,7 +39,7 @@ const t = words("Roll");
 const how = words("How");
 
 /**
- * @typedef {{difficulty?: number, help?: {bonus: number, raise: number, paid?: import("../rules/undo.mjs").Change[]}, disease?: boolean, resist?: boolean, noticed?: boolean, retry?: import("../rules/retry.mjs").Retry, spell?: {maneuver: string, point: string}, board?: boolean, menu?: any[], missing?: boolean, out?: boolean, typed?: Record<string, string>, on?: On, any?: import("./any-ability.mjs").Any, words?: string, pointless?: boolean, answered?: () => boolean}} TestOptions a Difficulty to offer instead, what the others in on it do to the test, whether it resists a disease, or anything that ails, the failed test it tries again, and the spell it casts: its words as the Maneuver, and its Corruption as the point picker names it; board: whether to open the window; menu: what else the window's menu offers; missing: nobody is targeted; out: the hero is defeated; typed: fields filled in as if by hand; on: what else it stands at; any: the window's own choice of ability; words: all a player is told of the Difficulty given, where the GM keeps the number; pointless: whether no Investigative point may go on it, as where a side has spent its one; answered: whether what asked for it has its answer, looked at again as the board is pressed
+ * @typedef {{difficulty?: number, help?: {bonus: number, raise: number, paid?: import("../rules/undo.mjs").Change[]}, disease?: boolean, resist?: boolean, noticed?: boolean, retry?: import("../rules/retry-note.mjs").Retry, spell?: {maneuver: string, point: string}, board?: boolean, menu?: any[], missing?: boolean, out?: boolean, typed?: Record<string, string>, on?: On, any?: import("./any-ability.mjs").Any, words?: string, pointless?: boolean, answered?: () => boolean}} TestOptions a Difficulty to offer instead, what the others in on it do to the test, whether it resists a disease, or anything that ails, the failed test it tries again, and the spell it casts: its words as the Maneuver, and its Corruption as the point picker names it; board: whether to open the window; menu: what else the window's menu offers; missing: nobody is targeted; out: the hero is defeated; typed: fields filled in as if by hand; on: what else it stands at; any: the window's own choice of ability; words: all a player is told of the Difficulty given, where the GM keeps the number; pointless: whether no Investigative point may go on it, as where a side has spent its one; answered: whether what asked for it has its answer, looked at again as the board is pressed
  */
 
 /** @typedef {{label: string, rows: import("./how-math.mjs").Row[], offers?: Record<string, {label: string, entries: import("../pick-math.mjs").Entry[]}>, says?: string, what?: import("./how-math.mjs").Row}} On what: what the test is for, a line on its card; values of whoever asks for the roll, each with a key of its own: a pick on the board like any other; offers: picks that start off; says: a line of its own on the board */

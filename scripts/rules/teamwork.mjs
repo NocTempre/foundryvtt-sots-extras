@@ -11,7 +11,7 @@ import { onRelay, relay } from "../relay.mjs";
 import { aidLasts } from "./fight-math.mjs";
 import { askedFor, bandNames, combatantOf, fight, thresholdAgainst } from "./field.mjs";
 import { within } from "./range-math.mjs";
-import { aroundOf, rangesOf } from "./range-moves.mjs";
+import { aroundOf, rangesOf } from "./ranges.mjs";
 import { rulesValues } from "./rules.mjs";
 import { isFoe } from "./sides.mjs";
 import { int } from "../numbers.mjs";

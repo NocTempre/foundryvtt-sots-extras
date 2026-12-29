@@ -118,7 +118,7 @@ export async function catching() {
  * The GM asks someone for the test not to catch a disease.
  * @param {any} actor
  */
-export async function expose(actor) {
+async function expose(actor) {
   const list = await catching();
   if (!game.user?.isGM || !actor || !list.length) return;
   const follow = (/** @type {HTMLFormElement} */ form) => {
@@ -246,6 +246,10 @@ export function registerDiseases() {
     await askLosses(heroes);
   });
   onPress("[data-sots-disease]", onClick);
+  // on the card of someone who breathed what they should not (hazards.mjs)
+  onPress("[data-sots-air=expose]", (_button, message) => {
+    if (game.user?.isGM) void expose(sync(String(message?.getFlag(MODULE_ID, "air")?.actor ?? "")));
+  });
   onCard((message, html) => {
     const card = /** @type {Card|undefined} */ (message.getFlag(MODULE_ID, FLAG));
     if (!card) return;

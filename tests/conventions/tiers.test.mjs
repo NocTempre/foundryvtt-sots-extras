@@ -14,7 +14,7 @@ const SCRIPTS = filesIn("scripts", ".mjs");
 /** Each way in to what waits, by the file that alone may load it. */
 const WAITS = { "scripts/importer/importer.mjs": "scripts/importer/open.mjs" };
 /** The most scripts that may import one another in a ring. It only goes down. */
-const RING = 78;
+const RING = 45;
 
 /** @type {Map<string, string[]>} the scripts each one imports as it loads */
 const imports = new Map(SCRIPTS.map((file) => [file, parse(file).statements.flatMap((s) => ((ts.isImportDeclaration(s) || ts.isExportDeclaration(s)) && s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier) ? [path.posix.join(path.posix.dirname(file), s.moduleSpecifier.text)] : [])).filter((f) => SCRIPTS.includes(f))]));

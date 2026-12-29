@@ -14,7 +14,7 @@ import { tagNumber } from "./fight-math.mjs";
 import { kindOf, nowOf, onNow, putOn, swap } from "./effects.mjs";
 import { fight } from "./field.mjs";
 import { followTest, onFollowed } from "./follow.mjs";
-import { optionOn } from "./options.mjs";
+import { optionOn } from "./option-on.mjs";
 import { change, tell } from "./undo.mjs";
 import { onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";

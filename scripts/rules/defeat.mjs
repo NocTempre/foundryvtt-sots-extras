@@ -18,7 +18,6 @@ import { isBout } from "./bout.mjs";
 import { BLEEDS, nowOf } from "./effects.mjs";
 import { combatantOf, fight } from "./field.mjs";
 import { isOut } from "./fight-math.mjs";
-import { takeBackRefresh } from "./refresh.mjs";
 import { myHero } from "./corruption.mjs";
 import { endsOf } from "./foe-ends.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
@@ -30,6 +29,11 @@ import { int, whole } from "../numbers.mjs";
 import { seenName } from "./sides.mjs";
 
 /** @typedef {"health"|"morale"} Track */
+
+/** @type {((actor: any) => Promise<void>)[]} */
+const risen = [];
+/** Says what else is taken back when a foe stands up again, each before the next look at it. */
+export const onRisen = (/** @type {(actor: any) => Promise<void>} */ then) => risen.push(then);
 
 const t = words("Defeat");
 /** The combatant's flag for a mark this module made: the track that made it. */
@@ -93,7 +97,7 @@ async function look(actor) {
   if (out && !c.defeated) await strike(c, out);
   else if (!out && c.getFlag(MODULE_ID, FELL)) {
     await strike(c, "");
-    await takeBackRefresh(c.actor);
+    for (const then of risen) await then(c.actor);
   }
 }
 

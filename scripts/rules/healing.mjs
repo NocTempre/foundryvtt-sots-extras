@@ -10,7 +10,7 @@
 import { heroes } from "../dashboard/table-heroes.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { roleOf } from "../sheet/abilities.mjs";
-import { optionOn } from "./options.mjs";
+import { optionOn } from "./option-on.mjs";
 import { payerOf, waysOf } from "./ranks.mjs";
 import { rulesValues } from "./rules.mjs";
 import { heroBands } from "./band-watch.mjs";

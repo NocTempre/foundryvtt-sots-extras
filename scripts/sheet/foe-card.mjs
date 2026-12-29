@@ -21,7 +21,7 @@ import { askTogether, isUp } from "../rules/initiative.mjs";
 import { onNow } from "../rules/effects.mjs";
 import { effectChoices } from "../rules/effect-form.mjs";
 import { inEffect } from "../rules/in-effect.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { malusOf } from "../rules/malus.mjs";
 import { boostsOn } from "../rules/boost.mjs";
 import { groupColor, placeOf } from "./ability-groups.mjs";

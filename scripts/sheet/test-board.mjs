@@ -15,7 +15,7 @@ import { signed } from "./how-math.mjs";
 import { bestBonus, bestPick } from "./best-thing.mjs";
 import { isCorruption } from "../rules/corruption.mjs";
 import { blindField } from "../rules/blind.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { WAYS } from "../rules/twice.mjs";
 import { lockHtml } from "../locks.mjs";
 import { toLoad } from "../rules/loading.mjs";

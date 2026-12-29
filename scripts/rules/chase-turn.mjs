@@ -13,7 +13,7 @@ import { MALUS, abilityOf, actorOf, boughtPoint, goingCosts, isHero, nameList, p
 import { ruleFor } from "./chase-rules.mjs";
 import { malusOf } from "./malus.mjs";
 import { endingOf, sumOf } from "./chase.mjs";
-import { optionOn } from "./options.mjs";
+import { optionOn } from "./option-on.mjs";
 import { rulesValues } from "./rules.mjs";
 import { paletteColor } from "./table-store.mjs";
 import { words } from "../text.mjs";

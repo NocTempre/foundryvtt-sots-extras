@@ -61,7 +61,7 @@ test.beforeAll(() => {
 
 test("an optional rule without its book is locked, and every one forced on breaks nothing", { tag: ["@antagonist.locks.3"] }, async ({ gm, player }) => {
   const all = await gm.evaluate(async () => {
-    const { FROM } = await import(new URL("/modules/sots-extras/scripts/rules/options.mjs", location.href).href);
+    const { FROM } = await import(new URL("/modules/sots-extras/scripts/rules/option-on.mjs", location.href).href);
     return Object.fromEntries(FROM.flatMap((/** @type {any} */ f) => f.options).map((/** @type {string} */ k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)]));
   });
   const kept = (/** @type {string} */ key) => gm.evaluate((k) => /** @type {any} */ (game).settings.get("sots-extras", k), key);

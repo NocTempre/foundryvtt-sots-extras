@@ -7,16 +7,17 @@ import { allegianceKey } from "../importer/allegiance.mjs";
 import { reputeWorn, waysOf } from "../rules/ranks.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { askWealth, payGrudge, wealthLeft } from "../rules/spending.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { getTable, paletteColor } from "../rules/table-store.mjs";
 import { change, tell } from "../rules/undo.mjs";
 import { roleOf } from "./abilities.mjs";
 import { abilityOf, itemColor } from "./ability-groups.mjs";
 import { sheetOf, wealthOf } from "./homes.mjs";
-import { LOW_KEY, OWN, levelsOf, paidOf, prefill, reached, reputeFrom, reputeOf, sumOf } from "./life-math.mjs";
+import { OWN, levelsOf, paidOf, prefill, reached, reputeFrom, reputeOf, sumOf } from "./life-math.mjs";
 import { owe, read, update } from "./lists.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { pipsHtml, ringedPips } from "./pips.mjs";
+import { reputeName } from "./repute.mjs";
 import { stackHtml } from "./stack.mjs";
 import { inTurn } from "./writes.mjs";
 import { onCard, onPress } from "../chat.mjs";
@@ -67,9 +68,6 @@ export function keepRepute(actor, now) {
   const { item, ...repute } = heroRepute(actor);
   return item ? change(item, { [`flags.${MODULE_ID}.reputeUsed`]: repute.most - now }) : change(actor, { [`${SHEET}.repute`]: { ...repute, now } });
 }
-
-/** Low Repute, as one of the things that may find a clue. */
-export const lowChoice = () => ({ value: LOW_KEY, label: reputeName("low") });
 
 /** The points of low Repute a hero has, to find a clue with. */
 export function lowRepute(/** @type {any} */ actor) {
@@ -133,7 +131,6 @@ const payColor = (actor, by) => {
 const payName = (/** @type {any} */ actor, /** @type {string} */ by) => (["free", "wealth", "ally"].includes(by) ? t(`Pays.${by}`) : (actor.items.get(by)?.name ?? t("Pays.gone")));
 
 const reputeColor = (/** @type {string} */ kind) => paletteColor(kind === "low" ? "enemy" : "ally");
-const reputeName = (/** @type {string} */ kind) => t(`Repute.${kind || "none"}`);
 
 /**
  * A pool that is spent from: its points, and the pile for those put down now.

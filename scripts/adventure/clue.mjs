@@ -8,7 +8,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityChoices } from "../sheet/ability-groups.mjs";
-import { lowChoice } from "../sheet/lifestyle.mjs";
+import { lowChoice } from "../sheet/repute.mjs";
 import { allegianceName, isUuid } from "./allegiances.mjs";
 import { words, startOf } from "../text.mjs";
 

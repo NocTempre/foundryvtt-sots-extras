@@ -14,7 +14,7 @@ import { MODULE_ID } from "./pack.mjs";
 import { seesFoe } from "../rules/sees.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { freeButtons, putsSays } from "./maneuver-effects.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { actorOf } from "./tracks.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
 import { drawBest } from "./best-thing.mjs";

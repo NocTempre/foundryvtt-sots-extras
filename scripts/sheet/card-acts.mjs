@@ -28,7 +28,7 @@ import { rulesValues } from "../rules/rules.mjs";
 import { ask, hitDamage } from "./rolls.mjs";
 import { boardHead } from "./board-parts.mjs";
 import { enemyFields, payEnemy, readEnemy } from "./enemy-point.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { answersFor, followTest, onFollowed } from "../rules/follow.mjs";
 import { reload } from "../rules/loading.mjs";
 

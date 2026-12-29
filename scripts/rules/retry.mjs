@@ -7,28 +7,14 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { rollTest } from "../sheet/rolls.mjs";
 import { leastToRetry } from "./retry-math.mjs";
+import { takeRetry } from "./retry-note.mjs";
 import { costOf } from "./cost.mjs";
 import { settling } from "./options.mjs";
 import { onCard, onPress } from "../chat.mjs";
 import { words } from "../text.mjs";
 
-/** @typedef {{typed: number|null, least: number}} Retry typed: the Difficulty as set, before bonuses and bands; null where the GM sets it. least: what this try had to spend */
-
 const FLAG = "retry";
 const t = words("Retry");
-
-/** @type {Map<string, Retry>} the tests that may be tried again, by ability, until their cards are made */
-const pending = new Map();
-
-/**
- * Says that the test about to be rolled may be tried again.
- * @param {string} uuid the ability
- * @param {Retry|null} retry null for one that may not
- */
-export function pendRetry(uuid, retry) {
-  if (retry) pending.set(uuid, retry);
-  else pending.delete(uuid);
-}
 
 const abilityOf = (/** @type {any} */ message) => /** @type {any} */ (foundry.utils.fromUuidSync(String(message?.system?.abilityUuid ?? "")));
 
@@ -66,9 +52,8 @@ async function onClick(button, message) {
 export function registerRetry() {
   Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => {
     const uuid = String(message.system?.abilityUuid ?? "");
-    const retry = message.type === "abilityTest" ? pending.get(uuid) : null;
+    const retry = message.type === "abilityTest" ? takeRetry(uuid) : null;
     if (!retry) return;
-    pending.delete(uuid);
     message.updateSource({ [`flags.${MODULE_ID}.${FLAG}`]: retry });
   });
   onCard((message, html) => {

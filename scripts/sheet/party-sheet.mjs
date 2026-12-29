@@ -19,7 +19,7 @@ import { pipsHtml } from "./pips.mjs";
 import { addFaction, dropFaction, factionsContext, FACTION_DRAG, moveFaction, onStepPoint } from "./party-factions.mjs";
 import { addPool, movePool, onPools, POOL_DRAG, poolsContext, typePool } from "./party-pools.mjs";
 import { claimSanctum, dropPlace, floorPlan, giveUpSanctum, moveSanctum, putPoints, sanctumContext, SANCTUM_DRAG, setGuest, setHere, stepPoints } from "./party-sanctum.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { askSanctum } from "../rules/sanctum.mjs";
 import { add, read, remove, update } from "./lists.mjs";
 import { grantedColors } from "./hero-view.mjs";

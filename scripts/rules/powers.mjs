@@ -1,5 +1,5 @@
 /**
- * What one-of-a-kind gear does on an attack's card (cards.mjs draws it). A
+ * What one-of-a-kind gear does on an attack's card (card-draw.mjs draws it). A
  * weapon says it with its tags, each with its number: Surge adds to a hit,
  * Own Health trades the wielder's for the target's, Holds keeps the target in
  * place for points of Sorcery, Chokes takes the target's air, Morale test shakes whoever is hit, Shatters
@@ -9,7 +9,10 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
-import { actorOf, current, hitTargets, hurt, outcome, trackTest, tracksOf } from "../sheet/cards.mjs";
+import { actorOf, current } from "../sheet/tracks.mjs";
+import { hitTargets, outcome } from "../sheet/card-hits.mjs";
+import { hurt, trackTest } from "../sheet/track-test.mjs";
+import { CARD, cardOf, noteCard, tracksOf } from "../sheet/card-store.mjs";
 import { lacksTrack } from "../sheet/layout.mjs";
 import { rollOf } from "../sheet/rolls.mjs";
 import { spentHtml } from "../sheet/buy.mjs";
@@ -31,7 +34,7 @@ import { onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int, FACES } from "../numbers.mjs";
 
-/** @typedef {import("../sheet/cards.mjs").Card} Card */
+/** @typedef {import("../sheet/card-store.mjs").Card} Card */
 /** @typedef {"health"|"morale"} Track */
 
 const t = words("Power");
@@ -40,7 +43,6 @@ const HOLDS = "holds";
 const HELD = "restrain";
 
 const attackerOf = (/** @type {any} */ message) => /** @type {any} */ (foundry.documents.ChatMessage.getSpeakerActor(message.speaker));
-const cardOf = (/** @type {any} */ message) => /** @type {Card|undefined} */ (message?.getFlag(MODULE_ID, "card"));
 const tagsOf = (/** @type {Card} */ card) => card.route?.tags ?? [];
 const weaponIn = (/** @type {any} */ message, /** @type {Card} */ card) => (card.weapon ? (attackerOf(message)?.items?.get(card.weapon) ?? null) : null);
 const shatters = (/** @type {any} */ item) => tagNumber([...(item.system?.tags ?? [])], "shatters");
@@ -107,7 +109,7 @@ async function takeOff(message, key) {
   const said = (/** @type {string} */ uuid) => uuid.startsWith("ChatMessage.") && /** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }))?.speaker?.actor === message.speaker?.actor;
   await revert({ changes: undo.changes.filter((c) => about(c.uuid)), made: (undo.made ?? []).filter((uuid) => about(uuid) || said(uuid)) });
   const ops = /** @type {any} */ (foundry).data.operators;
-  const path = `flags.${MODULE_ID}.card`;
+  const path = CARD;
   const [what, at] = [key.split("-", 1)[0], key.split("-", 2)[1] ?? ""];
   /** @type {Record<string, unknown>} */
   const update = { [`${path}.powers.${key}`]: new ops.ForcedDeletion() };
@@ -222,7 +224,7 @@ function render(message, html) {
  * @param {Did} did
  */
 async function keep(message, at, key, did) {
-  if (message.isOwner) await message.setFlag(MODULE_ID, "card", { powers: { [key]: did }, ...(did.say === "guard" ? { guard: { [at]: int(did.n) } } : {}) });
+  if (message.isOwner) await noteCard(message, { powers: { [key]: did }, ...(did.say === "guard" ? { guard: { [at]: int(did.n) } } : {}) });
   else await relay("power", { message: message.id, at, key, did });
 }
 
@@ -254,7 +256,7 @@ async function surge(message, card, weapon) {
     damage = { formula: `${damage.formula} + ${more}d6`, total: damage.total + got, crit: damage.crit ?? { formula: damage.formula, total: damage.total } };
   }
   changes.push(...(await useUp(weapon)));
-  await message.setFlag(MODULE_ID, "card", { surge: n, damage, ...(fury === undefined ? {} : { fury }), powers: { surge: { say: "surge", item: String(weapon.name), n, undo: { ...takeBack(card, /** @type {Damage} */ (damage)), changes, dice } } } });
+  await noteCard(message, { surge: n, damage, ...(fury === undefined ? {} : { fury }), powers: { surge: { say: "surge", item: String(weapon.name), n, undo: { ...takeBack(card, /** @type {Damage} */ (damage)), changes, dice } } } });
 }
 
 /**

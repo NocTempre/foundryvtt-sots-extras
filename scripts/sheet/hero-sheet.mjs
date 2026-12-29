@@ -45,7 +45,7 @@ import { RedrawsParts, showPages } from "./parts.mjs";
 import { noteOwn } from "./threshold.mjs";
 import { inTurn, KeepsTyping, saidOnly } from "./writes.mjs";
 import { MODULE_ID, PACK } from "./pack.mjs";
-import { damageModifierOf } from "./cards.mjs";
+import { damageModifierOf } from "./card-hits.mjs";
 import { boardAsked } from "./board.mjs";
 import { hideWeapon, pickPocket, rollDamage, rollTest, spendInvestigative, usePoints } from "./rolls.mjs";
 import { healWith } from "../rules/healing.mjs";

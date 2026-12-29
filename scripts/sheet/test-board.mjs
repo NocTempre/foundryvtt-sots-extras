@@ -6,7 +6,7 @@ import { putsFields } from "./maneuver-effects.mjs";
 import { hallRow } from "../rules/sanctum.mjs";
 import { wealthExtra } from "../rules/wealth-test.mjs";
 import { planned } from "./board.mjs";
-import { targetsNow } from "./cards.mjs";
+import { targetsNow } from "./card-store.mjs";
 import { groupOf, itemColor } from "./ability-groups.mjs";
 import { boardHead, damageRow, extra, extras, oddsBand, pointsRow, sumRow, switchField } from "./board-parts.mjs";
 import { drawPieces } from "./pieces.mjs";

@@ -4,7 +4,7 @@
 import { defaultRole } from "./abilities.mjs";
 import { boardAsked } from "./board.mjs";
 import { hitTracks } from "./layout.mjs";
-import { targetsNow } from "./cards.mjs";
+import { targetsNow } from "./card-store.mjs";
 import { howFlag } from "./how.mjs";
 import { damageRow, extra, extras } from "./board-parts.mjs";
 import { save, saveValue } from "./board-save.mjs";

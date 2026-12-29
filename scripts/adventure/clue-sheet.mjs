@@ -3,7 +3,7 @@
  */
 import { partyHeroes } from "../party.mjs";
 import { WithItemPen } from "../pen.mjs";
-import { trackName } from "../sheet/cards.mjs";
+import { trackName } from "../sheet/tracks.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { namePickLists } from "../sheet/pick-names.mjs";

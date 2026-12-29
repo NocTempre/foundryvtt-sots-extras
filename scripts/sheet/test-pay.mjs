@@ -5,7 +5,7 @@
 import { readPuts } from "./maneuver-effects.mjs";
 import { hallPays } from "../rules/sanctum.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { targetsNow } from "./cards.mjs";
+import { targetsNow } from "./card-store.mjs";
 import { readPieces } from "./pieces.mjs";
 import { finalOf, signed, split, sumLine } from "./how-math.mjs";
 import { spendLent, usesOf } from "../rules/worn.mjs";
@@ -255,7 +255,7 @@ export function meetsNow(at, { weapon, track, over }, got, paid) {
  * What the card of an attack is told of it.
  * @param {Facts} at
  * @param {Made} made
- * @returns {Parameters<typeof import("./cards.mjs").pendAttack>[1]}
+ * @returns {Parameters<typeof import("./card-store.mjs").pendAttack>[1]}
  */
 export function attackMade(at, { got, pick, paid, met, ready }) {
   const { weapon, track, sphere, ownSphere, aid } = pick;

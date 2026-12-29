@@ -28,7 +28,7 @@ import { wealthLeft } from "../rules/spending.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { roleOf } from "./abilities.mjs";
 import { boardAsked, plan } from "./board.mjs";
-import { pendAttack, targetsNow } from "./cards.mjs";
+import { pendAttack, targetsNow } from "./card-store.mjs";
 import { pendHow } from "./how.mjs";
 import { save } from "./board-save.mjs";
 import { addBest, tryWithBest } from "./best-thing.mjs";

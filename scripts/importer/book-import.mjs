@@ -24,6 +24,7 @@ import { addToLibrary, library, setSheetArt, SHEET_ART, sheetArt, upload } from 
 import { bookWord, changedRules, setBookRules, setTable } from "../rules/rules.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
 import { stateRows } from "../rules/effects.mjs";
+import { BOOKS, books } from "./imported.mjs";
 import { runOp } from "./register.mjs";
 import { fillStandIns, missingBooks } from "./stand-in.mjs";
 import { stampBook, workedOn } from "./take-out.mjs";
@@ -447,16 +448,4 @@ export async function noteImport(reg, worked, art, articles) {
     // with no word of what an earlier take-out left
     [reg.book.id]: { at: Date.now(), art, foes: actors.filter((a) => a.type === "npc" && !a.getFlag(MODULE_ID, "npc")).length + stored, heroes: actors.filter((a) => a.type === "pc").length, ...(articles ? { articles: [...new Set([...(had?.articles ?? []), ...articles])] } : {}) },
   });
-}
-
-/** The world setting that notes each book's last import, for the shelf. */
-export const BOOKS = "books";
-
-/** @returns {Record<string, {at: number, art: number, foes: number, heroes: number, articles?: string[], left?: number}>} left: how many documents, where it was taken out in part */
-export function books() {
-  try {
-    return /** @type {any} */ (game.settings?.get(MODULE_ID, BOOKS)) ?? {};
-  } catch {
-    return {};
-  }
 }

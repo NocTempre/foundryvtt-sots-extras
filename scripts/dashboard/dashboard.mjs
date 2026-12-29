@@ -49,6 +49,7 @@ import { FociHand } from "./foci-hand.mjs";
 import { placesSeen } from "./foci.mjs";
 import { handoutOf } from "../adventure/handouts.mjs";
 import { wire } from "../adventure/scene-edit.mjs";
+import { openImporter } from "../importer/open.mjs";
 import { RedrawsParts, showPages } from "../sheet/parts.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { setEffect } from "../rules/in-effect.mjs";
@@ -1258,8 +1259,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
 
   /** @this {DashboardApp} */
   static async #onImporter() {
-    const { ImporterApp } = await import("../importer/importer.mjs");
-    await (/** @type {any} */ (foundry.applications.instances.get("sots-extras-importer")) ?? new ImporterApp()).render({ force: true });
+    await openImporter();
   }
 
   /**

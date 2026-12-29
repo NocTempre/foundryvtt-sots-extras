@@ -6,6 +6,7 @@
  * until the scene ends (boost.mjs). A hero's player rolls on their own seat,
  * and the GM's writes down what came of it.
  */
+import { cardOf } from "../sheet/card-store.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { ability as registered } from "../sheet/abilities.mjs";
 import { read, update } from "../sheet/lists.mjs";
@@ -346,7 +347,7 @@ export const choose = (/** @type {string} */ id, /** @type {string} */ what) => 
 function rolledBy(/** @type {any} */ message, /** @type {any} */ actor) {
   const item = /** @type {any} */ (message.system?.abilityUuid ? foundry.utils.fromUuidSync(message.system.abilityUuid, { strict: false }) : null);
   if (item) return item.parent?.uuid === actor.uuid ? { name: item.name } : null;
-  const card = message.getFlag(MODULE_ID, "card");
+  const card = cardOf(message);
   if (card?.kind !== "attack" || foundry.documents.ChatMessage.getSpeakerActor(message.speaker)?.uuid !== actor.uuid) return null;
   return { name: card.name ?? registered(card.ability)?.name };
 }

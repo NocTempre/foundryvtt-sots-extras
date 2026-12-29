@@ -8,7 +8,7 @@
  * Difficulties are the item's own; being either is a temporary effect (effects.mjs).
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { current } from "../sheet/cards.mjs";
+import { current } from "../sheet/tracks.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { tagNumber } from "./fight-math.mjs";
 import { kindOf, nowOf, onNow, putOn, swap } from "./effects.mjs";

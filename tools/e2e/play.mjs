@@ -447,7 +447,10 @@ export async function fight(gm, player, heroName, n, { shots, bands }) {
     await attack.locator("[data-sots-apply=health]:not([data-plain])").click();
     await expect(attack.locator(".sots-card-done")).toBeVisible();
     // what its Armor left of the damage, which can be nothing
-    const took = await gm.evaluate((id) => Number(/** @type {any} */ (game).messages.get(id).getFlag("sots-extras", "card").applied["0-health"]), String(await attack.getAttribute("data-message-id")));
+    const said = async () => gm.evaluate((id) => /** @type {any} */ (game).messages.get(id).getFlag("sots-extras", "card").applied?.["0-health"], String(await attack.getAttribute("data-message-id")));
+    // the player's own screen can have it before the GM's
+    await expect.poll(said).toBeDefined();
+    const took = Number(await said());
     await expect.poll(health).toBe(Math.max(foe.least, foe.health - took));
     // one the hit felled is offered no turn: the GM gives it a point back, and it stands again with its tokens its own
     if ((await health()) <= 0) {

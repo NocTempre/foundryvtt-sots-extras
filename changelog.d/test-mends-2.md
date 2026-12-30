@@ -1,0 +1,1 @@
+- The smoke moves the pointer off the list of fighters before it puts a fight back, and three live tests wait for what they read.

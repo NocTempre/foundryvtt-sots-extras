@@ -241,9 +241,13 @@ test("two at once, two Parties, and an Undo pressed late", async ({ gm, player }
 
     // an award undone after some of it was used takes back what is left
     await open(gm);
+    const last = () => gm.evaluate(() => /** @type {any} */ (game).messages.contents.at(-1)?.id);
+    const before = await last();
     await tab(gm).locator("[data-do=solve][data-n='3']").click();
     await expect.poll(() => tokensNow(gm)).toBe(3);
-    const card = await gm.evaluate(() => /** @type {any} */ (game).messages.contents.at(-1).id);
+    // the award's card comes after its tokens
+    await expect.poll(last).not.toBe(before);
+    const card = await last();
     await tab(gm).locator("[data-do=step][data-step='-1']").click();
     await expect.poll(() => tokensNow(gm)).toBe(2);
     await gm.evaluate(() => {

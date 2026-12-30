@@ -237,7 +237,7 @@ async function ease(message, uuid) {
   const item = actor.items.get(String(id ?? ""));
   if (!item || int(item.system.pool) < 1) return;
   const at = cardOf(message)?.targets.findIndex((/** @type {any} */ x) => x.uuid === uuid) ?? -1;
-  await spendPoints(item, 1, { changes: [{ uuid: message.uuid, path: `${CARD}.eased.${at}`, was: 0, now: 1 }] });
+  await spendPoints(item, 1, { told: { text: t("EaseFor", { n: int(rulesValues().maneuverEase) }) }, changes: [{ uuid: message.uuid, path: `${CARD}.eased.${at}`, was: 0, now: 1 }] });
   await perform("ease", message, { uuid });
 }
 

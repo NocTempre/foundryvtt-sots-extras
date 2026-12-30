@@ -67,6 +67,8 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     await sheet.screenshot({ path: `${SHOTS}/stack-sheet.png` });
     // the sheet out of the way of what is under it
     const fold = (/** @type {string} */ how) => player.evaluate(([id, f]) => /** @type {any} */ (game).actors.get(id).sheet[f](), /** @type {const} */ ([ids.actors.hero, how]));
+    const size = () => sheet.evaluate((el) => ({ width: /** @type {HTMLElement} */ (el).offsetWidth, height: /** @type {HTMLElement} */ (el).offsetHeight }));
+    const full = await size();
     await fold("minimize");
     const card = player.locator(".sots-carousel .is-card");
     await expect(card.locator(".sots-pile i")).toHaveCount(2);
@@ -83,6 +85,8 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     await expect(beside.locator(".sots-pile i")).toHaveCount(2);
     await player.locator(".sots-hero-mini").first().screenshot({ path: `${SHOTS}/stack-small.png` });
     await fold("maximize");
+    // opened again it is as large as it was, so nothing under it shows through
+    await expect.poll(size, { message: `the sheet opened again: ${await sheet.evaluate((el) => `${el.getAttribute("class")} | ${el.getAttribute("style")}`)}` }).toEqual(full);
     was = await posted();
     await aimAt(player, ids.tokens.brute);
     await stack.locator(".sots-pile").click();
@@ -140,9 +144,23 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     await sheet.locator(".sots-row", { hasText: "Charm" }).locator(".sots-name").click();
     await expect.poll(() => pool("Charm")).toBe(1);
     await expect.poll(posted).toBe(was + 1);
-    const spent = player.locator("#sidebar .chat-message").last();
+    // by its own id: the last card is another one while a newer one comes and goes
+    const spentId = await player.evaluate(() => /** @type {any} */ (game).messages.contents.at(-1).id);
+    const spent = player.locator(`#sidebar .chat-message[data-message-id="${spentId}"]`);
     await spent.scrollIntoViewIfNeeded();
+    // the card says of what, and has a line for what it does
+    await expect(spent).toContainText("spends 1 point of Charm.");
+    await expect(spent).not.toContainText("Point spend");
     await spent.screenshot({ path: `${SHOTS}/spent.png` });
+    await spent.locator("input[type=text]").fill("The gate opens for us");
+    await spent.locator("input[type=text]").press("Enter");
+    await expect(gm.locator("#sidebar .chat-message").last().locator(".sots-told")).toContainText("The gate opens for us");
+    // so does one the system posts by itself
+    await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Charm").system.spendAbility(0), ids.actors.hero);
+    await expect.poll(posted).toBe(was + 2);
+    await expect(player.locator("#sidebar .chat-message").last()).toContainText("spends 0 points of Charm.");
+    await gm.evaluate(() => /** @type {any} */ (game).messages.contents.at(-1).delete());
+    await expect.poll(posted).toBe(was + 1);
     await undoLine(gm, spent);
     await expect.poll(() => pool("Charm")).toBe(2);
 

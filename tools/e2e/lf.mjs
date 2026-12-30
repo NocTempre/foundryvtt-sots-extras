@@ -352,6 +352,8 @@ export async function begin(gm, ...others) {
  * @param {string} tool
  */
 export async function rail(page, tool) {
+  // Foundry draws its scene tools again once a scene is up: a click before that can be lost. A world may have no scene on, so `ready` isn't asked for
+  await page.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas?.loading));
   const button = page.locator(`#scene-controls-tools [data-tool="${tool}"]`);
   const name = await page.evaluate((id) => Object.values(/** @type {any} */ (globalThis).ui.controls.controls).find((c) => c.name.startsWith("sots") && id in c.tools)?.name, tool);
   const group = page.locator(`#scene-controls [data-control="${name}"]`);

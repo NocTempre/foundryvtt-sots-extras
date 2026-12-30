@@ -14,19 +14,21 @@ import path from "node:path";
 import { expect, test } from "../fixtures.mjs";
 import { stageFight } from "../fight-stage.mjs";
 import { makeAdventure } from "../made.mjs";
-import { blocked } from "../seat.mjs";
+import { blocked, unnamed } from "../seat.mjs";
 import { NAME, OTHERS, WINDOWS, makeWindowDocs } from "../windows.mjs";
 import { keepIn } from "./keep-in.mjs";
 import { pressAll } from "./press.mjs";
+import { makeOccasions, startPursuit } from "./occasions.mjs";
 import { makeRich } from "./rich.mjs";
 import { OUT } from "./start.mjs";
 import { keepWorld, stopImport } from "./world.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{gm: import("../fixtures.mjs").Seat, player: import("../fixtures.mjs").Seat}} Seats */
+/** @typedef {{fight?: boolean, pursuit?: "chase"|"contest"}} Staged what goes on when a window opens: a fight, or a chase or contest; none where the adventure's first scene is up */
 /** @typedef {Awaited<ReturnType<typeof pressAll>> & {window: string, seat: string, from?: string}} Kept from: which run of the smoke it was pressed in */
 
-const EVERY = /** @type {Record<string, import("../windows.mjs").Opens & {fight?: boolean}>} */ ({ ...WINDOWS, ...OTHERS });
+const EVERY = /** @type {Record<string, import("../windows.mjs").Opens & Staged>} */ ({ ...WINDOWS, ...OTHERS });
 /** How long one window may take, and what is kept of that to end in good order. */
 const LONGEST = 1_800_000;
 const ENDING = 120_000;
@@ -83,10 +85,10 @@ async function wipe(/** @type {Seats} */ { gm, player }) {
  * one of everything (rich.mjs), a ghost, two foes, a party, an adventure of
  * two scenes with clues, and rules of our own.
  * @param {Seats} seats
- * @param {boolean} fight whether the fight goes on, or the adventure's first scene is up
+ * @param {Staged} on
  * @returns {Promise<{ids: import("../windows.mjs").Ids, back: () => Promise<string[]>}>} back: puts it all as it was made
  */
-async function stage(seats, fight) {
+async function stage(seats, { fight = false, pursuit }) {
   const [gm, player] = [seats.gm.page, seats.player.page];
   await wipe(seats);
   const { actors } = await stageFight(gm, player, NAME, [
@@ -111,11 +113,13 @@ async function stage(seats, fight) {
     await g.settings.set("sots-extras", "party", party.id);
     await party.setFlag("sots-extras", "pools", [{ id: "refresh", value: 3, max: 6 }]);
   }, /** @type {const} */ ([actors.hero, actors.other]));
+  /** @type {string[]} */
+  let scenes = [];
   if (!fight) {
-    const { scenes } = await makeAdventure(gm, `${NAME} adventure`, [
+    ({ scenes } = await makeAdventure(gm, `${NAME} adventure`, [
       { n: 1, title: "Example quay", clues: [{ key: "one", ability: "vigilance" }, { key: "two" }] },
       { n: 2, title: "Example market", clues: [{ key: "three" }] },
-    ]);
+    ]));
     await gm.evaluate(async (id) => {
       const g = /** @type {any} */ (game);
       for (const c of g.combats.contents) await c.delete();
@@ -127,9 +131,21 @@ async function stage(seats, fight) {
     for (const page of [gm, player]) await page.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, scenes[0]);
   }
   await makeRich(gm, { hero: actors.hero, other: actors.other });
+  await makeOccasions(gm, { hero: actors.hero, other: actors.other, foe: actors.foe, second: actors.second }, scenes);
+  if (pursuit) await startPursuit(gm, pursuit);
   await gm.waitForTimeout(500);
   return { ids: { hero: actors.hero, foe: actors.foe }, back: await keepWorld(gm, player) };
 }
+
+/** Puts a seat's own view back, which no document keeps: the stage, the drawer it opens with, and the module's first group of tools. */
+const lookAnew = (/** @type {Page} */ page) => page.evaluate(async () => {
+  const g = /** @type {any} */ (game);
+  const screen = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
+  await screen?.setView("stage");
+  const pane = g.user.isGM && !g.combat?.started ? "clues" : "";
+  if (screen && screen.pane !== pane) await screen.togglePane(pane);
+  await /** @type {any} */ (globalThis).ui.controls.activate({ control: "sotsScreen", tool: "stage" });
+});
 
 const kept = () => fs.readdirSync(OUT).filter((f) => f.endsWith(".json")).map((f) => /** @type {Kept} */ (JSON.parse(fs.readFileSync(path.join(OUT, f), "utf8"))));
 
@@ -158,7 +174,7 @@ function report(/** @type {Kept[]} */ runs) {
   const bad = rows.filter((p) => p.said.length);
   const table = (/** @type {typeof rows} */ list) => ["| Window | On | Button | Mouse | Console |", "| --- | --- | --- | --- | --- |", ...list.map((p) => `| ${[p.from, p.on, p.button, p.byMouse ? p.how : `${p.how}, covered`, p.said.join("; ") || "clean"].map(cell).join(" | ")} |`)];
   const list = (/** @type {string} */ title, /** @type {string[]} */ lines) => [`## ${title}: ${lines.length}`, "", ...lines.map((l) => `- ${cell(l)}`), ""];
-  fs.writeFileSync(path.join(OUT, "report.md"), [
+  fs.writeFileSync(path.join(OUT, "report.md"), unnamed([
     "# Every button pressed", "", `${rows.length} presses on ${new Set(rows.map((p) => p.on)).size} windows, cards and menus; ${bad.length} said something.`, "",
     "## What the console said", "", ...table(bad), "",
     ...list("Said while a window opened or closed", runs.flatMap((r) => r.said.map((s) => `${r.window}, ${r.seat}: ${s}`))),
@@ -167,10 +183,10 @@ function report(/** @type {Kept[]} */ runs) {
     ...list("Still to press when it was last written", runs.flatMap((r) => r.waiting.map((s) => `${r.window}, ${r.seat}: ${s}`))),
     ...list("Only ever greyed out", runs.flatMap((r) => r.greyed.map((s) => `${r.window}, ${r.seat}: ${s}`))),
     "## Every press", "", ...table(rows), "",
-  ].join("\n"));
+  ].join("\n")));
 }
 
-for (const [window, { open, is = [], player, fight = false }] of Object.entries(EVERY)) {
+for (const [window, { open, is = [], player, fight, pursuit }] of Object.entries(EVERY)) {
   for (const who of /** @type {("gm"|"player")[]} */ (player ? ["gm", "player"] : ["gm"])) {
     test(`every button: ${window}, as the ${who === "gm" ? "GM" : "player"}`, async ({ seats }) => {
       test.setTimeout(LONGEST);
@@ -180,7 +196,7 @@ for (const [window, { open, is = [], player, fight = false }] of Object.entries(
       const file = path.join(OUT, `${window}-${who}`);
       fs.rmSync(`${file}.log`, { force: true });
       const log = (/** @type {string} */ line) => {
-        fs.appendFileSync(`${file}.log`, `${line}\n`);
+        fs.appendFileSync(`${file}.log`, `${unnamed(line)}\n`);
       };
       const free = Object.values(seats).map((s) => keepIn(s, log));
       const elsewhere = new Set(Object.values(EVERY).flatMap((w) => w.is ?? []).filter((cls) => !is.includes(cls)));
@@ -189,10 +205,10 @@ for (const [window, { open, is = [], player, fight = false }] of Object.entries(
       const own = is.filter((cls) => !before.has(cls));
       const pressed = kept().filter((r) => r.seat === who && r.from === process.env.SMOKE_FROM).flatMap((r) => r.done).filter((id) => !own.includes(id.split(/[ |]/u)[1] ?? ""));
       try {
-        const world = { now: await stage(seats, fight) };
+        const world = { now: await stage(seats, { fight, pursuit }) };
         let shots = 0;
         const keep = (/** @type {Awaited<ReturnType<typeof pressAll>>} */ sofar) => {
-          fs.writeFileSync(`${file}.json`, JSON.stringify({ window, seat: who, from: process.env.SMOKE_FROM, ...sofar }));
+          fs.writeFileSync(`${file}.json`, unnamed(JSON.stringify({ window, seat: who, from: process.env.SMOKE_FROM, ...sofar })));
           report(kept());
         };
         let n = 0;
@@ -209,8 +225,9 @@ for (const [window, { open, is = [], player, fight = false }] of Object.entries(
             const left = await world.now.back().catch((/** @type {unknown} */ error) => [String(error).split("\n")[0] ?? ""]);
             if (left.length) {
               log(`made anew, since this did not go back: ${left.join(", ")}`);
-              Object.assign(world, { now: await stage(seats, fight) });
+              Object.assign(world, { now: await stage(seats, { fight, pursuit }) });
             }
+            await lookAnew(seat.page);
             await seat.page.evaluate(open, world.now.ids);
             log(`put back and opened in ${Date.now() - start} ms`);
           },

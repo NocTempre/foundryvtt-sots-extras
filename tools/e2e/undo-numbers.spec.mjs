@@ -51,8 +51,8 @@ for (const [how, n] of /** @type {const} */ ([["a track per Hero", 1], ["coming 
       if (n === 2) for (const nth of ["1", "2"]) await expect(gm.locator("#sots-extras-carousel .sots-carousel-turn", { hasText: new RegExp(`Late\\s*${nth}`, "u") })).toBeVisible();
       await expect(gm.locator(`#sots-extras-carousel .is-card[data-combatant-id="${ids.turns.hero}"]`)).toBeVisible();
 
-      // the GM opens the foe's card in the fight and picks its cover there
-      await gm.locator(`#sots-extras-carousel .sots-carousel-turn[data-combatant-id="${turn}"]`).click();
+      // the GM opens the foe's card by its picture, as the middle of a small portrait may be a button of its own, and picks its cover there
+      await gm.locator(`#sots-extras-carousel .sots-carousel-turn[data-combatant-id="${turn}"] .sots-carousel-face`).click();
       await gm.locator(`#sots-extras-carousel .is-card[data-combatant-id="${turn}"] [data-field=cover][data-track=health]`).selectOption("3");
       await expect.poll(stands).toEqual({ linked: false, sheet: [7, 7, 1], token: [most, most, 3] });
 

@@ -346,6 +346,8 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
       await this.inspect(source);
       await this.#inspection.only(article);
       await this.render();
+      // closed while the article was read
+      if (!this.rendered) return;
       this.element.querySelector(".sots-importer-item.is-on")?.scrollIntoView({ block: "center" });
       return;
     }

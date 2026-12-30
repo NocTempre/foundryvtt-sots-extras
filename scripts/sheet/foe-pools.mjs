@@ -12,8 +12,8 @@ import { paletteColor } from "../rules/table-store.mjs";
 import { spendPool } from "../rules/malus.mjs";
 import { comesTo, eachMakes, usedOf } from "../rules/malus-math.mjs";
 import { change } from "../rules/undo.mjs";
-import { boostChange, boostsOn } from "../rules/boost.mjs";
-import { changeEffect } from "../rules/effects.mjs";
+import { boostsOn } from "../rules/boost.mjs";
+import { changeEffect, notedEffects } from "../rules/effects.mjs";
 import { esc, words } from "../text.mjs";
 
 const t = words("Roll");
@@ -68,21 +68,20 @@ const poolWorth = (pool, kind) => (pool.key ? 1 : eachMakes(kind, rulesValues())
  * @param {any} actor
  * @param {Partial<Record<string, string>>} got
  * @param {"attack"|"general"} kind
- * @returns {Promise<{spent: number, paid: import("../rules/undo.mjs").Change[]}>} spent: what the points add
+ * @returns {Promise<{spent: number, paid: import("../rules/undo.mjs").Did}>} spent: what the points add
  */
 export async function payPool(actor, got, kind, ability = "") {
   const pool = payable(actor, kind, ability).find((p) => p.id === got.pool);
   // what buys nothing stays in the pool
   const spent = pool ? usedOf(Math.min(pool.value, Number(got.spend) || 0), poolWorth(pool, kind)) : 0;
-  if (!pool || !spent) return { spent: 0, paid: [] };
+  if (!pool || !spent) return { spent: 0, paid: {} };
   if (pool.item) {
     const paid = await inTurn(pool.item, () => change(pool.item, { "system.pool": Math.max(0, Number(pool.item.system.pool) - spent) }));
-    return { spent: comesTo(spent, 1), paid };
+    return { spent: comesTo(spent, 1), paid: { changes: paid } };
   }
   if (pool.boost) {
-    await changeEffect(actor, pool.id, pool.value - spent);
-    return { spent: comesTo(spent, 1), paid: [boostChange(actor, pool.key, { was: pool.value, now: pool.value - spent })] };
+    return { spent: comesTo(spent, 1), paid: await notedEffects(actor, () => changeEffect(actor, pool.id, pool.value - spent)) };
   }
   const { n, changes } = await spendPool(actor, pool.id, spent);
-  return { spent: comesTo(n, poolWorth(pool, kind)), paid: changes };
+  return { spent: comesTo(n, poolWorth(pool, kind)), paid: { changes } };
 }

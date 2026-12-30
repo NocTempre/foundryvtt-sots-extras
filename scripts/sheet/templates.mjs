@@ -14,7 +14,7 @@ import { add, read } from "./lists.mjs";
 import { ranksIn, sidesIn } from "./template-text.mjs";
 import { factionLink } from "./factions.mjs";
 import { getTable } from "../rules/table-store.mjs";
-import { change, tell } from "../rules/undo.mjs";
+import { change, tell, changeItems } from "../rules/undo.mjs";
 import { esc, words } from "../text.mjs";
 
 const t = words("Homes.Template");
@@ -44,10 +44,7 @@ export async function startFrom(actor, name) {
     known.add(key);
     return { "_id": i.id, "system.rating": of.get(key) ?? 0, "system.pool": of.get(key) ?? 0 };
   });
-  // every rank changes in one write; each is noted before it, to put back
-  /** @type {import("../rules/undo.mjs").Change[]} */
-  const changes = updates.flatMap(({ _id, ...u }) => Object.entries(u).map(([path, now]) => ({ uuid: String(actor.items.get(_id).uuid), path, was: foundry.utils.getProperty(actor.items.get(_id).toObject(), path), now }))).filter((c) => c.was !== c.now);
-  await actor.updateEmbeddedDocuments("Item", updates);
+  const changes = await changeItems(actor, updates);
   const allegiances = sides.reduce((list, s) => add("allegiances", list, foundry.utils.randomID(), { ...s, pool: s.rating, unranked: 0, uuid: factionLink(s.name) }), /** @type {any[]} */ ([]));
   changes.push(...(await change(actor, { [`flags.${MODULE_ID}.sheet.allegiances`]: allegiances })));
   // the template's name stands for a Profession only where none was picked

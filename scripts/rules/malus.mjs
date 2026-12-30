@@ -9,7 +9,7 @@ import { read, update } from "../sheet/lists.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { comesTo, eachMakes, usedOf } from "./malus-math.mjs";
 import { rulesValues } from "./rules.mjs";
-import { rowChange } from "./undo.mjs";
+import { change } from "./undo.mjs";
 
 const PATH = `flags.${MODULE_ID}.foe.pools`;
 const poolsOf = (/** @type {any} */ actor) => actor?.getFlag(MODULE_ID, "foe")?.pools;
@@ -40,9 +40,9 @@ export const malusUsed = (n, kind) => usedOf(n, eachMakes(kind, rulesValues()));
 /**
  * Changes a foe's list of pools, after any change before it is saved.
  * @param {any} actor
- * @param {(pools: any[]) => any[]} change
+ * @param {(pools: any[]) => any[]} next
  */
-export const editPools = (actor, change) => inTurn(actor, () => actor.update({ [PATH]: change(poolsOf(actor)) }));
+export const editPools = (actor, next) => inTurn(actor, () => actor.update({ [PATH]: next(poolsOf(actor)) }));
 
 /**
  * Moves the points of one pool; nothing where it is gone.
@@ -55,8 +55,7 @@ const move = (actor, id, how) => inTurn(actor, async () => {
   const pool = read("pools", poolsOf(actor)).find((p) => p.id === id);
   const now = pool ? after({ value: pool.value, min: 0, max: pool.max }, how) : 0;
   if (!pool || now === pool.value) return { n: 0, changes: [] };
-  await actor.update({ [PATH]: update("pools", poolsOf(actor), id, { value: now }) });
-  return { n: Math.abs(now - pool.value), changes: [rowChange(actor, PATH, id, "value", { was: pool.value, now })] };
+  return { n: Math.abs(now - pool.value), changes: await change(actor, { [PATH]: update("pools", poolsOf(actor), id, { value: now }) }) };
 });
 
 /** Takes points out of a pool, never more than are there. */

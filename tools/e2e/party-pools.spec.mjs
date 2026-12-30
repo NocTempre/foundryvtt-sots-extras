@@ -239,7 +239,7 @@ test("two at once, two Parties, and an Undo pressed late", async ({ gm, player }
     await gm.waitForTimeout(500);
     expect([await points(), await tokensNow(gm)]).toEqual([3, 0]);
 
-    // an award undone after some of it was used takes back what is left
+    // an award undone after some of it was used leaves the stack as before it
     await open(gm);
     const last = () => gm.evaluate(() => /** @type {any} */ (game).messages.contents.at(-1)?.id);
     const before = await last();

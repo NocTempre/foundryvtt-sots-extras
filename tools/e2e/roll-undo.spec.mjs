@@ -55,21 +55,21 @@ test("a roll's points go back where they came from, once", async ({ gm, player }
     const card = await latest(player);
     const fell = await total(card);
     await card.screenshot({ path: `${SHOTS}/before.png` });
-    // spent again meanwhile: only this roll's own three come back
+    // spent again meanwhile: the pool is what it was before the roll
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Athletics").update({ "system.pool": 4 }), ids.actors.hero);
     await undoLine(gm, card, "Undo the points");
     await expect(card).toContainText("The points are back; the roll stays.");
     await card.screenshot({ path: `${SHOTS}/after.png` });
-    expect(await pool("Athletics")).toBe(7);
+    expect(await pool("Athletics")).toBe(8);
     expect(await total(card)).toBe(fell);
     await expect(card.getByRole("button", { name: "Undo the points" })).toHaveCount(0);
 
-    // that roll deleted gives nothing twice; one with its points still spent gives them back, no higher than the rating
+    // that roll deleted gives nothing twice; one with its points still spent puts the pool back to before it
     await gm.evaluate((id) => /** @type {any} */ (game).messages.get(id).delete(), await card.getAttribute("data-message-id"));
     await open("Athletics");
     await dialog.locator("[name=spend]").fill("2");
     await go();
-    await expect.poll(() => pool("Athletics")).toBe(5);
+    await expect.poll(() => pool("Athletics")).toBe(6);
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Athletics").update({ "system.pool": 7 }), ids.actors.hero);
     const gone = await (await latest(player)).getAttribute("data-message-id");
     await gm.evaluate((id) => /** @type {any} */ (game).messages.get(id).delete(), gone);
@@ -147,7 +147,7 @@ test("a roll's points go back where they came from, once", async ({ gm, player }
   }
 });
 
-test("points that pay for something come back with it, until it has been used", async ({ gm, player }) => {
+test("points that pay for something come back with it, used or not", async ({ gm, player }) => {
   const track = { min: -12, value: 30, max: 30 };
   const ids = await stageFight(gm, player, "sots-extras refund buys", [
     { key: "hero", name: "Hero", type: "pc", own: true, abilities: { "Corruption": 6, "Forgotten Lore": 4 } },
@@ -201,7 +201,7 @@ test("points that pay for something come back with it, until it has been used", 
     await expect.poll(glyph).toEqual([]);
     await expect.poll(() => pool("Corruption")).toBe(6);
 
-    // a ward goes while nobody has drawn on it, and stays paid for once someone has
+    // a ward goes, whether anybody has drawn on it since or not
     const weave = async () => {
       await player.evaluate(async (id) => {
         const { weaveWard } = await import(new URL("/modules/sots-extras/scripts/rules/weave.mjs", location.href).href);
@@ -218,12 +218,12 @@ test("points that pay for something come back with it, until it has been used", 
     await weave();
     await gm.evaluate(async (id) => {
       const { drawOn } = await import(new URL("/modules/sots-extras/scripts/rules/wards.mjs", location.href).href);
-      await drawOn(Object.keys(/** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "wards"))[0], -1);
+      await drawOn(Object.keys(/** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "wards"))[0]);
     }, ids.actors.hero);
+    await expect.poll(wards).toEqual([1]);
     await undo();
-    await expect(gm.locator("#notifications")).toContainText("has been used since");
-    expect(await pool("Forgotten Lore")).toBe(3);
-    expect(await wards()).toEqual([1]);
+    await expect.poll(wards).toEqual([]);
+    await expect.poll(() => pool("Forgotten Lore")).toBe(4);
   } finally {
     await strikeFight(gm, player, ids);
   }

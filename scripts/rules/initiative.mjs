@@ -13,6 +13,7 @@
  * turn; where the GM has no such screen open, or the ranges no names, with a
  * card to give it from.
  */
+import { noted } from "./undo.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { GM, onRelay, relay } from "../relay.mjs";
 import { bandNames, combatantOf } from "./field.mjs";
@@ -140,14 +141,9 @@ const passing = new Set();
  * the order, for that one alone and not for those it acts with. The next round
  * knows nothing of it.
  * @param {any} combatant one this user may write
- * @returns {Promise<import("./undo.mjs").Change[]>} for the Undo of the line that says so, which holds until that turn is taken
+ * @returns {Promise<import("./undo.mjs").Change[]>} for the Undo of the line that says so
  */
-export async function secondTurn(combatant) {
-  const turns = () => foundry.utils.deepClone(combatant.toObject().system.turnInfo);
-  const was = turns();
-  await combatant.system.addPassingTurn();
-  return [{ uuid: String(combatant.uuid), path: "system.turnInfo", was, now: turns() }];
-}
+export const secondTurn = (combatant) => noted(combatant, ["system.turnInfo"], () => combatant.system.addPassingTurn());
 
 /**
  * The card for a turn: who has it and whom it can go to.

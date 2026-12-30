@@ -75,10 +75,10 @@ test("a heal is typed over, says its working, and is undone", async ({ gm, playe
     const line = player.locator("#sidebar .chat-message", { hasText: HERO }).last();
     await expect(line).toContainText("Changed to 5");
     await line.screenshot({ path: `${SHOTS}/heal-line.png` });
-    // hurt since: the undo gives back only what the heal gave
+    // hurt since: the undo puts Health back to where it was before the heal
     await gm.evaluate(([a, i]) => /** @type {any} */ (game).actors.get(a).items.get(i).update({ "system.pool": 7 }).then(() => undefined), /** @type {const} */ ([ids.hero, ids.health]));
     await undoLine(gm, line);
-    await expect.poll(() => pool(gm, ids.hero, ids.health)).toBe(2);
+    await expect.poll(() => pool(gm, ids.hero, ids.health)).toBe(4);
     await expect.poll(() => pool(gm, ids.hero, "Bind Wounds")).toBe(4);
     await expect(line).toContainText("Undone.");
     await expect(line.getByRole("button", { name: "Undo" })).toHaveCount(0);
@@ -87,20 +87,20 @@ test("a heal is typed over, says its working, and is undone", async ({ gm, playe
   }
 });
 
-test("an undo leaves alone what has changed since", async ({ gm }) => {
+test("an undo puts back what it changed, whatever came since, and nothing else", async ({ gm }) => {
   const ids = await people(gm);
   try {
     await gm.evaluate(async (id) => {
       const { change, tell } = await import(new URL("/modules/sots-extras/scripts/rules/undo.mjs", location.href).href);
       const a = /** @type {any} */ (game).actors.get(id);
       await tell(a, "<p>said</p>", { changes: await change(a, { "flags.sots-extras.foe.tagline": "one", "flags.sots-extras.foe.danger": "two" }) });
-      await a.update({ "flags.sots-extras.foe.tagline": "by hand" });
+      await a.update({ "flags.sots-extras.foe.tagline": "by hand", "flags.sots-extras.foe.habit": "later" });
     }, ids.foe);
     await chat(gm);
     const line = gm.locator("#sidebar .chat-message", { hasText: FOE }).last();
     await line.getByRole("button", { name: "Undo" }).click();
-    await expect(line).toContainText(`but for what has changed since: ${FOE}`);
-    expect(await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "foe"), ids.foe)).toEqual({ tagline: "by hand" });
+    await expect(line).toContainText("Undone.");
+    expect(await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "foe"), ids.foe)).toEqual({ habit: "later" });
   } finally {
     await clean(gm);
   }

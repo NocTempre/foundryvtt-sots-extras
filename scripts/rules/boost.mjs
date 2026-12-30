@@ -5,7 +5,7 @@
  * tests of that ability spend it.
  */
 import { forOne } from "./effect-form.mjs";
-import { changeEffect, effectsOn, kindOf, numberOf, putOn } from "./effects.mjs";
+import { changeEffect, effectsOn, kindOf, notedEffects, numberOf, putOn } from "./effects.mjs";
 import { NOW } from "./effect-math.mjs";
 
 const PATH = `${NOW}.boost.`;
@@ -26,8 +26,11 @@ export const boostOf = (/** @type {any} */ actor, /** @type {string} */ key) => 
  * @param {any} actor
  * @param {string} key
  * @param {number} n
+ * @returns {Promise<import("./effects.mjs").Swap>} for an Undo
  */
-export async function setBoost(actor, key, n) {
+export const setBoost = (actor, key, n) => notedEffects(actor, () => writeBoost(actor, key, n));
+
+async function writeBoost(/** @type {any} */ actor, /** @type {string} */ key, /** @type {number} */ n) {
   const on = boostsOn(actor).filter((b) => b.key === key);
   // one put on by hand may stand beside the module's: what goes comes off one after the other
   let less = on.reduce((sum, b) => sum + b.n, 0) - Math.max(0, n);
@@ -45,12 +48,3 @@ export async function setBoost(actor, key, n) {
   const one = ready && forOne(ready, actor, { of: key });
   if (one) await putOn(actor, one);
 }
-
-/**
- * What a boost changed by, for an Undo.
- * @param {any} actor
- * @param {string} key
- * @param {{was: number, now: number}} n
- * @returns {import("./undo.mjs").Change}
- */
-export const boostChange = (actor, key, { was, now }) => ({ uuid: String(actor.uuid), path: "", boost: key, was, now });

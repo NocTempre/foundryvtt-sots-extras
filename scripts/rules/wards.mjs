@@ -20,7 +20,7 @@ import { OVER, putOn } from "./effects.mjs";
 import { heroesHere } from "../party.mjs";
 import { followTest, onFollowed } from "./follow.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
-import { sync, tell } from "./undo.mjs";
+import { change, sync, tell } from "./undo.mjs";
 import { rulesValues } from "./rules.mjs";
 import { onCard, onPress, redrawCards } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
@@ -97,20 +97,17 @@ async function foresee() {
 /** @typedef {{id: string, name: string, img: string, at: number, ours: boolean}} Near someone a ward could cover: id: their actor's uuid; at: the band they stand in from who weaves it, 0 where nobody set one */
 
 /**
- * Draws on a ward once, or gives a use back; on the GM's client.
+ * Draws on a ward once; on the GM's client.
  * @param {string} id
- * @param {number} by how many uses it gains, -1 for one drawn
- * @returns {Promise<boolean>} whether it had one to give
+ * @returns {Promise<import("./undo.mjs").Change[]|null>} for an Undo; null when it had no use to give
  */
-export async function drawOn(id, by) {
+export async function drawOn(id) {
   const holder = [...wovers()].find((a) => kept(a)[id]);
-  if (!holder) return false;
+  if (!holder) return null;
   // two hits at once draw one after the other
-  return inTurn(holder, async () => {
-    const left = int(kept(holder)[id]?.left) + by;
-    if (left < 0) return false;
-    await write({ kind: "left", id, n: left });
-    return true;
+  return inTurn(holder, () => {
+    const left = int(kept(holder)[id]?.left);
+    return left > 0 ? change(holder, { [`flags.${MODULE_ID}.${FLAG}.${id}.left`]: left - 1 }) : null;
   });
 }
 

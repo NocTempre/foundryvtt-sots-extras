@@ -114,9 +114,8 @@
     "n": 16,
     "kind": "breaks",
     "case": "Undoing a saved change from the chat card wipes out what was changed by hand since, or works twice.",
-    "state": "flaw",
-    "test": "tools/e2e/antagonist-rolls.spec.mjs",
-    "failed": "expected \"but for what has changed since\", received \"Undone.\" (one test for cases 6, 16; it stops at this, its first check)"
+    "state": "declined",
+    "reason": "The owner's ruling, 2026-12-30: an Undo stores what was there before that one action and puts it back, whatever came since. Once only: the done flag. tools/e2e/antagonist-rolls.spec.mjs shows both."
   },
   {
     "n": 17,

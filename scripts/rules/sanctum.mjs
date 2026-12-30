@@ -178,7 +178,7 @@ export function claimLimits(count, back) {
 /** Asks the GM's client for a change to the sanctum. */
 export const askSanctum = (/** @type {any} */ party, /** @type {string} */ act, /** @type {Record<string, unknown>} */ data = {}) => relay(SANCTUM, { ...data, act, party: party.uuid });
 
-const say = (/** @type {any} */ party, /** @type {string} */ key, /** @type {Record<string, any>} */ data, /** @type {Change[]} */ changes) => tell(party, `<p>${esc(t(key, data))}</p>`, { changes, whole: true });
+const say = (/** @type {any} */ party, /** @type {string} */ key, /** @type {Record<string, any>} */ data, /** @type {Change[]} */ changes) => tell(party, `<p>${esc(t(key, data))}</p>`, { changes });
 
 /**
  * What each hero pays towards a sanctum; null, with a word to whoever asks, where one of them has too little.

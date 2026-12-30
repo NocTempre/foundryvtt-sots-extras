@@ -26,8 +26,8 @@
     "n": 4,
     "kind": "breaks",
     "case": "Undoing an older card puts back the old total and wipes out everything that happened after it.",
-    "state": "holds",
-    "tried": "By reading: undo.mjs valueBack takes a number back by its difference, putBack stops at undo.done, mayUndo is the GM alone, and the drop goes through band-watch.mjs onFall. tools/e2e/roll-undo.spec.mjs shows once-only for a roll's points; no live test undoes a heal out of order."
+    "state": "declined",
+    "reason": "The owner's ruling, 2026-12-30: an Undo stores what was there before that one action and puts it back, whatever came since. tools/e2e/integration/effects.spec.mjs shows it for a heal, tools/e2e/track-undo.spec.mjs for a hit."
   },
   {
     "n": 5,

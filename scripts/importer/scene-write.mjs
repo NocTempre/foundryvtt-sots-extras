@@ -7,7 +7,7 @@ import { CLUE, clueName, cluesOf, finderName, keyOf } from "../adventure/clue.mj
 import { links, kindOf } from "../adventure/scene-flag.mjs";
 import { montagePick } from "../adventure/montage-math.mjs";
 import { words } from "../text.mjs";
-import { folderFor, sceneDocs } from "../adventure/scenes.mjs";
+import { folderFor, foldersFor, sceneDocs } from "../adventure/scenes.mjs";
 
 /** @typedef {import("../adventure/scenes.mjs").SceneFlag} SceneFlag */
 
@@ -84,8 +84,9 @@ export async function writeScenes(book, journal, typed, skip, keeper = new Keepe
   const clues = [];
   /** @type {import("./keep.mjs").Bring[]} */
   const scenes = [];
-  for (const s of typed) {
-    const clueFolder = await folderFor("Item", book.id, s.title, { scene: s.n, parent: clueRoot, kind: "clues" });
+  const clueFolders = await foldersFor("Item", book.id, typed.map((s) => ({ name: s.title, scene: s.n, parent: clueRoot, kind: "clues" })));
+  for (const [i, s] of typed.entries()) {
+    const clueFolder = clueFolders[i];
     for (const c of s.sections.flatMap((/** @type {any} */ x) => x.clues).filter((/** @type {any} */ x) => !skip.has(`clue:${x.id}`))) {
       const system = clueSystem(c, s.n, book.id);
       const name = clueName(c, finderName);

@@ -328,7 +328,7 @@ function tellApart(items, figures, names) {
  */
 export async function reviewBook(reg, pdf, wordsOnly = false) {
   /** @type {Reading} */
-  const job = { reg, pdf, pages: new Map(), wordsOnly };
+  const job = { reg, pdf, pages: pdf.found.runs, wordsOnly };
   const rank = (/** @type {Entry} */ e) => (REVIEW.indexOf(e.kind) + REVIEW.length + 1) % (REVIEW.length + 1);
   /** @type {ReviewItem[]} */
   const items = [];

@@ -26,11 +26,12 @@ export function library() {
 }
 
 /**
- * Notes a picture an import took; a second import of the same picture replaces its entry, whatever type its file had.
- * @param {Imported} entry
+ * Notes the pictures an import took, in one save; a second import of the same picture replaces its entry, whatever type its file had.
+ * @param {...Imported} entries
  */
-export async function addToLibrary(entry) {
-  await game.settings?.set(MODULE_ID, LIBRARY, [...library().filter((e) => stemOf(e.path) !== stemOf(entry.path)), entry]);
+export async function addToLibrary(...entries) {
+  const taken = new Set(entries.map((e) => stemOf(e.path)));
+  if (entries.length) await game.settings?.set(MODULE_ID, LIBRARY, [...library().filter((e) => !taken.has(stemOf(e.path))), ...entries]);
 }
 
 /** The world's own folder for this module: every picture an import took or a player gave is in it. */
@@ -51,6 +52,9 @@ export async function browseArt(current, callback) {
   await new FilePicker({ type: "image", current: current.startsWith(`${world}/`) ? current : start, callback }).browse();
 }
 
+/** @type {Map<string, Promise<unknown>>} the folders this page has made or found already, or is about to, so each is asked for once */
+const ready = new Map();
+
 /**
  * Puts a file in the world's own folder for this module.
  * @param {string} name
@@ -63,13 +67,14 @@ export async function upload(name, body, type, sub = "") {
   const picker = /** @type {any} */ (foundry).applications.apps.FilePicker.implementation;
   const dir = `${ART_FOLDER()}${sub ? `/${sub}` : ""}`;
   for (const at of sub ? [dir.slice(0, -sub.length - 1), dir] : [dir]) {
-    try {
-      await picker.createDirectory("data", at);
-    } catch {
-      // it is there already
-    }
+    // one that is there already is refused, and is as good
+    const made = ready.get(at) ?? picker.createDirectory("data", at).catch(() => undefined);
+    ready.set(at, made);
+    await made;
   }
   const taken = await picker.upload("data", dir, new File([body], name, { type }), {}, { notify: false });
+  // no file where there was a folder: it may be gone, and is asked for again
+  if (!taken?.path) ready.clear();
   return String(taken?.path || `${dir}/${name}`);
 }
 

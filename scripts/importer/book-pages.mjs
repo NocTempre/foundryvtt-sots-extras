@@ -21,7 +21,8 @@ const t = words("Import");
 /** @typedef {{schema: string, pdfjs: string, book: {id: string, label: string, short?: string, folio?: number, pages: number, probe: any, print?: string}, layouts?: Record<string, Layout>, entries: Record<string, Entry>}} Register */
 /** @typedef {{reg: Register, pdf: any, pages: Map<number, import("./register.mjs").Run[]>, wordsOnly?: boolean}} Reading a book being read; pages: the runs of each page read so far; wordsOnly: its pictures are not looked at */
 /** @typedef {{reg: Source, keeper: Keeper, art?: Art[]}} Writing what a source is written with; art: the pictures taken so far */
-/** @typedef {Reading & {keeper: Keeper, art: Art[], lines: Line[], skip: Set<string>}} Job an import under way; lines: what is read aloud; skip: the entries the GM left unchecked */
+/** @typedef {{path: string, caption: string}} Taken a picture put in the world's folder, with the text printed with it */
+/** @typedef {Reading & {keeper: Keeper, art: Art[], pictures: {get: (key: string) => Promise<Taken|null>}, unlisted: import("../sheet/art.mjs").Imported[], lines: Line[], skip: Set<string>}} Job an import under way; pictures: those of its art entries, by key; unlisted: the pictures taken that the picker's list has not got yet; lines: what is read aloud; skip: the entries the GM left unchecked */
 
 /**
  * Names the book a PDF is, or says why it cannot.
@@ -33,7 +34,7 @@ export async function recognise(file) {
   for (const reg of await registers()) {
     if (reg.schema !== SCHEMA) continue;
     // a map with no word on it is told by the PDF's own fingerprint
-    if (!(reg.book.print ? pdf.doc.fingerprints[0] === reg.book.print : await isBook(reg.book, pdf.pages, (n) => pageRuns(pdf.doc, n)))) continue;
+    if (!(reg.book.print ? pdf.doc.fingerprints[0] === reg.book.print : await isBook(reg.book, pdf.pages, (n) => runsOf({ pdf, pages: pdf.found.runs }, n)))) continue;
     if (reg.pdfjs !== pdf.version) {
       await pdf.release();
       return { problem: t("Version", { book: reg.book.label, want: reg.pdfjs, have: pdf.version }) };
@@ -99,4 +100,4 @@ export async function pictureOf({ pdf }, entry, scale) {
 }
 
 /** The text printed with an art entry's picture, in one line. */
-export const captionOf = async (/** @type {Pick<Reading, "pdf">} */ { pdf }, /** @type {Entry} */ entry) => (entry.caption ? linesIn(await pageRuns(pdf.doc, entry.page), entry.caption).join(" ") : "");
+export const captionOf = async (/** @type {Pick<Reading, "pdf"|"pages">} */ job, /** @type {Entry} */ entry) => (entry.caption ? linesIn(await runsOf(job, entry.page), entry.caption).join(" ") : "");

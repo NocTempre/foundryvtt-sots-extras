@@ -44,6 +44,19 @@ const MAKERS = {
   },
 };
 
+/** The steps that take a list. */
+const LISTS = new Set(["items", "weapons"]);
+
+/**
+ * Steps of one kind that follow each other as one, with all their lists hold, so a hero's gear is one save.
+ * @param {Make[]} makes
+ * @returns {Make[]}
+ */
+export const together = (makes) => makes.reduce((/** @type {Make[]} */ done, make) => {
+  const last = done.at(-1);
+  return last?.[0] === make[0] && LISTS.has(make[0]) ? [...done.slice(0, -1), [make[0], [...last[1], ...make[1]]]] : [...done, make];
+}, []);
+
 /**
  * @param {any} doc
  * @param {Make} make

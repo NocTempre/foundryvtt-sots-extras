@@ -15,7 +15,7 @@ export const WINDOWS = /** @type {Record<string, Opens & {subject: string}>} */ 
   hero: { is: ["HeroSheet"], player: true, subject: "frame-hero", open: ({ hero }) => /** @type {any} */ (game).actors.get(hero).sheet.render({ force: true }) },
   foe: { is: ["FoeSheet"], subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.render({ force: true }) },
   notes: { is: ["FoeSheet"], subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.open("notes") },
-  party: { is: ["PartySheet"], player: true, subject: "frame-hero", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/party-sheet.mjs"))).openParty() },
+  party: { is: ["PartySheet"], player: true, subject: "frame-hero", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/party-sheet.mjs"))).openParty("pools") },
   clue: { is: ["ClueSheet"], subject: "c-bar", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check clue").sheet.render({ force: true }) },
   item: { is: ["AbilityItemSheet"], subject: "c-bar", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check attack").sheet.render({ force: true }) },
   origin: { is: ["OriginSheet"], subject: "frame-ancestry", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check owlfolk").sheet.render({ force: true }) },
@@ -104,15 +104,11 @@ export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean}>} */ (
   } },
   foeText: { is: ["FoeTextApp"], open: async () => {
     const { bringIn } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/importer/bring-in.mjs"));
-    const button = document.createElement("button");
-    button.dataset.brings = "foe";
-    bringIn(null, button);
+    bringIn("foe", "");
   } },
   lines: { is: ["LinesApp"], open: async () => {
     const { bringIn } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/importer/bring-in.mjs"));
-    const button = document.createElement("button");
-    Object.assign(button.dataset, { brings: "table", name: "sots-extras windows check table" });
-    bringIn(null, button);
+    bringIn("table", "sots-extras windows check table");
   } },
   styleTable: { is: ["StyleApp"], through: ["StyleSheet"], open: async () => {
     const { writeStyle } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/style/style-doc.mjs"));

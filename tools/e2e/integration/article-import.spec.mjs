@@ -23,7 +23,7 @@ test("an article's foe and hero are written once, and one that changed is not re
         foes: [{ key: "foe1", block: 0, fields: { name: { op: "name" }, hitThreshold: n(1, 1), health: n(1, 3), refresh: n(1, 5) }, none: ["morale"] }],
         heroes: [{ key: "hero1", block: 2, fields: { name: { op: "name" } }, ratings: { charm: n(3, 1) }, ancestry: { name: { op: "name", block: 3, word: 2 }, n: n(3, 3) }, gear: [{ op: "name", block: 0, word: 1 }] }],
       };
-      const site = { site: { id, label: id, host: "" }, articles: { article1: article } };
+      const site = /** @type {any} */ ({ site: { id, label: id, host: "" }, articles: { article1: article } });
       const bring = async (/** @type {any[]} */ now) => {
         const keeper = new Keeper();
         const results = await writeArticles(site, [{ key: "article1", title: "Example", link: "", by: "", article, blocks: now, read: articleAt(article, now) }], new Set(), keeper);

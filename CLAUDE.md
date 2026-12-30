@@ -63,3 +63,13 @@ Work that adds or changes something people see or do also gets an antagonist, a
 fresh agent that sees the ask, the book pages and the windows, never the code or
 the tests. Each real flaw it finds is a failing test before it is a fix
 ([docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)).
+
+## Agent skills
+
+For Matt Pocock's engineering skills (`mattpocock-skills`).
+
+- Issue tracker: markdown files in the project's shared folder, never GitHub
+  issues. See [.claude/skills-config/issue-tracker.md](.claude/skills-config/issue-tracker.md).
+- Triage labels: the five defaults, as a ticket's status. See
+  [.claude/skills-config/triage-labels.md](.claude/skills-config/triage-labels.md).
+- Domain docs: single-context. See [.claude/skills-config/domain.md](.claude/skills-config/domain.md).

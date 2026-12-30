@@ -12,12 +12,12 @@ const ROOT = path.resolve(E2E, "..", "..");
 
 // a run that names no test is the whole suite: once a release, on the final build. The guide's own walk (guides/) is not held to it
 const given = process.argv.slice(process.argv.indexOf("test") + 1).filter((a, i, all) => !a.startsWith("-") && !/^(?:-c|--(?:config|trace|output|reporter|shard|workers|retries|timeout|max-failures|repeat-each))$/u.test(all[i - 1] ?? ""));
-if (process.argv.includes("test") && process.argv.every((a) => !/\bguides\b/u.test(a)) && !given.length && !process.env.SOTS_RELEASE) throw new Error("The whole live suite runs once a release, on the final build: set SOTS_RELEASE to its version for that. For anything else, npm run live-for names the tests of what changed.");
+if (process.argv.includes("test") && process.argv.every((a) => !/\b(?:guides|smoke)\b/u.test(a)) && !given.length && !process.env.SOTS_RELEASE) throw new Error("The whole live suite runs once a release, on the final build: set SOTS_RELEASE to its version for that. For anything else, npm run live-for names the tests of what changed.");
 
 export default defineConfig({
   testDir: E2E,
   testMatch: "**/*.spec.mjs",
-  testIgnore: "**/guides/**", // guides/playwright.config.mjs runs them
+  testIgnore: ["**/guides/**", "**/smoke/**"], // each has a playwright.config.mjs of its own
   outputDir: path.join(ROOT, "aia-tmp", "e2e"),
   workers: 1,
   retries: 0,

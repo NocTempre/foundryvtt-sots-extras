@@ -55,7 +55,7 @@ export async function openSeat(browser, { name, user }) {
       console.error("PAGEERROR", name, e.stack);
     });
     page.on("console", (m) => {
-      if (m.type() === "error" || m.type() === "warning") problems.push(`${m.type()}: ${m.text()}`);
+      if (m.type() === "error" || m.type() === "warning") problems.push(`${m.type()}: ${m.text()}${m.text().startsWith("Failed to load resource") ? ` ${m.location().url}` : ""}`);
       if (process.env.SOTS_SEAT_LOG) console.error("CONSOLE", name, m.type(), m.text().slice(0, 200));
     });
     await page.goto(`${origin}/join`);

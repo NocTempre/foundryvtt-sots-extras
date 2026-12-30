@@ -1,0 +1,6 @@
+{
+ "schema":"sots-register/2",
+ "pdfjs":"6.5.438",
+ "book":{"id":"citymaplabels","label":"City map with labels","short":"City map, labels","folio":0,"pages":1,"print":"d1acf17ed67cc34ba8353af255194636"},
+ "entries":{"art1":{"kind":"art","page":1,"use":"map","cut":{"x0":0,"y0":0,"x1":1224,"y1":792},"map":{"as":"core.chapter2"}}}
+}

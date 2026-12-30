@@ -50,19 +50,27 @@ export async function stageFight(gm, player, name, people) {
     const scene = await F.documents.Scene.create({ name, width: 1000, height: 800, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book.id, book: book.id, n: 1, title: name, kind: "", ins: [], outs: [], clues: [], lines: [], sections: {} } } } });
     const tokens = await scene.createEmbeddedDocuments("Token", /** @type {any[]} */ (people).map((p, i) => ({ actorId: actors[p.key], actorLink: p.type === "pc", name: p.name, x: 100 + 150 * i, y: 100 })));
     await scene.activate();
-    const combat = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ scene: scene.id, active: true });
-    const turns = await combat.createEmbeddedDocuments("Combatant", tokens.map((/** @type {any} */ t) => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId })));
-    await combat.startCombat();
-    const { giveTurn } = await import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href);
-    // the server gives new documents back in no set order: each is found by its actor
-    const of = (/** @type {any[]} */ docs, /** @type {string} */ key) => docs.find((d) => d.actorId === actors[key]);
-    await giveTurn(combat, of(turns, /** @type {any[]} */ (people)[0].key).id);
-    const byKey = (/** @type {any[]} */ docs, /** @type {string} */ k) => Object.fromEntries(/** @type {any[]} */ (people).map((p) => [p.key, of(docs, p.key)[k]]));
-    return { scene: scene.id, book: book.id, combat: combat.id, actors, turns: byKey(turns, "id"), tokens: byKey(tokens, "uuid") };
+    return { scene: scene.id, book: book.id, actors, tokens: Object.fromEntries(/** @type {any[]} */ (people).map((p) => [p.key, tokens.find((/** @type {any} */ x) => x.actorId === actors[p.key]).uuid])) };
   }, /** @type {const} */ ([name, playerId, people]));
-  const made = { ...ids, was, pools };
+  const made = { ...ids, combat: "", turns: /** @type {Record<string, string>} */ ({}), was, pools };
   try {
-    await seeFight(gm, player, ids.scene, people.length);
+    // a turn given while a seat is still on its way to the scene finds no fight in that seat's tracker, and Foundry's own code breaks there
+    for (const page of [gm, player]) await page.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, made.scene);
+    Object.assign(made, await gm.evaluate(async ([scene, tokens]) => {
+      const combat = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ scene, active: true });
+      const of = Object.fromEntries(Object.entries(tokens).map(([key, uuid]) => [key, /** @type {any} */ (foundry).utils.fromUuidSync(uuid)]));
+      const turns = await combat.createEmbeddedDocuments("Combatant", Object.values(of).map((t) => ({ tokenId: t.id, sceneId: scene, actorId: t.actorId })));
+      // the server gives new documents back in no set order: each is found by its actor
+      return { combat: combat.id, turns: Object.fromEntries(Object.entries(of).map(([key, t]) => [key, turns.find((/** @type {any} */ c) => c.actorId === t.actorId).id])) };
+    }, /** @type {const} */ ([made.scene, ids.tokens])));
+    for (const page of [gm, player]) await page.waitForFunction((id) => /** @type {any} */ (globalThis).ui.combat.viewed?.id === id, made.combat);
+    await gm.evaluate(async ([id, first]) => {
+      const combat = /** @type {any} */ (game).combats.get(id);
+      await combat.startCombat();
+      const { giveTurn } = await import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href);
+      await giveTurn(combat, first);
+    }, /** @type {const} */ ([made.combat, made.turns[people[0].key]]));
+    await seeFight(gm, player, made.scene, people.length);
   } catch (error) {
     // a fight that never came on screen is not left for the next spec to find
     await strikeFight(gm, player, made).catch(() => undefined);

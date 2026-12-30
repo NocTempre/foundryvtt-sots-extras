@@ -84,7 +84,8 @@ test("articles are chosen, checked and written, and what is only to read stands 
     const made = await actors(gm);
     expect(made.map((/** @type {any} */ a) => a.type).toSorted()).toEqual(["npc", "npc", "npc", "npc", "pc"]);
     expect(made.filter((/** @type {any} */ a) => a.at === typedOver)).toHaveLength(1);
-    expect(made.filter((/** @type {any} */ a) => a.folder === "playtest")).toHaveLength(2);
+    // the playtest's foe lies in its folder; its hero came from the compendium, which the GM drags to where they like
+    expect(made.filter((/** @type {any} */ a) => a.folder === "playtest").map((/** @type {any} */ a) => a.type)).toEqual(["npc"]);
     const texts = await gm.evaluate((book) => /** @type {any} */ (game).journal.filter((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === book).map((/** @type {any} */ j) => j.pages.contents[0].text.content.includes("https://pelgranepress.com/")), SITE);
     expect(texts, "the foes' article is a journal that links to it").toEqual([true]);
     await app.locator("[data-action=tab][data-tab=articles]").click();

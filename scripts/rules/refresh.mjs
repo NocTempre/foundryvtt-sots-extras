@@ -31,6 +31,7 @@ import { change, tell } from "./undo.mjs";
 import { esc, words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
 import { postCard } from "../chat.mjs";
+import { docAt } from "../find.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 const t = words("Refresh");
@@ -287,13 +288,7 @@ async function sceneBegan() {
 
 export function registerRefresh() {
   onRisen(takeBackRefresh);
-  onRelay("take", (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const user = game.users?.get(userId);
-    const ability = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.item)));
-    if (user && ability?.parent?.testUserPermission(user, "OWNER")) return inTurn(TAKES, () => take(data));
-
-    return undefined;
-  });
+  onRelay("take", (data) => docAt(data?.item)?.parent, (data) => inTurn(TAKES, () => take(data)));
   // the GM marks a foe defeated: its tokens go to the party. An ally who falls gives none, nor a foe who fled, nor one in a friendly bout
   Hooks.on("updateCombatant", (/** @type {any} */ combatant, /** @type {any} */ changes, /** @type {any} */ _options, /** @type {string} */ userId) => {
     if (changes?.defeated === true && combatant.getFlag(MODULE_ID, "left") !== "fled" && userId === game.user?.id && isFoe(combatant) && !isBout(combatant.parent)) void awardRefresh(combatant.actor);

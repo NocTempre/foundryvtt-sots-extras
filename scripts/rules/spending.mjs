@@ -21,6 +21,7 @@ import { messageOf, onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
 import { wealthLeft, say, payGrudge } from "./wealth-ask.mjs";
+import { docAt } from "../find.mjs";
 
 const t = words("Spending");
 
@@ -262,14 +263,17 @@ export function registerSpending() {
     const charge = chargeOf(message);
     if (charge?.did && owed(charge) && game.users?.activeGM?.isSelf) void inTurn(message, () => unpaid(message));
   });
-  onRelay("charge", (data, userId) => {
+  // from a hero of theirs
+  onRelay("charge", (data) => {
+    const from = docAt(data?.item);
+    return from?.documentName === "Item" ? from.parent : from;
+  }, (data) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
-    const item = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.item ?? ""), { strict: false }));
-    const user = game.users?.get(userId);
+    const item = docAt(data.item);
     const charge = chargeOf(message);
-    // from a hero of theirs, and an ability the charge takes
-    const fits = charge?.wealth ? item?.documentName === "Actor" && item.testUserPermission(user, "OWNER") : item?.parent?.testUserPermission?.(user, "OWNER") && charge && paysWith(item.parent, charge).includes(item);
-    if (!charge || charge.unpriced || !user || !fits) return undefined;
+    // and with an ability the charge takes
+    const fits = charge?.wealth ? item.documentName === "Actor" : item.parent && charge && paysWith(item.parent, charge).includes(item);
+    if (!charge || charge.unpriced || !fits) return undefined;
     return inTurn(message, () => takePayment(message, item, whole(data.n)));
   });
 }

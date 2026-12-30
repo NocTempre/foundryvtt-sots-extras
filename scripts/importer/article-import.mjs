@@ -6,7 +6,8 @@
  */
 import { CATEGORIES } from "../gumshoe/categories.mjs";
 import { abilityName } from "../adventure/clue.mjs";
-import { newTitle } from "../adventure/title.mjs";
+import { titleScene } from "../adventure/title.mjs";
+import { writeTitle } from "./title.mjs";
 import { CIRCLES, roleFrom } from "../sheet/layout.mjs";
 import { ORIGIN } from "../sheet/origin.mjs";
 import { folderFor } from "../adventure/scenes.mjs";
@@ -17,14 +18,14 @@ import { ABILITY_ITEM } from "../sheet/ability-item.mjs";
 import { ability as printed } from "../sheet/abilities.mjs";
 import { ancestryValues, typedAncestry } from "./ancestry.mjs";
 import { articleAt, fetchPosts, reachOf, readerOf, WEB_SCHEMA } from "./article.mjs";
-import { reviewKey } from "./scope.mjs";
+import { reviewKey } from "../adventure/scope.mjs";
 import { storyAt } from "./story.mjs";
 import { writeTable } from "./roll-table.mjs";
 import { extraValues, numbersKey, pageOf, typedExtra, typedNumbers } from "./extras.mjs";
 import { foeFields } from "./foe.mjs";
 import { heroValues, typedHero } from "./hero.mjs";
 import { allegianceUuid, foeFolder, putItems, writeJournal } from "./book-docs.mjs";
-import { registers } from "./book-pages.mjs";
+import { registers } from "../registers.mjs";
 import { putFoes, writeNpc } from "./book-foes.mjs";
 import { putAdventure } from "./book-adventure.mjs";
 import { putHero } from "./book-hero.mjs";
@@ -431,7 +432,7 @@ async function putStory({ site, source, skip, keeper }, a, adventure, story) {
   if (!journal) return results;
   if (story.rewards.length && journal.getFlag(MODULE_ID, "rewards") === undefined) await journal.setFlag(MODULE_ID, "rewards", { page: "", rows: story.rewards });
   // every adventure opens on its title scene; an article prints no questions for it
-  await newTitle(journal);
+  if (!titleScene(journal)) await writeTitle(journal, { id: String(journal.getFlag(MODULE_ID, "adventure")), label: String(journal.name) }, { title: String(journal.name), questions: [], cover: "" });
   return results;
 }
 

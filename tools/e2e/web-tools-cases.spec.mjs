@@ -54,9 +54,7 @@ test.afterEach(async ({ gm, player }) => {
 async function bring(/** @type {Page} */ page, /** @type {"hero"|"foe"|"lines"} */ what) {
   await page.evaluate(async ([gives, called]) => {
     const { bringIn } = await import(/** @type {any} */ ("/modules/sots-extras/scripts/importer/bring-in.mjs"));
-    const button = document.createElement("button");
-    Object.assign(button.dataset, { brings: gives, name: called });
-    bringIn(null, button);
+    bringIn(gives, called);
   }, [what, NAME]);
   const app = page.locator({ hero: ".sots-official:not(.sots-foe-text, .sots-lines)", foe: ".sots-foe-text", lines: ".sots-lines" }[what]);
   await expect(app).toBeVisible();

@@ -332,7 +332,7 @@ export const asksNaming = (sections, foes) => {
  * beat prints stand together.
  * @param {TypedScene} scene
  * @param {Map<string, {uuid: string, name: string, many: import("../rules/muster-math.mjs").Many|null}>} foes the world's, by their rows' keys
- * @returns {import("../adventure/fights.mjs").Fight[]}
+ * @returns {import("./fights.mjs").Fight[]}
  */
 export function fightsOf(scene, foes) {
   return scene.fights

@@ -2,7 +2,7 @@
  * What the review shows of a book before anything is written: each entry read, with what it missed.
  */
 import { chaptersOf } from "./adventure.mjs";
-import { reviewKey } from "./scope.mjs";
+import { reviewKey } from "../adventure/scope.mjs";
 import { kindOfOp } from "./readings.mjs";
 import { labelOf } from "./keep.mjs";
 import { abilityName, clueName } from "../adventure/clue.mjs";

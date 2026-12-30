@@ -17,7 +17,7 @@ import { lacksTrack } from "../sheet/layout.mjs";
 import { rollOf } from "../sheet/damage-roll.mjs";
 import { spentHtml } from "../sheet/bought.mjs";
 import { change, mayUndo, revert, tell } from "./undo.mjs";
-import { onRelay, relay } from "../relay.mjs";
+import { GM, onRelay, relay } from "../relay.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
 import { mark } from "./status-mark.mjs";
 import { fight } from "./field.mjs";
@@ -34,6 +34,7 @@ import { paletteColor } from "./table-store.mjs";
 import { onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int, FACES } from "../numbers.mjs";
+import { docAt, messageAt } from "../find.mjs";
 
 /** @typedef {import("../sheet/card-store.mjs").Card} Card */
 /** @typedef {"health"|"morale"} Track */
@@ -324,8 +325,8 @@ const TAKES = {
     const changes = await pay(actor, tagNumber(tagsOf(card), "holds"));
     if (changes) await relay("hold", { message: message.id, at, changes });
   },
-  choke: async ({ message, at, target, name }) => {
-    await startAir(target);
+  choke: async ({ message, at, name }) => {
+    await startAir(message, at);
     await keep(message, at, `choke-${at}`, { say: "choke", name });
   },
   rune: async ({ message, at, id, actor, name }) => {
@@ -508,21 +509,30 @@ export async function undoHit(paid, actor) {
 }
 
 /**
- * The card and its target a request names, when the asker owns that side of it.
+ * The card and its target a request names.
  * @param {any} data
- * @param {string} userId
- * @param {"target"|"attacker"} side
  */
-function asked(data, userId, side) {
+function asked(data) {
   const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
   const card = cardOf(message);
   const at = int(data?.at);
   const one = card?.targets[at];
-  const user = game.users?.get(userId);
-  if (!card || !one || !user || !hitTargets(message, card).includes(one)) return null;
-  const target = actorOf(one.uuid);
-  return (side === "target" ? target : attackerOf(message))?.testUserPermission(user, "OWNER") ? { message, card, at, target, name: one.name } : null;
+  if (!card || !one || !hitTargets(message, card).includes(one)) return null;
+  return { message, card, at, target: actorOf(one.uuid), name: one.name };
 }
+
+/**
+ * The hold a request names, while it lasts.
+ * @param {any} data
+ * @returns {Hold|undefined}
+ */
+const holdOf = (data) => holdsOf(fight())[String(data?.id)];
+
+/** The attacker of the card a request names. */
+const attackerIn = (/** @type {any} */ data) => {
+  const message = messageAt(data?.message);
+  return message && attackerOf(message);
+};
 
 export function registerPowers() {
   onFollowed("shake", shaken);
@@ -535,34 +545,34 @@ export function registerPowers() {
   });
   onPress("[data-sots-power], [data-sots-hold], [data-sots-unpower]", onClick);
   // a target's owner did something about a card that is not theirs to write
-  onRelay("power", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const got = asked(data, userId, "target");
+  onRelay("power", (data) => asked(data)?.target, async (data) => {
+    const got = asked(data);
     const key = String(data?.key);
     if (!got || ["test", "shatter", "guard"].every((k) => key !== `${k}-${got.at}`) || got.card.powers?.[key]) return;
     const { say, name, item, n, undo } = data.did ?? {};
     await keep(got.message, got.at, key, { say: String(say), name: String(name ?? ""), item: String(item ?? ""), n: Math.max(0, int(n)), undo: { changes: undo?.changes ?? [] } });
   });
-  onRelay("unpower", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("unpower", GM, (data, user) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const key = String(data?.key);
     if (message) {
       return inTurn(message, async () => {
         const card = cardOf(message);
-        if (card && mayUndo(game.users?.get(userId)) && undoable(card, key) === "yes") await takeOff(message, key);
+        if (card && mayUndo(user) && undoable(card, key) === "yes") await takeOff(message, key);
       });
     }
 
     return undefined;
   });
-  onRelay("drink", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const got = asked(data, userId, "attacker");
+  onRelay("drink", attackerIn, async (data) => {
+    const got = asked(data);
     if (!got || !hasTag(tagsOf(got.card), "own health") || got.card.powers?.drink) return;
     const n = Math.max(0, int(data.n));
     const changes = [...(data.changes ?? []), ...(await hurt(got.target, "health", n))];
     await keep(got.message, got.at, "drink", { say: "drink", name: got.name, n, undo: { changes } });
   });
-  onRelay("hold", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const got = asked(data, userId, "attacker");
+  onRelay("hold", attackerIn, async (data) => {
+    const got = asked(data);
     const n = got ? tagNumber(tagsOf(got.card), "holds") : 0;
     if (!got || !n || !fight() || got.card.powers?.hold) return;
     const item = String(weaponIn(got.message, got.card)?.name ?? got.card.name ?? "");
@@ -572,13 +582,11 @@ export function registerPowers() {
     const status = free ? got.target.effects.find((/** @type {any} */ e) => e.statuses.has(HELD)) : null;
     await keep(got.message, got.at, "hold", { say: "hold", name: got.name, n, undo: { changes: [...(data.changes ?? []), ...held], made: status ? [String(status.uuid)] : [] } });
   });
-  onRelay("held", async (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("held", (data) => docAt(holdOf(data)?.by), async (data) => {
     const combat = fight();
     const id = String(data?.id);
-    const hold = /** @type {Hold|undefined} */ (holdsOf(combat)[id]);
-    const user = game.users?.get(userId);
-    const by = /** @type {any} */ (hold ? foundry.utils.fromUuidSync(hold.by) : null);
-    if (!hold || !user || !by?.testUserPermission(user, "OWNER")) return;
+    const hold = holdOf(data);
+    if (!hold) return;
     const message = /** @type {any} */ (game.messages?.get(String(data.message)));
     if (message?.getFlag(MODULE_ID, "hold")?.id === id) await message.setFlag(MODULE_ID, "hold", { done: true });
     if (!data.go) return;

@@ -320,9 +320,7 @@ test("a hero typed by hand is the same as one read from a character keeper or a 
     await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).delete(), READ);
     await gm.evaluate(async () => {
       const { bringIn } = await import(/** @type {any} */ ("/modules/sots-extras/scripts/importer/bring-in.mjs"));
-      const button = document.createElement("button");
-      button.dataset.brings = "hero";
-      bringIn(null, button);
+      bringIn("hero", "");
     });
     const fresh = gm.locator(".sots-official");
     await fresh.locator("[name=hero]").selectOption("new");

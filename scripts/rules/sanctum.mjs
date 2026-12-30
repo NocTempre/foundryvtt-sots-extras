@@ -22,6 +22,7 @@ import { rulesValues } from "./rules.mjs";
 import { claimed, earned, givenUp, holdFrom, holdWith, putIn, putSoFar, renewed, reordered, sanctumIn, sanctumRules, stepped, takenOut, weigh, without } from "./sanctum-math.mjs";
 import { getTable, paletteColor } from "./table-store.mjs";
 import { change, rowChange, tell } from "./undo.mjs";
+import { docAt } from "../find.mjs";
 
 /** @typedef {import("./sanctum-math.mjs").Entry} Entry */
 /** @typedef {import("./sanctum-math.mjs").Hold} Hold */
@@ -295,20 +296,19 @@ const ACTS = {
 
 /** Lets the GM's client make the changes the others ask for. */
 export function registerSanctum() {
-  onRelay(SANCTUM, (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const user = /** @type {any} */ (game.users?.get(userId));
-    const party = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.party ?? ""), { strict: false }));
-    if (!user || party?.type !== "party" || !optionOn("sanctum")) return undefined;
+  // a hero of theirs pays from the hall; anything else is the party's
+  onRelay(SANCTUM, (data) => docAt(data?.act === "spend" ? data.actor : data?.party), (data, user, who) => {
+    const party = docAt(data.party);
+    if (party?.type !== "party" || !optionOn("sanctum")) return undefined;
     if (data.act === "spend") {
-      const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data.actor ?? ""), { strict: false }));
-      if (!actor?.testUserPermission(user, "OWNER") || !hallAt(actor)) return undefined;
+      if (!hallAt(who)) return undefined;
       return inTurn(party, async () => {
         const to = stepped(holdOf(party), String(data.entry), -whole(data.n));
         if (to) await party.update({ [ABILITIES]: to.abilities });
       });
     }
     const act = Object.hasOwn(ACTS, String(data.act)) ? ACTS[data.act] : null;
-    if (!act || !party.testUserPermission(user, "OWNER")) return undefined;
+    if (!act) return undefined;
     return inTurn(party, async () => {
       await act({ party, data, isGM: user.isGM });
     });

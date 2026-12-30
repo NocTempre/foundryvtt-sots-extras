@@ -1,1 +1,0 @@
-A clue can stay with the heroes who found it until one of them, or the GM, shows it to everyone: a switch on the clue board, a choice for each clue in the clue manager, and several finders for one clue.

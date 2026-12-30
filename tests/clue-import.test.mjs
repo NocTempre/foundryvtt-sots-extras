@@ -114,6 +114,16 @@ void test("a clue may be named by its beat and its place in that beat's list", {
   assert.deepEqual(scene.sections.map((x) => [x.note, x.clues.map((c) => [c.id, c.abilities, c.text])]), [["One.\n\n\u2022 Two.\n\nIt runs on.", [["c1", ["charm"], "he means it."]]]]);
 });
 
+void test("a foe printed under a later beat fights where its row says, and the prose stays with the later beat", () => {
+  const [scene] = read([
+    SCENE,
+    [2, "Oven", { is: "beat", key: "b1" }], [0, "It is hot."],
+    [2, "Another way", { is: "beat", key: "b2" }], [0, "It is cold."], [3, "Ogre", { is: "foe", key: "f1", foe: "foe1", back: "b1", takes: 0 }], [0, "He sleeps.", { is: "text", key: "t1" }],
+  ]);
+  assert.deepEqual(scene.fights, [{ title: "Oven", foes: ["foe1"] }]);
+  assert.equal(scene.sections[1].note, "It is cold.\n\nHe sleeps.");
+});
+
 void test("a beat's prose goes on after a sidebar, a stat block or a clue, and one that takes too much is named", () => {
   /** @type {Line[]} */
   const lines = [

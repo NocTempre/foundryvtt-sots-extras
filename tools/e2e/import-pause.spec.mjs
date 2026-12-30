@@ -80,11 +80,15 @@ test("a paused import goes on where it was, and what the GM changed meanwhile is
     const row = app.locator(`.sots-importer-source[data-source=${BOOK.id}]`);
     await expect(row).toContainText("The ready-made heroes wait in a compendium.");
     await app.screenshot({ path: `${SHOTS}/finished.png` });
-    await row.locator("[data-action=heroes]").click();
-    const pack = gm.locator(".compendium").filter({ hasText: "Ready-made heroes: Losing Face" });
-    await expect(pack.locator(".directory-item.entry").first()).toBeVisible();
-    await gm.screenshot({ path: `${SHOTS}/heroes-compendium.png` });
-    await gm.evaluate((id) => Promise.all(/** @type {any} */ (game).packs.get(`world.sots-${id}-heroes`).apps.map((/** @type {any} */ x) => x.close())), BOOK.id);
+    // its window, not its row in the sidebar; closed, it opens again
+    const pack = gm.locator(".compendium-directory.application").filter({ hasText: "Ready-made heroes: Losing Face" });
+    for (const time of ["first", "again"]) {
+      await row.locator("[data-action=heroes]").click();
+      await expect(pack.locator("[data-entry-id]").first(), time).toBeVisible();
+      if (time === "first") await gm.screenshot({ path: `${SHOTS}/heroes-compendium.png` });
+      await pack.locator("[data-action=close]").click();
+      await expect(pack).toHaveCount(0);
+    }
   } finally {
     await shutImporter(gm);
     await cleanup(gm, BOOK.id);

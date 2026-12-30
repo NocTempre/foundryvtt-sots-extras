@@ -9,15 +9,23 @@ import fs from "node:fs";
 import { each, expect, test, toPageOf } from "./fixtures.mjs";
 import { begin, cleanup, drawer, goPart, importBook, moveTo, navTo, pdf, register } from "./lf.mjs";
 
+const PARTY = "sots-extras dashboard party";
+
 test("the dashboard shows who can find each clue, owes core clues and keeps what is found", { tag: ["@core.2.7", "@core.51.9", "@core.212.20", "@lf.3.1"] }, async ({ gm }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
   test.setTimeout(300_000);
   await cleanup(gm);
-  const kept = await gm.evaluate(() => ({ dashboard: /** @type {any} */ (game).settings.get("sots-extras", "dashboard"), art: /** @type {any} */ (game).settings.get("sots-extras", "art"), theme: /** @type {any} */ (game).settings.get("sots-extras", "themeArt"), rules: /** @type {any} */ (game).settings.get("sots-extras", "rules") }));
+  const kept = await gm.evaluate(() => ({ dashboard: /** @type {any} */ (game).settings.get("sots-extras", "dashboard"), art: /** @type {any} */ (game).settings.get("sots-extras", "art"), theme: /** @type {any} */ (game).settings.get("sots-extras", "themeArt"), rules: /** @type {any} */ (game).settings.get("sots-extras", "rules"), party: /** @type {any} */ (game).settings.get("sots-extras", "party") }));
   await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "dashboard", {}));
-  /** @type {string|null} */
   try {
     await importBook(gm);
+    // whom a book brings sits at no table until the GM picks them
+    await gm.evaluate(async (name) => {
+      const g = /** @type {any} */ (game);
+      const actorIds = g.actors.filter((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "lf").map((/** @type {any} */ a) => a.id);
+      const party = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "party", system: { actorIds } });
+      await g.settings.set("sots-extras", "party", party.id);
+    }, PARTY);
     await gm.evaluate(async () => {
       const { DashboardApp } = await import(new URL("/modules/sots-extras/scripts/dashboard/dashboard.mjs", location.href).href);
       await new DashboardApp().render({ force: true });
@@ -178,14 +186,16 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     expect(await handMade()).toEqual({ wild: ["sway"], line: true });
   } finally {
     // whatever happened, the world goes back as it was
-    await gm.evaluate(async ({ was }) => {
+    await gm.evaluate(async ({ was, party }) => {
       const g = /** @type {any} */ (game);
       /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.close();
       await g.settings.set("sots-extras", "dashboard", was.dashboard);
       await g.settings.set("sots-extras", "art", was.art);
       await g.settings.set("sots-extras", "themeArt", was.theme);
       await g.settings.set("sots-extras", "rules", was.rules);
-    }, { was: kept });
+      await g.settings.set("sots-extras", "party", was.party);
+      for (const a of g.actors.filter((/** @type {any} */ x) => x.type === "party" && x.name === party)) await a.delete();
+    }, { was: kept, party: PARTY });
     await cleanup(gm);
   }
 });

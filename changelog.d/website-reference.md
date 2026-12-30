@@ -1,0 +1,1 @@
+- The website has a Reference section, written from the code each time it is built: every setting, the compendiums, a map of the module's files, and what other modules can call.

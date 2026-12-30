@@ -45,6 +45,20 @@ export function walk(node, visit) {
   });
 }
 
+/** The scripts one imports as it loads, and those it asks for later. */
+export function importsOf(/** @type {string} */ file) {
+  const source = parse(file);
+  const whole = (/** @type {string} */ said) => path.posix.join(path.posix.dirname(file), said);
+  const loads = source.statements.flatMap((s) => ((ts.isImportDeclaration(s) || ts.isExportDeclaration(s)) && s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier) ? [whole(s.moduleSpecifier.text)] : []));
+  /** @type {string[]} */
+  const later = [];
+  walk(source, (node) => {
+    const asked = ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword ? node.arguments.at(0) : undefined;
+    if (asked && ts.isStringLiteral(asked)) later.push(whole(asked.text));
+  });
+  return { loads, later };
+}
+
 /** Where a node stands, as `file:line`. */
 export const at = (/** @type {ts.SourceFile} */ source, /** @type {ts.Node} */ node) => `${source.fileName}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`;
 

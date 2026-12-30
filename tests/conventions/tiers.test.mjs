@@ -5,9 +5,8 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import path from "node:path";
 import ts from "typescript";
-import { breaches, filesIn, parse, walk } from "./source.mjs";
+import { breaches, filesIn, importsOf } from "./source.mjs";
 
 const SCRIPTS = filesIn("scripts", ".mjs");
 
@@ -19,18 +18,10 @@ const WAY_IN = "scripts/importer/open.mjs";
 const AWAKE = [WAY_IN, "scripts/importer/under-way.mjs"];
 
 /** @type {Map<string, string[]>} the scripts each one imports as it loads */
-const imports = new Map(SCRIPTS.map((file) => [file, parse(file).statements.flatMap((s) => ((ts.isImportDeclaration(s) || ts.isExportDeclaration(s)) && s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier) ? [path.posix.join(path.posix.dirname(file), s.moduleSpecifier.text)] : [])).filter((f) => SCRIPTS.includes(f))]));
+const imports = new Map(SCRIPTS.map((file) => [file, importsOf(file).loads.filter((f) => SCRIPTS.includes(f))]));
 
 /** The scripts one asks for later. */
-function askedBy(/** @type {string} */ file) {
-  /** @type {string[]} */
-  const by = [];
-  walk(parse(file), (node) => {
-    const asked = ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword ? node.arguments.at(0) : undefined;
-    if (asked && ts.isStringLiteral(asked)) by.push(path.posix.join(path.posix.dirname(file), asked.text));
-  });
-  return by;
-}
+const askedBy = (/** @type {string} */ file) => importsOf(file).later;
 
 /** The scripts one imports, as it loads or later. */
 const reached = (/** @type {string} */ file) => [...(imports.get(file) ?? []), ...askedBy(file)];

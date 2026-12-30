@@ -2,21 +2,22 @@
  * The window that saves a hero on the official sheet: a copy of the user's own
  * blank PDF is filled in, shown, and downloaded. The blank stays as it was.
  */
-import { MODULE_ID } from "./pack.mjs";
+import { SAVES } from "../imported.mjs";
 import { heroOnSheet } from "./official-hero.mjs";
-import { forgetSheet, mayForget, saveSheet, savedSheets, shareSheets, sharesSheets, sheetFile } from "../importer/sheet-keep.mjs";
-import { blankIn, layouts } from "../importer/sheet-read.mjs";
-import { toSheet } from "../importer/sheet-hero.mjs";
-import { fill, withFields } from "../importer/sheet-pdf.mjs";
-import { findLayout } from "../importer/sheet-places.mjs";
-import { openPdf, pagePreview, pageRuns } from "../importer/pdf.mjs";
+import { forgetSheet, mayForget, saveSheet, savedSheets, shareSheets, sharesSheets, sheetFile } from "./sheet-keep.mjs";
+import { blankIn, layouts } from "./sheet-read.mjs";
+import { toSheet } from "./sheet-hero.mjs";
+import { fill, withFields } from "./sheet-pdf.mjs";
+import { findLayout } from "./sheet-places.mjs";
+import { openPdf, pagePreview, pageRuns } from "./pdf.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
-import { partsOf, RedrawsParts } from "./parts.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
+import { journalOf } from "../sheet/journal-words.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-/** @typedef {import("../importer/sheet-keep.mjs").Saved} Saved */
+/** @typedef {import("./sheet-keep.mjs").Saved} Saved */
 /** @typedef {{bytes: Uint8Array<ArrayBuffer>, page: {src: string}}} Filled a filled-in copy, and its picture */
 
 const t = words("Official");
@@ -50,23 +51,10 @@ async function portrait(actor) {
   }
 }
 
-const hasPicture = (/** @type {any} */ actor) => Boolean(actor.img) && actor.img !== /** @type {any} */ (foundry.documents.Actor).DEFAULT_ICON;
+/** A file's name without its type. */
+const bareName = (/** @type {string} */ name) => (name.toLowerCase().endsWith(".pdf") ? name.slice(0, -".pdf".length) : name);
 
-/**
- * The words of the hero's journal, a page after the other.
- * @param {any} actor
- * @returns {Promise<string>}
- */
-async function journalOf(actor) {
-  const uuid = String(actor.getFlag(MODULE_ID, "journal") ?? "");
-  const entry = uuid ? await /** @type {any} */ (foundry.utils.fromUuid(uuid)) : null;
-  if (!entry?.isOwner) return "";
-  return entry.pages.contents.map((/** @type {any} */ page) => {
-    const { body } = new DOMParser().parseFromString(String(page.text?.content ?? "").replaceAll(/<\/(?:p|li|h\d|div)>|<br\s*\/?>/gu, "$&\n"), "text/html");
-    const text = body.textContent.replaceAll(/\s*\n\s*/gu, "\n").trim();
-    return text && `${page.name}\n${text}`;
-  }).filter(Boolean).join("\n");
-}
+const hasPicture = (/** @type {any} */ actor) => Boolean(actor.img) && actor.img !== /** @type {any} */ (foundry.documents.Actor).DEFAULT_ICON;
 
 /**
  *
@@ -103,7 +91,7 @@ export class OfficialSave extends RedrawsParts(HandlebarsApplicationMixin(Applic
 
   /** @param {any} actor */
   constructor(actor) {
-    super({ id: `sots-extras-official-save-${actor.id}` });
+    super({ id: `${SAVES}${actor.id}` });
     this.#actor = actor;
   }
 
@@ -236,7 +224,7 @@ export class OfficialSave extends RedrawsParts(HandlebarsApplicationMixin(Applic
       const page = await blankIn(file);
       if (page) {
         status = t("NotKept");
-        const id = await saveSheet(file.name.replace(/\.pdf$/iu, ""), page);
+        const id = await saveSheet(bareName(file.name), page);
         this.#chosen = id;
         await this.#list();
         await this.#draw();

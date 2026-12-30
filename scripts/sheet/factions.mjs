@@ -3,7 +3,7 @@
  * which holds every imported Allegiance until the GM changes it. Typing any
  * other name still works.
  */
-import { allegianceKey } from "../importer/allegiance.mjs";
+import { allegianceKey } from "./allegiance-key.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { textOf } from "../text.mjs";
 

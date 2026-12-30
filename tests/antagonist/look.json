@@ -4,7 +4,7 @@
     "kind": "breaks",
     "case": "On a player's screen the page references of the quick references are plain text, so a player cannot open the page.",
     "state": "holds",
-    "tried": "scripts/importer/page-links.mjs: plain text for whoever has no PDF to open, a link for a player who has; tools/e2e/page-links.spec.mjs"
+    "tried": "scripts/page-links.mjs: plain text for whoever has no PDF to open, a link for a player who has; tools/e2e/page-links.spec.mjs"
   },
   {
     "n": 2,
@@ -136,7 +136,7 @@
     "kind": "breaks",
     "case": "A page link does nothing, or opens the wrong page, when the PDF is missing, was moved, or starts its count at the cover.",
     "state": "holds",
-    "tried": "scripts/importer/page-links.mjs, scripts/importer/shelf.mjs held; tools/e2e/page-links.spec.mjs"
+    "tried": "scripts/page-links.mjs, scripts/shelf.mjs held; tools/e2e/page-links.spec.mjs"
   },
   {
     "n": 20,

@@ -17,7 +17,8 @@ const LONG = 1_200_000;
 const held = (/** @type {Page} */ gm) => gm.evaluate(async (book) => {
   const g = /** @type {any} */ (game);
   const { workedOn } = await import(new URL("/modules/sots-extras/scripts/importer/take-out.mjs", location.href).href);
-  const own = (/** @type {any} */ d) => d.getFlag("sots-extras", "import")?.book === book || d.getFlag("sots-extras", "adventure")?.book === book || d.system?.book === book;
+  // the ready-made heroes are counted in their compendium: only those the helper drags in are in the world
+  const own = (/** @type {any} */ d) => d.type !== "pc" && (d.getFlag("sots-extras", "import")?.book === book || d.getFlag("sots-extras", "adventure")?.book === book || d.system?.book === book);
   const packs = g.packs.filter((/** @type {any} */ p) => p.collection.startsWith(`world.sots-${book}-`));
   return {
     counts: { ...Object.fromEntries(["actors", "items", "journal", "scenes", "combats", "tables"].map((k) => [k, g[k].filter(own).length])), pages: g.journal.filter(own).reduce((/** @type {number} */ n, /** @type {any} */ j) => n + Number(j.pages.size), 0), ...Object.fromEntries(packs.map((/** @type {any} */ p) => [p.metadata.name, p.index.size])) },

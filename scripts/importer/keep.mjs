@@ -8,7 +8,8 @@
  * worked on the document at all.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { blank, judge, print } from "./keep-math.mjs";
+import { blank, judge } from "./keep-math.mjs";
+import { print } from "../print.mjs";
 import { keepAwake } from "./pack-awake.mjs";
 import { runMake } from "./makers.mjs";
 import { isMarkOf, mark, untouched, updateOf, wayBack } from "./report-math.mjs";

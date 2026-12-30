@@ -5,7 +5,7 @@
  */
 import { hash } from "../hash.mjs";
 import { typeless } from "../sheet/art-math.mjs";
-import { print } from "./keep-math.mjs";
+import { print } from "../print.mjs";
 import { isObject } from "./take-out-math.mjs";
 
 /** @typedef {{path: string[], value?: unknown, is: string}} Was what stood at a path, no value: nothing did; is: a mark of what stands there after */

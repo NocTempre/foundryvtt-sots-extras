@@ -5,8 +5,7 @@
  * A foe has a window of its own (foe-window.mjs).
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { OfficialRead } from "../sheet/official-read.mjs";
-import { heroes, mayMake } from "../sheet/own-heroes.mjs";
+import { OfficialRead } from "./official-read.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 import { tableOf } from "../rules/table-docs.mjs";
 import { esc, trimmed, words } from "../text.mjs";
@@ -167,16 +166,12 @@ class LinesApp extends RedrawsParts(PasteApp) {
   }
 }
 
-/** Whether this seat can bring in what a tool gives. */
-export const mayBring = (/** @type {unknown} */ gives) => (gives === "hero" ? mayMake() || heroes().length > 0 : Boolean(gives) && Boolean(game.user?.isGM));
-
 /**
- * The button on a tool's row.
- * @param {PointerEvent} _event
- * @param {HTMLElement} target
+ * Opens the window for what a tool on the web gives.
+ * @param {string} gives
+ * @param {string} name the tool's
  */
-export function bringIn(_event, target) {
-  const { brings, name = "" } = target.dataset;
-  const app = { hero: () => new OfficialRead(null), foe: () => new FoeTextApp() }[brings ?? ""]?.() ?? new LinesApp(name);
+export function bringIn(gives, name) {
+  const app = { hero: () => new OfficialRead(null), foe: () => new FoeTextApp() }[gives]?.() ?? new LinesApp(name);
   void app.render({ force: true });
 }

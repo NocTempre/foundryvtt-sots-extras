@@ -28,6 +28,7 @@ import { onRelay, relay } from "../relay.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { ask } from "../sheet/ask.mjs";
+import { docAt } from "../find.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 const t = words("Heal");
@@ -335,12 +336,10 @@ async function healBy({ item, healer, track, skill, cost }, got, { patient, poin
 
 export function registerHealing() {
   // the GM heals a patient the healer's player does not own; the line shows the working, typed over or not
-  onRelay("heal", (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const user = game.users?.get(userId);
-    const healer = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.healer)));
-    const patient = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.patient)));
+  onRelay("heal", (data) => docAt(data?.healer), (data, _user, healer) => {
+    const patient = docAt(data.patient);
     const track = data?.track === "morale" ? "morale" : "health";
-    if (!user || !healer || !patient || !healer.testUserPermission(user, "OWNER")) return undefined;
+    if (!patient) return undefined;
     // an Undo gives back only what the healer's own abilities paid
     const shared = [data?.spent].flat().filter(isHallChange).map((c) => hallChange(partyActor(), { entry: String(c.row), n: int(c.was) }, int(c.was) - int(c.now)));
     const paid = [data?.spent].flat().filter((c) => c?.path === "system.pool" && healer.items.some((/** @type {any} */ i) => i.uuid === c.uuid)).map((c) => ({ uuid: String(c.uuid), path: "system.pool", was: int(c.was), now: int(c.now) }));

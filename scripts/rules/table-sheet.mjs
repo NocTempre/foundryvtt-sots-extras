@@ -5,12 +5,12 @@
  * the quick references' tools, from Foundry's own list of tables or by a link.
  */
 import { KeepsTyping } from "../sheet/writes.mjs";
+import { menuOf } from "../menu.mjs";
 import { WithPen } from "../frame.mjs";
 import { listOf, minutesSaid, words } from "../text.mjs";
 import { signed } from "../sheet/how-math.mjs";
 import { openAskTest } from "./ask-test.mjs";
 import { bandColumns } from "./bands.mjs";
-import { bringIn, mayBring } from "../importer/bring-in.mjs";
 import { bookWord, pageOf, rulesValues, sameRows, setTable } from "./rules.mjs";
 import { changeRows, docOf, rowsIn, tableOf } from "./table-docs.mjs";
 import { EDITS, gridOf, moveRow, placeOf, putCell, webAddress, wholeNumbers, wireRows } from "./table-grid.mjs";
@@ -18,6 +18,7 @@ import { columnsOf } from "./table-schema.mjs";
 import { rowsOf, seedOf, TABLES } from "./table-store.mjs";
 import { opensAt, WIDTHS } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
+import { mayMake, heroes } from "../sheet/own-heroes.mjs";
 
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
 /** @typedef {Record<string, any>} Row */
@@ -330,4 +331,16 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   static async #onEdit() {
     await this.#turn();
   }
+}
+
+/** Whether this seat can bring in what a tool gives. */
+export const mayBring = (/** @type {unknown} */ gives) => (gives === "hero" ? mayMake() || heroes().length > 0 : Boolean(gives) && Boolean(game.user?.isGM));
+
+/**
+ * The button on a tool's row.
+ * @param {PointerEvent} _event
+ * @param {HTMLElement} target
+ */
+export function bringIn(_event, target) {
+  menuOf("importer").bringIn(target.dataset.brings ?? "", target.dataset.name ?? "");
 }

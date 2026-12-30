@@ -5,12 +5,12 @@
  * One card says what was given, its Undo takes it back, and what a hero
  * gained is noted in the hero's journal.
  */
-import { linkPages } from "../importer/page-links.mjs";
+import { linkPages } from "../page-links.mjs";
 import { adventures } from "../adventure/scenes.mjs";
 import { partyActor, partyHeroes, setMember } from "../party.mjs";
 import { CUSTOM } from "../pick-math.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { allegianceKey } from "../importer/allegiance.mjs";
+import { allegianceKey } from "../sheet/allegiance-key.mjs";
 import { groupColor, groupOf } from "../sheet/ability-groups.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { granted } from "../sheet/hero-journal.mjs";
@@ -595,7 +595,8 @@ async function writeGift(/** @type {Gift} */ { actor, flags, items, gone, news, 
   const ended = [...gone.map((i) => ({ on: String(actor.uuid), type: "Item", data: i.toObject() })), ...over.map((e) => ({ on: String(actor.uuid), data: e.toObject() })), ...bound];
   await endBonds(bound);
   if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone.map((i) => i.id));
-  if (over.length) await actor.deleteEmbeddedDocuments("ActiveEffect", over.map((e) => e.id));
+  // no words float over a token: the next scene may come meanwhile, which Foundry breaks on
+  if (over.length) await actor.deleteEmbeddedDocuments("ActiveEffect", over.map((e) => e.id), { animate: false });
   const made = news.length ? (await actor.createEmbeddedDocuments("Item", news)).map((/** @type {any} */ i) => String(i.uuid)) : [];
   return { changes, ended, made };
 }

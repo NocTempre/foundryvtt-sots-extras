@@ -5,7 +5,7 @@
  * Bad water, or whatever else spreads it, asks for a test not to catch it.
  */
 import { partyHeroes } from "../party.mjs";
-import { onRelay, relay } from "../relay.mjs";
+import { ANYONE, onRelay, relay } from "../relay.mjs";
 import { affliction, ails } from "../sheet/afflictions.mjs";
 import { boardAsked } from "../sheet/board.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
@@ -21,6 +21,7 @@ import { change, sync, tell } from "./undo.mjs";
 import { onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { messageAt } from "../find.mjs";
 
 /** @typedef {{kind: "resist"|"loss"|"command"|"catch", actor: string, item: string, n?: number, loss?: number, track?: "health"|"morale", done?: boolean}} Card item: the disease's uuid, on the hero or where the GM keeps it; track: what a scene's loss comes off */
 
@@ -222,21 +223,18 @@ export function registerDiseases() {
     }
     return relay("infect", { message: card, test: message?.id ?? "" });
   });
-  onRelay("infect", async (/** @type {any} */ data, /** @type {string} */ userId) => {
+  // whoever made the test the card asked for
+  onRelay("infect", ANYONE, async (data, user) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const card = /** @type {Card|undefined} */ (message?.getFlag(MODULE_ID, FLAG));
     const actor = card ? sync(card.actor) : null;
-    const user = game.users?.get(userId);
-    if (card?.kind !== "catch" || card.done || !actor || !(user?.isGM || answersFor(user, game.messages?.get(String(data?.test))))) return;
+    if (card?.kind !== "catch" || card.done || !actor || !(user.isGM || answersFor(user, game.messages?.get(String(data?.test))))) return;
     await message.setFlag(MODULE_ID, FLAG, { done: true });
     await infect(actor, card.item);
   });
-  onRelay("diseaseDone", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("diseaseDone", (data) => sync(String(messageAt(data?.message)?.getFlag(MODULE_ID, FLAG)?.actor ?? "")), (data) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
-    const actor = sync(String(message?.getFlag(MODULE_ID, FLAG)?.actor));
-    if (actor?.testUserPermission(game.users?.get(userId), "OWNER")) return message.setFlag(MODULE_ID, FLAG, answered(message.getFlag(MODULE_ID, FLAG)));
-
-    return undefined;
+    return message.setFlag(MODULE_ID, FLAG, answered(message.getFlag(MODULE_ID, FLAG)));
   });
   // one GM's client asks, as the next scene starts
   Hooks.on(/** @type {any} */ (`${MODULE_ID}.scene`), async () => {

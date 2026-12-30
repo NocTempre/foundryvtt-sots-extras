@@ -66,7 +66,7 @@ export const ask = (title, content, ok, follow = () => undefined, category = "")
  * @param {any} item the hero's Corruption
  * @param {number} n
  * @param {string[]} [made] what they pay for, by uuid, which goes when they come back
- * @param {string} [text] what they do, for the card
+ * @param {string} [text] what they do, where no other card says it
  */
 export async function pay(item, n, made = [], text = "") {
   if (n < 1) return;
@@ -162,7 +162,7 @@ export async function castCurse(item) {
   const token = those.aimed?.name === victim ? those.aimed : those.tokens.find((x) => x.name === victim);
   const id = foundry.utils.randomID();
   const dies = last && got.when.some((/** @type {string} */ i) => getTable("curse")[int(i)]?.dies);
-  await pay(item, points, [`ChatMessage.${id}`], curse.name);
+  await pay(item, points, [`ChatMessage.${id}`]);
   if (dies) await mark(item.parent, /** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED, true);
   await postCard(item.parent, curseHtml(name, curse, victim || t("Someone"), dies), { kind: "corruption", _id: id, flags: { curse: { ...curse, victim, uuid: String(token?.document?.uuid ?? "") } } });
 }

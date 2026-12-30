@@ -18,6 +18,7 @@ import { held, keepPdf } from "../shelf.mjs";
 import { takeOut } from "./take-out.mjs";
 import { elsewhere, unwatch, watch } from "./under-way.mjs";
 import { library } from "../sheet/art.mjs";
+import { heroPackName } from "../sheet/ready-heroes.mjs";
 import { openOptions, turnOff } from "../rules/options-app.mjs";
 import { hasBookRules } from "../rules/rules.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
@@ -102,10 +103,13 @@ function sitesOn(/** @type {Shelf} */ shelf) {
 /** Whether what a row is about still stands; what lies in a compendium cannot be told at once. */
 const stands = (/** @type {string} */ uuid) => !uuid || uuid.startsWith("Compendium.") || Boolean(foundry.utils.fromUuidSync(uuid, { strict: false }));
 
+/** The compendium a source's ready-made heroes wait in, if it brought any. */
+const heroPack = (/** @type {string} */ id) => /** @type {any} */ (game.packs?.get(`world.${heroPackName(id)}`));
+
 /** What the report says of one source. */
 function saysOf(/** @type {import("./report.mjs").SourceRow} */ row, /** @type {ReturnType<typeof running>} */ run) {
   switch (row.state) {
-    case "done": return counted("Brought", row.n);
+    case "done": return heroPack(row.id) ? t("Run.HeroesWait", { so: counted("Brought", row.n) }) : counted("Brought", row.n);
     case "failed": return row.why;
     case "skipped": return t("Run.NoPdf");
     case "now":
@@ -114,6 +118,7 @@ function saysOf(/** @type {import("./report.mjs").SourceRow} */ row, /** @type {
       return row.n ? t("Run.Part", { n: String(row.n) }) : t("Run.Halfway");
     default:
       if (run) return t("Run.Waiting");
+      if (row.why === "pdf") return t("Run.NeedsPdf", { so: t("Run.Part", { n: String(row.n) }) });
       return row.n ? t("Run.Part", { n: String(row.n) }) : t("Run.NotStarted");
   }
 }
@@ -148,7 +153,7 @@ function reportView() {
     percent: run?.percent ?? 0,
     stopped,
     headline: headline(),
-    sources: sources.map((s) => ({ ...s, says: saysOf(s, run), again: !run && !other && s.state === "failed" })),
+    sources: sources.map((s) => ({ ...s, says: saysOf(s, run), heroes: s.state === "done" && Boolean(heroPack(s.id)), again: !run && !other && s.state === "failed" })),
     kept: run ? [] : kept,
     swapAll: mine ? t("Kept.TakeAll", { n: String(mine) }) : t("Kept.BackAll", { n: String(kept.length) }),
     swapTo: mine > 0,
@@ -172,6 +177,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
       resume: ImporterApp.#onResume,
       stop: ImporterApp.#onStop,
       goOn: ImporterApp.#onGoOn,
+      heroes: ImporterApp.#onHeroes,
       swap: ImporterApp.#onSwap,
       swapAll: ImporterApp.#onSwapAll,
       inspect: ImporterApp.#onInspect,
@@ -447,6 +453,15 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
    */
   static async #onSeeRules(_event, target) {
     await openOptions(target.dataset.from);
+  }
+
+  /**
+   * Opens the compendium a source's ready-made heroes wait in.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static #onHeroes(_event, target) {
+    heroPack(String(target.dataset.source))?.render(true);
   }
 
   static #onPause() {

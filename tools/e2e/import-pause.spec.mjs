@@ -58,7 +58,7 @@ test.beforeEach(async ({ gm }) => {
   test.skip(await gm.evaluate((id) => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === id), BOOK.id), "the world holds Losing Face: this takes it out");
 });
 
-test("a paused import goes on where it was, and what the GM changed meanwhile is theirs", { tag: "@antagonist.pause-reset.20" }, async ({ gm }) => {
+test("a paused import goes on where it was, and what the GM changed meanwhile is theirs", { tag: ["@antagonist.pause-reset.20", "@antagonist.pause-heroes.7"] }, async ({ gm }) => {
   try {
     await importBook(gm, BOOK);
     const whole = await held(gm);
@@ -75,6 +75,16 @@ test("a paused import goes on where it was, and what the GM changed meanwhile is
     expect(await lostPictures(gm, BOOK.id)).toEqual([]);
     expect(await notesOf(gm, changed)).toContain("Written while it waited.");
     expect(after.worked).toEqual([changed]);
+
+    // where the heroes went is said, and one press away
+    const row = app.locator(`.sots-importer-source[data-source=${BOOK.id}]`);
+    await expect(row).toContainText("The ready-made heroes wait in a compendium.");
+    await app.screenshot({ path: `${SHOTS}/finished.png` });
+    await row.locator("[data-action=heroes]").click();
+    const pack = gm.locator(".compendium").filter({ hasText: "Ready-made heroes: Losing Face" });
+    await expect(pack.locator(".directory-item.entry").first()).toBeVisible();
+    await gm.screenshot({ path: `${SHOTS}/heroes-compendium.png` });
+    await gm.evaluate((id) => Promise.all(/** @type {any} */ (game).packs.get(`world.sots-${id}-heroes`).apps.map((/** @type {any} */ x) => x.close())), BOOK.id);
   } finally {
     await shutImporter(gm);
     await cleanup(gm, BOOK.id);

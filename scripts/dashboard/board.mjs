@@ -9,7 +9,7 @@ import { boardHead } from "../sheet/board-parts.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { seatName } from "../adventure/scene-names.mjs";
-import { CLUE, keyOf } from "../adventure/clue.mjs";
+import { CLUE, clueBy } from "../adventure/clue.mjs";
 import { allKept, copiesOf, heldClues, isKept } from "../adventure/copies.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
 import { ANYONE, onRelay, relay } from "../relay.mjs";
@@ -139,7 +139,7 @@ function keptHere() {
  */
 async function show(id, user) {
   const books = new Set(scenesNow().map(({ a }) => String(a.book)));
-  const world = game.items?.find((/** @type {any} */ i) => i.type === CLUE && books.has(i.system.book) && keyOf(i) === id);
+  const world = [...books].map((book) => clueBy(book, id)).find(Boolean);
   const copies = copiesOf(world);
   if (!copies.length || !allKept(copies, []) || !(user.isGM || copies.some((i) => i.parent.testUserPermission(user, "OWNER")))) return;
   const { showClue } = await import("../adventure/found.mjs");

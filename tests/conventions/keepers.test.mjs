@@ -40,3 +40,16 @@ void test("a foe's pools are changed by malus.mjs alone", () => {
   };
   assert.deepEqual(breaches(SCRIPTS.filter((f) => !makers.includes(f) && !f.startsWith("scripts/importer/")), writes), [], "use spendPool, fillPool, setPool or editPools");
 });
+
+void test("a scene's beats and paths are changed by scene-record.mjs alone", () => {
+  // an import writes them value by value
+  const makers = ["scripts/adventure/scene-record.mjs", "scripts/importer/scene-write.mjs"];
+  const writes = (/** @type {ts.Node} */ node) => (ts.isTemplateExpression(node) || ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && /adventure\.(?:sections|ways)["`]$/u.test(node.getText());
+  assert.deepEqual(breaches(SCRIPTS.filter((f) => !makers.includes(f)), writes), [], "use editScene or placeClue");
+});
+
+void test("an adventure's clues, and the key each goes by, are clue.mjs's to know", () => {
+  const scans = (/** @type {ts.Node} */ node) => ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && node.getText().includes(".type === CLUE") && /system\.book\)? ===/u.test(node.getText());
+  const keys = (/** @type {ts.Node} */ node) => ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.BarBarToken && node.left.getText().endsWith("system.key");
+  assert.deepEqual(breaches(SCRIPTS.filter((f) => f !== "scripts/adventure/clue.mjs"), (node) => scans(node) || keys(node)), [], "use cluesOf, clueBy or keyOf");
+});

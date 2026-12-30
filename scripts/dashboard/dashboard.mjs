@@ -22,7 +22,7 @@ import { coreOwed, freeLeads, halves, lookWith } from "./clue-state.mjs";
 import { recordFor, stateOf as clueState, withFacts, withFound, withLeads, withoutFound, writtenLeads } from "./clue-flow.mjs";
 import { crossOver, haunt, lookOf } from "./spirit.mjs";
 import { ask, boardNow, boardView, flip, mayErase, registerBoard } from "./board.mjs";
-import { CLUE, openClue } from "../adventure/clue.mjs";
+import { clueBy, openClue } from "../adventure/clue.mjs";
 import { allKept, copiesOf, findersOf, openly } from "../adventure/copies.mjs";
 import { threadEnds, threadKey } from "./board-math.mjs";
 import { actorWith } from "../find.mjs";
@@ -1175,7 +1175,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    */
   #worldClue(clue, journal = this.#adventure()) {
     const book = String(journal?.getFlag(MODULE_ID, "adventure") ?? "");
-    return book ? game.items?.find((/** @type {any} */ i) => i.type === CLUE && String(i.system.book) === book && String(i.system.key || i.id) === clue) : null;
+    return book ? clueBy(book, clue) : null;
   }
 
   /**

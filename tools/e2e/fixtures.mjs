@@ -19,7 +19,9 @@ const drawn = (seats) => Promise.all([seats.gm, seats.player].map((s) => s.page.
 
 /**
  * Every element a locator finds, once there is one: Playwright's own `all()`
- * does not wait, and finds none in a window that is still opening.
+ * does not wait, and finds none in a window that is still opening. Not for a
+ * list that may rightly be empty (`evaluateAll` reads that), nor for one that
+ * changes as it is walked, as `:checked` does.
  * @param {import("@playwright/test").Locator} found
  */
 export async function each(found) {

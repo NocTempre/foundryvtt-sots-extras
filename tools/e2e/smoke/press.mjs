@@ -14,12 +14,12 @@
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{page: Page, problems: string[], name: string}} Seat */
 /** of: the class of the window it belongs to, where it stands apart from it */
-/** @typedef {{key: string, base: string, surface: string, action: string, marks: string[], label: string, of: string, off: boolean, rank: number, pages: string[], again: boolean}} Button again: pressed in each window's turn anew, since what comes after it differs */
+/** @typedef {{key: string, base: string, surface: string, action: string, marks: string[], label: string, of: string, off: boolean, rank: number, part: string, pages: string[], again: boolean}} Button again: pressed in each window's turn anew, since what comes after it differs */
 /** @typedef {{name: string, cls: string, app: string, keep: boolean, foreign: boolean, actions: string[]}} Surface */
 /** @typedef {{on: string, button: string, how: "left"|"right", said: string[], byMouse: boolean, ms: number, restless: string}} Press restless: what still moved when the wait for it ended */
 /** @typedef {{presses: Press[], done: string[], came: string[], said: string[], left: {id: string, says: string}[], waiting: string[], greyed: string[], windows: Record<string, string[]>, pressed: Record<string, string[]>, marks: string[]}} Record_ */
-/** @typedef {{key: string, how: "left"|"right", turns?: boolean}} Step turns: whether it may have changed its whole window */
-/** @typedef {Button & {how: "left"|"right", way: Step[], trail: Step[]}} Waiting way: the presses that showed it, one from another; trail: all of them since the world was put back */
+/** @typedef {{key: string, how: "left"|"right", turns?: boolean, pick?: string}} Step turns: whether it may have changed its whole window; pick: what was picked of a list */
+/** @typedef {Button & {how: "left"|"right", way: Step[], trail: Step[], born: number}} Waiting born: after how many presses it was first seen; way: the presses that showed it, one from another; trail: all of them since the world was put back */
 
 /** The most presses on one window: more is a loop. */
 const MOST = 3000;
@@ -29,12 +29,14 @@ const REACH = 1500;
 const POPS = 5000;
 /** The rank of what closes its window and does nothing else. */
 const CLOSES = 4;
+/** The rank of what takes a row away. */
+const REMOVES = 3;
 /** From this rank on, a button may take its window away. */
 const LEAVES = 2;
 /** How often a window may be opened anew for a button before that button is given up. */
 const TRIES = 3;
 /** The longest trail that is gone over again whole, on the last try; of a longer one, what changed its window and the last few presses. */
-const LONG = 25;
+const LONG = 60;
 const LAST = 8;
 
 /**
@@ -56,10 +58,10 @@ function look(literal) {
     const { width, height } = el.getBoundingClientRect();
     return width > 0 && height > 0 && el.checkVisibility({ visibilityProperty: true });
   };
-  /** The name of a window's class: one made on the way has none, and goes by the one it is made of. */
+  /** The name of a window's class: one made on the way has none, and one packed small says nothing; each goes by the one it is made of. */
   const classOf = (/** @type {any} */ app) => {
     let at = app.constructor;
-    while (at && !at.name) at = Object.getPrototypeOf(at);
+    while (at && String(at.name).length < 3) at = Object.getPrototypeOf(at);
     return String(at?.name);
   };
   const api = g.foundry.applications;
@@ -160,19 +162,26 @@ function look(literal) {
     const base = [at.name, el.tagName, el.getAttribute("type") ?? "", plain((el.getAttribute("name") ?? "").replaceAll(/[A-Za-z0-9]{16}/gu, "*")), data.length ? "" : looks, data.toSorted((x, y) => (x < y ? -1 : 1)).join(" "), li ? plain(li.textContent) : icon, named, counted, part, pages.join(" ")].join("|");
     const last = () => {
       if (action === "close") return 4; // CLOSES
-      if (/^(?:remove|delete|drop|forget|un(?:seat|link|settle)|takeOut|giveUp|stop$)/u.test(action)) return 3;
+      // a row goes by its action, or by what else its button is marked with
+      if ([action, ...Object.values(el.dataset)].some((v) => /^(?:remove|delete|drop|forget|un(?:seat|link|settle)|takeOut|giveUp|stop$)|(?:Remove|Drop)$/u.test(v ?? ""))) return 3; // REMOVES
+      // it answers its board, which closes
+      if (el.dataset.rollNow !== undefined) return 2;
       // an import holds the whole window while it runs
       if (action.startsWith("import")) return 2;
       // it changes the whole window
       if (/^(?:toggle(?!Controls)|editSheet)/u.test(action)) return 2;
       if (el.matches(".form-footer *, [type=submit], [data-menu]")) return 2;
-      return el.matches("[data-tab], [data-action=tab], .window-header *") || !state.endsWith("/null/null/null") ? 1 : 0;
+      // what is picked may change what else is there
+      return el.matches("select, [data-tab], [data-action=tab], .window-header *") || !state.endsWith("/null/null/null") ? 1 : 0;
     };
     const key = `${base}|${state}`;
-    if (buttons.some((b) => b.key === key && !b.off)) continue;
     const off = el.matches(":disabled, [aria-disabled=true]");
-    g.__sotsPress.push(el);
-    buttons.push({ key, base, surface: at.name, action, marks: data, of: header?.cls ?? "", label: `${action || data.at(0) || el.tagName.toLowerCase()} "${words.trim().replaceAll(/\s+/gu, " ").slice(0, 50)}"`, off, rank: last(), pages, again: el.matches("select, .form-footer *, [type=submit], [data-tab], .window-header *") && action !== "close" });
+    const had = buttons.findIndex((b) => b.key === key && !b.off);
+    // of the same button on several cards, the newest card's: the chat keeps those of worlds put back since
+    if (had >= 0 && (at.cls !== "card" || off)) continue;
+    const n = had < 0 ? buttons.length : had;
+    g.__sotsPress[n] = el;
+    buttons[n] = { key, base, surface: at.name, action, marks: data, of: header?.cls ?? "", label: `${action || data.at(0) || el.tagName.toLowerCase()} "${words.trim().replaceAll(/\s+/gu, " ").slice(0, 50)}"`, off, rank: last(), part, pages, again: el.matches("select, .form-footer *, [type=submit], [data-tab], .window-header *") && action !== "close" };
   }
   document.documentElement.classList.remove("sots-hover-all");
   return { surfaces: [...surfaces.values()].toSorted((a, b) => b.level - a.level).map(({ level: _level, ...s }) => s), buttons };
@@ -333,15 +342,15 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
       }
       for (const how of /** @type {("left"|"right")[]} */ (b.base.split("|")[1] === "SELECT" ? ["left"] : ["left", "right"])) {
         const id = `${how} ${b.key}`;
-        const seenAt = waits.get(id) ?? { way, trail };
-        if (!done.has(id)) waits.set(id, { ...b, how, way: seenAt.way, trail: seenAt.trail });
+        const seenAt = waits.get(id) ?? { way, trail, born: out.presses.length };
+        if (!done.has(id)) waits.set(id, { ...b, how, way: seenAt.way, trail: seenAt.trail, born: seenAt.born });
       }
     }
     return { surfaces, own, buttons };
   };
 
   /** Presses one button, and keeps what was said. */
-  const pressOne = async (/** @type {Button} */ b, /** @type {"left"|"right"} */ how, /** @type {number} */ at, again = false) => {
+  const pressOne = async (/** @type {Button} */ b, /** @type {"left"|"right"} */ how, /** @type {number} */ at, again = false, /** @type {string} */ wanted = "") => {
     const from = Date.now();
     const handle = (await page.evaluateHandle((n) => /** @type {any} */ (globalThis).__sotsPress[n], at)).asElement();
     if (!handle) return;
@@ -354,15 +363,20 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     await handle.evaluate((el) => {
       for (let at = /** @type {Element|null} */ (el); at; at = at.parentElement) at.classList.add("sots-hover");
     });
-    trail = [...trail, { key: b.key, how, turns: !b.again && b.rank >= LEAVES && b.rank < CLOSES }];
-    // of a list, the last one that is not picked yet
-    const picks = await handle.evaluate((el) => {
-      if (!(el instanceof HTMLSelectElement)) return false;
-      const other = [...el.options].findLast((o) => !o.disabled && !o.hidden && o.value && !o.selected);
+    // of a list, the last one that is not picked yet; on a way gone over again, what was picked then
+    const pick = await handle.evaluate((el, before) => {
+      if (!(el instanceof HTMLSelectElement)) return null;
+      const says = (/** @type {HTMLOptionElement} */ o) => o.text.replaceAll(/\d+/gu, "#").trim();
+      const free = [...el.options].filter((o) => !o.disabled && !o.hidden && o.value);
+      const other = free.find((o) => before && says(o) === before) ?? free.findLast((o) => !o.selected);
       if (other) el.value = other.value;
       for (const type of ["input", "change"]) el.dispatchEvent(new Event(type, { bubbles: true }));
-      return true;
-    });
+      return other ? says(other) : "";
+    }, wanted);
+    const picks = pick !== null;
+    const step = { key: b.key, how, turns: !b.again && b.rank >= LEAVES && b.rank < CLOSES, ...(pick ? { pick } : {}) };
+    trail = [...trail, step];
+    if (pick && way.at(-1)?.key === b.key) way = [...way.slice(0, -1), step];
     // a window detaches a while after the press: what is pressed on it meanwhile would be lost
     const detaches = b.action === "detach" && how === "left";
     const popped = detaches ? page.context().waitForEvent("page", { timeout: POPS }).catch(() => null) : null;
@@ -372,7 +386,10 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     await page.evaluate(() => {
       for (const el of document.querySelectorAll(".sots-hover")) el.classList.remove("sots-hover");
     });
-    if (await popped) await page.waitForFunction(() => [.../** @type {any} */ (globalThis).foundry.applications.instances.values()].some((app) => app.element && app.element.ownerDocument !== document), null, { timeout: POPS }).catch(() => undefined);
+    const other = await popped;
+    // closed before its letters are in, it says that they failed
+    await other?.waitForLoadState().then(() => other.evaluate(() => document.fonts.ready.then(() => undefined))).catch(() => undefined);
+    if (other) await page.waitForFunction(() => [.../** @type {any} */ (globalThis).foundry.applications.instances.values()].some((app) => app.element && app.element.ownerDocument !== document), null, { timeout: POPS }).catch(() => undefined);
     let restless = await settle(page);
     // a sheet detached into a window of its own can close only once that has loaded
     const apart = page.context().pages().filter((other) => other !== page && !seats.some((s) => s.page === other));
@@ -437,7 +454,7 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
       if (!on && isCut) continue;
       if (!on) return;
       way = [...way, step];
-      await pressOne(on.b, step.how, on.n, true);
+      await pressOne(on.b, step.how, on.n, true, step.pick);
       await now();
     }
   };
@@ -481,7 +498,16 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     const level = (/** @type {Button} */ b) => own.findIndex((s) => s.name === b.surface);
     // the left button may use a button up, or close its window: the right one goes first
     const later = (/** @type {Waiting} */ b) => Number(b.how === "left");
-    const next = [...waits.values()].filter((w) => buttons.some((b) => b.key === w.key && !b.off) && !(w.rank === CLOSES && w.how === "left" && needed(w.surface))).toSorted((x, y) => level(x) - level(y) || x.rank - y.rank || later(x) - later(y)).at(0);
+    const here = [...waits.values()].filter((w) => buttons.some((b) => b.key === w.key && !b.off) && !(w.rank === CLOSES && w.how === "left" && needed(w.surface)));
+    const turn = (/** @type {Waiting} */ w) => {
+      // a board that is only closed opens again by one press; answered, it may have used up what opened it
+      if (w.rank === CLOSES && w.surface.startsWith("DialogV2")) return LEAVES - 0.5;
+      // a row goes once the rest of its part was pressed, before another press turns the page away
+      if (w.rank === REMOVES && !here.some((x) => x.surface === w.surface && x.part === w.part && x.rank < REMOVES)) return -1;
+      return w.rank;
+    };
+    // what came last is what goes first with the next page, so it is pressed first
+    const next = here.toSorted((x, y) => level(x) - level(y) || turn(x) - turn(y) || y.born - x.born || later(x) - later(y)).at(0);
     if (next) {
       way = [...next.way, { key: next.key, how: next.how }];
       await pressOne(next, next.how, buttons.findIndex((b) => b.key === next.key && !b.off));
@@ -503,7 +529,7 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     const again = step && (await find(step.key));
     if (step && again) {
       way = lost.way;
-      await pressOne(again.b, step.how, again.n, true);
+      await pressOne(again.b, step.how, again.n, true, step.pick);
       await missed(lost, "way", tried);
     }
     let on = await find(lost.key);

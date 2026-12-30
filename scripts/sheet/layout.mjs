@@ -67,8 +67,8 @@ export const CHOOSES_TRACK = ["Spot Frailty"];
  * takes a rank off the track its hero picked (`wracks`),
  * what using its Talent does, and, for an ability the hero picks Health or
  * Morale for at creation (`choose`), the pick (`track`). How a hit's damage
- * lands: the pools it drains before the track takes the rest (`drain`, DRAINS
- * or an ability key), and the tags it carries (`tags`, for rules to check).
+ * lands: the pools it drains before the track takes the rest (`drain`, `highest-general`
+ * for the fullest or an ability key), and the tags it carries (`tags`, for rules to check).
  * The GM edits it on the hero sheet; the printed abilities start with the role below.
  * @typedef {{hurts: ("health"|"morale")[], heals: ""|"health"|"morale", dodgeable: boolean, corruption: boolean, languages: boolean, opens: boolean, lives?: boolean, wracks?: boolean, talentUse: ""|"dodge"|"heal"|"pocket", choose: boolean, track: ""|"health"|"morale"} & Route} Role
  */
@@ -77,9 +77,6 @@ export const CHOOSES_TRACK = ["Spot Frailty"];
  * How a hit's damage lands, on an ability's role or an attack item.
  * @typedef {{drain: string[], tags: string[]}} Route
  */
-
-/** The pools a hit may drain that are picked when the damage lands, not named by key. */
-export const DRAINS = ["highest-general"];
 
 /**
  * A route made whole from whatever was stored.
@@ -189,7 +186,7 @@ export function routed(from) {
 }
 
 /** Circles the sheet prints: per investigative ability, per General ability, the track's ends, per Allegiance line. */
-export const CIRCLES = { investigative: 5, general: 15, trackMin: -12, trackMax: 15, foeMin: 0, allegiance: 5, allegianceLines: 5, best: 3 };
+export const CIRCLES = { investigative: 5, general: 15, trackMin: -12, trackMax: 15, foeMin: 0, allegiance: 5, best: 3 };
 
 /** The General circle the sheet marks with its Talent (1-based). */
 export const TALENT_CIRCLE = 8;

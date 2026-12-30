@@ -135,6 +135,8 @@ test("a kept clue stays its finders' whatever is turned, and is shown once", { t
     // the finder's sheet, open on another's screen, has it once it is shown and not before
     const owns = (/** @type {number} */ level) => gm.evaluate(([name, id, to]) => /** @type {any} */ (game).actors.getName(name).update({ [`ownership.${id}`]: to }).then(() => undefined), /** @type {const} */ ([THEIRS, playerId, level]));
     await owns(2);
+    // the GM's word reaches the player's seat a moment later
+    await player.waitForFunction((name) => /** @type {any} */ (globalThis).game.actors.getName(name)?.testUserPermission(/** @type {any} */ (globalThis).game.user, "OBSERVER"), THEIRS);
     await player.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true }).then(() => undefined), THEIRS);
     const list = player.locator(".sots-hero").filter({ hasText: THEIRS }).first().locator(".sots-clue-list");
     await expect(list).toContainText(said("open"));

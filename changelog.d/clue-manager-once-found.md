@@ -1,1 +1,0 @@
-- In the clue manager, **Once found** stands on one line under **Skill** and **Core**.

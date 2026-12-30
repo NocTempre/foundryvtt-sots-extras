@@ -32,7 +32,7 @@ test("a table keeps the GM's rows, and goes back to the module's own when they a
   expect(await call(gm, STORE, "getTable", "lifestyle")).toEqual([{ name: "One", cost: null, repute: null }]);
 });
 
-test("a second import leaves alone what the GM changed", async ({ gm }) => {
+test("a second import leaves alone what the GM changed, and so does taking the book out", async ({ gm }) => {
   const said = (/** @type {number} */ crit, /** @type {number} */ best, /** @type {number} */ cost) => ({ values: { critMargin: crit, bestBonus: best }, tables: { lifestyle: [{ name: "One", cost, repute: 0 }] } });
   await call(gm, RULES, "setBookRules", "lf", said(9, 4, 1));
   expect(await call(gm, RULES, "rulesValues")).toEqual({ critMargin: 9, bestBonus: 4 });
@@ -40,6 +40,12 @@ test("a second import leaves alone what the GM changed", async ({ gm }) => {
   await call(gm, RULES, "setTable", "lifestyle", [{ name: "Mine", cost: 3, repute: 1 }]);
   await call(gm, RULES, "setBookRules", "lf", said(8, 5, 2));
   expect(await call(gm, RULES, "rulesValues")).toEqual({ critMargin: 7, bestBonus: 5 });
+  expect(await call(gm, STORE, "getTable", "lifestyle")).toEqual([{ name: "Mine", cost: 3, repute: 1 }]);
+  // the book taken out: its own go, the GM's stay, and Take out counts them so
+  const { goes, stay } = await call(gm, RULES, "rulesOf", "lf");
+  expect([goes, stay.length]).toEqual([1, 2]);
+  await call(gm, RULES, "setBookRules", "lf", null);
+  expect(await call(gm, RULES, "rulesValues")).toEqual({ critMargin: 7 });
   expect(await call(gm, STORE, "getTable", "lifestyle")).toEqual([{ name: "Mine", cost: 3, repute: 1 }]);
 });
 

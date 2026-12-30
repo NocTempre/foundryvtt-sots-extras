@@ -316,6 +316,8 @@ export async function takeOut(book, label) {
   if (sure !== true) return false;
   // play may have gone on while the window stood open
   const { going, copies, tokens, combatants, journals, chase } = await planFor(book);
+  // a document that is gone may no longer tell its own address
+  const gone = new Set(going.map((d) => String(d.uuid)));
   if (chase) await keepPursuit(null);
   for (const copy of copies) await copy.delete();
   await setBookRules(book, null);
@@ -329,7 +331,7 @@ export async function takeOut(book, label) {
   await forgetAdventures((id) => bookIn(id) === book, journals.map((j) => String(j.id)));
   await clearBoards();
   Hooks.callAll(/** @type {any} */ (`${MODULE_ID}.forgotten`));
-  await unlink(new Set(going.map((d) => String(d.uuid))));
+  await unlink(gone);
   await clearFolders(book);
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({
     whisper: [game.user?.id],

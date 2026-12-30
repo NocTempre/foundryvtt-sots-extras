@@ -1,5 +1,125 @@
 # Changelog
 
+## 2026.12.30
+
+An adventure can be reset and an import paused, a clue can stay with the heroes
+who found it, and the buttons at the left are sorted. Many faults are fixed.
+
+Your world stays as it is, with nothing you have to import again. One thing you may
+want to: the pins of the city and world maps that come from PDFs of their own now
+stand clear of the names and numbers printed there. Pins already in your world move
+only when you import that map again; a pin you moved yourself stays.
+
+**What you may notice first**
+
+- **The buttons at the left have moved.** **Stage Manager** holds the views and
+  drawers, the GM's new **Run the scene** what they set off, and **Quick
+  references** five topics whose windows have a tab for each table. Which button
+  a table stands under, and in what order, is the GM's to change in Rules values.
+- **New imports put a book's ready-made heroes in a compendium** of their own, for
+  you to drag in those who are played. The importer's report opens it. Heroes
+  already in your world stay there.
+
+**Books and adventures**
+
+- An adventure can be reset to before it was played: everything, or only the
+  parts you tick. The button is beside the adventure picker over the stage, and
+  its window says what goes back, what stays and what can be undone.
+- An import can be paused and resumed. Stopped or cut off by a reload, it goes on
+  from about where it was, not from the book's first page. If its PDF is missing
+  or one of its compendiums is locked, it keeps its place and says which.
+- The importer knows Pelgrane's city and world maps with labels, too, and brings
+  each in as a scene with the core book's pins, as it does the two without.
+- Taking a book out removes everything it brought, changed or not, with the clues
+  heroes hold from it, what the table found and its clue board. Heroes, clues and
+  scenes you made by hand, and rules values you changed, stay. The window lists
+  both before you press.
+- A clue, scene, table or map that was deleted by hand comes back in the same
+  place when its book is imported again: links to it work, and heroes who had
+  found the clue still have it.
+- The importer, and the windows that read and fill in official character sheets,
+  load when they are first opened, so the game starts with about a seventh less
+  to load.
+
+**Clues and scenes**
+
+- A clue can stay with the heroes who found it until one of them, or the GM,
+  shows it to everyone. There is a switch on the clue board and a choice for each
+  clue in the clue manager, and one clue can have several finders. A clue its
+  finder keeps says that the GM sees it too.
+- A clue you take back is as one never found, wherever you take it back: a free
+  lead comes again only when the party next comes to its scene.
+
+**Rolling and fighting**
+
+- What is Best in Life? now counts when you tick its circle on the sheet after a
+  failed test or missed attack it would mend, a Morale test included. A player can
+  use one on a test the GM rolled for them, and points added after the die no
+  longer wipe out its +1.
+- A test or attack missed by more than What is Best in Life? gives still offers it
+  while the others can help: each may put Investigative points on the roll from
+  its card.
+- The chat card of a plain spend says who spent how many points of which ability,
+  on cards already in the chat too, and what the points do. Where nobody has said,
+  the player has a line on the card to type it.
+- What a spell or a curse does is said on its own chat card alone, not again on
+  the card of the Corruption spent.
+- The Chase board asks whether there is one side or two: a race has one, and shows
+  no quarry. With someone on both sides a chase starts without another way to win;
+  with one it says to add a win condition, and any will do.
+
+**Heroes**
+
+- The Investigative page of the hero sheet now holds Allegiances and languages,
+  and languages have their own heading when you make a hero.
+- In Making a hero every choice says what it is on hover, a player is told to ask
+  the GM where nothing has been imported, and a page typed or imported meanwhile
+  shows at once.
+- *Edit the sheet* now sets how many best things in life a hero has, as it sets
+  the most ranks of an Investigative ability.
+
+**Fixed**
+
+- Undoing a hit puts Health or Morale back to where it stood before the hit,
+  whatever came since: healed meanwhile, a hero no longer ends above their rating.
+  Undo several hits newest first.
+- Undoing a foe's numbers in a fight also ends the cover and other effects it got
+  since. Before, ending the fight then left an error in the console, and cover the
+  foe's sheet had for that fight stayed on it.
+- A foe's points spent or given in two places at once no longer overwrite each
+  other: a spend takes only what is left, and its Undo gives back just that.
+- When the one who has the turn is taken out of the fight, the GM can still pass
+  the turn on from the last turn card in the chat.
+- A right click on Roll for a foe with a single pool, in a chase or a contest, no
+  longer leaves an error in the console.
+- What a player asks of the GM's side is heard only where they own the hero or foe
+  it is for. Three requests didn't look before: taking someone's air, giving it
+  back, and ending a foe's hold.
+- A sheet's menu shows a player Foundry's token settings only when their role may
+  change them; before, the line was there and did nothing but warn.
+- A clue moved to another scene or beat goes there in one step, and two quick
+  changes to one scene both stay, wherever they are made.
+- Two different pieces of gear that a book gives the same name no longer swap
+  their text when the book is imported again.
+- What an import had just made when it was cut short is no longer taken for
+  something you changed yourself.
+- Closing the importer while *Import it first* was still reading an article no
+  longer leaves an error in the console.
+- Every dropdown and every heading can be read, in Foundry's dark and light
+  interface.
+- Tab and Shift+Tab move through a window's tabs, buttons and fields while a scene
+  is on view, once the keys are in the window; Foundry took them to step through
+  the tokens.
+- A field in a scene's settings that has the cursor keeps it when the scene is
+  changed meanwhile.
+- The small crosses that take away a foe's form, an ability's page link and one
+  Difficulty of an asked test show when the pointer is on their line.
+- A window that was minimized opens again as tall as it was.
+- With the pen on, the names of a scene's parts stay on one line where they fit, so
+  the map keeps its room.
+- In the clue manager, **Once found** stands on one line under **Skill** and
+  **Core**.
+
 ## 2026.12.25
 
 Every published book for the game can be imported now, and so can the articles

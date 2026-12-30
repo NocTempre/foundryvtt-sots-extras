@@ -27,15 +27,16 @@ const read = (/** @type {Page} */ page) => page.evaluate(() => {
 async function putBack(was) {
   const g = /** @type {any} */ (game);
   const { deepClone, equals } = /** @type {any} */ (foundry).utils;
+  const STAMPED = ["_stats", "_movementHistory"];
   /**
-   * Without what Foundry stamps itself, and whatever order documents within one stand in: one made again comes last.
+   * Without what Foundry stamps itself, where a token has moved among it, and whatever order documents within one stand in: one made again comes last.
    * @param {any} x
    * @returns {any}
    */
   const plain = (x) => {
     if (Array.isArray(x)) return x.map(plain).sort((a, b) => String(a?._id ?? "").localeCompare(String(b?._id ?? "")));
     if (typeof x !== "object" || x === null) return x;
-    return Object.fromEntries(Object.entries(x).filter(([k]) => k !== "_stats").map(([k, v]) => [k, k === "fog" ? { ...v, reset: null } : plain(v)]));
+    return Object.fromEntries(Object.entries(x).filter(([k]) => !STAMPED.includes(k)).map(([k, v]) => [k, k === "fog" ? { ...v, reset: null } : plain(v)]));
   };
   const same = (/** @type {any} */ a, /** @type {any} */ b) => equals(plain(a), plain(b));
   let changed = false;
@@ -54,17 +55,34 @@ async function putBack(was) {
       const doc = docs.get(source._id);
       if (!doc || same(doc.toObject(), source)) continue;
       changed = true;
+      // what a token's own actor has in effect is ended first: put back with the token, Foundry would go on waiting for its end, and write to it when a fight goes
+      if (doc.documentName === "Token" && !doc.actorLink) {
+        const held = new Set((source.delta?.effects ?? []).map((/** @type {any} */ e) => e._id));
+        const over = doc.delta._source.effects.map((/** @type {any} */ e) => e._id).filter((/** @type {string} */ id) => !held.has(id) && doc.actor?.effects.has(id));
+        if (over.length) await doc.actor.deleteEmbeddedDocuments("ActiveEffect", over, { animate: false });
+      }
       const within = Object.keys(doc.collections ?? {});
-      const own = Object.fromEntries(Object.entries(deepClone(source)).filter(([k]) => k !== "_stats" && !within.includes(k)));
+      const own = Object.fromEntries(Object.entries(deepClone(source)).filter(([k]) => !STAMPED.includes(k) && !within.includes(k)));
       await doc.update(own, { diff: false, recursive: false });
       for (const k of within) if (!same(doc.toObject()[k], source[k])) await level(doc.collections[k], source[k] ?? [], doc);
     }
   };
 
+  /**
+   * The fields two copies differ in, each as deep as it goes.
+   * @param {any} now
+   * @param {any} then
+   * @returns {string[]}
+   */
+  const unlike = (now, then) => [...new Set([...Object.keys(now), ...Object.keys(then)])].filter((k) => !equals(now[k], then[k])).flatMap((k) => {
+    const [a, b] = [now[k], then[k]];
+    const isDeep = [a, b].every((x) => typeof x === "object" && x !== null) && Array.isArray(a) === Array.isArray(b);
+    return isDeep ? unlike(a, b).map((x) => `${k}.${x}`) : [k];
+  });
   /** What of a document is not as it was, for the log. */
   const parts = (/** @type {any} */ doc, /** @type {any} */ source) => {
     const [now, then] = [plain(doc.toObject()), plain(source)];
-    return [...new Set([...Object.keys(now), ...Object.keys(then)])].filter((k) => !equals(now[k], then[k])).join(" and ");
+    return unlike(now, then).join(" and ");
   };
   const differs = () => [
     ...Object.entries(was.settings).filter(([key, value]) => !same(g.settings.get("sots-extras", key), value)).map(([key]) => `setting ${key}`),
@@ -119,5 +137,39 @@ export async function keepWorld(gm, player) {
     // what the GM put back reaches the player a moment later
     if (changed) await player.waitForFunction((when) => Object.entries(when).every(([id, n]) => Number(/** @type {any} */ (game).actors.get(id)?._stats.modifiedTime) >= n), at, { timeout: 5000 }).catch(() => undefined);
     return [...left, ...theirs.left.map((x) => `the player's ${x}`)];
+  };
+}
+
+/** Runs in the page: keeps the last writes to documents and who asked for them, so that a write that fails later can be told apart. */
+export function watchWrites() {
+  const g = /** @type {any} */ (globalThis);
+  if (g.__sotsWrites) return;
+  g.__sotsWrites = [];
+  const KEPT = 200;
+  const Base = g.foundry.abstract.Document;
+  const write = Base.updateDocuments;
+  Base.updateDocuments = function updateDocuments(/** @type {any[]} */ updates = [], /** @type {any} */ how = {}) {
+    g.__sotsWrites.push({ ids: updates.map((u) => String(u._id)), of: `${this.documentName} in ${how.parent?.uuid ?? "the world"}`, by: String(new Error("asked").stack).split("\n").slice(2, 9).map((l) => l.trim()).join(" < ") });
+    if (g.__sotsWrites.length > KEPT) g.__sotsWrites.shift();
+    return write.call(this, updates, how);
+  };
+}
+
+/**
+ * Notes when a page breaks, and for a document that was not there any more, who wrote to it.
+ * @param {Page} page
+ * @param {(line: string) => void} log
+ * @returns {() => void} stops it
+ */
+export function noteBreaks(page, log) {
+  const onBreak = async (/** @type {Error} */ error) => {
+    const at = new Date().toISOString();
+    const id = /id \[(?<id>\w+)\] does not exist/u.exec(error.message)?.groups?.id;
+    const by = id ? await page.evaluate((x) => (/** @type {any} */ (globalThis).__sotsWrites ?? []).filter((/** @type {any} */ w) => w.ids.includes(x)).map((/** @type {any} */ w) => `${w.of}: ${w.by}`), id).catch(() => []) : [];
+    log(`${at} the page broke: ${error.message}${by.map((/** @type {string} */ x) => `\n    written by ${x}`).join("")}`);
+  };
+  page.on("pageerror", onBreak);
+  return () => {
+    page.off("pageerror", onBreak);
   };
 }

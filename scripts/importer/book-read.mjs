@@ -3,7 +3,7 @@
  */
 import { ABILITIES } from "../sheet/abilities.mjs";
 import { chaptersOf, flowOf } from "./adventure.mjs";
-import { rowsAt, typedScenes } from "./clues.mjs";
+import { overrun, rowsAt, typedScenes } from "./clues.mjs";
 import { foeFields } from "./foe.mjs";
 import { foeAt } from "./foes.mjs";
 import { awayFrom, tablesFrom } from "./parts.mjs";
@@ -230,10 +230,11 @@ export async function readQuestions(/** @type {Reading} */ job, /** @type {Entry
   return out;
 }
 
-/** The keys of an adventure's rows nothing stands at. */
+/** The keys of an adventure's rows nothing stands at, and of the sidebars and stat blocks that run on into the scene's own text. */
 export const unread = (/** @type {Entry} */ entry, /** @type {import("./adventure.mjs").Block[]} */ blocks) => {
-  const found = new Set([...rowsAt(blocks, /** @type {import("./clues.mjs").Row[]} */ (entry.rows ?? [])).values()].map((r) => r.key));
-  return (entry.rows ?? []).filter((r) => !found.has(String(r.key))).map((r) => String(r.key));
+  const rows = /** @type {import("./clues.mjs").Row[]} */ (entry.rows ?? []);
+  const found = new Set([...rowsAt(blocks, rows).values()].map((r) => r.key));
+  return [...rows.filter((r) => !found.has(r.key)).map((r) => r.key), ...overrun(blocks, rows)];
 };
 
 /**

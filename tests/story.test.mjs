@@ -61,7 +61,7 @@ void test("an adventure's foes from a book, its own foes and its rewards are rea
     text: [0, 3],
     rows: [
       { key: "scene1", is: "scene", block: 0, n: 1, foes: ["standin1"], many: { standin1: { n: /** @type {any} */ ({ op: "number", block: 1, word: 6 }) } } },
-      { key: "row1", is: "foe", block: 2, foe: "foe1" },
+      { key: "row1", is: "foe", block: 2, foe: "foe1", takes: 1 },
     ],
     away: [{ key: "standin1", block: 1, of: "book.foes1.a", name: { op: "name", word: [2, 3] } }, { key: "standin2", block: 1, of: "book.foes1.b", name: { op: "name", word: 40 } }],
     rewards: [{ kind: "enemy", block: 3, n: { op: "number", word: 5 }, name: { op: "name", word: 4 }, when: { op: "text", word: [0, 2] } }],

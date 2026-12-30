@@ -22,6 +22,7 @@ import { MODULE_ID } from "./pack.mjs";
 import { pipsHtml } from "./pips.mjs";
 import { isAgainst, isOneUse, reputes, standings, stepPoint } from "./standings.mjs";
 import { inTurn } from "./writes.mjs";
+import { actorWith } from "../find.mjs";
 
 /** @typedef {import("./standings.mjs").Kind} Kind */
 /** @typedef {import("./standings.mjs").Points} Points */
@@ -179,9 +180,8 @@ export async function onStepPoint(/** @type {PointerEvent} */ event, /** @type {
 }
 
 export function registerPartyFactions() {
-  onAskGm("point", (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const actor = /** @type {any} */ (game.actors?.get(String(data?.hero)));
+  onAskGm("point", (data) => actorWith(data?.hero), (data, user, actor) => {
     const step = data?.step === 1 ? 1 : -1;
-    return actor && mayStep(actor, data.kind, step, game.users?.get(userId)) ? movePoint(actor, data.kind, String(data.entry), step) : Promise.resolve([]);
+    return mayStep(actor, data.kind, step, user) ? movePoint(actor, data.kind, String(data.entry), step) : Promise.resolve([]);
   });
 }

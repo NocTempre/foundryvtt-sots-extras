@@ -17,7 +17,7 @@ import { boughtHtml } from "../sheet/bought.mjs";
 import { ungranted } from "../sheet/hero-journal.mjs";
 import { undoTokens } from "../sheet/pools.mjs";
 import { inTurn, lending, removal } from "../sheet/writes.mjs";
-import { onRelay, relay } from "../relay.mjs";
+import { GM, onRelay, relay } from "../relay.mjs";
 import { boostOf, setBoost } from "./boost.mjs";
 import { gmIds, onCard, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
@@ -461,10 +461,9 @@ export function registerUndo() {
   Hooks.on("deleteChatMessage", rollDeleted);
   Hooks.on("preCreateChatMessage", stampSpend);
   onCard(drawUndo);
-  onRelay("undo", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("undo", GM, (data, user) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const undo = message?.getFlag(MODULE_ID, "undo");
-    const user = game.users?.get(userId);
     if (undo && mayUndo(user) && stands(undo) && !landed(message)) {
       return inTurn(message, async () => {
         // another GM may have answered first
@@ -476,10 +475,9 @@ export function registerUndo() {
 
     return undefined;
   });
-  onRelay("answer", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("answer", GM, (data) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
-    const user = /** @type {any} */ (game.users?.get(userId));
-    if (user?.isGM && message?.getFlag(MODULE_ID, "told")?.asks) return inTurn(message, () => (answered(message) ? undefined : message.update({ [`flags.${MODULE_ID}.told.answer`]: "yes" })));
+    if (message?.getFlag(MODULE_ID, "told")?.asks) return inTurn(message, () => (answered(message) ? undefined : message.update({ [`flags.${MODULE_ID}.told.answer`]: "yes" })));
 
     return undefined;
   });

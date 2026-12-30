@@ -9,7 +9,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { lacksTrack } from "../sheet/layout.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { aidLasts } from "./fight-math.mjs";
-import { askedFor, bandNames, combatantOf, fight, thresholdAgainst } from "./field.mjs";
+import { fighterIn, bandNames, combatantOf, fight, thresholdAgainst } from "./field.mjs";
 import { within } from "./range-math.mjs";
 import { aroundOf, rangesOf } from "./ranges.mjs";
 import { rulesValues } from "./rules.mjs";
@@ -141,10 +141,8 @@ export function alsoNear(attacker, track, shot, first, struck) {
 }
 
 export function registerTeamwork() {
-  onRelay("aid", (/** @type {any} */ data, /** @type {string} */ userId) => {
-    // a player helps, and is helped, only as their own hero
-    const combat = askedFor(data, String(data?.who), userId);
-    if (!combat) return undefined;
-    return write(combat, { ...data, kind: data.kind === "give" ? "give" : "spend" });
+  // a player helps, and is helped, only as their own hero
+  onRelay("aid", (data) => fighterIn(data, data?.who), (data) => {
+    return write(fight(), { ...data, kind: data.kind === "give" ? "give" : "spend" });
   });
 }

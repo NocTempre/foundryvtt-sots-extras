@@ -12,7 +12,7 @@ import { seatName } from "../adventure/scene-names.mjs";
 import { CLUE, keyOf } from "../adventure/clue.mjs";
 import { allKept, copiesOf, heldClues, isKept } from "../adventure/copies.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
-import { onRelay, relay } from "../relay.mjs";
+import { ANYONE, onRelay, relay } from "../relay.mjs";
 import { MOST, SIZE, changed, keepsFound, layout, standing, threadsOf } from "./board-math.mjs";
 import { route } from "./route-math.mjs";
 import { BOARD, boards } from "./table-record.mjs";
@@ -207,9 +207,8 @@ export function registerBoard(/** @type {() => void} */ rerender) {
       if (item.type === CLUE && item.parent) rerender();
     });
   }
-  onRelay("board", (/** @type {any} */ what, /** @type {string} */ userId) => {
-    const user = /** @type {any} */ (game.users?.get(userId));
-    if (!user) return undefined;
+  // every player writes on the board; whose clue may be shown is asked in show()
+  onRelay("board", ANYONE, (what, user) => {
     if (what?.do === "show") return inTurn(DESK, () => show(String(what.id), user));
     if (what?.do === "write" && !sceneAt(what.scene)) return undefined;
     return change((was) => changed(was, what, { id: foundry.utils.randomID(), by: writerOf(user) }));

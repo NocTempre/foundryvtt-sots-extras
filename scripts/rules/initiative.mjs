@@ -14,7 +14,7 @@
  * card to give it from.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { onRelay, relay } from "../relay.mjs";
+import { GM, onRelay, relay } from "../relay.mjs";
 import { bandNames, combatantOf } from "./field.mjs";
 import { boardHead, faceOf, whoField } from "../sheet/board-parts.mjs";
 import { ask } from "../sheet/ask.mjs";
@@ -26,6 +26,7 @@ import { SOON } from "../soon.mjs";
 import { gmIds, onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { together } from "./turn-groups.mjs";
+import { messageAt } from "../find.mjs";
 
 const t = words("Initiative");
 
@@ -98,6 +99,9 @@ function mayPass(user, combat, pass) {
   if (now?.id !== pass.from) return false;
   return Boolean(user?.isGM || now.actor?.testUserPermission(user, "OWNER"));
 }
+
+/** Whose word a card that passes the turn takes. */
+const passer = (/** @type {any} */ pass) => (pass?.from ? (/** @type {any} */ (game.combats))?.get(pass.combat)?.combatant?.actor : GM);
 
 /**
  * Gives the turn to a combatant, spending one of its turns, as the system's
@@ -250,16 +254,16 @@ export function registerInitiative() {
       }
     });
   }
-  onRelay("pass", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  // whoever acts now gives the turn on, and before the first turn the GM
+  onRelay("pass", (data) => passer(messageAt(data?.message)?.getFlag(MODULE_ID, "pass")), (data, user) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const pass = message?.getFlag(MODULE_ID, "pass");
     const combat = /** @type {any} */ (pass ? game.combats?.get(pass.combat) : null);
     if (!combat) return undefined;
-    const user = /** @type {any} */ (game.users?.get(userId));
     // one press at a time: a second one at the same moment finds the turn passed
     return inTurn(combat, () => {
       const to = combat.combatants.get(String(data?.to));
-      if (!mayPass(user, combat, pass) || !to || to.isDefeated || (!user?.isGM && placedByGM(to.actor))) return undefined;
+      if (!mayPass(user, combat, pass) || !to || to.isDefeated || (!user.isGM && placedByGM(to.actor))) return undefined;
       // a next round only from the card of a round's last turn
       return giveTurn(combat, to.id, Boolean(data?.round) && !canAct(combat).length);
     });

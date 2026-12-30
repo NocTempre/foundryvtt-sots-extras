@@ -1340,13 +1340,9 @@ export function openScreen() {
 }
 
 export function registerDashboard() {
-  onRelay("look", (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const user = game.users?.get(userId);
-    const actor = /** @type {any} */ (game.actors?.get(String(data?.hero)));
-    // a player looks only as their own hero, and never says which clue
-    if (user && actor?.testUserPermission(user, "OWNER")) {
-      void screen()?.lookFor(String(actor.id), String(data.key));
-    }
+  // a player looks only as their own hero, and never says which clue
+  onRelay("look", (data) => actorWith(data?.hero), (data, _user, actor) => {
+    void screen()?.lookFor(String(actor.id), String(data.key));
   });
   const drawAgain = paced(() => foundry.applications.instances.get("sots-extras-dashboard")?.render());
   const rerender = () => {

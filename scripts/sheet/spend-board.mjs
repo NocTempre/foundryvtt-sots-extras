@@ -19,7 +19,7 @@ import { addressCorruption, isCorruption } from "../rules/corruption-cost.mjs";
 import { corruptionWays, followWays, typedWays } from "../rules/corruption-ways.mjs";
 import { castCurse, cursesOffered, drawGlyph, dying, glyphsOffered } from "../rules/curses.mjs";
 import { loreOf, weaveWard } from "../rules/weave.mjs";
-import { pendUndo, tell } from "../rules/undo.mjs";
+import { pendUndo, tell, poolPaid } from "../rules/undo.mjs";
 import { nowOf } from "../rules/effects.mjs";
 import { healWith, pointHeals } from "../rules/healing.mjs";
 import { esc, words } from "../text.mjs";
@@ -193,7 +193,7 @@ async function paySpend({ item, hall, pool: most, corrupts, buys, does }, got, w
   await whileRolling(item, async () => {
     const shared = await hallPays(item.parent, hall, fromHall);
     const says = bought || text || way.by || fromHall ? { says: spentHtml(item, spend, way, hall && fromHall ? { n: fromHall, name: hall.name } : null) } : {};
-    pendUndo(item.uuid, { ...bought, told, ...says, changes: [...(own ? [{ uuid: item.uuid, path: "system.pool", was: pool, now: pool - own }] : []), ...shared, ...(bought?.changes ?? [])] });
+    pendUndo(item.uuid, { ...bought, told, ...says, changes: [...poolPaid(item, own), ...shared, ...(bought?.changes ?? [])] });
     try {
       await lending(item, fromHall, () => item.system.spendAbility(spend));
     } finally {

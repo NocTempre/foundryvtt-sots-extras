@@ -35,8 +35,8 @@ die has to show.
 
 **Roll once** changes nothing but this roll. **Save changes** rolls nothing: it
 keeps what has a home of its own, such as a weapon's damage, and the chat line
-that says so has an **Undo**. Every **Undo** is for the GM alone: a player who
-slips asks the GM.
+that says so has an **Undo**. Every **Undo** is the GM's alone, and puts back what
+was there before that one action, whatever changed since.
 
 ## Spend an Investigative point
 

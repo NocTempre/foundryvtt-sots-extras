@@ -12,7 +12,7 @@ import { allegianceKey } from "./allegiance-key.mjs";
 import { CUSTOM } from "../pick-math.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
 import { askGm, gmHere, onAskGm } from "../relay.mjs";
-import { rowChange } from "../rules/undo.mjs";
+import { change as note } from "../rules/undo.mjs";
 import { esc, words } from "../text.mjs";
 import { sayFaction } from "./faction-line.mjs";
 import { factionsFor } from "./factions.mjs";
@@ -160,8 +160,7 @@ const movePoint = (actor, kind, entry, step) =>
     if (!change) return [];
     if (change.list === "repute") return useRepute(actor, -step);
     const path = `flags.${MODULE_ID}.sheet.allegiances`;
-    await actor.update({ [path]: change.value });
-    return [rowChange(actor, path, entry, change.field, change)];
+    return note(actor, { [path]: change.value });
   });
 
 /** A click on points spends one and says so in the chat; a right-click gives one back. */

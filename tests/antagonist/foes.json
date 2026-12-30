@@ -32,14 +32,14 @@
     "kind": "breaks",
     "case": "The same defeat pays its Refresh Tokens more than once when a foe is ended, undone and ended again by different routes.",
     "state": "holds",
-    "tried": "scripts/rules/refresh.mjs awardRefresh (refreshed mark); undo.mjs putBack returns tokens only if nothing stayed"
+    "tried": "scripts/rules/refresh.mjs awardRefresh (refreshed mark); its Undo puts back the stack and the mark as they were, in one record"
   },
   {
     "n": 6,
     "kind": "breaks",
     "case": "Undoing a special restores an old Malus total instead of giving back what was paid, wiping out later spends or hand edits.",
-    "state": "holds",
-    "tried": "scripts/rules/undo.mjs rowBack gives back by difference, and the done flag allows it once"
+    "state": "declined",
+    "reason": "The owner's ruling, 2026-12-30: an Undo stores what was there before that one action and puts it back, whatever came since. tools/e2e/antagonist-foes.spec.mjs shows it for a special."
   },
   {
     "n": 7,

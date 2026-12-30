@@ -189,7 +189,7 @@ test("a special has the attack roll for each hero, and any other makes one roll"
   }
 });
 
-test("two spends of one pool at once take what is there, and each Undo gives back its own", async ({ gm, player }) => {
+test("two spends of one pool at once take what is there, and each Undo puts back what was there before it", async ({ gm, player }) => {
   const got = await stageFight(gm, player, "sots-extras foe pool", [
     { key: "foe", name: "Haunt", type: "npc", flags: { "sots-extras": { foe: { locked: true, refresh: 1, pools: [{ id: "m", name: "Malus", value: 9, max: 9 }, { id: "w", name: "Warfare", value: 2, max: 4 }] } } } },
   ]);
@@ -199,7 +199,7 @@ test("two spends of one pool at once take what is there, and each Undo gives bac
       const [{ spendMalus, spendPool, fillPool, setPool }, { revert }] = await Promise.all([at("malus.mjs"), at("undo.mjs")]);
       const foe = /** @type {any} */ (globalThis).fromUuidSync(u).actor;
       const now = () => foe.getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => p.value);
-      const back = (/** @type {any} */ x) => revert({ changes: x.changes, made: [], ended: [], tokens: null });
+      const back = (/** @type {any} */ x) => revert({ changes: x.changes });
       const [one, two, other] = await Promise.all([spendMalus(foe, 6), spendMalus(foe, 6), spendPool(foe, "w", 1)]);
       const seen = [[one.n, two.n, other.n], now()];
       await back(two);

@@ -9,7 +9,8 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { optionOn } from "./option-on.mjs";
 import { rulesValues } from "./rules.mjs";
-import { mayUndo } from "./undo.mjs";
+import { bandBefore } from "./band-before.mjs";
+import { mayUndo, revert } from "./undo.mjs";
 import { onRules } from "./table-store.mjs";
 import { bandOf, bandPenalty, bandsEntered, edgesOf, heldBand, OUT } from "./bands.mjs";
 import { failedBand, pastLast, recovered } from "./last-band.mjs";
@@ -62,14 +63,13 @@ function bandsNow(actor, had) {
 /**
  * The keeper: stores a hero's bands when its track or the band values change.
  * @param {any} actor
- * @param {{track: Track, band: number}} [undone] the band that counted before a fall that is taken back
  */
-async function keepBands(actor, undone) {
+async function keepBands(actor) {
   if (actor?.type !== "pc") return;
   await inTurn(actor, async () => {
     // deleted while this waited its turn
     if (isGone(actor)) return;
-    const now = bandsNow(actor, heroBands(actor).map((b) => (b.track === undone?.track ? { ...b, band: undone.band } : b)));
+    const now = bandsNow(actor, heroBands(actor));
     if (JSON.stringify(now) !== JSON.stringify(heroBands(actor))) await actor.update({ [`flags.${MODULE_ID}.bands`]: now });
   });
 }
@@ -81,7 +81,7 @@ async function keepBands(actor, undone) {
  * @param {any} actor
  * @param {Track} track
  * @param {number} band
- * @param {{from: number, to: number, was: number, band: number, rested: number}|null} [undo] on a fall's last card: the track, the lasting rise, the band that counted and the days rested before it, for its Undo
+ * @param {{changes: import("./undo.mjs").Change[]}|null} [undo] what the fall changed
  * @param {boolean} [tested]
  */
 async function announce(actor, track, band, undo = null, tested = false) {
@@ -112,8 +112,8 @@ async function onFall(item, from) {
   const tested = isFollowed(item);
   const to = Number(item.system.pool ?? 0);
   const actor = item.parent;
-  // read at once: the keeper is about to store the new one
-  const had = heroBands(actor).find((b) => b.track === track)?.band ?? 0;
+  // read at once: the keeper is about to store the new ones
+  const changes = [...bandBefore(actor, track, from, to), { uuid: String(item.uuid), path: "system.pool", was: from, now: to }];
   // a ghost is out of the body it was in, and the wounds stay with that
   if (inBody(actor) && from >= 0 && to < 0) {
     await leaveBody(actor);
@@ -123,13 +123,12 @@ async function onFall(item, from) {
   const deepest = entered.at(-1);
   if (!deepest) return;
   const was = Number(actor.getFlag(MODULE_ID, "lasting")?.[track]) || 0;
-  const rested = int(actor.getFlag(MODULE_ID, "rested")?.[track]);
   const least = int(rules[`${track}Lasting`]);
   if (entered.includes(2) && least) {
     // the days rested until now were for the rise before it
     await actor.update({ [`flags.${MODULE_ID}.lasting.${track}`]: Math.max(was, least), [`flags.${MODULE_ID}.rested.${track}`]: 0 });
   }
-  await announce(actor, track, deepest, { from, to, was, band: had, rested }, tested);
+  await announce(actor, track, deepest, { changes }, tested);
   if (deepest < OUT) return;
   await pastLast(actor, track);
   if (track === "health") await askFate(actor);
@@ -148,28 +147,17 @@ async function onRise(item) {
 }
 
 /**
- * A fall's Undo, the GM's: the track goes back to where it was, and the
- * lasting rise it set and the band that counted with it, also when the track was already clicked back.
- * The card loses its button.
+ * A fall's Undo, the GM's: the track and all the fall changed with it go back
+ * to where they were. The card loses its button.
  * @param {any} message
  */
 async function undoFall(message) {
-  const flag = message.getFlag(MODULE_ID, "band");
-  const { actor, item } = trackItem(flag?.undo ? flag : null);
-  // the GM's, as a damage card's Undo is
-  if (!item || !mayUndo(game.user)) return;
-  // only while the track is where the fall left it, or already put back by hand
-  const now = Number(item.system.pool ?? 0);
-  if (now !== flag.undo.to && now !== flag.undo.from) {
-    ui.notifications?.warn(t("Moved", { track: t(flag.track) }), { console: false });
-    return;
-  }
-  const gone = removal();
-  await actor.update({ [`flags.${MODULE_ID}.lasting.${flag.track}`]: flag.undo.was || gone, [`flags.${MODULE_ID}.rested.${flag.track}`]: int(flag.undo.rested) });
-  if (now !== flag.undo.from) await item.update({ "system.pool": flag.undo.from });
-  await keepBands(actor, { track: flag.track, band: int(flag.undo.band) });
-  if (message.isOwner) await message.update({ content: String(message.content).replace(/<button[^>]*data-sots-band-undo[^>]*>.*?<\/button>/u, ""), [`flags.${MODULE_ID}.band.undo`]: gone });
-  await postCard(actor, `<p>${esc(t("Undone", { name: seenName(actor), track: t(flag.track), n: flag.undo.from }))}</p>`);
+  const { undo, actor: uuid, track } = message.getFlag(MODULE_ID, "band") ?? {};
+  if (!undo?.changes || !mayUndo(game.user)) return;
+  await revert(undo);
+  if (message.isOwner) await message.update({ content: String(message.content).replace(/<button[^>]*data-sots-band-undo[^>]*>.*?<\/button>/u, ""), [`flags.${MODULE_ID}.band.undo`]: removal() });
+  const { actor, item } = trackItem({ actor: uuid, track });
+  if (item) await postCard(actor, `<p>${esc(t("Undone", { name: seenName(actor), track: t(track), n: int(item.system.pool) }))}</p>`);
 }
 
 /**
@@ -202,8 +190,9 @@ export function registerBands() {
     return band >= OUT ? null : failedBand(item.parent, track, band);
   });
   // a fall's Undo is the GM's: other seats do not see it
-  onCard((_message, html) => {
-    if (!mayUndo(game.user)) html.querySelector("[data-sots-band-undo]")?.remove();
+  onCard((message, html) => {
+    // a card of an earlier version kept no more than the numbers
+    if (!mayUndo(game.user) || !message.getFlag(MODULE_ID, "band")?.undo?.changes) html.querySelector("[data-sots-band-undo]")?.remove();
   });
   Hooks.on("preUpdateItem", (/** @type {any} */ item, /** @type {any} */ changes, /** @type {any} */ options) => {
     if (!trackOf(item) || changes?.system?.pool === undefined) return;
@@ -215,7 +204,8 @@ export function registerBands() {
     if (userId !== game.user?.id || !trackOf(item)) return;
     void keepBands(item.parent);
     const was = options.sotsTrackWas;
-    if (typeof was !== "number") return;
+    // an Undo puts back what a fall or a rise did as well
+    if (typeof was !== "number" || options.sotsUndo) return;
     if (Number(item.system.pool ?? 0) > was) void onRise(item);
     else void onFall(item, was);
   });

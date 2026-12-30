@@ -122,7 +122,7 @@ test("a used boost stays paid for, a hero's points are no foe's, and a side has 
     await expect(line(chase, "Runner").locator(".sots-coin")).toHaveText(["5", "6"]);
     await expect(line(chase, "Ada").locator(".sots-coin")).toHaveText(["6"]);
 
-    // three of the five are used: the boost can't be taken back as if they were not
+    // three of the five are used; taken back, the boost is gone and its price is there again
     const turn = chase.locator(".sots-pursuit-turn");
     await turn.locator("[name=difficulty]").fill("1");
     await turn.locator("[name=difficulty]").press("Tab");
@@ -135,9 +135,8 @@ test("a used boost stays paid for, a hero's points are no foe's, and a side has 
     // the board stands clear of the chat
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-chase").setPosition({ left: 20 }) && undefined);
     await gm.locator("#sidebar #chat .chat-message", { hasText: "to boost Athletics by 5" }).last().getByRole("button", { name: "Undo" }).click();
-    await expect(gm.locator("#notifications .notification", { hasText: "so they stay spent" })).toBeVisible();
-    expect(await dreadOf(gm, actors.Runner)).toBe(6);
-    await expect(line(chase, "Runner").locator(".sots-coin")).toHaveText(["2", "6"]);
+    await expect.poll(() => dreadOf(gm, actors.Runner)).toBe(16);
+    await expect(line(chase, "Runner").locator(".sots-coin")).toHaveText(["16"]);
 
     // Bo spends the side's Investigative point, and Ada's own board offers no second
     await expect(theirs.locator(".sots-chase-who.is-up .sots-chase-name > b")).toHaveText("Bo");

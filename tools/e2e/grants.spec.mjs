@@ -116,11 +116,10 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
       await gm.screenshot({ path: "aia-tmp/shots/grants/refill.png" });
     });
     await expect.poll(now).toEqual({ ...before, health: 8, burglary: 6 });
-    // what is spent since stays spent when the refill is taken back, and no pool goes below empty
+    // taken back, every pool is as it was before the refill, whatever was spent since
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Burglary").update({ "system.pool": 1 }), got.id);
     await undo();
-    await expect.poll(now).toEqual({ ...before, burglary: 0 });
-    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Burglary").update({ "system.pool": 2 }), got.id);
+    await expect.poll(now).toEqual(before);
     await pass("refill", async () => {
       await given("days").locator("[data-g=n]").fill("4");
       await (await more("refill")).locator("[data-g=pick]").selectOption("investigative");
@@ -195,11 +194,15 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await pass("home");
     await expect.poll(land).toEqual(["", 2]);
     expect(await noted()).toEqual([line, ["In another land", "Allegiances set aside, in: The coast"], ["Home from another land", "Allegiances back in reach"]]);
-    // a line goes with its grant, whatever was noted after it
+    // a line goes with its grant, whatever was noted after it, and each Undo puts back what stood before its own
+    const held = await undos.count();
     await undos.nth(-2).click();
-    await expect.poll(noted).toEqual([line, ["In another land", "Allegiances set aside, in: The coast"], ["Home from another land", "Allegiances back in reach"]]);
+    await expect.poll(noted).toEqual([line, ["Home from another land", "Allegiances back in reach"]]);
+    await expect(undos).toHaveCount(held - 1);
+    await expect.poll(land).toEqual(["", 2]);
     await undo();
-    await expect.poll(noted).toEqual([line, ["In another land", "Allegiances set aside, in: The coast"]]);
+    await expect.poll(noted).toEqual([line]);
+    await expect.poll(land).toEqual(["The coast", 0]);
     await pass("home");
     await expect.poll(land).toEqual(["", 2]);
     await expect.poll(now).toEqual(ended);

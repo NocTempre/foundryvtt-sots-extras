@@ -18,9 +18,9 @@ export const facesOf = (/** @type {any[]} */ rolls) => rolls.flatMap((r) => r.di
  * @param {string} formula
  * @param {string} flavor
  * @param {CardMade} card
- * @param {{made?: import("./how.mjs").How, paid?: import("../rules/undo.mjs").Change[], spent?: number}} [by] made: how it was worked out; paid: the points it took; spent: what its lowest die is raised to
+ * @param {{made?: import("./how.mjs").How, paid?: import("../rules/undo.mjs").Did, spent?: number}} [by] made: how it was worked out; paid: the points it took; spent: what its lowest die is raised to
  */
-export async function post(actor, formula, flavor, card, { made, paid = [], spent = 0 } = {}) {
+export async function post(actor, formula, flavor, card, { made, paid = {}, spent = 0 } = {}) {
   const fell = await rolled(formula);
   const by = liftOf(facesOf([fell]), spent);
   const roll = by ? withTerm(fell, by) : fell;

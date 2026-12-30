@@ -17,6 +17,7 @@ import { withStanding } from "./does-math.mjs";
 import { blindStatus } from "./blind.mjs";
 import { bareName, changesOf, costOf, fixedId, EVERY, isTold, LEAST, NOW, onAbility, onFoe, onPerson, readyMade, spiritSide, takesFoe } from "./effect-math.mjs";
 import { rulesValues } from "./rules.mjs";
+import { same } from "./undo-math.mjs";
 import { seesFoe } from "./sees.mjs";
 import { getTable, onRules } from "./table-store.mjs";
 import { columnsOf } from "./table-schema.mjs";
@@ -222,6 +223,21 @@ export const putOn = (actor, ready, paid) =>
   });
 
 /**
+ * Notes what something that writes to an actor's effects does to them: each that was changed is kept as it was, whole.
+ * @param {any} actor
+ * @param {() => unknown} write
+ * @returns {Promise<Swap>}
+ */
+export async function notedEffects(actor, write) {
+  const all = () => new Map(actor.effects.map((/** @type {any} */ e) => [String(e.id), e.toObject()]));
+  const was = all();
+  await write();
+  const now = all();
+  const other = (/** @type {Map<any, any>} */ a, /** @type {Map<any, any>} */ b) => [...a].filter(([id, data]) => !b.has(id) || !same(data, b.get(id)));
+  return { made: other(now, was).map(([id]) => String(actor.effects.get(id).uuid)), ended: other(was, now).map(([, data]) => ({ on: String(actor.uuid), data })) };
+}
+
+/**
  * Ends some of the module's effects on an actor and puts one on in their place.
  * @param {any} actor
  * @param {string[]} ids the ones to end, by key
@@ -229,11 +245,12 @@ export const putOn = (actor, ready, paid) =>
  * @param {Paid} [paid]
  * @returns {Promise<Swap>}
  */
-export async function swap(actor, ids, ready = null, paid = {}) {
-  const ended = ids.map((id) => onNow(actor, id)).filter(Boolean).map((e) => ({ on: String(actor.uuid), data: e.toObject() }));
-  if (ended.length) await actor.deleteEmbeddedDocuments("ActiveEffect", ended.map((e) => e.data._id));
-  return { made: ready ? [String((await putOn(actor, ready, paid)).uuid)] : [], ended };
-}
+export const swap = (actor, ids, ready = null, paid = {}) =>
+  notedEffects(actor, async () => {
+    const old = ids.map((id) => onNow(actor, id)?.id).filter(Boolean);
+    if (old.length) await actor.deleteEmbeddedDocuments("ActiveEffect", old);
+    if (ready) await putOn(actor, ready, paid);
+  });
 
 /** Ends whatever of the module's changes a stat on an actor. */
 export const endStat = (/** @type {any} */ actor, /** @type {string} */ stat) => swap(actor, effectsOn(actor).filter((e) => e.system.changes.some((/** @type {any} */ c) => c.key === `${NOW}.${stat}`)).map((e) => e.getFlag(MODULE_ID, "effect")));

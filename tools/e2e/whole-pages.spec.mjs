@@ -107,8 +107,11 @@ test("a sheet made small on its shortest page grows for the others, and stays on
   const sheet = gm.locator(".sots-hero:not(.sots-foe)");
   const turn = (/** @type {string} */ tab) => sheet.locator(`.sots-tabs [data-tab=${tab}]`).click();
   await turn("lifestyle");
-  await drag(gm, id, { width: 1, height: 1 });
-  await expect.poll(async () => (await sheet.boundingBox())?.height ?? 0).toBeLessThan(560);
+  // the window measures its new page a moment after it turns, and is no smaller than the last one until then
+  await expect.poll(async () => {
+    await drag(gm, id, { width: 1, height: 1 });
+    return (await sheet.boundingBox())?.height ?? 0;
+  }).toBeLessThan(560);
   await drag(gm, id, { top: SCREEN.height });
   for (const tab of ["general", "inventory", "hero", "abilities", "journal", "general"]) {
     await turn(tab);

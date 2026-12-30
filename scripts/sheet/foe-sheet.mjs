@@ -20,7 +20,7 @@
  * and off (the `locked` flag, which an import sets).
  */
 import { CIRCLES, FOE_NUMBERS, TRACKS, isUnfilled, lacksTrack } from "./layout.mjs";
-import { GENERAL_KEYS, changePools, entryOf, foeCard, foeField, foeItems, playFoe, setTrack } from "./foe-card.mjs";
+import { GENERAL_KEYS, changePools, entryOf, foeCard, foeField, foeItems, playFoe } from "./foe-card.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { figuresFor } from "./foe-build.mjs";
@@ -40,6 +40,7 @@ import { addForm, dropForm, nameForm } from "../rules/foe-forms.mjs";
 import { int, isTyped } from "../numbers.mjs";
 import { closestTo } from "../find.mjs";
 import { opensAt, sizeForFont } from "../window-size.mjs";
+import { current, setTrack, trackFrom } from "./tracks.mjs";
 
 const FOE = "foe";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -524,8 +525,8 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
       const target = closestTo(event.target, "[data-action=track]");
       if (!(target instanceof HTMLElement)) return;
       event.preventDefault();
-      const key = target.closest("[data-what]")?.getAttribute("data-what") ?? "";
-      if (this.isEditable) void setTrack(this.document, key, int(/** @type {any} */ (this.document).system.resources?.[key]?.max));
+      const key = trackFrom(target.closest("[data-what]")?.getAttribute("data-what"));
+      if (this.isEditable) void setTrack(this.document, key, current(this.document, key).max);
     });
   }
 }

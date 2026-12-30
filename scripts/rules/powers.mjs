@@ -9,9 +9,9 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
-import { actorOf, current } from "../sheet/tracks.mjs";
+import { actorOf, current, heal, hurt, setTrack } from "../sheet/tracks.mjs";
 import { hitTargets, outcome } from "../sheet/card-hits.mjs";
-import { hurt, trackTest } from "../sheet/track-test.mjs";
+import { trackTest } from "../sheet/track-test.mjs";
 import { CARD, cardOf, noteCard, tracksOf } from "../sheet/card-store.mjs";
 import { lacksTrack } from "../sheet/layout.mjs";
 import { rollOf } from "../sheet/damage-roll.mjs";
@@ -253,7 +253,7 @@ async function surge(message, card, weapon) {
     const got = fury === undefined ? rolled : FACES * more;
     if (fury !== undefined && got > rolled) {
       fury += got - rolled;
-      changes.push(...(await hurt(attackerOf(message), "morale", got - rolled)));
+      changes.push(...(await hurt(attackerOf(message), "morale", got - rolled)).changes);
     }
     damage = { formula: `${damage.formula} + ${more}d6`, total: damage.total + got, crit: damage.crit ?? { formula: damage.formula, total: damage.total } };
   }
@@ -284,7 +284,7 @@ async function drink(message, card, at) {
   }));
   const n = Math.max(0, Math.min(most, int(got)));
   if (!n) return;
-  const changes = await hurt(actor, "health", n);
+  const { changes } = await hurt(actor, "health", n);
   if (weapon) changes.push(...(await change(weapon, { [`flags.${MODULE_ID}.drunk`]: int(weapon.getFlag(MODULE_ID, "drunk")) + n })));
   await relay("drink", { message: message.id, at, n, changes });
 }
@@ -438,14 +438,14 @@ export async function raged(actor, card, damage) {
   if (card.ability !== "warfare" || !isBerserk(actor)) return { damage };
   const total = mostOf(damage.formula);
   const fury = Math.max(0, total - damage.total);
-  const changes = fury ? await hurt(actor, "morale", fury) : [];
+  const { changes } = await hurt(actor, "morale", fury);
   return { damage: { ...damage, total, ...(damage.crit ? { crit: { ...damage.crit, total: mostOf(damage.crit.formula) } } : {}) }, fury, changes };
 }
 
 /** Whether a track at this value has taken someone down. */
 const down = (/** @type {number} */ value, /** @type {number} */ min) => value <= Math.min(0, min);
 
-/** @typedef {{who: string, health: number, morale: number}} Paid what a hit cost whoever made it, below 0 what it gave them */
+/** @typedef {{who: string, health: number, morale: number, was?: Partial<Record<Track, number>>}} Paid what a hit cost whoever made it, below 0 what it gave them; was: where each track stood before */
 
 /**
  * A hit is about to be put on a foe: a critical that takes it down with the
@@ -483,16 +483,11 @@ export async function afterHit(message, card, actor, track, before) {
   const by = attackerOf(message);
   const { value, min } = current(actor, track);
   if (value >= before) return null;
-  const paid = { who: String(by?.uuid ?? ""), health: 0, morale: 0 };
-  const lose = async (/** @type {Track} */ on, /** @type {number} */ n) => {
-    const was = current(by, on).value;
-    await hurt(by, on, n);
-    paid[on] += was - current(by, on).value;
-  };
+  const paid = { who: String(by?.uuid ?? ""), health: 0, morale: 0, was: by ? { health: current(by, "health").value, morale: current(by, "morale").value } : {} };
   const recoil = card.ability === "sorcery" && by ? (wornFor(actor, "recoil")[0]?.n ?? 0) : 0;
-  if (recoil) for (const on of /** @type {Track[]} */ (["health", "morale"])) if (!lacksTrack(by, on)) await lose(on, recoil);
+  if (recoil) for (const on of /** @type {Track[]} */ (["health", "morale"])) if (!lacksTrack(by, on)) paid[on] += (await hurt(by, on, recoil)).n;
   const back = by && track === "health" ? healed(card, by, { before, value, min }) : 0;
-  if (back) await lose("health", -back);
+  if (back) paid.health -= (await heal(by, "health", back)).n;
   if (track === "health") await injured(actor);
   return paid.health || paid.morale ? paid : null;
 }
@@ -505,7 +500,7 @@ export async function afterHit(message, card, actor, track, before) {
 export async function undoHit(paid, actor) {
   if (actor.getFlag(MODULE_ID, "foe")?.reward) await actor.setFlag(MODULE_ID, "foe", { reward: 0 });
   const by = /** @type {any} */ (paid ? foundry.utils.fromUuidSync(paid.who) : null);
-  if (by && paid) for (const on of /** @type {Track[]} */ (["health", "morale"])) if (paid[on]) await hurt(by, on, -paid[on]);
+  if (by && paid) for (const on of /** @type {Track[]} */ (["health", "morale"])) if (paid[on]) await setTrack(by, on, paid.was?.[on] ?? current(by, on).value + paid[on]);
 }
 
 /**
@@ -568,7 +563,7 @@ export function registerPowers() {
     const got = asked(data);
     if (!got || !hasTag(tagsOf(got.card), "own health") || got.card.powers?.drink) return;
     const n = Math.max(0, int(data.n));
-    const changes = [...(data.changes ?? []), ...(await hurt(got.target, "health", n))];
+    const changes = [...(data.changes ?? []), ...(await hurt(got.target, "health", n)).changes];
     await keep(got.message, got.at, "drink", { say: "drink", name: got.name, n, undo: { changes } });
   });
   onRelay("hold", attackerIn, async (data) => {

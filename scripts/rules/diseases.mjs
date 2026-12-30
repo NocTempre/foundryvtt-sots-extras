@@ -9,15 +9,14 @@ import { ANYONE, onRelay, relay } from "../relay.mjs";
 import { affliction, ails } from "../sheet/afflictions.mjs";
 import { boardAsked } from "../sheet/board.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
-import { current, trackName } from "../sheet/tracks.mjs";
+import { current, hurt, trackName } from "../sheet/tracks.mjs";
 import { trackTest } from "../sheet/track-test.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { ask } from "../sheet/ask.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { answersFor, onFollowed } from "./follow.mjs";
-import { loseMorale } from "./frenzy.mjs";
 import { resistAffliction } from "./ailments.mjs";
-import { change, sync, tell } from "./undo.mjs";
+import { sync, tell } from "./undo.mjs";
 import { onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
@@ -173,8 +172,8 @@ async function takeLoss(/** @type {any} */ actor, /** @type {any} */ item, /** @
   await close(message);
   await inTurn(actor, async () => {
     const roll = await new foundry.dice.Roll(`${Math.max(0, int(got.dice))}d6`).evaluate();
-    const { item: pool, value } = current(actor, track);
-    if (pool) await tell(actor, `<p>${esc(t("Lost", { name: actor.name, item: item.name, track: trackName(track), n: int(roll.total) }))}</p>${await roll.render()}`, { rolls: [roll], changes: await change(pool, { "system.pool": value - int(roll.total) }) });
+    const { item: pool } = current(actor, track);
+    if (pool) await tell(actor, `<p>${esc(t("Lost", { name: actor.name, item: item.name, track: trackName(track), n: int(roll.total) }))}</p>${await roll.render()}`, { rolls: [roll], changes: (await hurt(actor, track, int(roll.total))).changes });
   });
 }
 
@@ -183,7 +182,7 @@ async function answerCommand(/** @type {any} */ actor, /** @type {any} */ item, 
   const loss = int(message.getFlag(MODULE_ID, FLAG).loss);
   await close(message);
   if (what === "obey") await tell(actor, `<p>${esc(t("Obeys", { name: actor.name, item: item.name }))}</p>`);
-  if (what === "refuse") await tell(actor, `<p>${esc(t("Refuses", { name: actor.name, item: item.name, n: loss }))}</p>`, { changes: await loseMorale(actor, loss) });
+  if (what === "refuse") await tell(actor, `<p>${esc(t("Refuses", { name: actor.name, item: item.name, n: loss }))}</p>`, await hurt(actor, "morale", loss));
 }
 
 /**

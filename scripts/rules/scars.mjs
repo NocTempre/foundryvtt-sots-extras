@@ -15,7 +15,7 @@ import { save } from "../sheet/board-save.mjs";
 import { lacksTrack } from "../sheet/layout.mjs";
 import { ask } from "../sheet/ask.mjs";
 import { bandNames, soakAgainst } from "./field.mjs";
-import { loseMorale, reaches } from "./frenzy.mjs";
+import { reaches } from "./frenzy.mjs";
 import { people } from "./air.mjs";
 import { setTable } from "./rules.mjs";
 import { askFor, onPaid, openFor } from "./spending.mjs";
@@ -24,6 +24,7 @@ import { change, tell } from "./undo.mjs";
 import { onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { whole as int } from "../numbers.mjs";
+import { hurt } from "../sheet/tracks.mjs";
 
 /** The scene's flag for whom it has hurt since the table came, by a hero's id or a token's. */
 const HURT = "scarHurt";
@@ -116,10 +117,10 @@ const idOf = (/** @type {Person} */ p) => String(p.hero?.id ?? p.uuid.split(".")
 
 /** Those a place may hurt, each picked or not: the heroes it has not hurt this scene, or whoever is selected. */
 function crowdOf(/** @type {any} */ scene, /** @type {Person[]} */ all) {
-  const hurt = scene.getFlag(MODULE_ID, HURT) ?? {};
+  const been = scene.getFlag(MODULE_ID, HURT) ?? {};
   const some = all.some((p) => p.picked);
   return all.map((p) => {
-    const was = Boolean(hurt[idOf(p)]);
+    const was = Boolean(been[idOf(p)]);
     return { id: p.uuid, name: p.name, img: p.img, on: !was && (some ? p.picked : Boolean(p.hero)), note: was ? t("Already1") : "" };
   });
 }
@@ -226,7 +227,7 @@ async function comeIn(/** @type {any} */ scene, /** @type {Spot} */ spot, /** @t
   const place = playerName(scene);
   /** @type {import("./undo.mjs").Change[]} */
   const changes = [];
-  for (const { p, left, chooses } of those) if (left && !chooses) changes.push(...(await loseMorale(p.actor, left)));
+  for (const { p, left, chooses } of those) if (left && !chooses) changes.push(...(await hurt(p.actor, "morale", left)).changes);
   changes.push(...(await change(scene, Object.fromEntries(those.map(({ p }) => [`flags.${MODULE_ID}.${HURT}.${idOf(p)}`, true])))));
   const at = [spot.name, dark && int(spot.row.dark) ? t("Dark") : ""].filter(Boolean).join(", ");
   await tell(null, `<p><b>${esc(place)}</b>: ${esc(t("Place", { n: spot.stage }))}${at ? ` (${esc(at)})` : ""}</p><ul>${those.map((x) => `<li>${esc(x.line)}</li>`).join("")}</ul>`, { changes });

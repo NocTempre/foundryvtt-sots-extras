@@ -13,13 +13,12 @@
  */
 import { MODULE_ID } from "./pack.mjs";
 import { critOf, damageModifierOf, hitTargets, shotOf } from "./card-hits.mjs";
-import { actorOf } from "./tracks.mjs";
+import { actorOf, hurt } from "./tracks.mjs";
 import { thresholdAgainst } from "../rules/field.mjs";
 import { FACES, int } from "../numbers.mjs";
 import { words } from "../text.mjs";
 import { FOE_SEEN } from "../rules/sees.mjs";
 import { buyDice, hitDamage, rollOf } from "./damage-roll.mjs";
-import { hurt } from "./track-test.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { aidFor, giveAid, spendAid } from "../rules/teamwork.mjs";
 import { strikeArea } from "../rules/area.mjs";

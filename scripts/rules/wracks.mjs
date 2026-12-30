@@ -11,6 +11,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { worn } from "./wracks-math.mjs";
 import { int } from "../numbers.mjs";
+import { trackItem } from "../sheet/tracks.mjs";
 
 /** The flag on a track: how many of its ranks are taken off, and of its points. */
 const FLAG = "worn";
@@ -25,7 +26,7 @@ async function keep(/** @type {any} */ actor) {
   const from = /** @type {any[]} */ ([...actor.items]).filter(wracks);
   const updates = [];
   for (const track of /** @type {const} */ (["health", "morale"])) {
-    const item = /** @type {any} */ (actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system.resourceId === track));
+    const item = trackItem(actor, track);
     if (!item) continue;
     const spent = from.filter((i) => roleOf(i, MODULE_ID).track === track).reduce((/** @type {number} */ n, i) => n + Math.max(0, int(i.system.rating) - int(i.system.pool)), 0);
     const was = item.getFlag(MODULE_ID, FLAG);

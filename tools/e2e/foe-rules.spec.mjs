@@ -109,7 +109,7 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
 
     await test.step("339.10: what a foe is worse at is offered on that test alone", async () => {
       const open = (/** @type {string} */ name) => gm.evaluate(async ([u, n]) => {
-        const { rollFoeTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollFoeTest } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
         // a foe's test opens its board on a right click alone, as a contest's or a chase's button does
         const button = Object.assign(document.createElement("button"), { className: "sots-extras", onclick: () => {
           void rollFoeTest({ actor: /** @type {any} */ (globalThis).fromUuidSync(u).actor, name: n, ability: n.toLowerCase(), difficulty: 4 });
@@ -138,7 +138,7 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
 
     await test.step("52.14: the GM rolls for a hero, and no player reads against whom", async () => {
       void gm.evaluate(async (id) => {
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Stealth"), { board: true, difficulty: 4 });
       }, ids.actors.hero);
       const watch = dialog(gm).locator("[name=watch]");
@@ -156,7 +156,7 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
 
     await test.step("89.5 and 88.13: a hazard the GM adds as a row is on the hazards' board, and one that would kill is taken back", async () => {
       await gm.evaluate(async () => {
-        const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+        const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
         await new RulesApp().render({ force: true });
       });
       const form = gm.locator("#sots-extras-rules");
@@ -234,7 +234,7 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       await expect.poll(() => player.evaluate((id) => /** @type {any} */ (game).actors.get(id).flags["sots-extras"]?.now?.harderFor?.athletics, ids.actors.hero)).toBe(3);
       const meets = async (/** @type {string} */ name) => {
         void player.evaluate(async ([id, n]) => {
-          const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+          const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
           void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true, difficulty: 4 });
         }, /** @type {const} */ ([ids.actors.hero, name]));
         await expect(dialog(player).locator("[name=difficulty]")).toHaveValue("4");

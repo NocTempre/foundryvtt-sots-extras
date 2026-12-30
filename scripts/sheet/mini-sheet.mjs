@@ -10,18 +10,12 @@ import { smallView } from "./hero-view.mjs";
 import { cardsLeft, placeStack } from "./refresh-stack.mjs";
 import { onRules } from "../rules/table-store.mjs";
 import { closestTo } from "../find.mjs";
+import { selectedHero } from "./my-hero.mjs";
 
 /** The gap round the small view, in pixels. */
 const GAP = 6;
 
 const ID = "sots-extras-mini";
-
-/** @returns {any} the actor of the one hero token this user has selected and owns */
-export function selectedHero() {
-  const controlled = /** @type {any} */ (globalThis).canvas?.tokens?.controlled ?? [];
-  const actor = controlled.length === 1 ? controlled[0].actor : null;
-  return actor?.type === "pc" && actor.isOwner ? actor : null;
-}
 
 /** the draw asked for last: an earlier one still rendering is dropped */
 let draw = 0;

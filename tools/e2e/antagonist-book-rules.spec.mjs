@@ -65,7 +65,7 @@ test("Sorcery attacks only with a rank of Corruption", { tag: "@antagonist.fight
   const rolled = () => gm.evaluate((name) => /** @type {any} */ (game).messages.filter((/** @type {any} */ m) => m.type === "abilityTest" && m.speaker.alias.startsWith(name)).length, "Mira");
   const pool = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Sorcery").system.pool, ids.actors.hero);
   const attack = (/** @type {boolean} */ board) => player.evaluate(async ([id, open]) => {
-    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
     void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: open });
   }, /** @type {const} */ ([ids.actors.hero, board]));
   try {

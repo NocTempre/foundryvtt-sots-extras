@@ -20,6 +20,7 @@ import { adventures, progressOf, running, scenesOf, stageNow } from "./table-rec
 
 const t = words("Dashboard");
 const s = words("Screen");
+const resetWords = words("Reset");
 
 /** A scene's place on Foundry's bar by its number: one more than a step, so that a drag to the front does not land on it, and never 0, Foundry's own start. */
 export const placeOf = (/** @type {number} */ n) => (n + 1) * CONST.SORT_INTEGER_DENSITY + 1;
@@ -79,6 +80,12 @@ export async function beginScene(id) {
   const journal = id ? game.journal?.get(id) : running();
   if (!journal) return;
   await (await newScene(journal)).view();
+}
+
+/** Asks what of the running adventure goes back to before play. Its window loads when it is asked for. */
+async function askReset() {
+  const { resetAdventure } = await import("./reset.mjs");
+  await resetAdventure(running());
 }
 
 /** The screen's group in Foundry's scene controls, and the GM's group beside it. */
@@ -175,7 +182,7 @@ export function navTools() {
   const list = adventures();
   const label = (/** @type {string} */ key) => `data-tooltip="${esc(t(key))}" aria-label="${esc(t(key))}"`;
   const picker = list.length > 1 ? `<select name="adventure" aria-label="${esc(t("Adventure"))}">${list.map((/** @type {any} */ j) => `<option value="${esc(j.id)}"${j.id === run ? " selected" : ""}>${esc(j.name)}</option>`).join("")}</select>` : "";
-  const html = `${picker}${run ? `<button type="button" class="ui-control icon fa-solid fa-plus" data-sots-nav="scene" ${label("NewScene")}></button>` : ""}<button type="button" class="ui-control icon fa-solid fa-book-medical" data-sots-nav="adventure" ${label("NewAdventure")}></button>`;
+  const html = `${picker}${run ? `<button type="button" class="ui-control icon fa-solid fa-plus" data-sots-nav="scene" ${label("NewScene")}></button>` : ""}<button type="button" class="ui-control icon fa-solid fa-book-medical" data-sots-nav="adventure" ${label("NewAdventure")}></button>${run ? `<button type="button" class="ui-control icon fa-solid fa-rotate-left" data-sots-nav="reset" aria-label="${esc(resetWords("Tool"))}" data-tooltip></button>` : ""}`;
   const had = /** @type {HTMLElement|null} */ (nav.querySelector(".sots-nav-tools"));
   if (had?.dataset.sots === html) return;
   had?.remove();
@@ -191,6 +198,9 @@ export function navTools() {
   });
   row.querySelector("[data-sots-nav=adventure]")?.addEventListener("click", () => {
     void beginAdventure();
+  });
+  row.querySelector("[data-sots-nav=reset]")?.addEventListener("click", () => {
+    void askReset();
   });
   nav.append(row);
   screen()?.refit();

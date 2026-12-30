@@ -52,7 +52,7 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     }
     // the leader asks; one helps with 4, one cannot pay
     void player.evaluate(async (id) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { board: true });
     }, ids.heroes[0]);
     await dialog.locator("[name=difficulty]").fill("6");

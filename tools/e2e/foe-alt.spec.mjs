@@ -22,7 +22,7 @@ test("a foe's other Threshold and Armor hold when the GM says so, or against the
   const pick = sheet.locator("[data-add-alt]");
   const dialog = player.locator(".sots-roll-dialog");
   const open = (/** @type {string} */ name) => player.evaluate(async ([id, ability]) => {
-    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
     void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(ability), { board: true });
   }, /** @type {const} */ ([ids.actors.hero, name]));
   const close = async () => {

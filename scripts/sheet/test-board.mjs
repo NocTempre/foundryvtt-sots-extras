@@ -2,20 +2,20 @@
  * The window of a General test, an attack among them, drawn from what holds for it (test-facts.mjs).
  */
 import { gmBlank, limitNote, toldField } from "./told.mjs";
-import { putsFields } from "./maneuver-effects.mjs";
+import { putsFields } from "./maneuver-fields.mjs";
 import { hallRow } from "../rules/sanctum.mjs";
 import { wealthExtra } from "../rules/wealth-test.mjs";
 import { planned } from "./board.mjs";
-import { targetsNow } from "./cards.mjs";
+import { targetsNow } from "./card-store.mjs";
 import { groupOf, itemColor } from "./ability-groups.mjs";
 import { boardHead, damageRow, extra, extras, oddsBand, pointsRow, sumRow, switchField } from "./board-parts.mjs";
 import { drawPieces } from "./pieces.mjs";
 import { savePieces, saveValue } from "./board-save.mjs";
 import { signed } from "./how-math.mjs";
 import { bestBonus, bestPick } from "./best-thing.mjs";
-import { isCorruption } from "../rules/corruption.mjs";
+import { isCorruption } from "../rules/corruption-cost.mjs";
 import { blindField } from "../rules/blind.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { WAYS } from "../rules/twice.mjs";
 import { lockHtml } from "../locks.mjs";
 import { toLoad } from "../rules/loading.mjs";

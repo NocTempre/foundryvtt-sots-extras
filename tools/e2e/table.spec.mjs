@@ -113,7 +113,7 @@ test("a player answers the GM's cards through the GM", async ({ gm, player }) =>
 
     // the GM's sorcerer turns Corruption outward; the player's hero answers with Morale
     await gm.evaluate(async (name) => {
-      const { addressCorruption } = await import(new URL("/modules/sots-extras/scripts/rules/corruption.mjs", location.href).href);
+      const { addressCorruption } = await import(new URL("/modules/sots-extras/scripts/rules/corruption-cost.mjs", location.href).href);
       await addressCorruption(/** @type {any} */ (game).actors.getName(name), 1);
     }, SORCERER);
     const corruption = String(await gm.locator("#sidebar .chat-message").filter({ has: gm.locator(".sots-corruption-card") }).last().getAttribute("data-message-id"));

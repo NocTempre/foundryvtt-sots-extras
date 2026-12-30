@@ -121,7 +121,7 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     // a blow of 7 at the hero's Armor 1: 6, or 3 with the ward
     const blow = async (/** @type {string} */ from, /** @type {string} */ at) => {
       await gm.evaluate(async ([id, to, scene]) => {
-        const { rollDamage } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollDamage } = await import(new URL("/modules/sots-extras/scripts/sheet/damage-roll.mjs", location.href).href);
         const g = /** @type {any} */ (game);
         const token = g.scenes.get(scene).tokens.find((/** @type {any} */ x) => x.actorId === to);
         void rollDamage({ board: true, actor: g.actors.get(id), name: "A blow", ability: "warfare", fixed: 7, tracks: ["health"], targets: [{ uuid: token.uuid, name: token.name }] });

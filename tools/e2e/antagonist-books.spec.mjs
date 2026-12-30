@@ -192,7 +192,7 @@ test("two ready-made effects with one key are refused, and the second is shown",
   try {
     await call(gm, "rules/rules.mjs", "setTable", "effects", rows);
     await gm.evaluate(async () => {
-      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
       await new RulesApp().render({ force: true });
     });
     const second = app.locator("input[name='tables.effects.1.key']");

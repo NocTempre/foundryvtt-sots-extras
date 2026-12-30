@@ -65,6 +65,21 @@ export const flip = (field) => change((was) => {
   return field === "give" ? { ...was, give: was.give === false, cards: [], links: [] } : { ...was, auto: !was.auto, links: [] };
 });
 
+/** What the players wrote on an adventure's board: their cards, their threads and the table's notes. */
+export function writtenOn(/** @type {string} */ run) {
+  const { notes = {}, threads = {}, table = "" } = boards().boards?.[run] ?? {};
+  return Object.keys(notes).length + Object.keys(threads).length + Number(Boolean(table));
+}
+
+/** Takes what the players wrote off an adventure's board, whichever adventure is up. */
+export const wipe = (/** @type {string} */ run) => inTurn(DESK, async () => {
+  const was = boards();
+  const board = was.boards?.[run];
+  if (!game.user?.isGM || !board) return;
+  const { notes, threads, table, ...rest } = board;
+  await /** @type {any} */ (game.settings).set(MODULE_ID, BOARD, { ...was, boards: { ...was.boards, [run]: rest } });
+});
+
 /** @param {import("./board-math.mjs").Change} what a change this seat asks for */
 export const ask = (what) => relay("board", what);
 

@@ -8,11 +8,12 @@
  * test then takes no other. By an online article's rule (options.mjs) it rolls
  * the lowest die again in place of the bonus, once the die is seen.
  */
+import { cardOf } from "./card-store.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { read, update } from "./lists.mjs";
 import { helpReach } from "./others-help.mjs";
 import { inTurn } from "./writes.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { messageOf } from "../chat.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
@@ -105,7 +106,7 @@ export const bestPick = (says, things, attrs = "") =>
     ? `<span class="sots-best-pick" data-die>${bestIcon(says)}<select name="best" hidden data-says="${esc(says)}"><option value="">${esc(t("BestNone"))}</option>${things.map((e) => `<option value="${esc(e.id)}" ${attrs}>${esc(e.text)}</option>`).join("")}</select></span>`
     : "";
 
-const isAttack = (/** @type {any} */ message) => message.getFlag(MODULE_ID, "card")?.kind === "attack";
+const isAttack = (/** @type {any} */ message) => cardOf(message)?.kind === "attack";
 
 /** What a failure still in reach says it is short of. */
 export function waitSays(/** @type {any} */ message, n = shortOf(message)) {

@@ -15,14 +15,11 @@ import { TRACKS } from "./layout.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { PRESET } from "../gumshoe/preset.mjs";
 import { boardHead } from "./board-parts.mjs";
-import { ask } from "./rolls.mjs";
+import { ask } from "./ask.mjs";
 import { esc, words } from "../text.mjs";
 
 const t = words("Walk.Copy");
 const isAbility = (/** @type {any} */ i) => i.type === "investigativeAbility" || i.type === "generalAbility";
-
-/** The imported heroes this user may see, by name. */
-export const readyHeroes = () => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.getFlag(MODULE_ID, "import")?.id && a.visible).sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
 
 /**
  * What an item is on any hero's sheet: an ability by its key or its name, a

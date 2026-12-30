@@ -61,7 +61,7 @@ test.beforeAll(() => {
 
 test("an optional rule without its book is locked, and every one forced on breaks nothing", { tag: ["@antagonist.locks.3"] }, async ({ gm, player }) => {
   const all = await gm.evaluate(async () => {
-    const { FROM } = await import(new URL("/modules/sots-extras/scripts/rules/options.mjs", location.href).href);
+    const { FROM } = await import(new URL("/modules/sots-extras/scripts/rules/option-on.mjs", location.href).href);
     return Object.fromEntries(FROM.flatMap((/** @type {any} */ f) => f.options).map((/** @type {string} */ k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)]));
   });
   const kept = (/** @type {string} */ key) => gm.evaluate((k) => /** @type {any} */ (game).settings.get("sots-extras", k), key);
@@ -110,7 +110,7 @@ test("an optional rule without its book is locked, and every one forced on break
       await page.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), hero);
       // a roll with every blank number in it comes to a number
       await page.evaluate(async (id) => {
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true });
       }, hero);
       const board = page.locator(".sots-roll-dialog");
@@ -169,7 +169,7 @@ test("what a rule locks in a roll, a ward, a clue, moved ranks, the party, a new
     const attack = async (/** @type {Page} */ page) => {
       await aimAt(page, ids.tokens.foe);
       await page.evaluate(async (id) => {
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true });
       }, ids.actors.hero);
       return page.locator(".sots-roll-dialog");
@@ -201,7 +201,7 @@ test("what a rule locks in a roll, a ward, a clue, moved ranks, the party, a new
     await expect(gm.locator("#sidebar .chat-message").last()).toContainText("By hand, though locked: the weapon");
 
     // a ward: the friend is too far for it
-    await run(gm, "rules/wards.mjs", "weaveWard", hero);
+    await run(gm, "rules/weave.mjs", "weaveWard", hero);
     const weave = gm.locator(".sots-ward-dialog");
     const far = weave.locator(".sots-lock");
     await expect(far).toHaveCount(1);

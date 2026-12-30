@@ -6,7 +6,8 @@
  * follows, and the card gives the point back as it does the roller's.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { hitTargets, missedBy } from "../sheet/cards.mjs";
+import { hitTargets, missedBy } from "../sheet/card-hits.mjs";
+import { cardOf } from "../sheet/card-store.mjs";
 import { bestAdds, bestIn, bestMends, inReach, isWaiting, rollerOf, shortOf, waitSays, WAITS, withTerm } from "../sheet/best-thing.mjs";
 import { helpReach, helpsWith, othersOf, pointWorth } from "../sheet/others-help.mjs";
 import { inTurn } from "../sheet/writes.mjs";
@@ -25,7 +26,7 @@ const isNewest = (/** @type {any} */ message) => /** @type {any[]} */ (game.mess
 function open(/** @type {any} */ message) {
   const ability = abilityIn(message);
   if (message.type !== "abilityTest" || !message.rolls?.[0]?.dice.length || ability?.parent?.type !== "pc" || !bestIn(message) || !helpReach(message, ability)) return false;
-  const card = message.getFlag(MODULE_ID, "card");
+  const card = cardOf(message);
   if (card?.kind === "attack") return card.targets.length > 0 && isNewest(message) && !hitTargets(message, card).length;
   // one that decided something has done so, unless it waits
   if (!isWaiting(message) && (message.getFlag(MODULE_ID, "followed") || !isNewest(message))) return false;
@@ -41,7 +42,7 @@ function choices(/** @type {any} */ message) {
 
 /** Why a roll is still open, in this user's words: how far short it fell, unless a Threshold is kept from them. */
 function openSays(/** @type {any} */ message) {
-  const card = message.getFlag(MODULE_ID, "card");
+  const card = cardOf(message);
   if (card?.kind !== "attack") return t("HelpShort", { n: shortOf(message) });
   const n = missedBy(message, card);
   return n ? waitSays(message, n) : t("HelpMissed");
@@ -49,7 +50,7 @@ function openSays(/** @type {any} */ message) {
 
 /** Whether this user can see that nothing left would turn a missed attack into a hit. */
 function isPast(/** @type {any} */ message) {
-  const card = message.getFlag(MODULE_ID, "card");
+  const card = cardOf(message);
   return card?.kind === "attack" && missedBy(message, card) > bestAdds(message) + helpReach(message, abilityIn(message));
 }
 

@@ -37,7 +37,7 @@ test("a strong attack is a critical or strikes more foes, helps an ally, and a m
       if (who === "hero") await bar.locator(".is-card [data-action=act]", { hasText: "Warfare" }).click({ button: "right" });
       else {
         void player.evaluate(async (id) => {
-          const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+          const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
           void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true });
         }, ids.actors[who]);
       }
@@ -119,7 +119,7 @@ test("a strong attack is a critical or strikes more foes, helps an ally, and a m
     // a foe's maneuver at the hero: 10 and a die, 2 off, 1 more for Armor, and 3 more for a point
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).update({ "system.stats.armor": 1 }), ids.actors.hero);
     await gm.evaluate(async ([id, uuid]) => {
-      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
       const g = /** @type {any} */ (game);
       for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(x.document.uuid === uuid, { releaseOthers: false });
       void rollFoeAttack({ board: true, actor: g.actors.get(id), name: "Shove", ability: "warfare", bonus: 10, tracks: ["health"], dodgeable: false });
@@ -151,7 +151,7 @@ test("a strong attack is a critical or strikes more foes, helps an ally, and a m
     // a maneuver against the mind: Grit takes its number off the Morale it costs
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).update({ "system.stats.grit": 3 }), ids.actors.hero);
     await gm.evaluate(async (id) => {
-      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
       void rollFoeAttack({ board: true, actor: /** @type {any} */ (game).actors.get(id), name: "Taunt", ability: "sway", bonus: 12, tracks: ["morale"], dodgeable: false });
     }, ids.actors.brute);
     await (await bring(gm.locator(".sots-roll-dialog"), "maneuver")).fill("looks away");

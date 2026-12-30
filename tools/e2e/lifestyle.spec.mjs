@@ -144,7 +144,7 @@ test("a hero pays for a life, spends Wealth and Repute, and every number can be 
     // Wealth on a test; High Repute adds nothing to one (core p. 127)
     await gm.evaluate((i) => /** @type {any} */ (game).actors.get(i).update({ "flags.sots-extras.sheet.wealth": 4 }), id);
     await player.evaluate(async (i) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(i).items.getName("Athletics"), { board: true });
     }, id);
     const dialog = player.locator(".sots-roll-dialog");
@@ -183,7 +183,7 @@ test("a hero pays for a life, spends Wealth and Repute, and every number can be 
     await after(true);
     try {
       await player.evaluate(async (i) => {
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(i).items.getName("Athletics"), { board: true });
       }, id);
       await dialog.locator("button[data-action=ok]").click();

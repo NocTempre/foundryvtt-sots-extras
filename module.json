@@ -74,6 +74,7 @@
     "styles/party.css",
     "styles/sanctum.css",
     "styles/take-out.css",
+    "styles/reset.css",
     "styles/options.css",
     "styles/design.css",
     "styles/lifestyle.css",
@@ -183,6 +184,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/take-out.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/reset.json"
     },
     {
       "lang": "en",

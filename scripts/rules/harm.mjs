@@ -6,11 +6,9 @@
  * card runs the next round.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { keyOf } from "../sheet/layout.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { postCalled } from "./called-test.mjs";
-import { effectsOn, putOn } from "./effects.mjs";
-import { harmFormula } from "./harm-math.mjs";
+import { effectsOn } from "./effects.mjs";
 import { followTest, onFollowed } from "./follow.mjs";
 import { tell } from "./undo.mjs";
 import { addButton, onCard } from "../chat.mjs";
@@ -22,28 +20,6 @@ import { seenName } from "./sides.mjs";
 /** @typedef {{formula: string, left: number|null, track: "health"|"morale", bare: boolean, test?: import("./called-test.mjs").Called}} Goes test: what each round asks for in place of damage; left: rounds still to come, null until it is ended; bare: Armor and Grit do nothing against it */
 
 const t = words("Harm");
-
-/** The id of the effect something leaves, which is there once for each thing. */
-export const harmId = (/** @type {string} */ from) => `harm-${from}`;
-
-/**
- * Puts on what goes on hurting someone.
- * @param {any} actor
- * @param {{from: string, name: string, icon?: string, harm: Harm, track?: "health"|"morale", bare?: boolean, out?: {difficulty: number, ability: string}, wakes?: number, test?: import("./called-test.mjs").Called}} what test: the one each round asks for; from: the thing's own id; out: the test that ends it; wakes: the Difficulty of a Morale test to make once it is over
- * @returns {Promise<any>} the effect
- */
-export const putHarm = (actor, { from, name, icon = "icons/svg/poison.svg", harm, track = "health", bare = false, out, wakes = 0, test }) => {
-  const whichLasts = () => {
-    if (harm.rounds) return "removed";
-    if (harm.long) return "adventure";
-    return out || wakes ? "removed" : "scene";
-  };
-  return putOn(actor, {
-    id: harmId(from), name, icon, stat: "harm", how: "add", n: null,
-    lasts: whichLasts(),
-    harm: { more: harm.more, adds: harm.adds, lower: harm.lower.map(keyOf) },
-  }, { goes: { formula: harm.formula, left: harm.rounds, track, bare, ...(test ? { test } : {}) }, ...(out ? { difficulty: out.difficulty, ends: out.ability } : {}), ...(wakes ? { wakes } : {}) });
-};
 
 const goesOf = (/** @type {any} */ effect) => /** @type {Goes|null} */ (effect.getFlag(MODULE_ID, "goes") ?? null);
 
@@ -94,9 +70,6 @@ async function round(actor, effect) {
 const rounds = (/** @type {any} */ actor) => inTurn(actor, async () => {
   for (const e of effectsOn(actor)) await round(actor, e);
 });
-
-/** The burns the GM's table has, as a pick reads them. */
-export const burnsOf = (/** @type {Record<string, any>[]} */ rows) => rows.filter((r) => String(r.name ?? "").trim()).map((r) => ({ name: String(r.name), difficulty: int(r.difficulty), rounds: harmFormula(r.rounds) }));
 
 /** The button of the test someone makes once a drug lets go of them (core p. 140). */
 function wakeButton(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
@@ -149,6 +122,3 @@ export function registerHarm() {
     addButton(html, button);
   });
 }
-
-/** A line for a board: what stays on whoever is in it. */
-export const staysSays = (/** @type {string} */ n) => (n ? t("For", { n: esc(n) }) : t("Until"));

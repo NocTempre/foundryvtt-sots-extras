@@ -18,9 +18,11 @@ import { drawStack, leftHtml, stackHtml } from "../sheet/stack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { chasing } from "./chase.mjs";
+import { onRisen } from "./defeat.mjs";
 import { namesOf } from "./names.mjs";
 import { given, joined, refilled, released } from "./refresh-math.mjs";
-import { isMook, optionOn } from "./options.mjs";
+import { optionOn } from "./option-on.mjs";
+import { isMook } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
 import { isFoe } from "./sides.mjs";
 import { paletteColor } from "./table-store.mjs";
@@ -132,6 +134,19 @@ export const unused = () => whole(refreshPool()?.value) + heroes().reduce((sum, 
 /** Whether the GM is to say what happens to the last scene's tokens: some are still there. */
 export const asking = () => Boolean(refreshPool()?.ended) && unused() > 0;
 
+/** Discards every token left on the stack and on the heroes. */
+export async function discard() {
+  const pool = refreshPool();
+  const n = unused();
+  if (!game.user?.isGM || !n) return;
+  /** @type {import("./undo.mjs").Change[]} */
+  const changes = [];
+  for (const actor of heroes()) if (namesOf(actor).tokens) changes.push(...(await change(actor, { [OWN]: 0 })));
+  const gone = whole(pool?.value);
+  await changeRefresh(() => ({ value: 0, ended: false }));
+  await tell(null, `<p>${esc(t("Discarded", { n }))}</p>`, { changes, ...(pool && gone ? { tokens: { pool: pool.id, n: -gone } } : {}) });
+}
+
 /**
  * The scene is over: what nobody used is discarded, or kept for the next.
  * @param {boolean} keep
@@ -146,12 +161,7 @@ export async function endScene(keep) {
     await changeRefresh(() => ({ ended: false }));
     return;
   }
-  /** @type {import("./undo.mjs").Change[]} */
-  const changes = [];
-  for (const actor of heroes()) if (namesOf(actor).tokens) changes.push(...(await change(actor, { [OWN]: 0 })));
-  const gone = whole(pool.value);
-  await changeRefresh(() => ({ value: 0, ended: false }));
-  await tell(null, `<p>${esc(t("Discarded", { n }))}</p>`, { changes, ...(gone ? { tokens: { pool: pool.id, n: -gone } } : {}) });
+  await discard();
 }
 
 /** How many tokens a hero may take now: their own, and the party's. */
@@ -276,6 +286,7 @@ async function sceneBegan() {
 }
 
 export function registerRefresh() {
+  onRisen(takeBackRefresh);
   onRelay("take", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const user = game.users?.get(userId);
     const ability = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.item)));

@@ -23,7 +23,7 @@ test("a point takes a friend's hit, and another gives a second turn", { tag: ["@
   const dialog = player.locator(".sots-roll-dialog");
   const pool = (/** @type {string} */ name) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.getName(n).system.pool, [ids.actors.hero, name]);
   const spend = (/** @type {string} */ name, page = player) => page.evaluate(async ([id, name]) => {
-    const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+    const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
     void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true });
   }, [ids.actors.hero, name]);
   const go = async () => {
@@ -34,7 +34,7 @@ test("a point takes a friend's hit, and another gives a second turn", { tag: ["@
   const strike = async (whom = "friend", says = /Friend\s*hits/u) => {
     await aimAt(gm, ids.tokens[whom]);
     await gm.evaluate(async (uuid) => {
-      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
       await rollFoeAttack({ actor: /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, name: "Club", ability: "warfare", bonus: 5, tracks: ["health"], dodgeable: false });
     }, ids.tokens.brute);
     const id = await gm.evaluate(() => /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.getFlag("sots-extras", "card"))?.id);

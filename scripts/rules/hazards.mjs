@@ -5,7 +5,7 @@
  * Dazed at the first failure and out at the second. What each does is the GM's own (the hazards table, the rules
  * values), so a world without them shows nothing.
  */
-import { heroesHere, partyHeroes } from "../party.mjs";
+import { partyHeroes } from "../party.mjs";
 import { payerOf } from "./ranks.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
@@ -15,61 +15,34 @@ import { bandPenalty } from "./bands.mjs";
 import { airDifficulty, hazardFormula, hazardName, hazardTrack } from "./hazard-math.mjs";
 import { blindOffered, blindStatus, isBlind } from "./blind.mjs";
 import { kindOf, nowOf, swap } from "./effects.mjs";
-import { mark } from "./defeat.mjs";
-import { burnsOf, putHarm, staysSays } from "./harm.mjs";
+import { mark } from "./status-mark.mjs";
+import { burnsOf, putHarm, staysSays } from "./harm-effect.mjs";
 import { harmFormula } from "./harm-math.mjs";
-import { expose } from "./diseases.mjs";
 import { askFor, onPaid, openFor } from "./spending.mjs";
 import { rulesValues, setRules, setTable } from "./rules.mjs";
 import { getTable, paletteIcon } from "./table-store.mjs";
 import { affliction, ails } from "../sheet/afflictions.mjs";
-import { current, trackName, trackTest } from "../sheet/cards.mjs";
-import { ask } from "../sheet/rolls.mjs";
+import { current, trackName } from "../sheet/tracks.mjs";
+import { trackTest } from "../sheet/track-test.mjs";
+import { ask } from "../sheet/ask.mjs";
 import { boardHead, sumRow, whoField } from "../sheet/board-parts.mjs";
 import { save } from "../sheet/board-save.mjs";
 import { change, tell } from "./undo.mjs";
 import { messageOf, onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { climateOn } from "./exposure.mjs";
+import { FLAG, airOffered, people, airOf } from "./air.mjs";
 
 /** @typedef {import("./hazard-math.mjs").Air} Air */
 
 const t = words("Hazard");
-/** The actor's flag for its rounds without `air`; what heat or cold and being Dazed add are temporary effects (effects.mjs). */
-const FLAG = "exposure";
 
 const rows = () => getTable("hazards").filter((r) => hazardName(r) && hazardFormula(r, 1, 0));
 const hurtPenalty = () => bandPenalty(1, getTable("healthBands"));
-/** Whether the world has the figures for going without air. */
-export const airOffered = () => int(rulesValues().airTest) > 0;
 
 /** Whether the world has any hazard's figures. */
 export const hazardsOffered = () => rows().length > 0 || airOffered() || blindOffered();
-
-/** What heat or cold adds to someone's tests until it is taken off, spared it for now or not. */
-const climateOn = (/** @type {any} */ actor) => int(nowOf(actor).climate);
-
-/**
- * What heat or cold, and a first failure without air, add to a hero's tests.
- * @param {any} actor
- * @returns {{climate: {n: number, why: string}|null, dazed: {n: number, why: string}|null}}
- */
-export function exposureOf(actor) {
-  const [climate, dazed] = [climateOn(actor), int(nowOf(actor).dazed)].map((n, i) => (i || !nowOf(actor).spared ? n : 0));
-  return { climate: climate ? { n: climate, why: t("ClimateWhy", { n: climate }) } : null, dazed: dazed ? { n: dazed, why: t("DazedWhy", { n: dazed }) } : null };
-}
-
-/**
- * Who may be in it: the heroes, and whoever stands on the scene or is targeted.
- * @returns {{uuid: string, name: string, img: string, actor: any, hero: any, picked: boolean}[]}
- */
-export function people() {
-  const canvas = /** @type {any} */ (globalThis).canvas;
-  const picked = new Set([...(canvas?.tokens?.controlled ?? []), .../** @type {any} */ (game.user?.targets ?? [])].map((/** @type {any} */ x) => x.actor?.uuid));
-  const tokens = /** @type {any[]} */ (canvas?.scene?.tokens?.contents ?? []).filter((x) => x.actor).map((x) => ({ uuid: String(x.uuid), name: String(x.name), actor: x.actor }));
-  const heroes = heroesHere().filter((a) => !tokens.some((x) => x.actor === a)).map((a) => ({ uuid: String(a.uuid), name: String(a.name), actor: a }));
-  return [...heroes, ...tokens].map(({ actor, ...p }) => ({ ...p, img: String(actor.img ?? ""), actor, hero: actor.type === "pc" ? actor : null, picked: picked.has(actor.uuid) }));
-}
 
 /** @typedef {import("./hazard-math.mjs").Hazard} Hazard */
 
@@ -424,7 +397,6 @@ async function spare(/** @type {any} */ actor, /** @type {string|undefined} */ w
  */
 const say = (actor, body, round, done = {}) => tell(actor, body, { ...done, flags: { air: { actor: actor.uuid, round } } });
 
-const airOf = (/** @type {any} */ actor) => /** @type {Air|null} */ (actor?.getFlag(MODULE_ID, FLAG)?.air ?? null);
 const next = () => `<button type="button" data-sots-air="next">${esc(t("Next"))}</button><button type="button" data-sots-air="breathe">${esc(t("Breathe"))}</button>`;
 
 /** The rounds without air, with what being Dazed adds now in place of what it was to. */
@@ -435,12 +407,6 @@ const airTestOf = (/** @type {any} */ actor, /** @type {Air} */ air, /** @type {
 
 /** Whether a hero has failed often enough to be out; never while the rules do not say how often. */
 const isOut = (/** @type {number} */ fails) => int(rulesValues().airFails) > 0 && fails >= int(rulesValues().airFails);
-
-/** Whether someone has no breath left to hold; false while they hold it. */
-export const isSuffocating = (/** @type {any} */ actor) => (airOf(actor)?.round ?? 0) > 0;
-
-/** Whether someone is without air, their breath held or not. */
-export const isAirless = (/** @type {any} */ actor) => Boolean(airOf(actor));
 
 /**
  * The rounds without air begin; nothing for one already in them, since only a gasp of air starts the count again.
@@ -458,13 +424,6 @@ const breathe = (/** @type {any} */ actor) => inTurn(actor, async () => {
   const changes = await change(actor, { [`flags.${MODULE_ID}.${FLAG}.air`]: removal() });
   await say(actor, `<p>${esc(t("Breathes", { name: actor.name }))}</p>${actor.type === "pc" ? `<button type="button" data-sots-air="expose">${esc(t("Expose"))}</button>` : ""}`, 0, { changes, ...(await swap(actor, ["dazed"])) });
 });
-
-/**
- * Takes someone's air away, a hero's or a foe's, from any client.
- * @param {any} actor
- * @param {{held?: boolean}} [how] held: they had warning, and hold their breath for as long as the rules say
- */
-export const startAir = (actor, { held = false } = {}) => relay("airless", { actor: String(actor.uuid), held });
 
 /** Gives someone their air back, from any client. */
 export const stopAir = (/** @type {any} */ actor) => relay("breathe", { actor: String(actor.uuid) });
@@ -506,10 +465,6 @@ const RUNS = /** @type {Record<string, (actor: any, air: Air) => Promise<void>>}
  */
 function onAir(what, flag) {
   const actor = /** @type {any} */ (flag ? foundry.utils.fromUuidSync(flag.actor) : null);
-  if (what === "expose") {
-    if (game.user?.isGM) void expose(actor);
-    return;
-  }
   const air = airOf(actor);
   // a card from a round gone by, or after the hero breathes, does nothing
   if (!actor?.isOwner || !air || air.round !== flag?.round) {
@@ -577,7 +532,8 @@ export function registerHazards() {
 
     return undefined;
   });
-  onPress("[data-sots-spare], [data-sots-air]", onClick);
+  // what they breathe in may make them ill, which diseases.mjs asks
+  onPress("[data-sots-spare], [data-sots-air]:not([data-sots-air=expose])", onClick);
   // a hand at someone's throat takes the air at once, and gives it back
   const throttled = (/** @type {any} */ effect) => (effect.getFlag(MODULE_ID, "effect") === "strangled" && game.users?.activeGM?.isSelf ? effect.parent : null);
   Hooks.on("createActiveEffect", (/** @type {any} */ effect) => {

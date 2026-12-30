@@ -41,7 +41,7 @@ function hands(gm, player, ids) {
       await expect(roll).toHaveCount(0);
       await player.evaluate(async ([id, n, uuid]) => {
         for (const t of /** @type {any} */ (globalThis).canvas.tokens.placeables) t.setTarget(t.document.uuid === uuid, { releaseOthers: false });
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.name === n && i.type.endsWith("Ability")), { board: true });
       }, /** @type {const} */ ([ids.actors.hero, name, ids.tokens.foe]));
       await expect(roll).toBeVisible();
@@ -193,7 +193,7 @@ test("an item's Spheres, the book that possesses, and tokens and runes that run 
     // a disease: the tooth's next bonus
     await player.evaluate(async (id) => {
       const actor = /** @type {any} */ (game).actors.get(id);
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(actor.items.find((/** @type {any} */ i) => i.system.resourceId === "health"), { difficulty: 8, disease: true, board: true });
     }, ids.actors.hero);
     await expect(roll).toContainText("Old tooth (+7)");

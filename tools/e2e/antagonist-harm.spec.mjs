@@ -127,7 +127,7 @@ test("a hit lands once, a poison adds to a fire, and a hazard says when nobody i
       await expect(dialog).toBeVisible();
     };
     await open();
-    for (const box of await each(dialog.locator("[name=who]:checked"))) await box.uncheck();
+    for (const box of await each(dialog.locator("[name=who]"))) await box.uncheck();
     await dialog.locator("button[data-action=ok]").click();
     await expect(gm.locator("#notifications .notification", { hasText: "Nobody was chosen" })).toBeVisible();
     await expect(gm.locator("#sidebar .chat-message", { hasText: "Damage: Tumble" })).toHaveCount(0);

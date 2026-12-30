@@ -8,7 +8,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { beatsOf, waysIn } from "./beats.mjs";
 import { CLUE, keyOf } from "./clue.mjs";
-import { homes } from "./scene-flag.mjs";
+import { changedIn, homes } from "./scene-flag.mjs";
 import { flagOf } from "./scene-names.mjs";
 import { folderFor } from "./scenes.mjs";
 
@@ -30,11 +30,10 @@ const inTurns = (scenes, run) => scenes.toSorted((a, b) => (a.id < b.id ? -1 : 1
 function updateOf(/** @type {any} */ scene, /** @type {Change} */ change) {
   const a = flagOf(scene);
   if (!a) return null;
-  const now = { beats: beatsOf(a), ways: waysIn(a) };
-  const { beats = now.beats, ways = now.ways } = change(now, scene);
+  const { beats, ways } = changedIn(/** @type {Held} */ ({ beats: beatsOf(a), ways: waysIn(a) }), (now) => change(now, scene));
   const update = {
-    ...(foundry.utils.equals(beats, now.beats) ? {} : { [`flags.${MODULE_ID}.adventure.sections`]: beats }),
-    ...(foundry.utils.equals(ways, now.ways) ? {} : { [`flags.${MODULE_ID}.adventure.ways`]: ways }),
+    ...(beats ? { [`flags.${MODULE_ID}.adventure.sections`]: beats } : {}),
+    ...(ways ? { [`flags.${MODULE_ID}.adventure.ways`]: ways } : {}),
   };
   return Object.keys(update).length ? { _id: scene.id, ...update } : null;
 }

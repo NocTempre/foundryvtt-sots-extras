@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropBeat, endingsAt, homes, isPlace, isTitle, kindOf, kindsOf, links, mergeQuestions, movedBeat, questionsOf, stepBeat, tidy, withClue, withEndings, withoutClue } from "../scripts/adventure/scene-flag.mjs";
+import { changedIn, dropBeat, endingsAt, homes, isPlace, isTitle, kindOf, kindsOf, links, mergeQuestions, movedBeat, questionsOf, stepBeat, tidy, withClue, withEndings, withoutClue } from "../scripts/adventure/scene-flag.mjs";
 
 void test("links: a list of whole numbers, each once, from a form's strings or an old flag's text", () => {
   assert.deepEqual(links([2, "3", "3", "x", 0, -1, 1.5]), [2, 3]);
@@ -76,6 +76,15 @@ void test("homes: a clue is in one beat of one scene, or in none, and what alrea
   const then = scenes.map((s, i) => ({ ...s, beats: once[i] ?? s.beats }));
   assert.deepEqual(clues({ n: 2, beat: "c" }, then), [null, null, null]);
   assert.deepEqual(clues({ n: 1 }, [scenes[0], { ...scenes[0], title: "Same number" }]), [null, ["2", "3"]], "of two scenes with one number, the first");
+});
+
+void test("changedIn: the lists that changed, one moved about in place too, and what was held stays as it was", () => {
+  const held = { beats: [{ id: "a", montageParts: ["1", "2"] }], ways: [{ a: "a", b: "b" }] };
+  const swap = (/** @type {typeof held} */ { beats }) => ({ beats: beats.map((b) => ({ ...b, montageParts: b.montageParts.reverse() })) });
+  assert.deepEqual(changedIn(held, swap), { beats: [{ id: "a", montageParts: ["2", "1"] }] });
+  assert.deepEqual(held.beats[0].montageParts, ["1", "2"]);
+  assert.deepEqual(changedIn(held, ({ beats }) => ({ beats })), {});
+  assert.deepEqual(changedIn(held, () => ({ ways: [] })), { ways: [] });
 });
 
 void test("stepBeat: one on or back in the list's order, places among the rest", () => {

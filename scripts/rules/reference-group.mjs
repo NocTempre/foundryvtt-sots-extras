@@ -112,6 +112,8 @@ function besideOthers(app) {
     && others.every((o) => at.left >= o.right || at.left + own.width <= o.left || at.top >= o.bottom || at.top + own.height <= o.top);
   if (free(own)) return;
   if (!others.length) {
+    // one that belongs beside a sheet stays there: on a small screen the sheet and the chat leave no room for both
+    if (app.isBeside) return;
     // the first one stands clear of the chat, where there is room
     const least = document.getElementById("scene-controls")?.getBoundingClientRect().right ?? 0;
     if (own.right > right) app.setPosition({ left: Math.max(least + GAP, right - own.width - GAP) });

@@ -170,7 +170,7 @@ function look(literal) {
     if (buttons.some((b) => b.key === key && !b.off)) continue;
     const off = el.matches(":disabled, [aria-disabled=true]");
     g.__sotsPress.push(el);
-    buttons.push({ key, base, surface: at.name, action, marks: data, of: header?.cls ?? "", label: `${action || data.at(0) || el.tagName.toLowerCase()} "${words.trim().replaceAll(/\s+/gu, " ").slice(0, 50)}"`, off, rank: last(), pages, again: el.matches("select, .form-footer *, [type=submit]") });
+    buttons.push({ key, base, surface: at.name, action, marks: data, of: header?.cls ?? "", label: `${action || data.at(0) || el.tagName.toLowerCase()} "${words.trim().replaceAll(/\s+/gu, " ").slice(0, 50)}"`, off, rank: last(), pages, again: el.matches("select, .form-footer *, [type=submit], [data-tab], .window-header *") && action !== "close" });
   }
   document.documentElement.classList.remove("sots-hover-all");
   return { surfaces: [...surfaces.values()].toSorted((a, b) => b.level - a.level).map(({ level: _level, ...s }) => s), buttons };

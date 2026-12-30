@@ -53,7 +53,8 @@ const held = (/** @type {Page} */ gm) =>
         shown: scenes.flatMap((/** @type {any} */ s) => peopleIn(s, false)).length,
         twice: scenes.flatMap((/** @type {any} */ s) => peopleIn(s).filter((/** @type {any} */ x) => x.tokens.length > 1)).length,
         most: Math.max(...scenes.flatMap((/** @type {any} */ s) => peopleIn(s).map((/** @type {any} */ x) => x.many))),
-        fights: g.combats.filter((/** @type {any} */ c) => ours(c) && flag(g.scenes.get(c.scene?.id))?.journal === j.id).length,
+        // one the system knows no kind of, or whose fighters have another, is not run
+        fights: g.combats.filter((/** @type {any} */ c) => ours(c) && flag(g.scenes.get(c.scene?.id))?.journal === j.id && c.type !== "base" && c.combatants.every((/** @type {any} */ x) => x.type === c.type)).length,
         handouts: j.pages.filter((/** @type {any} */ p) => p.getFlag("sots-extras", "handout")).length,
         hidden: j.ownership.default === 0,
       };

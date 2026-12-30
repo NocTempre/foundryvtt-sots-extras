@@ -61,7 +61,8 @@ async function makeFights(book, scene, list, keeper) {
   }
   if (fresh.length) await scene.createEmbeddedDocuments("Token", fresh, { keepId: true });
   const unmade = combats.filter((c) => !game.combats?.has(c._id));
-  if (unmade.length) await /** @type {any} */ (CONFIG).Combat.documentClass.createDocuments(unmade.map(({ id, fight, _id }) => ({ _id, name: fight.name, scene: scene.id, active: false, flags: { [MODULE_ID]: { import: { id, book: bookIn(book) } } } })), { keepId: true });
+  // by create alone: that is where the system gives a fight its kind
+  if (unmade.length) await /** @type {any} */ (CONFIG).Combat.documentClass.create(unmade.map(({ id, fight, _id }) => ({ _id, name: fight.name, scene: scene.id, active: false, flags: { [MODULE_ID]: { import: { id, book: bookIn(book) } } } })), { keepId: true });
   const docs = combats.map(({ id, fight, _id }) => ({ id, fight, combat: /** @type {any} */ (game.combats?.get(_id)) }));
   for (const { id, combat } of docs) {
     const joins = rows.filter((r) => r.id === id && !combat.combatants.some((/** @type {any} */ c) => c.tokenId === r._id)).map((r) => scene.tokens.get(r._id));

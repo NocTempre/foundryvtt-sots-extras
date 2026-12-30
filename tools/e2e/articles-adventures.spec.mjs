@@ -28,7 +28,8 @@ const held = (/** @type {Page} */ gm) => gm.evaluate((id) => {
       clues: clues.length,
       // each clue stands in a beat, says something, and someone finds it
       loose: clues.filter((/** @type {any} */ c) => !listed.has(c.system.key) || !c.system.text || (!c.system.general && ![...c.system.abilities, ...c.system.allegiances, ...(c.system.unlinked ?? [])].length)).map((/** @type {any} */ c) => c.system.key),
-      fights: g.combats.filter((/** @type {any} */ c) => ours(c) && flag(g.scenes.get(c.scene?.id))?.journal === j.id).length,
+      // one the system knows no kind of, or whose fighters have another, is not run
+      fights: g.combats.filter((/** @type {any} */ c) => ours(c) && flag(g.scenes.get(c.scene?.id))?.journal === j.id && c.type !== "base" && c.combatants.every((/** @type {any} */ x) => x.type === c.type)).length,
       people: actors.filter((/** @type {any} */ a) => `${id}.${a.getFlag("sots-extras", "npc")?.adventure}` === flag(j)).length,
       credited: j.pages.some((/** @type {any} */ p) => p.text?.content?.includes("https://pelgranepress.com/")),
       hidden: j.ownership.default === 0,

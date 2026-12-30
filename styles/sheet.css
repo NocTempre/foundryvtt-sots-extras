@@ -1434,6 +1434,27 @@
   box-shadow: none;
 }
 
+.sots-extras .sots-late-help {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+}
+
+.sots-extras .sots-late-help select {
+  flex: 1;
+  min-width: 0;
+  font-family: inherit;
+}
+
+.sots-extras .sots-late-help button {
+  flex: none;
+  width: auto;
+  font-family: inherit;
+  border: 0;
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-slate);
+  color: var(--sots-extras-c-cream);
+}
+
 .sots-extras.sots-chat .investigator-ability-test select {
   font-family: inherit;
 }

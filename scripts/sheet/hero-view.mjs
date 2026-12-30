@@ -29,7 +29,7 @@ import { getTable, paletteColor } from "../rules/table-store.mjs";
 import { bandOf, edgesOf } from "../rules/bands.mjs";
 import { advanceRow, spendsOffered } from "./advance.mjs";
 import { goodFor, temporaryOf } from "./temporary.mjs";
-import { capOf, sorceryRanks, countsOf, professionOf } from "./hero-build.mjs";
+import { bestMost, capOf, sorceryRanks, countsOf, professionOf } from "./hero-build.mjs";
 import { lifeContext } from "./lifestyle.mjs";
 import { factionsFor } from "./factions.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
@@ -402,6 +402,8 @@ function trackRows(app, sheet) {
 function printedBoxes(actor, sheet, { originItem, became, ancestry }) {
   // what checking one off is worth; the GM is told while nothing says so
   const unset = game.user?.isGM ? bestIcon(t("BestUnset"), { still: true }) : "";
+  const best = read("best", sheet.best);
+  const most = bestMost(actor);
   return {
     trueName: Boolean(sheet.trueName),
     genders: GENDERS.map((value) => ({ value, label: t(`Gender.${value}`), name: t(`Gender.${value}Name`), on: value === (sheet.gender === "m" ? "m" : "f") })),
@@ -412,7 +414,9 @@ function printedBoxes(actor, sheet, { originItem, became, ancestry }) {
     changed: became ? { id: became.id, name: String(became.name) } : null,
     adjectives: sheet.adjectives ?? "",
     learned: sheet.learned ?? "",
-    best: read("best", sheet.best),
+    best,
+    bestMost: most,
+    bestOver: most !== null && best.filter((b) => b.text.trim()).length > most,
     bestHint: bestWorks() ? bestIcon(bestSays("BestHint", t), { still: true }) : unset,
   };
 }

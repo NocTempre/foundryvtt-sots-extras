@@ -23,7 +23,9 @@ void test("askFrom: a chase keeps the rules on its board and who stands where, a
   } });
   assert.deepEqual(chase?.rules.map((x) => [x.rule, x.on, x.n, x.tests]), [["lead", "a", 15, null], ["back", "a", 10, null]]);
   assert.deepEqual(chase.people, [{ id: "x", who: "Actor.x", side: "b", ride: "", aboard: "y", lit: false, skull: true, bolt: false, key: "", difficulty: 5 }]);
-  assert.deepEqual(askFrom({ kind: "chase" }).chase, { rules: [], people: [] });
+  assert.deepEqual(askFrom({ kind: "chase" }).chase, { one: false, rules: [], people: [] });
+  const race = { rules: [{ rule: "rounds", on: "all", n: 3 }], people: [{ id: "x", who: "party", side: "b" }] };
+  assert.deepEqual([askFrom({ kind: "chase", chase: race }).chase?.one, askFrom({ kind: "chase", chase: { ...race, one: false } }).chase?.one], [true, false], "one kept before the sides were asked is a race by its rounds");
   assert.equal("chase" in askFrom({ kind: "sum", chase: { rules: [] } }), false);
 });
 

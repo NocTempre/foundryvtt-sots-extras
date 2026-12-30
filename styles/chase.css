@@ -866,6 +866,15 @@
   padding: var(--sots-extras-space-2) var(--sots-extras-space-18) var(--sots-extras-space-2) 0;
 }
 
+/* one side or two: on the dark table it stands on a paper of its own */
+.sots-extras .sots-chase-foot .sots-gender {
+  background: var(--sots-extras-c-field);
+}
+
+.sots-extras .sots-chase-foot .sots-gender .sots-gender-mark {
+  line-height: 1.5rem;
+}
+
 .sots-extras .sots-chase-from {
   display: flex;
   flex: 1;

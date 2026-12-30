@@ -67,6 +67,8 @@ function changeAbility(app, el) {
 const FIELDS = {
   profession: (app, el) => typeProfession(app.document, el.value),
   groupName: renameGroup,
+  // the rules' own number is kept as none of the hero's, so it follows them
+  bestMost: (app, el) => /** @type {any} */ (app.document).setFlag(MODULE_ID, "sheet", { bestMost: el.value.trim() === "" || int(el.value) === rulesValues().buildDrives ? null : Math.max(0, int(el.value)) }),
   // the hero's journal is the only home of these two: what is typed goes to its pages
   description: (app, el) => changePage(app.document, "description", () => el.value),
   corruption: (app, el) => {

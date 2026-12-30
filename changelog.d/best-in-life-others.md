@@ -1,0 +1,1 @@
+- A test or attack missed by more than What is Best in Life? gives still offers it while the others can help: each may put Investigative points on the roll from its card, and it is crossed out once nothing could mend the roll.

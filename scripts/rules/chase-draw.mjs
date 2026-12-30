@@ -8,7 +8,7 @@ import { iconHtml } from "../sheet/icons.mjs";
 import { signed } from "../sheet/how-math.mjs";
 import { openTalent } from "../sheet/hero-view.mjs";
 import { heroPenalty } from "./band-watch.mjs";
-import { aboardOf, bestLead, bothSides, crewOf, inOrder, isFresh, isIn, isShort, lastRound, leadBy, leadLine, leadOf, leadsCount, leadToWin, mayGo } from "./chase-math.mjs";
+import { aboardOf, bestLead, bothSides, crewOf, inOrder, isFresh, isIn, isOne, isShort, lastRound, leadBy, leadLine, leadOf, leadsCount, leadToWin, mayGo } from "./chase-math.mjs";
 import { MALUS, PREPARED, abilityName, abilityOf, actorOf, flashback, goingCosts, isHero, isListed, nameList, pays, pointsOf, specialsFor, testsWith, wordsFor } from "./chase-people.mjs";
 import { RULES, RULE_IDS, SIDES, ZONES, inBucket, joinOf, mayStand, missingOf, otherSide, ruleFor, ruleIn, winsIn } from "./chase-rules.mjs";
 import { sumOf } from "./chase.mjs";
@@ -323,8 +323,8 @@ function rulesPage(/** @type {Look} */ look, /** @type {Contest} */ c, /** @type
   const zones = ZONES.map((zone) => ({ zone, title: zoneName(c, zone), page: zone === "all" ? `SotS p. ${c.kind === "contest" ? PAGES.contest : PAGES.chase}` : "", here: may && Boolean(held) && mayStand(/** @type {any} */ (held), zone) && !ruleIn(c.rules, held, zone), usual: both && zone !== "all" ? { says: wordsFor(c)(`Usual.${zone}`), tip: c.kind === "contest" ? "" : toldOf(USUAL_WIN) } : null, rules: rulesIn(look, c, zone, both), may }));
   return {
     // while it is played a box with nothing in it says nothing
-    zones: zones.filter((z) => may || z.usual || z.rules.length),
-    bucket: may ? inBucket(c.rules, c.kind).map((rule) => ({ rule, held: rule === held, says: t(`Rule.${rule}.Name`), sign: signOf(rule), tip: tipOf(c, rule) })) : null,
+    zones: zones.filter((z) => (may && !(isOne(c) && z.zone !== "all")) || z.usual || z.rules.length),
+    bucket: may ? inBucket(c.rules, c.kind, isOne(c)).map((rule) => ({ rule, held: rule === held, says: t(`Rule.${rule}.Name`), sign: signOf(rule), tip: tipOf(c, rule) })) : null,
   };
 }
 
@@ -349,7 +349,7 @@ function leadBar(/** @type {Contest} */ c) {
 
 /** What keeps it from starting, and the page to go to for it; null where it may. */
 export function needOf(/** @type {Contest} */ c) {
-  const lacks = missingOf(c.rules, c.rows, c.kind);
+  const lacks = missingOf(c.rules, c.rows, c);
   return lacks ? { tab: lacks.tab, says: wordsFor(c)(`Missing.${lacks.key}`, { box: lacks.box ? zoneName(c, lacks.box) : "" }) } : null;
 }
 
@@ -369,7 +369,7 @@ const tallyOf = (/** @type {Contest} */ c) => ({
 /** What stands at the foot of the window. */
 function footOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   if (!gm()) return null;
-  if (!c.round) return { need: needOf(c), begins: !look.beat, says: look.beat ? t("SaveToBeat") : t("Start"), title: look.beat, from: look.says };
+  if (!c.round) return { sides: c.kind === "chase" ? ["one", "two"].map((k) => ({ k, says: t(`Sides.${k}`), on: (k === "one") === c.one })) : null, need: needOf(c), begins: !look.beat, says: look.beat ? t("SaveToBeat") : t("Start"), title: look.beat, from: look.says };
   if (look.edit) return { edits: true, round: c.round, last: lastRound(c), need: isShort(c) ? needOf(c) : null, ...tallyOf(c) };
   const says = wordsFor(c);
   // nobody is chased in a contest: none scatters, and no fight is what it ends in
@@ -380,6 +380,7 @@ function footOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
 /** Both pages and the foot, while it is set up and while it runs. */
 export function boardOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   const both = c.round ? c.both : bothSides(c);
+  const one = isOne(c);
   const may = look.edit;
   const person = c.rows.find((r) => r.id === look.held);
   const at = person && isIn(person) ? person.side : "";
@@ -388,8 +389,8 @@ export function boardOf(/** @type {Look} */ look, /** @type {Contest} */ c) {
   const marks = (/** @type {Side} */ side) => Number(Boolean(ruleFor(c.rules, "bolt", side))) + Number(Boolean(ruleFor(c.rules, "foe", otherSide(side))));
   return {
     gm: gm(), play: Boolean(c.round), may,
-    // a race has one side: the other's box is there to fill, not to play with
-    lists: SIDES.filter((side) => may || c.both || c.rows.some((r) => r.side === side)).map((side) => ({ side, title: zoneName(c, side), here: Boolean(person) && (at === side ? goesWith : may), groups: groupsOf(look, c, side), heads: heads(side), marks: marks(side) + Number(may && Boolean(c.round)), setup: may, gone: c.both })),
+    // a race has one side, which is everyone
+    lists: SIDES.filter((side) => !one || (c.round ? c.rows.some((r) => r.side === side) : side === "b")).map((side) => ({ side, title: zoneName(c, one ? "all" : side), here: Boolean(person) && (at === side ? goesWith : may), groups: groupsOf(look, c, side), heads: heads(side), marks: marks(side) + Number(may && Boolean(c.round)), setup: may, gone: c.both })),
     hereOut: may && Boolean(at),
     rest: c.rows.filter((r) => (may ? !isIn(r) : r.out)).map((r) => ({ ...rowOf(look, c, r, ""), marks: [] })),
     lead: may ? null : leadBar(c), rules: rulesPage(look, c, both), foot: footOf(look, c),

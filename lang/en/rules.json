@@ -185,7 +185,7 @@
         "addedGeneral": "General build points more for that many added General abilities",
         "investigativeCap": "The most ranks in an Investigative ability without the GM's approval",
         "buildSpheres": "Sorcerous Spheres a new hero has for each rank of Corruption, or of the ability in its place",
-        "buildDrives": "Best things in life a new hero names",
+        "buildDrives": "Best things in life a hero has, unless the hero's own sheet says another number",
         "buildGear": "Iconic items a new hero starts with, at least",
         "buildGrit": "Grit a new hero starts with",
         "buildWealth": "Wealth a new hero starts with",

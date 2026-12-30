@@ -1771,7 +1771,7 @@
 }
 
 /* they reach the drawer's edge, which cuts off what stands outside it */
-.sots-extras.sots-dashboard .sots-screen-look :focus-visible {
+.sots-extras.sots-dashboard .sots-screen-look :focus {
   outline-offset: -2px;
 }
 

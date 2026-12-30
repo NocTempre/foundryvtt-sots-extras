@@ -18,7 +18,9 @@ import { blocked } from "../seat.mjs";
 import { NAME, OTHERS, WINDOWS, makeWindowDocs } from "../windows.mjs";
 import { keepIn } from "./keep-in.mjs";
 import { pressAll } from "./press.mjs";
+import { makeRich } from "./rich.mjs";
 import { OUT } from "./start.mjs";
+import { keepWorld } from "./world.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{gm: import("../fixtures.mjs").Seat, player: import("../fixtures.mjs").Seat}} Seats */
@@ -76,10 +78,12 @@ async function wipe(/** @type {Seats} */ { gm, player }) {
 }
 
 /**
- * A world with something for every button: two heroes, one the player's, two
- * foes, a party, an adventure of two scenes with clues, and rules of our own.
+ * A world with something for every button: two heroes, one the player's with
+ * one of everything (rich.mjs), a ghost, two foes, a party, an adventure of
+ * two scenes with clues, and rules of our own.
  * @param {Seats} seats
  * @param {boolean} fight whether the fight goes on, or the adventure's first scene is up
+ * @returns {Promise<{ids: import("../windows.mjs").Ids, back: () => Promise<string[]>}>} back: puts it all as it was made
  */
 async function stage(seats, fight) {
   const [gm, player] = [seats.gm.page, seats.player.page];
@@ -121,14 +125,10 @@ async function stage(seats, fight) {
     }, scenes[0]);
     for (const page of [gm, player]) await page.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, scenes[0]);
   }
-  return { hero: actors.hero, foe: actors.foe };
+  await makeRich(gm, { hero: actors.hero, other: actors.other });
+  await gm.waitForTimeout(500);
+  return { ids: { hero: actors.hero, foe: actors.foe }, back: await keepWorld(gm, player) };
 }
-
-/** Whether what the windows open on is still in the world after what was pressed. */
-const whole = (/** @type {Page} */ page, /** @type {string[]} */ ids) => page.evaluate(([name, all]) => {
-  const g = /** @type {any} */ (game);
-  return all.every((id) => g.actors.has(id)) && ["clue", "attack", "owlfolk"].every((x) => g.items.getName(`${name} ${x}`)) && g.journal.getName(`${name} journal`) && g.actors.some((/** @type {any} */ a) => a.type === "party") && Boolean(g.scenes.active);
-}, /** @type {const} */ ([NAME, ids]));
 
 const kept = () => fs.readdirSync(OUT).filter((f) => f.endsWith(".json")).map((f) => /** @type {Kept} */ (JSON.parse(fs.readFileSync(path.join(OUT, f), "utf8"))));
 
@@ -173,8 +173,7 @@ for (const [window, { open, is = [], player, fight = false }] of Object.entries(
       const free = Object.values(seats).map((s) => keepIn(s));
       const elsewhere = new Set(Object.values(EVERY).flatMap((w) => w.is ?? []).filter((cls) => !is.includes(cls)));
       try {
-        const world = new Map(Object.entries(await stage(seats, fight)));
-        const ids = () => ({ hero: world.get("hero") ?? "", foe: world.get("foe") ?? "" });
+        const world = { now: await stage(seats, fight) };
         let shots = 0;
         const file = path.join(OUT, `${window}-${who}`);
         fs.rmSync(`${file}.log`, { force: true });
@@ -192,9 +191,12 @@ for (const [window, { open, is = [], player, fight = false }] of Object.entries(
           },
           mine: (cls) => !elsewhere.has(cls),
           open: async () => {
-            const goesOn = fight ? await seat.page.evaluate(() => Boolean(/** @type {any} */ (game).combat?.started)) : true;
-            if (!goesOn || !(await whole(seat.page, Object.values(ids())))) for (const [key, id] of Object.entries(await stage(seats, fight))) world.set(key, id);
-            await seat.page.evaluate(open, ids());
+            const left = await world.now.back().catch((/** @type {unknown} */ error) => [String(error).split("\n")[0] ?? ""]);
+            if (left.length) {
+              fs.appendFileSync(`${file}.log`, `made anew, since this did not go back: ${left.join(", ")}\n`);
+              Object.assign(world, { now: await stage(seats, fight) });
+            }
+            await seat.page.evaluate(open, world.now.ids);
           },
           seen: async () => {
             await seat.page.screenshot({ path: path.join(OUT, `${window}-${who}-${++shots}.png`) });

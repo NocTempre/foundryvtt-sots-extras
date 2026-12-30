@@ -16,8 +16,7 @@ import { writeScenes } from "./scene-write.mjs";
 import { writeAsks, writeTitle } from "./title.mjs";
 import { readerOf } from "./book-pages.mjs";
 import { readScenes, unread, adventureText, adventureTitle } from "./book-read.mjs";
-import { idIn } from "./keep.mjs";
-import { headWith, importedJournal, writePages, journalFolder, allegiancePackName } from "./book-docs.mjs";
+import { headWith, importedJournal, newJournal, writePages, allegiancePackName } from "./book-docs.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");
@@ -274,14 +273,14 @@ function adventurePages(chapters, art) {
 
 /**
  * The adventure's journal, made the first time; it is for the GM, and players see none of it unless the GM shares it.
- * @param {Source} reg
+ * @param {import("./book-pages.mjs").Writing} job
  * @param {string} key
  * @param {string} title
  * @returns {Promise<any>}
  */
-async function adventureJournal(reg, key, title) {
+async function adventureJournal({ reg, keeper }, key, title) {
   const journal = importedJournal(reg, key);
-  if (!journal) return foundry.documents.JournalEntry.create(/** @type {any} */ ({ ...idIn(game.journal, `${reg.book.id}.${key}`), name: title, folder: (await journalFolder(reg)).id, ownership: { default: 0 }, flags: { [MODULE_ID]: { import: { id: `${reg.book.id}.${key}`, book: reg.book.id } } } }), { keepId: true });
+  if (!journal) return newJournal({ reg, keeper }, key, { name: title });
   // an adventure an earlier import named by its book takes its own title, unless the GM renamed it
   if (journal.name === reg.book.label && title !== reg.book.label) await journal.update({ name: title });
   return journal;
@@ -301,7 +300,7 @@ export async function putAdventure(reg, key, { title, blocks, links, scenes, foe
   if (!chapters.length) return { name: key, misses: ["flow"] };
   chapters[0].html = credit + chapters[0].html;
   const { wanted, shownWith, chapterKeys } = adventurePages(chapters, art);
-  const journal = await adventureJournal(reg, key, title);
+  const journal = await adventureJournal({ reg, keeper }, key, title);
   // a page whose kind changed (the map was a picture) is made again
   const stale = journal.pages.contents.filter((/** @type {any} */ p) => wanted.some((w) => keyOfPage(w) === keyOfPage(p) && w.type !== p.type)).map((/** @type {any} */ p) => p.id);
   if (stale.length) await journal.deleteEmbeddedDocuments("JournalEntryPage", stale);

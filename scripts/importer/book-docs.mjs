@@ -5,8 +5,8 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { keyOf } from "../sheet/layout.mjs";
 import { allegianceKey } from "../sheet/allegiance-key.mjs";
 import { factionLink } from "../sheet/factions.mjs";
-import { fieldsOf, idIn, itemFields, pageFields } from "./keep.mjs";
-import { byKey, steadyIds } from "./keep-math.mjs";
+import { fieldsOf, itemFields, pageFields } from "./keep.mjs";
+import { byKey } from "./keep-math.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");
@@ -84,10 +84,23 @@ export async function headWith(journal, art, key) {
  */
 export async function writeJournal(job, key, name, pages, { flag, ...made }) {
   const { reg, keeper } = job;
-  const journal = importedJournal(reg, key) ?? /** @type {any} */ (await foundry.documents.JournalEntry.create(/** @type {any} */ ({ ...idIn(game.journal, `${reg.book.id}.${key}`), name, folder: (await journalFolder(reg)).id, pages: [], ownership: made.ownership ?? { default: 0 }, flags: { [MODULE_ID]: { import: { id: `${reg.book.id}.${key}`, book: reg.book.id }, ...made.flags } } }), { keepId: true }));
+  const journal = importedJournal(reg, key) ?? await newJournal(job, key, { name, ownership: made.ownership, flags: made.flags });
   const groups = made.groups?.length ? await writeGroups(journal, made.groups, keeper) : null;
   await writePages(journal, groups ? pages.map((p) => ({ ...p, category: groups.get(p.category) ?? null })) : pages, (p) => p.flags?.[MODULE_ID]?.[flag], keeper);
   return journal;
+}
+
+/**
+ * A journal of the book's, made empty in the book's folder.
+ * @param {Writing} job
+ * @param {string} key its own, after the book's
+ * @param {{name: string, ownership?: Record<string, number>, flags?: Record<string, unknown>}} what the GM's own unless it says who may see it
+ * @returns {Promise<any>}
+ */
+export async function newJournal({ reg, keeper }, key, { name, ownership = { default: 0 }, flags }) {
+  const stamp = `${reg.book.id}.${key}`;
+  const data = async () => ({ name, folder: (await journalFolder(reg)).id, pages: [], ownership, flags: { [MODULE_ID]: { import: { id: stamp, book: reg.book.id }, ...flags } } });
+  return (await keeper.bring(foundry.documents.JournalEntry, [{ stamp, data, fields: [] }])).get(stamp);
 }
 
 /** A journal of the book's an import wrote, by its key. */
@@ -103,13 +116,7 @@ export const importedJournal = (/** @type {Source} */ reg, /** @type {string} */
 async function writeGroups(journal, groups, keeper) {
   const groupOf = (/** @type {any} */ c) => c.getFlag(MODULE_ID, "group");
   const had = byKey(journal.categories.contents, groupOf);
-  const fresh = groups.filter((g) => !had.has(g.key));
-  const made = fresh.length ? await journal.createEmbeddedDocuments("JournalEntryCategory", fresh.map((g) => ({ name: g.name, sort: (groups.indexOf(g) + 1) * 1000, flags: { [MODULE_ID]: { group: g.key } } }))) : [];
-  const by = byKey(made, groupOf);
-  await keeper.keep([
-    ...fresh.map((g) => ({ doc: by.get(g.key), made: true, fields: fieldsOf({ name: g.name }) })),
-    ...groups.filter((g) => had.has(g.key)).map((g) => ({ doc: had.get(g.key), fields: fieldsOf({ name: g.name }) })),
-  ]);
+  const by = await keeper.bring(foundry.documents.JournalEntryCategory, groups.map((g, i) => ({ stamp: g.key, known: had.get(g.key), data: () => ({ name: g.name, sort: (i + 1) * 1000, flags: { [MODULE_ID]: { group: g.key } } }), fields: fieldsOf({ name: g.name }) })), { parent: journal });
   return new Map([...had, ...by].map(([key, c]) => [key, c.id]));
 }
 
@@ -125,27 +132,21 @@ export async function writePages(journal, printed, keyOfPage, keeper) {
   // in the book's order: pages with none are listed at random
   const pages = printed.map((p, i) => ({ sort: (i + 1) * 1000, ...p }));
   const have = new Map(journal.pages.contents.filter((/** @type {any} */ p) => keyOfPage(p) !== undefined).map((/** @type {any} */ p) => [keyOfPage(p), p]));
-  const create = pages.filter((p) => !have.has(keyOfPage(p)));
-  const ids = steadyIds(create.map((p) => String(keyOfPage(p))), (id) => journal.pages.has(id));
-  const made = create.length ? await journal.createEmbeddedDocuments("JournalEntryPage", create.map((p, i) => ({ ...ids[i], ...p })), { keepId: true }) : [];
-  const by = byKey(made, keyOfPage);
-  await keeper.keep([
-    ...create.map((p) => ({ doc: by.get(keyOfPage(p)), made: true, fields: pageFields(p) })),
-    ...pages.filter((p) => have.has(keyOfPage(p))).map((p) => ({ doc: have.get(keyOfPage(p)), fields: pageFields(p) })),
-  ]);
+  await keeper.bring(foundry.documents.JournalEntryPage, pages.map((p) => ({ stamp: String(keyOfPage(p)), known: have.get(keyOfPage(p)), data: () => p, fields: pageFields(p) })), { parent: journal });
 }
 
 /**
  * @param {string} id the entry's stamp
- * @param {Source} reg
+ * @param {Writing} job
  * @param {string} name
  * @returns {Promise<{actor: any, fresh: boolean}>} the actor this entry wrote before, or a new one still to be filled
  */
-export async function stamped(id, reg, name) {
+export async function stamped(id, { reg, keeper }, name) {
   const found = game.actors?.find((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.id === id);
   if (found) return { actor: found, fresh: false };
   const folder = await foeFolder(reg);
-  return { actor: await foundry.documents.Actor.create(/** @type {any} */ ({ ...idIn(game.actors, id), name, type: "npc", folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id }, foe: { locked: true } } } }), { keepId: true }), fresh: true };
+  const data = () => ({ name, type: "npc", folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id }, foe: { locked: true } } } });
+  return { actor: (await keeper.bring(foundry.documents.Actor, [{ stamp: id, data, fields: [] }])).get(id), fresh: true };
 }
 
 /**
@@ -228,20 +229,13 @@ export async function putItems(job, { id: categoryId, label, alone = "", ownersh
   const pack = await itemPack(reg, alone, label, ownership);
   const folder = alone ? null : pack.folders.find((/** @type {any} */ f) => f.getFlag(MODULE_ID, "category") === categoryId) ?? (await foundry.documents.Folder.create(/** @type {any} */ ({ name: label, type: "Item", flags: { [MODULE_ID]: { category: categoryId } } }), { pack: pack.collection }));
   const had = new Map((await pack.getDocuments()).map((/** @type {any} */ d) => [d.getFlag(MODULE_ID, "import")?.id, d]));
-  const create = [];
-  /** @type {import("./keep.mjs").Entry[]} */
-  const entries = [];
+  /** @type {import("./keep.mjs").Bring[]} */
+  const items = [];
   for (const e of list) {
     const id = `${reg.book.id}.${categoryId}.${e.key ?? keyOf(e.name)}`;
-    const old = had.get(id);
     const fields = [...itemFields(e.name, e.system), ...(e.img ? fieldsOf({ img: e.img }) : []), ...(e.ranks ? fieldsOf({ [`flags.${MODULE_ID}.ranks`]: e.ranks }) : [])];
-    if (old) entries.push({ doc: old, fields });
-    else create.push({ fields, ...(e.id ? { _id: e.id } : {}), name: e.name, ...(e.img ? { img: e.img } : {}), system: e.system, type: e.type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page }, ...(e.role ? { role: e.role } : {}), ...(e.ranks ? { ranks: e.ranks } : {}) } } });
+    items.push({ stamp: id, known: had.get(id), fields, data: () => ({ ...(e.id ? { _id: e.id } : {}), name: e.name, ...(e.img ? { img: e.img } : {}), system: e.system, type: e.type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page }, ...(e.role ? { role: e.role } : {}), ...(e.ranks ? { ranks: e.ranks } : {}) } } }) });
   }
-  const { Item } = /** @type {any} */ (foundry).documents;
-  const ids = steadyIds(create.map((c) => c.flags[MODULE_ID].import.id), (id) => pack.index.has(id));
-  const made = create.length ? await Item.createDocuments(create.map(({ fields: _, ...data }, i) => ({ ...ids[i], ...data })), { pack: pack.collection, keepId: true }) : [];
-  const by = byKey(made, (d) => d.getFlag(MODULE_ID, "import").id);
-  await keeper.keep([...entries, ...create.map((c) => ({ doc: by.get(c.flags[MODULE_ID].import.id), made: true, fields: c.fields }))]);
+  await keeper.bring(foundry.documents.Item, items, { pack });
   return { name: `${label}: ${list.length}`, pack: pack.collection, misses: [] };
 }

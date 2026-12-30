@@ -12,7 +12,6 @@ import { ORIGIN } from "../sheet/origin.mjs";
 import { fieldsOf, shown } from "./keep.mjs";
 import { abilityName } from "../adventure/clue.mjs";
 import { allegianceUuid, bookAbility, figureOf, GM_ONLY } from "./book-docs.mjs";
-import { steadyIds } from "./keep-math.mjs";
 import { keepAwake } from "./pack-awake.mjs";
 import { words } from "../text.mjs";
 
@@ -196,12 +195,12 @@ function weaponField(actor, w) {
  * The heroes an entry wrote before: those played in the world, and the one in
  * the source's compendium. With neither, a new one in the compendium, with
  * the blank sheet's abilities and those the GM added to it.
- * @param {Source} reg
+ * @param {Writing} job
  * @param {string} key
  * @param {string} name
  * @returns {Promise<{actor: any, fresh: boolean}[]>}
  */
-async function heroesOf(reg, key, name) {
+async function heroesOf({ reg, keeper }, key, name) {
   const id = `${reg.book.id}.${key}`;
   const isIt = (/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.id === id;
   const { CompendiumCollection } = /** @type {any} */ (foundry).documents.collections;
@@ -215,8 +214,8 @@ async function heroesOf(reg, key, name) {
     const data = /** @type {any} */ (game.items)?.fromCompendium(d);
     return foundry.utils.mergeObject(data, bornAs(data) ?? {});
   });
-  const made = /** @type {any} */ (await foundry.documents.Actor.create(/** @type {any} */ ({ ...steadyIds([id], (x) => pack.index.has(x))[0], name, type: "pc", items, flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }), { keepId: true, pack: pack.collection }));
-  const actor = await pack.getDocument(made?.id);
+  const made = await keeper.bring(foundry.documents.Actor, [{ stamp: id, data: () => ({ name, type: "pc", items, flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }), fields: [] }], { pack });
+  const actor = await pack.getDocument(made.get(id)?.id);
   await giveTableBlanks(actor, new Set());
   return [{ actor, fresh: true }];
 }
@@ -230,7 +229,7 @@ async function heroesOf(reg, key, name) {
  * @returns {Promise<Result>}
  */
 export async function putHero({ reg, keeper, art = [] }, key, plan, kin = null) {
-  const heroes = await heroesOf(reg, key, /** @type {string|undefined} */ (plan.update.name) ?? key);
+  const heroes = await heroesOf({ reg, keeper }, key, /** @type {string|undefined} */ (plan.update.name) ?? key);
   for (const { actor, fresh } of heroes) {
     keepAwake(actor);
     /** @type {Field[]} */

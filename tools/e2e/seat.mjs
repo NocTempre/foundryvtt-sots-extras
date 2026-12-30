@@ -50,7 +50,9 @@ export async function openSeat(browser, { name, user }) {
     await context.addInitScript(wholeRules, madeEffects());
     const page = await context.newPage();
     page.on("pageerror", (e) => {
-      if (problems.push(`pageerror: ${e.message}`)) console.error("PAGEERROR", name, e.stack);
+      // with where it came from: one that comes and goes is seldom seen twice
+      problems.push(`pageerror: ${e.message}\n${e.stack ?? "no stack"}`);
+      console.error("PAGEERROR", name, e.stack);
     });
     page.on("console", (m) => {
       if (m.type() === "error" || m.type() === "warning") problems.push(`${m.type()}: ${m.text()}${m.text().startsWith("Failed to load resource") ? ` ${m.location().url}` : ""}`);

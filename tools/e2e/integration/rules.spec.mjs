@@ -63,7 +63,7 @@ test("every value and table cell of the rules has a field the GM can type in", a
   // one row in each list table, one entry in each list cell, so every column shows
   const wanted = await gm.evaluate(async () => {
     const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/rules/${file}`, location.href).href);
-    const [{ RULES, RulesApp, setRules }, { TABLES, getTable }, { columnsOf }, { docOf, isDoc }] = await Promise.all([at("rules.mjs"), at("table-store.mjs"), at("table-schema.mjs"), at("table-docs.mjs")]);
+    const [{ RULES, setRules }, { RulesApp }, { TABLES, getTable }, { columnsOf }, { docOf, isDoc }] = await Promise.all([at("rules.mjs"), at("rules-app.mjs"), at("table-store.mjs"), at("table-schema.mjs"), at("table-docs.mjs")]);
     /** @type {string[]} */
     const names = RULES.map((/** @type {any} */ r) => r.key);
     const value = (/** @type {any} */ c) => {

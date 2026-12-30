@@ -219,6 +219,11 @@
   background: var(--sots-extras-c-leaf);
 }
 
+.sots-extras.sots-importer .sots-importer-hold {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+}
+
 .sots-extras.sots-importer .sots-importer-percent {
   font-variant-numeric: tabular-nums;
 }

@@ -2,10 +2,11 @@
  * Taking a book, or a site's articles, out: its rules values, and the foes, gear, scenes, clues and
  * journals its import made. When an import ends, each document it made is
  * stamped with how it looks then; one that looks different later has been
- * worked on, and stays unless the GM ticks it. Heroes always stay. Pictures
+ * worked on, and stays unless the GM ticks it. Heroes in the world always stay. Pictures
  * stay on the server.
  */
 import { CLUE } from "../adventure/clue.mjs";
+import { deleteFights } from "../rules/fight-delete.mjs";
 import { setBookRules } from "../rules/rules.mjs";
 import { ABILITY_ITEM, sourceOf } from "../sheet/ability-item.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
@@ -18,6 +19,7 @@ import { planOf, still, wholeOf, writtenOf } from "./take-out-math.mjs";
 import { bookIn } from "./scope.mjs";
 import { typeless } from "../sheet/art-math.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
+import { tickAll } from "../sheet/tick-all.mjs";
 import { esc, words } from "../text.mjs";
 import { removal } from "../sheet/writes.mjs";
 import { opensAt } from "../window-size.mjs";
@@ -82,7 +84,7 @@ const bookOf = (/** @type {any} */ doc) => String(doc.getFlag(MODULE_ID, "import
 const packs = () => /** @type {any[]} */ ([...(game.packs ?? [])]).filter((p) => p.metadata.packageType === "world" && ["Actor", "Item", "JournalEntry"].includes(p.documentName));
 
 /**
- * Every document a book brought, in the world and its compendia, but for heroes.
+ * Every document a book brought, in the world and its compendia, but for the heroes in the world.
  * @param {string} book
  * @returns {Promise<any[]>}
  */
@@ -93,7 +95,7 @@ async function broughtBy(book) {
     const index = await pack.getIndex({ fields: [`flags.${MODULE_ID}.import`] });
     if (index.some((/** @type {any} */ e) => e.flags?.[MODULE_ID]?.import?.book === book)) stored.push(...(await pack.getDocuments()));
   }
-  return [...world, ...stored].filter((d) => bookOf(d) === book && !(d.documentName === "Actor" && d.type === "pc"));
+  return [...world, ...stored].filter((d) => bookOf(d) === book && !(d.documentName === "Actor" && d.type === "pc" && !d.pack));
 }
 
 /**
@@ -226,16 +228,7 @@ function tickKinds(/** @type {HTMLElement} */ element) {
   for (const group of element.querySelectorAll("details")) {
     const all = /** @type {HTMLInputElement} */ (group.querySelector("[data-sots-all]"));
     const own = /** @type {HTMLInputElement[]} */ ([...group.querySelectorAll("li input")]);
-    const show = () => {
-      const n = own.filter((x) => x.checked).length;
-      all.checked = n === own.length;
-      all.indeterminate = n > 0 && n < own.length;
-    };
-    all.addEventListener("change", () => {
-      for (const x of own) x.checked = all.checked;
-    });
-    group.addEventListener("change", show);
-    show();
+    tickAll(group, all, own);
   }
 }
 
@@ -261,18 +254,6 @@ async function unlink(gone) {
 async function clearFolders(/** @type {string} */ book) {
   const empty = () => /** @type {any[]} */ (game.folders?.contents ?? []).filter((f) => bookIn(f.getFlag(MODULE_ID, "book")) === book && !f.contents.length && !f.children.length);
   for (let gone = empty(); gone.length; gone = empty()) await foundry.documents.Folder.deleteDocuments(gone.map((f) => f.id));
-}
-
-/**
- * Deletes fights at once. Foundry goes on using the one its tracker shows as
- * each of the others goes, so that one is let go first.
- * @param {any[]} fights
- */
-async function deleteFights(fights) {
-  const tracker = /** @type {any} */ (ui.combat);
-  if (fights.includes(tracker.viewed)) tracker.viewed = null;
-  await foundry.documents.Combat.deleteDocuments(fights.map((f) => f.id));
-  await tracker.render({ combat: null });
 }
 
 /**

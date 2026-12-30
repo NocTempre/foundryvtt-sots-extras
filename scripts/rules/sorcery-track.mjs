@@ -10,7 +10,7 @@ import { roleOf } from "../sheet/abilities.mjs";
 import { hitTracks } from "../sheet/layout.mjs";
 import { marked, read } from "../sheet/lists.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { isCorruption } from "./corruption.mjs";
+import { isCorruption } from "./corruption-cost.mjs";
 import { kindOf, nowOf, swap } from "./effects.mjs";
 import { rulesValues } from "./rules.mjs";
 

@@ -3,19 +3,22 @@
  */
 import { abilityPage, toldField, toldOf } from "./told.mjs";
 import { hallAsked, hallFor, hallPays, hallRow } from "../rules/sanctum.mjs";
-import { boughtHtml, buy, buyFields, followBuy, spentHtml } from "./buy.mjs";
+import { boughtHtml, spentHtml } from "./bought.mjs";
+import { buy, buyFields } from "./buy.mjs";
+import { followBuy } from "./buy-picks.mjs";
 import { boardAsked } from "./board.mjs";
 import { groupOf, itemColor, placeOf } from "./ability-groups.mjs";
 import { boardHead, pointsRow, switchField } from "./board-parts.mjs";
 import { lending } from "./writes.mjs";
 import { castSpell, spellsOffered } from "../rules/spells.mjs";
-import { isPastLast } from "../rules/band-watch.mjs";
+import { isPastLast } from "../rules/hero-bands.mjs";
 import { usesOf } from "../rules/worn.mjs";
 import { useUp } from "../rules/uses.mjs";
 import { givenBy, nameOf, waysOf } from "../rules/ranks.mjs";
-import { addressCorruption, corruptionWays, followWays, isCorruption, typedWays } from "../rules/corruption.mjs";
+import { addressCorruption, isCorruption } from "../rules/corruption-cost.mjs";
+import { corruptionWays, followWays, typedWays } from "../rules/corruption-ways.mjs";
 import { castCurse, cursesOffered, drawGlyph, dying, glyphsOffered } from "../rules/curses.mjs";
-import { loreOf, weaveWard } from "../rules/wards.mjs";
+import { loreOf, weaveWard } from "../rules/weave.mjs";
 import { pendUndo, tell } from "../rules/undo.mjs";
 import { nowOf } from "../rules/effects.mjs";
 import { healWith, pointHeals } from "../rules/healing.mjs";

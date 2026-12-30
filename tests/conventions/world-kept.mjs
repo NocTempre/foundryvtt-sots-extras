@@ -86,7 +86,7 @@ function flagsWritten() {
 function optionKeys() {
   /** @type {string[]} */
   const keys = [];
-  walk(parse("scripts/rules/options.mjs"), (node) => {
+  walk(parse("scripts/rules/option-on.mjs"), (node) => {
     if (ts.isPropertyAssignment(node) && node.name.getText() === "options" && ts.isArrayLiteralExpression(node.initializer)) keys.push(...node.initializer.elements.filter(ts.isStringLiteral).map((e) => e.text));
   });
   return keys;

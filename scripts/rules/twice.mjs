@@ -7,7 +7,8 @@
  * the GM is asked to roll asks for all of them.
  */
 import { nowOf } from "./effects.mjs";
-import { isMook, optionOn } from "./options.mjs";
+import { optionOn } from "./option-on.mjs";
+import { isMook } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
 import { FACES } from "../numbers.mjs";
 

@@ -10,7 +10,7 @@ import { abilityGroups, abilityOf, giveTableBlanks } from "../sheet/ability-grou
 import { ability, abilityKey } from "../sheet/abilities.mjs";
 import { heroes } from "../dashboard/table-heroes.mjs";
 import { HOUSE_ABILITIES, itemsFor, readItems } from "./option-items.mjs";
-import { OPTION_HOOK, optionOn } from "./options.mjs";
+import { OPTION_HOOK, optionOn } from "./option-on.mjs";
 import { setTable } from "./rules.mjs";
 import { getTable } from "./table-store.mjs";
 
@@ -34,14 +34,14 @@ export function otherTalent(key) {
 /**
  * The switch that is off for what is being given to a hero: a gun, an Ancestry, or a Profession the books do not print.
  * @param {any} item
- * @returns {import("./options.mjs").Option|null} null for what may be given
+ * @returns {import("./option-on.mjs").Option|null} null for what may be given
  */
 export function barredBy(item) {
   const stamp = item.getFlag(MODULE_ID, "import");
   const kind = String(stamp?.id ?? "").split(".")[1];
   const printed = stamp?.book === "core" || Boolean(item.getFlag(MODULE_ID, "group"));
   const origin = item.type === `${MODULE_ID}.origin` ? String(item.system.kind) : "";
-  /** @type {import("./options.mjs").Option|null} */
+  /** @type {import("./option-on.mjs").Option|null} */
   let rule = null;
   if (kind === "firearm") rule = "firearms";
   else if (origin === "ancestry") rule = "ancestries";

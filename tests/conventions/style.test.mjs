@@ -94,8 +94,8 @@ void test("one place says how large a window opens, draws its tabs, and gives it
 const HOLDERS = /** @type {string[]} */ ([]);
 /** What fills the scene, and is no window. */
 const SCREEN = ["CarouselApp", "DashboardApp"];
-/** What draws no window of its own: a style's sheet opens the Style window. */
-const OPENS = ["StyleSheet"];
+/** What draws no window of its own: a style's sheet opens the Style window, the module settings' button the importer. */
+const OPENS = ["ImporterMenu", "StyleSheet"];
 
 void test("a window is an object with the shared pen, a holder of objects in play, or has no frame", () => {
   const windows = filesIn("scripts", ".mjs").flatMap((f) => read(f).split(/^(?=(?:export )?class )/mu).flatMap((body) => {

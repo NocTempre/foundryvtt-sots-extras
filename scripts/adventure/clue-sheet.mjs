@@ -3,8 +3,9 @@
  */
 import { partyHeroes } from "../party.mjs";
 import { WithItemPen } from "../pen.mjs";
-import { trackName } from "../sheet/cards.mjs";
+import { trackName } from "../sheet/tracks.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { isMeant, readyName } from "../sheet/ready-heroes.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { namePickLists } from "../sheet/pick-names.mjs";
 import { allegianceName, allegianceOptions } from "./allegiances.mjs";
@@ -180,11 +181,11 @@ export class ClueSheet extends WithItemPen(KeepsTyping(RedrawsParts(HandlebarsAp
 
 /**
  * The heroes a clue may be for: the party, and whoever it already names.
- * @param {string[]} held actor ids
+ * @param {string[]} held actor ids; one of a compendium's means whoever was dragged in from it
  */
 function meantOptions(held) {
-  const party = partyHeroes().map((/** @type {any} */ a) => ({ value: String(a.id), label: String(a.name) }));
-  return [...party, ...held.filter((id) => !party.some((p) => p.value === id)).map((id) => ({ value: id, label: String(actorWith(id)?.name ?? t("MeantGone")) }))];
+  const party = partyHeroes().map((/** @type {any} */ a) => ({ value: held.find((id) => isMeant(a, id)) ?? String(a.id), label: String(a.name) }));
+  return [...party, ...held.filter((id) => !party.some((p) => p.value === id)).map((id) => ({ value: id, label: String(actorWith(id)?.name ?? readyName(id) ?? t("MeantGone")) }))];
 }
 
 /**

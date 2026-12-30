@@ -106,7 +106,7 @@ test("a sanctum has a floor plan, guests, Allegiances and Spheres, and its rooms
     // that Sphere is one to cast by, for whoever is there
     const spheres = async (/** @type {string} */ id) => {
       await gm.evaluate(async (who) => {
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(who).items.getName("Sorcery"), { board: true });
       }, id);
       await expect(ok).toBeVisible();

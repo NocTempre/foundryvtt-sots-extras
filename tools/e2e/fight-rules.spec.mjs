@@ -136,7 +136,7 @@ test("a ward may have been up already, and a failed test may succeed at a cost",
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
     await aimAt(gm, ids.tokens.hero);
     await gm.evaluate(async (uuid) => {
-      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
       void rollFoeAttack({ board: false, actor: /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, name: "Club", ability: "warfare", bonus: 20, fixed: 6, tracks: ["health"], dodgeable: false });
     }, ids.tokens.Brute);
     const hit = player.locator("#sidebar .chat-message", { has: player.locator("[data-sots-foresaw]") });
@@ -179,7 +179,7 @@ test("a ward may have been up already, and a failed test may succeed at a cost",
 
     // a test that cannot be passed, out of a fight's reach
     void player.evaluate(async (a) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(a).items.getName("Stealth"), { board: true });
     }, ids.actors.hero);
     await dialog.locator("[name=difficulty]").fill("20");

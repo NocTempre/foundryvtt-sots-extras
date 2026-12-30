@@ -24,7 +24,7 @@ const PLAIN = [
   ["scripts/sheet/how.mjs", "(select).disabled = true", "the system's own card, once it is rolled"],
   ["scripts/sheet/lock.mjs", "el.disabled = locked", "the sheet's pen"],
   ["scripts/style/journal-look.mjs", "name.disabled = wears", "the journal's pen"],
-  ["scripts/rules/rules.mjs", "f.disabled = true", "a seat that may only look"],
+  ["scripts/rules/rules-app.mjs", "f.disabled = true", "a seat that may only look"],
 ];
 
 /** The fields a file turns off by itself, as they stand in it. */

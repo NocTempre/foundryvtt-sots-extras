@@ -31,7 +31,7 @@ test("Sorcery hurts Health or Morale, never both", { tag: ["@core.11.15.2", "@co
     const dialog = player.locator(".sots-roll-dialog").last();
     const ask = async () => {
       void player.evaluate(async (id) => {
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: true });
       }, ids.actors.hero);
       await expect(dialog.locator("[name=difficulty]")).toBeVisible();
@@ -153,7 +153,7 @@ test("Sorcery hurts Health or Morale, never both", { tag: ["@core.11.15.2", "@co
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Corruption").update({ "system.pool": 0 }), ids.actors.hero);
     await aimAt(gm, ids.tokens.foe);
     void gm.evaluate(async (id) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: true });
     }, ids.actors.hero);
     const board = gm.locator(".sots-roll-dialog");

@@ -36,7 +36,7 @@ test("a curse, a glyph, and a true name", { tag: ["@core.121.10", "@core.122.6",
     const spend = async (/** @type {string} */ action) => {
       await expect(dialog).toHaveCount(0);
       void player.evaluate(async (id) => {
-        const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
         void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Corruption"));
       }, ids.actors.hero);
       await dialog.locator(`button[data-action=${action}]`).click();

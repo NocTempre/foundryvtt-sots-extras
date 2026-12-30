@@ -12,11 +12,12 @@
 import { CUSTOM, OFF } from "../pick-math.mjs";
 import { getTable, TABLES } from "../rules/table-store.mjs";
 import { change } from "../rules/undo.mjs";
-import { OPTION_HOOK, optionOn } from "../rules/options.mjs";
+import { OPTION_HOOK, optionOn } from "../rules/option-on.mjs";
 import { pickedTracks } from "../rules/sorcery-track.mjs";
 import { advanced, buildOf, sorceryRanks, sphereRanks, countsOf, factsOf, occupation, professionOf, sorceryOf, started, typeProfession } from "./hero-build.mjs";
-import { copyHero, readyHeroes } from "./hero-copy.mjs";
+import { copyHero } from "./hero-copy.mjs";
 import { boxTip, fixedTip, itemTip, lineTip, numbersTip, originTip, pageTip, plain, rowTip } from "./hero-tips.mjs";
+import { readyHeroes } from "./ready-heroes.mjs";
 import { fieldsOf, resetOf, resetStep, writeField } from "./hero-fields.mjs";
 import { noteStart } from "./hero-start.mjs";
 import { checkStep, stepsOf } from "./hero-steps.mjs";
@@ -421,7 +422,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     const at = this.#at;
     /** @type {Record<string, {id: string, name: string, told: string, tip: string}[]>} */
     const from = hero ? {
-      pregen: readyHeroes().filter((a) => a.id !== hero.id).map((a) => ({ id: String(a.id), name: String(a.name), told: toldOf(a), tip: plain(toldOf(a)) })),
+      pregen: (at === 0 ? await readyHeroes() : []).filter((a) => a.uuid !== hero.uuid).map((a) => ({ id: String(a.uuid), name: String(a.name), told: toldOf(a), tip: plain(toldOf(a)) })),
       template: templates().map((r) => ({ id: String(r.name), name: String(r.name), told: String(r.told ?? ""), tip: plain(r.told) + numbersTip("heroTemplates", r, ["tracks", "allies", "abilities"]) })),
     } : {};
     const ways = Object.keys(from).filter((w) => from[w].length);
@@ -634,7 +635,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
       if (await startFrom(hero, this.#start)) await this.#go(this.#open());
       return;
     }
-    const from = game.actors?.get(this.#start);
+    const from = /** @type {any} */ (await foundry.utils.fromUuid(this.#start));
     if (!from || !(await copyHero(hero, from))) return;
     this.#copied = from.name;
     await this.render();

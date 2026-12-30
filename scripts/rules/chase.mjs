@@ -6,14 +6,15 @@
  * until the scene ends (boost.mjs). A hero's player rolls on their own seat,
  * and the GM's writes down what came of it.
  */
+import { cardOf } from "../sheet/card-store.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { ability as registered } from "../sheet/abilities.mjs";
 import { read, update } from "../sheet/lists.mjs";
-import { rollFoeTest } from "../sheet/rolls.mjs";
+import { rollFoeTest } from "../sheet/foe-rolls.mjs";
 import { signed } from "../sheet/how-math.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
-import { heroPenalty } from "./band-watch.mjs";
+import { heroPenalty } from "./hero-bands.mjs";
 import { chose, contestFrom, crewOf, givesBack, inOrder, isFresh, namesOf, partsOf, partyOf, placed, raised, settle, tested, whyOut } from "./chase-math.mjs";
 import { closed, opened } from "./chase-edit.mjs";
 import { SIDES, ruleFor } from "./chase-rules.mjs";
@@ -21,7 +22,7 @@ import { MALUS, abilityName, abilityOf, actorOf, boughtPoint, goingCosts, isHero
 import { fieldPenalty } from "./field.mjs";
 import { answersFor, followTest, isFollowed, onFollowed } from "./follow.mjs";
 import { malusGives, malusOf, malusUsed, spendMalus } from "./malus.mjs";
-import { optionOn } from "./options.mjs";
+import { optionOn } from "./option-on.mjs";
 import { rulesValues } from "./rules.mjs";
 import { playersSee } from "./sees.mjs";
 import { boostChange, boostOf, setBoost } from "./boost.mjs";
@@ -346,7 +347,7 @@ export const choose = (/** @type {string} */ id, /** @type {string} */ what) => 
 function rolledBy(/** @type {any} */ message, /** @type {any} */ actor) {
   const item = /** @type {any} */ (message.system?.abilityUuid ? foundry.utils.fromUuidSync(message.system.abilityUuid, { strict: false }) : null);
   if (item) return item.parent?.uuid === actor.uuid ? { name: item.name } : null;
-  const card = message.getFlag(MODULE_ID, "card");
+  const card = cardOf(message);
   if (card?.kind !== "attack" || foundry.documents.ChatMessage.getSpeakerActor(message.speaker)?.uuid !== actor.uuid) return null;
   return { name: card.name ?? registered(card.ability)?.name };
 }

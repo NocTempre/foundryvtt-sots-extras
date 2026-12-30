@@ -8,15 +8,15 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { limitLine } from "../sheet/told.mjs";
-import { spentHtml } from "../sheet/buy.mjs";
+import { spentHtml } from "../sheet/bought.mjs";
 import { payerOf, wayTo } from "./ranks.mjs";
-import { addressCorruption, isCorruption } from "./corruption.mjs";
+import { addressCorruption, isCorruption } from "./corruption-cost.mjs";
 import { hallFor, hallNote, hallPays, poolWith } from "./sanctum.mjs";
 import { spendPoints } from "./undo.mjs";
-import { mark } from "./defeat.mjs";
+import { mark } from "./status-mark.mjs";
 import { glyphTests } from "./name-math.mjs";
 import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
-import { ask as board } from "../sheet/rolls.mjs";
+import { ask as board } from "../sheet/ask.mjs";
 import { rulesValues } from "./rules.mjs";
 import { getTable, paletteColor, paletteIcon } from "./table-store.mjs";
 import { onCard, onPress, postCard } from "../chat.mjs";

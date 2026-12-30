@@ -34,7 +34,7 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
   const attack = async (/** @type {string} */ maneuver) => {
     await expect(dialog).toHaveCount(0);
     void player.evaluate(async (id) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true });
     }, ids.actors.hero);
     if (maneuver) await (await bring(dialog, "maneuver")).fill(maneuver);
@@ -70,7 +70,7 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
     // the foe's maneuver: the player's own test, with no points and a Difficulty no die reaches
     await aimAt(gm, ids.tokens.hero);
     await gm.evaluate(async (uuid) => {
-      const { post } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { post } = await import(new URL("/modules/sots-extras/scripts/sheet/roll-card.mjs", location.href).href);
       await post(/** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, "1d6 + 10", "shove", { kind: "attack", ability: "warfare", name: "shove", maneuver: "off the roof", tracks: ["health"] });
     }, ids.tokens.villain);
     await expect(card(player)).toContainText("off the roof");
@@ -108,7 +108,7 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
     await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.update({ "system.stats.hitThreshold": 2 }), ids.tokens.villain);
     const takes = async (/** @type {"health"|"morale"} */ track = "health") => {
       await gm.evaluate(async ([a, uuid, track]) => {
-        const { post } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { post } = await import(new URL("/modules/sots-extras/scripts/sheet/roll-card.mjs", location.href).href);
         await post(/** @type {any} */ (game).actors.get(a), "7", "hit", { kind: "damage", ability: "warfare", tracks: [track], targets: [{ uuid, name: "villain" }] });
       }, [ids.actors.hero, ids.tokens.villain, track]);
       return String(await gm.locator("#sidebar .chat-message").last().locator("[data-sots-apply]").first().textContent());
@@ -196,7 +196,7 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
     await expect(await line(4, "spheres")).toHaveText("0 / 2 Sorcerous Spheres");
     // its Sorcery stands without Corruption
     void player.evaluate(async (id) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: true });
     }, ids.actors.hero);
     await expect(dialog).toBeVisible();

@@ -23,7 +23,7 @@ import { groupAbilities } from "./groups.mjs";
 import { landsOf } from "./lands.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { lessStack, planShown } from "./board.mjs";
-import { bandName, heroBands } from "../rules/band-watch.mjs";
+import { bandName, heroBands } from "../rules/hero-bands.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { getTable, paletteColor } from "../rules/table-store.mjs";
 import { bandOf, edgesOf } from "../rules/bands.mjs";

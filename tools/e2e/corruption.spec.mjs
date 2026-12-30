@@ -46,7 +46,7 @@ test("spending Corruption is addressed inward or outward", { tag: ["@core.101.18
     }, /** @type {const} */ ([HERO, ALLY, RULES, mine]));
     const spend = () =>
       gm.evaluate(async (name) => {
-        const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
         void spendInvestigative(/** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.name === "Corruption"));
       }, HERO);
     const card = () => gm.locator("#sidebar .sots-corruption-card").last();

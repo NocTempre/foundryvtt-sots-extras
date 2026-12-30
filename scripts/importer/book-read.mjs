@@ -1,7 +1,6 @@
 /**
  * Reads each kind of register entry off the pages of a book, writing nothing: the review and the import both read through here.
  */
-import { MODULE_ID } from "../sheet/pack.mjs";
 import { ABILITIES } from "../sheet/abilities.mjs";
 import { chaptersOf, flowOf } from "./adventure.mjs";
 import { rowsAt, typedScenes } from "./clues.mjs";
@@ -13,6 +12,7 @@ import { CATEGORIES } from "../gumshoe/categories.mjs";
 import { weaponAt } from "./weapon-list.mjs";
 import { specialAt } from "./special-list.mjs";
 import { heroPlan } from "./hero.mjs";
+import { readings } from "./imported.mjs";
 import { typedIn } from "./readings.mjs";
 import { placesOf } from "./setting.mjs";
 import { pagePicture, pageRuns } from "./pdf.mjs";
@@ -306,10 +306,6 @@ export async function readValues(job, key, entry) {
   }
   return { values: { ...values, ...typedFor(reg, key) }, read: values, ops };
 }
-
-/** The world setting that keeps what the GM typed over the book's readings. */
-export const READINGS = "readings";
-export const readings = () => /** @type {import("./readings.mjs").Reading[]} */ (/** @type {any} */ (game.settings)?.get(MODULE_ID, READINGS) ?? []);
 
 /**
  * What the GM typed over an entry's readings, by field.

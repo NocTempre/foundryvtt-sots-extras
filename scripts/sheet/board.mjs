@@ -10,7 +10,7 @@
  * asks `boardAsked` while that click is still being handled.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { listenStacks, stackHtml } from "./stack.mjs";
 import { int } from "../numbers.mjs";
 import { closestTo } from "../find.mjs";

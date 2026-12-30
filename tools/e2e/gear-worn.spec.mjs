@@ -31,7 +31,7 @@ test("gear that is worn counts, and gear taken off does not", { tag: ["@core.37.
   const test1 = async (/** @type {string} */ name) => {
     await expect(roll).toHaveCount(0);
     await player.evaluate(async ([id, n]) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true });
     }, [ids.actors.hero, name]);
     await expect(roll).toBeVisible();

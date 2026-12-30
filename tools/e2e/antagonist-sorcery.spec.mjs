@@ -35,7 +35,7 @@ test("a spend of Corruption goes one way, and only the allies test", { tag: ["@a
   const was = await player.evaluate(() => /** @type {any} */ (game).user.character?.id ?? null);
   /** Posts the choice from the GM's seat, as when the GM spends for a player's hero. */
   const address = () => gm.evaluate(async (id) => {
-    const { addressCorruption } = await import(new URL("/modules/sots-extras/scripts/rules/corruption.mjs", location.href).href);
+    const { addressCorruption } = await import(new URL("/modules/sots-extras/scripts/rules/corruption-cost.mjs", location.href).href);
     return String(await addressCorruption(/** @type {any} */ (game).actors.get(id), 2)).split(".").at(-1) ?? "";
   }, hero);
   const way = (/** @type {Page} */ page, /** @type {string} */ id, /** @type {string} */ name) => page.locator(`#sidebar .chat-message[data-message-id="${id}"] [data-sots-corruption=${name}]`);
@@ -148,7 +148,7 @@ test("a glyph says what its numbers are for, and a curse's window fits and is Co
     await player.setViewportSize({ width: 1366, height: 768 });
     await aimAt(player, ids.tokens.foe);
     void player.evaluate(async (id) => {
-      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
       void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Corruption"));
     }, hero);
     const dialog = player.locator(".sots-roll-dialog");

@@ -9,7 +9,7 @@ import { expect, test } from "./fixtures.mjs";
 import { design } from "./hand/design.mjs";
 import { hands } from "./hand/hands.mjs";
 import { differences, look } from "./hand/look.mjs";
-import { importTicked, lookAt, tickOnly } from "./lf.mjs";
+import { dragHeroes, importTicked, lookAt, tickOnly } from "./lf.mjs";
 import { clearSite } from "./site.mjs";
 
 const COPY = "By hand";
@@ -79,6 +79,8 @@ test("articles are chosen, checked and written, and what is only to read stands 
     }));
     await shot("4-done");
 
+    expect((await actors(gm)).filter((/** @type {any} */ a) => a.type === "pc"), "the hero waits in the compendium").toEqual([]);
+    await dragHeroes(gm, SITE);
     const made = await actors(gm);
     expect(made.map((/** @type {any} */ a) => a.type).toSorted()).toEqual(["npc", "npc", "npc", "npc", "pc"]);
     expect(made.filter((/** @type {any} */ a) => a.at === typedOver)).toHaveLength(1);

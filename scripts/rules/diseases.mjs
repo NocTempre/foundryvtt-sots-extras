@@ -9,9 +9,10 @@ import { onRelay, relay } from "../relay.mjs";
 import { affliction, ails } from "../sheet/afflictions.mjs";
 import { boardAsked } from "../sheet/board.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
-import { current, trackName, trackTest } from "../sheet/cards.mjs";
+import { current, trackName } from "../sheet/tracks.mjs";
+import { trackTest } from "../sheet/track-test.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { ask } from "../sheet/rolls.mjs";
+import { ask } from "../sheet/ask.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { answersFor, onFollowed } from "./follow.mjs";
 import { loseMorale } from "./frenzy.mjs";
@@ -117,7 +118,7 @@ export async function catching() {
  * The GM asks someone for the test not to catch a disease.
  * @param {any} actor
  */
-export async function expose(actor) {
+async function expose(actor) {
   const list = await catching();
   if (!game.user?.isGM || !actor || !list.length) return;
   const follow = (/** @type {HTMLFormElement} */ form) => {
@@ -245,6 +246,10 @@ export function registerDiseases() {
     await askLosses(heroes);
   });
   onPress("[data-sots-disease]", onClick);
+  // on the card of someone who breathed what they should not (hazards.mjs)
+  onPress("[data-sots-air=expose]", (_button, message) => {
+    if (game.user?.isGM) void expose(sync(String(message?.getFlag(MODULE_ID, "air")?.actor ?? "")));
+  });
   onCard((message, html) => {
     const card = /** @type {Card|undefined} */ (message.getFlag(MODULE_ID, FLAG));
     if (!card) return;

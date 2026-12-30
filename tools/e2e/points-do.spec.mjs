@@ -144,7 +144,7 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
     // a drug that lets go asks for its Morale test
     await gm.evaluate(async (id) => {
       const actor = /** @type {any} */ (game).actors.get(id);
-      const { putHarm } = await import(new URL("/modules/sots-extras/scripts/rules/harm.mjs", location.href).href);
+      const { putHarm } = await import(new URL("/modules/sots-extras/scripts/rules/harm-effect.mjs", location.href).href);
       const on = await putHarm(actor, { from: "dream", name: "Dream Dust", harm: { formula: "", rounds: null, more: 0, lower: [], adds: 0, long: false }, bare: true, wakes: 1 });
       await on.delete();
     }, ids.actors.hero);

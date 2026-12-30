@@ -76,7 +76,7 @@ test("everyone's range from each hero is seen and moved on the maps", { tag: ["@
     await expect(gm.locator(".sots-range-said .is-warn").first()).toContainText("Ranges moved this turn: 2");
     // a point of the ability that buys twice the move covers it
     await player.evaluate(async (id) => {
-      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
       void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("City’s Secrets"), { board: true });
     }, ids.actors.hero);
     const asked = player.locator(".sots-roll-dialog");

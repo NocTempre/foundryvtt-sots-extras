@@ -38,7 +38,7 @@ test("a bad wound heals slower until the hero is back at 0, and no longer", { ta
     await expect.poll(() => band(player, sore)).toBe(1);
     await expect.poll(() => poolOf(player, bad, "Health")).toBe(-4);
     const rises = await gm.evaluate(async (all) => {
-      const { heroPenalty } = await import(new URL("/modules/sots-extras/scripts/rules/band-watch.mjs", location.href).href);
+      const { heroPenalty } = await import(new URL("/modules/sots-extras/scripts/rules/hero-bands.mjs", location.href).href);
       return all.map((id) => heroPenalty(/** @type {any} */ (game).actors.get(id)).map((/** @type {any} */ r) => r.n));
     }, [bad, sore]);
     expect(rises).toEqual([[2], [1]]);
@@ -110,7 +110,7 @@ test("a hit lands once, a poison adds to a fire, and a hazard says when nobody i
     // a poison that makes the rest worse, and a fire, which is not that poison
     await gm.evaluate(async (uuid) => {
       const { kindOf, putOn } = await import(new URL("/modules/sots-extras/scripts/rules/effects.mjs", location.href).href);
-      const { putHarm } = await import(new URL("/modules/sots-extras/scripts/rules/harm.mjs", location.href).href);
+      const { putHarm } = await import(new URL("/modules/sots-extras/scripts/rules/harm-effect.mjs", location.href).href);
       const { actor } = /** @type {any} */ (foundry).utils.fromUuidSync(uuid);
       await putOn(actor, kindOf("poisonMore", 2), { ability: "leechcraft" });
       await putHarm(actor, { from: "burns", name: "A made-up fire", harm: { formula: "3", rounds: 2, more: 0, lower: [], adds: 0, long: false }, bare: true });
@@ -153,7 +153,7 @@ test("a break can be taken back, and a traitor stays in the fight", { tag: ["@an
   const { hero } = ids.actors;
   const morale = (/** @type {number} */ n) => setTrack(gm, hero, "Morale", n);
   const state = () => gm.evaluate(async ([id, combat, turn]) => {
-    const { isPastLast } = await import(new URL("/modules/sots-extras/scripts/rules/band-watch.mjs", location.href).href);
+    const { isPastLast } = await import(new URL("/modules/sots-extras/scripts/rules/hero-bands.mjs", location.href).href);
     const g = /** @type {any} */ (game);
     const actor = g.actors.get(id);
     return { broken: actor.getFlag("sots-extras", "sheet")?.broken ?? 0, struck: g.combats.get(combat).combatants.get(turn).defeated, past: isPastLast(actor) };

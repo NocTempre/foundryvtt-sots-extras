@@ -56,10 +56,10 @@ function look(literal) {
     const { width, height } = el.getBoundingClientRect();
     return width > 0 && height > 0 && el.checkVisibility({ visibilityProperty: true });
   };
-  /** The name of a window's class: one made on the way has none, and goes by the one it is made of. */
+  /** The name of a window's class: one made on the way has none, and one packed small says nothing; each goes by the one it is made of. */
   const classOf = (/** @type {any} */ app) => {
     let at = app.constructor;
-    while (at && !at.name) at = Object.getPrototypeOf(at);
+    while (at && String(at.name).length < 3) at = Object.getPrototypeOf(at);
     return String(at?.name);
   };
   const api = g.foundry.applications;
@@ -372,7 +372,10 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     await page.evaluate(() => {
       for (const el of document.querySelectorAll(".sots-hover")) el.classList.remove("sots-hover");
     });
-    if (await popped) await page.waitForFunction(() => [.../** @type {any} */ (globalThis).foundry.applications.instances.values()].some((app) => app.element && app.element.ownerDocument !== document), null, { timeout: POPS }).catch(() => undefined);
+    const other = await popped;
+    // closed before its letters are in, it says that they failed
+    await other?.waitForLoadState().then(() => other.evaluate(() => document.fonts.ready.then(() => undefined))).catch(() => undefined);
+    if (other) await page.waitForFunction(() => [.../** @type {any} */ (globalThis).foundry.applications.instances.values()].some((app) => app.element && app.element.ownerDocument !== document), null, { timeout: POPS }).catch(() => undefined);
     let restless = await settle(page);
     // a sheet detached into a window of its own can close only once that has loaded
     const apart = page.context().pages().filter((other) => other !== page && !seats.some((s) => s.page === other));

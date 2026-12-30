@@ -42,12 +42,43 @@ const LITERAL = [...new Set([...SOURCE.matchAll(/\b(?:data-)?(?<name>[a-z-]+)="(
 /** What marks a button that no window's list of actions names: on a card, in a menu, in a part drawn by hand. */
 const MARKS = [...new Set([...SOURCE.matchAll(/<button\b[^>]*?\sdata-(?<name>[a-z-]+)/gu)].map((m) => m[1]).filter((n) => !/^(?:action|tooltip)/u.test(n)))];
 
+/** Puts a seat's own view back, which no document keeps: the stage, the drawer it opens with, and the module's first group of tools. */
+const lookAnew = (/** @type {Page} */ page) => page.evaluate(async () => {
+  const g = /** @type {any} */ (game);
+  const screen = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
+  await screen?.setView("stage");
+  const pane = g.user.isGM && !g.combat?.started ? "clues" : "";
+  if (screen && screen.pane !== pane) await screen.togglePane(pane);
+  const w = /** @type {any} */ (globalThis);
+  if (w.canvas.ready && w.ui.controls.controls.sotsScreen) await w.ui.controls.activate({ control: "sotsScreen", tool: "stage" });
+});
+
+/** The chat cards a seat still shows a while after their messages went, taken off once told: Foundry's own menu breaks on one, in every window after this. */
+const strays = (/** @type {Page} */ page) => page.evaluate(async () => {
+  const { messages } = /** @type {any} */ (game);
+  const left = () => [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#chat [data-message-id]"))].filter((el) => {
+    const id = el.dataset.messageId;
+    return !messages.has(id);
+  });
+  for (let i = 0; i < 20 && left().length; i++) {
+    await new Promise((r) => {
+      setTimeout(r, 100);
+    });
+  }
+  return left().map((el) => {
+    el.remove();
+    return el.textContent.trim().replaceAll(/\s+/gu, " ").slice(0, 60);
+  });
+});
+
 /** Empties the world and puts the module's settings at their start. */
 async function wipe(/** @type {Seats} */ { gm, player }) {
   const world = await gm.page.evaluate(() => /** @type {any} */ (game).world.id);
   if (!process.env.SMOKE_WORLD || process.env.SMOKE_WORLD !== world) blocked("the smoke empties the world it runs in: set SMOKE_WORLD to the id of a throwaway world, and run that one");
   await stopImport(gm.page);
   for (const { page } of [player, gm]) {
+    // the last window may have turned the screen to the map, or put it away
+    await lookAnew(page);
     await page.evaluate(async () => {
       const open = [.../** @type {any} */ (foundry).applications.instances.values()].filter((app) => app.hasFrame);
       // one that asks before it closes goes unanswered
@@ -78,6 +109,7 @@ async function wipe(/** @type {Seats} */ { gm, player }) {
     for (const pack of g.packs.filter((/** @type {any} */ p) => p.metadata.packageType === "world")) await pack.deleteCompendium();
     for (const s of [...g.settings.settings.values()].filter((x) => x.namespace === "sots-extras" && x.default !== undefined && x.key !== "gumshoePresetVersion")) await g.settings.set(s.namespace, s.key, s.default);
   });
+  for (const { name, page } of [gm, player]) expect.soft(await strays(page), `cards the ${name} seat still shows of messages that are gone`).toEqual([]);
 }
 
 /**
@@ -136,16 +168,6 @@ async function stage(seats, { fight = false, pursuit }) {
   await gm.waitForTimeout(500);
   return { ids: { hero: actors.hero, foe: actors.foe }, back: await keepWorld(gm, player) };
 }
-
-/** Puts a seat's own view back, which no document keeps: the stage, the drawer it opens with, and the module's first group of tools. */
-const lookAnew = (/** @type {Page} */ page) => page.evaluate(async () => {
-  const g = /** @type {any} */ (game);
-  const screen = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
-  await screen?.setView("stage");
-  const pane = g.user.isGM && !g.combat?.started ? "clues" : "";
-  if (screen && screen.pane !== pane) await screen.togglePane(pane);
-  await /** @type {any} */ (globalThis).ui.controls.activate({ control: "sotsScreen", tool: "stage" });
-});
 
 const kept = () => fs.readdirSync(OUT).filter((f) => f.endsWith(".json")).map((f) => /** @type {Kept} */ (JSON.parse(fs.readFileSync(path.join(OUT, f), "utf8"))));
 

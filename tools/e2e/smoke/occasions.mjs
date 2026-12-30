@@ -31,6 +31,9 @@ export async function makeOccasions(gm, actors, scenes) {
     const { addForm, formsOf, nameForm } = await script("rules/foe-forms.mjs");
     await addForm(foe);
     for (const [i, form] of formsOf(foe).entries()) await nameForm(foe, form.id, `Example shape ${i + 1}`);
+    // what the bar of reminders has to say
+    const { BLEEDS } = await script("rules/effects.mjs");
+    await g.actors.get(ids.hero).toggleStatusEffect(BLEEDS, { active: true });
     await g.settings.set("sots-extras", "sanctum", true);
     const party = g.actors.get(g.settings.get("sots-extras", "party"));
     await party.setFlag("sots-extras", "sanctum", {

@@ -26,11 +26,12 @@ const TOP = 2;
  * @param {any} scene
  * @param {number} n
  * @param {number} [from] the row to look from; by default the second one under every token there
+ * @param {{x: number, y: number}[]} [others] tokens about to stand on it as well
  * @returns {{x: number, y: number}[]} in pixels
  */
-export function placesOn(scene, n, from) {
+export function placesOn(scene, n, from, others = []) {
   const size = Number(scene.grid?.size) || 100;
-  const taken = scene.tokens.map((/** @type {any} */ x) => ({ x: Math.floor(x.x / size), y: Math.floor(x.y / size) }));
+  const taken = [...scene.tokens, ...others].map((/** @type {any} */ x) => ({ x: Math.floor(x.x / size), y: Math.floor(x.y / size) }));
   const y = from ?? (taken.length ? Math.max(...taken.map((/** @type {any} */ c) => c.y)) + 2 : 2);
   return freeSquares(taken, n, { ...ROW, y }).map((c) => ({ x: c.x * size, y: c.y * size }));
 }

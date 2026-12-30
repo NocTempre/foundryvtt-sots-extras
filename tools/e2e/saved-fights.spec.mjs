@@ -339,3 +339,34 @@ test("a fight deleted while Begin still brings its people leaves no error and no
     }, name);
   }
 });
+
+test("an import cut short between a scene's tokens and its fights makes neither twice", async ({ gm }) => {
+  const name = `${NAME} broken off`;
+  await clearMade(gm, name);
+  try {
+    const { journal } = await makeAdventure(gm, name, [{ n: 1, title: "Broken quay", clues: [] }]);
+    const got = await gm.evaluate(async ([n, j]) => {
+      const g = /** @type {any} */ (game);
+      const { writeFights } = await import(/** @type {any} */ ("/modules/sots-extras/scripts/importer/fights.mjs"));
+      const { Keeper } = await import(/** @type {any} */ ("/modules/sots-extras/scripts/importer/keep.mjs"));
+      const foe = await /** @type {any} */ (foundry).documents.Actor.create({ name: n, type: "npc" });
+      const one = { uuid: foe.uuid, name: n, many: null };
+      const write = () => writeFights("made-up", g.journal.get(j), [{ n: 1, fights: [{ key: "x", name: `${n} 1`, foes: [one, one] }, { key: "y", name: `${n} 2`, foes: [one] }] }], new Set(), new Keeper());
+      const Combat = /** @type {any} */ (globalThis).CONFIG.Combat.documentClass;
+      const make = Combat.createDocuments;
+      Combat.createDocuments = () => Promise.reject(new Error("cut short"));
+      const said = await write().then(() => "", (/** @type {Error} */ e) => e.message);
+      Combat.createDocuments = make;
+      await write();
+      const scene = g.scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.journal === j);
+      return { said, tokens: scene.tokens.size, fights: g.combats.filter((/** @type {any} */ c) => c.scene === scene).map((/** @type {any} */ c) => `${c._source.name}: ${c.combatants.size}`).sort() };
+    }, /** @type {const} */ ([name, journal]));
+    expect(got).toEqual({ said: "cut short", tokens: 3, fights: [`${name} 1: 2`, `${name} 2: 1`] });
+  } finally {
+    await gm.evaluate(async (n) => {
+      const g = /** @type {any} */ (game);
+      for (const list of [g.combats, g.actors]) for (const d of list.filter((/** @type {any} */ x) => x._source.name.startsWith(n))) await d.delete();
+    }, name);
+    await clearMade(gm, name);
+  }
+});

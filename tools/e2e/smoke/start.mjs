@@ -2,7 +2,7 @@
 import fs from "node:fs";
 
 /** Where the smoke leaves its pictures and its report. */
-export const OUT = "aia-tmp/smoke";
+export const OUT = process.env.SMOKE_OUT ?? "aia-tmp/smoke";
 
 /** Runs once, before the first test. */
 export default function start() {

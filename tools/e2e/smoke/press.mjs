@@ -11,6 +11,9 @@
  * they did.
  */
 
+import { TRIAL, keepTimes, ready } from "./probe.mjs";
+import { workDone } from "./work.mjs";
+
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{page: Page, problems: string[], name: string}} Seat */
 /** of: the class of the window it belongs to, where it stands apart from it */
@@ -211,8 +214,116 @@ const loadDice = (/** @type {string} */ by) => {
   };
 };
 
+/** How many files each page still waits for: a script fetched on demand shows nowhere else. */
+const LOADS = /** @type {WeakMap<Page, Set<unknown>>} */ (new WeakMap());
+/** @param {Page} page */
+function watchLoads(page) {
+  if (LOADS.has(page)) return;
+  const under = new Set();
+  LOADS.set(page, under);
+  page.on("request", (r) => {
+    if (!/websocket|eventsource|media/u.test(r.resourceType())) under.add(r);
+  });
+  for (const end of /** @type {const} */ (["requestfinished", "requestfailed"])) page.on(/** @type {"requestfinished"} */ (end), (r) => under.delete(r));
+  page.on("framenavigated", (f) => {
+    if (f === page.mainFrame()) under.clear();
+  });
+}
+
+/** Waits until a press has had its effect, by what the page still has to do. */
+const settle = async (/** @type {Page} */ page) => {
+  if (!TRIAL.has("fast")) return settleByStillness(page);
+  const under = LOADS.get(page);
+  let restless = await page.evaluate(workDone);
+  for (let i = 0; i < 100 && under?.size; i++) {
+    await new Promise((r) => {
+      setTimeout(r, 10);
+    });
+    if (!under.size) restless = await page.evaluate(workDone);
+  }
+  // one that never ends is not waited for again
+  under?.clear();
+  return restless;
+};
+
+/** Runs in the page: readies a button to be pressed, and says where the mouse finds it; no place, if something covers it. */
+const aim = async (/** @type {{n: number, wanted: string}} */ { n, wanted }) => {
+  const HIDDEN = 250;
+  const g = /** @type {any} */ (globalThis);
+  const el = /** @type {HTMLElement} */ (g.__sotsPress[n]);
+  g.foundry.applications.instances.get(el.closest(".application")?.id)?.bringToFront?.();
+  // as the pointer would, it brings up what waits for it
+  for (let at = /** @type {Element|null} */ (el); at; at = at.parentElement) at.classList.add("sots-hover");
+  if (el instanceof HTMLSelectElement) {
+    // of a list, the last one that is not picked yet; on a way gone over again, what was picked then
+    const says = (/** @type {HTMLOptionElement} */ o) => o.text.replaceAll(/\d+/gu, "#").trim();
+    const free = [...el.options].filter((o) => !o.disabled && !o.hidden && o.value);
+    const other = free.find((o) => wanted && says(o) === wanted) ?? free.findLast((o) => !o.selected);
+    if (other) el.value = other.value;
+    for (const type of ["input", "change"]) el.dispatchEvent(new Event(type, { bubbles: true }));
+    return { pick: other ? says(other) : "", at: null };
+  }
+  const frame = () => new Promise((r) => {
+    requestAnimationFrame(r);
+  });
+  const place = () => {
+    const box = [...el.getClientRects()].find((b) => b.width && b.height);
+    if (!box) return null;
+    const mid = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ most) => (Math.max(a, 0) + Math.min(b, most)) / 2;
+    return { x: mid(box.left, box.right, innerWidth), y: mid(box.top, box.bottom, innerHeight) };
+  };
+  const isFree = (/** @type {{x: number, y: number}} */ { x, y }) => {
+    const hit = document.elementFromPoint(x, y);
+    return Boolean(hit && (el.contains(hit) || hit.closest("label")?.control === el));
+  };
+  const aimed = (/** @type {{x: number, y: number}} */ at) => {
+    g.__sotsGot = false;
+    globalThis.addEventListener("pointerdown", (e) => {
+      g.__sotsGot = e.composedPath().includes(el) || /** @type {Element} */ (e.target).closest("label")?.control === el;
+    }, { capture: true, once: true });
+    return { pick: null, at };
+  };
+  /** @type {any} */ (el).scrollIntoViewIfNeeded();
+  // on something that still slides or grows, it is waited for
+  const slides = () => document.getAnimations().some((a) => {
+    const { target } = /** @type {{target: Element|null}} */ (/** @type {unknown} */ (a.effect));
+    return a.playState === "running" && a.effect?.getComputedTiming().endTime !== Infinity && target?.contains(el);
+  });
+  for (let i = 0; i < 30 && slides(); i++) {
+    const was = place();
+    await frame();
+    const is = place();
+    if (was?.x === is?.x && was?.y === is?.y) break;
+  }
+  const from = performance.now();
+  for (const block of /** @type {ScrollLogicalPosition[]} */ (["nearest", "center", "end", "start"])) {
+    if (block !== "nearest") el.scrollIntoView({ block, behavior: "instant" });
+    const at = place();
+    if (at && isFree(at)) {
+      return aimed(at);
+    }
+  }
+  // a card or a menu on its way out covers it for a moment only
+  while (el.isConnected && performance.now() - from < HIDDEN) {
+    await frame();
+    const at = place();
+    if (at && isFree(at)) return aimed(at);
+  }
+  return { pick: null, at: null };
+};
+
+/** Runs in the page: after the press, what the pointer brought goes, and a button the mouse did not reach is pressed as the keyboard would. */
+const landed = (/** @type {{n: number, type: string}} */ { n, type }) => {
+  const g = /** @type {any} */ (globalThis);
+  const hasGot = Boolean(g.__sotsGot);
+  if (!hasGot && type) g.__sotsPress[n].dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+  g.__sotsGot = false;
+  for (const el of document.querySelectorAll(".sots-hover")) el.classList.remove("sots-hover");
+  return hasGot || !type;
+};
+
 /** Waits until a press has had its effect: no window opening or closing, and the page still for a moment. Says what still moved, if it gave up. */
-const settle = (/** @type {Page} */ page) => page.evaluate(async () => {
+const settleByStillness = (/** @type {Page} */ page) => page.evaluate(async () => {
   const STILL = 120;
   const LONGEST = 2000;
   const { instances, api } = /** @type {any} */ (foundry).applications;
@@ -307,6 +418,9 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
   /** @type {Step[]} every press since the world was put back */
   let trail = [];
 
+  /** How long the last look at the page took. */
+  let looked = 0;
+
   /** All that is known by now. */
   const sofar = () => ({
     ...out,
@@ -318,7 +432,9 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
 
   /** Looks at the page, and notes what is new on it. */
   const now = async () => {
+    const from = Date.now();
     const { surfaces, buttons } = await page.evaluate(look, literal);
+    looked = Date.now() - from;
     const own = surfaces.filter((s) => mine(s.cls));
     for (const s of own) {
       if (met.has(s.name)) continue;
@@ -343,9 +459,32 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     return { surfaces, own, buttons };
   };
 
+  /** Presses one button by the shortest way, and keeps what was said. */
+  const pressFast = async (/** @type {Button} */ b, /** @type {"left"|"right"} */ how, /** @type {number} */ n, /** @type {boolean} */ again, /** @type {string} */ wanted) => {
+    const from = Date.now();
+    await page.evaluate(() => {
+      /** @type {any} */ (globalThis).__sotsWork?.often.clear();
+    });
+    const [{ pick, at }] = await Promise.all([page.evaluate(aim, { n, wanted }), ...seats.map((s) => s.page.evaluate(loadDice, `${how} ${b.key}`))]);
+    const aimed = Date.now();
+    const step = { key: b.key, how, turns: !b.again && b.rank >= LEAVES && b.rank < CLOSES, ...(pick ? { pick } : {}) };
+    trail = [...trail, step];
+    if (pick && way.at(-1)?.key === b.key) way = [...way.slice(0, -1), step];
+    const popped = b.action === "detach" && how === "left" ? page.context().waitForEvent("page", { timeout: POPS }).catch(() => null) : null;
+    if (at) await page.mouse.click(at.x, at.y, { button: how });
+    const type = how === "left" ? "click" : "contextmenu";
+    const isGot = await page.evaluate(landed, { n, type: pick === null ? type : "" });
+    const clicked = Date.now();
+    await rest(b, how, again, { from, aimed, clicked, isByMouse: isGot, popped });
+  };
+
   /** Presses one button, and keeps what was said. */
   const pressOne = async (/** @type {Button} */ b, /** @type {"left"|"right"} */ how, /** @type {number} */ at, again = false, /** @type {string} */ wanted = "") => {
     const from = Date.now();
+    if (TRIAL.has("fast")) {
+      await pressFast(b, how, at, again, wanted);
+      return;
+    }
     const handle = (await page.evaluateHandle((n) => /** @type {any} */ (globalThis).__sotsPress[n], at)).asElement();
     if (!handle) return;
     await handle.evaluate((el) => {
@@ -374,12 +513,19 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     // a window detaches a while after the press: what is pressed on it meanwhile would be lost
     const detaches = b.action === "detach" && how === "left";
     const popped = detaches ? page.context().waitForEvent("page", { timeout: POPS }).catch(() => null) : null;
+    const aimed = Date.now();
     const byMouse = picks || (await handle.click({ button: how, timeout: REACH }).then(() => true, () => false));
     // covered, or gone from under the mouse: pressed as the keyboard would
     if (!byMouse) await handle.evaluate((el, type) => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true })), how === "left" ? "click" : "contextmenu").catch(() => undefined);
+    const clicked = Date.now();
     await page.evaluate(() => {
       for (const el of document.querySelectorAll(".sots-hover")) el.classList.remove("sots-hover");
     });
+    await rest(b, how, again, { from, aimed, clicked, isByMouse: byMouse, popped });
+  };
+
+  /** Waits for what a press does, and writes it down. */
+  const rest = async (/** @type {Button} */ b, /** @type {"left"|"right"} */ how, /** @type {boolean} */ again, /** @type {{from: number, aimed: number, clicked: number, isByMouse: boolean, popped: Promise<Page|null>|null}} */ { from, aimed, clicked, isByMouse: byMouse, popped }) => {
     const other = await popped;
     // closed before its letters are in, it says that they failed
     await other?.waitForLoadState().then(() => other.evaluate(() => document.fonts.ready.then(() => undefined))).catch(() => undefined);
@@ -401,6 +547,7 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     out.pressed[cls] = [...new Set([...(out.pressed[cls] ?? []), b.action])];
     out.marks = [...new Set([...out.marks, ...b.marks])];
     note(sofar, kept);
+    await keepTimes(page, seat.name, { on: b.surface, button: b.label, how, byMouse, again, aim: aimed - from, click: clicked - aimed, wait: from + kept.ms - clicked, looked });
   };
 
   /** Finds a button on what is open: where it stands, on another page of its window, or once its pen is down. */
@@ -439,6 +586,7 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     [way, trail] = [[], []];
     await open();
     await page.evaluate(hoverless);
+    for (const s of seats) await ready(s.page, s.name);
     await settle(page);
     out.said.push(...heard());
     await now();
@@ -473,6 +621,7 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
   /** Whether a window is on the way to another one that still has something to press: it stays open. */
   const needed = (/** @type {string} */ surface) => [...waits.values()].some((w) => w.surface !== surface && w.way.some((step) => step.key.startsWith(`${surface}|`)));
 
+  watchLoads(page);
   await reach([]);
   while (out.presses.length < MOST && Date.now() < until) {
     const { surfaces, own, buttons } = await now();

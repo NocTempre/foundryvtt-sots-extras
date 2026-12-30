@@ -18,7 +18,7 @@ test("a failed test is tried again for more points, and a blinded hero meets hig
   ]);
   const dialog = player.locator(".sots-roll-dialog");
   const open = (/** @type {string} */ name) => player.evaluate(async ([id, ability]) => {
-    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
     void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(ability), { board: true });
   }, /** @type {const} */ ([ids.actors.hero, name]));
   const roll = async (/** @type {string} */ spend, /** @type {string} */ difficulty) => {
@@ -83,9 +83,9 @@ test("a failed test is tried again for more points, and a blinded hero meets hig
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", { blindNear: 2, blindLost: 7 }));
     const hazards = gm.locator(".sots-hazard-dialog");
     const set = async (/** @type {boolean} */ on) => {
-      await expect.poll(() => gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(true);
+      await expect.poll(() => gm.evaluate(() => "hazards" in (/** @type {any} */ (globalThis).ui.controls.controls.sotsRun?.tools ?? {}))).toBe(true);
       await gm.evaluate(() => {
-        /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+        /** @type {any} */ (globalThis).ui.controls.controls.sotsRun.tools.hazards.onChange(new Event("x"));
       });
       await hazards.locator("[name=what]").selectOption("blind");
       for (const name of ["Hero", "foe"]) await hazards.locator("label.checkbox", { hasText: name }).locator("input").setChecked(on);
@@ -120,7 +120,7 @@ test("a failed test is tried again for more points, and a blinded hero meets hig
     // a blinded foe's attack loses as much
     await aimAt(gm, ids.tokens.hero);
     await gm.evaluate(async (uuid) => {
-      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
       void rollFoeAttack({ board: true, actor: /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, name: "Peck", ability: "warfare", bonus: 1, tracks: ["health"] });
     }, ids.tokens.foe);
     const peck = gm.locator(".sots-roll-dialog");
@@ -145,7 +145,7 @@ test("with points added after the die, another try adds more than the last", asy
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "pointsAfter", true));
     await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "pointsAfter"))).toBe(true);
     await player.evaluate(async (id) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { board: true });
     }, ids.actors.hero);
     await dialog.locator("[name=difficulty]").fill("30");

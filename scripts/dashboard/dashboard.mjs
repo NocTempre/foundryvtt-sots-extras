@@ -23,6 +23,7 @@ import { recordFor, stateOf as clueState, withFacts, writtenLeads } from "./clue
 import { crossOver, haunt, lookOf } from "./spirit.mjs";
 import { ask, boardNow, boardView, flip, mayErase, registerBoard } from "./board.mjs";
 import { CLUE, openClue } from "../adventure/clue.mjs";
+import { allKept, copiesOf, findersOf, openly } from "../adventure/copies.mjs";
 import { threadEnds, threadKey } from "./board-math.mjs";
 import { actorWith } from "../find.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
@@ -33,8 +34,9 @@ import { DASHBOARD, STAGE, adventures, atHand, isApart, onScreen, prepare, progr
 import { abilityNames, heroes, looksOf, tokensOf } from "./table-heroes.mjs";
 import { dropHint } from "../frame.mjs";
 import { gmMap, playerMap, told, toldBeat, trailOf, viewedOf } from "./screen-map.mjs";
+import { groupPressed } from "../rail.mjs";
 import { RAIL, beginAdventure, beginScene, curateNavigation, fightNow, leaving, navTools, placeOf, railGroup, screen, syncRail } from "./screen-rail.mjs";
-import { cluesIn, standing } from "./standing.mjs";
+import { cluesIn, standingSeen } from "./standing.mjs";
 import { gmView } from "./gm-view.mjs";
 import { idOf } from "../adventure/scenes.mjs";
 import { peopleIn } from "../adventure/who.mjs";
@@ -49,6 +51,7 @@ import { FociHand } from "./foci-hand.mjs";
 import { placesSeen } from "./foci.mjs";
 import { handoutOf } from "../adventure/handouts.mjs";
 import { wire } from "../adventure/scene-edit.mjs";
+import { openImporter } from "../importer/open.mjs";
 import { RedrawsParts, showPages } from "../sheet/parts.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { setEffect } from "../rules/in-effect.mjs";
@@ -106,14 +109,14 @@ async function say(head, clues, gmOnly = false, hero = null) {
 
 /**
  * Leaves what a look reaches to the GM, with each clue's condition. A player whose look gave nothing
- * hears that the GM has it, alone where it is meant for some of the heroes.
+ * hears that the GM has it, alone where they would keep back what it gives.
  * @param {{name: string, ability: string}} known who looks, and with what
  * @param {import("../importer/clues.mjs").Clue[]} asks
  * @param {any} hero
- * @param {boolean} waits
+ * @param {{waits: boolean, alone: boolean}} how
  */
-async function handOver(known, asks, hero, waits) {
-  if (waits) await say(s("LooksWait", known), [], asks.every((c) => c.meant?.length), hero);
+async function handOver(known, asks, hero, { waits, alone }) {
+  if (waits) await say(s("LooksWait", known), [], alone, hero);
   await say(s("LooksAsk", known), asks.map((c) => ({ text: c.note ? `${c.text} (${c.note})` : c.text })), true);
 }
 
@@ -233,7 +236,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       boardCut: DashboardApp.#onBoardCut,
       boardWrite: () => { void ask({ do: "write", scene: Number(stageNow().n), text: "" }); },
       boardErase: DashboardApp.#onBoardErase,
-      boardFlip: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void flip(target.dataset.field === "auto" ? "auto" : "give"); },
+      boardShow: DashboardApp.#onBoardShow,
+      boardFlip: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void flip(/** @type {"give"|"auto"|"keep"} */ (target.dataset.field)); },
     },
   });
 
@@ -352,7 +356,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   #graph = false;
 
   /** The hero the GM picked in the cast to see what they can find, by actor id, or "". */
-  #looking = "";
+  #looking = /** @type {string[]} */ ([]);
 
   /** @type {import("./cast-bar.mjs").Adding} the list the bar's plus opens, and what is typed to find someone in it */
   #adding = { open: false, find: "" };
@@ -425,7 +429,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       return;
     }
     this.#prep = null;
-    this.#looking = "";
+    this.#looking = [];
     await setStage({ adventure: id, presented: null, speaker: null, shown: [], trail: [], picture: null, places: null, tries: [], hints: {}, leads: { open: [], known: [] } });
     await curateNavigation();
   }
@@ -465,8 +469,12 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     return this.#finds;
   }
 
-  /** The scene the table is on, once play has come to one, with where it stands there. */
-  #atTable() {
+  /**
+   * The scene the table is on, once play has come to one, with where it stands there and the clues it shows:
+   * by what every player knows, or with a hero named, by what that hero knows.
+   * @param {string} [heroId]
+   */
+  #atTable(heroId) {
     const journal = game.user?.isGM ? running() : null;
     if (!journal) return null;
     const id = idOf(journal);
@@ -475,9 +483,10 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const scenes = scenesOf(journal);
     const scene = scenes.find((x) => x.n === n);
     if (!scene) return null;
-    const known = withFacts(cluesIn(scenes), progress.found);
-    const at = standing(scene, { ...progress, found: known });
-    return { journal, id, progress, known, scene, ...at, clues: at.open.flatMap((i) => at.shown[i]) };
+    const all = cluesIn(scenes);
+    const seen = withFacts(all, openly(all, progress.found, heroId));
+    const at = standingSeen(scene, progress, { known: withFacts(all, progress.found), seen });
+    return { journal, id, progress, known: seen, scene, ...at, clues: at.open.flatMap((i) => at.shown[i]) };
   }
 
   /** Gives the table the leads of the beats it is at, said in chat, unless the GM keeps them back: a clue anyone finds, or the lead written on one still to find. */
@@ -505,19 +514,21 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    */
   async lookFor(heroId, key) {
     await this.#inTurn(async () => {
-      const at = this.#atTable();
+      const at = this.#atTable(heroId);
       const hero = heroes(heroesHere(game.scenes?.get(at?.scene.scene) ?? null)).find((h) => h.id === heroId);
       const name = key.startsWith(ALLY) ? allegianceName(key.slice(ALLY.length)) : abilityNames()[key];
       if (!hero || !name || !(key.startsWith(ALLY) ? hero.allies.includes(key.slice(ALLY.length)) : (hero.ratings[key] ?? 0) > 0)) return;
       const { gives, asks } = at ? lookWith(hero, key, at.clues, at.known, owedFor(at, key)) : { gives: [], asks: [] };
-      for (const c of gives) await this.#reveal(c.id, heroId, running());
+      for (const c of gives) await this.#reveal(c.id, [heroId], running());
       const known = { name: hero.name, ability: name };
-      // one meant for some of the heroes is told to its finder alone
-      const own = gives.filter((c) => c.meant?.length);
+      // one its finder keeps back is told to them alone
+      const own = gives.filter((c) => allKept(copiesOf(this.#worldClue(c.id, running())), c.meant));
       const open = gives.filter((c) => !own.includes(c));
       if (own.length) await say(s("LooksFound", known), own, true, game.actors?.get(heroId));
       if (open.length || !(own.length || asks.length)) await say(s(open.length ? "LooksFound" : "LooksNothing", known), open);
-      if (asks.length) await handOver(known, asks, game.actors?.get(heroId), !gives.length);
+      if (!asks.length) return;
+      const { keepsBack } = await import("../adventure/found.mjs");
+      await handOver(known, asks, game.actors?.get(heroId), { waits: !gives.length, alone: asks.every((c) => keepsBack(this.#worldClue(c.id, running()))) });
     });
   }
 
@@ -557,7 +568,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     dropHint();
     showPages(this);
     this.element.classList.toggle("is-tucked", this.#board);
-    const look = lookOf(game.user?.isGM ? game.actors.get(this.#looking) : game.user?.character);
+    const look = lookOf(game.user?.isGM ? game.actors.get(this.#looking[0]) : game.user?.character);
     this.element.classList.toggle("is-spirit", look.seen);
     this.element.classList.toggle("is-across", look.across);
     if (context.backdrop) this.element.style.setProperty("--sots-extras-backdrop", `url("${context.backdrop}")`);
@@ -1071,7 +1082,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * Puts a clue in the state picked, for the hero looking when there is one.
+   * Puts a clue in the state picked, for the heroes looking when there are any: a found one goes to those of them who lack it, too.
    * @this {DashboardApp}
    * @param {Event} _event
    * @param {HTMLElement} target
@@ -1092,18 +1103,20 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     if (!clue) return;
     const key = idOf(journal);
     const at = progressOf(key);
-    if (clueState(clue, at.found, at.led ?? {}) === state) return;
+    const finders = this.#findersFor(clue);
+    const had = findersOf(this.#worldClue(id)).map((a) => a.id);
+    const more = clue.id in at.found && finders.some((x) => !had.includes(x));
+    if (clueState(clue, at.found, at.led ?? {}) === state && !more) return;
     const { found, led } = recordFor(clue, state);
-    const finderOf = () => {
-      if (clue.meant?.length) return this.#looking || (clue.meant.length === 1 ? clue.meant[0] : "");
-      return clue.general ? "" : this.#looking;
-    };
-    if (found) await this.#reveal(id, finderOf());
+    if (found) await this.#reveal(id, finders);
     else await this.#takeBack(id);
     const now = progressOf(key);
+    // the GM named nobody to keep it
+    if (found && !(id in now.found)) return;
     const kept = { ...now.led };
     if (led) kept[id] = true;
-    else Reflect.deleteProperty(kept, id);
+    // a lead the table has stays theirs while the clue is kept back from them
+    else if (!found) Reflect.deleteProperty(kept, id);
     // one the GM set is not given again by itself
     await saveProgress(key, { ...now, led: kept, given: [...new Set([...(now.given ?? []), id])] });
     // one meant for some of the heroes is on no shared list: its lead is told to their players
@@ -1112,18 +1125,33 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * A clue found, by a hero when one is named.
+   * The heroes a clue marked found goes to: those looking, else the one hero it is for. One anyone finds is the whole table's, unless its finder keeps it.
+   * @param {import("../importer/clues.mjs").Clue} clue
+   * @returns {string[]}
+   */
+  #findersFor({ general, showFound, meant = [] }) {
+    if (general && showFound !== false && !meant.length) return [];
+    return this.#looking.length || meant.length !== 1 ? this.#looking : meant;
+  }
+
+  /**
+   * A clue found, by the heroes named, if any.
    * @param {string} clue
-   * @param {string} by
+   * @param {string[]} by
    * @param {any} [journal] the adventure it is found in: the one on the screen unless named
    */
   async #reveal(clue, by, journal = this.#adventure()) {
     // a hero who finds a clue holds a copy of its world Clue, which marks it found here too
-    const hero = by ? game.actors?.get(by) : null;
+    const finders = by.map(actorWith).filter(Boolean);
     const world = this.#worldClue(clue, journal);
-    const { giveClue } = await import("../adventure/found.mjs");
-    if (world && hero && (await giveClue(world, [hero])).length) return;
-    await this.#mark(clue, by ? { by } : {}, journal);
+    const { giveClue, giveDialog, keepsBack } = await import("../adventure/found.mjs");
+    // a clue to keep needs someone to keep it
+    if (world && !finders.length && keepsBack(world)) {
+      await giveDialog(world);
+      return;
+    }
+    if (world && finders.length && (await giveClue(world, finders)).length) return;
+    await this.#mark(clue, by.length ? { by: by[0] } : {}, journal);
   }
 
   /**
@@ -1138,16 +1166,19 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * Picks the hero whose abilities the clue rail lists, or clears the pick.
+   * Picks the hero who looks, or clears the pick; with Shift, as Foundry picks tokens, one more or one less of several.
    * @this {DashboardApp}
-   * @param {Event} _event
+   * @param {Event} event
    * @param {HTMLElement} target
    */
-  static #onLook(_event, target) {
+  static #onLook(event, target) {
     const id = (target.dataset.hero ?? "");
-    this.#looking = this.#looking === id ? "" : id;
+    const others = this.#looking.filter((x) => x !== id);
+    const more = /** @type {MouseEvent} */ (event).shiftKey;
+    const picked = this.#looking.includes(id) && (more || !others.length);
+    this.#looking = [...(more ? others : []), ...(picked ? [] : [id])];
     // what they can find is listed with the clues
-    if (this.#looking) this.#panes[this.#moment] = "clues";
+    if (this.#looking.length) this.#panes[this.#moment] = "clues";
     void this.render();
   }
 
@@ -1243,6 +1274,12 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     await this.render();
   }
 
+  /** Asks for a clue kept back to be shown to the whole table. */
+  /** @this {DashboardApp} */
+  static async #onBoardShow(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    await ask({ do: "show", id: String(target.closest("[data-entry]")?.getAttribute("data-entry")) });
+  }
+
   /** @this {DashboardApp} */
   static async #onBoardErase(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
     const id = String(target.closest("[data-entry]")?.getAttribute("data-entry"));
@@ -1258,8 +1295,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
 
   /** @this {DashboardApp} */
   static async #onImporter() {
-    const { ImporterApp } = await import("../importer/importer.mjs");
-    await (/** @type {any} */ (foundry.applications.instances.get("sots-extras-importer")) ?? new ImporterApp()).render({ force: true });
+    await openImporter();
   }
 
   /**
@@ -1270,8 +1306,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     // the heroes' copies go back too, so the scene's list and the screen agree
     const world = this.#worldClue(clue);
     if (world) {
-      const { SOURCE, findersOf, foundClues, takeClue } = await import("../adventure/found.mjs");
-      for (const actor of findersOf(world)) for (const copy of foundClues(actor).filter((i) => i.getFlag(MODULE_ID, SOURCE) === world.uuid)) await takeClue(copy);
+      const { takeClue } = await import("../adventure/found.mjs");
+      for (const copy of copiesOf(world)) await takeClue(copy);
     }
     await this.#mark(clue, null);
   }
@@ -1350,9 +1386,9 @@ export function registerDashboard() {
     });
     void curateNavigation();
   });
-  // the scene controls open on the screen's own group while it is the scene
+  // the scene controls open on the screen's own group while it is the scene, and go back to another of the module's that was open before a redraw
   const toRail = () => {
-    if (/** @type {any} */ (globalThis).canvas?.ready && screen() && screen()?.view !== "canvas") void /** @type {any} */ (ui.controls)?.activate({ control: RAIL });
+    if (/** @type {any} */ (globalThis).canvas?.ready && screen() && screen()?.view !== "canvas") void /** @type {any} */ (ui.controls)?.activate({ control: groupPressed() ?? RAIL });
   };
   // Foundry activates the first scene made in a world with none active; an adventure's is the table's only once the GM takes it there
   Hooks.on("preCreateScene", (/** @type {any} */ scene, /** @type {any} */ data) => {

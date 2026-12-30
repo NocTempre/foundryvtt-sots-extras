@@ -42,7 +42,7 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
     const [mira, dorran] = ids;
     await player.waitForFunction((all) => all.every((id) => /** @type {any} */ (game).actors.get(id)?.items.getName("Trustworthy")?.system.pool === 3), ids);
     const spend = (/** @type {string} */ name) => player.evaluate(async ([id, n]) => {
-      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
       void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true });
     }, /** @type {const} */ ([mira, name]));
     const stands = (/** @type {string} */ id, key = "grit", attack = {}) => gm.evaluate(async ([a, k, by]) => (await import(new URL("/modules/sots-extras/scripts/rules/round-boost.mjs", location.href).href)).statNow(/** @type {any} */ (game).actors.get(a), k, by), /** @type {const} */ ([id, key, attack]));
@@ -131,7 +131,7 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
     expect(await pool("Prophecy")).toBe(1);
     const bought = await last.getAttribute("data-message-id");
     const test = (/** @type {string} */ name) => player.evaluate(async ([id, n]) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true });
     }, /** @type {const} */ ([mira, name]));
     const rolled = () => player.evaluate((id) => {

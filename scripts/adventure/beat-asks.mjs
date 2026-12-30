@@ -9,7 +9,7 @@ import { ASK_KINDS, ASK_LEAVES, askFrom, asksFrom, isPaid } from "../rules/group
 import { openPursuit } from "../rules/chase-app.mjs";
 import { onFoe } from "../rules/effect-math.mjs";
 import { willLast } from "../rules/effects.mjs";
-import { trackName } from "../sheet/cards.mjs";
+import { trackName } from "../sheet/tracks.mjs";
 import { signed } from "../sheet/how-math.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { ABILITIES } from "../sheet/abilities.mjs";

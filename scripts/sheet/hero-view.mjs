@@ -23,13 +23,14 @@ import { groupAbilities } from "./groups.mjs";
 import { landsOf } from "./lands.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { lessStack, planShown } from "./board.mjs";
-import { bandName, heroBands } from "../rules/band-watch.mjs";
+import { bandName, heroBands } from "../rules/hero-bands.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { getTable, paletteColor } from "../rules/table-store.mjs";
 import { bandOf, edgesOf } from "../rules/bands.mjs";
 import { advanceRow, spendsOffered } from "./advance.mjs";
 import { goodFor, temporaryOf } from "./temporary.mjs";
-import { capOf, sorceryRanks, countsOf, professionOf } from "./hero-build.mjs";
+import { empty } from "./hero-tips.mjs";
+import { bestMost, capOf, sorceryRanks, countsOf, professionOf } from "./hero-build.mjs";
 import { lifeContext } from "./lifestyle.mjs";
 import { factionsFor } from "./factions.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
@@ -40,7 +41,7 @@ import { noteOf as pageNote, noteUnder, ownNote, refNote } from "./notes.mjs";
 import { isAbilityItem, weaponOf } from "./ability-item.mjs";
 import { bestIcon, bestSays, bestWorks } from "./best-thing.mjs";
 import { abilityGroups, groupColor, groupOf } from "./ability-groups.mjs";
-import { foundClues } from "../adventure/found.mjs";
+import { foundClues, isKept } from "../adventure/copies.mjs";
 import { byScene } from "../adventure/found-list.mjs";
 import { adventures, sceneDocs } from "../adventure/scenes.mjs";
 import { seatName } from "../adventure/scene-names.mjs";
@@ -277,7 +278,7 @@ function noteFor({ item, key, id }) {
   if (written) return written;
   if (temporaryOf(item)) return noNote(game.i18n?.localize("SOTS-EXTRAS.Temporary.Title") ?? "");
   // an ability with no key plays no part in the rules: its tip says how to give it one
-  return noNote(t(key === id ? "Role.Keyless" : "NoNote"));
+  return key === id ? noNote(t("Role.Keyless")) : empty(t("NoNote"));
 }
 
 /**
@@ -402,6 +403,8 @@ function trackRows(app, sheet) {
 function printedBoxes(actor, sheet, { originItem, became, ancestry }) {
   // what checking one off is worth; the GM is told while nothing says so
   const unset = game.user?.isGM ? bestIcon(t("BestUnset"), { still: true }) : "";
+  const best = read("best", sheet.best);
+  const most = bestMost(actor);
   return {
     trueName: Boolean(sheet.trueName),
     genders: GENDERS.map((value) => ({ value, label: t(`Gender.${value}`), name: t(`Gender.${value}Name`), on: value === (sheet.gender === "m" ? "m" : "f") })),
@@ -412,7 +415,9 @@ function printedBoxes(actor, sheet, { originItem, became, ancestry }) {
     changed: became ? { id: became.id, name: String(became.name) } : null,
     adjectives: sheet.adjectives ?? "",
     learned: sheet.learned ?? "",
-    best: read("best", sheet.best),
+    best,
+    bestMost: most,
+    bestOver: most !== null && best.filter((b) => b.text.trim()).length > most,
     bestHint: bestWorks() ? bestIcon(bestSays("BestHint", t), { still: true }) : unset,
   };
 }
@@ -489,11 +494,11 @@ function allegianceRow(a) {
 }
 
 /**
- * The clues the hero found, under the scene each came from.
+ * The clues the hero found, under the scene each came from: one kept back only for those who play the hero.
  * @param {any} actor
  */
 function cluesFound(actor) {
-  const found = foundClues(actor).map((/** @type {any} */ i) => ({ id: i.id, name: String(i.name), text: String(i.system.text ?? ""), scene: i.system.scene ?? null, book: String(i.system.book ?? "") }));
+  const found = foundClues(actor).filter((i) => actor.isOwner || !isKept(i)).map((/** @type {any} */ i) => ({ id: i.id, name: String(i.name), text: String(i.system.text ?? ""), scene: i.system.scene ?? null, book: String(i.system.book ?? "") }));
   return byScene(found).map((g) => ({ title: sceneTitle(g.clues[0].book, g.scene), clues: g.clues }));
 }
 

@@ -65,7 +65,7 @@ test("Sorcery attacks only with a rank of Corruption", { tag: "@antagonist.fight
   const rolled = () => gm.evaluate((name) => /** @type {any} */ (game).messages.filter((/** @type {any} */ m) => m.type === "abilityTest" && m.speaker.alias.startsWith(name)).length, "Mira");
   const pool = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Sorcery").system.pool, ids.actors.hero);
   const attack = (/** @type {boolean} */ board) => player.evaluate(async ([id, open]) => {
-    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
     void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: open });
   }, /** @type {const} */ ([ids.actors.hero, board]));
   try {
@@ -184,6 +184,7 @@ test("Enemies and Grudges are the GM's to use, Favors the GM's to give, and five
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).setFlag("sots-extras", "sheet", { allegiances: [{ id: "a", name: "Rope makers", side: "for", rating: 2, pool: 2, unranked: 1 }, { id: "b", name: "Bell ringers", side: "against", rating: 2, pool: 2, unranked: 1 }] }), hero);
     leave = await asParty(gm, [hero]);
     const theirs = await openSheet(player, hero);
+    await toTab(theirs, "abilities");
     const at = (/** @type {import("@playwright/test").Locator} */ sheet, /** @type {string} */ id) => sheet.locator(`.sots-allegiances [data-entry=${id}]`);
     // a player's clicks do nothing against their own hero, and give no Favor
     await at(theirs, "b").locator("[data-action=allegiance]").first().click();
@@ -198,6 +199,7 @@ test("Enemies and Grudges are the GM's to use, Favors the GM's to give, and five
     expect((await line("a"))[1]).toBe(0);
     // the GM's do
     const gms = await openSheet(gm, hero);
+    await toTab(gms, "abilities");
     await at(gms, "a").locator("[data-action=owed]").click();
     await at(gms, "b").locator("[data-action=owed]").click();
     await expect.poll(async () => [(await line("a"))[1], (await line("b"))[1]]).toEqual([1, 0]);

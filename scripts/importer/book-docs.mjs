@@ -22,7 +22,7 @@ export const GM_ONLY = { PLAYER: "NONE", TRUSTED: "NONE", ASSISTANT: "OWNER" };
 
 /**
  * @param {Source} reg
- * @returns {Promise<any>} the world folder this book's foes and heroes go in
+ * @returns {Promise<any>} the world folder this book's foes go in
  */
 export async function foeFolder(reg) {
   const found = game.folders?.find((/** @type {any} */ f) => f.type === "Actor" && f.getFlag(MODULE_ID, "book") === reg.book.id && (f.getFlag(MODULE_ID, "shelf") ?? "") === (reg.shelf ?? ""));
@@ -141,15 +141,14 @@ export async function writePages(journal, printed, keyOfPage, keeper) {
 /**
  * @param {string} id the entry's stamp
  * @param {Source} reg
- * @param {string} type
  * @param {string} name
  * @returns {Promise<{actor: any, fresh: boolean}>} the actor this entry wrote before, or a new one still to be filled
  */
-export async function stamped(id, reg, type, name) {
+export async function stamped(id, reg, name) {
   const found = game.actors?.find((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.id === id);
   if (found) return { actor: found, fresh: false };
   const folder = await foeFolder(reg);
-  return { actor: await foundry.documents.Actor.create(/** @type {any} */ ({ ...idIn(game.actors, id), name, type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id }, ...(type === "npc" ? { foe: { locked: true } } : {}) } } }), { keepId: true }), fresh: true };
+  return { actor: await foundry.documents.Actor.create(/** @type {any} */ ({ ...idIn(game.actors, id), name, type: "npc", folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id }, foe: { locked: true } } } }), { keepId: true }), fresh: true };
 }
 
 /**

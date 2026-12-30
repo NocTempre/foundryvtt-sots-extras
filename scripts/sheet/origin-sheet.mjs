@@ -16,7 +16,7 @@ import { RedrawsParts } from "./parts.mjs";
 import { CIRCLES } from "./layout.mjs";
 import { KeepsTyping } from "./writes.mjs";
 import { int, whole } from "../numbers.mjs";
-import { FROM, journalOf } from "../rules/options.mjs";
+import { FROM, journalOf } from "../rules/option-on.mjs";
 import { itemsFor, readItems } from "../rules/option-items.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { paletteColor } from "../rules/table-store.mjs";

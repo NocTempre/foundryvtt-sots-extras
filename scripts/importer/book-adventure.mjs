@@ -8,6 +8,7 @@ import { asksNaming, fightsOf } from "./clues.mjs";
 import { allegianceKey } from "./allegiance.mjs";
 import { gridFrom, onPage, rewardsFrom, unreadRewards, withRooms } from "./parts.mjs";
 import { leftIn, scopeOf } from "./scope.mjs";
+import { importedHeroes } from "../sheet/ready-heroes.mjs";
 import { factionLink } from "../sheet/factions.mjs";
 import { writeFights } from "../adventure/fights.mjs";
 import { sceneDocs, writeScenes } from "../adventure/scenes.mjs";
@@ -104,8 +105,8 @@ async function adventureScenes(reg, scenes, journal, chapterKeys) {
     }
     return { allegiances, unlinked };
   };
-  // the ready-made heroes a clue is for, as they stand in the world
-  const heroes = new Map((game.actors?.contents ?? []).map((/** @type {any} */ a) => [a.getFlag(MODULE_ID, "import")?.id, String(a.id)]));
+  // the ready-made heroes a clue is for, by the ids they have in their compendium, or in a world that holds them from before there was one
+  const heroes = await importedHeroes(reg.book.id);
   const typed = scenes.map((s) => {
     // the scene's chapter page, by the key the import gave it
     const key = chapterKeys.get(s.title);
@@ -117,7 +118,7 @@ async function adventureScenes(reg, scenes, journal, chapterKeys) {
         // the book's names, read here once, as the imported Allegiances' uuids;
         // a name the list does not have is kept for the GM to link by hand
         ...linked(c.allegiances),
-        ...(c.meant ? { meant: c.meant.flatMap((hero) => heroes.get(`${reg.book.id}.${hero}`) ?? []) } : {}),
+        ...(c.meant ? { meant: c.meant.flatMap((hero) => heroes.get(`${reg.book.id}.${hero}`)?.id ?? []) } : {}),
       })),
     }));
     return { ...s, sections, kind: s.kind ?? "", montage: s.montage ?? "", page: page?.id ?? "" };

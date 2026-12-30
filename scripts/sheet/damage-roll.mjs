@@ -4,24 +4,23 @@
 import { defaultRole } from "./abilities.mjs";
 import { boardAsked } from "./board.mjs";
 import { hitTracks } from "./layout.mjs";
-import { targetsNow } from "./cards.mjs";
-import { howFlag } from "./how.mjs";
+import { targetsNow } from "./card-store.mjs";
 import { damageRow, extra, extras } from "./board-parts.mjs";
 import { save, saveValue } from "./board-save.mjs";
 import { signed } from "./how-math.mjs";
 import { damageFormula, liftOf } from "./damage-math.mjs";
-import { withTerm } from "./best-thing.mjs";
 import { formulaOf } from "../rules/corruption-math.mjs";
 import { bondOf } from "../rules/bond.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
-import { isCorruption } from "../rules/corruption.mjs";
+import { isCorruption } from "../rules/corruption-cost.mjs";
 import { buyCorruption, corruptionFields, corruptionSpend, strikeArea } from "../rules/area.mjs";
-import { paidFlag, spendPoints } from "../rules/undo.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { spendPoints } from "../rules/undo.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { piercing } from "../rules/round-boost.mjs";
 import { esc, textOf, words } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";
 import { ask, field } from "./ask.mjs";
+import { rolled, facesOf, post } from "./roll-card.mjs";
 
 const t = words("Roll");
 const how = words("How");
@@ -220,11 +219,6 @@ export const fixedTyped = (got) => whole(got.fixed);
 /** @typedef {{effect?: number, dice?: number, modifier: number, boost: string, boostPoints: number, corruption: import("../rules/area.mjs").Spend}} Extra */
 /** @typedef {{net?: boolean, formula: string, total: number, lift?: number, crit?: {formula: string, total: number}, critDice?: number}} Damage crit: the same damage without the critical's dice; critDice: how many those are; lift: what the points spent added to the lowest die; net: a number the roller set, that no Armor or Grit is taken off */
 
-const rolled = async (/** @type {string} */ formula) => /** @type {any} */ (await new foundry.dice.Roll(formula).evaluate());
-
-/** What each die of some rolls shows. */
-const facesOf = (/** @type {any[]} */ rolls) => rolls.flatMap((r) => r.dice.flatMap((/** @type {any} */ d) => d.results.map((/** @type {any} */ x) => ({ shows: Number(x.result), faces: Number(d.faces) }))));
-
 /** A damage roll whose lowest die the points spent raised by so much. */
 const lifted = (/** @type {string} */ formula, /** @type {number} */ total, /** @type {number} */ by) => ({ formula, total: total + by, ...(optionOn("raiseLowest") ? { lift: by } : {}) });
 
@@ -250,18 +244,3 @@ export async function buyDice(actor, dice) {
 }
 
 /** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, moved?: Partial<Record<"health"|"morale", number>>, spent?: number, raised?: number, targets?: {uuid: string, name: string}[], maneuver?: string, extra?: any, net?: boolean, tracks?: ("health"|"morale")[], dodgeable?: boolean, ranges?: number[], penalty?: number, penaltyWhy?: string, route?: import("./layout.mjs").Route}} CardMade */
-
-/**
- * Rolls, and posts the result with its card.
- * @param {any} actor
- * @param {string} formula
- * @param {string} flavor
- * @param {CardMade} card
- * @param {{made?: import("./how.mjs").How, paid?: import("../rules/undo.mjs").Change[], spent?: number}} [by] made: how it was worked out; paid: the points it took; spent: what its lowest die is raised to
- */
-export async function post(actor, formula, flavor, card, { made, paid = [], spent = 0 } = {}) {
-  const fell = await rolled(formula);
-  const by = liftOf(facesOf([fell]), spent);
-  const roll = by ? withTerm(fell, by) : fell;
-  await roll.toMessage(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor }), flavor, flags: { "sots-extras": { ...(made ? howFlag(made) : {}), ...paidFlag(paid), card: { ...card, targets: card.targets ?? targetsNow() } } } }));
-}

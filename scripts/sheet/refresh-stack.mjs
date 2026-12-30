@@ -7,7 +7,7 @@
  * stands right above the count, for the GM, or beside it, clear of the cast.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { selectedHero } from "./mini-sheet.mjs";
+import { selectedHero } from "./my-hero.mjs";
 import { openParty } from "./party-sheet.mjs";
 import { refreshPool } from "./pools.mjs";
 import { tower } from "./tower.mjs";

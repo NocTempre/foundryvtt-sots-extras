@@ -1,0 +1,1 @@
+- The buttons at the left are sorted: **Stage Manager** holds the views and drawers, the GM's new **Run the scene** what they set off, and **Quick references** five topics whose windows have a tab for each table. Which button a table stands under, and in what order, is the GM's to change in Rules values.

@@ -6,7 +6,8 @@
  */
 import { addButton, onCard, onPress, redrawCards } from "../chat.mjs";
 import { whole } from "../numbers.mjs";
-import { actorOf, cardTotal } from "../sheet/cards.mjs";
+import { actorOf } from "../sheet/tracks.mjs";
+import { cardOf, cardTotal } from "../sheet/card-store.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { esc, listOf, trimmed, words } from "../text.mjs";
 import { change, tell } from "./undo.mjs";
@@ -60,9 +61,9 @@ export async function markEnds(/** @type {any} */ actor, /** @type {string} */ w
 
 /** The foes a damage card did enough to, for the thing that ends them to break if that is what was struck. */
 function breakable(/** @type {any} */ message) {
-  const card = message.getFlag(MODULE_ID, "card");
+  const card = cardOf(message);
   if (!card || card.maneuver) return [];
-  return /** @type {{uuid: string}[]} */ (card.targets ?? []).flatMap(({ uuid }, at) => {
+  return card.targets.flatMap(({ uuid }, at) => {
     const actor = actorOf(uuid);
     const ends = endsOf(actor);
     return ends?.found && !ends.broken && ends.hit && cardTotal(message, card, at) >= ends.hit ? [{ uuid, ends }] : [];

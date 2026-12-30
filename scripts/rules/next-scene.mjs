@@ -8,14 +8,15 @@
 import { partyHeroes } from "../party.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { bandOf, edgesOf, OUT } from "./bands.mjs";
-import { bandName } from "./band-watch.mjs";
+import { bandName } from "./hero-bands.mjs";
 import { backUp } from "./defeat.mjs";
 import { getTable } from "./table-store.mjs";
 import { change, tell } from "./undo.mjs";
 import { esc } from "../text.mjs";
+import { MOVED } from "./effects.mjs";
 
 /** Brings back every hero who is past the last band of a track; on the GM's client. */
-export async function comeBack() {
+async function comeBack() {
   for (const track of /** @type {const} */ (["health", "morale"])) {
     const edges = edgesOf(getTable(`${track}Bands`));
     if (!edges) continue;
@@ -27,4 +28,10 @@ export async function comeBack() {
       await tell(hero, `<p>${esc(game.i18n?.format(`SOTS-EXTRAS.Defeat.NextScene.${track}`, { name: hero.name, band: bandName(track, 2), n: -edges.out }) ?? "")}</p>`, { changes });
     }
   }
+}
+
+export function registerNextScene() {
+  Hooks.on(/** @type {any} */ (MOVED), () => {
+    if (game.users?.activeGM?.isSelf) void comeBack();
+  });
 }

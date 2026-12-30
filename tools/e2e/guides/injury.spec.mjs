@@ -49,7 +49,7 @@ test("a hazard hurts a hero who has no token on the scene, whom its window offer
     const scene = /** @type {any} */ (game).scenes.active;
     await scene.tokens.getName(name).delete();
   }, HERO);
-  await gm.locator('#scene-controls-layers button[aria-label="Stage Manager"]').click();
+  await gm.locator('#scene-controls-layers button[aria-label="Run the scene"]').click();
   await gm.locator('#scene-controls-tools button[aria-label="Hazards"]').click();
   const window = gm.locator(".sots-hazard-dialog");
   await window.locator("label", { hasText: HERO }).locator("input").check();

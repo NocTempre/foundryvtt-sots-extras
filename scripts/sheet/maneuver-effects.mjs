@@ -4,46 +4,20 @@
  * accepting the maneuver puts it on. One that a test ends keeps the maneuver's
  * own Difficulty, and the target's card asks for that test.
  */
-import { boughtFor, effectColumns, effectsOn, putOn } from "../rules/effects.mjs";
+import { effectsOn, putOn } from "../rules/effects.mjs";
 import { followTest, onFollowed } from "../rules/follow.mjs";
 import { getTable } from "../rules/table-store.mjs";
-import { limitLine } from "./told.mjs";
 import { ability, abilityKey } from "./abilities.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { tell } from "../rules/undo.mjs";
 import { esc, words } from "../text.mjs";
-import { int } from "../numbers.mjs";
 import { seenName } from "../rules/sides.mjs";
+import { rollFoeTest } from "./foe-rolls.mjs";
 
 /** @typedef {import("../rules/effects.mjs").Ready} Ready */
 
 const t = words("Maneuver");
-const word = (/** @type {string} */ key) => esc(game.i18n?.localize(`SOTS-EXTRAS.${key}`) ?? key);
-
-/** Who a maneuver's effects are bought by, in the table's column for it. */
-const BY = "maneuver";
-
-/** What the book says no maneuver does, then the pick of what this one leaves and how long that lasts; the pick only where the table has some. */
-export function putsFields(/** @type {string} */ row) {
-  const list = boughtFor(BY);
-  const limits = limitLine("Maneuver", "maneuver", "puts") + limitLine("Mind", "maneuver", "puts") + (row === "sorcery" ? limitLine("Sorcery", "maneuver") : "");
-  if (!list.length) return limits;
-  return `${limits}<div class="form-group sots-under"><label>${esc(t("Puts"))}</label><select name="puts"><option value="">${word("Pick.Off")}</option>${list.map((r) => `<option value="${esc(r.id)}" data-lasts="${r.lasts}" data-n="${r.n ?? ""}">${esc(r.name)}</option>`).join("")}</select></div>
-<div class="form-group sots-under" hidden><label>${esc(t("By"))}</label><input type="number" name="putsBy" step="1" value=""></div>
-<div class="form-group sots-under" hidden><label>${word("Effects.Form.Lasts")}</label><select name="putsLasts">${effectColumns().lasts.map((id) => `<option value="${id}">${word(`Rules.Choice.${id}`)}</option>`).join("")}</select></div>`;
-}
-
-/**
- * The effect the board says a maneuver puts on, as its card keeps it.
- * @param {Record<string, any>} got
- * @returns {{puts?: Ready}}
- */
-export function readPuts(got) {
-  const row = got.puts ? boughtFor(BY).find((r) => r.id === got.puts) : null;
-  if (!row || !String(got.maneuver ?? "").trim()) return {};
-  return { puts: { ...row, n: row.n === null ? null : int(got.putsBy), lasts: String(got.putsLasts || row.lasts) } };
-}
 
 /**
  * Puts a maneuver's effect on whoever accepted it.
@@ -87,7 +61,6 @@ export async function breakFree(actor, id) {
     await followTest(item, bind.difficulty, { kind: "free", actor: actor.uuid, id });
     return;
   }
-  const { rollFoeTest } = await import("./rolls.mjs");
   const total = await rollFoeTest({ actor, name: bind.ability, ability: bind.key, difficulty: bind.difficulty });
   if (total !== null && total >= bind.difficulty) await freed(actor, id);
 }

@@ -1,7 +1,7 @@
 /**
  * What the roll windows say of who is targeted, what an attack meets there, and who may not act.
  */
-import { targetsNow } from "./cards.mjs";
+import { targetsNow } from "./card-store.mjs";
 import { piecesOf } from "./pieces.mjs";
 import { saveValue } from "./board-save.mjs";
 import { THRESHOLD } from "./damage-math.mjs";
@@ -33,7 +33,7 @@ export const labelled = (/** @type {import("./test-facts.mjs").On|undefined} */ 
 /** The actor of the only target; null with none, or several. */
 export const oneTarget = (at = targetsNow()) => (at.length === 1 ? (/** @type {any} */ (foundry.utils.fromUuidSync(at[0].uuid))?.actor ?? null) : null);
 
-/** @typedef {NonNullable<ReturnType<typeof import("./cards.mjs").targetDifficulty>>} Stood what an attack meets */
+/** @typedef {NonNullable<ReturnType<typeof import("./card-hits.mjs").targetDifficulty>>} Stood what an attack meets */
 
 /**
  * The picks of what a target stands behind and how far off it is.

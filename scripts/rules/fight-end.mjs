@@ -7,9 +7,9 @@
  * who fled gives no Refresh tokens.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { rollFoeTest } from "../sheet/rolls.mjs";
+import { rollFoeTest } from "../sheet/foe-rolls.mjs";
 import { inTurn } from "../sheet/writes.mjs";
-import { mark } from "./defeat.mjs";
+import { mark } from "./status-mark.mjs";
 import { isOn } from "./muster.mjs";
 import { isMook } from "./options.mjs";
 import { isFoe } from "./sides.mjs";

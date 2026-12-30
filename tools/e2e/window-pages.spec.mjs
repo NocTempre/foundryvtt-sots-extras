@@ -12,7 +12,7 @@ import { expect, test, toPageOf } from "./fixtures.mjs";
 async function openRules(/** @type {Page} */ gm) {
   await gm.evaluate(async () => {
     await /** @type {any} */ (game).settings.set("sots-extras", "rules", { critMargin: 9, cleaveRank: 9 });
-    const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+    const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
     await new RulesApp().render({ force: true });
   });
   return gm.locator("#sots-extras-rules");

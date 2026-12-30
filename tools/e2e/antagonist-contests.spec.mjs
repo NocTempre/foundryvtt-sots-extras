@@ -166,7 +166,7 @@ test("two tests of one turn count once, and one who is deleted on their turn hol
     // the GM and the player both rolled for Ada, each with 2 points
     const tests = await gm.evaluate(async (id) => {
       const g = /** @type {any} */ (game);
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       const item = g.actors.get(id).items.getName("Athletics");
       for (let i = 0; i < 2; i++) await rollTest(item, { board: false, difficulty: 1, typed: { spend: "2" } });
       const mine = () => g.messages.contents.filter((/** @type {any} */ m) => m.system?.abilityUuid === item.uuid && m.rolls.length).map((/** @type {any} */ m) => String(m.id));

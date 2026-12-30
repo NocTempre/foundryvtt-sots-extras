@@ -34,7 +34,7 @@ export const ASK_LEAVES = /** @type {const} */ (["stunned", "hurt"]);
  * @property {ChaseAsk} [chase] a chase's own
  */
 /** @typedef {{id: string, who: string, side: "a"|"b", ride: string, aboard: string, lit: boolean, skull: boolean, bolt: boolean, key: string, difficulty: number|null}} ChasePerson who: an actor's uuid, or "party" for whoever plays; ride and aboard: the id of the one they go along with, or are aboard of; the rest as a chase keeps them (chase-math.mjs) */
-/** @typedef {{rules: import("./chase-rules.mjs").Rule[], people: ChasePerson[]}} ChaseAsk the rules placed on its board, and who stands where */
+/** @typedef {{one: boolean, rules: import("./chase-rules.mjs").Rule[], people: ChasePerson[]}} ChaseAsk one: whether everyone is on one side; the rules placed on its board, and who stands where */
 /** @typedef {{at: number, order: number, name: string, total: number, passed: boolean, hurts?: number, effect?: string}} Try at: the hero's place; name: the ability's; hurts: the damage a failure rolled; effect: the uuid of what it left */
 /** @typedef {{at: number, order: number, name: string, n: number, round: string, effect?: string}} Paid n: the points that went; each payment counts for one; effect: the uuid of what it bought */
 /** @typedef {{ask: Ask, title: string, heroes: {uuid: string, name: string}[], tries?: Record<string, Try>, paid?: Record<string, Paid>, round?: number}} Call */
@@ -52,6 +52,8 @@ export const askFrom = (x) => (x ? filled(x) : filled({}));
 
 /** @returns {ChaseAsk} */
 const chaseFrom = (/** @type {any} */ x) => ({
+  // one kept before that was asked is a race where it has a round limit and nobody on a side
+  one: Boolean(x?.one ?? (rows(x?.rules).some((r) => r?.rule === "rounds") && new Set(rows(x?.people).map((r) => r?.side)).size < 2)),
   rules: rulesFrom(rows(x?.rules)),
   people: rows(x?.people).filter((r) => r?.who && ["a", "b"].includes(r.side)).map((r) => ({
     id: text(r.id), who: text(r.who), side: r.side, ride: text(r.ride), aboard: text(r.aboard), lit: Boolean(r.lit), skull: Boolean(r.skull), bolt: Boolean(r.bolt), key: text(r.key), difficulty: whole(r.difficulty) || null,

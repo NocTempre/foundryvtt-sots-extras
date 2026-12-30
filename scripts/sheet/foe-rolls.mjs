@@ -1,13 +1,14 @@
 /**
  * A foe's rolls: its attack, 1d6 plus the bonus its sheet holds, and its test of anything else.
  */
-import { putsFields, readPuts } from "./maneuver-effects.mjs";
+import { putsFields, readPuts } from "./maneuver-fields.mjs";
 import { enemyFields, payEnemy, readEnemy } from "./enemy-point.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { defaultRole } from "./abilities.mjs";
 import { boardAsked } from "./board.mjs";
 import { hitTracks } from "./layout.mjs";
-import { targetDifficulty, targetsNow } from "./cards.mjs";
+import { targetDifficulty } from "./card-hits.mjs";
+import { targetsNow } from "./card-store.mjs";
 import { howFlag } from "./how.mjs";
 import { boardHead, damageRow, extra, extras, oddsBand, sumRow } from "./board-parts.mjs";
 import { drawPieces, piecesOf, readPieces } from "./pieces.mjs";
@@ -17,17 +18,18 @@ import { bondOf } from "../rules/bond.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { paidFlag } from "../rules/undo.mjs";
 import { blindField, blindPick } from "../rules/blind.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { diceFor, diceOf, formulaOf } from "../rules/twice.mjs";
 import { apartNow, damageNow } from "../rules/round-boost.mjs";
 import { fieldPenalty, reachOf, thrownTo } from "../rules/field.mjs";
-import { possessionBonus } from "../rules/defeat.mjs";
+import { possessionBonus } from "../rules/last-band.mjs";
 import { readyOn } from "../rules/does.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { ask, field } from "./ask.mjs";
 import { labelled, noTarget, notesOf, oneTarget, ownCoverList, saveStood, saysNoTarget, stoodPieces } from "./board-says.mjs";
-import { damageExtra, damageRows, fixedField, fixedTyped, hitRole, hurtsField, hurtsPicked, post } from "./damage-roll.mjs";
+import { damageExtra, damageRows, fixedField, fixedTyped, hitRole, hurtsField, hurtsPicked } from "./damage-roll.mjs";
+import { post } from "./roll-card.mjs";
 import { payPool, payable, poolFields } from "./foe-pools.mjs";
 
 const t = words("Roll");

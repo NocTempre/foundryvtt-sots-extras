@@ -1,10 +1,8 @@
 # Clues
 
 A clue has two halves. The lead is what everyone is told freely; the clue is
-what asking about it teaches. A clue can open others, in any scene, and lead to
-the next scene. An import writes the book's clues, and you can add your own.
-Set them up in the Clue manager before play, and follow them in the Clues drawer
-at the table. Use your own scene, hero and clues in place of the examples here.
+what asking about it teaches. Set clues up in the Clue manager before play, and
+follow them in the Clues drawer. Use your own names in place of the examples.
 
 ## Add a clue
 
@@ -40,13 +38,11 @@ look** on, only what is left to mend. Each saves as you leave it.
 
 ## Link clues in a chain
 
-**Chains** draws the whole adventure: every clue in its scene, with an arrow to
-each clue and scene it opens, and whether the heroes at the table can get there.
-Click a clue to follow its chain.
+**Chains** draws every clue in its scene, with an arrow to what it opens, and
+whether the heroes can get there. Click a clue to follow its chain.
 
 A clue opens once every **Mandatory** link to it is found, and enough of the
-**Optional** ones. One is enough unless you raise **Optional ones needed**, which
-shows when a clue has several.
+**Optional** ones: one, unless you raise **Optional ones needed**.
 
 1. Open the **Stage Manager** scene controls. Press **Clue manager**. Press **Chains**.
 2. Press **Example porter**. Press **Link it to…**. Press **Example loose thread**. You see **Linked “Example porter”**.
@@ -62,8 +58,7 @@ shows when a clue has several.
 
 ## Follow clues in play
 
-A lead you wrote goes to the players by itself when the table comes to it. The
-rest is yours to set: **Not found**, **Lead found** or **Clue found**.
+A lead you wrote goes to the players by itself when the table comes to it.
 
 1. Open the **Stage Manager** scene controls. You see **Clues**.
 2. Press **Example hero**. Press **Clue found** on **Example porter**.
@@ -72,7 +67,7 @@ rest is yours to set: **Not found**, **Lead found** or **Clue found**.
    ![](shots/clue-drawer.png)
 
 Picking who is looking gives them the credit, and dims what they cannot find.
-**Not found** takes a clue back.
+Shift-click picks several, who all find it. **Not found** takes a clue back.
 
 ## Choose what players see
 
@@ -89,11 +84,21 @@ core, stay hidden until you show them, or choose for one clue in the manager.
 
 To say where a clue belongs, drag a journal page onto **The place it is about** on its sheet; only you see that link.
 
+## Let finders keep their clues
+
+A clue then stays on its finders' board and the GM's until one of them shows it;
+**Once found** in the Clue manager decides for one clue. It is hidden in the
+players' windows, not from someone who digs in Foundry's data.
+
+1. Open the **Stage Manager** scene controls. Press the **Clue board** tool.
+2. Press **Finders show their own clues**. Press the **Clues** tool.
+3. Press **Example hero**. Press **Clue found** on **Example porter**. You see **not shown to the others yet**.
+4. Press the **Clue board** tool. Press **Show everyone**.
+
 ## Look for clues as a player
 
-A player's hero looks with an Investigative ability or an Allegiance. What it
-reaches is found, and the chat says so. A clue with a condition, or one that
-needs another hero too, goes to the GM to give.
+A player's hero looks with an Investigative ability or an Allegiance. A clue with
+a condition, or one that needs another hero too, goes to the GM to give.
 
 1. Open the **Stage Manager** scene controls. Press the **Leads** tool.
 2. Pick **Charm** under **What to look with**. Press **Look**.
@@ -103,8 +108,7 @@ needs another hero too, goes to the GM to give.
 
 ## Write a card on the clue board
 
-The Clue board, beside Stage and Map, shows what the table has found, scene by
-scene. A card of your own holds a question or a guess.
+The Clue board shows what the table has found. Your own card holds a guess.
 
 1. Open the **Stage Manager** scene controls. Press the **Clue board** tool.
 2. Press **Write a card**. Type `Example question` under **Write here**.
@@ -127,9 +131,8 @@ The whole table sees the board and may change it. **Notes** holds longer notes.
 
 ## Choose what goes on the clue board
 
-When the GM opens the board, it opens for the whole table. **Draw the links for
-the players** shows the links you set, once both their clues are found. With
-**Put found clues on the board** off, it holds only the players' own cards.
+When the GM opens the board, it opens for all. **Draw the links for the players**
+shows your links once both clues are found.
 
 1. Open the **Stage Manager** scene controls. Press the **Clue board** tool.
 2. Press **Draw the links for the players**. Press **Put found clues on the board**.

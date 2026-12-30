@@ -5,16 +5,16 @@
  * importer's list says of each article whether its rule is on, and opens this.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { ImporterApp } from "../importer/importer.mjs";
-import { books } from "../importer/book-import.mjs";
+import { books } from "../importer/imported.mjs";
+import { menuOf } from "../menu.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 import { listOf, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
-import { FROM, journalOf, OPTION_HOOK, optionOn } from "./options.mjs";
+import { FROM, journalOf, OPTION_HOOK, optionOn } from "./option-on.mjs";
 import { itemsFor, readItems } from "./option-items.mjs";
 
-/** @typedef {import("./options.mjs").Option} Option */
-/** @typedef {import("./options.mjs").From} From */
+/** @typedef {import("./option-on.mjs").Option} Option */
+/** @typedef {import("./option-on.mjs").From} From */
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const ID = `${MODULE_ID}-options`;
@@ -129,7 +129,7 @@ class OptionsApp extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))
    */
   static async #onImport(_event, target) {
     const from = FROM.find((f) => f.key === target.dataset.from);
-    if (from) await ImporterApp.openOn(from.book, from.article);
+    if (from) await menuOf("importer").openOn(from.book, from.article);
   }
 
   /**

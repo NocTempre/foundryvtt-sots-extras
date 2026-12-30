@@ -108,7 +108,7 @@
   flex: none;
 }
 
-.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-tab.is-general > .sots-mid {
+.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-tab > .sots-mid {
   flex: 1 0 auto;
 }
 
@@ -118,25 +118,25 @@
   flex-direction: column;
 }
 
-.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-general, .sots-allegiances, .sots-best) {
+.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-general, .sots-allegiances, .sots-languages, .sots-bucket-box, .sots-best) {
   display: flex;
   flex-direction: column;
 }
 
-.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-general, .sots-allegiances) {
+.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-general, .sots-allegiances, .sots-languages) {
   padding: 0;
 }
 
-.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-general, .sots-allegiances) > .sots-rows {
+.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-general, .sots-allegiances, .sots-languages) > .sots-rows {
   padding: var(--sots-extras-space-4) var(--sots-extras-space-7) var(--sots-extras-space-12);
 }
 
-.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-allegiances > .sots-rows {
+.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-allegiances, .sots-languages) > .sots-rows {
   padding-inline: var(--sots-extras-space-12);
 }
 
 /* no taller for a long list: it takes what is left, not what it would like */
-.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-general > .sots-rows, .sots-allegiances > .sots-rows, .sots-best > .sots-list, .sots-hero-description) {
+.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-general > .sots-rows, .sots-allegiances > .sots-rows, .sots-languages > .sots-rows, .sots-bucket-group, .sots-best > .sots-list, .sots-hero-description) {
   flex: 1 0 0;
 }
 
@@ -145,17 +145,7 @@
   min-height: 5rem;
 }
 
-.sots-extras .sots-side-col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sots-extras-space-8);
-}
-
-.sots-extras .sots-side-col > .sots-side {
-  flex: 1 0 auto;
-}
-
-.sots-extras.sots-hero:not(.sots-foe, .is-full) :is(.sots-advance-box, .sots-bucket-group) {
+.sots-extras.sots-hero:not(.sots-foe, .is-full) .sots-advance-box {
   min-height: 0;
   max-height: var(--sots-extras-size-list);
 }

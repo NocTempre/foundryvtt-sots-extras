@@ -248,7 +248,8 @@ function sayCut(/** @type {PointerEvent} */ event) {
   const field = /** @type {HTMLElement|null} */ (closestTo(event.target, ".sots-extras :is(input[type=text], select, .sots-bar-name)"));
   if (!field) return;
   if (cut.has(field)) delete field.dataset.tooltipText;
-  else if (field.dataset.tooltip !== undefined || field.dataset.tooltipText) return;
+  // one that says more than its own words keeps that
+  else if (["tooltip", "tooltipText", "tooltipHtml"].some((k) => field.dataset[k] !== undefined)) return;
   if (field.scrollWidth <= field.clientWidth) return;
   cut.add(field);
   if (field instanceof HTMLSelectElement) field.dataset.tooltipText = [...field.selectedOptions].map((o) => o.text).join(", ");

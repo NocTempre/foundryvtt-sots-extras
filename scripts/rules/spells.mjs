@@ -7,10 +7,10 @@
  */
 import { abilityKey } from "../sheet/abilities.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { rollTest } from "../sheet/rolls.mjs";
-import { isCorruption } from "./corruption.mjs";
+import { rollTest } from "../sheet/test-roll.mjs";
+import { isCorruption } from "./corruption-cost.mjs";
 import { ask, pay, spent, stack, wordsField } from "./curses.mjs";
-import { optionOn } from "./options.mjs";
+import { optionOn } from "./option-on.mjs";
 import { rulesValues } from "./rules.mjs";
 import { hallFor, hallNote, poolWith } from "./sanctum.mjs";
 import { esc, words } from "../text.mjs";

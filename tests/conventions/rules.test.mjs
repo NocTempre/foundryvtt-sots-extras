@@ -46,7 +46,8 @@ void test("the rules setting, which holds only some of the tables, is read, writ
     if (ts.isIdentifier(node)) return ["RULES_SETTING", "storedRules"].includes(node.text);
     if (ts.isTemplateTail(node)) return node.text === ".rules";
     if (ts.isStringLiteralLike(node)) return node.text === "sots-extras.rules";
-    if (!ts.isCallExpression(node)) return false;
+    // the window's button in the settings goes by the same name
+    if (!ts.isCallExpression(node) || node.expression.getText().endsWith(".registerMenu")) return false;
     const [, key] = node.arguments;
     return Boolean(key) && ts.isStringLiteralLike(key) && key.text === "rules";
   };
@@ -57,7 +58,7 @@ void test("the schema says what each value is and where it is printed, never the
   assert.equal(KEYS.size, RULES.length, "a key is declared twice");
   assert.deepEqual(RULES.flatMap((r) => Object.keys(r).filter((k) => !["key", "group", "page", "text", "row"].includes(k)).map((k) => `${r.key}.${k}`)), []);
   assert.deepEqual(RULES.filter((r) => !PAGE.test(r.page)).map((r) => r.key), []);
-  assert.deepEqual(Object.values(TABLES).filter((s) => !["palette", "ownValues", "style", "webTools"].includes(s.id) && !PAGE.test(s.page ?? "")).map((s) => s.id), []);
+  assert.deepEqual(Object.values(TABLES).filter((s) => !["palette", "ownValues", "style", "webTools", "referenceTopics"].includes(s.id) && !PAGE.test(s.page ?? "")).map((s) => s.id), []);
 });
 
 void test("the GM's form has words for every value, table, column and choice", () => {

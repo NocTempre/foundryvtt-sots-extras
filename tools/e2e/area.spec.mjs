@@ -5,7 +5,7 @@
  * numbers; all it made is deleted.
  */
 import fs from "node:fs";
-import { bring, expect, test } from "./fixtures.mjs";
+import { closeReferences, bring, expect, openReference, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const RULES = {
@@ -39,7 +39,7 @@ test("Corruption on a hit hurts everyone near the target, and scars the place", 
     await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.update({ "system.stats.alertness": 2, "system.stats.stealth": -1 }), ids.tokens.brute);
     const watched = async (/** @type {string} */ name) => {
       void player.evaluate(async ([id, n]) => {
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true });
       }, /** @type {const} */ ([ids.actors.hero, name]));
       await expect(dialog.locator("[name=difficulty]")).toBeVisible();
@@ -54,7 +54,7 @@ test("Corruption on a hit hurts everyone near the target, and scars the place", 
     expect(await watched("Burglary")).toEqual(["brute in hiding (−1)"]);
     expect(await watched("Athletics")).toEqual([]);
     void player.evaluate(async (id) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: true });
     }, ids.actors.hero);
     await dialog.locator("[name=spend]").fill("12");
@@ -253,11 +253,10 @@ test("a corrupted place takes Morale once a scene, may possess, and is cleansed 
     // the quick reference keeps to the words
     const control = (/** @type {string} */ name) => gm.locator(`#scene-controls [data-control="${name}"]`);
     await control("sotsReferences").click();
-    await gm.locator('#scene-controls-tools [data-tool="corruptionStages"]').click();
-    const panel = gm.locator("#sots-extras-reference-corruptionStages");
+    const panel = await openReference(gm, "corruptionStages");
     await expect(panel.locator("thead th")).toHaveCount(4);
     await panel.screenshot({ path: "aia-tmp/shots/area/scar-reference.png" });
-    await gm.evaluate(() => /** @type {any} */ (foundry.applications.instances.get("sots-extras-reference-corruptionStages")).close());
+    await closeReferences(gm);
     await control("sotsScreen").click();
     await notesOpen();
     await expect(cleanse).toBeVisible();

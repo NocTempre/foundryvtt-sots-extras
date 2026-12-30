@@ -5,23 +5,22 @@
  * put Wealth together the same way, for a thing or to pay off a Grudge.
  */
 import { onRelay, gmHere, relay } from "../relay.mjs";
-import { wealthOf } from "../sheet/homes.mjs";
-import { read, update } from "../sheet/lists.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { myHero } from "./corruption.mjs";
+import { myHero } from "../sheet/my-hero.mjs";
 import { ask, number } from "./curses.mjs";
 import { abilityKey, generalsByName } from "../sheet/abilities.mjs";
 import { boardAsked } from "../sheet/board.mjs";
 import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
 import { itemColor, groupOf } from "../sheet/ability-groups.mjs";
-import { ask as board } from "../sheet/rolls.mjs";
+import { ask as board } from "../sheet/ask.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { waysOf } from "./ranks.mjs";
 import { change, revert, tell } from "./undo.mjs";
 import { paletteColor, paletteIcon } from "./table-store.mjs";
-import { messageOf, onCard, onPress, postCard } from "../chat.mjs";
+import { messageOf, onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
+import { wealthLeft, say, payGrudge } from "./wealth-ask.mjs";
 
 const t = words("Spending");
 
@@ -40,8 +39,6 @@ export const onPaid = (kind, run) => {
 };
 
 const chargeOf = (/** @type {any} */ message) => /** @type {Charge|undefined} */ (message?.getFlag(MODULE_ID, "charge"));
-/** The Wealth a hero has. */
-export const wealthLeft = (/** @type {any} */ actor) => wealthOf(actor?.getFlag(MODULE_ID, "sheet")?.wealth);
 const owed = (/** @type {Charge} */ c) => Math.max(0, c.need - Object.values(c.paid).reduce((sum, p) => sum + p.n, 0));
 /** The least one payment may be: what is left, when that is less. */
 const leastOf = (/** @type {Charge} */ c) => Math.min(owed(c), Math.max(1, whole(c.least)));
@@ -51,8 +48,6 @@ const isNamed = (/** @type {any} */ item, /** @type {string} */ name) => ability
 const standsIn = (/** @type {any} */ item, /** @type {string} */ name) => item.type === "investigativeAbility" && waysOf(item).some((w) => w.key === /** @type {any} */ (name).slugify({ strict: true }));
 /** What a hero may pay a charge from, with points in it. */
 const paysWith = (/** @type {any} */ hero, /** @type {Charge} */ c) => (c.only ? hero.items.filter((/** @type {any} */ i) => String(i.type).endsWith("Ability") && !i.system.linkToResource && (standsIn(i, c.ability) || (isNamed(i, c.ability) && !(i.type === "investigativeAbility" && waysOf(i)[0].by)))).sort((/** @type {any} */ a, /** @type {any} */ b) => Number(isNamed(b, c.ability)) - Number(isNamed(a, c.ability))) : generalsByName(hero)).filter((/** @type {any} */ i) => whole(i.system.pool) > 0);
-const say = (/** @type {any} */ actor, /** @type {string} */ content, flags = {}) =>
-  postCard(actor ?? undefined, content, { kind: "corruption", flags });
 
 /** The GM names what a task costs, and the table sees the card. */
 export async function openCharge() {
@@ -76,32 +71,6 @@ ${number(t("Need"), "need", 1, 1)}`,
  * @param {Omit<Charge, "paid"|"only">} charge
  */
 export const askFor = (charge) => say(null, "<p></p>", { charge: { ...charge, only: true, paid: {} } });
-
-/**
- * Asks the table for Wealth, from anyone: the hero who asks may put some down at once.
- * @param {{actor: any, what: string, need: number, then?: Charge["then"], n?: number}} ask need: 0 leaves the price to the GM
- */
-export async function askWealth({ actor, what, need, then, n = 0 }) {
-  if (n && !gmHere()) {
-    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "", { console: false });
-    return;
-  }
-  const message = /** @type {any} */ (await say(actor, "<p></p>", { charge: { ability: "", wealth: true, need, unpriced: !need, what, ...(then ? { then } : {}), paid: {} } }));
-  if (n) await relay("charge", { message: message?.id, item: actor.uuid, n });
-}
-
-/**
- * Takes a point off a Grudge that has been paid for.
- * @param {any} what the hero, by uuid, and the Allegiance's id
- */
-export async function payGrudge({ actor: uuid, entry }) {
-  const actor = /** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }));
-  const list = actor?.getFlag(MODULE_ID, "sheet")?.allegiances;
-  const row = read("allegiances", list).find((a) => a.id === entry);
-  if (!row?.unranked) return null;
-  const changes = await change(actor, { [`flags.${MODULE_ID}.sheet.allegiances`]: update("allegiances", list, entry, { unranked: row.unranked - 1 }) });
-  return { changes, says: game.i18n?.format("SOTS-EXTRAS.Life.PaidOff", { name: actor.name, faction: row.name }) ?? "" };
-}
 
 /**
  * A charge still to be paid, by what comes of it.
@@ -272,14 +241,6 @@ function onClick(pressed) {
 export function registerSpending() {
   onPaid("grudge", payGrudge);
   onPress("[data-sots-charge], [data-sots-price]", onClick);
-  Hooks.on("getSceneControlButtons", (/** @type {any} */ controls) => {
-    const tools = controls.sotsScreen?.tools;
-    if (game.user?.isGM && tools) {
-      tools.charge = { name: "charge", title: "SOTS-EXTRAS.Spending.ChargeTitle", icon: "fa-solid fa-hand-holding", order: Object.keys(tools).length, button: true, onChange: () => {
-        void openCharge();
-      } };
-    }
-  });
   onCard((message, html) => {
     const charge = chargeOf(message);
     const card = charge && html.querySelector(".sots-corruption-card");

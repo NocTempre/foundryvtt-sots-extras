@@ -13,12 +13,12 @@ import { beatsOf } from "../adventure/beats.mjs";
 import { CLUE, clueAt, clueChoices, clueName, clueOf, finderName, keyOf, openClue, withUnknown } from "../adventure/clue.mjs";
 import { moveClue, withClue } from "../adventure/scene-flag.mjs";
 import { folderFor, sceneDocs } from "../adventure/scenes.mjs";
-import { allLead, finders, finds, gapsOf, halves, openers, openersFrom } from "./clue-state.mjs";
+import { allLead, answerAfter, finders, finds, gapsOf, halves, openers, openersFrom } from "./clue-state.mjs";
 import { chainsView, linkUp, openerRule, rowName, turn, unlink } from "./clue-chains.mjs";
 import { sceneId } from "./chain-math.mjs";
 import { exitsOf, withFacts } from "./clue-flow.mjs";
 import { abilityNames, heroes } from "./table-heroes.mjs";
-import { atHand, foundIn, scenesOf } from "./table-record.mjs";
+import { atHand, foundIn, keepsNew, scenesOf } from "./table-record.mjs";
 import { WithPen } from "../frame.mjs";
 import { listOf, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
@@ -97,15 +97,28 @@ function leadsOf(c, opened, { beats, scenes }) {
   return [...opened.map((x) => m("ToClue", { name: rowName(x) })), ...(c.beats ?? []).map(beatNamed), ...(c.scenes ?? []).map(titled)];
 }
 
+/** Whether the table sees a clue as soon as it is found, where the clue doesn't say: not one for some of the heroes, nor one its finder shows. */
+const showsFound = (/** @type {any} */ { meant, general }, /** @type {any} */ journal) => !meant?.length && (Boolean(general) || !keepsNew(journal?.id));
+
+/** What the adventure's switches say of each thing a clue may show the players. */
+const TABLE = /** @type {Record<string, (journal: any, clue: any) => boolean>} */ ({
+  showSkills: (journal) => journal?.getFlag(MODULE_ID, "hideTries") === false,
+  showCore: (journal) => Boolean(journal?.getFlag(MODULE_ID, "showCore")),
+  showFound: (journal, clue) => showsFound(clue, journal),
+});
+
 /**
- * What the players see of a clue before it is found: its own answer, else the adventure's.
+ * What the players see of a clue, before and once it is found: its own answer, else the adventure's.
  * @param {any} c
  * @param {any} journal
  */
 function seesOf(c, journal) {
-  const skill = { field: "showSkills", on: c.showSkills ?? journal.getFlag(MODULE_ID, "hideTries") === false, label: m("SeeSkill") };
-  const core = { field: "showCore", on: c.showCore ?? Boolean(journal.getFlag(MODULE_ID, "showCore")), label: m("SeeCore") };
-  return c.general ? [core] : [skill, core];
+  const labels = { showSkills: "SeeSkill", showCore: "SeeCore", showFound: "SeeFound" };
+  return Object.entries(labels).filter(([field]) => !(c.general && field === "showSkills")).map(([field, label]) => {
+    const on = c[field] ?? TABLE[field](journal, c);
+    const own = typeof c[field] === "boolean";
+    return { field, on, own, label: m(label), tip: `${m(`${label}${on ? "Yes" : "No"}`)} ${m(own ? "SeeOwn" : "SeeTable")}` };
+  });
 }
 
 /**
@@ -484,15 +497,13 @@ export class ClueManager extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppl
     await item?.update({ "system.core": !item.system.core });
   }
 
-  /** Shows players a clue's finders or that it is core, or hides it; back at what the table's switch says, it follows the switch again. */
+  /** Turns whether players see a clue's finders, that it is core or the clue once found: the other way, that way for good, then as the table's switch says. */
   /** @this {ClueManager} */
   static async #onShow(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
     const item = clueAt(target);
     const journal = atHand();
-    const field = target.dataset.field === "showCore" ? "showCore" : "showSkills";
-    const table = field === "showCore" ? Boolean(journal?.getFlag(MODULE_ID, "showCore")) : journal?.getFlag(MODULE_ID, "hideTries") === false;
-    const want = !(item?.system[field] ?? table);
-    await item?.update({ [`system.${field}`]: want === table ? null : want });
+    const field = String(target.dataset.field);
+    if (item) await item.update({ [`system.${field}`]: answerAfter(item.system[field], TABLE[field](journal, item.system)) });
   }
 
   /** @this {ClueManager} */

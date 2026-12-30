@@ -208,6 +208,49 @@ function hardToRead(el) {
 }
 
 /**
+ * The lists in a window whose lines are hard to read once open, in Foundry's
+ * dark interface and its light one, in our style and in Foundry default. An
+ * open list is the browser's own and no picture shows it, so its colours are
+ * told: a line's ground, or where it has none the field's over the browser's.
+ * @param {Element} el
+ */
+async function listsHardToRead(el) {
+  const { FOUNDRY, START, styleVars, wholeStyle } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/style/style-math.mjs"));
+  const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  const light = (/** @type {string[]} */ layers) => {
+    if (!canvas) return 0;
+    for (const color of layers) {
+      canvas.fillStyle = color;
+      canvas.fillRect(0, 0, 1, 1);
+    }
+    const [r = 0, g = 0, b = 0] = [...canvas.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.040_45 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const page = document.documentElement;
+  const [had, classes] = [page.style.cssText, el.className];
+  /** @type {string[]} */
+  const out = [];
+  for (const [look, style] of Object.entries({ ours: START, plain: wholeStyle(FOUNDRY) })) {
+    for (const [name, value] of Object.entries(styleVars(style))) page.style.setProperty(name, String(value));
+    for (const theme of ["theme-dark", "theme-light"]) {
+      el.classList.remove("theme-dark", "theme-light");
+      el.classList.add("themed", theme);
+      for (const line of el.querySelectorAll("select :is(option, optgroup):not(:disabled)")) {
+        const list = /** @type {HTMLSelectElement} */ (line.closest("select"));
+        const { backgroundColor, colorScheme } = getComputedStyle(list);
+        const own = getComputedStyle(line);
+        const behind = [colorScheme.includes("dark") ? "#3b3b3b" : "white", backgroundColor, own.backgroundColor];
+        const [x, y] = [light([...behind, own.color]), light(behind)];
+        if ((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) < 4.5) out.push(`${list.name || list.className}: ${look}, ${theme}`);
+      }
+    }
+  }
+  page.style.cssText = had;
+  el.className = classes;
+  return [...new Set(out)];
+}
+
+/**
  * The controls in a window that are easy to miss: smaller than the least a
  * target may be, and so close to another that a press meant for one lands on
  * its neighbour. A link in running text is as tall as its line, and a circle
@@ -289,6 +332,7 @@ test("every window wears the one frame, in the colour of what it is about", { ta
         await win.evaluate((el) => Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)));
         await win.screenshot({ path: `${SHOTS}/${name}.png` });
         await expect.soft.poll(() => win.evaluate(hardToRead), `${name}: every word and icon can be read`).toEqual([]);
+        expect.soft(await win.evaluate(listsHardToRead), `${name}: every line of an open list can be read`).toEqual([]);
         expect.soft(await win.evaluate(easyToMiss), `${name}: every control is big enough, or stands clear of the next`).toEqual([]);
         expect.soft(await win.evaluate(strayFields), `${name}: its fields are light and clear of the corner`).toEqual([]);
         expect.soft(frame.takes, `${name}: its colour`).toContain(subject);

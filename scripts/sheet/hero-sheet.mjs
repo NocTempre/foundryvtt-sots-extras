@@ -29,13 +29,13 @@ import { ghostOffered, playGhost } from "../rules/fate.mjs";
 import { openGrants } from "../rules/grants.mjs";
 import { setFree, trackChoice } from "../rules/sorcery-track.mjs";
 import { swap } from "../rules/effects.mjs";
-import { harmId } from "../rules/harm.mjs";
+import { harmId } from "../rules/harm-effect.mjs";
 import { effectField, setEffect } from "../rules/in-effect.mjs";
 import { givenBy } from "../rules/ranks.mjs";
 import { rollsOf, usesOf, wear } from "../rules/worn.mjs";
 import { resistAffliction, takeAntidote } from "../rules/ailments.mjs";
 import { command } from "../rules/diseases.mjs";
-import { sayFaction } from "./buy.mjs";
+import { sayFaction } from "./faction-line.mjs";
 import { giveBack, recharge, sayUse, useUp } from "../rules/uses.mjs";
 import { callName } from "../rules/names.mjs";
 import { addLine, changePage, makeJournal, removeLine } from "./hero-journal.mjs";
@@ -44,10 +44,14 @@ import { sortAfter } from "./groups.mjs";
 import { RedrawsParts, showPages } from "./parts.mjs";
 import { noteOwn } from "./threshold.mjs";
 import { inTurn, KeepsTyping, saidOnly } from "./writes.mjs";
+import { mendWith } from "./best-thing.mjs";
 import { MODULE_ID, PACK } from "./pack.mjs";
-import { damageModifierOf } from "./cards.mjs";
+import { damageModifierOf } from "./card-hits.mjs";
 import { boardAsked } from "./board.mjs";
-import { hideWeapon, pickPocket, rollDamage, rollTest, spendInvestigative, usePoints } from "./rolls.mjs";
+import { hideWeapon, pickPocket } from "./rolls.mjs";
+import { rollTest } from "./test-roll.mjs";
+import { rollDamage } from "./damage-roll.mjs";
+import { spendInvestigative, usePoints } from "./spend-board.mjs";
 import { healWith } from "../rules/healing.mjs";
 import { onRules } from "../rules/table-store.mjs";
 import { spendAdvance } from "./advance.mjs";
@@ -308,7 +312,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
   /** The frame, then what it holds: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
     sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body", ".sots-pane", ".sots-pane + .sots-pane", ".is-journal"] },
-    ...Object.fromEntries(["who", "tracks", "effects", "investigative", "general", "side", "buckets", "gear", "spheres", "afflictions", "glyphs", "clues", "description", "corruption", "names", "journal", "lifestyle"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs`, scrollable: ["[data-endless]"] }])),
+    ...Object.fromEntries(["who", "tracks", "effects", "investigative", "side", "languages", "general", "buckets", "gear", "spheres", "afflictions", "glyphs", "clues", "description", "corruption", "names", "journal", "lifestyle"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs`, scrollable: ["[data-endless]"] }])),
   };
 
   /** The page tabs under the sheet's fixed top; the full layout shows every page at once. */
@@ -944,6 +948,8 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
       const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
       const entry = /** @type {any} */ (read(list, sheet[list]).find((e) => e.id === id));
       if (!entry) return;
+      // checked off after a failed test it would mend, it is used on that test
+      if (kind === "best" && !entry.mark && mendWith(actor, id)) return;
       await this.changeList(list, (now) => update(list, now, id, { [field]: !read(list, now).find((e) => e.id === id)?.[field] }));
       return;
     } else if (kind === "box" && key) {

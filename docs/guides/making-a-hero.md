@@ -3,7 +3,7 @@
 The **Making a hero** reference walks the book's steps and says how each stands.
 You can fill in the whole hero there: it all goes on the sheet, and what you type
 on the sheet shows in it. With no sheet open it first asks which hero to make. The last step picks the portrait and the name. The lists hold what the world
-has imported, and [origins you make](origins.md).
+has imported, and [origins you make](origins.md). Hold the mouse on a name, a box or a choice to read what it is, in the book’s own words once it is imported.
 
 ## Walk the steps
 
@@ -15,7 +15,7 @@ has imported, and [origins you make](origins.md).
 
 ## Copy a ready-made hero
 
-The first line is the starting point: the Ancestry, then a new hero, an imported hero copied whole, or a template that fills in the steps for you to change.
+The first line is the starting point: the Ancestry, then a new hero, an imported hero you may see copied whole, or a template that fills in the steps for you to change.
 
 1. Open the **Actors** sidebar tab. Press **Example hero**. Open the **Quick references** scene controls. Press the **Making a hero** tool.
 2. Press **Choose a starting point**. Tick **Copy a ready-made hero**. Pick **Example pregen** under **Ready-made hero**. Press **Copy**.

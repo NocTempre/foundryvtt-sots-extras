@@ -43,7 +43,7 @@ scene alone. Whoever else you add starts hidden, until you press the eye on thei
 
 The scene turns grey for everyone there. The mist on a card takes that one. The ghost on it says who is a spirit, wherever they are; right-click it so only you know.
 
-1. Open the **Stage Manager** scene controls. Press the **Take everyone into the spirit world** tool.
+1. Open the **Run the scene** scene controls. Press the **Take everyone into the spirit world** tool.
 
 They come back by the same tool, or when the scene ends. A hero who pays with Spirit
 Sight turns their own scene grey; the spend window says so, and you can change it there.
@@ -58,3 +58,7 @@ With the pen on, a scene picks its kind of montage beside its type, a part in it
 
    ![](shots/adventure-montage.png)
 4. Press **Ask in the chat**.
+
+## Play it again from the start
+
+**Reset this adventure**, beside the adventures at the top of the screen, puts an adventure back to before it was played. Tick **Everything**, or only the parts you want: the clues found, where the party has been, the foes, the fights and so on. What players and you wrote, the heroes and your changes to the book's text start unticked. A reset can't be undone. A fight fought before the module kept how fights began comes back only when you import its book again.

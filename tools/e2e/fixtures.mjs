@@ -193,6 +193,33 @@ export const editReference = (page, id, on = true) => page.evaluate(async ([tabl
 }, /** @type {const} */ ([id, on]));
 
 /**
+ * Opens the quick references' window that holds a table, at its page, and finds the table in it.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id
+ */
+export async function openReference(page, id) {
+  const { win, tab } = await page.evaluate(async (table) => {
+    const { panel, topicId, topics } = await import(new URL("/modules/sots-extras/scripts/rules/reference-group.mjs", location.href).href);
+    const topic = topics().find((/** @type {any} */ x) => x.pages.some((/** @type {any} */ p) => p.shows.includes(table)));
+    if (!panel(topic)?.rendered) /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools[topic.id].onChange(new Event("x"), true);
+    return { win: topicId(topic.id), tab: topic.pages.length > 1 ? topic.pages.find((/** @type {any} */ p) => p.shows.includes(table)).id : "" };
+  }, id);
+  const at = page.locator(`[id="${win}"]`);
+  await expect(at).toBeVisible();
+  // another window may have grown over it
+  await page.evaluate((app) => /** @type {any} */ (foundry).applications.instances.get(app).bringToFront(), win);
+  if (tab) await at.locator(`[data-action=tab][data-tab="${tab}"]`).click();
+  const table = at.locator(`[data-reference="${id}"]`);
+  await expect(table).toBeVisible();
+  return table;
+}
+
+/** Closes every window of the quick references. */
+export const closeReferences = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(async () => {
+  for (const app of [...foundry.applications.instances.values()]) if (app.element.classList.contains("sots-reference")) await app.close({ animate: false });
+});
+
+/**
  * Opens the pages of a window that something in it stands on, if they are not.
  * @param {import("@playwright/test").Locator} inside
  */

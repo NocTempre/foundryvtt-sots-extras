@@ -12,16 +12,17 @@ import { held } from "./shelf.mjs";
 import { Keeper } from "./keep.mjs";
 import { percentOf } from "./report-math.mjs";
 import { noteReport, report } from "./report.mjs";
-import { MODULE_ID } from "../sheet/pack.mjs";
+import { BEAT, elsewhere, hush, speak, tell } from "./under-way.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");
 
 /** @typedef {import("./report.mjs").SourceRow} SourceRow */
 /** @typedef {{key: string, label: string, low: boolean, misses: string[]}} Item an entry as the inspection lists it */
-/** @typedef {{id: string, label: string, size: number, site?: import("./article-import.mjs").Site, skip?: Set<string>, read?: import("./article-import.mjs").Read[]}} Job read: a site's articles as the inspection has them, so it is not asked again; skip: what the GM left unticked; without it, all but what is not read in full */
+/** @typedef {{id: string, label: string, size: number, done?: string[], n?: number, site?: import("./article-import.mjs").Site, skip?: Set<string>, others?: string[], read?: import("./article-import.mjs").Read[]}} Job read: a site's articles as the inspection has them, so it is not asked again; skip: what the GM left unticked; without it, all but what is not read in full; others: a book's entries that are not asked for, beside those; done, n: what an import cut short has brought in already, and how many that made */
 /** @typedef {{n: number, stopped: boolean, left: {key: string, name: string, uuid: string, why: string}[]}} Brought */
-/** @typedef {(what: string, share: number) => Promise<boolean>} Step says what is brought in now and how much of the source is done; false: stop here */
+/** @typedef {{done: string[], n: number, left: Brought["left"], settle?: () => Promise<void>, again?: () => Promise<void>}} SoFar a source between two entries: those behind it by key, how many it brought, what was left out, and what a pause does before and after (book-import.mjs) */
+/** @typedef {(what: string, share: number, so?: () => SoFar) => Promise<boolean>} Step says what is brought in now and how much of the source is done; false: stop here */
 
 /** What goes wrong in a way the GM can act on, in words. */
 class Trouble extends Error {}
@@ -32,75 +33,32 @@ class Trouble extends Error {}
  */
 export const picked = new Map();
 
-/** @typedef {{jobs: Job[], sources: SourceRow[], at: number, part: number, doing: string, stop: boolean}} Run */
+/** @typedef {{jobs: Job[], sources: SourceRow[], at: number, part: number, doing: string, stop: boolean, hold: boolean, paused: null|(() => void)}} Run hold: asked to pause; paused: while it does, what lets it go on */
+
+/** How often a source notes how far it is, so that a page left halfway goes on from there. */
+const NOTED = 60_000;
 
 /** The import under way, if one is. */
 const now = { run: /** @type {Run|null} */ (null) };
-/** @type {Set<() => void>} */
-const watchers = new Set();
-
-/** Calls a window back whenever the import has moved on. */
-export const watch = (/** @type {() => void} */ on) => watchers.add(on);
-export const unwatch = (/** @type {() => void} */ on) => watchers.delete(on);
-const tell = () => {
-  for (const on of watchers) on();
-};
-
 /** How the import now running stands; null when none is. */
-export const running = () => now.run && { sources: now.run.sources, at: now.run.at, doing: now.run.doing, stopping: now.run.stop, percent: percentOf(now.run.jobs.map((j) => j.size), now.run.at, now.run.part) };
-
-/** The world setting that says which GM's page imports now, for the others. */
-const UNDER_WAY = "importUnderWay";
-/** This page's own name there, the same after a reload: the import it broke off then holds nobody up. */
-const PAGE = (() => {
-  const kept = `${MODULE_ID}.page`;
-  const [visit] = /** @type {PerformanceNavigationTiming[]} */ (performance.getEntriesByType("navigation"));
-  // a second tab may start with the first one's notes, but it was not reloaded
-  const name = (visit.type === "reload" && sessionStorage.getItem(kept)) || foundry.utils.randomID();
-  sessionStorage.setItem(kept, name);
-  return name;
-})();
-/** How often it says it still runs, and how long its word holds: a page behind another may speak once a minute. */
-const BEAT = 15_000;
-const HOLDS = 90_000;
-const clock = () => game.time?.serverTime ?? Date.now();
-const wait = { timer: 0 };
-
-const said = () => /** @type {{page?: string, at?: number}} */ (game.settings?.get(MODULE_ID, UNDER_WAY) ?? {});
-/** How long the word of the page that imports still holds. */
-const holds = () => (said().at ?? 0) + HOLDS - clock();
-
-/** Whether another page imports into this world now. */
-export function elsewhere() {
-  const { page = "" } = said();
-  return page !== "" && page !== PAGE && holds() > 0;
-}
-
-/** Tells the windows how another page's import stands, and once more when its word has run out. */
-function heard() {
-  clearTimeout(wait.timer);
-  if (elsewhere()) wait.timer = window.setTimeout(heard, holds() + 1);
-  tell();
-}
-
-const say = (/** @type {{page?: string, at?: number}} */ value) => game.settings?.set(MODULE_ID, UNDER_WAY, value);
-const speak = () => say({ page: PAGE, at: clock() });
-
-export function registerRun() {
-  Hooks.once("init", () => {
-    game.settings?.register(MODULE_ID, UNDER_WAY, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: heard }));
-  });
-  Hooks.once("ready", () => {
-    if (said().page === PAGE) void say({});
-    else heard();
-  });
-}
+export const running = () => now.run && { sources: now.run.sources, at: now.run.at, doing: now.run.doing, stopping: now.run.stop, pausing: now.run.hold && !now.run.paused, paused: Boolean(now.run.paused), percent: percentOf(now.run.jobs.map((j) => j.size), now.run.at, now.run.part) };
 
 /** Stops the import after the entry it is on; what came in stays. */
 export function stopRun() {
-  if (now.run) now.run.stop = true;
+  if (!now.run) return;
+  now.run.stop = true;
+  now.run.paused?.();
   tell();
 }
+
+/** Has the import wait after the entry it is on, until `resumeRun` or `stopRun`. */
+export function pauseRun() {
+  if (now.run) now.run.hold = true;
+  tell();
+}
+
+/** Goes on with the entry after the one a pause came at. */
+export const resumeRun = () => now.run?.paused?.();
 
 /** Every book that can be read and every site, as an import takes them; `missing` are the books without a PDF. */
 export async function everything() {
@@ -149,16 +107,20 @@ async function bringBook(job, keeper, step) {
   if ("problem" in got) throw new Trouble(got.problem);
   try {
     const low = (await reviewBook(got.reg, got.pdf, true)).filter((i) => i.low);
-    const skip = job.skip ?? new Set(low.map((i) => i.key));
+    const skip = job.skip ?? new Set([...low.map((i) => i.key), ...(job.others ?? [])]);
+    // gone on with after a stop, it still leaves those out
+    if (job.others) job.skip = skip;
     const end = { stopped: false };
-    const results = await importBook(got.reg, got.pdf, skip, keeper, async (kind, share) => {
-      end.stopped = !(await step(t("Run.Doing", { what: t(`Group.${groupOf(kind).group}`).toLocaleLowerCase(game.i18n?.lang) }), share));
+    const count = (/** @type {import("./book-pages.mjs").Result[]} */ list) => list.filter((r) => !r.note).length;
+    const results = await importBook(got.reg, got.pdf, skip, keeper, { before: new Set(job.done), step: async (kind, share, so) => {
+      const far = () => ({ ...so, n: count(so.results), left: short(job.label, so.results) });
+      end.stopped = !(await step(t("Run.Doing", { what: t(`Group.${groupOf(kind).group}`).toLocaleLowerCase(game.i18n?.lang) }), share, far));
       return !end.stopped;
-    });
+    } });
     /** @type {Brought["left"]} */
     const left = short(job.label, results);
     leave(left, low.filter((i) => skip.has(i.key)));
-    return { ...end, n: results.filter((r) => !r.note).length, left };
+    return { ...end, n: count(results), left };
   } finally {
     await got.pdf.release();
   }
@@ -171,7 +133,7 @@ async function bringBook(job, keeper, step) {
  * @param {Step} step
  * @returns {Promise<Brought>}
  */
-async function bringSite({ site, label, skip, read }, keeper, step) {
+async function bringSite({ site, label, skip, read, done: before = [] }, keeper, step) {
   await step(t("Run.Asking"), 0);
   const all = read ?? (await readSite(site).catch(() => {
     throw new Trouble(t("Run.NoAnswer"));
@@ -185,16 +147,18 @@ async function bringSite({ site, label, skip, read }, keeper, step) {
   const low = entryItems(site, readable).filter((i) => i.low);
   const out = skip ?? new Set(low.map((i) => i.key));
   // one with nothing ticked is not brought in; an Ancestry comes before the heroes that are of it
-  const articles = readable.filter((a) => entryItems(site, [a]).some((i) => !out.has(i.key))).sort((a, b) => Number(Boolean(b.read?.ancestry)) - Number(Boolean(a.read?.ancestry)));
+  const articles = readable.filter((a) => !before.includes(a.key) && entryItems(site, [a]).some((i) => !out.has(i.key))).sort((a, b) => Number(Boolean(b.read?.ancestry)) - Number(Boolean(a.read?.ancestry)));
   leave(left, low.filter((i) => out.has(i.key)));
-  let n = 0;
+  /** @type {string[]} */
+  const done = [];
+  const far = () => ({ done, n: done.length, left });
   for (const [i, article] of articles.entries()) {
-    if (!(await step(article.title || label, i / articles.length))) return { n, stopped: true, left };
+    if (!(await step(article.title || label, i / articles.length, far))) return { n: done.length, stopped: true, left };
     const results = await writeArticles(site, [article], out, keeper);
     left.push(...short(label, results));
-    n += 1;
+    done.push(article.key);
   }
-  return { n, stopped: false, left };
+  return { n: done.length, stopped: false, left };
 }
 
 /**
@@ -207,12 +171,41 @@ async function bring(run, at) {
   const keeper = new Keeper();
   Object.assign(run, { at, part: 0 });
   row.state = "now";
+  const before = { done: job.done ?? [], n: job.n ?? 0 };
   /** @type {Brought["left"]} */
   let left = [];
+  // of a source gone on with, what the report has of its first part stays
+  const rowsOf = () => ({
+    kept: keeper.kept.map((k) => ({ ...k, source: job.id })),
+    left: left.map((l) => ({ ...l, id: `${job.id}|${l.key || `${l.name}|${l.why}`}`, source: job.id })),
+  });
+  const anew = job.done ? [] : [job.id];
+  let noted = Date.now();
+  /** Notes how far it is, with what it wrote marked as its own. */
+  const note = async (/** @type {SoFar} */ so) => {
+    await so.settle?.();
+    ({ left } = so);
+    Object.assign(row, { done: [...new Set([...before.done, ...so.done])], n: before.n + so.n, ...(job.skip ? { skip: [...job.skip] } : {}) });
+    await noteReport(run.sources, anew, rowsOf());
+    noted = Date.now();
+  };
+  /** Waits until the GM goes on or stops. */
+  const pause = async (/** @type {SoFar} */ so) => {
+    await new Promise((/** @type {(on?: unknown) => void} */ go) => {
+      run.paused = go;
+      tell();
+    });
+    Object.assign(run, { paused: null, hold: false });
+    // what the GM changed meanwhile is theirs, also where it ends here
+    await so.again?.();
+    tell();
+  };
   /** @type {Step} */
-  const step = async (doing, share) => {
+  const step = async (doing, share, so) => {
     Object.assign(run, { doing, part: share });
     tell();
+    if (so && (run.stop || run.hold || Date.now() - noted > NOTED)) await note(so());
+    if (so && run.hold && !run.stop) await pause(so());
     // the window draws between two entries; behind another page nobody sees it, and the browser would make each wait a second long
     if (!document.hidden) {
       await new Promise((go) => {
@@ -227,15 +220,17 @@ async function bring(run, at) {
     const { site } = job;
     const got = await (site ? bringSite({ ...job, site }, keeper, step) : bringBook(job, keeper, step));
     ({ left } = got);
-    Object.assign(row, { state: got.stopped ? "wait" : "done", n: got.n });
+    Object.assign(row, { state: got.stopped ? "wait" : "done", n: before.n + got.n });
+    if (!got.stopped) {
+      delete row.done;
+      delete row.skip;
+    }
   } catch (error) {
+    delete row.done;
     Object.assign(row, { state: "failed", why: error instanceof Trouble ? error.message : t("Run.Broke") });
     if (!(error instanceof Trouble)) console.error(`${job.label}:`, error);
   }
-  await noteReport(run.sources, [job.id], {
-    kept: keeper.kept.map((k) => ({ ...k, source: job.id })),
-    left: left.map((l) => ({ ...l, id: `${job.id}|${l.key || `${l.name}|${l.why}`}`, source: job.id })),
-  });
+  await noteReport(run.sources, anew, rowsOf());
 }
 
 /**
@@ -246,12 +241,12 @@ async function bring(run, at) {
 export async function runImport(jobs, others = []) {
   if (now.run || elsewhere() || !jobs.length) return;
   /** @type {SourceRow[]} */
-  const fresh = jobs.map((j) => ({ id: j.id, label: j.label, state: "wait", n: 0, why: "" }));
+  const fresh = jobs.map((j) => ({ id: j.id, label: j.label, state: "wait", n: j.n ?? 0, why: "", ...(j.done ? { done: j.done } : {}), ...(j.skip ? { skip: [...j.skip] } : {}) }));
   const before = others.filter((o) => o.state === "done");
   const after = others.filter((o) => o.state !== "done");
   // the jobs in the report's order: what is done already counts as nothing to do
   /** @type {Run} */
-  const run = { jobs: [...before.map((o) => ({ id: o.id, label: o.label, size: 0 })), ...jobs], sources: [...before, ...fresh, ...after], at: before.length, part: 0, doing: "", stop: false };
+  const run = { jobs: [...before.map((o) => ({ id: o.id, label: o.label, size: 0 })), ...jobs], sources: [...before, ...fresh, ...after], at: before.length, part: 0, doing: "", stop: false, hold: false, paused: null };
   now.run = run;
   tell();
   const beat = setInterval(() => {
@@ -259,11 +254,11 @@ export async function runImport(jobs, others = []) {
   }, BEAT);
   try {
     await speak();
-    await noteReport(run.sources, jobs.map((j) => j.id), { kept: [], left: [] });
+    await noteReport(run.sources, jobs.filter((j) => !j.done).map((j) => j.id), { kept: [], left: [] });
     for (let at = before.length; at < run.jobs.length && !run.stop; at++) await bring(run, at);
   } finally {
     clearInterval(beat);
-    await say({});
+    await hush();
     now.run = null;
     tell();
   }
@@ -286,7 +281,10 @@ export async function goOn(id) {
   const ready = new Set(jobs.map((j) => j.id));
   // a book whose PDF is gone since stays in the report, as one that needs it
   const others = sources.filter((s) => !again.has(s.id) || !ready.has(s.id)).map((s) => (again.has(s.id) ? { ...s, state: /** @type {const} */ ("skipped"), n: 0, why: "" } : s));
-  const todo = jobs.filter((j) => again.has(j.id));
+  const todo = jobs.filter((j) => again.has(j.id)).map((j) => {
+    const { done, skip, n } = /** @type {SourceRow} */ (sources.find((s) => s.id === j.id));
+    return { ...j, ...(done ? { done, n } : {}), ...(skip ? { skip: new Set(skip) } : {}) };
+  });
   if (todo.length) await runImport(todo, others);
   else await noteReport(others, [], { kept: [], left: [] });
 }

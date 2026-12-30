@@ -127,6 +127,31 @@ test("a hero sheet is played, or its character or itself is edited, and takes li
     await cap.press("Tab");
     await expect.poll(() => item("Taunt")).toEqual([6, null]);
     await expect(cap).toHaveValue("4");
+    // so has the number of best things in life a hero has: their own, else the rules'
+    await toTab(sheet, "hero");
+    const most = sheet.getByLabel("What is Best in Life?: at most this many");
+    const own = () => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "sheet")?.bestMost ?? null, HERO);
+    await most.fill("5");
+    await most.press("Tab");
+    await expect.poll(own).toBe(5);
+    for (const [typed, kept] of /** @type {const} */ ([["0", 0], ["-1", 0], ["2.5", 2]])) {
+      await most.fill(typed);
+      await most.press("Tab");
+      await expect.poll(own).toBe(kept);
+    }
+    await most.fill("");
+    await most.press("Tab");
+    await expect.poll(own).toBeNull();
+    // past the number, the box says so in one line of its own and takes no more room for it
+    await gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).setFlag("sots-extras", "sheet", { bestMost: 1, best: ["one", "two"].map((text, i) => ({ id: `b${i}`, text, mark: false })) }), HERO);
+    await pen.click();
+    const over = sheet.locator(".sots-best > .sots-over");
+    await expect(over).toHaveText("over 1");
+    expect((await over.boundingBox())?.height).toBeLessThan(30);
+    await sheet.locator(".window-header [data-action=toggleControls]").click();
+    await gm.locator("#context-menu li", { hasText: "Edit the sheet" }).click();
+    await expect(over).toHaveCount(0);
+    await toTab(sheet, "abilities");
     const named = sheet.getByLabel("Name of Taunt");
     await named.fill("Made-up jibe");
     await named.press("Tab");

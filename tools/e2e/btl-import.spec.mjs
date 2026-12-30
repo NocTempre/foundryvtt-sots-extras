@@ -26,6 +26,7 @@ const held = (/** @type {Page} */ gm) =>
     const flag = (/** @type {any} */ s) => s.getFlag("sots-extras", "adventure");
     const actors = g.actors.filter(ours);
     const heroes = actors.filter((/** @type {any} */ a) => a.type === "pc");
+    const stored = await g.packs.get(`world.sots-${id}-heroes`)?.getDocuments() ?? [];
     const gear = await Promise.all(g.packs.filter((/** @type {any} */ p) => p.collection.startsWith(`world.sots-${id}-`) && p.documentName === "Item").map((/** @type {any} */ p) => p.getDocuments()));
     const adventures = g.journal.filter((/** @type {any} */ j) => ours(j) && flag(j)).sort((/** @type {any} */ a, /** @type {any} */ b) => String(flag(a)).localeCompare(String(flag(b)))).map((/** @type {any} */ j) => {
       const scenes = g.scenes.filter((/** @type {any} */ s) => flag(s)?.journal === j.id).sort((/** @type {any} */ a, /** @type {any} */ b) => flag(a).n - flag(b).n);
@@ -39,7 +40,7 @@ const held = (/** @type {Page} */ gm) =>
         loose: clues.filter((/** @type {any} */ c) => !listed.has(c.system.key) || !c.system.text || (!c.system.general && ![...c.system.abilities, ...c.system.allegiances, ...(c.system.unlinked ?? [])].length)).map((/** @type {any} */ c) => c.system.key),
         unlinked: clues.filter((/** @type {any} */ c) => [...(c.system.unlinked ?? [])].length).length,
         meant: clues.filter((/** @type {any} */ c) => [...(c.system.meant ?? [])].length).length,
-        strangers: clues.flatMap((/** @type {any} */ c) => [...(c.system.meant ?? [])]).filter((/** @type {string} */ x) => !heroes.some((/** @type {any} */ h) => h.id === x)).length,
+        strangers: clues.flatMap((/** @type {any} */ c) => [...(c.system.meant ?? [])]).filter((/** @type {string} */ x) => !stored.some((/** @type {any} */ h) => h.id === x)).length,
         costs: clues.filter((/** @type {any} */ c) => [c.system.costs?.health, c.system.costs?.morale].some(Boolean)).length,
         asks: scenes.filter((/** @type {any} */ s) => Object.values(flag(s).start ?? {}).length).map((/** @type {any} */ s) => flag(s).n),
         // what its beats ask of the heroes, and what a failure does
@@ -68,6 +69,7 @@ const held = (/** @type {Page} */ gm) =>
       bare: actors.filter((/** @type {any} */ a) => a.type === "npc" && !a.getFlag("sots-extras", "npc") && !a.system.stats.hitThreshold).length,
       people: actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "npc")).length,
       heroes: heroes.length,
+      stored: stored.length,
       pictured: heroes.filter((/** @type {any} */ a) => a.img.includes(`${id}-art`)).length,
       // a hero whose sheet prints another ability in Corruption's place
       sorcery: heroes.flatMap((/** @type {any} */ a) => a.items.filter((/** @type {any} */ i) => i.getFlag("sots-extras", "imported") === "sorcery").map((/** @type {any} */ i) => [Boolean(i.name) && i.name !== "Corruption", i.system.rating, opensSorcery(i), a.items.getName("Corruption").system.rating])),
@@ -170,6 +172,17 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
       }
     });
 
+    await test.step("a clue meant for a ready-made hero is for whoever was dragged in from it, and the clue names them once", async () => {
+      expect(first.stored).toBe(24);
+      const meant = await gm.evaluate(async () => {
+        const { clueOf } = await import(new URL("/modules/sots-extras/scripts/adventure/clue.mjs", location.href).href);
+        const g = /** @type {any} */ (game);
+        return g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book.startsWith("btl") && i.system.meant.length).map((/** @type {any} */ i) => [clueOf(i).meant.length, clueOf(i).meant.every((/** @type {string} */ x) => g.actors.has(x))]);
+      });
+      expect(meant).toHaveLength(24);
+      expect(meant.every((/** @type {any[]} */ [n, here]) => n > 0 && here)).toBe(true);
+    });
+
     await test.step("a second import makes nothing twice", async () => {
       await importBook(gm, BOOK);
       expect(await held(gm)).toEqual(first);
@@ -190,7 +203,7 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
       await list.locator("button[data-action=ok]").click();
       await expect(app.locator("[data-action=takeOut][data-source=btl]")).toHaveCount(0, { timeout: 120_000 });
       const left = await held(gm);
-      expect([left.adventures.length, left.foes, left.people, left.gear, left.heroes]).toEqual([0, 0, 0, 0, 24]);
+      expect([left.adventures.length, left.foes, left.people, left.gear, left.heroes, left.stored]).toEqual([0, 0, 0, 0, 24, 0]);
       await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
     });
   } finally {

@@ -1,0 +1,214 @@
+/**
+ * An adventure put back to before play: everything, or only what is ticked.
+ * One made up by hand is played (a fight begun and ended, a clue given, people
+ * shown and hurt, notes written) and reset; the user's own Losing Face (named
+ * by SOTS_PDF_LF) also gets its book's text back. All it made is deleted.
+ */
+import fs from "node:fs";
+import { expect, test } from "./fixtures.mjs";
+import { addPdf, cleanup, importBook, openImporter, shutImporter } from "./lf.mjs";
+import { clearMade, makeAdventure, PARTS } from "./made.mjs";
+
+/** @typedef {import("@playwright/test").Page} Page */
+const NAME = "sots-extras reset";
+const HERO = `${NAME} Ash`;
+const FOE = `${NAME} Warden`;
+const SHOTS = "aia-tmp/shots/reset";
+const PDF = process.env.SOTS_PDF_LF;
+
+/** Settings the test plays with, put back afterwards. */
+const KEPT = ["stage", "dashboard", "board"];
+
+/** What the world holds of the adventure that play moves. */
+const state = (/** @type {Page} */ gm, /** @type {{journal: string, scenes: string[], hero: string, foe: string}} */ at) => gm.evaluate(({ journal, scenes, hero, foe }) => {
+  const g = /** @type {any} */ (game);
+  const [scene] = scenes.map((id) => g.scenes.get(id));
+  const flag = (/** @type {any} */ doc, /** @type {string} */ key) => doc.getFlag("sots-extras", key);
+  const progress = g.settings.get("sots-extras", "dashboard")[journal] ?? {};
+  const board = g.settings.get("sots-extras", "board").boards?.[journal] ?? {};
+  return {
+    found: Object.keys(progress.found ?? {}),
+    copies: g.actors.get(hero).items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue").length,
+    visited: progress.visited ?? [],
+    active: g.scenes.active?.id === scenes[0],
+    fights: g.combats.filter((/** @type {any} */ c) => c.scene === scene).map((/** @type {any} */ c) => ({ id: c.id, name: c.name, started: c.started, who: c.combatants.map((/** @type {any} */ x) => ({ token: x.tokenId, hidden: x.hidden, defeated: x.defeated })) })),
+    tokens: scene.tokens.map((/** @type {any} */ x) => ({ id: x.id, name: x.name, hidden: x.hidden, health: x.actor.system.resources.health.value })),
+    foe: g.actors.get(foe).system.resources.health.value,
+    effects: g.actors.get(foe).effects.size,
+    refreshed: Boolean(flag(g.actors.get(foe), "foe")?.refreshed),
+    answers: (flag(scene, "adventure").start ?? []).map((/** @type {any} */ q) => q.answer),
+    montage: (flag(scene, "montage") ?? []).length,
+    notes: Object.values(flag(g.journal.get(journal), "notes") ?? {}),
+    board: [Object.keys(board.notes ?? {}).length, board.table ?? ""],
+    pool: g.actors.get(hero).items.getName("sots-extras reset Skill").system.pool,
+  };
+}, at);
+
+/** Makes the adventure as a GM would before play. */
+async function prepare(/** @type {Page} */ gm) {
+  const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Example gate", clues: [{ key: "a", text: "Wet ash" }] }, { n: 2, title: "Example hall", clues: [] }]);
+  const who = await gm.evaluate(async ([scenes, hero, foe]) => {
+    const { Actor } = /** @type {any} */ (foundry).documents;
+    const pc = await Actor.create({ name: hero, type: "pc", items: [{ name: "sots-extras reset Skill", type: "generalAbility", system: { rating: 5, pool: 5 } }] });
+    const npc = await Actor.create({ name: foe, type: "npc", system: { resources: { health: { min: 0, value: 6, max: 6 } } } });
+    const scene = /** @type {any} */ (game).scenes.get(scenes[0]);
+    await scene.update({ "flags.sots-extras.adventure.start": [{ text: "Who sent you?", answer: "" }] });
+    const token = async (/** @type {any} */ more) => (await npc.getTokenDocument({ hidden: true, x: 200, y: 200, ...more })).toObject();
+    const [one] = await scene.createEmbeddedDocuments("Token", [await token({ actorLink: false, flags: { "sots-extras": { many: { n: 2, perHero: false } } } }), await token({ x: 600, actorLink: true })]);
+    const combat = await /** @type {any} */ (CONFIG).Combat.documentClass.create({ name: "Example ambush", scene: scene.id, active: false });
+    await combat.createEmbeddedDocuments("Combatant", [{ actorId: npc.id, tokenId: one.id, sceneId: scene.id, hidden: true }]);
+    return { hero: pc.id, foe: npc.id };
+  }, /** @type {const} */ ([made.scenes, HERO, FOE]));
+  return { ...made, ...who };
+}
+
+/** Plays it: the fight, a clue, the answers, notes and a move to the next scene. */
+async function play(/** @type {Page} */ gm, /** @type {Awaited<ReturnType<typeof prepare>>} */ at) {
+  await gm.evaluate(async ({ journal, scenes }) => {
+    const g = /** @type {any} */ (game);
+    await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: journal });
+    const scene = g.scenes.get(scenes[0]);
+    await scene.activate();
+    await g.combats.find((/** @type {any} */ c) => c.scene === scene).startCombat();
+  }, at);
+  await expect.poll(() => gm.evaluate((id) => Boolean(/** @type {any} */ (game).combats.find((/** @type {any} */ c) => c.scene?.id === id)?.getFlag("sots-extras", "begun")), at.scenes[0]), { timeout: 30_000 }).toBe(true);
+  await gm.evaluate(async ([{ journal, scenes, hero, foe }, parts]) => {
+    const g = /** @type {any} */ (game);
+    const load = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/${file}`, location.href).href);
+    const scene = g.scenes.get(scenes[0]);
+    const combat = g.combats.find((/** @type {any} */ c) => c.scene === scene);
+    for (const c of combat.combatants) if (c.actor.type === "npc") await c.actor.update({ "system.resources.health.value": 0 });
+    await combat.delete();
+    const npc = g.actors.get(foe);
+    await npc.update({ "system.resources.health.value": 1, "flags.sots-extras.foe.refreshed": true });
+    await npc.toggleStatusEffect("prone", { active: true });
+    await g.actors.get(hero).items.getName("sots-extras reset Skill").update({ "system.pool": 1 });
+    const { giveClue } = await load("adventure/found.mjs");
+    await giveClue(g.items.find((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === journal), [g.actors.get(hero)]);
+    await scene.update({ "flags.sots-extras.adventure.start": [{ text: "Who sent you?", answer: "The miller" }], "flags.sots-extras.montage": [{ beat: "", parts, who: [], said: [] }] });
+    await g.journal.get(journal).setFlag("sots-extras", "notes", { 1: "Owes a favour" });
+    const board = g.settings.get("sots-extras", "board");
+    await g.settings.set("sots-extras", "board", { ...board, boards: { ...board.boards, [journal]: { ...board.boards?.[journal], notes: { n1: { scene: 1, text: "Ask the miller", by: "Ash" } }, table: "Fire first" } } });
+    await g.scenes.get(scenes[1]).activate();
+  }, /** @type {const} */ ([at, PARTS]));
+  await expect.poll(async () => (await state(gm, at)).visited).toContain(2);
+}
+
+const dialog = (/** @type {Page} */ gm) => gm.locator(".sots-reset");
+async function openReset(/** @type {Page} */ gm) {
+  await gm.locator("#scene-navigation [data-sots-nav=reset]").click();
+  await expect(dialog(gm).locator(".sots-reset-list")).toBeVisible({ timeout: 30_000 });
+  return dialog(gm);
+}
+const said = (/** @type {Page} */ gm) => expect(gm.locator("#chat .message, #chat-notifications .message").filter({ hasText: `${NAME} is reset:` }).first()).toBeAttached({ timeout: 60_000 });
+
+/** Runs a test on the made-up adventure, played, and cleans up. */
+async function played(/** @type {Page} */ gm, /** @type {(at: Awaited<ReturnType<typeof prepare>>, was: Awaited<ReturnType<typeof state>>) => Promise<void>} */ work) {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const was = await gm.evaluate((keys) => ({ set: keys.map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)]), active: /** @type {any} */ (game).scenes.active?.id ?? "" }), KEPT);
+  const clean = () => gm.evaluate(async (foe) => {
+    const g = /** @type {any} */ (game);
+    for (const c of g.combats.filter((/** @type {any} */ x) => x.name === "Example ambush")) await c.delete();
+    for (const a of g.actors.filter((/** @type {any} */ x) => x.name === foe)) await a.delete();
+  }, FOE).then(() => clearMade(gm, NAME, HERO));
+  await clean();
+  try {
+    const at = await prepare(gm);
+    const before = await state(gm, at);
+    await play(gm, at);
+    await work(at, before);
+  } finally {
+    await gm.evaluate(async ({ set, active }) => {
+      const g = /** @type {any} */ (game);
+      await g.scenes.get(active)?.activate();
+      for (const [k, v] of set) await g.settings.set("sots-extras", k, v);
+    }, was);
+    await clean();
+  }
+}
+
+test("Everything puts an adventure back to before it was played", async ({ gm }) => {
+  test.setTimeout(180_000);
+  await played(gm, async (at, before) => {
+    const list = await openReset(gm);
+    await list.screenshot({ path: `${SHOTS}/open.png` });
+    const all = list.locator("[data-sots-all]");
+    await expect(all).toHaveJSProperty("indeterminate", true);
+    for (const part of ["board", "notes", "heroes"]) await expect(list.locator(`[name=${part}]`)).not.toBeChecked();
+    // of no book, so there is no book's text to put back
+    await expect(list.locator("[name=book]")).toHaveCount(0);
+    await all.click();
+    for (const tick of await list.locator("input[name]").all()) await expect(tick).toBeChecked();
+    await list.screenshot({ path: `${SHOTS}/everything.png` });
+    await list.locator("[data-action=ok]").click();
+    await said(gm);
+    // the table stands on its first scene, as when it begins
+    await expect.poll(async () => ({ ...(await state(gm, at)), visited: [], active: true })).toEqual({ ...before, visited: [], active: true });
+    await expect.poll(async () => (await state(gm, at)).active).toBe(true);
+  });
+});
+
+test("only what is ticked goes back, and Cancel changes nothing", async ({ gm }) => {
+  test.setTimeout(180_000);
+  await played(gm, async (at) => {
+    const was = await state(gm, at);
+    let list = await openReset(gm);
+    await list.locator("[data-action=cancel]").click();
+    await expect(dialog(gm)).toHaveCount(0);
+    expect(await state(gm, at)).toEqual(was);
+
+    list = await openReset(gm);
+    for (const tick of await list.locator("input[name]:checked").all()) await tick.uncheck();
+    await list.locator("[name=clues]").check();
+    await list.locator("[data-action=ok]").click();
+    await said(gm);
+    await expect.poll(() => state(gm, at)).toEqual({ ...was, found: [], copies: 0 });
+  });
+});
+
+test("the book's own text comes back over the GM's, whose words the report keeps", async ({ gm }) => {
+  test.skip(!PDF, "SOTS_PDF_LF names the user's own Losing Face PDF");
+  test.setTimeout(1_200_000);
+  fs.mkdirSync(SHOTS, { recursive: true });
+  test.skip(await gm.evaluate(() => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === "lf")), "the world holds Losing Face: this takes it out");
+  const stage = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage"));
+  const texts = () => gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    const scenes = g.scenes.filter((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.book === "lf").sort((/** @type {any} */ a, /** @type {any} */ b) => a.id.localeCompare(b.id));
+    return { names: scenes.map((/** @type {any} */ s) => s.name), clues: g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === "lf").map((/** @type {any} */ i) => i.system.text).sort(), fights: g.combats.filter((/** @type {any} */ c) => c.getFlag("sots-extras", "import")?.book === "lf").map((/** @type {any} */ c) => [c.name, c.combatants.size]).sort(), heroes: g.actors.filter((/** @type {any} */ a) => a.type === "pc").length };
+  });
+  try {
+    await importBook(gm);
+    const printed = await texts();
+    await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      const scene = g.scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.book === "lf" && s.getFlag("sots-extras", "fights")?.length);
+      await scene.update({ name: "Named by hand" });
+      await g.items.find((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === "lf").update({ "system.text": "Written by hand" });
+      // as a fight fought before the module kept how it stood
+      await g.combats.find((/** @type {any} */ c) => c.scene === scene).delete();
+      await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: scene.getFlag("sots-extras", "adventure").journal });
+      await ui.nav?.render();
+    });
+    let list = await openReset(gm);
+    // added for this visit alone, or on the server: without it the line says what it needs
+    if (await list.locator("[name=book]:disabled").count()) {
+      await expect(list.locator(".sots-lock small")).toHaveText("needs the book's PDF: add it in the importer");
+      await list.locator("[data-action=cancel]").click();
+      await addPdf(await openImporter(gm), { label: "Losing Face", file: PDF });
+      await shutImporter(gm);
+      list = await openReset(gm);
+    }
+    await list.screenshot({ path: `${SHOTS}/book.png` });
+    await list.locator("[data-sots-all]").click();
+    await list.locator("[data-action=ok]").click();
+    await expect(gm.locator("#chat .message, #chat-notifications .message").filter({ hasText: "is reset:" }).first()).toBeAttached({ timeout: 900_000 });
+    expect(await texts()).toEqual(printed);
+    const kept = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "importReport").kept.map((/** @type {any} */ k) => [k.yours, Boolean(k.back)]));
+    expect(kept).toEqual(expect.arrayContaining([["Named by hand", true], ["Written by hand", true]]));
+  } finally {
+    await shutImporter(gm);
+    await cleanup(gm, "lf");
+    await gm.evaluate((was) => /** @type {any} */ (game).settings.set("sots-extras", "stage", was), stage);
+  }
+});

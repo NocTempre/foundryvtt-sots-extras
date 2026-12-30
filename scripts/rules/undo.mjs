@@ -10,9 +10,10 @@
  * back as well, unless its damage was applied, which is taken back first.
  */
 import { print } from "../importer/keep-math.mjs";
+import { cardOf } from "../sheet/card-store.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { toldBlank, toldHtml } from "../sheet/told.mjs";
-import { boughtHtml } from "../sheet/buy.mjs";
+import { toldBlank, toldHtml } from "../sheet/told-line.mjs";
+import { boughtHtml } from "../sheet/bought.mjs";
 import { ungranted } from "../sheet/hero-journal.mjs";
 import { undoTokens } from "../sheet/pools.mjs";
 import { inTurn, lending, removal } from "../sheet/writes.mjs";
@@ -129,7 +130,7 @@ export function paidMore(message, changes) {
 }
 
 /** Whether damage from a roll has been applied: it is taken back before the points are. */
-const landed = (/** @type {any} */ message) => Boolean(message.getFlag(MODULE_ID, "undo")?.roll) && Object.keys(message.getFlag(MODULE_ID, "card")?.applied ?? {}).length > 0;
+const landed = (/** @type {any} */ message) => Boolean(message.getFlag(MODULE_ID, "undo")?.roll) && Object.keys(cardOf(message)?.applied ?? {}).length > 0;
 
 /** Whether a user may take something back: the GM alone. */
 export const mayUndo = (/** @type {any} */ user) => Boolean(user?.isGM);

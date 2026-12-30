@@ -24,7 +24,7 @@ test("a ward lasts for the scene, in a fight or out of one", { tag: ["@core.76.2
   }, hero);
   try {
     const open = () => player.evaluate(async (id) => {
-      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
       void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Forgotten Lore"), { board: true });
     }, hero);
     const board = player.locator(".sots-roll-dialog");

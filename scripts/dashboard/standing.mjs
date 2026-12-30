@@ -46,5 +46,17 @@ export function standing(scene, progress) {
   return { shown, pick, open };
 }
 
+/**
+ * Where the table stands as those see it who don't know all that is found: the beat stays the table's, and what a clue kept back opens or leaves done is still ahead.
+ * @param {any} scene
+ * @param {Progress} progress
+ * @param {{known: Progress["found"], seen: Progress["found"]}} what all that is found, and what they know of it
+ */
+export function standingSeen(scene, progress, { known, seen }) {
+  const { pick } = standing(scene, { ...progress, found: known });
+  const beat = scene.sections.at(pick)?.id;
+  return standing(scene, { ...progress, found: seen, focus: { ...progress.focus, ...(beat ? { [scene.n]: beat } : {}) } });
+}
+
 /** Every clue of some scenes, beat by beat. */
 export const cluesIn = (/** @type {any[]} */ scenes) => scenes.flatMap((x) => x.sections.flatMap((/** @type {any} */ y) => y.clues));

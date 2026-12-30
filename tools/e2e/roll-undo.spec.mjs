@@ -23,7 +23,7 @@ test("a roll's points go back where they came from, once", async ({ gm, player }
   const pool = (/** @type {string} */ name) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.getName(n).system.pool, [ids.actors.hero, name]);
   const spite = () => gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.getFlag("sots-extras", "foe").pools[0].value, ids.tokens.brute);
   const open = (/** @type {string} */ name) => player.evaluate(async ([id, name]) => {
-    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
     void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true });
   }, [ids.actors.hero, name]);
   const last = () => gm.evaluate(() => /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.getFlag("sots-extras", "undo")?.roll)?.id);
@@ -125,7 +125,7 @@ test("a roll's points go back where they came from, once", async ({ gm, player }
     // a foe's own points: the GM's to give back, and nothing a player sees
     await aimAt(gm, ids.tokens.hero);
     await gm.evaluate(async (uuid) => {
-      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
       void rollFoeAttack({ actor: /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, name: "Club", ability: "warfare", bonus: 1, tracks: ["health"], board: true });
     }, ids.tokens.brute);
     const board = gm.locator(".sots-roll-dialog");
@@ -204,7 +204,7 @@ test("points that pay for something come back with it, until it has been used", 
     // a ward goes while nobody has drawn on it, and stays paid for once someone has
     const weave = async () => {
       await player.evaluate(async (id) => {
-        const { weaveWard } = await import(new URL("/modules/sots-extras/scripts/rules/wards.mjs", location.href).href);
+        const { weaveWard } = await import(new URL("/modules/sots-extras/scripts/rules/weave.mjs", location.href).href);
         void weaveWard(/** @type {any} */ (game).actors.get(id));
       }, ids.actors.hero);
       await go();

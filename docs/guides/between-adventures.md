@@ -7,7 +7,7 @@ of a hero's journal keeps what they gained. Use your own **Example hero**.
 
 ## Let the party rest
 
-1. Open the **Stage Manager** scene controls. Press the **GM grants** tool.
+1. Open the **Run the scene** scene controls. Press the **GM grants** tool.
 2. Pick **A rest** under **Reason**. Type `2` under **Days of rest: how many**.
 
    ![](shots/between-rest.png)
@@ -20,7 +20,7 @@ Untick **All heroes** on a row to pick who gets it.
 Everyone is whole again, gets Advancement points and shares the treasure. The
 Lifestyle they led is over, and its Repute with it.
 
-1. Open the **Stage Manager** scene controls. Press the **GM grants** tool.
+1. Open the **Run the scene** scene controls. Press the **GM grants** tool.
 2. Pick **An adventure ends** under **Reason**.
 3. Press **Another grant**. Pick **Wealth** under **What is given**. Type `4` under **Wealth: how many**.
 4. Press **Another grant**. Pick **Grudge** under **What is given**. Type `Example guild` under **Faction**. Type `2` under **Grudge: how many**.
@@ -52,7 +52,7 @@ It costs what the rules say, and nothing between the first game and the second.
 
 What lasts an adventure is ready again.
 
-1. Open the **Stage Manager** scene controls. Press the **GM grants** tool.
+1. Open the **Run the scene** scene controls. Press the **GM grants** tool.
 2. Pick **An adventure begins** under **Reason**.
 3. Press **Give**.
 

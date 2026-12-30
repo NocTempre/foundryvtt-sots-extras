@@ -62,6 +62,14 @@ test("a running fight shows who is up across the top of every seat", async ({ gm
     // a click does what the combat tracker's does: the GM's seat selects that token
     await gm.locator(`#sots-extras-carousel [data-combatant-id="${first}"] .sots-carousel-name`).click();
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (globalThis).canvas.tokens.controlled.map((/** @type {any} */ t) => t.combatant?.id))).toEqual([first]);
+    // and with any other group of the module's open, whose tools only open windows
+    for (const group of ["sotsRun", "sotsReferences", "sotsScreen"]) {
+      await gm.locator(`#scene-controls [data-control="${group}"]`).click();
+      await expect(gm.locator('#scene-controls-tools [data-tool="pointer"]:visible')).toHaveCount(0);
+      await gm.evaluate(() => /** @type {any} */ (globalThis).canvas.tokens.releaseAll());
+      await gm.locator(`#sots-extras-carousel [data-combatant-id="${first}"] .sots-carousel-name`).click();
+      await expect.poll(() => gm.evaluate(() => /** @type {any} */ (globalThis).canvas.tokens.controlled.map((/** @type {any} */ t) => t.combatant?.id)), group).toEqual([first]);
+    }
     fs.mkdirSync("aia-tmp/e2e", { recursive: true });
     await gm.screenshot({ path: "aia-tmp/shots/carousel-gm.png" });
     await player.screenshot({ path: "aia-tmp/shots/carousel-player.png" });

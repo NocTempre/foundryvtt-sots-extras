@@ -7,8 +7,10 @@
  * GM can let it stand for a player who left.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { isRolling, rollTest } from "../sheet/rolls.mjs";
+import { isRolling } from "../sheet/rolling.mjs";
+import { rollTest } from "../sheet/test-roll.mjs";
 import { isWaiting, mendable, WAITS } from "../sheet/best-thing.mjs";
+import { inTurn } from "../sheet/writes.mjs";
 import { settled } from "./options.mjs";
 
 /** @typedef {{kind: string, [key: string]: any}} Follows what a test decides: its kind, and the ids and numbers that kind needs, all fit to be stored */
@@ -63,6 +65,10 @@ export async function followTest(item, difficulty, what, options = {}) {
 export const isFollowed = (/** @type {any} */ item) => waiting.has(item.uuid);
 
 export function registerFollow() {
+  // what a followed test decides is done unless it waits: the others' help (late-help.mjs) is not for one that has
+  Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => {
+    if (message.rolls?.length && waiting.has(String(message.system?.abilityUuid ?? ""))) message.updateSource({ [`flags.${MODULE_ID}.followed`]: true });
+  });
   Hooks.on("createChatMessage", (/** @type {any} */ message, /** @type {any} */ _options, /** @type {string} */ userId) => {
     void (async () => {
       const uuid = String(message.system?.abilityUuid ?? "");
@@ -71,8 +77,13 @@ export function registerFollow() {
       waiting.delete(uuid);
       if (typeof message.system?.difficulty?.base !== "number") return;
       await settled(message);
-      if (mendable(message)) await message.setFlag(MODULE_ID, WAITS, { ...what, done: false });
-      else await decide(message, what);
+      // a best thing in life already on its way to this card is counted first
+      const waits = await inTurn(message, async () => {
+        if (!mendable(message)) return false;
+        await message.setFlag(MODULE_ID, WAITS, { ...what, done: false });
+        return true;
+      });
+      if (!waits) await decide(message, what);
     })();
   });
   // whoever used a best thing on it, or let it stand, does what it decides

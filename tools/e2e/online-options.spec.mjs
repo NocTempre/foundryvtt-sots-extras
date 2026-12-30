@@ -24,7 +24,7 @@ test("the optional rules of the online articles", async ({ gm, player }, info) =
   };
   const dialog = player.locator(".sots-roll-dialog");
   const board = (/** @type {string} */ ability) => player.evaluate(async ([id, name]) => {
-    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
     void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true });
   }, /** @type {const} */ ([ids.actors.hero, ability]));
   const lastRoll = () => player.evaluate(() => {

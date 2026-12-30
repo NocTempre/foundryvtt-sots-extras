@@ -27,7 +27,7 @@ test("points add dice, cold and poor sight cost, and the larger scar stands", { 
   const dialog = player.locator(".sots-roll-dialog").last();
   const ask = async (/** @type {string} */ ability) => {
     void player.evaluate(async ([id, name]) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true });
     }, /** @type {const} */ ([ids.actors.hero, ability]));
     await expect(dialog.locator("[name=final]")).toBeVisible();
@@ -70,7 +70,7 @@ test("points add dice, cold and poor sight cost, and the larger scar stands", { 
     const hazard = async (/** @type {string} */ what, /** @type {() => Promise<void>} */ fill = () => Promise.resolve()) => {
       await expect(board).toHaveCount(0);
       await gm.evaluate(() => {
-        /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+        /** @type {any} */ (globalThis).ui.controls.controls.sotsRun.tools.hazards.onChange(new Event("x"));
       });
       await board.locator("[name=what]").selectOption(what);
       await fill();

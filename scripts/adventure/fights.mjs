@@ -10,6 +10,7 @@ import { fieldsOf } from "../importer/keep.mjs";
 import { bookIn } from "../importer/scope.mjs";
 import { MANY, WAITS } from "../rules/muster-math.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { againOn, broughtAgain } from "./fight-kept.mjs";
 import { scenesOf } from "./scenes.mjs";
 import { placesOn, writePeople } from "./who.mjs";
 import { words } from "../text.mjs";
@@ -35,10 +36,11 @@ export async function writeFights(book, journal, typed, skip, keeper) {
   for (const { n, fights = [] } of typed) {
     const scene = scenes.get(n);
     if (!scene || !fights.length || skip.has(`scene:${n}`)) continue;
+    const again = againOn(scene);
     const made = new Set(/** @type {string[]} */ scene.getFlag(MODULE_ID, "fights"));
     for (const fight of fights) {
       const id = `${book}.fight.${fight.key}`;
-      if (made.has(id)) {
+      if (made.has(id) && !again.has(id)) {
         const combat = /** @type {any} */ (game.combats?.find((/** @type {any} */ c) => stampOf(c).id === id));
         // one under way is the table's
         if (!combat || combat.started) continue;
@@ -67,6 +69,7 @@ export async function writeFights(book, journal, typed, skip, keeper) {
       made.add(id);
       await scene.setFlag(MODULE_ID, "fights", [...made]);
     }
+    await broughtAgain(scene);
   }
   // the scenes' other people, once the fights have placed theirs
   await writePeople(typed.flatMap(({ n, cast = [], foes = [] }) => (scenes.get(n) && !skip.has(`scene:${n}`) ? [{ scene: scenes.get(n), cast, foes }] : [])));

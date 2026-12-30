@@ -21,7 +21,9 @@ const stage = (/** @type {Page} */ gm) => gm.evaluate(async ([name, book]) => {
   const sections = [[beat("a", ["k1", "k2"]), beat("b", [])], [beat("c", [])]];
   const scenes = await d.Scene.createDocuments(sections.map((x, i) => ({ name: `${name} ${i + 1}`, navigation: false, tokenVision: false, flags: { "sots-extras": { adventure: { journal: journal.id, book, n: i + 1, sections: x, outs: [], ins: [], kind: "" } } } })));
   const clues = await d.Item.createDocuments(["k1", "k2"].map((key) => ({ name: `${name} ${key}`, type: "sots-extras.clue", system: { book, key, scene: 1, text: "Made up." } })));
-  return { scenes: scenes.map((/** @type {any} */ s) => s.id), clues: clues.map((/** @type {any} */ c) => c.id) };
+  // made together, they come back in any order
+  const inOrder = (/** @type {any[]} */ docs) => docs.toSorted((x, y) => x.name.localeCompare(y.name)).map((x) => x.id);
+  return { scenes: inOrder(scenes), clues: inOrder(clues) };
 }, /** @type {const} */ ([NAME, BOOK]));
 
 /** @typedef {Awaited<ReturnType<typeof stage>>} Ids */

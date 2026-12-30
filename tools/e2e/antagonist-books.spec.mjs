@@ -42,7 +42,8 @@ test("a book taken out goes whole, worked on or not, and one is taken out at a t
     await gm.evaluate(async ([name, book, was]) => {
       const { stampBook } = await import(new URL("/modules/sots-extras/scripts/importer/take-out.mjs", location.href).href);
       const flags = (/** @type {string} */ key) => ({ "sots-extras": { import: { id: `${book}.${key}`, book } } });
-      const [, worked] = await /** @type {any} */ (foundry).documents.JournalEntry.createDocuments(["one", "two"].map((key) => ({ name: `${name} ${key}`, flags: flags(key) })));
+      const made = await /** @type {any} */ (foundry).documents.JournalEntry.createDocuments(["one", "two"].map((key) => ({ name: `${name} ${key}`, flags: flags(key) })));
+      const worked = made.find((/** @type {any} */ j) => j.name === `${name} two`);
       await stampBook(book, new Set());
       await worked.createEmbeddedDocuments("JournalEntryPage", [{ name: "The GM's own", type: "text" }]);
       // an older version took it out in part

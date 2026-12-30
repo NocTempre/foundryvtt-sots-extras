@@ -172,3 +172,8 @@ void test("nothing is exported that nothing names", () => {
 void test("a live test walks a list with each() of tools/e2e/fixtures.mjs, which waits for the list; Playwright's all() does not", () => {
   assert.deepEqual(filesIn("tools/e2e", ".spec.mjs").filter((f) => read(f).includes(".all()")), []);
 });
+
+void test("documents a live test makes together are told by a name or an actor, never by their place: Foundry gives them back in any order", () => {
+  // one alone has no other place: `const [it] = await …([{ … }])`
+  assert.deepEqual(filesIn("tools/e2e", ".mjs").flatMap((f) => [...read(f).matchAll(/const \[(?<names>[^\]=]*,[^\]=]*)\] = await [^;]*?create(?:Embedded)?Documents\([^;]*;/gu)].filter(([said]) => !said.includes(".toSorted(")).map(({ groups }) => `${f}: ${groups?.names}`)), []);
+});

@@ -23,6 +23,7 @@
       <i class="sots-importer-dot"></i>
       <b>{{label}}</b>
       <span>{{says}}</span>
+      {{#if heroes}}<button type="button" data-action="heroes" data-source="{{id}}">{{localize "SOTS-EXTRAS.Import.Run.OpenHeroes"}}</button>{{/if}}
       {{#if again}}<button type="button" data-action="goOn" data-source="{{id}}">{{localize "SOTS-EXTRAS.Import.Run.Again"}}</button>{{/if}}
     </li>
     {{/each}}

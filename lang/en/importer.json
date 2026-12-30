@@ -304,6 +304,10 @@
         "NotStarted": "Not started",
         "Halfway": "Stopped partway",
         "Part": "Stopped, {n} brought in",
+        "NeedsPdf": "{so}. To go on, add its PDF on the Books page.",
+        "HeroesWait": "{so}. The ready-made heroes wait in a compendium.",
+        "OpenHeroes": "Open the heroes",
+        "Locked": "The compendium “{name}” is locked. Unlock it, then try again: it goes on where it was.",
         "NoPdf": "Skipped, it needs your PDF",
         "NoAnswer": "The site did not answer. Nothing was changed.",
         "Broke": "It stopped on an error. What came in before it stays; the console says more."

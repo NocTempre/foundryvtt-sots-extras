@@ -200,6 +200,52 @@ test("a book whose PDF is gone stays in the report as one that needs it", { tag:
   }
 });
 
+test("a book cut short keeps its place while its PDF is not at hand", { tag: ["@antagonist.pause-heroes.11"] }, async ({ gm }) => {
+  const was = await report(gm);
+  await putReport(gm, { at: Date.now(), sources: [{ id: "check", label: "Check", state: "wait", n: 3, why: "", done: ["one", "two"] }], kept: [], left: [] });
+  try {
+    const app = await openImporter(gm);
+    await app.locator("[data-action=tab][data-tab=report]").click();
+    await app.locator(".sots-importer-progress [data-action=goOn]").click();
+    await expect(app.locator(".sots-importer-source[data-source=check]")).toContainText("Stopped, 3 brought in. To go on, add its PDF on the Books page.");
+    await expect(app.locator(".sots-importer-progress [data-action=goOn]")).toBeEnabled();
+    expect((await report(gm)).sources).toMatchObject([{ id: "check", state: "wait", n: 3, done: ["one", "two"] }]);
+  } finally {
+    await shutImporter(gm);
+    await putReport(gm, was);
+  }
+});
+
+test("a locked compendium is named, and the import keeps its place", { tag: ["@antagonist.pause-heroes.9"] }, async ({ gm }) => {
+  const was = await report(gm);
+  await putReport(gm, { at: Date.now(), sources: [{ id: SITE, label: "Check", state: "wait", n: 1, why: "", done: ["one"] }], kept: [], left: [] });
+  const label = "sots-extras locked heroes";
+  const drop = () => gm.evaluate(async (name) => {
+    for (const p of /** @type {any} */ (game).packs.filter((/** @type {any} */ x) => x.title === name)) {
+      await p.configure({ locked: false });
+      await p.deleteCompendium();
+    }
+  }, label);
+  try {
+    await gm.evaluate(async ([name, title]) => {
+      const pack = await /** @type {any} */ (foundry).documents.collections.CompendiumCollection.createCompendium({ type: "Actor", label: title, name });
+      await pack.configure({ locked: true });
+    }, [`sots-${SITE}-heroes`, label]);
+    const app = await openImporter(gm);
+    await app.locator("[data-action=tab][data-tab=report]").click();
+    await app.locator(".sots-importer-progress [data-action=goOn]").click();
+    const row = app.locator(`.sots-importer-source[data-source=${SITE}]`);
+    await expect(row).toHaveAttribute("data-state", "failed");
+    await expect(row).toContainText(`The compendium “${label}” is locked.`);
+    await expect(row.locator("[data-action=goOn]")).toBeVisible();
+    expect((await report(gm)).sources).toMatchObject([{ id: SITE, done: ["one"] }]);
+  } finally {
+    await shutImporter(gm);
+    await drop();
+    await putReport(gm, was);
+  }
+});
+
 test("an entry that came in with something missing opens itself, not another in Inspect", { tag: ["@antagonist.import-all.1"] }, async ({ gm }) => {
   const was = await report(gm);
   const row = { source: "check", uuid: "", why: "Not found: Text" };

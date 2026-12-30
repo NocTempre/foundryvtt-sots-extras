@@ -1,0 +1,110 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A clue meant for a certain hero does not reach the hero who was dragged in, because the dragged copy is a new actor and the clue still points at nobody or at the compendium entry.",
+    "state": "holds",
+    "tried": "Read in the code: a clue names the compendium's entry by id, and whoever Foundry notes as dragged in from it is meant, whenever that was. articles.spec.mjs drags such a hero in, live; no test gives a bound clue to one."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "The link between clue and hero is held by name, so renaming the dragged-in hero cuts it.",
+    "state": "holds",
+    "tried": "Read in the code: the link is the id of the entry the hero was dragged in from, which Foundry keeps on the actor; a name plays no part."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Reloading while the import is running, without having pressed Pause, loses the place or brings entries in twice.",
+    "state": "holds",
+    "tried": "Read in the code: the place is noted once a minute, and what came in since is found again by its own id and not made twice. import-pause.spec.mjs shows a reload during a pause, live; one without a pause was not tried."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "After Stop here there is no way to go on, or going on begins at the book's first page.",
+    "state": "holds",
+    "tried": "import-pause.spec.mjs, live: after Stop here the report offers Go on, and it ends whole."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "An imported entry that the GM edits or deletes during the pause is overwritten or comes back when the import goes on.",
+    "state": "holds",
+    "tried": "import-pause.spec.mjs, live, for a changed value. Read in the code for a deleted entry: those behind the pause are not gone through again."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Importing a book again in a world made before this change puts its heroes in a second time, or moves or alters the ones being played.",
+    "state": "holds",
+    "tried": "Read in the code: an import looks for a hero in the world first, writes to that one, and makes none in the compendium beside."
+  },
+  {
+    "n": 7,
+    "kind": "misread",
+    "case": "The finished report does not say that the heroes are in a compendium, so the GM looks in the Actors list, finds none, and takes the import for broken.",
+    "state": "flaw",
+    "test": "tools/e2e/import-pause.spec.mjs",
+    "failed": "Not run before the fix: the test servers can't be reached from where it was written. The live picture of the report says \"26 brought in\" and nothing of the heroes; only the guide said where they wait."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Players can see or open the heroes' compendium, or its entries, before the GM opens it; or cannot after the GM does.",
+    "state": "holds",
+    "tried": "Read in the code: the compendium is made for the GM alone, and a later import never touches who may open it. Not tried from a player's seat."
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "A hero deleted from or edited in the compendium by the GM is restored or overwritten when the book is imported again or an interrupted import goes on.",
+    "state": "flaw",
+    "test": "tools/e2e/integration/import-all.spec.mjs",
+    "failed": "Not run before the fix: the test servers can't be reached from where it was written. By the code, a compendium the GM had locked ended the import with \"It stopped on an error\", and the place it was at was forgotten. That a hero changed by hand there is kept holds: a compendium's heroes are written by the same rule as the world's."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "With several books chosen, a reload or Stop in the second book forgets the waiting third book or runs the finished first one again.",
+    "state": "holds",
+    "tried": "Read in the code: the report keeps each source's state; Go on takes those that wait or were cut short, in their order, and leaves those done with their count. Not tried with three books."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "After a reload the PDF is no longer at hand, and Go on fails without a word, hangs, or accepts the wrong file.",
+    "state": "flaw",
+    "test": "tools/e2e/integration/import-all.spec.mjs",
+    "failed": "Not run before the fix: the test servers can't be reached from where it was written. By the code, Go on without the PDF turned the book to \"Skipped, it needs your PDF\", and with the PDF added there was nothing left to go on with. A wrong file is named as it is added, and holds."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Pausing and resuming quickly, or closing the importer while it runs or is paused, starts two imports or leaves one that cannot be reached.",
+    "state": "holds",
+    "tried": "Read in the code: the import runs outside the window, a second cannot start while one runs, and Resume is there only while it waits."
+  },
+  {
+    "n": 13,
+    "kind": "misread",
+    "case": "Between pressing Pause and the pause taking hold, nothing tells the GM the press was heard, so they press again or reload.",
+    "state": "holds",
+    "tried": "Read in the code and the template: once Pause is pressed its button stays off until the pause takes hold, so a second press does nothing."
+  },
+  {
+    "n": 14,
+    "kind": "misread",
+    "case": "Stop here beside Resume reads as final or as an undo: the GM fears losing the place and never presses it, or presses it believing the half-imported book is taken out.",
+    "state": "holds",
+    "tried": "import-pause.spec.mjs, live: the line says \"Stopped. What came in stays.\", with Go on beside it; the book's dot stays half full and its row says how many came in."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Dragging the same hero in twice, or deleting the first copy and dragging again, sends the bound clue to the wrong copy or to a deleted actor.",
+    "state": "holds",
+    "tried": "Read in the code: every world hero dragged in from that entry is meant, so whichever copy is played gets the clue, and one deleted is not looked for."
+  }
+]

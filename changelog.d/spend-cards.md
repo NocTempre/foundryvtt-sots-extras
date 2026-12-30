@@ -1,0 +1,1 @@
+The chat card of a plain spend says who spent how many points of which ability, cards already in the chat too, and what the points do; where nobody has said, the player has a line on the card to type it.

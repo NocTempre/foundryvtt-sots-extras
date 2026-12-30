@@ -1,1 +1,0 @@
-- What is Best in Life? now counts when you tick its circle on the sheet after a failed test or missed attack it would mend, a Morale test included; a player can use one on a test the GM rolled for them, and points added after the die no longer wipe out its +1.

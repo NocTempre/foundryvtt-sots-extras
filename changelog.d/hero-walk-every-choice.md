@@ -1,1 +1,0 @@
-In Making a hero every choice in a list says what it is, a player is told to ask the GM where nothing has been imported, and a page typed or imported meanwhile shows at once. A name too long for its box ends in dots.

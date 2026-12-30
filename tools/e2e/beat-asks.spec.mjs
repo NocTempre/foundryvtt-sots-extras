@@ -284,12 +284,14 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
     });
   } finally {
     await back?.();
-    await gm.evaluate(async ({ stage, active }) => {
+    await gm.evaluate(async ([{ stage, active }, people]) => {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "stage", stage);
       await g.settings.set("sots-extras", "contest", {});
+      // the heroes go first: a scene that changes ends their effects, and would write to someone gone
+      for (const x of g.actors.filter((/** @type {any} */ y) => people.includes(y.name))) await x.delete();
       if (active) await g.scenes.get(active)?.activate();
-    }, was);
+    }, /** @type {const} */ ([was, [...HEROES, FOE]]));
     for (const h of [...HEROES, FOE]) await clearMade(gm, NAME, h);
     await gm.evaluate(async (names) => {
       const [{ setTable }, { getTable }] = await Promise.all(["rules", "table-store"].map((file) => import(new URL(`/modules/sots-extras/scripts/rules/${file}.mjs`, location.href).href)));

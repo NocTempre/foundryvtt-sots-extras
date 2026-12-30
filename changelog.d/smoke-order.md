@@ -1,0 +1,1 @@
+- The smoke presses what a press has just brought up before anything else, and the newest of several alike chat cards.

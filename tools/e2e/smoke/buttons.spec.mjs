@@ -53,23 +53,31 @@ const lookAnew = (/** @type {Page} */ page) => page.evaluate(async () => {
   if (w.canvas.ready && w.ui.controls.controls.sotsScreen) await w.ui.controls.activate({ control: "sotsScreen", tool: "stage" });
 });
 
-/** The chat cards a seat still shows a while after their messages went, taken off once told: Foundry's own menu breaks on one, in every window after this. */
-const strays = (/** @type {Page} */ page) => page.evaluate(async () => {
-  const { messages } = /** @type {any} */ (game);
-  const left = () => [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#chat [data-message-id]"))].filter((el) => {
-    const id = el.dataset.messageId;
-    return !messages.has(id);
-  });
-  for (let i = 0; i < 20 && left().length; i++) {
-    await new Promise((r) => {
-      setTimeout(r, 100);
+/**
+ * The chat cards a seat still shows long after their messages went, taken off
+ * once told. Foundry folds a card away before it goes, which a window nobody
+ * sees does not draw: this one comes to the front, and what folds is done.
+ */
+const strays = async (/** @type {Page} */ page) => {
+  await page.bringToFront();
+  return page.evaluate(async () => {
+    const { messages } = /** @type {any} */ (game);
+    const left = () => [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#chat [data-message-id]"))].filter((el) => {
+      const id = el.dataset.messageId;
+      return !messages.has(id);
     });
-  }
-  return left().map((el) => {
-    el.remove();
-    return el.textContent.trim().replaceAll(/\s+/gu, " ").slice(0, 60);
+    for (let i = 0; i < 100 && left().length; i++) {
+      for (const el of left()) for (const fold of el.getAnimations()) fold.finish();
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
+    return left().map((el) => {
+      el.remove();
+      return el.textContent.trim().replaceAll(/\s+/gu, " ").slice(0, 60);
+    });
   });
-});
+};
 
 /** Empties the world and puts the module's settings at their start. */
 async function wipe(/** @type {Seats} */ { gm, player }) {
@@ -249,6 +257,7 @@ for (const [window, { open, is = [], player, fight, pursuit }] of Object.entries
               log(`made anew, since this did not go back: ${left.join(", ")}`);
               Object.assign(world, { now: await stage(seats, { fight, pursuit }) });
             }
+            await seat.page.bringToFront();
             await lookAnew(seat.page);
             await seat.page.evaluate(open, world.now.ids);
             log(`put back and opened in ${Date.now() - start} ms`);

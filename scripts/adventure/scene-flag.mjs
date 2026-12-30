@@ -4,6 +4,7 @@
  * name, and its sections list the keys of the clues found in it. Pure, so
  * the unit tests check it without Foundry.
  */
+import { print } from "../print.mjs";
 import { textOf } from "../text.mjs";
 
 /**
@@ -191,6 +192,20 @@ export function homes(scenes, key, { n, beat = "", behind = "" }, make) {
       return { ...b, clues: rest.toSpliced(rest.indexOf(behind) + 1, 0, key) };
     });
   });
+}
+
+/**
+ * What a change makes of what a scene holds: each list that is not as it was.
+ * The change is given a copy, so one that moves things about in a list it was
+ * handed still shows as a change.
+ * @template {Record<string, any[]>} H
+ * @param {H} held
+ * @param {(now: H) => Partial<H>} change what is left out of the answer stays
+ * @returns {Partial<H>}
+ */
+export function changedIn(held, change) {
+  const lists = Object.entries(change(structuredClone(held))).filter(([key, list]) => list !== undefined && print(list) !== print(held[key]));
+  return /** @type {Partial<H>} */ (Object.fromEntries(lists));
 }
 
 /** The title scene's number: before the book's first scene. */

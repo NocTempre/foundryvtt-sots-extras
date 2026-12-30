@@ -1167,6 +1167,8 @@
 .sots-extras [data-gear]:hover .sots-remove,
 .sots-extras [data-pool]:hover .sots-remove,
 .sots-extras [data-item-id]:hover > .sots-remove,
+.sots-extras :is(.sots-foe-form, .sots-special-link, .sots-ask-step):hover .sots-remove,
+.sots-extras :is(.sots-foe-form, .sots-special-link, .sots-ask-step):focus-within .sots-remove,
 .sots-extras [data-entry]:focus-within .sots-remove,
 .sots-extras [data-item-id]:focus-within > .sots-remove {
   visibility: visible;

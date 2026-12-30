@@ -344,9 +344,10 @@ const TELLINGS = /** @type {Partial<Record<string, [string[], string[]]>>} */ ({
   scene: [["n"], ["kind", "starts", "montage", "ins", "outs", "foes", "many", "tables"]],
   beat: [[], ["montage", "place", "name", "note", "tables", "grid", "either", "asks", "foes", "many", "apart"]],
   clue: [["text"], ["id", "finders", "general", "together", "core", "note", "gm", "after", "to", "meant", "costs"]],
-  foe: [["foe"], ["waits"]],
+  foe: [["foe", "takes"], ["waits"]],
   reveal: [[], []],
-  skip: [[], []],
+  skip: [["takes"], []],
+  text: [[], ["back"]],
   end: [[], []],
 });
 /**
@@ -367,7 +368,7 @@ const linksOk = (where, row, rows, known) => {
   names([...(row.ins ?? []), ...(row.outs ?? [])], ["scene"]);
   names(row.to ?? [], ["scene", "beat"]);
   names(row.after ? [row.after] : [], ["clue"]);
-  names(row.under ? [row.under] : [], ["beat"]);
+  names([row.under, row.back].filter(Boolean), ["beat"]);
   for (const k of [...(row.foes ?? []), ...(row.foe ? [row.foe] : [])]) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
   for (const k of (row.asks ?? []).flatMap((/** @type {any} */ a) => [a.against, ...(a.chase?.people ?? []).map((/** @type {any} */ p) => p.who).filter((/** @type {string} */ who) => who !== "party")]).filter(Boolean)) if (!known.foe(k)) problems.push(`${where}: ${k} is no stat block`);
   for (const k of row.meant ?? []) if (!known.hero(k)) problems.push(`${where}: ${k} is no hero`);
@@ -397,6 +398,10 @@ const spotOf = (/** @type {string} */ where, /** @type {any} */ row) => {
   if (row.is !== "clue" || !(row.nth > 0)) problems.push(`${where}: only a clue stands in a beat's list, from its first line on`);
   return ["page", "under", "nth"];
 };
+/** How many paragraphs are a sidebar's or a stat block's own: prose of the scene that goes with one is told nowhere. */
+const takesOk = (/** @type {string} */ where, /** @type {any} */ row) => {
+  if (row.takes !== undefined && !isFrom(0, row.takes)) problems.push(`${where}: takes ${row.takes} paragraphs`);
+};
 /**
  * A scene, a beat, a clue or what stands between them.
  * @param {string} where
@@ -416,6 +421,7 @@ const tellingOk = (where, row, rows, known) => {
   for (const [i, ask] of (row.asks ?? []).entries()) askOk(`${where} ask ${i + 1}`, ask);
   manyOk(where, row);
   if (row.montage && !isMontage(row.montage)) problems.push(`${where}: ${row.montage} is no kind of montage`);
+  takesOk(where, row);
   if (row.is === "clue" && !row.general && !row.finders?.length) problems.push(`${where}: a clue nobody finds`);
   for (const op of [row.kind, row.starts, row.name, row.note, row.text, ...(row.gm ?? [])]) if (op) ownOk(where, op, TEXT);
   findersOk(where, row);
@@ -729,7 +735,8 @@ const artOk = (/** @type {Entry} */ { at, e, reg, rowsOf }) => {
 const adventureOk = (/** @type {Entry} */ { at, where, e, reg, rowsOf }) => {
   only(at, e, ["kind", "page", "flow", "rows"], ["wild", "rewards", "maps", "boxes"]);
   for (const box of e.boxes ?? []) only(`${at} box`, box, ["page", ...BOX]);
-  only(`${at} flow`, e.flow, FLOW, ["left", "right", "omit", "breaks", "joins"]);
+  only(`${at} flow`, e.flow, FLOW, ["left", "right", "omit", "breaks", "joins", "asides"]);
+  for (const box of e.flow.asides ?? []) only(`${at} aside`, box, ["page", ...BOX]);
   for (const spot of [...(e.flow.breaks ?? []), ...(e.flow.joins ?? [])]) only(`${at} break`, spot, ["page", "x", "y"]);
   knownOk(at, e.wild ?? []);
   /** @type {Known} */

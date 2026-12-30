@@ -1,0 +1,1 @@
+A scene's notes keep the book's text that stands after a sidebar or a stat block, endings printed in a sidebar or under Conclusion are parts of their scenes, and the import names a sidebar that takes text it should not; import an adventure again to get them.

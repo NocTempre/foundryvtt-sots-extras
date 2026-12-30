@@ -4,7 +4,7 @@
  * would: its number for the page. Pure, so the unit tests check it without Foundry.
  */
 import { readerOf } from "./article.mjs";
-import { typedScenes } from "./clues.mjs";
+import { overrun, typedScenes } from "./clues.mjs";
 import { rewardsFrom } from "./parts.mjs";
 
 /** @typedef {import("./article.mjs").WebOp} WebOp */
@@ -14,7 +14,7 @@ import { rewardsFrom } from "./parts.mjs";
 /** @typedef {import("./parts.mjs").RewardRow & {block: number}} RewardRow */
 /** @typedef {{key: string, text: [number, number], omit?: number[], rows: StoryRow[], people?: PersonRow[], away?: AwayRow[], rewards?: RewardRow[]}} Adventure text: the first and last block that is told of it; omit: those that only say which scenes lead where, which the rows say */
 /** @typedef {{key: string, scene: number, name: string, biography: string}} Person */
-/** @typedef {{blocks: import("./adventure.mjs").Block[], scenes: import("./clues.mjs").TypedScene[], people: Person[], away: {key: string, of: string, name: string}[], rewards: ReturnType<typeof rewardsFrom>, unread: string[]}} Story unread: the rows nothing was found for */
+/** @typedef {{blocks: import("./adventure.mjs").Block[], scenes: import("./clues.mjs").TypedScene[], people: Person[], away: {key: string, of: string, name: string}[], rewards: ReturnType<typeof rewardsFrom>, unread: string[]}} Story unread: the rows nothing was found for, and the sidebars and stat blocks that run on */
 
 /** The level of a heading within a chapter. */
 const UNDER = 3;
@@ -48,5 +48,5 @@ export function storyAt({ text: [from, to], omit = [], rows, people = [], away =
   });
   const named = away.map(({ key, block, of, name }) => ({ key, of, name: String(readerOf(all, { block })(name) ?? "") }));
   const given = rewards.flatMap(({ block, ...row }) => rewardsFrom([row], (op) => readerOf(all, { block })(/** @type {WebOp} */ (op))));
-  return { blocks, scenes, people: read, away: named, rewards: given, unread: [...rows.filter((r) => r.block < from || r.block > to), ...read.filter((p) => !p.name || !p.biography), ...named.filter((f) => !f.name)].map((r) => r.key) };
+  return { blocks, scenes, people: read, away: named, rewards: given, unread: [...rows.filter((r) => r.block < from || r.block > to), ...read.filter((p) => !p.name || !p.biography), ...named.filter((f) => !f.name)].map((r) => r.key).concat(overrun(blocks, rows.map(placed))) };
 }

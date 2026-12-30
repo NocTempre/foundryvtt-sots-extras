@@ -93,3 +93,72 @@ test("the player whose hero has the turn passes it to another", { tag: ["@core.6
     }, /** @type {const} */ ([ONE, TWO, combat]));
   }
 });
+
+test("the one who has the turn is taken out of the fight: the GM passes it on from their card, once", async ({ gm, player }) => {
+  const names = ["one", "two", "three"].map((x) => `sots-extras initiative left ${x}`);
+  /** @type {string|null} */
+  let combat = null;
+  const card = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#chat .chat-message", { has: page.locator(".sots-pass-card") }).last();
+  const now = () => gm.evaluate((id) => {
+    const c = /** @type {any} */ (game).combats.get(id);
+    const passes = /** @type {any} */ (game).messages.filter((/** @type {any} */ m) => m.getFlag("sots-extras", "pass")?.combat === id).length;
+    return { up: c.combatant?.name ?? null, left: c.combatants.filter((/** @type {any} */ x) => x.system.passingTurnsRemaining > 0).map((/** @type {any} */ x) => x.name), passes };
+  }, combat);
+  try {
+    combat = await gm.evaluate(async (all) => {
+      const { giveTurn } = await import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href);
+      const g = /** @type {any} */ (game);
+      const actors = [];
+      for (const name of all) actors.push(await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "npc", ownership: { default: 3 } }));
+      const c = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ active: true });
+      await c.createEmbeddedDocuments("Combatant", actors.map((a) => ({ actorId: a.id })));
+      await c.startCombat();
+      // the card that opens the fight first, so that the turn's own comes after it
+      for (let i = 0; i < 20 && !g.messages.some((/** @type {any} */ m) => m.getFlag("sots-extras", "pass")?.combat === c.id); i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
+      // the first of the three by name: the next one slides into its place in the order
+      await giveTurn(c, c.combatants.find((/** @type {any} */ x) => x.actorId === actors[0].id).id);
+      return c.id;
+    }, names);
+    for (const page of [gm, player]) {
+      await page.evaluate(() => {
+        const { sidebar } = /** @type {any} */ (globalThis).ui;
+        sidebar.changeTab("chat", "primary");
+        sidebar.expand();
+      });
+      await expect(card(page)).toContainText(names[0]);
+      for (const name of names.slice(1)) await expect(card(page).locator("[data-sots-pass]", { hasText: name })).toBeEnabled();
+    }
+    const { passes } = await now();
+    const id = await card(gm).getAttribute("data-message-id");
+    await gm.evaluate(async ([fight, name]) => {
+      await /** @type {any} */ (game).combats.get(fight).combatants.find((/** @type {any} */ x) => x.name === name).delete();
+    }, /** @type {const} */ ([combat, names[0]]));
+
+    // nobody of the players has that turn any more, though they own them all: it is the GM's to pass on
+    const old = (/** @type {import("@playwright/test").Page} */ page) => page.locator(`#chat [data-message-id="${id}"] [data-sots-pass]`);
+    await expect(old(player).first()).toBeDisabled();
+    await expect(old(gm).filter({ hasText: names[2] })).toBeEnabled();
+    await gm.screenshot({ path: "aia-tmp/shots/turn-card-left.png" });
+    await old(gm).filter({ hasText: names[2] }).click();
+    await expect.poll(now).toEqual({ up: names[2], left: [names[1]], passes: passes + 1 });
+    await expect(card(gm)).toContainText(names[2]);
+    // spent, like any card whose turn is over
+    for (const page of [gm, player]) for (const name of names.slice(1)) await expect(old(page).filter({ hasText: name })).toBeDisabled();
+    await expect(card(gm).locator("[data-sots-pass]")).toHaveText([names[1]]);
+  } finally {
+    await gm.evaluate(async ([all, id]) => {
+      const g = /** @type {any} */ (game);
+      if (id) await g.combats.get(id)?.delete();
+      // a card deleted while another seat still slides it in breaks core's notification
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
+      for (const m of g.messages.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "pass")?.combat === id)) await m.delete();
+      for (const a of g.actors.filter((/** @type {any} */ x) => all.includes(x.name))) await a.delete();
+    }, /** @type {const} */ ([names, combat]));
+  }
+});

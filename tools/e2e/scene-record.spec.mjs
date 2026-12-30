@@ -73,13 +73,13 @@ test("two quick changes to a scene both stay, and a clue has one home", async ({
     await atOnce(gm, ids, ["k1Loose"]);
     expect(await seen(gm, ids)).toEqual({ beats: [["First:", "Second:k2"], ["Third:"]], clues: [[null, null], [1, 1]] });
 
-    // a clue a path needs goes with its place in the scene and the need
+    // a clue a path needs goes with its place in the scene, and so does the path that needed nothing else: it would stand open
     await atOnce(gm, ids, ["path"]);
     const gone = atOnce(gm, ids, ["k2Gone"]);
     await gm.locator(".sots-roll-dialog button[data-action=yes]").click();
     await gone;
     expect((await seen(gm, ids)).beats).toEqual([["First:", "Second:"], ["Third:"]]);
-    expect(await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure").ways.map((/** @type {any} */ w) => w.needs), ids.scenes[0])).toEqual([[]]);
+    expect(await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure").ways.map((/** @type {any} */ w) => w.needs), ids.scenes[0])).toEqual([]);
   } finally {
     await gm.evaluate(async ([name, book]) => {
       const g = /** @type {any} */ (game);

@@ -281,7 +281,7 @@ async function writeArt(job, key, entry) {
   const blob = USES.includes(use) ? await pictureOf(job, entry) : null;
   if (!blob) return { name: key, misses: ["picture"] };
   const path = await upload(`${reg.book.id}-${key}.webp`, blob, "image/webp");
-  await addToLibrary({ path, book: reg.book.id, label: reg.book.label, use });
+  job.unlisted.push({ path, book: reg.book.id, label: reg.book.label, use });
   // a picture's text, read off its page, goes with it on the stage
   const caption = await captionOf(job, entry);
   art.push(artOf(key, entry, path, caption));
@@ -429,7 +429,9 @@ const isIn = async (job, key, entry) => entry.kind !== "readaloud" && (entry.kin
 export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper(), { step = () => Promise.resolve(true), before = new Set() } = {}) {
   let worked = await workedOn(reg.book.id, keeper.asLeft);
   /** @type {Job} */
-  const job = { reg, pdf, pages: new Map(), art: [], lines: [], skip, keeper };
+  const job = { reg, pdf, pages: new Map(), art: [], unlisted: [], lines: [], skip, keeper };
+  // the whole list is saved each time, so once for many pictures
+  const listArt = () => addToLibrary(...job.unlisted.splice(0));
   /** @type {Result[]} */
   const results = [];
   const rank = (/** @type {Entry} */ e) => (ORDER.indexOf(e.kind) + ORDER.length + 1) % (ORDER.length + 1);
@@ -438,17 +440,26 @@ export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper
   const so = {
     done: [],
     results,
-    settle: () => stampBook(reg.book.id, worked),
+    settle: async () => {
+      await listArt();
+      await stampBook(reg.book.id, worked);
+    },
     again: async () => {
       keeper.asLeft.clear();
       worked = await workedOn(reg.book.id, keeper.asLeft);
     },
   };
-  for (const [i, [key, entry]] of entries.entries()) {
-    if (!(await step(entry.kind, i / entries.length, so))) break;
-    if (skip.has(key)) results.push(...(await keepEntry(job, key, entry)));
-    else if (!before.has(key) || !(await isIn(job, key, entry))) results.push(...[await writeEntry(job, key, entry)].flat());
-    so.done.push(key);
+  try {
+    for (const [i, [key, entry]] of entries.entries()) {
+      if (!(await step(entry.kind, i / entries.length, so))) break;
+      if (entry.kind !== "art") await listArt();
+      if (skip.has(key)) results.push(...(await keepEntry(job, key, entry)));
+      else if (!before.has(key) || !(await isIn(job, key, entry))) results.push(...[await writeEntry(job, key, entry)].flat());
+      so.done.push(key);
+    }
+  } finally {
+    // what was taken before a fault is in the world too
+    await listArt();
   }
   results.push(...(await writeGallery(job)));
   await noteImport(reg, worked, job.art.length);

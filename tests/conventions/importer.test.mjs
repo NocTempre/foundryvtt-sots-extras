@@ -65,7 +65,7 @@ const MAKERS = {
   "bring-in.mjs": ["JournalEntry", "JournalEntryPage", "TableResult", "RollTable"], // one table or page a person pasted
   "fights.mjs": ["Token", "Combat", "Combatant"], // nothing links to a fight by its id
   "foe-window.mjs": ["Actor"], // one foe a person pasted
-  "makers.mjs": ["Item", "Item"], // a hero's own things, one by one
+  "makers.mjs": ["Item", "Item"], // a hero's own things
   "official-hero.mjs": ["Item"], // a character sheet read into a hero
   "stand-in.mjs": ["Item"], // a foe's own things
   "take-out.mjs": ["ChatMessage"],

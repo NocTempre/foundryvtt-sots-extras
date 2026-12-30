@@ -21,7 +21,7 @@ const t = words("Import");
 /** @typedef {{schema: string, pdfjs: string, book: {id: string, label: string, short?: string, folio?: number, pages: number, probe: any, print?: string}, layouts?: Record<string, Layout>, entries: Record<string, Entry>}} Register */
 /** @typedef {{reg: Register, pdf: any, pages: Map<number, import("./register.mjs").Run[]>, wordsOnly?: boolean}} Reading a book being read; pages: the runs of each page read so far; wordsOnly: its pictures are not looked at */
 /** @typedef {{reg: Source, keeper: Keeper, art?: Art[]}} Writing what a source is written with; art: the pictures taken so far */
-/** @typedef {Reading & {keeper: Keeper, art: Art[], lines: Line[], skip: Set<string>}} Job an import under way; lines: what is read aloud; skip: the entries the GM left unchecked */
+/** @typedef {Reading & {keeper: Keeper, art: Art[], unlisted: import("../sheet/art.mjs").Imported[], lines: Line[], skip: Set<string>}} Job an import under way; unlisted: the pictures taken that the picker's list has not got yet; lines: what is read aloud; skip: the entries the GM left unchecked */
 
 /**
  * Names the book a PDF is, or says why it cannot.

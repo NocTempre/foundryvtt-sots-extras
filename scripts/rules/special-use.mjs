@@ -11,7 +11,7 @@ import { ability } from "../sheet/abilities.mjs";
 import { attackOf, isAbilityItem, isSpecial } from "../sheet/ability-item.mjs";
 import { boardAsked } from "../sheet/board.mjs";
 import { boardHead, pointsRow, stackField } from "../sheet/board-parts.mjs";
-import { actorOf, current } from "../sheet/tracks.mjs";
+import { actorOf, current, heal } from "../sheet/tracks.mjs";
 import { attackTotal, cardOf, noteCard, targetsNow } from "../sheet/card-store.mjs";
 import { hitTargets, mayStandIn } from "../sheet/card-hits.mjs";
 import { standIn } from "../sheet/stand-in.mjs";
@@ -116,19 +116,6 @@ function blowAt(/** @type {any} */ actor, /** @type {any} */ who) {
   return null;
 }
 
-/** A track as it stands, and where its value is kept. */
-function trackOf(/** @type {any} */ actor, /** @type {Track} */ track) {
-  const { item, value } = current(actor, track);
-  return item ? { value, max: int(item.system.rating), doc: item, path: "system.pool" } : { value, max: int(actor.system.resources?.[track]?.max), doc: actor, path: `system.resources.${track}.value` };
-}
-
-/** Raises a track, no higher than its most. */
-async function raise(/** @type {any} */ actor, /** @type {Track} */ track, /** @type {number} */ n) {
-  const now = trackOf(actor, track);
-  const next = Math.min(Math.max(now.max, now.value), now.value + n);
-  return next === now.value ? { n: 0, changes: [] } : { n: next - now.value, changes: await change(now.doc, { [now.path]: next }) };
-}
-
 /** Adds points to one of a foe's pools, and says what its Undo takes back: those points, whatever else the pool has done since. */
 const addTo = (/** @type {any} */ actor, /** @type {string} */ id, /** @type {number} */ n) => inTurn(actor, async () => {
   const pools = actor.getFlag(MODULE_ID, "foe")?.pools;
@@ -163,7 +150,7 @@ const pickedRow = (/** @type {Does[]} */ rows) => rows.find((r) => whomOf(r.stat
 function standsAt(/** @type {any} */ who, /** @type {string} */ stat) {
   if (aims(stat) || stat === "guard" || lentOf(stat)) return "";
   const malus = stat === "giveMalus" ? malusOf(who) : null;
-  const now = stat === "giveMalus" ? malus : trackOf(who, TRACK[stat]);
+  const now = stat === "giveMalus" ? malus : current(who, TRACK[stat]);
   return now ? ` (${t("Stands", { what: stat === "giveMalus" ? (malus?.name ?? "") : t(`Track.${TRACK[stat]}`), n: now.value, max: now.max })})` : "";
 }
 
@@ -394,7 +381,7 @@ async function give(/** @type {Use} */ { item, whom, times, changes, made, lines
   }
   const malus = r.stat === "giveMalus";
   const n = int(r.n) * times;
-  const up = malus ? await refill(whom, n) : await raise(whom, TRACK[r.stat], n);
+  const up = malus ? await refill(whom, n) : await heal(whom, TRACK[r.stat], n);
   changes.push(...up.changes);
   lines.push(t("Gave", { name: whom.name, n: up.n, what: malus ? (malusOf(whom)?.name ?? "") : t(`Track.${TRACK[r.stat]}`) }));
 }
@@ -538,7 +525,7 @@ const everyFoe = () => new Set([...(game.actors ?? []), ...[...(game.scenes ?? [
  */
 async function moved(lasts, combat) {
   const foes = combat ? new Set(combat.combatants.map((/** @type {any} */ c) => c.actor).filter((/** @type {any} */ a) => a?.type === "npc")) : everyFoe();
-  const stood = (/** @type {any} */ actor) => ({ health: trackOf(actor, "health").value, morale: trackOf(actor, "morale").value });
+  const stood = (/** @type {any} */ actor) => ({ health: current(actor, "health").value, morale: current(actor, "morale").value });
   // a token with no number of its own shows its sidebar entry's, and has healed once that has
   const was = new Map([...foes].map((actor) => [actor, stood(actor)]));
   for (const actor of foes) {
@@ -555,7 +542,7 @@ async function moved(lasts, combat) {
     for (const { item, rows } of standingOn(actor)) {
       for (const r of rows) {
         if (r.lasts !== when || !r.n || lacksTrack(actor, TRACK[r.stat]) || now[TRACK[r.stat]] !== was.get(actor)?.[TRACK[r.stat]]) continue;
-        const up = await raise(actor, TRACK[r.stat], r.n);
+        const up = await heal(actor, TRACK[r.stat], r.n);
         if (up.n) await tell(actor, `<p>${esc(t("Regained", { name: seenName(actor), special: item.name, n: up.n, track: t(`Track.${TRACK[r.stat]}`) }))}</p>`, { changes: up.changes, gm: String(actor.name) });
       }
     }

@@ -15,6 +15,7 @@ import { addButton, onCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { seenName } from "./sides.mjs";
+import { trackItem } from "../sheet/tracks.mjs";
 
 /** @typedef {import("./harm-math.mjs").Harm} Harm */
 /** @typedef {{formula: string, left: number|null, track: "health"|"morale", bare: boolean, test?: import("./called-test.mjs").Called}} Goes test: what each round asks for in place of damage; left: rounds still to come, null until it is ended; bare: Armor and Grit do nothing against it */
@@ -75,7 +76,7 @@ const rounds = (/** @type {any} */ actor) => inTurn(actor, async () => {
 function wakeButton(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
   const flag = message.getFlag(MODULE_ID, "wakes");
   const actor = flag ? /** @type {any} */ (foundry.utils.fromUuidSync(String(flag.on), { strict: false })) : null;
-  const morale = actor?.items?.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "morale");
+  const morale = trackItem(actor, "morale");
   if (!morale?.isOwner) return;
   const button = document.createElement("button");
   button.type = "button";

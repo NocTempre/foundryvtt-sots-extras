@@ -40,6 +40,7 @@ import { whole } from "../numbers.mjs";
 import { sheetOf } from "./homes.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "./parts.mjs";
+import { trackItem } from "./tracks.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -209,7 +210,7 @@ async function sorceryStep(hero, lines) {
   const row = (/** @type {any} */ s, /** @type {number} */ i) => picks({ name: `sphere.${s?.id ?? `new${i}`}`, label: t("Pick.sphere"), tip: boxTip("sphere"), list, uuid: s?.uuid, own: s?.name });
   const sorcery = sorceryOf(hero);
   const picked = sorcery ? pickedTracks(sorcery) : [];
-  const hurts = sorcery && { name: "hurts", label: t("Pick.hurts"), tip: boxTip("hurts"), now: boxTip("hurts"), options: [{ id: OFF, name: t("None"), tip: boxTip("hurts"), on: picked.length !== 1 }, ...TRACKS.map(({ key, name }) => ({ id: key, name, tip: abilityTip(hero.items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === key)), on: picked.length === 1 && picked[0] === key }))] };
+  const hurts = sorcery && { name: "hurts", label: t("Pick.hurts"), tip: boxTip("hurts"), now: boxTip("hurts"), options: [{ id: OFF, name: t("None"), tip: boxTip("hurts"), on: picked.length !== 1 }, ...TRACKS.map(({ key, name }) => ({ id: key, name, tip: abilityTip(trackItem(hero, key)), on: picked.length === 1 && picked[0] === key }))] };
   const learned = ranks || sheet.learned ? [picks({ name: "learned", label: t("Pick.learned"), tip: boxTip("learned"), list: namesOf("sorcerySources"), own: String(sheet.learned ?? "") })] : [];
   const blank = Array.from({ length: Math.max(0, Number(countsOf(hero).spheres.of) - has.length) }, (_, i) => row(null, i));
   return { lines, note: needs, picks: [...(hurts && ranks ? [hurts] : []), ...learned, ...has.map(row), ...blank] };

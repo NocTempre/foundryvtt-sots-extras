@@ -24,6 +24,7 @@ import { opensSorcery, pickedTracks } from "../rules/sorcery-track.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
+import { trackItem } from "./tracks.mjs";
 
 const rating = (/** @type {any} */ i) => Number(i?.system.rating) || 0;
 const label = words("Homes.Build");
@@ -197,7 +198,7 @@ export function factsOf(actor) {
     sorcery: { ranks: sorceryRanks(actor), both: opensOf(actor).filter(Boolean).length > 1, cast: casts && !outOfPlay(casts) ? rating(casts) : 0, spheres, aimed: !sorcery || pickedTracks(sorcery).length === 1, learned: Boolean(String(sheet.learned ?? "").trim()) },
     languages: { ...languages, unmet: Object.keys(short).length },
     thresholds: TRACKS.map(({ key, threshold }) => {
-      const track = actor.items.find((/** @type {any} */ i) => isTrack(i) && i.system.resourceId === key);
+      const track = trackItem(actor, key);
       return { key: threshold, now: Number(stats[threshold]) || 0, book: track && !sheet.ownThreshold?.[key] ? thresholdFor(rating(track), rulesValues()) : null };
     }),
     grit: [{ key: "grit", now: Number(stats.grit) || 0, book: said("buildGrit") }],

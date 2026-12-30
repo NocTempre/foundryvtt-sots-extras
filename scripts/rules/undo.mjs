@@ -23,7 +23,7 @@ import { gmIds, onCard, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
-/** @typedef {{uuid: string, path: string, was?: unknown, now?: unknown, row?: string, field?: string, set?: boolean, boost?: string}} Change one value of one document, before and after; none for a value that was not there; row and field: for a list, the number in one entry of it; set: a number typed in place of another, not added to it; boost: in place of a path, the ability whose boost it is (boost.mjs) */
+/** @typedef {{uuid: string, path: string, was?: unknown, now?: unknown, row?: string, field?: string, set?: boolean, boost?: string, back?: boolean}} Change one value of one document, before and after; none for a value that was not there; row and field: for a list, the number in one entry of it; set: a number typed in place of another, not added to it; back: a hurt, which goes back to what was before it whatever came since; boost: in place of a path, the ability whose boost it is (boost.mjs) */
 /** @typedef {{pool: string, n: number, held?: boolean}} Tokens what a party pool gained, or lost below 0; held: earned in a chase */
 /** @typedef {{text?: string, page?: string, blank?: boolean, asks?: boolean, answer?: "yes"|"no"}} Told what the table says a line does: in whose words, the page that allows it, and whether the GM may refuse it, which undoes the line */
 /** @typedef {{on: string, data: Record<string, any>, type?: "Item"}} Ended a temporary effect that was ended, or an item taken off, whole, and the uuid of whose it was */
@@ -168,7 +168,12 @@ export const onTurnBack = (/** @type {typeof turnBack} */ turn) => {
  * @param {Record<string, unknown>} update what the document is updated with so far, by path
  * @returns {boolean} whether it could be: false where it has changed since
  */
-function valueBack(doc, { path, was, now, set }, update) {
+function valueBack(doc, { path, was, now, set, back }, update) {
+  if (back) {
+    // of two hurts on one line the first says where it stood
+    update[path] ??= was;
+    return true;
+  }
   const at = update[path] ?? valueOf(doc, path);
   if (!set && typeof was === "number" && typeof now === "number" && typeof at === "number") {
     // points spent since they came are gone: a pool goes no lower than it can
@@ -186,7 +191,13 @@ function rowBack(/** @type {any} */ doc, /** @type {Change} */ { path, was, now,
   const at = update[path] ?? valueOf(doc, path);
   const list = /** @type {any[]} */ (Array.isArray(at) ? at : []);
   if (list.every((e) => e.id !== row)) return false;
-  update[path] = list.map((e) => (e.id === row ? { ...e, [field]: (Number(e[field]) || 0) + Number(was) - Number(now) } : e));
+  update[path] = list.map((e) => {
+    if (e.id !== row) return e;
+    const has = Number(e[field]) || 0;
+    const next = has + Number(was) - Number(now);
+    // a pool with a most may have been filled since
+    return { ...e, [field]: next > has && Number(e.max) > 0 ? Math.min(next, Math.max(has, Number(was), Number(e.max))) : next };
+  });
   return true;
 }
 

@@ -22,7 +22,7 @@ import { myHero } from "../sheet/my-hero.mjs";
 import { endsOf } from "./foe-ends.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
 import { rulesValues } from "./rules.mjs";
-import { change as changeOn, noted, tell } from "./undo.mjs";
+import { noted, tell } from "./undo.mjs";
 import { onCard, onPress, redrawCards } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";
@@ -30,6 +30,7 @@ import { seenName } from "./sides.mjs";
 import { mark } from "./status-mark.mjs";
 import { FELL, TRAITOR, OUT, bleedOf, bleedSays, say } from "./last-band.mjs";
 import { docAt, messageAt } from "../find.mjs";
+import { hurt, trackItem } from "../sheet/tracks.mjs";
 
 /** @typedef {"health"|"morale"} Track */
 
@@ -105,8 +106,7 @@ function onClick(button, message) {
  * @param {boolean} asked whether to open the board
  */
 export async function loseBlood(actor, asked) {
-  const item = actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "health");
-  if (!actor.statuses.has(BLEEDS) || !item) {
+  if (!actor.statuses.has(BLEEDS) || !trackItem(actor, "health")) {
     void ui.notifications?.info(t("NotBleeding", { name: seenName(actor) }));
     return;
   }
@@ -114,7 +114,7 @@ export async function loseBlood(actor, asked) {
   const got = await ask(t("Loss"), `${boardHead({ name: t("Loss"), who: seenName(actor), track: "health" })}${field(t("Loss"), "n", usual || "", { type: "number", min: 0, step: 1 })}`, t("Lose"), {}, { board: asked || !usual });
   const n = whole(got?.n);
   if (!n) return;
-  const changes = await changeOn(item, { "system.pool": int(item.system.pool) - n });
+  const { changes } = await hurt(actor, "health", n);
   await tell(actor, `<p>${esc(bleedSays("Bled", { ...bleedOf(actor), n }, seenName(actor)))}</p>`, { changes });
 }
 

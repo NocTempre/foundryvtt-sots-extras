@@ -61,7 +61,7 @@ function asks(/** @type {Set<string>} */ called, deep = 2) {
  */
 function homeOf(node) {
   // what a relayed click runs
-  if (ts.isCallExpression(node.parent) && node.parent.expression.getText() === "onRelay") return node.parent.arguments.at(1) ?? null;
+  if (ts.isCallExpression(node.parent) && node.parent.expression.getText() === "onRelay") return node.parent.arguments.at(2) ?? null;
   /** @type {ts.Node|null} */
   let home = null;
   for (let on = /** @type {ts.Node|undefined} */ (node.parent); on; on = on.parent) {

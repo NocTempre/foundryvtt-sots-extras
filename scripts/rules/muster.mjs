@@ -25,6 +25,8 @@ import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
 const t = words("Muster");
+/** The flag on a hero's token that a fight put in the scene: which fight, so that a reset takes it out again. */
+export const JOINED = "joined";
 const isHero = (/** @type {any} */ c) => c.actor?.type === "pc";
 
 /** Whether a fight is still there: the GM may delete one the moment it starts. */
@@ -50,7 +52,7 @@ async function join(combat, scene) {
   const missing = scene ? party.filter((a) => !standing(a)) : [];
   if (missing.length) {
     const at = placesOn(scene, missing.length);
-    await scene.createEmbeddedDocuments("Token", await Promise.all(missing.map(async (a, i) => (await a.getTokenDocument({ ...at[i], hidden: isUnseen(scene, a.id) })).toObject())));
+    await scene.createEmbeddedDocuments("Token", await Promise.all(missing.map(async (a, i) => (await a.getTokenDocument({ ...at[i], hidden: isUnseen(scene, a.id), flags: { [MODULE_ID]: { [JOINED]: String(combat.id) } } })).toObject())));
   }
   await onFight(combat, () => combat.createEmbeddedDocuments("Combatant", party.map((a) => ({ actorId: a.id, ...(standing(a) ? { tokenId: standing(a).id, sceneId: scene.id } : {}) }))));
 }
@@ -265,6 +267,10 @@ function veil() {
 export function registerMuster() {
   Hooks.on("updateCombat", (/** @type {any} */ combat, /** @type {any} */ changes) => {
     if (changes.round === 1 && game.users?.activeGM?.isSelf) void muster(combat);
+  });
+  // a reset sets a fight up again under the id it had, to be brought together anew
+  Hooks.on("deleteCombat", (/** @type {any} */ combat) => {
+    mustered.delete(String(combat.id));
   });
   Hooks.on("createCombatant", onJoin);
   Hooks.on("renderTokenConfig", manyField);

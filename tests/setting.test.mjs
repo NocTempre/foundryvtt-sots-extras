@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pinsOf, placesOf } from "../scripts/importer/setting.mjs";
+import { fitted, pinsOf, placesOf } from "../scripts/importer/setting.mjs";
 
 /** @type {import("../scripts/importer/setting.mjs").Row[]} */
 const ROWS = [
@@ -51,4 +51,8 @@ void test("a person is met on the page of the place their paragraph is in", () =
   const { people, misses } = placesOf(BLOCKS, ROWS.slice(0, 4), "The town", [{ key: "n1", page: 6, x: 60, y: 460, name }, { key: "n2", page: 6, x: 60, y: 700, name }]);
   assert.deepEqual(people.map((p) => [p.row.key, p.of, p.text]), [["n1", "p3", "The miller sleeps."]]);
   assert.deepEqual(misses, ["n2"]);
+});
+
+void test("a pin goes where a map of its own prints the place, and keeps the rest", () => {
+  assert.deepEqual(fitted([{ key: "p2.1", x: 10, y: 20 }], { scale: 1.5, x: -5, y: 2 }), [{ key: "p2.1", x: 10, y: 32 }]);
 });

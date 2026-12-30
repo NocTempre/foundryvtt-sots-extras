@@ -104,10 +104,9 @@ export async function callName(caller, friend = "") {
 
 /** A friend's name, called by a player who cannot write that friend's sheet. */
 export function registerNames() {
-  onRelay(CALL, (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const [caller, friend] = [sync(String(data?.caller)), sync(String(data?.friend))];
-    const user = game.users?.get(userId);
-    if (!user || !caller?.testUserPermission(user, "OWNER") || !friend || !knows(namesOf(caller).known, namesOf(friend).own)) return undefined;
+  onRelay(CALL, (data) => sync(String(data?.caller)), (data, _user, caller) => {
+    const friend = sync(String(data.friend));
+    if (!friend || !knows(namesOf(caller).known, namesOf(friend).own)) return undefined;
     return called(friend, String(data.what));
   });
 }

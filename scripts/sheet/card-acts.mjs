@@ -6,12 +6,12 @@
  */
 import { onPress } from "../chat.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { actorOf, current, trackFrom } from "./tracks.mjs";
-import { onRelay, relay } from "../relay.mjs";
+import { actorOf, current, hurt, setTrack, trackFrom } from "./tracks.mjs";
+import { ANYONE, onRelay, relay } from "../relay.mjs";
 import { CARD, appliedKey, attackTotal, cardOf, cardTotal, noteCard, tracksOf } from "./card-store.mjs";
 import { dodgeAt, dodger, easers, grudged, hitTargets, moreFoes, outcome, refused, refusedSoak, resistedAt, shotOf, takenBy, turnedBack } from "./card-hits.mjs";
 import { lacksTrack } from "./layout.mjs";
-import { hurt, trackTest } from "./track-test.mjs";
+import { trackTest } from "./track-test.mjs";
 import { breakFree, putManeuver, wasHurt } from "./maneuver-effects.mjs";
 import { mayUndo, spendPoints } from "../rules/undo.mjs";
 import { inTurn, removal } from "./writes.mjs";
@@ -64,11 +64,19 @@ async function turnBack(message, at, track) {
   const total = cardTotal(message, card, at);
   const n = card.back?.[key] ?? turnedBack(card, actor, track, takenBy({ message, card, actor, track }, total).soak, total);
   if (!n || lacksTrack(attacker, track)) return;
-  const before = current(attacker, track).value;
-  await hurt(attacker, track, n);
+  const was = current(attacker, track).value;
+  const { n: rest } = await hurt(attacker, track, n);
   await wasHurt(attacker);
-  await message.update({ [`${CARD}.turned.${key}`]: { n, rest: before - current(attacker, track).value } });
+  await message.update({ [`${CARD}.turned.${key}`]: { n, rest, was } });
 }
+
+/**
+ * Puts a track back to where it stood before a hit; a card from before one kept that gives back what the hit took.
+ * @param {any} actor
+ * @param {Track} track
+ * @param {{rest: number, was?: number}} hit
+ */
+const asBefore = (actor, track, { rest, was }) => (rest ? setTrack(actor, track, was ?? current(actor, track).value + rest) : null);
 
 /**
  * Takes back what was turned back, the GM's undo.
@@ -81,7 +89,7 @@ async function undoTurned(message, at, track) {
   const turned = cardOf(message)?.turned?.[key];
   const attacker = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
   if (!mayUndo(game.user) || !turned || !attacker) return;
-  if (turned.rest) await hurt(attacker, track, -turned.rest);
+  await asBefore(attacker, track, turned);
   await message.update({ [`${CARD}.turned.${key}`]: removal() });
 }
 
@@ -140,14 +148,14 @@ const write = (message, uuid, track, ward = "") => inTurn(message, async () => {
   const drained = await drain(actor, steps);
   const before = current(actor, track).value;
   if (rest) await beforeHit(card, actor, track, rest);
-  if (rest) await hurt(actor, track, rest);
+  const lost = rest ? await hurt(actor, track, rest) : { n: 0 };
   if (rest) await wasHurt(actor);
   const paid = await afterHit(message, card, actor, track, before);
   // the card remembers what was applied where its author or a GM can write it;
   // keyed by the target's place on the card, since a uuid's dots would nest
   const key = appliedKey(at, track);
-  // what the track lost, which a floor may have made less than the rest: the undo gives back only that
-  const undo = { who: uuid, rest: before - current(actor, track).value, pools: steps, ...(by ? { ward } : {}), ...(paid ? { paid } : {}) };
+  // what the track lost, which a floor may have made less than the rest, and where it stood, which is where the undo puts it
+  const undo = { who: uuid, rest: lost.n, was: before, pools: steps, ...(by ? { ward } : {}), ...(paid ? { paid } : {}) };
   await noteCard(message, { ...card, applied: { ...card.applied, [key]: taken }, undo: { ...card.undo, [key]: undo }, ...(drained.length ? { drained: { ...card.drained, [key]: drained } } : {}), ...(back ? { back: { ...card.back, [key]: back } } : {}) });
 });
 
@@ -164,7 +172,7 @@ async function undoApply(message, at, track) {
   const undo = card?.undo?.[key];
   const actor = card ? actorOf(undo?.who ?? card.targets.at(at)?.uuid ?? "") : null;
   if (!mayUndo(game.user) || !card || !undo || !actor) return;
-  if (undo.rest) await hurt(actor, track, -undo.rest);
+  await asBefore(actor, track, undo);
   for (const step of undo.pools) {
     const item = actor.items.get(step.id);
     if (item) await item.update({ "system.pool": int(item.system.pool) + step.n });
@@ -237,7 +245,7 @@ async function ease(message, uuid) {
   const item = actor.items.get(String(id ?? ""));
   if (!item || int(item.system.pool) < 1) return;
   const at = cardOf(message)?.targets.findIndex((/** @type {any} */ x) => x.uuid === uuid) ?? -1;
-  await spendPoints(item, 1, { changes: [{ uuid: message.uuid, path: `${CARD}.eased.${at}`, was: 0, now: 1 }] });
+  await spendPoints(item, 1, { told: { text: t("EaseFor", { n: int(rulesValues().maneuverEase) }) }, changes: [{ uuid: message.uuid, path: `${CARD}.eased.${at}`, was: 0, now: 1 }] });
   await perform("ease", message, { uuid });
 }
 
@@ -329,12 +337,11 @@ function rollDodge(/** @type {HTMLButtonElement} */ button, /** @type {any} */ m
  * By how much a user's own test for an actor of theirs beat its Difficulty, below 0 for a failure; null where it is no such test.
  * @param {any} test the test's message
  * @param {any} actor
- * @param {string} userId
+ * @param {any} user
  */
-function testedBy(test, actor, userId) {
-  const user = game.users?.get(userId);
+function testedBy(test, actor, user) {
   const base = test?.system?.difficulty?.base;
-  if (!user || !answersFor(user, test) || !actor.testUserPermission(user, "OWNER") || typeof base !== "number") return null;
+  if (!answersFor(user, test) || !actor.testUserPermission(user, "OWNER") || typeof base !== "number") return null;
   return int(test.rolls?.[0]?.total) - base;
 }
 
@@ -342,7 +349,7 @@ function testedBy(test, actor, userId) {
 
 const owns = (/** @type {Asked} */ { user, actor }) => Boolean(actor?.testUserPermission(user, "OWNER"));
 /** How a defender's own test, that the act names, came out. */
-const byTest = (/** @type {Asked} */ { user, data, actor }) => (actor ? testedBy(game.messages?.get(String(data.test)), actor, user.id) : null);
+const byTest = (/** @type {Asked} */ { user, data, actor }) => (actor ? testedBy(game.messages?.get(String(data.test)), actor, user) : null);
 /** Whether the test was made with an ability of the defender's. */
 const ownTest = (/** @type {Asked} */ { data, actor }) => /** @type {any} */ (foundry.utils.fromUuidSync(String(/** @type {any} */ (game.messages?.get(String(data.test)))?.system?.abilityUuid)))?.parent === actor;
 
@@ -455,9 +462,10 @@ function onFree(button) {
 
 export function registerCardActs() {
   for (const [name, act] of Object.entries(ACTS)) {
-    onRelay(name, (/** @type {any} */ data, /** @type {string} */ userId) => {
-      const [message, user] = [game.messages?.get(String(data?.message)), game.users?.get(userId)];
-      const asked = message && user ? askedOf(act, message, user, data) : null;
+    // who may is in the act's own row
+    onRelay(name, ANYONE, (data, user) => {
+      const message = game.messages?.get(String(data?.message));
+      const asked = message ? askedOf(act, message, user, data) : null;
       return asked && act.may(asked) ? act.run(asked) : undefined;
     });
   }

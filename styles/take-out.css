@@ -1,19 +1,57 @@
-/* the list of what goes when a book is taken out */
+/* what goes when a book is taken out, and what stays */
 .sots-extras.sots-take-out .sots-take-out-list {
-  max-height: 50vh;
+  max-height: 60vh;
 }
 
 .sots-extras.sots-take-out .sots-take-out-list ul {
-  margin: 0 0 var(--sots-extras-space-8) var(--sots-extras-space-24);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.sots-extras.sots-take-out .sots-take-out-list summary {
+.sots-extras.sots-take-out .sots-take-out-list h4 {
+  margin: var(--sots-extras-space-8) 0 var(--sots-extras-space-4);
+  color: var(--sots-extras-ink);
   font-weight: var(--sots-extras-weight-bold);
+}
+
+.sots-extras.sots-take-out [data-line] {
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-8);
+}
+
+.sots-extras.sots-take-out [data-line]:nth-child(odd) {
+  background: var(--sots-extras-c-leaf);
+}
+
+/* the mark, the name, and the count at the end */
+.sots-extras.sots-take-out [data-line] > div,
+.sots-extras.sots-take-out [data-line] summary {
+  display: grid;
+  grid-template-columns: var(--sots-extras-space-24) 1fr auto;
+}
+
+.sots-extras.sots-take-out [data-line] summary {
   cursor: pointer;
 }
 
-.sots-extras.sots-take-out .sots-take-out-why {
-  opacity: 0.75;
+.sots-extras.sots-take-out [data-line] summary > i {
+  align-self: center;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-take-out [data-line] [open] > summary > i {
+  transform: rotate(90deg);
+}
+
+.sots-extras.sots-take-out [data-line] b {
+  grid-column: 2;
+  font-weight: inherit;
+}
+
+.sots-extras.sots-take-out [data-line] em {
+  grid-column: 2 / -1;
+}
+
+.sots-extras.sots-take-out [data-line] ul {
+  margin-inline-start: calc(var(--sots-extras-space-24) * 2);
 }

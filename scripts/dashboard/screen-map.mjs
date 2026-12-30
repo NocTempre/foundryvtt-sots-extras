@@ -3,7 +3,7 @@
  * scene's picture with its places. The GM's reads the adventure journal; a player's
  * reads the stage only.
  */
-import { edgesOf, mapSvg } from "../importer/scene-map.mjs";
+import { edgesOf, mapSvg } from "../adventure/scene-map.mjs";
 import { idOf } from "../adventure/scenes.mjs";
 import { openly } from "../adventure/copies.mjs";
 import { pictureView } from "../adventure/picture.mjs";

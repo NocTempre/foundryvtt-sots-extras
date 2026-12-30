@@ -31,7 +31,7 @@ export const scenesOf = (journal) => settled(storedScenes(journal));
  * @property {Record<string, string[]>} [opened] the paths of each scene the GM opened, by their keys (ways.mjs)
  * @property {import("./clue-state.mjs").Found} found the clues found, by id
  * @property {import("./clue-flow.mjs").Led} [led] the clues whose lead the table has and whose answer it does not, by id
- * @property {string[]} [given] the free leads the table was given, by id: one the GM takes back is not given again
+ * @property {string[]} [given] kept by older worlds, no longer read
  */
 
 /**
@@ -95,11 +95,30 @@ export const foundIn = (/** @type {any} */ journal) => progressOf(idOf(journal))
 export const progressOf = (id) => ({ ...allProgress()[id], found: allProgress()[id]?.found ?? {} });
 
 /**
- * @param {string} id
- * @param {Progress} progress
+ * Changes an adventure's progress, on a GM's seat alone. Read and saved in one go, so two changes at once both stay.
+ * @param {string} id idOf(journal)
+ * @param {(now: Progress) => Progress} change what it is now, a save on its way included; given back as it was, nothing is written
  */
-export async function saveProgress(id, progress) {
-  await saveRecord(DASHBOARD, { ...allProgress(), [id]: progress });
+export async function editProgress(id, change) {
+  if (!game.user?.isGM) return;
+  const now = progressOf(id);
+  const next = change(now);
+  if (next !== now) await saveRecord(DASHBOARD, { ...allProgress(), [id]: next });
+}
+
+/** Whether the table has played any of some adventures. */
+export const hasProgress = (/** @type {(id: string) => boolean} */ of) => Object.keys(allProgress()).some(of);
+
+/**
+ * Forgets adventures that are gone from the world: what was found in them, and the stage where one of them stood on it.
+ * @param {(id: string) => boolean} of whether an adventure is one of them, by idOf
+ * @param {string[]} journals their journals' ids
+ */
+export async function forgetAdventures(of, journals) {
+  if (!game.user?.isGM) return;
+  if (hasProgress(of)) await saveRecord(DASHBOARD, Object.fromEntries(Object.entries(allProgress()).filter(([id]) => !of(id))));
+  const { adventure } = stageNow();
+  if (adventure && journals.includes(adventure)) await saveRecord(STAGE, {});
 }
 
 /** @returns {Stage} */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pageRefs } from "../scripts/importer/page-refs.mjs";
+import { pageRefs } from "../scripts/page-refs.mjs";
 
 const SHORTS = { AB: "ab", CD: "cd" };
 const read = (/** @type {string} */ text, own = "") => pageRefs(text, own, SHORTS).map((r) => [text.slice(r.start, r.end), r.book, r.page]);

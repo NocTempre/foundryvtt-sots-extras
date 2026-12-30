@@ -44,7 +44,7 @@ const t = words("Clue");
 export function clueOf(item) {
   const s = item.system;
   return {
-    id: String(s.key || item.id),
+    id: keyOf(item),
     uuid: String(item.uuid),
     name: String(item.name),
     abilities: [...s.abilities],
@@ -94,6 +94,16 @@ export const withUnknown = (picks, held) => [...picks, ...held.filter((k) => pic
 
 /** @param {any} item a clue */
 export const keyOf = (item) => String(item.system.key || item.id);
+
+/**
+ * The world's clues of an adventure.
+ * @param {string} book the name its clues go by
+ * @returns {any[]}
+ */
+export const cluesOf = (book) => /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && String(i.system.book) === book);
+
+/** One of an adventure's clues, by its key. */
+export const clueBy = (/** @type {string} */ book, /** @type {string} */ key) => cluesOf(book).find((i) => keyOf(i) === key) ?? null;
 
 /**
  * The Clue item of the row an element is in.

@@ -8,17 +8,18 @@
  * Difficulties are the item's own; being either is a temporary effect (effects.mjs).
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { current } from "../sheet/tracks.mjs";
+import { hurt } from "../sheet/tracks.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { tagNumber } from "./fight-math.mjs";
 import { onNow, swap } from "./effects.mjs";
 import { fight } from "./field.mjs";
 import { followTest, onFollowed } from "./follow.mjs";
-import { change, tell } from "./undo.mjs";
+import { tell } from "./undo.mjs";
 import { onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { FLAG, moraleOf, rageOf, isBerserk, say, put, goBerserk } from "./berserk.mjs";
+import { docAt, messageAt } from "../find.mjs";
 
 const t = words("Frenzy");
 
@@ -80,17 +81,6 @@ async function settle(actor, asks, held) {
   }
 }
 
-/**
- * Takes Morale off someone, no lower than its least.
- * @param {any} actor
- * @param {number} n
- */
-export function loseMorale(actor, n) {
-  const { item, value, min } = current(actor, "morale");
-  const next = Math.max(min, value - n);
-  return item ? change(item, { "system.pool": next }) : change(actor, { "system.resources.morale.value": next });
-}
-
 /** Marks a card answered. */
 async function close(/** @type {any} */ message) {
   if (message.isOwner) await message.setFlag(MODULE_ID, FLAG, { done: true });
@@ -111,7 +101,7 @@ async function onClick(button, message) {
   }
   await close(message);
   if (button.dataset.sotsFrenzy === "take") {
-    const changes = await loseMorale(actor, int(asks.loss));
+    const { changes } = await hurt(actor, "morale", int(asks.loss));
     await tell(actor, `<p>${esc(t("Took", { name: actor.name, n: int(asks.loss) }))}</p>`, { changes });
   } else await settle(actor, asks, false);
 }
@@ -133,10 +123,5 @@ export function registerFrenzy() {
     const actor = /** @type {any} */ (foundry.utils.fromUuidSync(asks.actor));
     for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (html.querySelectorAll("[data-sots-frenzy]"))) b.disabled = Boolean(asks.done) || !actor?.isOwner;
   });
-  onRelay("frenzy", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
-    const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(message?.getFlag(MODULE_ID, FLAG)?.actor ?? "")));
-    const user = game.users?.get(userId);
-    if (user && actor?.testUserPermission(user, "OWNER")) await message.setFlag(MODULE_ID, FLAG, { done: true });
-  });
+  onRelay("frenzy", (data) => docAt(messageAt(data?.message)?.getFlag(MODULE_ID, FLAG)?.actor), (data) => messageAt(data.message)?.setFlag(MODULE_ID, FLAG, { done: true }));
 }

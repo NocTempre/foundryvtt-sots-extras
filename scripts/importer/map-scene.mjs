@@ -29,13 +29,7 @@ export async function pinMap(scene, notes, keeper) {
   const pinOf = (/** @type {any} */ n) => n.getFlag(MODULE_ID, PIN);
   const had = byKey(scene.notes.contents, pinOf);
   const wanted = notes.map((n) => ({ key: n.key, data: { entryId: n.page.parent.id, pageId: n.page.id, text: n.text, x: Math.round(n.x * SCALE), y: Math.round((n.y - ABOVE) * SCALE) } }));
-  const fresh = wanted.filter((w) => !had.has(w.key));
-  const made = fresh.length ? await scene.createEmbeddedDocuments("Note", fresh.map((w) => ({ ...w.data, global: true, texture: { src: ICON }, iconSize: SIZE, flags: { [MODULE_ID]: { [PIN]: w.key } } }))) : [];
-  const by = byKey(made, pinOf);
-  await keeper.keep([
-    ...fresh.map((w) => ({ doc: by.get(w.key), made: true, fields: fieldsOf(w.data) })),
-    ...wanted.filter((w) => had.has(w.key)).map((w) => ({ doc: had.get(w.key), fields: fieldsOf(w.data) })),
-  ]);
+  await keeper.bring(foundry.documents.NoteDocument, wanted.map((w) => ({ stamp: w.key, known: had.get(w.key), data: () => ({ ...w.data, global: true, texture: { src: ICON }, iconSize: SIZE, flags: { [MODULE_ID]: { [PIN]: w.key } } }), fields: fieldsOf(w.data) })), { parent: scene });
 }
 
 /**
@@ -58,9 +52,8 @@ export const mapOf = (/** @type {string} */ id) => /** @type {any} */ (game.scen
  */
 export async function writeMap(map, journal, notes, keeper) {
   const { id, book, as } = map;
-  const was = mapOf(id);
   // off the navigation bar and for the GM until they show it, and seen whole: a map to point at has no walls or sight
-  const scene = was ?? /** @type {any} */ (await foundry.documents.Scene.create(/** @type {any} */ ({
+  const data = () => ({
     name: map.name,
     width: map.width * SCALE,
     height: map.height * SCALE,
@@ -73,8 +66,8 @@ export async function writeMap(map, journal, notes, keeper) {
     ownership: { default: 0 },
     journal: journal?.id ?? null,
     flags: { [MODULE_ID]: { import: { id, book, ...(as ? { as } : {}) } } },
-  })));
-  await keeper.keep([{ doc: scene, made: !was, fields: fieldsOf({ name: map.name }) }]);
+  });
+  const scene = (await keeper.bring(foundry.documents.Scene, [{ stamp: id, known: mapOf(id), data, fields: fieldsOf({ name: map.name }) }])).get(id);
   const level = scene.initialLevel;
   if (level && !level.background?.src) await level.update({ "background.src": map.src });
   await pinMap(scene, notes, keeper);

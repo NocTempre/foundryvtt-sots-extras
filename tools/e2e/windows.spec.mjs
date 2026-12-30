@@ -9,11 +9,11 @@
  */
 import fs from "node:fs";
 import { expect, penOn, test } from "./fixtures.mjs";
-import { notWhole } from "./whole.mjs";
+import { hardToRead, notWhole } from "./whole.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
+import { NAME, WINDOWS, makeWindowDocs } from "./windows.mjs";
 
 const SHOTS = "aia-tmp/shots/windows";
-const NAME = "sots-extras windows check";
 const JOURNAL = `${NAME} journal`;
 /** Foundry's smallest screen, and the smallest target. */
 const SCREEN = { width: 1366, height: 768 };
@@ -21,71 +21,6 @@ const TARGET = 24;
 
 /** The windows that are not laid out here: Foundry's journal has its own pages. */
 const FOUNDRYS = ["journal"];
-
-/** @typedef {{hero: string, foe: string}} Ids */
-/** What opens each window, in the GM's page, and the colour its frame takes: a name in styles/values.css. */
-const WINDOWS = /** @type {Record<string, {subject: string, open: (ids: Ids) => unknown}>} */ ({
-  hero: { subject: "frame-hero", open: ({ hero }) => /** @type {any} */ (game).actors.get(hero).sheet.render({ force: true }) },
-  foe: { subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.render({ force: true }) },
-  notes: { subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.open("notes") },
-  party: { subject: "frame-hero", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/party-sheet.mjs"))).openParty() },
-  clue: { subject: "c-bar", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check clue").sheet.render({ force: true }) },
-  item: { subject: "c-bar", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check attack").sheet.render({ force: true }) },
-  origin: { subject: "frame-ancestry", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check owlfolk").sheet.render({ force: true }) },
-  importer: { subject: "c-bar", open: async () => {
-    const { ImporterApp } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/importer/importer.mjs"));
-    await new ImporterApp().render({ force: true });
-  } },
-  manager: { subject: "c-bar", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/dashboard/clue-manager.mjs"))).openClueManager(1) },
-  picture: { subject: "c-bar", open: async ({ hero }) => {
-    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/art-picker.mjs"));
-    void it.pickPortrait(/** @type {any} */ (game).actors.get(hero));
-  } },
-  journal: { subject: "c-bar", open: () => /** @type {any} */ (game).journal.getName("sots-extras windows check journal").sheet.render({ force: true }) },
-  rules: { subject: "c-bar", open: () => {
-    const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.rules");
-    return new Window().render({ force: true });
-  } },
-  fonts: { subject: "c-bar", open: () => {
-    const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.fonts");
-    return new Window().render({ force: true });
-  } },
-  style: { subject: "c-bar", open: () => {
-    const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.style");
-    return new Window().render({ force: true });
-  } },
-  icons: { subject: "c-bar", open: async () => {
-    const [{ pickIcon }, { styleOf }] = await Promise.all(["icon-picker", "style"].map((file) => import(`/modules/sots-extras/scripts/style/${file}.mjs`)));
-    void pickIcon({ key: "health", name: "Health", color: "#8f1d1d", style: styleOf(), current: "hearts", twin: () => "", use: String });
-  } },
-  options: { subject: "c-bar", open: () => {
-    const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.options");
-    return new Window().render({ force: true });
-  } },
-  table: { subject: "c-bar", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/references.mjs"))).openTable("difficulty") },
-  chase: { subject: "c-bar", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit() },
-  test: { subject: "group", open: async ({ hero }) => {
-    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/rolls.mjs"));
-    void it.rollTest(/** @type {any} */ (game).actors.get(hero).items.getName("Athletics"), { board: true });
-  } },
-  attack: { subject: "frame-health", open: async ({ hero }) => {
-    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/rolls.mjs"));
-    void it.rollTest(/** @type {any} */ (game).actors.get(hero).items.getName("Warfare"), { board: true });
-  } },
-  hazards: { subject: "frame-health", open: async () => {
-    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/hazards.mjs"));
-    void it.openHazards();
-  } },
-  ask: { subject: "group", open: async () => {
-    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/ask-test.mjs"));
-    void it.openAskTest(4);
-  } },
-  contest: { subject: "c-bar", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit(null, "contest") },
-  shares: { subject: "c-bar", open: async () => {
-    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/grants.mjs"));
-    void it.openShares();
-  } },
-});
 
 /**
  * What a window's frame shows.
@@ -173,38 +108,6 @@ function strayFields(el) {
   return [...content.querySelectorAll("input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea, button[type=submit]")]
     .filter((at) => shows(at) && ((!at.matches("button") && dark(at)) || under(at.getBoundingClientRect())))
     .map((at) => `${at.tagName.toLowerCase()} ${at.getAttribute("name") ?? at.className}`);
-}
-
-/**
- * The words and icons in a window that are hard to read on what is behind them.
- * @param {Element} el
- */
-function hardToRead(el) {
-  const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
-  const light = (/** @type {string[]} */ layers) => {
-    if (!canvas) return 0;
-    for (const color of layers) {
-      canvas.fillStyle = color;
-      canvas.fillRect(0, 0, 1, 1);
-    }
-    const [r = 0, g = 0, b = 0] = [...canvas.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.040_45 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  /** @type {string[]} */
-  const out = [];
-  for (const at of /** @type {NodeListOf<HTMLElement>} */ (el.querySelectorAll("*"))) {
-    const icon = at.matches("i[class*=fa-], .icon, .inline-control");
-    const says = at instanceof HTMLInputElement ? at.value : [...at.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent?.trim()).join("");
-    if ((!icon && !says) || !at.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || at.matches(":disabled, :disabled *, input[type=color]")) continue;
-    const { color, fontSize } = getComputedStyle(at);
-    const behind = ["white"];
-    for (let up = /** @type {Element|null} */ (at); up; up = up === el ? null : up.parentElement) behind.splice(1, 0, getComputedStyle(up).backgroundColor);
-    const [x, y] = [light([...behind, color]), light(behind)];
-    const reads = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-    // the game's name in the Style window's preview is its wordmark, in the book's own colour: seen, as an icon is
-    if (reads < (icon || at.matches(".sots-style-title") || Number.parseFloat(fontSize) >= 24 ? 3 : 4.5)) out.push(`${at.tagName.toLowerCase()}.${at.className} "${says.slice(0, 20)}" ${reads.toFixed(1)}`);
-  }
-  return [...new Set(out)];
 }
 
 /**
@@ -305,13 +208,7 @@ test("every window wears the one frame, in the colour of what it is about", { ta
   ]);
   const actors = { hero: ids.actors.hero, foe: ids.actors.foe };
   try {
-    await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", { chaseTest: 4, airTest: 4, airHeld: 3, airDazed: 2, tables: { difficulty: [{ n: 3, name: "Mild" }, { n: 4, name: "Fair" }] } }));
-    await gm.evaluate(async (name) => {
-      const said = Array.from({ length: 30 }, () => "words of an example").join(" ");
-      const its = name.replace(/ journal$/u, "");
-      await /** @type {any} */ (foundry).documents.Item.createDocuments([{ name: `${its} clue`, type: "sots-extras.clue" }, { name: `${its} attack`, type: "sots-extras.ability", system: { kind: "attack", ability: "warfare" } }, { name: `${its} owlfolk`, type: "sots-extras.origin", system: { kind: "ancestry", abilities: ["vigilance", "skulduggery"], stands: ["Ears that turn", ""], forbidden: ["servility"] } }]);
-      await /** @type {any} */ (foundry).documents.JournalEntry.createDocuments([{ name, categories: [{ name: "Places" }], pages: ["Harbour", "Market"].map((page) => ({ name: `Example ${page}`, type: "text", text: { content: `<p>${said}</p><h2>Example heading</h2><table><thead><tr><th>Who</th><th>Rank</th></tr></thead><tbody><tr><td>Porter</td><td>2</td></tr><tr><td>Clerk</td><td>3</td></tr></tbody></table>` } })) }]);
-    }, JOURNAL);
+    await makeWindowDocs(gm);
     for (const [name, { subject, open }] of Object.entries(WINDOWS)) {
       await test.step(name, async () => {
         const before = await gm.evaluate(() => [.../** @type {any} */ (foundry).applications.instances.keys()]);

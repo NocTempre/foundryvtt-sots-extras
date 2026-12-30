@@ -38,7 +38,7 @@ test("an import's mark outlives new fields and an update, and an edit shows", as
 
       // as 2026.12.23 marked them: every field there was, and none that came since
       const old = (/** @type {any} */ doc, /** @type {string[]} */ since) => hash(wholeOf({ ...doc.toObject(), system: without(doc.toObject().system, since) }));
-      await clue.setFlag("sots-extras", "whole", old(clue, ["adrift", "costs", "meant", "place"]));
+      await clue.setFlag("sots-extras", "whole", old(clue, ["adrift", "costs", "meant", "place", "showFound"]));
       await origin.setFlag("sots-extras", "whole", old(origin, ["pieces", "social", "stands"]));
       await foe.setFlag("sots-extras", "whole", hash(wholeOf(foe.toObject())));
       const updated = await worked();

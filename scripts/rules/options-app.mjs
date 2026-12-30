@@ -5,7 +5,7 @@
  * importer's list says of each article whether its rule is on, and opens this.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { books } from "../importer/imported.mjs";
+import { books } from "../imported.mjs";
 import { menuOf } from "../menu.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 import { listOf, words } from "../text.mjs";

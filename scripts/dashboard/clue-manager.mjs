@@ -10,9 +10,9 @@ import { KeepsTyping } from "../sheet/writes.mjs";
 import { namePickLists } from "../sheet/pick-names.mjs";
 import { allegianceName, allegianceOptions } from "../adventure/allegiances.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
-import { CLUE, clueAt, clueChoices, clueName, clueOf, finderName, keyOf, openClue, withUnknown } from "../adventure/clue.mjs";
-import { moveClue, withClue } from "../adventure/scene-flag.mjs";
-import { folderFor, sceneDocs } from "../adventure/scenes.mjs";
+import { CLUE, clueAt, clueChoices, clueName, clueOf, cluesOf, finderName, keyOf, openClue, withUnknown } from "../adventure/clue.mjs";
+import { placeClue } from "../adventure/scene-record.mjs";
+import { sceneDocs } from "../adventure/scenes.mjs";
 import { allLead, answerAfter, finders, finds, gapsOf, halves, openers, openersFrom } from "./clue-state.mjs";
 import { chainsView, linkUp, openerRule, rowName, turn, unlink } from "./clue-chains.mjs";
 import { sceneId } from "./chain-math.mjs";
@@ -50,17 +50,9 @@ const LOOSE = "loose";
 async function newClue(journal, scene, beat, system = {}, behind = "") {
   const n = Number(scene.getFlag(MODULE_ID, "adventure").n);
   const book = String(journal.getFlag(MODULE_ID, "adventure"));
-  const root = await folderFor("Item", book, game.i18n?.format("SOTS-EXTRAS.Clue.Folder", { book: journal.name }) ?? journal.name, { kind: "clues" });
-  const folder = await folderFor("Item", book, scene.name, { scene: n, parent: root, kind: "clues" });
   const data = { abilities: [], allegiances: [], general: false, text: "", ...system };
-  const item = /** @type {any} */ (await foundry.documents.Item.create(/** @type {any} */ ({ name: data.text ? clueName(data, finderName) : m("New"), type: CLUE, folder: folder.id, system: { ...data, book, scene: n } })));
-  const sections = withClue(beatsOf(scene.getFlag(MODULE_ID, "adventure")), item.id, beat, scene.name, () => foundry.utils.randomID());
-  const placed = sections.map((s) => {
-    if (!behind || !s.clues.includes(item.id) || !s.clues.includes(behind)) return s;
-    const rest = s.clues.filter((k) => k !== item.id);
-    return { ...s, clues: rest.toSpliced(rest.indexOf(behind) + 1, 0, item.id) };
-  });
-  await scene.update({ [`flags.${MODULE_ID}.adventure.sections`]: placed });
+  const item = /** @type {any} */ (await foundry.documents.Item.create(/** @type {any} */ ({ name: data.text ? clueName(data, finderName) : m("New"), type: CLUE, system: { ...data, book, scene: n } })));
+  await placeClue(item, { beat, behind });
   return item;
 }
 
@@ -69,9 +61,8 @@ async function newClue(journal, scene, beat, system = {}, behind = "") {
  * @param {string} book
  * @returns {Map<string, any>}
  */
-function cluesOf(book) {
-  const items = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && String(i.system.book) === book);
-  return new Map(items.map(clueOf).map((c) => [c.id, c]));
+function readClues(book) {
+  return new Map(cluesOf(book).map(clueOf).map((c) => [c.id, c]));
 }
 
 /**
@@ -173,20 +164,17 @@ function saidIn(field, name) {
  * @type {Partial<Record<string, (item: any, field: any, scene: any) => Promise<unknown>>>}
  */
 const WRITES = {
-  beat: async (item, field, scene) => {
-    await scene?.update({ [`flags.${MODULE_ID}.adventure.sections`]: moveClue(beatsOf(scene.getFlag(MODULE_ID, "adventure")), keyOf(item), field.value) });
+  beat: async (item, field) => {
+    await placeClue(item, { n: item.system.scene, beat: field.value });
   },
   home: async (item, field) => {
-    const home = sceneDocs(atHand()).find((x) => String(x.getFlag(MODULE_ID, "adventure").n) === field.value);
-    if (!home) return;
-    await item.update({ "system.scene": Number(field.value) });
-    await home.update({ [`flags.${MODULE_ID}.adventure.sections`]: withClue(beatsOf(home.getFlag(MODULE_ID, "adventure")), keyOf(item), "", home.name, () => foundry.utils.randomID()) });
+    if (field.value) await placeClue(item, { n: Number(field.value) });
   },
   opens: (item, field) => item.update({ system: openersFrom([...field.value], item.system) }),
   opened: async (item, field) => {
     const key = keyOf(item);
     const want = new Set(field.value);
-    const others = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && i.system.book === item.system.book && i !== item);
+    const others = cluesOf(String(item.system.book)).filter((i) => i !== item);
     const updates = others.flatMap((i) => {
       const had = openers(clueOf(i));
       if (had.includes(key) === want.has(keyOf(i))) return [];
@@ -290,7 +278,7 @@ export class ClueManager extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppl
     const journal = atHand();
     if (!journal) return Object.assign(context, { empty: true });
     const scenes = scenesOf(journal);
-    const all = cluesOf(String(journal.getFlag(MODULE_ID, "adventure")));
+    const all = readClues(String(journal.getFlag(MODULE_ID, "adventure")));
     const clues = [...all.values()];
     const placed = new Set(scenes.flatMap((x) => x.sections.flatMap((/** @type {any} */ y) => y.clues.map((/** @type {any} */ c) => c.id))));
     const loose = clues.filter((c) => !placed.has(c.id));
@@ -545,7 +533,7 @@ export class ClueManager extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppl
       return;
     }
     const s = item.system.toObject();
-    const key = String(item.system.key || item.id);
+    const key = keyOf(item);
     const beat = beatsOf(scene.getFlag(MODULE_ID, "adventure")).find((b) => b.clues.includes(key))?.id ?? "";
     await item.update({ "system.text": first });
     await newClue(atHand(), scene, beat, { ...s, key: "", lead: "", gm: "", fact: "", text: rest }, key);
@@ -566,7 +554,7 @@ export class ClueManager extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppl
   /** Every clue item of the adventure on the screen, by the id its links go by. */
   static #items() {
     const book = String(atHand()?.getFlag(MODULE_ID, "adventure"));
-    return new Map(/** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && String(i.system.book) === book).map((i) => [String(i.system.key || i.id), i]));
+    return new Map(cluesOf(book).map((i) => [keyOf(i), i]));
   }
 
   /** Follows a card's chain, or, while linking, links the picked clue to it. */

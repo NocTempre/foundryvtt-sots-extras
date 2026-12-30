@@ -40,13 +40,34 @@ function watch(element) {
 }
 
 /**
+ * Gives the keys to the new drawing of a field that had them with nothing typed in it yet; it shows what the scene holds now.
+ * @param {HTMLElement} element
+ * @param {HTMLElement} at
+ */
+function followOn(element, at) {
+  const { ownerDocument: page } = element;
+  const name = at.getAttribute("name");
+  // Foundry finds its own fields again itself
+  if (!name || page.activeElement !== page.body) return;
+  /** @type {HTMLElement|null} */ (element.querySelector(`[name="${CSS.escape(name)}"]`))?.focus();
+}
+
+/**
  * Puts touched fields back where the redraw took them from.
  * @param {HTMLElement} element
  */
 function putBack(element) {
   const { sets, at } = typed.get(element) ?? watch(element);
   const gone = sets.filter((x) => !x.isConnected);
-  if (!gone.length) return;
+  if (!gone.length) {
+    // the fields are drawn by the hooks after this one
+    if (at && !at.isConnected) {
+      queueMicrotask(() => {
+        followOn(element, at);
+      });
+    }
+    return;
+  }
   (element.querySelector('.tab[data-tab="basics"]') ?? element.querySelector("form") ?? element).append(...gone);
   if (at && gone.some((x) => x.contains(at))) at.focus();
 }

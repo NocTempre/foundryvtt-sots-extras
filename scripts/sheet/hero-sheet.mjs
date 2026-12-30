@@ -77,6 +77,7 @@ import { dropItem, dropOn, ENTRY_DRAG } from "./hero-drops.mjs";
 import { typed } from "./hero-typed.mjs";
 import { editRole, pickRole } from "./hero-asks.mjs";
 import { FOLDED, MINI, abilitiesByKey, foldedGroups, heroContext, minis, numbers, stealthOf, talentOf } from "./hero-view.mjs";
+import { trackItem } from "./tracks.mjs";
 
 const t = words("Sheet");
 const SHEET = "sheet";
@@ -877,7 +878,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
   /** The Health or Morale test that resists a disease or a poison, its Difficulty filled in. */
   /** @this {HeroSheet} */
   static async #onResist(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    const track = /** @type {any} */ (this.document).items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === target.dataset.track);
+    const track = trackItem(this.document, String(target.dataset.track));
     const ail = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
     if (track && ail) await resistAffliction(ail, track, Number(target.dataset.difficulty));
   }

@@ -28,6 +28,7 @@ import { addsUp, countOf, isMet, isPaid, leftIn, mayPay, mayTry, paidOf, pricesO
 import { payerOf } from "./ranks.mjs";
 import { paletteColor } from "./table-store.mjs";
 import { change, sync, tell } from "./undo.mjs";
+import { docAt, messageAt } from "../find.mjs";
 
 /** @typedef {import("./group-ask-math.mjs").Ask} Ask */
 /** @typedef {import("./group-ask-math.mjs").Call} Call */
@@ -244,12 +245,6 @@ function pressed(/** @type {HTMLButtonElement} */ button, /** @type {any} */ mes
   else ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "", { console: false });
 }
 
-/** An ability on a hero of this player's. */
-function owned(/** @type {string} */ userId, /** @type {string} */ uuid) {
-  const [item, user] = [sync(uuid), game.users?.get(userId)];
-  return user && item?.parent?.testUserPermission(user, "OWNER") ? item : null;
-}
-
 /** The card and its buttons, on every seat. */
 export function registerGroupAsk() {
   onCard(draw);
@@ -263,18 +258,17 @@ export function registerGroupAsk() {
     if (call && game.user?.isGM) void message.setFlag(MODULE_ID, FLAG, { round: roundOf(call).n + 1 });
   });
   onFollowed(FLAG, ({ card, at }, { message }) => relay(FLAG, { card, at, test: message?.id ?? "" }));
-  onRelay(FLAG, (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay(FLAG, (data) => docAt(callOf(messageAt(data?.card))?.heroes[int(data?.at)]?.uuid), (data, user, hero) => {
     const card = /** @type {any} */ (game.messages?.get(String(data?.card)));
     const at = int(data?.at);
     const call = callOf(card);
-    const uuid = call?.heroes[at]?.uuid;
-    if (!call || !uuid) return undefined;
+    if (!call) return undefined;
     if (isPaid(call.ask)) {
-      const item = owned(userId, String(data.item));
-      return item?.parent.uuid === uuid ? inTurn(card, () => pay(card, at, item)) : undefined;
+      const item = sync(String(data.item));
+      return item?.parent?.uuid === hero.uuid ? inTurn(card, () => pay(card, at, item)) : undefined;
     }
-    const rolled = rolledBy(userId, String(data.test));
-    return rolled?.item.parent.uuid === uuid && call.ask.keys.includes(idOf(rolled.item)) ? inTurn(card, () => count(card, at, rolled)) : undefined;
+    const rolled = rolledBy(user, String(data.test));
+    return rolled && rolled.item.parent.uuid === hero.uuid && call.ask.keys.includes(idOf(rolled.item)) ? inTurn(card, () => count(card, at, rolled)) : undefined;
   });
   // what a failure left is over: the cards that say so say it no more
   for (const hook of /** @type {const} */ (["deleteActiveEffect", "createActiveEffect"])) {

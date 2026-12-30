@@ -1,5 +1,5 @@
 /** Where a text names a printed page of a book. Pure, so the unit tests check it. */
-import { mayHold } from "../find.mjs";
+import { mayHold } from "./find.mjs";
 
 /** @typedef {{start: number, end: number, book: string, page: number}} PageRef */
 

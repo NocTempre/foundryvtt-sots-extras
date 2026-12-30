@@ -18,6 +18,20 @@ export function closestTo(target, selector) {
 export const actorWith = (id) => game.actors?.get(String(id));
 
 /**
+ * The document a uuid names, or null once it is gone.
+ * @param {any} uuid
+ * @returns {any}
+ */
+export const docAt = (uuid) => foundry.utils.fromUuidSync(String(uuid ?? ""), { strict: false });
+
+/**
+ * The chat message with an id, if it is still there.
+ * @param {unknown} id
+ * @returns {any}
+ */
+export const messageAt = (id) => game.messages?.get(String(id));
+
+/**
  * What an object holds under a key, or undefined: for a key that may be missing.
  * @template {object} T
  * @template {keyof T} K

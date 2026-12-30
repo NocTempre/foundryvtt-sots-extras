@@ -8,7 +8,6 @@ import { formsFrom } from "./forms.mjs";
 import { doesBefore } from "../rules/does-math.mjs";
 import { asImported, attackItems, definitionFor, definitionOf, giveAttacks, giveSpecials, linkSpecials, specialItems } from "../sheet/ability-item.mjs";
 import { changedSince, fieldsOf, itemFields } from "./keep.mjs";
-import { byKey, steadyIds } from "./keep-math.mjs";
 import { formsOf } from "../rules/foe-forms.mjs";
 import { writeStandIns } from "./stand-in.mjs";
 import { esc, words } from "../text.mjs";
@@ -40,7 +39,7 @@ export async function writeNpc(job, key, entry, values) {
   const misses = missesOf(entry, values);
   if (!values.name) return { name: key, misses };
   const name = opened(String(values.name));
-  const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, name);
+  const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, job, name);
   const figure = art.find((a) => a.npc === key);
   await keeper.keep([{ doc: actor, fresh, fields: fieldsOf({
     name,
@@ -146,9 +145,8 @@ async function shapesOf(reg, { id, as = "", forms = [] }, actor) {
  */
 async function putFoesIn({ reg, art = [], keeper }, foes, { pack, docs, folder }) {
   const had = new Map(docs.map((/** @type {any} */ a) => [a.getFlag(MODULE_ID, "import")?.id, a]));
-  const create = [];
-  /** @type {import("./keep.mjs").Entry[]} */
-  const entries = [];
+  /** @type {import("./keep.mjs").Bring[]} */
+  const list = [];
   for (const foe of foes) {
     const { row, id, one, fields } = foe;
     const actor = had.get(id);
@@ -158,18 +156,16 @@ async function putFoesIn({ reg, art = [], keeper }, foes, { pack, docs, folder }
     const update = { ...fields.update, ...figureOf(art, row, actor), ...linkOf(!pack, one) };
     if (actor) {
       if (Object.keys(shapes).length) await actor.update(shapes);
-      entries.push({ doc: actor, fields: fieldsOf(update) });
+      list.push({ stamp: id, known: actor, data: () => ({}), fields: fieldsOf(update) });
       await giveSpecials(actor, fields.specials, reg.book.id, reg.book.label);
       await giveAttacks(actor, fields.attacks);
       continue;
     }
     const data = /** @type {any} */ (foundry.utils.expandObject({ ...update, ...shapes, [`flags.${MODULE_ID}.import`]: { id, book: reg.book.id }, ...BUILT }));
-    create.push({ id, data: { ...data, type: "npc", items: await foeItems(reg, fields), ...(pack ? {} : { folder: folder?.id }) }, fields: fieldsOf(update) });
+    const items = await foeItems(reg, fields);
+    list.push({ stamp: id, data: () => ({ ...data, type: "npc", items, ...(pack ? {} : { folder: folder?.id }) }), fields: fieldsOf(update) });
   }
-  const ids = steadyIds(create.map((c) => c.id), (id) => (pack ? pack.index : /** @type {any} */ (game).actors).has(id));
-  const made = create.length ? await foundry.documents.Actor.createDocuments(create.map((c, i) => ({ ...c.data, ...ids[i] })), { keepId: true, ...(pack ? { pack: pack.collection } : {}) }) : [];
-  const by = byKey(made, (a) => a.getFlag(MODULE_ID, "import").id);
-  await keeper.keep([...entries, ...create.map((c) => ({ doc: by.get(c.id), made: true, fields: c.fields }))]);
+  await keeper.bring(foundry.documents.Actor, list, { pack });
 }
 
 /**

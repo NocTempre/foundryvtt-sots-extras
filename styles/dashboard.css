@@ -1770,6 +1770,11 @@
   gap: var(--sots-extras-space-6);
 }
 
+/* they reach the drawer's edge, which cuts off what stands outside it */
+.sots-extras.sots-dashboard .sots-screen-look :focus {
+  outline-offset: -2px;
+}
+
 .sots-extras.sots-dashboard .sots-screen-add-rows button:hover,
 .sots-extras.sots-dashboard .sots-screen-add-rows button:focus-visible {
   background: var(--sots-extras-ink);

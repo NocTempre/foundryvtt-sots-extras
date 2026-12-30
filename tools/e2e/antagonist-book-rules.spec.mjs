@@ -236,12 +236,12 @@ test("foes who come later stay hidden as a fight begins, until the GM shows them
   const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Loud deck", clues: [] }]);
   const actors = await gm.evaluate(async (name) => {
     const all = await /** @type {any} */ (foundry).documents.Actor.createDocuments(["Deckhand", "Boatswain"].map((x) => ({ name: `${name} ${x}`, type: "npc", system: { resources: { health: { min: 0, value: 3, max: 3 } } } })));
-    return all.map((/** @type {any} */ a) => a.uuid);
+    return ["Deckhand", "Boatswain"].map((x) => all.find((/** @type {any} */ a) => a.name === `${name} ${x}`).uuid);
   }, NAME);
   try {
     const fight = await gm.evaluate(async ([journal, hand, mate]) => {
       const at = (/** @type {string} */ path) => import(new URL(`/modules/sots-extras/scripts/${path}`, location.href).href);
-      const { writeFights } = await at("adventure/fights.mjs");
+      const { writeFights } = await at("importer/fights.mjs");
       const { Keeper } = await at("importer/keep.mjs");
       const g = /** @type {any} */ (game);
       await writeFights("made-up", g.journal.get(journal), [{ n: 1, fights: [{ key: "a", name: "On deck", foes: [{ uuid: hand, name: "Deckhand", many: null }, { uuid: mate, name: "Boatswain", many: null, waits: true }] }] }], new Set(), new Keeper());

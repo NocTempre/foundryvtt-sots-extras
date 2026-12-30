@@ -5,17 +5,6 @@
  */
 import { fixedId } from "../rules/effect-math.mjs";
 
-/**
- * A value as one string, the same whatever order its keys were stored in.
- * @param {unknown} v
- * @returns {string}
- */
-export function print(v) {
-  if (Array.isArray(v)) return `[${v.map(print).join(",")}]`;
-  if (v && typeof v === "object") return `{${Object.entries(v).filter(([, x]) => x !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => `${JSON.stringify(k)}:${print(x)}`).join(",")}}`;
-  return JSON.stringify(v ?? null);
-}
-
 /** Whether a value holds nothing yet. */
 export const blank = (/** @type {unknown} */ v) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length);
 
@@ -55,5 +44,25 @@ export function steadyIds(stamps, taken) {
     if (used.has(_id) || taken(_id)) return {};
     used.add(_id);
     return { _id };
+  });
+}
+
+/**
+ * Which of the documents that are there each thing a book lists is: by its
+ * stamp, and by its page where a book has two things of one name.
+ * @template D
+ * @param {{stamp: string, page: number}[]} list
+ * @param {D[]} docs
+ * @param {(doc: D) => {id?: string, page?: number}|undefined} importOf what the import noted on a document
+ * @returns {{stamp: string, known: D|undefined}[]} stamp: one of its own, for the id it is made with
+ */
+export function sameThings(list, docs, importOf) {
+  const twice = (/** @type {string} */ stamp) => list.filter((e) => e.stamp === stamp).length > 1;
+  return list.map(({ stamp, page }, i) => {
+    const there = docs.filter((d) => importOf(d)?.id === stamp);
+    return {
+      stamp: list.findIndex((e) => e.stamp === stamp) === i ? stamp : `${stamp}.${page}`,
+      known: twice(stamp) ? there.find((d) => importOf(d)?.page === page) : there.at(-1),
+    };
   });
 }

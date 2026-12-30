@@ -7,9 +7,11 @@
  * after; the PDF on the server stays, as Foundry offers no delete.
  */
 import fs from "node:fs";
-import { expect, penOn, test, toTab } from "./fixtures.mjs";
+import { each, expect, penOn, test, toTab } from "./fixtures.mjs";
 import { dragHeroes, cluesTelling, importTicked, lookAt, runs } from "./lf.mjs";
 
+/** The rows of the importer's shelf: four books and four maps. */
+const SHELF = 8;
 const pdf = process.env.SOTS_PDF_LF;
 
 /** @param {import("@playwright/test").Page} gm */
@@ -53,9 +55,9 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     // the server's book folder may hold the PDF from an earlier run: Foundry offers no delete
     const saved = await gm.evaluate(() => /** @type {any} */ (foundry).applications.apps.FilePicker.implementation.browse("data", "sots-extras-books").then((/** @type {any} */ r) => r.files.filter((/** @type {string} */ p) => p.endsWith(".pdf")), () => /** @type {string[]} */ ([])));
     // every book stands on the shelf, and each whose PDF is nowhere says where to buy it
-    await expect(app.locator(".sots-importer-book")).toHaveCount(6);
-    await expect(app.locator(".sots-importer-book .sots-importer-buy")).toHaveText(Array.from({ length: 6 - saved.length }, () => "Buy here"));
-    for (const a of await app.locator(".sots-importer-book .sots-importer-buy").all()) expect(await a.getAttribute("href")).toMatch(/^https:\/\/pelgranepress\.com\//u);
+    await expect(app.locator(".sots-importer-book")).toHaveCount(SHELF);
+    await expect(app.locator(".sots-importer-book .sots-importer-buy")).toHaveText(Array.from({ length: SHELF - saved.length }, () => "Buy here"));
+    if (saved.length < SHELF) for (const a of await each(app.locator(".sots-importer-book .sots-importer-buy"))) expect(await a.getAttribute("href")).toMatch(/^https:\/\/pelgranepress\.com\//u);
     await gm.screenshot({ path: "aia-tmp/shots/importer-shelf.png" });
     const lf = app.locator(".sots-importer-book[data-book=lf]");
     // the PDF added is named, and goes on the server; the second time, nothing is picked
@@ -168,19 +170,16 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     const out = app.locator(".sots-importer-book", { hasText: "Losing Face" }).locator("[data-action=takeOut]");
     await gm.screenshot({ path: "aia-tmp/shots/importer-take-out.png" });
     await out.click();
-    // everything it brought stays for the rest of this spec: only the rules values go
+    // everything it brought stays for the rest of this spec: only the rules values go, by hand
     const taking = gm.locator(".sots-take-out");
-    await expect(taking.locator("li input").first()).toBeAttached();
-    for (const kind of await taking.locator("[data-sots-all]").all()) {
-      await kind.check();
-      await kind.uncheck();
-    }
-    await expect(taking.locator("li input:checked")).toHaveCount(0);
+    await expect(taking.locator("[data-line=rules]")).toBeVisible();
+    for (const line of await each(taking.locator("[data-line] summary"))) await line.click();
     await gm.screenshot({ path: "aia-tmp/shots/importer-take-out-list.png" });
-    await taking.locator("button[data-action=ok]").click();
+    await taking.locator("button[data-action=cancel]").click();
+    await expect(taking).toHaveCount(0);
+    expect((await said()).kept, "nothing goes until it is pressed").toBe(true);
+    await gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href)).setBookRules("lf", null));
     await expect.poll(async () => (await said()).kept).toBe(false);
-    // the rest of it can still be taken out
-    await expect(out).toHaveCount(1);
     // a value another book gave the world too stays
     expect((await said()).crit).toBe(art.rules.critMargin ?? null);
     await gm.evaluate(async (/** @type {any} */ was) => {

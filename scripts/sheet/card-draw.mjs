@@ -6,6 +6,7 @@ import { esc, listOf, words } from "../text.mjs";
 import { SOAK, damageTaken, saidFormula } from "./damage-math.mjs";
 import { aidOf, appliedKey, attackTotal, cardOf, cardTotal, dodgeableOf, tracksOf } from "./card-store.mjs";
 import { int } from "../numbers.mjs";
+import { drawSpend } from "./bought.mjs";
 import { dodgeAt, dodger, easers, grudged, moreFoes, outcome, refused, refusedSoak, resistedAt, takenBy, thresholdOf, turnedBack } from "./card-hits.mjs";
 import { lacksTrack } from "./layout.mjs";
 import { gmHere } from "../relay.mjs";
@@ -76,6 +77,7 @@ function dress(message, html) {
   const classes = /** @type {string[]} */ (actor?.sheet?.options.classes ?? []);
   if (!classes.includes("sots-hero")) return;
   html.classList.add("sots-extras", "sots-chat", classes.includes("sots-foe") ? "is-foe" : "is-hero");
+  drawSpend(message, html);
   const header = html.querySelector(".message-header");
   if (!header) return;
   // the roller's portrait beside their name, as the design lays a card out

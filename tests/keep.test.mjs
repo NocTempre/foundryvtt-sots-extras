@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blank, judge, print, steadyIds } from "../scripts/importer/keep-math.mjs";
+import { blank, judge, sameThings, steadyIds } from "../scripts/importer/keep-math.mjs";
+import { print } from "../scripts/print.mjs";
 
 void test("a value prints the same in any key order, and a missing one as none", () => {
   assert.equal(print({ b: [1, { d: 2, c: "x" }], a: null }), print({ a: null, b: [1, { c: "x", d: 2 }] }));
@@ -37,4 +38,12 @@ void test("what comes in again gets the id it had, and one in use is given to no
   assert.deepEqual(again, {});
   assert.deepEqual(steadyIds(["made.one"], free), [one]);
   assert.deepEqual(steadyIds(["made.one"], (id) => id === one._id), [{}]);
+});
+
+void test("two things of one name in a book are told apart by their page, and one alone by its name", () => {
+  const list = [{ stamp: "coin", page: 3 }, { stamp: "rope", page: 4 }, { stamp: "coin", page: 9 }];
+  const importOf = (/** @type {{id: string, page: number}} */ d) => d;
+  const [third, ninth, rope] = [{ id: "coin", page: 3 }, { id: "coin", page: 9 }, { id: "rope", page: 5 }];
+  assert.deepEqual(sameThings(list, [ninth, rope, third], importOf), [{ stamp: "coin", known: third }, { stamp: "rope", known: rope }, { stamp: "coin.9", known: ninth }]);
+  assert.deepEqual(sameThings(list, [ninth], importOf).map((x) => x.known), [undefined, undefined, ninth]);
 });

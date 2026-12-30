@@ -140,24 +140,11 @@ export function dropBeat(sections, at) {
 export const movedBeat = (sections, from, to) => (from === to || ![from, to].every((i) => i in sections) ? sections : sections.toSpliced(from, 1).toSpliced(to, 0, sections[from]));
 
 /**
- * A scene's beats with a clue moved to the beat of this id (else the first).
- * @param {Section[]} sections
- * @param {string} key the clue's key
- * @param {string} id the beat to move it to
- * @returns {Section[]}
- */
-export function moveClue(sections, key, id) {
-  const out = withoutClue(sections, key);
-  const home = out.find((s) => s.id === id) ?? out.at(0);
-  if (home) home.clues.push(key);
-  return out;
-}
-
-/**
  * A scene's sections with a clue's key taken out of every one.
- * @param {Section[]} sections
+ * @template {Section} B
+ * @param {B[]} sections
  * @param {string} key
- * @returns {Section[]}
+ * @returns {B[]}
  */
 export const withoutClue = (sections, key) => sections.map((s) => ({ ...s, clues: s.clues.filter((k) => k !== key) }));
 
@@ -178,6 +165,32 @@ export function withClue(sections, key, beat, scene, make) {
   if (home) home.clues.push(key);
   else out.push({ id: make(), title: scene, clues: [key] });
   return out;
+}
+
+/**
+ * What an adventure's scenes hold once a clue is found in one beat of one of them, or in none.
+ * @template {Section} B
+ * @param {{n: number, title: string, beats: B[]}[]} scenes
+ * @param {string} key the clue's key
+ * @param {{n: number|null, beat?: string, behind?: string}} at beat: else the one it is in there, else the first, else a new one titled as the scene; behind: the clue it follows, by key
+ * @param {() => string} make a new beat's id
+ * @returns {(B[]|null)[]} each scene's beats, null for one that stays as it is
+ */
+export function homes(scenes, key, { n, beat = "", behind = "" }, make) {
+  // where two scenes have one number, the first has it
+  const home = scenes.findIndex((s) => s.n === n);
+  return scenes.map((scene, i) => {
+    const held = scene.beats.filter((b) => b.clues.includes(key));
+    if (i !== home) return held.length ? withoutClue(scene.beats, key) : null;
+    const stays = held.length === 1 && (!beat || held[0].id === beat || scene.beats.every((b) => b.id !== beat));
+    if (stays && !behind) return null;
+    const placed = stays ? scene.beats : withClue(withoutClue(scene.beats, key), key, beat || (held.at(0)?.id ?? ""), scene.title, make);
+    return /** @type {any[]} */ (placed).map((b) => {
+      if (!behind || !b.clues.includes(key) || !b.clues.includes(behind)) return b;
+      const rest = b.clues.filter((k) => k !== key);
+      return { ...b, clues: rest.toSpliced(rest.indexOf(behind) + 1, 0, key) };
+    });
+  });
 }
 
 /** The title scene's number: before the book's first scene. */

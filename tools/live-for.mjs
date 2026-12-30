@@ -1,7 +1,8 @@
 /**
  * Names the live tests that cover a change: `npm run live-for` for what is not
  * committed yet, `npm run live-for -- <commit>` for all that came after it, and
- * `--run` to run them. A test covers code when it names it: its file, a
+ * `--run` to run them. It names the windows of the smoke that change too, which
+ * runs apart: it empties its world. A test covers code when it names it: its file, a
  * function it calls, a button or class of its own, or the book page of a rule
  * it is tagged with. Where that leads nowhere it goes on to the files that use
  * the changed one. What it can't place, it says; it never guesses.
@@ -10,6 +11,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { OTHERS, WINDOWS } from "./e2e/windows.mjs";
 
 /** The most files named one by one. */
 const NAMED = 3;
@@ -25,7 +27,7 @@ const lines = (/** @type {string} */ s) => s.split("\n").filter(Boolean);
 const args = process.argv.slice(2);
 const since = args.find((a) => !a.startsWith("-")) ?? "HEAD";
 
-const known = lines(git("ls-files", "--cached", "--others", "--exclude-standard", "scripts", "templates", "styles", "tools/e2e")).filter((f) => /\.(?:mjs|hbs|css)$/u.test(f) && fs.existsSync(path.join(ROOT, f)));
+const known = lines(git("ls-files", "--cached", "--others", "--exclude-standard", "scripts", "templates", "styles", "tools/e2e")).filter((f) => /\.(?:mjs|hbs|css)$/u.test(f) && !f.startsWith("tools/e2e/smoke/") && fs.existsSync(path.join(ROOT, f)));
 const text = Object.fromEntries(known.map((f) => [f, fs.readFileSync(path.join(ROOT, f), "utf8")]));
 const specs = known.filter((f) => f.endsWith(".spec.mjs"));
 const code = known.filter((f) => /^(?:scripts|templates)\//u.test(f));
@@ -78,6 +80,21 @@ function testsFor(file) {
   return { tests: [], how: "no test names it" };
 }
 
+/** The windows of the smoke a file is part of: those whose class it has, or the nearest that use it. */
+function smokeFor(/** @type {string} */ file) {
+  const every = Object.entries({ ...WINDOWS, ...OTHERS });
+  let level = [file];
+  const seen = new Set(level);
+  while (level.length) {
+    const here = level.map((f) => text[f] ?? "").join("\n");
+    const found = every.filter(([, w]) => [...(w.is ?? []), ...(w.through ?? [])].some((cls) => here.includes(`class ${cls} `))).map(([name]) => name);
+    if (found.length) return found;
+    level = [...new Set(level.flatMap(usersOf))].filter((f) => f !== "scripts/module.mjs" && !seen.has(f));
+    for (const f of level) seen.add(f);
+  }
+  return [];
+}
+
 const changed = [...new Set([...lines(git("diff", "--name-only", since)), ...lines(git("ls-files", "--others", "--exclude-standard"))])].filter((f) => !/^(?:docs|changelog\.d|tests)\//u.test(f));
 const answers = changed.map((file) => ({ file, ...testsFor(file) }));
 const placed = answers.filter((a) => a.tests.length && a.tests.length <= WIDE);
@@ -87,6 +104,8 @@ const run = [...new Set(placed.flatMap((a) => a.tests))].sort((x, y) => (x < y ?
 for (const { file, tests, how } of placed) console.log(`${file}: ${tests.length} (${how})`);
 if (unplaced.length) console.log(`\nCan't tell for these, so pick by hand:\n${unplaced.map((a) => `  ${a.file}: ${a.tests.length ? `${a.tests.length} tests use it` : a.how}`).join("\n")}`);
 console.log(run.length ? `\n${run.length} live tests:\n  ${run.join("\n  ")}` : "\nNo live test named.");
+const windows = [...new Set(changed.filter((f) => /^(?:scripts|templates)\//u.test(f)).flatMap(smokeFor))].sort((x, y) => (x < y ? -1 : Number(x > y)));
+if (windows.length) console.log(`\nEvery button of what changed, in a throwaway world:\n  npm run smoke -- -g "every button: (${windows.join("|")}),"`);
 if (args.includes("--run")) {
   // the guide's steps have a setup of their own
   const guides = run.filter((f) => f.includes("/guides/"));

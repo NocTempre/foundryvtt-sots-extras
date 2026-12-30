@@ -5,19 +5,19 @@
  * player's stay in that player's browser, unless the GM lets everyone use the
  * server's. None is ever written on.
  */
+import { SHEETS } from "../imported.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { SHELF, picker } from "./shelf.mjs";
+import { SHELF, picker } from "../shelf.mjs";
 
 /** @typedef {{id: string, name: string, path?: string, blob?: Blob}} Saved path: on the server; blob: in this browser */
 /** @typedef {{shared: boolean, list: {id: string, name: string, path: string}[]}} Listed shared: players may use them */
 
-const SETTING = "officialSheets";
 const FOLDER = `${SHELF}/sheets`;
 /** The browser's own store. */
 const STORE = "sheets";
 
 /** @returns {Listed} */
-const listed = () => /** @type {any} */ (game.settings?.get(MODULE_ID, SETTING)) ?? { shared: false, list: [] };
+const listed = () => /** @type {any} */ (game.settings?.get(MODULE_ID, SHEETS)) ?? { shared: false, list: [] };
 
 /**
  * Asks this browser's store one thing.
@@ -53,7 +53,7 @@ function inBrowser(ask) {
 export const sharesSheets = () => listed().shared;
 
 /** Lets players use the GM's sheets, or no longer. */
-export const shareSheets = (/** @type {boolean} */ shared) => game.settings?.set(MODULE_ID, SETTING, /** @type {any} */ ({ ...listed(), shared }));
+export const shareSheets = (/** @type {boolean} */ shared) => game.settings?.set(MODULE_ID, SHEETS, /** @type {any} */ ({ ...listed(), shared }));
 
 /** @returns {Promise<Saved[]>} the sheets this user may fill in, in the order they were added */
 export async function savedSheets() {
@@ -92,7 +92,7 @@ export async function saveSheet(name, page) {
   const file = await picker().upload("data", FOLDER, new File([page], `${id}.pdf`, { type }), {}, { notify: false });
   if (file === false) throw new Error("not saved");
   const now = listed();
-  await game.settings.set(MODULE_ID, SETTING, /** @type {any} */ ({ ...now, list: [...now.list, { id, name, path: String(file.path) }] }));
+  await game.settings.set(MODULE_ID, SHEETS, /** @type {any} */ ({ ...now, list: [...now.list, { id, name, path: String(file.path) }] }));
   return id;
 }
 
@@ -109,10 +109,5 @@ export async function forgetSheet({ id, blob }) {
     return;
   }
   const now = listed();
-  await game.settings?.set(MODULE_ID, SETTING, /** @type {any} */ ({ ...now, list: now.list.filter((s) => s.id !== id) }));
-}
-
-/** @param {() => void} changed called when the GM's list changes */
-export function registerSavedSheets(changed) {
-  game.settings?.register(MODULE_ID, SETTING, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: { shared: false, list: [] }, onChange: changed }));
+  await game.settings?.set(MODULE_ID, SHEETS, /** @type {any} */ ({ ...now, list: now.list.filter((s) => s.id !== id) }));
 }

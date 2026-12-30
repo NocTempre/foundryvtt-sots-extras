@@ -92,3 +92,65 @@ test("a document nobody worked on takes all of the book's words, marked or not",
     }, NAME);
   }
 });
+
+test("new documents come in one go, with steady ids and their marks, and an id in use is left to whoever has it", async ({ gm }) => {
+  try {
+    const got = await gm.evaluate(async (name) => {
+      const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/${file}`, location.href).href);
+      const [{ fieldsOf, Keeper }, { fixedId }] = await Promise.all([at("importer/keep.mjs"), at("rules/effect-math.mjs")]);
+      const { Actor } = /** @type {any} */ (foundry).documents;
+      const others = await Actor.create({ _id: fixedId("made-up.three"), name, type: "npc" }, { keepId: true });
+      const calls = /** @type {number[]} */ ([]);
+      /** @type {boolean[]} */
+      const marked = [];
+      const hook = Hooks.on(/** @type {any} */ ("preCreateActor"), (/** @type {any} */ actor) => {
+        marked.push(Boolean(actor.getFlag("sots-extras", "said")?.length));
+      });
+      /** @type {Map<string, any>} */
+      let had = new Map();
+      const bring = async (/** @type {string} */ word) => {
+        const keeper = new Keeper();
+        had = await keeper.bring(Actor, ["one", "two", "three"].map((key) => ({ stamp: `made-up.${key}`, known: had.get(`made-up.${key}`), data: () => ({ name, type: "npc", flags: { "sots-extras": { foe: { tagline: word } } } }), fields: fieldsOf({ "flags.sots-extras.foe.tagline": word }) })));
+        calls.push(keeper.kept.length);
+        return [...had.values()].map((a) => a.getFlag("sots-extras", "foe").tagline);
+      };
+      const first = await bring("one");
+      Hooks.off(/** @type {any} */ ("preCreateActor"), hook);
+      const ids = [...had].map(([stamp, a]) => a.id === fixedId(stamp));
+      await had.get("made-up.two").setFlag("sots-extras", "foe", { tagline: "by hand" });
+      return { first, ids, marked, second: await bring("two"), kept: calls, left: others.getFlag("sots-extras", "foe")?.tagline ?? null };
+    }, NAME);
+    expect(got).toEqual({ first: ["one", "one", "one"], ids: [true, true, false], marked: [true, true, true], second: ["two", "by hand", "two"], kept: [0, 1], left: null });
+  } finally {
+    await gm.evaluate(async (name) => {
+      for (const a of /** @type {any} */ (game).actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
+    }, NAME);
+  }
+});
+
+test("two things of one name in a book stay two, each with its own words, at every import", async ({ gm }) => {
+  try {
+    const got = await gm.evaluate(async (label) => {
+      const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/importer/${file}`, location.href).href);
+      const [{ Keeper }, { putItems }] = await Promise.all([at("keep.mjs"), at("book-docs.mjs")]);
+      const reg = { book: { id: "made-up-twice", label } };
+      const bring = async (/** @type {string} */ word) => {
+        const keeper = new Keeper();
+        const { pack } = await putItems({ reg, keeper }, { id: "general", label: "Gear" }, [3, 9].map((page) => ({ name: "Brass coin", type: "equipment", page, system: { notes: `<p>${word} ${page}</p>` } })));
+        const docs = await /** @type {any} */ (game).packs.get(pack).getDocuments();
+        return { kept: keeper.kept.length, ids: docs.map((/** @type {any} */ d) => d.id).sort(), notes: docs.map((/** @type {any} */ d) => `${d.getFlag("sots-extras", "import").page}: ${d.system.notes}`).sort() };
+      };
+      const first = await bring("one");
+      const second = await bring("two");
+      const third = await bring("two");
+      await /** @type {any} */ (game).packs.get("world.sots-made-up-twice-equipment").deleteCompendium();
+      return { first, second, third, anew: (await bring("one")).ids };
+    }, NAME);
+    const notes = (/** @type {string} */ word) => [`3: <p>${word} 3</p>`, `9: <p>${word} 9</p>`];
+    const { ids } = got.first;
+    expect(got).toEqual({ first: { kept: 0, ids, notes: notes("one") }, second: { kept: 0, ids, notes: notes("two") }, third: { kept: 0, ids, notes: notes("two") }, anew: ids });
+    expect(new Set(ids).size).toBe(2);
+  } finally {
+    await gm.evaluate(() => /** @type {any} */ (game).packs.get("world.sots-made-up-twice-equipment")?.deleteCompendium());
+  }
+});

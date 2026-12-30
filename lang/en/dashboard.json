@@ -240,7 +240,7 @@
       "Cut": "Cut the thread",
       "NoteBy": "{name}'s card",
       "FoundBy": "Found by {name}",
-      "OnlyMe": "Only you see this",
+      "OnlyMe": "Only you and the GM see this",
       "OnlyThey": "Only {name} and the GM",
       "Show": "Show everyone",
       "Shown": "Found by {name}, now for everyone:",

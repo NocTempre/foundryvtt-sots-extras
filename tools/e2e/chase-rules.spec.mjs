@@ -6,7 +6,7 @@
  * that differ, a pursuer who loses the trail, and a lead that wins a chase, as a
  * bar. All it made is deleted.
  */
-import { cardsIn, expect, test } from "./fixtures.mjs";
+import { cardsIn, each, expect, test } from "./fixtures.mjs";
 import { away, begin, goes, kept, light, openBoard, pen, put, putOn, rowOf, rule, say, sides, toTab, typed } from "./chase-board.mjs";
 import { asParty } from "./made.mjs";
 
@@ -142,7 +142,7 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     await app.locator(".sots-pursuit-loser", { hasText: "Runner" }).locator("[data-k=fight]").click();
     await expect(app.locator(".sots-pursuit-sheet")).toContainText("Ada won the chase, so goes first.");
     // no book gives the ranges: they start blank
-    for (const range of await app.locator("[data-range]").all()) await expect(range).toHaveValue("");
+    for (const range of await each(app.locator("[data-range]"))) await expect(range).toHaveValue("");
     await app.locator("[data-action=fight]").click();
     await expect(gm.locator("#sidebar .chat-message", { hasText: "Ada won the chase, so goes first." })).toHaveCount(1);
     await expect(app).toHaveCount(0);

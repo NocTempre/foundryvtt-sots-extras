@@ -87,7 +87,7 @@ async function foresee() {
   if (!got || !by || got.n === "") return;
   if (by.pays) {
     const had = int(by.pays.system.pool);
-    await spendInvestigative(by.pays, { board: false, as: "prophecy" });
+    await spendInvestigative(by.pays, { board: false, as: "prophecy", does: t("Flashback") });
     if (int(by.pays.system.pool) >= had) return;
     await putOn(by.actor, { id: FLASHBACK, name: t("Flashback"), icon: "icons/svg/clockwork.svg", stat: "note", how: "add", n: null, lasts: "scene" }, { ability: "prophecy" });
   }
@@ -148,10 +148,6 @@ export function registerWards() {
     if (button.dataset.sotsWeave) void weaveWard(sync(button.dataset.sotsWeave));
     else void foresee();
   });
-  onRelay("ward", (/** @type {any} */ data, /** @type {string} */ userId) => {
-    // a player weaves with their own hero; the uses left are the GM's to set
-    const user = game.users?.get(userId);
-    if (!user || data?.kind !== "weave" || !sync(String(data.by))?.testUserPermission(user, "OWNER")) return undefined;
-    return write({ ...data, far: [] });
-  });
+  // a player weaves with their own hero; the uses left are the GM's to set
+  onRelay("ward", (data) => (data?.kind === "weave" ? sync(String(data.by)) : null), (data) => write({ ...data, far: [] }));
 }

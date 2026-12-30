@@ -8,7 +8,8 @@
  * worked on the document at all.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { blank, judge, print } from "./keep-math.mjs";
+import { blank, judge, steadyIds } from "./keep-math.mjs";
+import { print } from "../print.mjs";
 import { keepAwake } from "./pack-awake.mjs";
 import { runMake } from "./makers.mjs";
 import { isMarkOf, mark, untouched, updateOf, wayBack } from "./report-math.mjs";
@@ -37,6 +38,13 @@ const t = words("Import");
  * @property {(value: any) => string} [show] the value in words
  */
 /** @typedef {{doc: any, fields: Field[], fresh?: boolean, made?: boolean}} Entry fresh: just made by the import and still to be filled; made: made with the book's values in it */
+/**
+ * @typedef {object} Bring one document a book gives
+ * @property {string} stamp its own name among those of its kind: the id a new one gets comes from it
+ * @property {any} [known] the document as an earlier import made it, found the way its kind is found
+ * @property {() => object|Promise<object>} data what a new one is made with; an `_id` in it goes before the stamp's
+ * @property {Field[]} fields the book's values; none for one that is still to be filled
+ */
 /** @typedef {{values?: Record<string, any>, tables?: Record<string, any[]|null>}} Rules rules values and tables; null for one that goes */
 /** @typedef {{change?: [string, unknown][], items?: any[], make?: import("./makers.mjs").Make, key?: string, mark?: string, rules?: Rules}} Way how the book's value gets there: a field's way by its key, with the mark it leaves, or rules values */
 /** @typedef {import("./report-math.mjs").Back & {mark: string|null}} DocBack a document's way back; mark: what `said` had for the value */
@@ -48,6 +56,8 @@ const plain = (/** @type {unknown} */ v) => (typeof v === "string" && /[<&]/u.te
 const marksOf = (/** @type {any} */ doc) => new Map(/** @type {[string, string][]} */ (doc.getFlag(MODULE_ID, SAID) ?? []));
 /** Which entry of which book a document came from. */
 export const importOf = (/** @type {any} */ doc) => /** @type {{id?: string, book?: string}} */ (doc.getFlag(MODULE_ID, "import") ?? {});
+/** The id a new document of the world is made with (keep-math.mjs). */
+export const idIn = (/** @type {any} */ collection, /** @type {string} */ stamp) => steadyIds([stamp], (id) => collection.has(id))[0];
 /** The values imports have written to a document, by their own names. */
 export const markedKeys = (/** @type {any} */ doc) => [...marksOf(doc).keys()];
 /** Whether a value an import wrote was changed since; not known for one with no mark. */
@@ -138,6 +148,34 @@ export class Keeper {
     await write(written);
     await remember(work.map((w) => ({ doc: w.doc, fields: w.judged.filter((j) => j.how !== "keep").map((j) => j.field) })));
     for (const { doc, judged } of work) for (const j of judged) if (j.how === "keep" && !j.field.quiet) this.#list(doc, j);
+  }
+
+  /**
+   * Brings documents of one kind, in one place, to what the book says, and
+   * makes those that are not there, all of them at once. One that is there
+   * keeps its id and its place.
+   * @param {any} Cls the document class, as `foundry.documents.Actor`
+   * @param {Bring[]} list
+   * @param {{parent?: any, pack?: any}} [at] the document or the compendium they are in; without either, the world
+   * @returns {Promise<Map<string, any>>} each document by its stamp
+   */
+  async bring(Cls, list, { parent, pack } = {}) {
+    const there = new Map(list.filter((x) => x.known).map((x) => [x.stamp, x.known]));
+    const fresh = list.filter((x) => !x.known);
+    const name = Cls.documentName;
+    const held = parent?.getEmbeddedCollection(name) ?? pack?.index ?? game.collections?.get(name);
+    const ids = steadyIds(fresh.map((x) => x.stamp), (id) => held.has(id));
+    const wanted = [];
+    for (const [i, x] of fresh.entries()) {
+      // an id of its own for each, so what comes back is told by it
+      const data = { _id: ids[i]._id ?? foundry.utils.randomID(), ...await x.data() };
+      wanted.push({ x, data: x.fields.length ? withMarks(Cls.implementation, data, x.fields, parent) : data });
+    }
+    const made = wanted.length ? await Cls.implementation.createDocuments(wanted.map((w) => w.data), { keepId: true, ...(parent ? { parent } : {}), ...(pack ? { pack: pack.collection } : {}) }) : [];
+    const by = new Map(made.map((/** @type {any} */ doc) => [doc.id, doc]));
+    const born = wanted.map(({ x, data }) => ({ x, doc: by.get(data._id) }));
+    await this.keep([...list.filter((x) => x.known).map((x) => ({ doc: x.known, fields: x.fields })), ...born.map(({ x, doc }) => ({ doc, made: true, fields: x.fields }))]);
+    return new Map([...there, ...born.map(({ x, doc }) => /** @type {[string, any]} */ ([x.stamp, doc]))]);
   }
 
   /**
@@ -281,6 +319,21 @@ async function noteMark(doc, key, left) {
   if (left === null) marks.delete(key);
   else marks.set(key, left);
   await doc.update({ [`flags.${MODULE_ID}.${SAID}`]: [...marks] });
+}
+
+/**
+ * What a new document is made with, the marks of its values among it, so an
+ * import cut short leaves none without them. Where Foundry then stores a value
+ * another way, `remember` puts its mark right.
+ * @param {any} Made its class in this world
+ * @param {any} data
+ * @param {Field[]} fields
+ * @param {any} parent
+ */
+function withMarks(Made, data, fields, parent) {
+  const source = new Made(foundry.utils.deepClone(data), { parent: parent ?? null }).toObject();
+  const flags = foundry.utils.expandObject(data.flags ?? {});
+  return { ...data, flags: { ...flags, [MODULE_ID]: { ...flags[MODULE_ID], [SAID]: fields.map((f) => [f.key, mark(f.read(source))]) } } };
 }
 
 /** @param {{doc: any, fields: Field[]}[]} list documents of one kind, in one place */

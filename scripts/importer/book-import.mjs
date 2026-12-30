@@ -7,7 +7,8 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CIRCLES, roleFrom } from "../sheet/layout.mjs";
 import { ABILITIES, defaultRole } from "../sheet/abilities.mjs";
-import { allegianceKey, withFactions } from "./allegiance.mjs";
+import { allegianceKey } from "../sheet/allegiance-key.mjs";
+import { withFactions } from "./allegiance.mjs";
 import { importedHeroes } from "../sheet/ready-heroes.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { writeTable } from "./roll-table.mjs";
@@ -18,14 +19,14 @@ import { ABILITY_ITEM } from "../sheet/ability-item.mjs";
 import { heroPlan } from "./hero.mjs";
 import { folderFor } from "../adventure/scenes.mjs";
 import { fieldsOf, Keeper } from "./keep.mjs";
-import { steadyIds } from "./keep-math.mjs";
 import { mapOf, pinsOn, writeMap } from "./map-scene.mjs";
+import { fitted } from "./setting.mjs";
 import { stemOf } from "../sheet/art-math.mjs";
 import { addToLibrary, library, setSheetArt, SHEET_ART, sheetArt, upload } from "../sheet/art.mjs";
 import { bookWord, changedRules, setBookRules, setTable } from "../rules/rules.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
 import { stateRows } from "../rules/effects.mjs";
-import { BOOKS, books } from "./imported.mjs";
+import { BOOKS, books } from "../imported.mjs";
 import { runOp } from "./register.mjs";
 import { fillStandIns, missingBooks } from "./stand-in.mjs";
 import { stampBook, workedOn } from "./take-out.mjs";
@@ -65,27 +66,28 @@ const ORDER = ["art", "rules", "abilities", "allegiances", "ability", "professio
 export async function writeFactions({ reg, keeper, art = [] }, key, list) {
   if (!list.length) return { name: key, misses: ["list"] };
   const pack = await allegiancePack(reg);
-  const docs = await pack.getDocuments();
-  /** @type {import("./keep.mjs").Entry[]} */
+  const had = await pack.getDocuments();
+  /** @type {import("./keep.mjs").Bring[]} */
   const entries = [];
-  /** @type {{doc: any, pages: any[]}[]} */
+  /** @type {{stamp: string, pages: any[]}[]} */
   const pictures = [];
   for (const { name, html, row } of list) {
     const id = `${reg.book.id}.${allegianceKey(name)}`;
     const page = { name, type: "text", text: { content: html } };
-    const old = docs.find((/** @type {any} */ d) => d.getFlag(MODULE_ID, "import")?.id === id);
-    const doc = old ?? (await foundry.documents.JournalEntry.create(/** @type {any} */ ({ ...steadyIds([id], (_id) => pack.index.has(_id))[0], name, pages: [page], flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }), { pack: pack.collection, keepId: true }));
+    const old = had.find((/** @type {any} */ d) => d.getFlag(MODULE_ID, "import")?.id === id);
     // the first picture is the one the Party sheet shows
     const shown = [["member", t("Member", { name }), art.find((a) => row && a.faction === row.key)?.path], ["picture", name, pictured(art, row?.key ?? "").img]].filter(([, , src]) => src);
-    if (shown.length) pictures.push({ doc, pages: shown.map(([is, title, src]) => ({ name: title, type: "image", src, flags: { [MODULE_ID]: { page: is } } })) });
-    const _id = doc.pages.contents.find((/** @type {any} */ p) => p.type === "text")?.id;
+    if (shown.length) pictures.push({ stamp: id, pages: shown.map(([is, title, src]) => ({ name: title, type: "image", src, flags: { [MODULE_ID]: { page: is } } })) });
+    const isText = (/** @type {any} */ p) => p.type === "text";
+    const _id = old?.pages.contents.find(isText)?.id;
     // one the GM emptied of its page has nothing to bring up to date
-    entries.push({ doc, made: !old, fields: [...fieldsOf({ name }), ...(_id ? [{ key: "text.content", change: { pages: [{ _id, name, text: { content: html } }] }, read: (/** @type {any} */ s) => s.pages.find((/** @type {any} */ p) => p._id === _id)?.text?.content }] : [])] });
+    const text = { key: "text.content", change: { pages: [{ _id, name, text: { content: html } }] }, read: (/** @type {any} */ s) => s.pages.find(isText)?.text?.content };
+    entries.push({ stamp: id, known: old, data: () => ({ name, pages: [page], flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }), fields: [...fieldsOf({ name }), ...(old && !_id ? [] : [text])] });
   }
-  await keeper.keep(entries);
-  for (const { doc, pages } of pictures) await writePages(doc, pages, (p) => p.flags?.[MODULE_ID]?.page, keeper);
+  const docs = await keeper.bring(foundry.documents.JournalEntry, entries, { pack });
+  for (const { stamp, pages } of pictures) await writePages(docs.get(stamp), pages, (p) => p.flags?.[MODULE_ID]?.page, keeper);
   // the GM's own list of factions gets the new ones; without one, every Allegiance is on it
-  const fresh = entries.filter((e) => e.made).map(({ doc }) => ({ name: doc.name, uuid: doc.uuid }));
+  const fresh = entries.filter((e) => !e.known).map((e) => docs.get(e.stamp)).map((doc) => ({ name: doc.name, uuid: doc.uuid }));
   if (fresh.length && "factions" in storedTables()) await setTable("factions", withFactions(getTable("factions"), fresh, `Compendium.${pack.collection}.`));
   return { name: t("AllegiancesPack", { book: reg.book.label }), pack: pack.collection, misses: [] };
 }
@@ -300,8 +302,9 @@ async function writeArt(job, key, entry) {
 async function writeTwin({ reg, art, keeper }, key) {
   const { path = "", map } = art.find((a) => a.key === key) ?? {};
   const like = mapOf(String(map?.as));
+  const pins = map?.fit ? fitted(pinsOn(like), map.fit) : pinsOn(like);
   const { id, label: name } = reg.book;
-  const scene = await writeMap({ id: `${id}.${key}`, book: id, name, src: path, width: Number(map?.width), height: Number(map?.height), as: String(map?.as) }, like?.journal, pinsOn(like), keeper);
+  const scene = await writeMap({ id: `${id}.${key}`, book: id, name, src: path, width: Number(map?.width), height: Number(map?.height), as: String(map?.as) }, like?.journal, pins, keeper);
   return [{ name, uuid: scene.uuid, misses: [] }, ...(like ? [] : [{ name: t("PinsWait"), misses: [], note: true }])];
 }
 

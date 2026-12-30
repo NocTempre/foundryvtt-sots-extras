@@ -11,10 +11,10 @@ import { namePickLists } from "../sheet/pick-names.mjs";
 import { allegianceName, allegianceOptions } from "./allegiances.mjs";
 import { beatsOf } from "./beats.mjs";
 import { openers, openersFrom } from "../dashboard/clue-state.mjs";
-import { moveClue } from "./scene-flag.mjs";
+import { placeClue } from "./scene-record.mjs";
 import { seatName } from "./scene-names.mjs";
 import { actorWith } from "../find.mjs";
-import { clueChoices, CLUE, withUnknown, keyOf } from "./clue.mjs";
+import { clueChoices, CLUE, cluesOf, withUnknown, keyOf } from "./clue.mjs";
 import { ClueData } from "./clue-data.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
@@ -118,7 +118,7 @@ export class ClueSheet extends WithItemPen(KeepsTyping(RedrawsParts(HandlebarsAp
     const s = item.system;
     const beats = beatsOf(/** @type {any} */ (sceneOf(item))?.getFlag(MODULE_ID, "adventure"));
     // every other clue of its adventure may open it, by the key the screen finds them by
-    const clues = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && i.system.book === s.book && keyOf(i) !== keyOf(item)).sort((a, b) => (a.system.scene ?? Infinity) - (b.system.scene ?? Infinity) || String(a.name).localeCompare(String(b.name)));
+    const clues = cluesOf(String(s.book)).filter((i) => keyOf(i) !== keyOf(item)).sort((a, b) => (a.system.scene ?? Infinity) - (b.system.scene ?? Infinity) || String(a.name).localeCompare(String(b.name)));
     const opens = openers(s);
     const scenes = (game.scenes?.contents ?? []).filter((/** @type {any} */ x) => s.book && x.getFlag(MODULE_ID, "adventure")?.book === s.book).map((/** @type {any} */ x) => ({ value: Number(x.getFlag(MODULE_ID, "adventure").n), label: seatName(x) })).sort((a, b) => a.value - b.value);
     const openerOptions = [...clues.map((i) => ({ value: keyOf(i), label: i.system.scene ? t("OpenerIn", { scene: scenes.find((x) => x.value === i.system.scene)?.label ?? t("InScene", { n: String(i.system.scene) }), name: String(i.name) }) : String(i.name) })), ...opens.filter((k) => clues.every((i) => keyOf(i) !== k)).map((k) => ({ value: k, label: t("FollowsMissing") }))];
@@ -173,7 +173,9 @@ export class ClueSheet extends WithItemPen(KeepsTyping(RedrawsParts(HandlebarsAp
     const scene = /** @type {any} */ (sceneOf(item));
     if (beat !== null && scene) {
       const beats = beatsOf(scene.getFlag(MODULE_ID, "adventure"));
-      if (!beats.find((b) => b.id === beat)?.clues.includes(keyOf(item))) void scene.setFlag(MODULE_ID, "adventure.sections", moveClue(beats, keyOf(item), beat));
+      const n = data.system && "scene" in data.system ? data.system.scene : item.system.scene;
+      // a scene changed with it takes the clue along: the beats offered were the one before's
+      if (n === item.system.scene && !beats.find((b) => b.id === beat)?.clues.includes(keyOf(item))) void placeClue(item, { n, beat });
     }
     return data;
   }

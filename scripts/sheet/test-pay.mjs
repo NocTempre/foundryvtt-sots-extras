@@ -24,6 +24,7 @@ import { int } from "../numbers.mjs";
 import { inWords, oneTarget } from "./board-says.mjs";
 import { damageExtra, damageRows, diceTyped } from "./damage-roll.mjs";
 import { piecesFor, standsIn, weaponDamage } from "./test-facts.mjs";
+import { hurt } from "./tracks.mjs";
 
 const t = words("Roll");
 const how = words("How");
@@ -135,8 +136,7 @@ async function payPoints({ actor, points, halls, lends, pointBonus }, { pointId,
 async function drawWell({ actor, well, inWell }, got, tally) {
   const drawn = Math.max(0, Math.min(inWell, int(got.well)));
   if (!well || !drawn) return drawn;
-  const morale = actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "morale");
-  if (morale) tally.paid.push(...(await change(morale, { "system.pool": Number(morale.system.pool) - drawn })));
+  tally.paid.push(...(await hurt(actor, "morale", drawn)).changes);
   tally.paid.push(...(await useUp(actor.items.get(well.id), drawn)));
   eases(tally, drawn, how("Of", { n: drawn, name: well.name }), actor.items.get(well.id)?.uuid);
   return drawn;

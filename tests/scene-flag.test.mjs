@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropBeat, endingsAt, isPlace, isTitle, kindOf, kindsOf, links, mergeQuestions, moveClue, movedBeat, questionsOf, stepBeat, tidy, withClue, withEndings, withoutClue } from "../scripts/adventure/scene-flag.mjs";
+import { dropBeat, endingsAt, homes, isPlace, isTitle, kindOf, kindsOf, links, mergeQuestions, movedBeat, questionsOf, stepBeat, tidy, withClue, withEndings, withoutClue } from "../scripts/adventure/scene-flag.mjs";
 
 void test("links: a list of whole numbers, each once, from a form's strings or an old flag's text", () => {
   assert.deepEqual(links([2, "3", "3", "x", 0, -1, 1.5]), [2, 3]);
@@ -58,10 +58,24 @@ void test("dropBeat: the beat's clues join the one before it, else the next", ()
   assert.deepEqual(dropBeat(beats, 0), [{ id: "b", title: "B", clues: ["2", "1"] }]);
 });
 
-void test("moveClue: out of every beat and into the one of that id, else the first", () => {
-  const beats = [{ id: "a", title: "A", clues: ["1"] }, { id: "b", title: "B", clues: [] }];
-  assert.deepEqual(moveClue(beats, "1", "b").map((s) => s.clues), [[], ["1"]]);
-  assert.deepEqual(moveClue(beats, "1", "gone").map((s) => s.clues), [["1"], []]);
+void test("homes: a clue is in one beat of one scene, or in none, and what already is so stays", () => {
+  const scenes = [
+    { n: 1, title: "One", beats: [{ id: "a", title: "A", clues: ["1", "2"] }, { id: "b", title: "B", clues: ["3"] }] },
+    { n: 2, title: "Two", beats: [{ id: "c", title: "C", clues: ["4"] }, { id: "d", title: "D", clues: ["1"] }] },
+    { n: 3, title: "Three", beats: [] },
+  ];
+  const clues = (/** @type {{n: number|null, beat?: string, behind?: string}} */ at, from = scenes) => homes(from, "1", at, () => "new").map((beats) => beats?.map((b) => b.clues.join("")) ?? null);
+  assert.deepEqual(clues({ n: 1 }), [null, ["4", ""], null], "in the scene it is in, and in no other");
+  assert.deepEqual(clues({ n: 1, beat: "b" }), [["2", "31"], ["4", ""], null], "the beat asked for");
+  assert.deepEqual(clues({ n: 1, beat: "a", behind: "2" }), [["21", "3"], ["4", ""], null], "behind another");
+  assert.deepEqual(clues({ n: null }), [["2", "3"], ["4", ""], null], "into none");
+  assert.deepEqual(homes(scenes, "1", { n: 3 }, () => "new")[2], [{ id: "new", title: "Three", clues: ["1"] }], "a scene with no beat gets one");
+  assert.deepEqual(clues({ n: 9 }), [["2", "3"], ["4", ""], null], "a number no scene has");
+  // done again, there is nothing left to do
+  const once = homes(scenes, "1", { n: 2, beat: "c" }, () => "new");
+  const then = scenes.map((s, i) => ({ ...s, beats: once[i] ?? s.beats }));
+  assert.deepEqual(clues({ n: 2, beat: "c" }, then), [null, null, null]);
+  assert.deepEqual(clues({ n: 1 }, [scenes[0], { ...scenes[0], title: "Same number" }]), [null, ["2", "3"]], "of two scenes with one number, the first");
 });
 
 void test("stepBeat: one on or back in the list's order, places among the rest", () => {

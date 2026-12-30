@@ -5,10 +5,11 @@
  */
 import { entryItems, readSite, sites, sourceOfSite, writeArticles } from "./article-import.mjs";
 import { importBook } from "./book-import.mjs";
-import { recognise, registers } from "./book-pages.mjs";
+import { recognise } from "./book-pages.mjs";
+import { registers } from "../registers.mjs";
 import { groupOf, missedOf, reviewBook } from "./book-review.mjs";
 import { SCHEMA } from "./register.mjs";
-import { held } from "./shelf.mjs";
+import { held } from "../shelf.mjs";
 import { Keeper } from "./keep.mjs";
 import { percentOf } from "./report-math.mjs";
 import { noteReport, report } from "./report.mjs";
@@ -41,7 +42,7 @@ const NOTED = 60_000;
 /** The import under way, if one is. */
 const now = { run: /** @type {Run|null} */ (null) };
 /** How the import now running stands; null when none is. */
-export const running = () => now.run && { sources: now.run.sources, at: now.run.at, doing: now.run.doing, stopping: now.run.stop, pausing: now.run.hold && !now.run.paused, paused: Boolean(now.run.paused), percent: percentOf(now.run.jobs.map((j) => j.size), now.run.at, now.run.part) };
+export const running = () => now.run && { sources: now.run.sources, at: now.run.at, size: now.run.jobs[now.run.at]?.size ?? 0, doing: now.run.doing, stopping: now.run.stop, pausing: now.run.hold && !now.run.paused, paused: Boolean(now.run.paused), percent: percentOf(now.run.jobs.map((j) => j.size), now.run.at, now.run.part) };
 
 /** Stops the import after the entry it is on; what came in stays. */
 export function stopRun() {

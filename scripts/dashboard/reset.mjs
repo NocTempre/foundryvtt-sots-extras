@@ -3,15 +3,14 @@
  * parts the GM ticks. The parts play alone changes are ticked as the window
  * opens; what somebody wrote, the heroes and the book's own text are not.
  */
-import { CLUE } from "../adventure/clue.mjs";
-import { foundClues } from "../adventure/copies.mjs";
+import { cluesOf, keyOf } from "../adventure/clue.mjs";
+import { copiesIn, sourceOf } from "../adventure/copies.mjs";
 import { fightsPlayed, resetFights } from "../adventure/fight-kept.mjs";
 import { cluesHad, freshFoe, freshProgress, freshUses } from "../adventure/reset-math.mjs";
 import { questionsOf } from "../adventure/scene-flag.mjs";
 import { idOf, sceneDocs } from "../adventure/scenes.mjs";
 import { setQuestions } from "../adventure/title.mjs";
-import { asPrinted, readable } from "../importer/again.mjs";
-import { openImporter } from "../importer/open.mjs";
+import { fromBook, openImporter } from "../importer/open.mjs";
 import { lockHtml } from "../locks.mjs";
 import { partyHeroes } from "../party.mjs";
 import { keep as keepPursuit, pursuit } from "../rules/chase.mjs";
@@ -26,7 +25,7 @@ import { removal } from "../sheet/writes.mjs";
 import { esc, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { wipe, writtenOn } from "./board.mjs";
-import { progressOf, running, saveProgress, setStage } from "./table-record.mjs";
+import { editProgress, progressOf, running, setStage } from "./table-record.mjs";
 
 const t = words("Reset");
 
@@ -40,7 +39,7 @@ const TICKED = new Set(["clues", "places", "foes", "fights", "answers", "montage
 const scenesIn = (/** @type {number} */ n) => t(n === 1 ? "Scene" : "Scenes", { n: String(n) });
 
 /** The copies of an adventure's clues the world's heroes hold. */
-const copiesOf = (/** @type {any} */ journal) => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc").flatMap(foundClues).filter((c) => c.system.book === String(journal.getFlag(MODULE_ID, "adventure")));
+const copiesOf = (/** @type {any} */ journal) => copiesIn((scope) => scope === String(journal.getFlag(MODULE_ID, "adventure")));
 
 /** The tokens in its scenes of anyone but a hero. */
 const tokensOf = (/** @type {any} */ scene) => /** @type {any[]} */ (scene.tokens.contents).filter((x) => /** @type {any} */ (game.actors?.get(x.actorId))?.type === "npc");
@@ -78,8 +77,12 @@ function metIn(/** @type {any[]} */ scenes) {
   return new Set([...shown, ...played]).size;
 }
 
-/** How many of its scenes the table has been to; the one it is on counts from the start. */
-const beenTo = (/** @type {import("./table-record.mjs").Progress} */ { visited = [], scene, focus = {}, places = {}, shown = {}, opened = {} }) => new Set([...visited, ...(scene === undefined ? [] : [scene]), ...[focus, places, shown, opened].flatMap((x) => Object.keys(x))].map(Number)).size;
+/** How many of its scenes the table has been to; the one it is on counts, but for the first, where an adventure begins, while nothing in it was shown. */
+function beenTo(/** @type {import("./table-record.mjs").Progress} */ { visited = [], scene, focus = {}, places = {}, shown = {}, opened = {} }, /** @type {number|undefined} */ first) {
+  const seen = [places, shown, opened].flatMap((x) => Object.keys(x));
+  const been = new Set([...visited, ...(scene === undefined ? [] : [scene]), ...Object.keys(focus), ...seen].map(Number));
+  return !seen.length && been.size === 1 && first !== undefined && been.has(first) ? 0 : been.size;
+}
 
 const answered = (/** @type {any} */ scene) => questionsOf(scene.getFlag(MODULE_ID, "adventure")?.start).filter((q) => q.answer).length;
 const roundsOn = (/** @type {any} */ scene) => Object.keys(scene.getFlag(MODULE_ID, "montage") ?? {}).length;
@@ -107,8 +110,8 @@ async function linesOf(journal) {
   const progress = progressOf(idOf(journal));
   const fights = fightLine(journal, scenes);
   const counts = {
-    clues: cluesHad(progress, copiesOf(journal).map((c) => String(c.system.key))),
-    places: beenTo(progress),
+    clues: cluesHad(progress, copiesOf(journal).map((c) => keyOf(sourceOf(c) ?? c))),
+    places: beenTo(progress, scenes.at(0)?.getFlag(MODULE_ID, "adventure")?.n),
     foes: metIn(scenes),
     fights: fights.n,
     answers: scenes.reduce((n, x) => n + answered(x), 0),
@@ -117,7 +120,7 @@ async function linesOf(journal) {
     notes: notesOf(journal),
     heroes: partyHeroes().length,
   };
-  const book = await readable(journal);
+  const book = await (await fromBook())?.readable(journal) ?? "byHand";
   /** @type {Line[]} */
   const lines = [];
   for (const part of PARTS) {
@@ -136,15 +139,15 @@ async function linesOf(journal) {
 function lineHtml({ part, count, notes, why }) {
   const tick = `<input type="checkbox" name="${part}" ${TICKED.has(part) ? "checked" : ""}>`;
   // nothing could be read by unlocking it
-  return `<li><label>${lockHtml(tick, why, { fixed: true })} ${esc(t(`Part.${part}`))}${count ? ` <span>${esc(count)}</span>` : ""}</label>${notes.map((n) => `<em>${esc(n)}</em>`).join("")}</li>`;
+  return `<li><label>${lockHtml(tick, why, { fixed: true })} ${esc(t(`Part.${part}`))}${count ? ` <span>${esc(count)}</span>` : ""}</label>${notes.length ? `<em>${esc(notes.join(" "))}</em>` : ""}</li>`;
 }
 
-/** Whole again, in their first form, with nothing on them. */
+/** Whole again, in their first form, with nothing on them; no words float over a token, for Foundry breaks where its scene goes meanwhile. */
 async function makeWhole(/** @type {any} */ actor) {
   const first = formsOf(actor).at(0);
   if (first?.kept) await turnTo(actor, first.id);
   const { update, effects, items } = freshOf(actor);
-  if (effects.length) await actor.deleteEmbeddedDocuments("ActiveEffect", effects);
+  if (effects.length) await actor.deleteEmbeddedDocuments("ActiveEffect", effects, { animate: false });
   if (items.length) await actor.updateEmbeddedDocuments("Item", items.map((/** @type {any} */ i) => ({ _id: i.id, [`flags.${MODULE_ID}`]: i.uses })));
   if (Object.keys(update).length) await actor.update(update);
 }
@@ -161,13 +164,14 @@ async function resetCast(/** @type {any[]} */ scenes) {
 /** Forgets what was found, and where the party went. */
 async function resetProgress(/** @type {any} */ journal, /** @type {any[]} */ scenes, /** @type {{clues: boolean, places: boolean}} */ parts) {
   if (parts.clues) for (const copy of copiesOf(journal)) await copy.delete();
-  await saveProgress(idOf(journal), /** @type {import("./table-record.mjs").Progress} */ (freshProgress(progressOf(idOf(journal)), parts)));
+  await editProgress(idOf(journal), (progress) => /** @type {import("./table-record.mjs").Progress} */ (freshProgress(progress, parts)));
   if (parts.places) for (const scene of scenes) if (["away", "unseen"].some((k) => scene.getFlag(MODULE_ID, k))) await scene.update({ [`flags.${MODULE_ID}.away`]: removal(), [`flags.${MODULE_ID}.unseen`]: removal() });
   if (journal.id !== running()?.id) return;
   await setStage({ ...(parts.clues ? { tries: [], hints: {}, leads: { open: [], known: [] } } : {}), ...(parts.places ? { presented: null, speaker: null, shown: [], trail: [], picture: null, places: null } : {}) });
   const [first] = scenes;
   // the table goes back to where the adventure begins, unless it plays something else just now
   if (parts.places && first && scenes.some((s) => s.active && s !== first)) await first.activate();
+  if (parts.clues) Hooks.callAll(/** @type {any} */ (`${MODULE_ID}.forgotten`));
 }
 
 /** The heroes as they were before they spent and lost anything. */
@@ -184,7 +188,7 @@ async function resetHeroes(/** @type {any} */ journal) {
 const partsIn = (/** @type {any} */ journal, /** @type {any[]} */ scenes) => [
   journal,
   ...scenes,
-  .../** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && i.system.book === String(journal.getFlag(MODULE_ID, "adventure"))),
+  ...cluesOf(String(journal.getFlag(MODULE_ID, "adventure"))),
   ...new Set(scenes.flatMap(tokensOf).map((x) => game.actors?.get(x.actorId))),
 ];
 
@@ -198,7 +202,7 @@ async function askParts(journal, lines) {
   const got = /** @type {Record<string, string>|false|null} */ (await foundry.applications.api.DialogV2.wait(/** @type {any} */ ({
     window: { title: t("Title", { name: journal.name }) },
     classes: ["sots-extras", "sots-roll-dialog", "sots-board", "sots-reset"],
-    position: opensAt("form"),
+    position: opensAt("page"),
     content: `${boardHead({ name: t("Title", { name: journal.name }) })}<p>${esc(t("Intro"))}</p><ul class="sots-reset-list"><li class="sots-reset-all"><label><input type="checkbox" data-sots-all> ${esc(t("All"))}</label></li>${lines.map(lineHtml).join("")}</ul>`,
     buttons: [
       { action: "ok", icon: "fa-solid fa-rotate-left", label: t("Ok"), callback: (/** @type {Event} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },
@@ -219,7 +223,7 @@ async function askParts(journal, lines) {
  * @param {any[]} scenes
  */
 async function readAgain(journal, scenes) {
-  const reading = asPrinted(journal, partsIn(journal, scenes));
+  const reading = (await fromBook())?.asPrinted(journal, partsIn(journal, scenes));
   await openImporter();
   return reading;
 }
@@ -245,11 +249,25 @@ const RESETS = {
   heroes: (journal) => resetHeroes(journal),
 };
 
-/** Tells the GM alone what went back, and what is still to do. */
+/** Tells the GM alone what went back, and what is still to do; what a reset could not do is not among the parts. */
 const sayDone = (/** @type {any} */ journal, /** @type {Set<Part>} */ parts, /** @type {string[]} */ after) => foundry.documents.ChatMessage.create(/** @type {any} */ ({
   whisper: [game.user?.id],
-  content: `<p>${esc(t("Done", { name: journal.name }))}</p><ul>${PARTS.filter((p) => parts.has(p)).map((p) => `<li>${esc(t(`Part.${p}`))}</li>`).join("")}</ul>${after.map((x) => `<p>${esc(x)}</p>`).join("")}`,
+  content: `${parts.size ? `<p>${esc(t("Done", { name: journal.name }))}</p><ul>${PARTS.filter((p) => parts.has(p)).map((p) => `<li>${esc(t(`Part.${p}`))}</li>`).join("")}</ul>` : ""}${after.map((x) => `<p>${esc(x)}</p>`).join("")}`,
 }));
+
+/** What of an adventure the GM wants back; null, and why, when that is nothing. */
+async function chosen(/** @type {any} */ journal) {
+  const lines = await linesOf(journal);
+  const parts = lines.length ? await askParts(journal, lines) : new Set();
+  if (parts?.size === 0) ui.notifications?.info(lines.length ? t("Nothing") : t("Fresh", { name: journal.name }));
+  return parts?.size ? parts : null;
+}
+
+/** Whether some of its fights only an import can set up again, and whether a reset reaches any. */
+function fightsToReset(/** @type {any} */ journal, /** @type {any[]} */ scenes) {
+  const fights = scenes.map(fightsPlayed);
+  return { lost: fights.some((f) => f.lost), reached: chaseOn(journal) || fights.some((f) => f.again || f.over) };
+}
 
 /**
  * Asks what of an adventure goes back to before play, and puts it back.
@@ -257,17 +275,15 @@ const sayDone = (/** @type {any} */ journal, /** @type {Set<Part>} */ parts, /**
  */
 export async function resetAdventure(journal) {
   if (!game.user?.isGM || !journal) return;
-  const parts = await askParts(journal, await linesOf(journal));
+  const parts = await chosen(journal);
   if (!parts) return;
-  if (!parts.size) {
-    ui.notifications?.info(t("Nothing"));
-    return;
-  }
   const scenes = sceneDocs(journal);
-  const lost = parts.has("fights") && scenes.some((s) => fightsPlayed(s).lost);
+  const { lost, reached } = fightsToReset(journal, parts.has("fights") ? scenes : []);
   // the fights first: what they did to a foe goes with its tokens
   for (const part of ORDER) if (parts.has(part)) await RESETS[part](journal, scenes);
   if (parts.has("clues") || parts.has("places")) await resetProgress(journal, scenes, { clues: parts.has("clues"), places: parts.has("places") });
   const read = parts.has("book") ? await readAgain(journal, scenes) : true;
+  if (!read) parts.delete("book");
+  if (!reached && !parts.has("book")) parts.delete("fights");
   await sayDone(journal, parts, [...(read ? [] : [t("Unread")]), ...(lost && !parts.has("book") ? [t("Import")] : [])]);
 }

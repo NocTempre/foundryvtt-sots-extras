@@ -25,8 +25,7 @@ const RULES = {
 
 /** Runs a function of the module's on an actor or item, by uuid, and leaves the window it opens standing. */
 const run = (/** @type {Page} */ page, /** @type {string} */ file, /** @type {string} */ name, /** @type {string} */ uuid) => page.evaluate(async ([at, what, of]) => {
-  const module = await import(new URL(`/modules/sots-extras/scripts/${at}`, location.href).href);
-  void module[what](of ? /** @type {any} */ (foundry).utils.fromUuidSync(of) : undefined);
+  void (await import(new URL(`/modules/sots-extras/scripts/${at}`, location.href).href))[what](of ? /** @type {any} */ (foundry).utils.fromUuidSync(of) : undefined);
 }, /** @type {const} */ ([file, name, uuid]));
 
 /** Nothing of a lock is cut off or squeezed: its reason and its key stand inside the window, and a pick list can be read. */

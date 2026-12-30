@@ -2,17 +2,12 @@
   "SOTS-EXTRAS": {
     "TakeOut": {
       "Title": "Take out {book}",
-      "Intro": "Ticked things are deleted for good; importing again makes them anew. What you have worked on is not ticked.",
-      "Rules": "Its rules values (those you changed yourself stay)",
-      "All": "All of these",
-      "Count": "({n})",
-      "CountStay": "({n}, {stay} not ticked)",
-      "Stays": "Heroes in the world, their gear and the clues they hold always stay. So do the pictures on the server and the attacks every foe shares, whichever book it is from. An adventure's clue board goes with it.",
-      "Ok": "Take these out",
+      "Intro": "All of this is deleted for good, with every change you made to it. You can import the book again, but not get back what was played.",
+      "Stay": "These stay",
+      "Ok": "Take it out",
       "Cancel": "Cancel",
       "Done": "{book} is taken out: {n} things deleted.",
-      "Left": "These stay:",
-      "Kind": {
+      "Line": {
         "fights": "Fights",
         "scenes": "Scenes",
         "journals": "Journals",
@@ -21,19 +16,19 @@
         "people": "Foes and other people",
         "origins": "Professions and Ancestries",
         "abilities": "Abilities, Talents and foes' specials",
-        "gear": "Gear"
-      },
-      "Why": {
-        "unknown": "imported before changes were noted, or made by hand",
-        "changed": "changed since the import",
-        "active": "the scene now in play",
-        "fight": "in a fight",
-        "used": "used by {name}, which stays",
-        "started": "under way"
+        "gear": "Gear",
+        "copies": "Clues your heroes hold from it",
+        "played": "What the table found, and the clue board",
+        "rules": "Its rules values",
+        "own": "Clues and scenes you made by hand",
+        "ownRules": "Rules values you changed yourself",
+        "heroes": "Your heroes and their gear"
       },
       "Note": {
-        "tokens": "its tokens go with it ({n})",
-        "answers": "the players' answers go with it"
+        "started": "one is under way",
+        "active": "one is in play now",
+        "tokens": "also out of your own scenes ({n})",
+        "fights": "also out of your own fights ({n})"
       }
     }
   }

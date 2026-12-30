@@ -11,7 +11,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { keptBack } from "../dashboard/clue-state.mjs";
-import { CLUE } from "./clue.mjs";
+import { CLUE, clueBy } from "./clue.mjs";
 
 /** The flag on a copy that names its world Clue. */
 export const SOURCE = "sourceClue";
@@ -24,11 +24,16 @@ export const KEPT = "kept";
  */
 export const foundClues = (actor) => (actor?.items?.contents ?? []).filter((/** @type {any} */ i) => i.type === CLUE);
 
+const namedBy = (/** @type {any} */ copy) => String(copy.getFlag(MODULE_ID, SOURCE) ?? "");
+
+/** The world Clue a copy names, or where that one is gone, the one that stands for it since: the same key of the same adventure. */
+export const sourceOf = (/** @type {any} */ copy) => /** @type {any} */ (foundry.utils.fromUuidSync(namedBy(copy))) ?? (copy.system.key ? clueBy(String(copy.system.book), String(copy.system.key)) : null);
+
 /** @returns {Map<string, any[]>} every hero's copies by their world Clue's uuid, in the actors directory's order */
 export function heldClues() {
   const held = new Map();
   for (const copy of (game.actors?.contents ?? []).flatMap(foundClues)) {
-    const uuid = String(copy.getFlag(MODULE_ID, SOURCE) ?? "");
+    const uuid = String(sourceOf(copy)?.uuid ?? namedBy(copy));
     held.set(uuid, [...(held.get(uuid) ?? []), copy]);
   }
   return held;
@@ -42,14 +47,18 @@ export function heldClues() {
 export const copiesOf = (worldClue) => (worldClue?.uuid && heldClues().get(worldClue.uuid)) || [];
 
 /**
+ * The copies heroes hold of some adventures' clues.
+ * @param {(scope: string) => boolean} of whether an adventure is one of them, by the name its clues go by
+ * @returns {any[]}
+ */
+export const copiesIn = (of) => /** @type {any[]} */ (game.actors?.contents ?? []).flatMap(foundClues).filter((c) => of(String(c.system.book)));
+
+/**
  * The actors holding a copy of a world Clue, in the actors directory's order.
  * @param {any} worldClue
  * @returns {any[]}
  */
 export const findersOf = (worldClue) => copiesOf(worldClue).map((i) => i.parent);
-
-/** The world Clue a copy names. */
-export const sourceOf = (/** @type {any} */ copy) => /** @type {any} */ (foundry.utils.fromUuidSync(String(copy.getFlag(MODULE_ID, SOURCE) ?? "")));
 
 /** Whether a copy is kept back. */
 export const isKept = (/** @type {any} */ copy) => Boolean(copy.getFlag(MODULE_ID, KEPT) ?? sourceOf(copy)?.system.meant.length);

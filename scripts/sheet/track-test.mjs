@@ -1,8 +1,7 @@
 /**
- * Someone's Health or Morale hurt, or tested.
+ * A test of someone's Health or Morale.
  */
-import { current } from "./tracks.mjs";
-import { change } from "../rules/undo.mjs";
+import { current, hurt } from "./tracks.mjs";
 import { follow, followTest } from "../rules/follow.mjs";
 import { esc, words } from "../text.mjs";
 import { boardHead, pointsRow } from "./board-parts.mjs";
@@ -11,19 +10,6 @@ import { int } from "../numbers.mjs";
 import { diceFor, formulaOf } from "../rules/twice.mjs";
 
 const t = words("Card");
-
-/**
- * Takes points off a target's track, no lower than its least.
- * @param {any} actor
- * @param {"health"|"morale"} track
- * @param {number} n
- * @returns {Promise<import("../rules/undo.mjs").Change[]>} for an Undo
- */
-export function hurt(actor, track, n) {
-  const { item, value, min } = current(actor, track);
-  const next = Math.max(min, value - n);
-  return item ? change(item, { "system.pool": next }) : change(actor, { [`system.resources.${track}.value`]: next });
-}
 
 /**
  * A test of someone's track: a hero's by the ability, a foe's by a die and the

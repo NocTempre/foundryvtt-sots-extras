@@ -1,0 +1,144 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "The consequence of a failed Morale test lands while help is still open, or stays after the test is mended.",
+    "state": "holds",
+    "tried": "tools/e2e/best-late.spec.mjs"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Nobody lets the failure stand, so its consequence is lost.",
+    "state": "holds",
+    "tried": "tools/e2e/best-late.spec.mjs: it waits on the card, and lands once when let stand; what waits is a flag of the message, so a reload keeps it (read in the code, not reloaded)"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Two press Help at once and both pay, or a bonus is lost.",
+    "state": "holds",
+    "tried": "tools/e2e/best-late.spec.mjs: the player's and the GM's press together take one point"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A miss the others could mend alone is crossed out for a hero with no best thing in life left.",
+    "state": "declined",
+    "reason": "The user's pick, Dec 29: help stays beside a best thing in life that is not enough by itself. With one in play, several points add up (best-late.spec, seven short)."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "One short, the others can't help and the hero must use a best thing in life.",
+    "state": "declined",
+    "reason": "The user's pick, Dec 29, and the approved drawing: \"Keep it as drawn\"."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "The card gives away a Difficulty or Threshold the GM hides.",
+    "state": "holds",
+    "tried": "tools/e2e/best-late.spec.mjs: a hidden Difficulty and a hidden Threshold"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "After an attack is mended into a hit, its damage cannot be applied, or is applied wrongly.",
+    "state": "holds",
+    "tried": "tools/e2e/best-late.spec.mjs: the hit and its damage show; putting it on the target is the button damage.spec presses"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "The GM's undo of late help leaves the best thing in life or the total as it was.",
+    "state": "declined",
+    "reason": "\"The roll is the roll\": undoing gives the points back and the roll stays as it fell, as for the roller's own points. That the point comes back, and that players have no undo, is in best-late.spec."
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "A best thing used before the die can be followed by a second on the same roll.",
+    "state": "holds",
+    "tried": "tools/e2e/roll-inputs.spec.mjs: the card has no glass to press after one was used on the board"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "A best thing already used can be used again, or does not come back.",
+    "state": "holds",
+    "tried": "tools/e2e/best-late.spec.mjs: used ones leave the menu; its circle on the sheet, clicked again, brings it back (read in the code)"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "With several left, the glass takes the first without asking which.",
+    "state": "holds",
+    "tried": "tools/e2e/best-late.spec.mjs: the second is picked by name while the third stays"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "The number cannot be changed once the hero is over it.",
+    "state": "holds",
+    "tried": "tools/e2e/playtest-sheet.spec.mjs: it is in \"Edit the sheet\", where an ability's most ranks is, over it or not"
+  },
+  {
+    "n": 13,
+    "kind": "misread",
+    "case": "The + stands at a list over the number and not at a full one.",
+    "state": "declined",
+    "reason": "The two pictures are two ways of editing: the pen adds lines, \"Edit the sheet\" sets the number. The + doesn't depend on the number, and more lines than it are marked, never refused."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "The number goes wrong at 0, empty, below 0 or a fraction.",
+    "state": "holds",
+    "tried": "tools/e2e/playtest-sheet.spec.mjs"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Late help in a chase goes past a side's one Investigative point a round.",
+    "state": "holds",
+    "tried": "tools/e2e/best-late.spec.mjs: a test of a chase or contest offers none"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "The card offers General points after the die where that rule is off.",
+    "state": "holds",
+    "tried": "tools/e2e/best-late.spec.mjs: off, the card says nothing can mend it; on, the window that adds them opens"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Help on a point spent since the card was drawn does nothing, without a word.",
+    "state": "flaw",
+    "test": "tools/e2e/best-late.spec.mjs",
+    "failed": "Not run on the build before the fix. Read in the code there: the GM's client dropped the press, nothing told the player, and the button stayed."
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "Someone lets a failure stand and closes help off for all.",
+    "state": "declined",
+    "reason": "Only the roller and the GM have the button (best-late.spec), its words are the approved drawing's, and accepting the failure is what it is for."
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "On a missed attack nobody can tell how much is missing, or that a best thing alone is not enough.",
+    "state": "flaw",
+    "test": "tools/e2e/best-late.spec.mjs",
+    "failed": "Seen on the build before the fix, Threshold shown: the card said only \"A miss: the others may still help.\""
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "\"Failed 1\" and \"Failure\" beside the result give the margin in two ways.",
+    "state": "declined",
+    "reason": "The GUMSHOE system's own words; the module's line under them says how far short the roll fell."
+  }
+]

@@ -7,6 +7,7 @@
  * next import to bring again.
  */
 import { deleteFights } from "../rules/fight-delete.mjs";
+import { JOINED } from "../rules/muster.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
 
@@ -75,8 +76,9 @@ export async function resetFights(scene) {
   await deleteFights(fightsOn(scene).filter(hasBegun));
   const own = new Set(stood.flatMap((s) => s.tokens.map((x) => String(x._id))));
   const books = new Set([...lost, ...stood.map((s) => String(s.combat.flags?.[MODULE_ID]?.import?.id ?? ""))].filter(Boolean));
-  // those one token became as the fight began say which it was
-  const gone = scene.tokens.filter((/** @type {any} */ x) => own.has(x.id) || own.has(String(x.getFlag(MODULE_ID, "from"))) || books.has(importId(x))).map((/** @type {any} */ x) => x.id);
+  const fought = new Set(stood.map((s) => s.id));
+  // those one token became as the fight began say which it was, and the heroes it put in the scene which fight
+  const gone = scene.tokens.filter((/** @type {any} */ x) => own.has(x.id) || own.has(String(x.getFlag(MODULE_ID, "from"))) || books.has(importId(x)) || fought.has(String(x.getFlag(MODULE_ID, JOINED)))).map((/** @type {any} */ x) => x.id);
   if (gone.length) await scene.deleteEmbeddedDocuments("Token", gone);
   for (const fight of stood) await setUp(scene, fight);
   if (stood.length || lost.length) await scene.update({ [`flags.${MODULE_ID}.${STOOD}`]: removal(), ...(lost.length ? { [`flags.${MODULE_ID}.${AGAIN}`]: [...againOn(scene), ...lost] } : {}) });

@@ -1,0 +1,1 @@
+Taking a book out removes everything it brought, changed or not, with the clues heroes hold from it, what the table found and its clue board. Heroes, clues and scenes you made by hand, and rules values you changed stay. The window lists both before you press.

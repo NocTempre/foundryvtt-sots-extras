@@ -25,6 +25,7 @@ import { inTurn } from "./writes.mjs";
 import { abilityTip, boxTip, fixedTip, numbersTip } from "./hero-tips.mjs";
 import { esc, words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
+import { trackItem } from "./tracks.mjs";
 
 /** @typedef {{name: string, label: string, value: string|number, tip: string, number?: boolean, tick?: {name: string, on: boolean, label: string, tip: string}, options?: {id: string, name: string, on: boolean, tip?: string}[], over?: string}} Field */
 /** @typedef {{title?: string, tip?: string, group?: string, color?: string, pair?: boolean, fields: Field[]}} Section */
@@ -174,7 +175,7 @@ export function resetOf(actor, check) {
     case "thresholds":
       // back to what the ranks bring
       for (const { key, threshold } of TRACKS) {
-        const rating = Number(actor.items.find((/** @type {any} */ i) => isTrack(i) && i.system.resourceId === key)?.system.rating) || 0;
+        const rating = Number(trackItem(actor, key)?.system.rating) || 0;
         all.push({ doc: actor, update: { [`system.stats.${threshold}`]: thresholdFor(rating, rulesValues()) ?? 0 } });
         flags({ [`ownThreshold.${key}`]: false });
       }

@@ -25,6 +25,7 @@ import { int } from "../numbers.mjs";
 import { generalsByName } from "../sheet/abilities.mjs";
 import { mayHold } from "../find.mjs";
 import { WIDTHS } from "../window-size.mjs";
+import { trackItem } from "../sheet/tracks.mjs";
 
 const FATES = /** @type {const} */ (["dead", "unconscious", "captured", "other"]);
 /** @typedef {typeof FATES[number]} Fate */
@@ -173,8 +174,7 @@ async function partGhost(actor) {
   const having = items.filter((item) => int(item.system.rating) > 0);
   // a hero with fewer ranks than the rules take gives up all of them
   const n = Math.min(int(ghostRanks()), having.reduce((all, item) => all + int(item.system.rating), 0));
-  const track = (/** @type {string} */ id) => actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === id);
-  const [health, morale] = [track("health"), track("morale")];
+  const [health, morale] = [trackItem(actor, "health"), trackItem(actor, "morale")];
   const staying = [...[...actor.items].filter((i) => i.type === "investigativeAbility" && int(i.system.rating) > 0), morale, health].filter(Boolean);
   const rows = having.map((item) => staysLine(item, itemColor(item))).join("");
   const title = t("Ghost");
@@ -234,7 +234,7 @@ async function partGhost(actor) {
 async function takeBody(actor, was) {
   const n = int(ghostRanks());
   const items = generalsByName(actor);
-  const health = actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "health");
+  const health = trackItem(actor, "health");
   const own = (/** @type {any} */ item) => {
     const r = mayHold(was.ranks, item.id);
     return r ? hostRank({ ...r, body: 0, pool: 0 }).rating : 0;

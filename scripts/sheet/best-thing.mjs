@@ -19,7 +19,7 @@ import { messageOf } from "../chat.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
-import { closestTo } from "../find.mjs";
+import { closestTo, messageAt } from "../find.mjs";
 
 const t = words("Card");
 export const bestBonus = () => int(rulesValues().bestBonus);
@@ -314,10 +314,9 @@ export function registerBest() {
     }
   });
   // the GM rolled for a hero, whose player checks off their own
-  onRelay("best", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("best", (data) => rollerOf(messageAt(data?.message)), (data) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
-    const user = game.users?.get(userId);
-    if (message?.type !== "abilityTest" || !user || !rollerOf(message)?.testUserPermission(user, "OWNER")) return undefined;
+    if (message?.type !== "abilityTest") return undefined;
     return inTurn(message, () => useBest(message, String(data.id)));
   });
   // before anything under the icon hears the click: a card's dice open on one

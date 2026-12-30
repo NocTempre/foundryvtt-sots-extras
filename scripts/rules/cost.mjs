@@ -10,6 +10,7 @@ import { ask } from "../sheet/ask.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
+import { docAt, messageAt } from "../find.mjs";
 
 /** @typedef {{text: string, took?: boolean}} Cost took: whether the player did, once they have said */
 
@@ -30,8 +31,8 @@ const offers = (/** @type {any} */ message) => {
   return Boolean(game.user?.isGM && retry && !retry.done && !costOf(message) && failed(message));
 };
 
-/** Whether a user answers for whoever rolled. */
-const answers = (/** @type {any} */ user, /** @type {any} */ message) => Boolean(user && (user.isGM || /** @type {any} */ (foundry.utils.fromUuidSync(String(message.system?.abilityUuid ?? "")))?.parent?.testUserPermission(user, "OWNER")));
+/** Whose ability a test was rolled with: its player answers, as does the GM. */
+const rollerOf = (/** @type {any} */ message) => docAt(message?.system?.abilityUuid)?.parent;
 
 async function offer(/** @type {any} */ message) {
   const got = await ask(t("Title"), `${boardHead({ name: t("Title") })}<p class="hint">${esc(t("Hint"))}</p><div class="form-group"><label>${esc(t("Price"))}</label><input type="text" name="price" required></div>`, t("Offer"));
@@ -50,7 +51,7 @@ function draw(message, html) {
   row.className = "sots-extras sots-card-targets sots-card-cost";
   const button = (/** @type {string} */ what, /** @type {string} */ label) => `<button type="button" data-sots-cost="${what}">${esc(label)}</button>`;
   if (!cost) row.innerHTML = button("offer", t("Button"));
-  else if (cost.took === undefined) row.innerHTML = `<span>${esc(t("Offered", { text: cost.text }))}</span>${answers(game.user, message) ? ` ${button("take", t("Take"))} ${button("leave", t("Leave"))}` : ""}`;
+  else if (cost.took === undefined) row.innerHTML = `<span>${esc(t("Offered", { text: cost.text }))}</span>${rollerOf(message)?.isOwner ? ` ${button("take", t("Take"))} ${button("leave", t("Leave"))}` : ""}`;
   else row.innerHTML = `<span>${esc(t(cost.took ? "Took" : "Left", { text: cost.text }))}</span>`;
   (html.querySelector(".message-content") ?? html).append(row);
 }
@@ -71,10 +72,10 @@ function onClick(button, message) {
 export function registerCost() {
   onCard(draw);
   onPress("[data-sots-cost]", onClick);
-  onRelay("cost", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("cost", (data) => rollerOf(messageAt(data?.message)), (data) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const cost = costOf(message);
-    if (cost && cost.took === undefined && answers(game.users?.get(userId), message)) return message.setFlag(MODULE_ID, FLAG, { took: Boolean(data.took) });
+    if (cost && cost.took === undefined) return message.setFlag(MODULE_ID, FLAG, { took: Boolean(data.took) });
 
     return undefined;
   });

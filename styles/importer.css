@@ -105,7 +105,7 @@
 
 .sots-extras.sots-importer .sots-importer-shelf {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: var(--sots-extras-space-10);
   margin: 0;
   padding: 0;

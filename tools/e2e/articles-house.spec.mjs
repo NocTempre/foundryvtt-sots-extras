@@ -112,15 +112,16 @@ test("articles of house rules bring numbers, Professions, abilities, Talents and
     await expect.poll(async () => differences(await look(gm, table.uuid), await look(gm, rolled))).toEqual([]);
     await sheet.screenshot({ path: info.outputPath("4-table.png") });
 
-    // a Profession of the GM's own links to one of the articles' abilities, which stays with it
+    // a Profession of the GM's own that links to one of the articles' abilities stays, and keeps nothing back
     await clear();
     await gm.locator('#sidebar-tabs button[data-tab="compendium"]').click();
     await gm.locator(".sots-importer-open").click();
     await app.locator('.sots-tabs [data-tab="articles"]').click();
     await app.locator(`[data-action=takeOut][data-source=${SITE}]`).click();
     const list = gm.locator(".sots-take-out");
-    await expect(list.locator("li:not(:has(input:checked))")).toHaveCount(1);
-    await expect(list.locator(".sots-take-out-why")).toContainText(COPY);
+    await list.locator("[data-line=abilities] summary").click();
+    await expect(list.locator("[data-line=abilities] li").first()).toBeVisible();
+    await expect(list.locator("li", { hasText: COPY })).toHaveCount(0);
     await list.locator("button[data-action=cancel]").click();
     await clear();
     await gm.evaluate(async (uuid) => {

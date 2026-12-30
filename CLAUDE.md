@@ -53,8 +53,9 @@ shared parts it lists. It is the only style guide; a new rule goes there.
 
 `npm run check` runs static analysis, the convention tests and the unit tests;
 the pre-commit hook runs it on the staged files alone. A rule a machine can check goes in
-`tests/conventions/`. `npm run integration` and `npm run e2e` run the Playwright
-specs against the server `tools/e2e/env.mjs` reads from the environment;
+`tests/conventions/`. `npm run smoke` presses every button of every window as
+the GM and as a player, and passes only on two clean consoles (owner, 2026-12-29).
+It, `npm run integration` and `npm run e2e` run the Playwright specs against the server `tools/e2e/env.mjs` reads from the environment;
 server names and seats never go in the repo. A piece of work runs the live tests
 `npm run live-for` names; the whole live suite runs once a release, on the final
 build.

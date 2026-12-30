@@ -28,6 +28,16 @@
   margin-inline-start: auto;
 }
 
+/* a line that can't be ticked stands as the others do, its reason where they have their count */
+.sots-extras.sots-reset .sots-reset-list label > .sots-lock {
+  display: contents;
+}
+
+.sots-extras.sots-reset .sots-reset-list .sots-lock > small {
+  order: 1;
+  margin-inline-start: auto;
+}
+
 .sots-extras.sots-reset .sots-reset-list em {
   display: block;
   margin-inline-start: var(--sots-extras-space-24);

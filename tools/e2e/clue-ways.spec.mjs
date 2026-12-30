@@ -28,7 +28,7 @@ test("Spirit Sight, a General ability of 4, an Ally and an Enemy each find a clu
   try {
     await clean();
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", { clueGeneral: 4 }));
-    const [faction, rivals] = await gm.evaluate(async (names) => (await /** @type {any} */ (foundry).documents.JournalEntry.createDocuments(names.map((name) => ({ name })))).map((/** @type {any} */ j) => String(j.uuid)), [FACTION, RIVALS]);
+    const [faction, rivals] = await gm.evaluate(async (names) => (await /** @type {any} */ (foundry).documents.JournalEntry.createDocuments(names.map((name) => ({ name })))).toSorted((/** @type {any} */ x, /** @type {any} */ y) => names.indexOf(x.name) - names.indexOf(y.name)).map((/** @type {any} */ j) => String(j.uuid)), [FACTION, RIVALS]);
     const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up crypt", clues: [
       { key: "ghost", text: "A made-up ghost weeps here.", abilities: ["spirit-sight"] },
       { key: "within", text: "Something made-up looks out of his eyes.", abilities: ["spirit-sight"] },

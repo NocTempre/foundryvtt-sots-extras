@@ -1,16 +1,16 @@
 /**
  * What the importer works from: the registers the module ships, the GM's own PDF, and its pages read once an import.
  */
-import { MODULE_ID } from "../sheet/pack.mjs";
 import { openPdf, pageCut, pageImages, pageRuns, spreadCut } from "./pdf.mjs";
 import { SCHEMA, isBook, linesIn, runOp } from "./register.mjs";
 import { words } from "../text.mjs";
+import { registers } from "../registers.mjs";
 
 const t = words("Import");
 
 /** @typedef {import("./keep.mjs").Keeper} Keeper */
 /** @typedef {import("./register.mjs").Box & {page: number, spread?: boolean}} Picture a part of a page kept as a picture; a spread runs on over the next page */
-/** @typedef {{place?: string, pins?: Record<string, [number, number, number][]>, as?: string}} Drawn a picture that is a map, and becomes a scene: of a place, with the pins of each place on it; as: with the pins of another map drawn alike, by its stamp */
+/** @typedef {{place?: string, pins?: Record<string, [number, number, number][]>, as?: string, fit?: import("./setting.mjs").Fit}} Drawn a picture that is a map, and becomes a scene: of a place, with the pins of each place on it; as: with the pins of another map drawn alike, by its stamp; fit: where on this one they go */
 /** @typedef {{kind: string, page: number, group?: string, fields?: Record<string, any>, effects?: (import("./effect-list.mjs").EffectRow & Record<string, unknown>)[], montages?: import("./montage-list.mjs").MontageRow[], layout?: string, flow?: import("./adventure.mjs").Flow, wild?: string[], width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, look?: string, foe?: string, npc?: string, hero?: string, caption?: import("./register.mjs").Box, rewards?: {page: number, rows: import("./parts.mjs").RewardRow[]}, maps?: import("./parts.mjs").MapRow[], cut?: import("./register.mjs").Box, drawn?: boolean, spread?: boolean, of?: string, faction?: string, cell?: string, spare?: boolean, scene?: number, speaker?: string, at?: {x: number, y: number}, rows?: any[], category?: string, world?: [number, number][], title?: string, adventure?: string, pictures?: Picture[], map?: Picture & {also?: {to: string, x: number, y: number}[]} & Drawn, people?: import("./setting.mjs").PersonRow[], boxes?: (import("./register.mjs").Box & {page: number, row?: string})[]}} Entry */
 /** @typedef {{key: string, use: string, page: number, path: string, foe?: string, npc?: string, hero?: string, of?: string, faction?: string, cell?: string, map?: Drawn & {width: number, height: number}, spare?: boolean, caption?: string}} Art a picture the importer took from the book; of: the row or entry it shows; faction: the Allegiance it shows one of; cell: the cell of a rules table it goes in, as `<table>.<row>.<column>`; spare: kept to pick from, and put nowhere */
 /** @typedef {{scene: number, key: string, text: string, speaker: string, kept?: boolean}} Line a line read aloud; kept: left as the world has it */
@@ -22,15 +22,6 @@ const t = words("Import");
 /** @typedef {{reg: Register, pdf: any, pages: Map<number, import("./register.mjs").Run[]>, wordsOnly?: boolean}} Reading a book being read; pages: the runs of each page read so far; wordsOnly: its pictures are not looked at */
 /** @typedef {{reg: Source, keeper: Keeper, art?: Art[]}} Writing what a source is written with; art: the pictures taken so far */
 /** @typedef {Reading & {keeper: Keeper, art: Art[], lines: Line[], skip: Set<string>}} Job an import under way; lines: what is read aloud; skip: the entries the GM left unchecked */
-
-/** @param {string} path a path under the module */
-const fetchJson = (path) => foundry.utils.fetchJsonWithTimeout(foundry.utils.getRoute(`modules/${MODULE_ID}/${path}`));
-
-/** @returns {Promise<Register[]>} every register the module ships */
-export async function registers() {
-  const ids = /** @type {string[]} */ (await fetchJson("register/index.json"));
-  return /** @type {Promise<Register[]>} */ (Promise.all(ids.map((id) => fetchJson(`register/${id}.json`))));
-}
 
 /**
  * Names the book a PDF is, or says why it cannot.

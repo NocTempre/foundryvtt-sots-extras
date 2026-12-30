@@ -5,7 +5,7 @@
  * beside it for a picture of the GM's.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { picker } from "../importer/shelf.mjs";
+import { picker } from "../shelf.mjs";
 import { ICON_FOLDER, iconHtml, iconSrc } from "../sheet/icons.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";

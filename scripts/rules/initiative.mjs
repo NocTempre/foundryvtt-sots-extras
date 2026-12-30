@@ -14,7 +14,7 @@
  * card to give it from.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { onRelay, relay } from "../relay.mjs";
+import { GM, onRelay, relay } from "../relay.mjs";
 import { bandNames, combatantOf } from "./field.mjs";
 import { boardHead, faceOf, whoField } from "../sheet/board-parts.mjs";
 import { ask } from "../sheet/ask.mjs";
@@ -26,6 +26,7 @@ import { SOON } from "../soon.mjs";
 import { gmIds, onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { together } from "./turn-groups.mjs";
+import { messageAt } from "../find.mjs";
 
 const t = words("Initiative");
 
@@ -84,20 +85,34 @@ async function spendWith(/** @type {any} */ combat) {
   for (const c of actsWith(combat.combatant).slice(1)) if (Number(c.system?.passingTurnsRemaining ?? 0) > 0) await c.system.removePassingTurn();
 }
 
+/** The card of a fight's last turn. */
+const lastCard = (/** @type {any} */ combat) => /** @type {any[]} */ (game.messages?.contents ?? []).findLast((m) => m.getFlag(MODULE_ID, "pass")?.combat === combat.id);
+
+/** Whether the one a card gives the turn from has left the fight: nobody is there to pass it on. */
+const isGone = (/** @type {any} */ combat, /** @type {any} */ pass) => Boolean(pass.from && !combat.combatants.has(pass.from));
+
 /**
  * Whether a user may pass the turn the card is for: the GM, or a player of
- * the combatant who has it. The opening card, before anyone has the turn, is the GM's.
+ * the combatant who has it. The opening card, before anyone has the turn, is
+ * the GM's, and so is, once, that of a turn whose combatant left the fight.
  * @param {any} user
  * @param {any} combat
- * @param {{combat: string, round: number, from: string, again?: number}} pass the card's flag
+ * @param {{combat: string, round: number, from: string, again?: number, given?: boolean}} pass the card's flag
  */
 function mayPass(user, combat, pass) {
   const now = combat?.combatant;
   if (combat?.id !== pass.combat || combat.round !== pass.round || againOf(combat) !== (pass.again ?? 0)) return false;
   if (!pass.from) return Boolean(user?.isGM && !now);
+  if (isGone(combat, pass)) return Boolean(user?.isGM && !pass.given && lastCard(combat)?.getFlag(MODULE_ID, "pass").from === pass.from);
   if (now?.id !== pass.from) return false;
   return Boolean(user?.isGM || now.actor?.testUserPermission(user, "OWNER"));
 }
+
+/** Whose word a card that passes the turn takes. */
+const passer = (/** @type {any} */ pass) => {
+  const combat = /** @type {any} */ (game.combats?.get(pass?.combat));
+  return !pass?.from || (combat && isGone(combat, pass)) ? GM : combat?.combatant?.actor;
+};
 
 /**
  * Gives the turn to a combatant, spending one of its turns, as the system's
@@ -142,8 +157,7 @@ async function turnCard(combat) {
   if (!isOn(combat)) return;
   const now = combat.combatant;
   // one card a turn: starting the fight and giving its first turn can both land on the same combatant
-  const last = /** @type {any[]} */ ([...(game.messages?.contents ?? [])]).reverse().find((/** @type {any} */ m) => m.getFlag(MODULE_ID, "pass")?.combat === combat.id);
-  const had = last?.getFlag(MODULE_ID, "pass");
+  const had = lastCard(combat)?.getFlag(MODULE_ID, "pass");
   if (had && had.round === combat.round && had.from === (now?.id ?? "") && (had.again ?? 0) === againOf(combat)) return;
   if (!now) {
     // the steps are on the GM's screen, and end in the first turn: one place to give it
@@ -178,7 +192,7 @@ function turnText(/** @type {any} */ combat) {
 /** Someone may act again, or no longer: the card of the turn that is on says so. */
 async function redraw(/** @type {any} */ combat) {
   if (!isOn(combat) || !combat.combatant || passing.has(combat.id)) return;
-  const card = /** @type {any[]} */ (game.messages?.contents ?? []).findLast((m) => m.getFlag(MODULE_ID, "pass")?.combat === combat.id);
+  const card = lastCard(combat);
   const pass = card?.getFlag(MODULE_ID, "pass");
   if (pass?.round !== combat.round || pass.from !== combat.combatant.id || (pass.again ?? 0) !== againOf(combat)) return;
   const content = turnText(combat);
@@ -240,26 +254,29 @@ export function registerInitiative() {
       if (effect.statuses.has(/** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED)) soon(combatantOf(effect.parent)?.parent);
     });
   }
-  // only the one who has the turn sees the buttons live, and a card goes dead when its turn or its fight ends
+  // only the one who has the turn sees the buttons live, and a card goes dead when its turn or its fight ends;
+  // when the one who has it leaves the fight, the GM's come to life
   onCard(liven);
-  for (const hook of ["updateCombat", "deleteCombat"]) {
-    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ combat) => {
+  for (const hook of ["updateCombat", "deleteCombat", "deleteCombatant"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ of) => {
+      const combat = hook === "deleteCombatant" ? of.parent : of;
       for (const message of /** @type {any[]} */ ([...(game.messages ?? [])])) {
         if (message.getFlag(MODULE_ID, "pass")?.combat !== combat.id) continue;
         for (const html of document.querySelectorAll(`[data-message-id="${message.id}"]`)) liven(message, /** @type {HTMLElement} */ (html));
       }
     });
   }
-  onRelay("pass", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  // whoever acts now gives the turn on, and before the first turn the GM
+  onRelay("pass", (data) => passer(messageAt(data?.message)?.getFlag(MODULE_ID, "pass")), (data, user) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
-    const pass = message?.getFlag(MODULE_ID, "pass");
-    const combat = /** @type {any} */ (pass ? game.combats?.get(pass.combat) : null);
+    const combat = /** @type {any} */ (game.combats?.get(message?.getFlag(MODULE_ID, "pass")?.combat));
     if (!combat) return undefined;
-    const user = /** @type {any} */ (game.users?.get(userId));
     // one press at a time: a second one at the same moment finds the turn passed
-    return inTurn(combat, () => {
+    return inTurn(combat, async () => {
+      const pass = message.getFlag(MODULE_ID, "pass");
       const to = combat.combatants.get(String(data?.to));
-      if (!mayPass(user, combat, pass) || !to || to.isDefeated || (!user?.isGM && placedByGM(to.actor))) return undefined;
+      if (!mayPass(user, combat, pass) || !to || to.isDefeated || (!user.isGM && placedByGM(to.actor))) return undefined;
+      if (isGone(combat, pass)) await message.update({ [`flags.${MODULE_ID}.pass.given`]: true });
       // a next round only from the card of a round's last turn
       return giveTurn(combat, to.id, Boolean(data?.round) && !canAct(combat).length);
     });

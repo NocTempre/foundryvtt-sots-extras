@@ -56,6 +56,11 @@
   text-overflow: ellipsis;
 }
 
+/* a heading is in the colour of the words round it: Foundry's dark interface has a pale one of its own, lost on the paper */
+.sots-extras :where(h1, h2, h3, h4, h5, h6) {
+  color: inherit;
+}
+
 /* an open list has a ground and words of its own, wherever it opens: Foundry leaves the ground out in its dark interface and has a light one in its light, whichever paper the style has */
 .sots-extras :where(select) {
   color-scheme: var(--sots-extras-shape-scheme);

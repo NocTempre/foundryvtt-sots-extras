@@ -3,7 +3,7 @@
  * who pays for it, their Wealth, and the Repute that life gives. What is picked
  * and not yet paid belongs to the open window; everything else is on the hero.
  */
-import { allegianceKey } from "../importer/allegiance.mjs";
+import { allegianceKey } from "./allegiance-key.mjs";
 import { reputeWorn, waysOf } from "../rules/ranks.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { askWealth, payGrudge, wealthLeft } from "../rules/wealth-ask.mjs";

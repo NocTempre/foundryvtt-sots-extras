@@ -68,8 +68,7 @@ test("what is in effect on a foe counts where the book says", { tag: ["@core.160
     await end("Made-up hide");
     await put("Made-up mist", "untouched", null);
     await player.evaluate(async (u) => {
-      const at = new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href;
-      const { rollDamage } = await import(at);
+      const { rollDamage } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
       const hero = /** @type {any} */ (game).actors.find((/** @type {any} */ a) => a.isOwner && a.type === "pc");
       await rollDamage({ actor: hero, name: "Made-up blow", ability: "warfare", fixed: 4, tracks: ["health"], targets: [{ uuid: u, name: "Haunt" }], board: false });
     }, got.tokens.foe);
@@ -185,6 +184,35 @@ test("a special has the attack roll for each hero, and any other makes one roll"
     // over with the round
     await gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).nextRound(), got.combat);
     await expect.poll(() => gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u).actor.flags["sots-extras"]?.now?.apart ?? false, got.tokens.foe)).toBe(false);
+  } finally {
+    await strikeFight(gm, player, got);
+  }
+});
+
+test("two spends of one pool at once take what is there, and each Undo gives back its own", async ({ gm, player }) => {
+  const got = await stageFight(gm, player, "sots-extras foe pool", [
+    { key: "foe", name: "Haunt", type: "npc", flags: { "sots-extras": { foe: { locked: true, refresh: 1, pools: [{ id: "m", name: "Malus", value: 9, max: 9 }, { id: "w", name: "Warfare", value: 2, max: 4 }] } } } },
+  ]);
+  try {
+    const out = await gm.evaluate(async (u) => {
+      const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/rules/${file}`, location.href).href);
+      const [{ spendMalus, spendPool, fillPool, setPool }, { revert }] = await Promise.all([at("malus.mjs"), at("undo.mjs")]);
+      const foe = /** @type {any} */ (globalThis).fromUuidSync(u).actor;
+      const now = () => foe.getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => p.value);
+      const back = (/** @type {any} */ x) => revert({ changes: x.changes, made: [], ended: [], tokens: null });
+      const [one, two, other] = await Promise.all([spendMalus(foe, 6), spendMalus(foe, 6), spendPool(foe, "w", 1)]);
+      const seen = [[one.n, two.n, other.n], now()];
+      await back(two);
+      seen.push(now());
+      await back(one);
+      seen.push(now());
+      await fillPool(foe, "w", 9);
+      seen.push(now());
+      await setPool(foe, "w", 7);
+      seen.push(now());
+      return [...seen, (await spendPool(foe, "gone", 2)).n];
+    }, got.tokens.foe);
+    expect(out).toEqual([[6, 3, 1], [0, 1], [3, 1], [9, 1], [9, 4], [9, 7], 0]);
   } finally {
     await strikeFight(gm, player, got);
   }

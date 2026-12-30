@@ -21,6 +21,7 @@
     "build:packs": "node tools/build-packs.mjs",
     "integration": "playwright test -c tools/e2e/playwright.config.mjs integration",
     "e2e": "playwright test -c tools/e2e/playwright.config.mjs",
+    "smoke": "playwright test -c tools/e2e/smoke/playwright.config.mjs --trace off",
     "live-for": "node tools/live-for.mjs",
     "coverage:rules": "node tools/coverage.mjs",
     "lint:register": "node tools/lint-register.mjs",

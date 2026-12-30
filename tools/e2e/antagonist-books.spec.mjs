@@ -1,6 +1,6 @@
 /**
  * What the antagonist found about books, the setting and optional rules: a
- * book taken out in part that the shelf shows as whole, a second press while
+ * book the GM worked on that is taken out, a second press while
  * one is taken out, a hero whose faction came in again, players who look at
  * what goes, and two ready-made effects with one key. A made-up book with
  * made-up names; all it made is deleted.
@@ -35,44 +35,38 @@ const openShelf = async (/** @type {Page} */ gm) => {
   return gm.locator("#sots-extras-importer");
 };
 
-test("a book taken out in part says so on the shelf, and one is taken out at a time", { tag: ["@antagonist.books.3", "@antagonist.books.12"] }, async ({ gm }) => {
+test("a book taken out goes whole, worked on or not, and one is taken out at a time", { tag: ["@antagonist.books.3", "@antagonist.books.12"] }, async ({ gm }) => {
   const [books, said] = await Promise.all([setting(gm, "books"), setting(gm, "importReport")]);
   test.skip(SHELF in books, "the world holds this book: the test would take it out");
   try {
     await gm.evaluate(async ([name, book, was]) => {
       const { stampBook } = await import(new URL("/modules/sots-extras/scripts/importer/take-out.mjs", location.href).href);
       const flags = (/** @type {string} */ key) => ({ "sots-extras": { import: { id: `${book}.${key}`, book } } });
-      const [, kept] = await /** @type {any} */ (foundry).documents.JournalEntry.createDocuments(["goes", "stays"].map((key) => ({ name: `${name} ${key}`, flags: flags(key) })));
+      const made = await /** @type {any} */ (foundry).documents.JournalEntry.createDocuments(["one", "two"].map((key) => ({ name: `${name} ${key}`, flags: flags(key) })));
+      const worked = made.find((/** @type {any} */ j) => j.name === `${name} two`);
       await stampBook(book, new Set());
-      await kept.createEmbeddedDocuments("JournalEntryPage", [{ name: "The GM's own", type: "text" }]);
-      await /** @type {any} */ (game).settings.set("sots-extras", "books", { ...was, [book]: { at: Date.now(), art: 4, foes: 5, heroes: 6 } });
+      await worked.createEmbeddedDocuments("JournalEntryPage", [{ name: "The GM's own", type: "text" }]);
+      // an older version took it out in part
+      await /** @type {any} */ (game).settings.set("sots-extras", "books", { ...was, [book]: { at: Date.now(), art: 4, foes: 5, heroes: 6, left: 2 } });
     }, /** @type {const} */ ([NAME, SHELF, books]));
     const app = await openShelf(gm);
     const card = app.locator(`[data-book=${SHELF}]`);
     const out = card.locator("[data-action=takeOut]");
-    await expect(card).toContainText("5 foes");
+    await expect(card).toContainText("Taken out in part: 2 left.");
     await out.click();
     const list = gm.locator(".sots-take-out");
-    await expect(list.locator("li input")).toHaveCount(2);
+    await expect(list.locator("[data-line=journals] summary > span")).toHaveText("2");
     // a second one cannot begin under the first
     await expect(out).toBeDisabled();
     await list.locator("button[data-action=cancel]").click();
     await expect(out).toBeEnabled();
-    await expect(card).toContainText("5 foes");
+    await expect(card).toContainText("Taken out in part: 2 left.");
 
     await out.click();
-    await expect(list.locator("li input:checked")).toHaveCount(1);
-    await list.locator("button[data-action=ok]").click();
-    await expect(card).toContainText("Taken out in part: 1 left.");
-    await expect(card).not.toContainText("5 foes");
-
-    // what stayed goes as well, and the shelf offers the book as new
-    await expect(list).toHaveCount(0);
-    await out.click();
-    await list.locator("li input").check();
     await list.locator("button[data-action=ok]").click();
     await expect(card).toContainText("Not imported");
     await expect(out).toHaveCount(0);
+    expect(await gm.evaluate((name) => /** @type {any} */ (game).journal.filter((/** @type {any} */ j) => j.name.startsWith(name)).length, NAME)).toBe(0);
   } finally {
     await gm.evaluate(async ([was, report]) => {
       const g = /** @type {any} */ (game);
@@ -163,7 +157,7 @@ test("players who look at a book's things while it is taken out are left with no
 
     const done = call(gm, "importer/take-out.mjs", "takeOut", MADE, NAME);
     await gm.locator(".sots-take-out button[data-action=ok]").click();
-    expect(await done).toBe(0);
+    expect(await done).toBe(true);
     await expect(page).toHaveCount(0);
     await player.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.scene?.id !== id && !(/** @type {any} */ (globalThis).canvas.loading), ids.scene);
 

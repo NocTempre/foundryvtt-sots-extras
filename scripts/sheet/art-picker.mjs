@@ -402,11 +402,9 @@ export function pickWorldArt(where, current, use) {
 
 export function registerPicker() {
   // the GM's client saves a player's picture, for a hero or a thing of theirs
-  onRelay("picture", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const doc = await /** @type {any} */ (foundry).utils.fromUuid(String(data?.uuid));
-    const user = game.users?.get(userId);
+  onRelay("picture", (data) => foundry.utils.fromUuid(String(data?.uuid)), async (data, _user, doc) => {
     const url = String(data?.data ?? "");
-    if (!["Actor", "Item"].includes(doc?.documentName) || !user || !doc.testUserPermission(user, "OWNER")) return;
+    if (!["Actor", "Item"].includes(doc.documentName)) return;
     if (!SENT.test(url) || url.length > MOST) return;
     await saveOwn(doc, await (await fetch(url)).blob());
   });

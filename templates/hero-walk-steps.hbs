@@ -39,7 +39,7 @@
       {{#if inside}}<div class="sots-walk-in {{#if inside.face}}is-face{{/if}}">
         {{#if inside.face}}<button type="button" class="sots-walk-face" data-action="portrait"><img src="{{inside.face}}" alt=""><span>{{localize "SOTS-EXTRAS.Walk.Portrait"}}</span></button>{{/if}}
         {{#if inside.tiers}}<label class="sots-walk-pick"><span {{> sotsTip tip=inside.tiers.tip}}>{{localize "SOTS-EXTRAS.Homes.Build.Tier"}}</span>
-          <select name="tier" {{> sotsTip tip=inside.tiers.now}}><option value="">{{localize "SOTS-EXTRAS.Homes.Build.Usual"}}</option>{{#each inside.tiers.rows}}<option value="{{name}}" {{> sotsTip side="LEFT"}} {{#if picked}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>{{/if}}
+          <select name="tier" {{> sotsTip tip=inside.tiers.now}}><option value="" {{> sotsTip tip=inside.tiers.tip side="LEFT"}}>{{localize "SOTS-EXTRAS.Homes.Build.Usual"}}</option>{{#each inside.tiers.rows}}<option value="{{name}}" {{> sotsTip side="LEFT"}} {{#if picked}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>{{/if}}
         {{#each inside.picks}}{{> sotsWalkPick}}{{/each}}
         {{#if inside.gives}}{{> sotsWalkGives gives=inside.gives}}{{/if}}
         {{#if inside.design}}<button type="button" class="sots-walk-do" data-action="design" data-kind="{{inside.design}}">{{localize "SOTS-EXTRAS.Walk.Design"}}</button>{{/if}}

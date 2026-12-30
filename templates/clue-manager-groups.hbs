@@ -76,7 +76,7 @@
         <button type="button" class="sots-manage-cell" data-action="edit" data-cell="leads">{{#each leads}}<span>{{this}}</span>{{else}}<em>{{localize "SOTS-EXTRAS.Dashboard.Manage.Nowhere"}}</em>{{/each}}{{#if waits}}<span class="sots-manage-waits">{{waits}}</span>{{/if}}{{#if note}}<span class="sots-manage-waits">{{note}}</span>{{/if}}{{#if fact}}<span class="sots-manage-fact">{{fact}}</span>{{/if}}</button>
         {{/if}}
       </td>
-      <td>{{#each sees}}<button type="button" class="sots-manage-see" data-action="show" data-field="{{field}}" aria-pressed="{{on}}"><i class="fa-solid {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i> {{label}}</button>{{/each}}</td>
+      <td>{{#each sees}}<button type="button" class="sots-manage-see" data-action="show" data-field="{{field}}" aria-pressed="{{on}}" data-tooltip="{{tip}}"><i class="fa-solid {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i> {{label}}{{#if own}} <i class="fa-solid fa-thumbtack" inert></i>{{/if}}</button>{{/each}}</td>
     </tr>
     {{/each}}
     </tbody>

@@ -40,8 +40,8 @@ slips asks the GM.
 
 ## Spend an Investigative point
 
-A click on an Investigative ability spends one point. A right click lets you
-spend more.
+A click on an Investigative ability spends one point. Its card has a line to
+type what the point does. A right click lets you spend more.
 
 1. Open the **Actors** sidebar tab. Press **Example hero**.
 2. Press **Charm**.

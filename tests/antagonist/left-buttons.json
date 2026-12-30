@@ -1,0 +1,149 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "The Danger table reaches a player once the GM moves it to another topic, or through a remembered tab.",
+    "state": "holds",
+    "tried": "tests/topic-math.test.mjs: a seat gets only the tables it may read, whatever button their rows name; tools/e2e/foe-build.spec.mjs: the GM has the Danger table and a player has not."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "The Curses table prints the raw word false, and shows its changes to a curse's power as bare numbers.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-left-buttons.spec.mjs",
+    "failed": "Not run before the fix: each cell was the stored value as text, so 'false' and '1'."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "The Health and Morale column heads give bands that are not the page's.",
+    "state": "holds",
+    "tried": "tools/e2e/references.spec.mjs: the heads are made from the table's own edges; the rows the antagonist saw were made up."
+  },
+  {
+    "n": 4,
+    "kind": "misread",
+    "case": "By range shows 0 where the page says the spend cannot reach, and does not say that the first column is extra damage while the others are the total.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-left-buttons.spec.mjs",
+    "failed": "Not run before the fix: the head read 'One target'. The zeros were made-up rows: a cell holds the page's own words."
+  },
+  {
+    "n": 5,
+    "kind": "misread",
+    "case": "The top row of an open-ended table reads as an exact number, so a larger group or a worse stage has no row.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-left-buttons.spec.mjs",
+    "failed": "Not run before the fix: the head read 'Points'. A row's name is text, and the import keeps the book's."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Right click on Tests and injury with Health and Morale showing can open only one of the two tables, with no way to the other.",
+    "state": "holds",
+    "tried": "tools/e2e/references.spec.mjs: the right click puts both out, and away again."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Right click on a topic button does something wrong when that topic is closed, was never opened, or shows the web tools.",
+    "state": "holds",
+    "tried": "tools/e2e/references.spec.mjs: with its window closed it edits the page last read. Read from the code: never opened, it edits the first page, and the web tools' page opens its own table."
+  },
+  {
+    "n": 8,
+    "kind": "misread",
+    "case": "With two topics open, the tooltip's words about editing the open page can be taken to mean the page in front, not the page of the button under the pointer.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-left-buttons.spec.mjs",
+    "failed": "Not run before the fix: the tooltip read 'Right-click to edit the open page.'"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Clicking the lit button of a topic hidden behind another closes it unseen, when the person wanted to see it.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-left-buttons.spec.mjs",
+    "failed": "Not run before the fix: a click on a lit button always closed its window."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "A chase or contest that starts or ends while a player is connected does not add or remove the player's button in time.",
+    "state": "holds",
+    "tried": "Read from the code, not seen live: the setting that keeps the chase draws the buttons again on every seat as it changes (scripts/rules/chase.mjs)."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "The remembered tab points to a table that is no longer in that topic.",
+    "state": "holds",
+    "tried": "tools/e2e/references.spec.mjs moves a table to another button while its page is open; a page that is gone gives way to the first (pageRead in scripts/rules/reference-group.mjs)."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Hand-edited Reference buttons rows leave a table unreachable or a topic broken.",
+    "state": "holds",
+    "tried": "tests/topic-math.test.mjs: rows stand together by button and page, in the order typed; tools/e2e/references.spec.mjs: a table moved is under its new button on both seats, and back."
+  },
+  {
+    "n": 13,
+    "kind": "misread",
+    "case": "An empty table tells a player to import it or to right-click, which a player cannot do, and gives the GM two different instructions for the same state.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-left-buttons.spec.mjs",
+    "failed": "Not run before the fix: an empty Corruption page told every seat to import it or type it in Rules values, and an empty table told the GM to right-click its button."
+  },
+  {
+    "n": 14,
+    "kind": "misread",
+    "case": "Taking everyone into the spirit world looks like the harmless window buttons, so a GM exploring the group moves the whole party with one click.",
+    "state": "declined",
+    "reason": "The same toggle as before, in Foundry's own look for one; its tooltip says what it does, and a second click brings everyone back."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "A topic window opened on a short tab, or dragged low, runs off the screen when a long tab is picked.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-left-buttons.spec.mjs, the test of case 17: dragged low and turned to a long page, all of it is on the screen."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "A topic window shows no way to close it.",
+    "state": "declined",
+    "reason": "The user's ruling (2026-12-25): a reference has no frame controls 'besides a close x on hover'."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "An open topic covers the buttons in chat that pass the turn, so reading a rule in a fight blocks the fight.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-left-buttons.spec.mjs",
+    "failed": "Not run before the fix: a window opened in the middle of the screen, whatever stood there."
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "With the Factions button gone, a player or a new GM has no visible road to factions.",
+    "state": "declined",
+    "reason": "The user approved the drawing without it (2026-12-29): factions are a tab of the Party sheet."
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "A player can use, or is offered, the web tools' buttons that make things only a GM may make.",
+    "state": "holds",
+    "tried": "tools/e2e/web-tools.spec.mjs: a player's list has no button that makes a foe or lines."
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "Short names and borrowed icons send people to the wrong place: Investigative and Investigative points are different tables, and the gift and list icons each stand for two things.",
+    "state": "declined",
+    "reason": "The names are as in the drawing the user approved (2026-12-29); no two buttons at the left share an icon, which tests/conventions/shared.test.mjs holds."
+  }
+]

@@ -23,6 +23,8 @@ import { watchWork, workDone } from "./work.mjs";
 /** @typedef {{key: string, how: "left"|"right", turns?: boolean, pick?: string}} Step turns: whether it may have changed its whole window; pick: what was picked of a list */
 /** @typedef {Button & {how: "left"|"right", way: Step[], trail: Step[], isCut?: boolean, born: number}} Waiting isCut: of a longer trail, only what matters most is left; born: after how many presses it was first seen; way: the presses that showed it, one from another; trail: all of them since the world was put back */
 
+/** @typedef {{trail: Step[], at: any, failed: Set<string>}} Mark a world kept on the way: after which presses, what `open` puts it back by, and the buttons it did not lead to */
+
 /** @typedef {{steps: Step[], buttons: {id: string, button: Button, how: "left"|"right", way: number[], trail: number[], isCut: boolean}[]}} Ways how each button that was seen is come to, each step by its place in the list of steps */
 
 /** The most presses on one window: more is a loop. */
@@ -89,6 +91,17 @@ export function named(ways, isNamed) {
   return (ways?.buttons ?? []).filter((b) => isNamed(saysOf(b.button, b.how))).map(({ button, how, way, trail, isCut }) => ({ ...button, how, way: steps(way), trail: steps(trail), isCut, born: 0 }));
 }
 
+const isSame = (/** @type {Step} */ a, /** @type {Step|undefined} */ b) => a.key === b?.key && a.how === b.how && a.pick === b.pick;
+/** Where in a trail the way began that led to its end: each press of the way is the last of its kind there. */
+const wayFrom = (/** @type {Waiting} */ { way, trail }) => {
+  let at = trail.length;
+  for (const step of [...way].reverse()) {
+    at = trail.slice(0, at).findLastIndex((x) => x.key === step.key && x.how === step.how);
+    if (at < 0) return -1;
+  }
+  return at;
+};
+
 /** How the report writes a button. */
 const saysOf = (/** @type {Button} */ b, /** @type {string} */ how) => `${b.surface}: ${b.label}, ${how}`;
 
@@ -149,7 +162,8 @@ const shut = (page, ids) => page.evaluate(async (only) => {
  * @param {object} how
  * @param {Seat} how.seat who presses
  * @param {Seat[]} how.seats every seat whose console is watched
- * @param {() => Promise<void>} how.open puts the world back as it was, and opens the window
+ * @param {(at?: any) => Promise<boolean>} how.open puts the world back as it was, or as it was kept on the way, and opens the window; says whether it could
+ * @param {() => Promise<any>} [how.mark] keeps the world as it is now, for `open` to put back
  * @param {string[]} how.literal see `look`
  * @param {(cls: string) => boolean} how.mine whether a window that comes up is pressed too: one that has a turn of its own is only closed
  * @param {string[]} [how.pressed] what an earlier window's turn pressed already, as its `done` says: not pressed again
@@ -159,7 +173,7 @@ const shut = (page, ids) => page.evaluate(async (only) => {
  * @param {number} [how.until] when to stop, as Date.now() counts
  * @returns {Promise<Record_>}
  */
-export async function pressAll({ seat, seats, open, literal, mine, pressed = [], only, seen = () => Promise.resolve(), note = () => undefined, until = Infinity }) {
+export async function pressAll({ seat, seats, open, mark, literal, mine, pressed = [], only, seen = () => Promise.resolve(), note = () => undefined, until = Infinity }) {
   const { page } = seat;
   /** @type {Record_} */
   const out = { presses: [], done: [], came: [], said: [], left: [], waiting: [], greyed: [], windows: {}, pressed: {}, marks: [], ways: { steps: [], buttons: [] } };
@@ -191,6 +205,8 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
   const greyed = new Map();
   /** @type {Set<string>} the windows that would not close */
   const stay = new Set();
+  /** @type {Set<Mark>} what many presses made of the world, so that they are gone over once and not for each button they lead to */
+  const marks = new Set();
   /** @type {Step[]} the presses that led to what is on the screen */
   let way = [];
   /** @type {Step[]} every press since the world was put back */
@@ -279,8 +295,8 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     note(sofar, kept);
   };
 
-  /** Finds a button on what is open: where it stands, on another page of its window, or once its pen is down. */
-  const find = async (/** @type {string} */ key, /** @type {Button[]|null} */ shown = null) => {
+  /** Finds a button as `find` does, on what is there now. */
+  const findNow = async (/** @type {string} */ key, /** @type {Button[]|null} */ shown = null) => {
     const seek = async () => (await see()).buttons;
     let buttons = shown ?? await seek();
     const at = () => buttons.findIndex((b) => b.key === key && !b.off);
@@ -303,28 +319,67 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     return at() < 0 ? null : { b: buttons[at()], n: at() };
   };
 
-  /** Puts the world back, opens the first window anew, and goes over some presses from there. */
-  const reach = async (/** @type {Step[]} */ steps, isCut = false) => {
+  /**
+   * Finds a button on what is open: where it stands, on another page of its window, or once its pen is down.
+   * A window that is being drawn again shows none for a moment: before one is missed, that is waited for.
+   * @param {string} key
+   * @param {Button[]|null} [shown]
+   */
+  const find = async (key, shown = null) => {
+    const on = await findNow(key, shown);
+    if (on) return on;
+    await settle(page);
+    return findNow(key, (await see(true)).buttons);
+  };
+
+  /** The world kept farthest along a trail. */
+  const markOn = (/** @type {Step[]} */ steps) => [...marks].filter((m) => m.trail.length <= steps.length && m.trail.every((step, i) => isSame(step, steps[i]))).toSorted((a, b) => b.trail.length - a.trail.length).at(0);
+
+  /**
+   * Puts the world back, opens the first window anew, and goes over some presses from there.
+   * @param {Step[]} steps
+   * @param {{isCut?: boolean, from?: Mark, keepAt?: number}} [how] from: starts at a world kept on the way; keepAt: keeps the world before this one of the steps
+   * @returns {Promise<boolean>} whether the world could be put back
+   */
+  const reach = async (steps, { isCut = false, from, keepAt = -1 } = {}) => {
     await shut(page);
     stay.clear();
     // what was detached closes with its sheet; what did not is left over, and would go on in the next world
     for (const other of page.context().pages()) if (other !== page && !seats.some((s) => s.page === other)) await other.close();
     [way, trail] = [[], []];
-    await open();
+    if (!await open(from?.at)) {
+      if (from) marks.delete(from);
+      return false;
+    }
+    if (from) ({ trail } = from);
     await page.evaluate(hoverless);
     for (const s of seats) await ready(s.page, literal);
     await settle(page);
     out.said.push(...heard());
     let { buttons } = await now();
-    for (const step of steps) {
+    for (const [i, step] of steps.entries()) {
+      if (i === keepAt && mark) marks.add({ trail, at: await mark(), failed: new Set() });
       const on = await find(step.key, buttons);
       // of a trail cut short, what is not there is passed over
       if (!on && isCut) continue;
-      if (!on) return;
+      if (!on) return true;
       way = [...way, step];
       await pressOne(on.b, step.how, on.n, true, step.pick);
       ({ buttons } = await now());
     }
+    return true;
+  };
+
+  /**
+   * Goes over all the presses that led to a button, from the start or from a world kept on the way, and keeps the world its own way starts in.
+   * @param {Waiting} lost
+   * @param {number} start where in its trail its way starts
+   * @param {Mark} [from]
+   */
+  const goOver = (lost, start, from) => {
+    const at = from?.trail.length ?? 0;
+    const { trail: steps, isCut } = shorten({ ...lost, trail: lost.trail.slice(at) });
+    return reach(steps, { isCut, from, keepAt: isCut || start <= 0 ? -1 : start - at });
   };
 
   const same = (/** @type {Step[]} */ a, /** @type {Step[]} */ b) => a.length === b.length && a.every((step, i) => step.key === b[i]?.key && step.how === b[i]?.how);
@@ -377,8 +432,9 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     };
     // what came last is what goes first with the next page, so it is pressed first
     const next = here.toSorted((x, y) => level(x) - level(y) || turn(x) - turn(y) || y.born - x.born || later(x) - later(y)).at(0);
-    // before anything is given up, the page is looked at once more, whether it changed or not
+    // before anything is given up, the page is looked at once more, whether it changed or not, and once nothing on it is being drawn
     if (!next && !isAnew) {
+      await settle(page);
       isAnew = true;
       continue;
     }
@@ -417,12 +473,20 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     }
     let on = await find(lost.key);
     if (!on) {
-      // the last try goes the whole way it came, where one press alone does not show it
-      const by = tried === TRIES ? "trail" : "way";
-      const short = shorten(lost);
-      await (by === "trail" ? reach(short.trail, short.isCut) : reach(lost.way));
-      await missed(lost, by, tried);
-      on = await find(lost.key);
+      const start = lost.isCut ? -1 : wayFrom(lost);
+      const kept = start < 0 ? undefined : markOn(lost.trail.slice(0, start));
+      // what the presses before its way made of the world was kept for another button: only the way is left to go
+      const isMade = kept?.trail.length === start && !kept.failed.has(id);
+      if (kept && isMade && await reach(lost.trail.slice(start), { from: kept })) on = await find(lost.key);
+      if (!on) {
+        if (kept && isMade) kept.failed.add(id);
+        // the second try goes all the way it came, where one press alone does not show it
+        const by = tried === 2 ? "trail" : "way";
+        if (by === "way") await reach(lost.way);
+        else if (!await goOver(lost, start, isMade ? undefined : kept)) await goOver(lost, start);
+        await missed(lost, by, tried);
+        on = await find(lost.key);
+      }
     }
     if (on) {
       way = [...lost.way, { key: lost.key, how: lost.how }];

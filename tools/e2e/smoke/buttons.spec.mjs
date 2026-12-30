@@ -39,7 +39,7 @@ const OFTEN = 5000;
 const NAMED = (process.env.SMOKE_BUTTONS ?? "").split("|").map((x) => x.trim().toLowerCase()).filter(Boolean);
 const HERO = { min: 0, value: 6, max: 8 };
 
-/** Puts a seat's own view back, which no document keeps: the stage, the drawer it opens with, and the module's first group of tools. */
+/** Puts a seat's own view back, which no document keeps: the stage, the drawer it opens with, the pen put away, and the module's first group of tools. */
 const lookAnew = async (/** @type {Page} */ page) => {
   // resting on a fighter's row as the fight goes, the pointer breaks Foundry's tracker
   await page.mouse.move(0, 0);
@@ -49,6 +49,14 @@ const lookAnew = async (/** @type {Page} */ page) => {
     await screen?.setView("stage");
     const pane = g.user.isGM && !g.combat?.started ? "clues" : "";
     if (screen && screen.pane !== pane) await screen.togglePane(pane);
+    // with it on, the screen shows other buttons
+    const pen = () => screen?.element?.querySelector(".sots-stage-pen[aria-pressed=true]");
+    pen()?.click();
+    for (let i = 0; i < 100 && pen(); i++) {
+      await new Promise((r) => {
+        setTimeout(r, 20);
+      });
+    }
     const w = /** @type {any} */ (globalThis);
     if (w.canvas.ready && w.ui.controls.controls.sotsScreen) await w.ui.controls.activate({ control: "sotsScreen", tool: "stage" });
   });
@@ -304,12 +312,19 @@ for (const [window, { open, is = [], player, ...rest }] of Object.entries(EVERY)
             keptAt = Date.now();
           },
           mine: (cls) => !elsewhere.has(cls),
-          open: async () => {
+          mark: async () => ({ of: world.now, back: await keepWorld(seats.gm.page, seats.player.page) }),
+          open: async (at) => {
+            // kept of a world that was made anew since
+            if (at && at.of !== world.now) return false;
             const start = Date.now();
             // putting the world back ends its fight: a pointer left on a fighter's row then breaks Foundry's tracker
             for (const s of Object.values(seats)) await s.page.mouse.move(0, 0);
             for (const s of Object.values(seats)) await s.page.evaluate(watchWrites);
-            const left = await world.now.back().catch((/** @type {unknown} */ error) => [String(error).split("\n")[0] ?? ""]);
+            const left = await (at ?? world.now).back().catch((/** @type {unknown} */ error) => [String(error).split("\n")[0] ?? ""]);
+            if (left.length && at) {
+              log(`what was kept on the way did not come back: ${left.join(", ")}`);
+              return false;
+            }
             if (left.length) {
               log(`made anew, since this did not go back: ${left.join(", ")}`);
               standing.delete(seats.gm.page);
@@ -318,7 +333,8 @@ for (const [window, { open, is = [], player, ...rest }] of Object.entries(EVERY)
             await seat.page.bringToFront();
             await lookAnew(seat.page);
             await seat.page.evaluate(open, world.now.ids);
-            log(`put back and opened in ${Date.now() - start} ms`);
+            log(`put back${at ? " as kept on the way" : ""} and opened in ${Date.now() - start} ms`);
+            return true;
           },
           seen: async () => {
             await seat.page.screenshot({ path: path.join(OUT, `${window}-${who}-${++shots}.png`) });

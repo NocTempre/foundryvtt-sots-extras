@@ -137,7 +137,12 @@ export async function workDone(press) {
     for (const el of document.querySelectorAll(".sots-hover")) el.classList.remove("sots-hover");
     work.forget();
   }
-  const unready = () => [...instances.values()].filter((/** @type {any} */ a) => a.state !== RENDERED && a.state !== NONE && !g.__sotsStuck.has(a));
+  const unready = () => [...instances.values()].filter((/** @type {any} */ a) => {
+    const isDone = a.state === RENDERED || a.state === NONE;
+    // one that came to its end after all is waited for again
+    if (isDone) g.__sotsStuck.delete(a);
+    return !isDone && !g.__sotsStuck.has(a);
+  });
   const frame = () => new Promise((r) => {
     requestAnimationFrame(r);
     work.later(r, UNSEEN);

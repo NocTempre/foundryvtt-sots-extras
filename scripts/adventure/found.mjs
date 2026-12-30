@@ -17,7 +17,7 @@
 import { partyHeroes } from "../party.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE } from "./clue.mjs";
-import { KEPT, SOURCE, allKept, copiesOf, findersOf, foundClues } from "./copies.mjs";
+import { KEPT, SOURCE, allKept, copiesOf, findersOf, foundClues, sourceOf } from "./copies.mjs";
 import { adventures, idOf } from "./scenes.mjs";
 import { DASHBOARD, foundIn, keepsNew } from "../dashboard/table-record.mjs";
 import { harmFormula } from "../rules/harm-math.mjs";
@@ -45,20 +45,21 @@ function placeOf(worldClue) {
 }
 
 /**
- * Marks a clue found by an actor on the scene screen, or clears the mark.
+ * Marks a clue found on the scene screen, unless it is, or clears the mark.
  * @param {any} worldClue
- * @param {string|null} by the finder's actor id; null clears
+ * @param {{by: string, kept: boolean}|null} mark the finder's actor id, and whether it is kept back; null clears
+ * @param {boolean} [again] whether the mark takes the place of one there is
  */
-async function markFound(worldClue, by) {
+async function markFound(worldClue, mark, again = false) {
   const place = placeOf(worldClue);
   if (!place || !game.user?.isGM) return;
   const all = /** @type {Record<string, any>} */ ({ ...game.settings.get(MODULE_ID, DASHBOARD) });
   const progress = { ...all[place.id], found: { ...all[place.id]?.found } };
-  if (by === null) {
+  if (mark === null) {
     if (!(place.key in progress.found)) return;
     Reflect.deleteProperty(progress.found, place.key);
-  } else if (place.key in progress.found) return;
-  else progress.found[place.key] = { by };
+  } else if (place.key in progress.found && !again) return;
+  else progress.found[place.key] = mark;
   await game.settings.set(MODULE_ID, DASHBOARD, { ...all, [place.id]: progress });
 }
 
@@ -71,9 +72,9 @@ export function keepsBack(worldClue) {
   if (!worldClue) return false;
   const { meant, showFound, general } = worldClue.system;
   const copies = copiesOf(worldClue);
-  if (copies.length) return allKept(copies, meant);
   const place = placeOf(worldClue);
-  if (!meant.length && place && place.key in foundIn(place.journal)) return false;
+  const mark = place ? foundIn(place.journal)[place.key] : undefined;
+  if (copies.length || mark) return allKept(copies, meant, mark);
   return showFound === null ? meant.length > 0 || (!general && keepsNew(place?.journal.id)) : !showFound;
 }
 
@@ -111,7 +112,7 @@ export async function giveClue(worldClue, actors) {
     made.push(...(await actor.createEmbeddedDocuments("Item", [foundry.utils.deepClone(data)])));
     await cost(worldClue, actor, kept);
   }
-  if (made.length) await markFound(worldClue, made[0].parent.id);
+  if (made.length) await markFound(worldClue, { by: made[0].parent.id, kept });
   return made;
 }
 
@@ -122,6 +123,9 @@ export async function giveClue(worldClue, actors) {
 export async function showClue(copies) {
   if (!game.user?.isGM) return;
   for (const copy of copies) await copy.setFlag(MODULE_ID, KEPT, false);
+  // the mark says so as well, for when no hero holds it any more
+  const [worldClue] = copies.map(sourceOf).filter(Boolean);
+  if (worldClue) await markFound(worldClue, { by: copies[0].parent.id, kept: false }, true);
 }
 
 /**

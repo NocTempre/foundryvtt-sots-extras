@@ -146,6 +146,7 @@ async function walk(gm, factionUuid) {
   // spend an Allegiance point: the dropped line's pool drops from 3 to 2
   await hero.locator(".sots-line-row").last().locator(".sots-pip").nth(2).click();
   // a Warfare point typed in the X / Y: 6 rated, 5 in the pool
+  await toTab(hero, "general");
   // a redraw from an earlier click may still land: type again until the stored pool is 5
   const warfare = () => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.getName("Warfare").system.pool, HERO);
   await expect(async () => {

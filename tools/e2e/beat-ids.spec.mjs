@@ -17,7 +17,8 @@ test("beats have ids: clues move by id, survive a retitle, and a removed beat's 
     const g = /** @type {any} */ (game);
     const flagOf = (/** @type {any} */ s) => s.getFlag("sots-extras", "adventure");
     const at = (/** @type {any} */ s) => (flagOf(s)?.sections ?? []).findIndex((/** @type {any} */ x, /** @type {number} */ i, /** @type {any[]} */ all) => x.clues.length && i + 1 < all.length);
-    const scene = g.scenes.find((/** @type {any} */ s) => at(s) >= 0);
+    // of this book: the world may hold others, imported long ago
+    const scene = g.scenes.find((/** @type {any} */ s) => flagOf(s)?.book === "lf" && at(s) >= 0);
     const a = flagOf(scene);
     const i = at(scene);
     const key = a.sections[i].clues[0];
@@ -57,6 +58,8 @@ test("beats have ids: clues move by id, survive a retitle, and a removed beat's 
   });
   const stage = gm.locator("#sots-extras-dashboard");
   await expect(stage.locator("[data-action=editStage]")).toHaveAttribute("aria-pressed", "true");
+  // folded away, the settings would stand on the parts' names
+  await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).sheet.close(), picked.scene);
   await goPart(gm, picked.from);
   await stage.locator("[data-beat-field=title]").fill("Renamed");
   await stage.locator("[data-beat-field=title]").press("Tab");
@@ -68,7 +71,6 @@ test("beats have ids: clues move by id, survive a retitle, and a removed beat's 
   await expect.poll(async () => (await yes.count()) > 0 || (await beats()).length < was.length).toBe(true);
   if (await yes.count()) await yes.click();
   await expect.poll(async () => (await beats()).length).toBe(was.length - 1);
-  await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).sheet.close(), picked.scene);
   const now = await beats();
   const from = now.find((b) => b.id === picked.from);
   expect(from?.title).toBe("Renamed");

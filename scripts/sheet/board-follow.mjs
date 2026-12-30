@@ -269,7 +269,8 @@ document.addEventListener("input", (event) => {
 // another pool picked: the pile goes no higher than what is in it
 document.addEventListener("change", (event) => {
   const select = /** @type {HTMLSelectElement} */ (event.target);
-  if (select.name !== "pool" || !select.closest(".sots-roll-dialog")) return;
+  // the only pool there is stands in a hidden field, with nothing to pick
+  if (!select.matches(".sots-roll-dialog select[name=pool]")) return;
   const input = /** @type {HTMLInputElement|null} */ (select.form?.querySelector("[name=spend]") ?? null);
   const { max, each, dot, ring } = select.selectedOptions.item(0)?.dataset ?? {};
   if (!input || !max) return;

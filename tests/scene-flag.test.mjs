@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { changedIn, dropBeat, endingsAt, homes, isPlace, isTitle, kindOf, kindsOf, links, mergeQuestions, movedBeat, questionsOf, stepBeat, tidy, withClue, withEndings, withoutClue } from "../scripts/adventure/scene-flag.mjs";
+import { changedIn, dropBeat, endingsAt, homes, isPlace, isTitle, kindOf, kindsOf, links, movedBeat, questionsOf, stepBeat, tidy, withClue, withEndings, withoutClue } from "../scripts/adventure/scene-flag.mjs";
 
 void test("links: a list of whole numbers, each once, from a form's strings or an old flag's text", () => {
   assert.deepEqual(links([2, "3", "3", "x", 0, -1, 1.5]), [2, 3]);
@@ -101,17 +101,10 @@ void test("a place is one marked so, or one with a spot on the picture", () => {
   assert.deepEqual([{ place: true }, { spot: { x: 0, y: 0 } }, { place: false }, {}].map(isPlace), [true, true, false, false]);
 });
 
-void test("the title scene is scene 0 with its questions, and an import keeps what the table answered", () => {
+void test("the title scene is scene 0 with its list, and an older world's list is read however a form left it", () => {
   assert.deepEqual([isTitle({ n: 0, start: [] }), isTitle({ n: 0 }), isTitle({ n: 1, start: [] })], [true, false, false]);
   // Foundry's form keeps a list by place
   assert.deepEqual(questionsOf({ 0: { text: "Weather?", answer: "Rain" }, 1: { text: "Season?" } }), [{ text: "Weather?", answer: "Rain" }, { text: "Season?", answer: "" }]);
-  const had = [{ text: "Weather?", answer: "Rain" }, { text: "Gone from the book?", answer: "x" }, { text: "Ours", answer: "" }];
-  assert.deepEqual(mergeQuestions(["Season?", "Weather?"], had), [
-    { text: "Season?", answer: "" },
-    { text: "Weather?", answer: "Rain" },
-    { text: "Gone from the book?", answer: "x" },
-    { text: "Ours", answer: "" },
-  ]);
 });
 
 void test("endings: one of each choice happens, the first until another is picked, and the strip passes the rest", () => {

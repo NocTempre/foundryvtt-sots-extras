@@ -1,0 +1,67 @@
+{
+  "TYPES": {
+    "Item": {
+      "sots-extras.question": "Open question"
+    }
+  },
+  "SOTS-EXTRAS": {
+    "Question": {
+      "Sheet": "Open question",
+      "New": "New question",
+      "Folder": "{book} questions",
+      "Options": "Suggestions",
+      "Option": "Suggestion",
+      "AddOption": "Add one",
+      "Answer": "Answer",
+      "AnswerDrop": "Or drop a person, a place or an item here.",
+      "Blank": "Not decided",
+      "Own": "Your own…",
+      "Unknown": "Not known yet",
+      "WhoAnswers": "Who answers",
+      "Who": {
+        "gm": "The GM",
+        "table": "The table",
+        "heroes": "What the heroes did"
+      },
+      "AskedIn": "Asked in",
+      "Before": "Before play",
+      "Nowhere": "Pick where it is asked",
+      "Elsewhere": "{adventure}: {scene}",
+      "ReturnsIn": "Returns in",
+      "ReturnsDrop": "Drop a scene or a clue here.",
+      "ReturnsNowhere": "Nowhere",
+      "ReturnsWhat": "An answer returns in an adventure's scene or a clue.",
+      "Part": "Part of the scene",
+      "Whole": "The whole scene",
+      "InPart": "{scene}: {part}",
+      "InClue": "{scene}: the clue “{clue}”",
+      "TheClue": "The clue “{clue}”",
+      "NotHere": "An adventure not in this world yet",
+      "Critical": "Critical",
+      "CriticalHint": "A later scene needs it",
+      "Sees": "Players see",
+      "Everyone": "Everyone",
+      "OnlyYou": "Only you",
+      "From": "From",
+      "Owed": "This scene needs an answer.",
+      "Settles": "This scene settles it.",
+      "AskedAt": "Asked in: {where}",
+      "Left": "{n} critical questions still blank",
+      "LeftOne": "1 critical question still blank",
+      "Open": "Open the questions",
+      "View": "Questions",
+      "Add": "Add a question",
+      "Only": "Only questions that need a look",
+      "ColCritical": "Critical",
+      "ColQuestion": "Question",
+      "NeededIn": "Needed in {where}",
+      "Needed": "Needs an answer",
+      "AllSet": "Every critical question has an answer.",
+      "None": "No open questions yet.",
+      "NoneCritical": "No critical questions.",
+      "NothingOwed": "Nothing needs a look.",
+      "CardOpen": "Still open",
+      "CardReturns": "Returns in {where}"
+    }
+  }
+}

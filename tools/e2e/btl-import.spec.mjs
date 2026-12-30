@@ -18,6 +18,7 @@ const SHOTS = "aia-tmp/shots/btl-import";
 /** What the import made, counted. */
 const held = (/** @type {Page} */ gm) =>
   gm.evaluate(async (id) => {
+    const { tableAsks } = await import(new URL("/modules/sots-extras/scripts/adventure/question.mjs", location.href).href);
     const { peopleIn } = await import(new URL("/modules/sots-extras/scripts/adventure/who.mjs", location.href).href);
     const { opensSorcery } = await import(new URL("/modules/sots-extras/scripts/rules/sorcery-track.mjs", location.href).href);
     const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
@@ -42,7 +43,7 @@ const held = (/** @type {Page} */ gm) =>
         meant: clues.filter((/** @type {any} */ c) => [...(c.system.meant ?? [])].length).length,
         strangers: clues.flatMap((/** @type {any} */ c) => [...(c.system.meant ?? [])]).filter((/** @type {string} */ x) => !stored.some((/** @type {any} */ h) => h.id === x)).length,
         costs: clues.filter((/** @type {any} */ c) => [c.system.costs?.health, c.system.costs?.morale].some(Boolean)).length,
-        asks: scenes.filter((/** @type {any} */ s) => Object.values(flag(s).start ?? {}).length).map((/** @type {any} */ s) => flag(s).n),
+        asks: scenes.filter((/** @type {any} */ s) => tableAsks(s).length).map((/** @type {any} */ s) => flag(s).n),
         // what its beats ask of the heroes, and what a failure does
         tests: scenes.flatMap((/** @type {any} */ s) => Object.values(flag(s).sections ?? {}).flatMap((/** @type {any} */ x) => (x.asks ?? []).filter((/** @type {any} */ a) => a.kind !== "chase").map((/** @type {any} */ a) => [a.kind, ...a.keys, a.difficulty, a.damage, a.leaves]))),
         chases: scenes.flatMap((/** @type {any} */ s) => Object.values(flag(s).sections ?? {}).flatMap((/** @type {any} */ x) => (x.asks ?? []).filter((/** @type {any} */ a) => a.kind === "chase").map((/** @type {any} */ a) => ({ ...a.chase, people: a.chase.people.map((/** @type {any} */ p) => ({ ...p, from: p.who === "party" ? p.who : (/** @type {any} */ (foundry).utils.fromUuidSync(p.who)?.getFlag("sots-extras", "import")?.id ?? "") })) })))),

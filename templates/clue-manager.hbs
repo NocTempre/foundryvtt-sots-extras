@@ -3,7 +3,11 @@
 <p>{{localize "SOTS-EXTRAS.Dashboard.Empty"}}</p>
 {{else}}
 <div data-application-part="head"></div>
-{{#if chains}}
+{{#if questions}}
+<div class="sots-manage-list" data-endless>
+<div data-application-part="questions"></div>
+</div>
+{{else if chains}}
 <div data-application-part="chains"></div>
 <div data-application-part="panel"></div>
 {{else}}

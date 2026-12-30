@@ -11,7 +11,7 @@ import { clueOf, cluesOf, keyOf } from "./clue.mjs";
 import { edgesOf, mapSvg } from "./scene-map.mjs";
 import { beatsOf, inPlace, listOf, waysIn } from "./beats.mjs";
 import { montagePick, partsFrom } from "./montage-math.mjs";
-import { isTitle, kindOf, kindsOf, links, questionsOf, tidy } from "./scene-flag.mjs";
+import { isTitle, kindOf, kindsOf, links, tidy } from "./scene-flag.mjs";
 import { kindHtml, linksHtml, montageHtml, numberHtml, startsHtml } from "./scene-parts.mjs";
 import { peopleIn } from "./who.mjs";
 import { esc, words } from "../text.mjs";
@@ -90,9 +90,7 @@ export function scenesOf(journal) {
       starts: kindOf(a.starts),
       montage: montagePick(a.montage),
       montageParts: partsFrom(a.montageParts),
-      // the questions for the table, and what it answered: the title scene shows its own on the stage
       titled: isTitle(a),
-      questions: questionsOf(a.start),
     };
   });
 }

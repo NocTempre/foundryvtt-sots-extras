@@ -10,7 +10,7 @@ import { report, swapKept } from "./report.mjs";
 import { elsewhere } from "./under-way.mjs";
 
 /** What a book's import writes of an adventure and whoever is in it; each may name the adventure it is of. */
-const TOLD = new Set(["adventure", "start", "readaloud", "npc", "foes", "standins"]);
+const TOLD = new Set(["adventure", "start", "questions", "readaloud", "npc", "foes", "standins"]);
 
 const jobOf = async (/** @type {any} */ journal) => (await everything()).jobs.find((j) => j.id === importOf(journal).book);
 

@@ -4,7 +4,7 @@
  * and the copy holds what the import holds. The book is read from the world at
  * run time, so nothing of it stands here. The fewest imports that between them
  * fill every field of their type are typed; HAND=all types every one. A world
- * with no import skips. An adventure's scenes and clues have their own walk.
+ * with no import skips. An adventure's scenes, clues and open questions have their own walks.
  */
 import fs from "node:fs";
 import { numbered } from "../../../scripts/rules/does-math.mjs";

@@ -84,6 +84,11 @@ export async function makeOccasions(gm, actors, scenes) {
     } });
     await scene.createEmbeddedDocuments("Token", [ids.foe, ids.second].map((actorId, i) => ({ actorId, name: g.actors.get(actorId).name, x: 100 + 150 * i, y: 100, hidden: i === 1 })));
     for (const key of ["one", "two", "three", "four"]) await g.items.getName(`${name} adventure ${key}`).update({ "system.text": `Example answer ${key}.`, "system.lead": `Example lead ${key}.`, "system.abilities": ["vigilance"], ...(key === "three" ? { "system.also": ["one", "two"] } : {}) });
+    // what the table is asked, and what the GM decides alone
+    const { newQuestion } = await script("adventure/question.mjs");
+    const options = ["Example twin", "Example aunt"].map((name) => ({ name, uuid: "" }));
+    await newQuestion(entry, { who: "table", asked: scene.uuid, options });
+    await newQuestion(entry, { critical: true, returns: [{ uuid: scene.uuid, beat: "" }, { uuid: kept.uuid, beat: "" }] });
     const copy = kept.toObject();
     await g.actors.get(ids.hero).createEmbeddedDocuments("Item", [{ ...copy, flags: { "sots-extras": { sourceClue: kept.uuid, kept: true } } }]);
     await g.users.find((/** @type {any} */ u) => u.active && !u.isGM)?.update({ character: ids.hero });

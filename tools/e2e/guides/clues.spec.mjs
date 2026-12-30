@@ -2,7 +2,7 @@
  * The clue guide walked as written, on a small adventure made up here: the
  * GM's seat sets clues up follows them, and a player's finds one and ties the clue board.
  */
-import { makeAdventure } from "../made.mjs";
+import { makeAdventure, makeQuestion } from "../made.mjs";
 import { expect, test as base, tidy, walkGuide } from "./page.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -119,6 +119,20 @@ test("clues: take a link away", async ({ gm }) => {
   await gm.evaluate((name) => /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.name === name).update({ "system.after": "porter" }), NAMES.thread);
   await walkGuide(gm, "clues", "take-a-link-away");
   await expect.poll(() => clue(gm, "Example loose thread")).toMatchObject({ after: "", also: [], must: [] });
+});
+
+/** An open question's own data, by its name. */
+const question = (/** @type {Page} */ page, /** @type {string} */ name) => page.evaluate((t) => /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.type === "sots-extras.question" && i.name === t)?.system.toObject(), name);
+
+test("clues: keep track of open questions", async ({ gm }) => {
+  await walkGuide(gm, "clues", "keep-track-of-open-questions");
+  await expect.poll(() => question(gm, "Example traitor")).toMatchObject({ critical: true, who: "gm" });
+});
+
+test("clues: answer an open question", async ({ gm }) => {
+  await makeQuestion(gm, await gm.evaluate(() => String(/** @type {any} */ (game).journal.getName("Example adventure").id)), "Example traitor", { critical: true });
+  await walkGuide(gm, "clues", "answer-an-open-question");
+  await expect.poll(() => question(gm, "Example traitor")).toMatchObject({ answer: "Example aunt" });
 });
 
 test("clues: follow clues in play", async ({ gm }) => {

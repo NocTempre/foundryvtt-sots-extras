@@ -8145,7 +8145,19 @@
    "fields":{
     "title":{"op":"text","page":345,"box":{"x0":60,"y0":30,"x1":330,"y1":50},"word":[2,3]},
     "questions":{"op":"bullets","boxes":[{"x0":60,"y0":245,"x1":310,"y1":335},{"x0":315,"y0":165,"x1":565,"y1":205}]}
-   }
+   },
+   "needed":[{"nth":1,"returns":["scene1"]},{"nth":2,"returns":["scene1","scene3"]},{"nth":3,"returns":["scene1","scene3","scene5"]},{"nth":4,"returns":["scene3"]}]
+  },
+  "questions1":{
+   "kind":"questions",
+   "page":350,
+   "adventure":"adventure1",
+   "rows":[
+    {"key":"question1","page":350,"name":{"op":"text","box":{"x0":168,"x1":312,"y0":295,"y1":301}},"returns":["scene3","scene7"]},
+    {"key":"question2","page":349,"name":{"op":"text","box":{"x0":322,"x1":563,"y0":239,"y1":258},"word":[1,12]},"returns":["scene5","scene6"]},
+    {"key":"question3","page":372,"name":{"op":"text","box":{"x0":331,"x1":531,"y0":483,"y1":489},"word":[0,4]},"asked":"scene5","returns":["scene6","scene7"],"critical":true},
+    {"key":"question4","page":359,"name":{"op":"text","box":{"x0":322,"x1":562,"y0":188,"y1":207},"word":[0,10]},"who":"heroes","asked":"scene3","returns":["scene5"]}
+   ]
   }
  }
 }

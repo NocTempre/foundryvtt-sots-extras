@@ -12,7 +12,7 @@ import { ruleValue } from "./rules-fields.mjs";
 import { runOp } from "./register.mjs";
 import { textOf, words } from "../text.mjs";
 import { runsOf, pictureOf } from "./book-pages.mjs";
-import { categoryOf, readSpecials, readFoes, readEffects, readMontages, readSections, missing, readEquipment, readWeapons, readChapter, readScenes, readAway, readTables, readValues, missesOf, adventureText, adventureTitle, typedFor, unread } from "./book-read.mjs";
+import { categoryOf, readSpecials, readFoes, readEffects, readMontages, readSections, missing, readEquipment, readWeapons, readChapter, readScenes, readAway, readQuestions, readTables, readValues, missesOf, adventureText, adventureTitle, typedFor, unread } from "./book-read.mjs";
 
 const t = words("Import");
 
@@ -43,6 +43,7 @@ const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
   ability: { group: "items", colour: "var(--sots-extras-c-group-items)" },
   weapons: { group: "items", colour: "var(--sots-extras-c-group-items)" },
   adventure: { group: "adventure", colour: "var(--sots-extras-c-handout)" },
+  questions: { group: "adventure", colour: "var(--sots-extras-c-handout)" },
 });
 
 /** A kind of entry's group, and its colour. */
@@ -114,7 +115,7 @@ export const tellingItems = (reg, key, scenes) => scenes.flatMap((scene) => {
 });
 
 /** The order the review leads in: what the GM checks most, the book's people and foes, then its art. */
-const REVIEW = ["foes", "standins", "tables", "hero", "npc", "readaloud", "art", "rules", "abilities", "specials", "allegiances", "chapter", "adventure"];
+const REVIEW = ["foes", "standins", "tables", "hero", "npc", "readaloud", "art", "rules", "abilities", "specials", "allegiances", "chapter", "adventure", "questions"];
 
 /** The row of the rules table a picture goes in, such as `dangerLevels.2.img`, in words. */
 function rowOfCell(/** @type {string} */ cell) {
@@ -265,6 +266,12 @@ async function tellFields(job, key, entry) {
   };
 }
 
+/** @type {(job: Reading, key: string, entry: Entry) => Promise<Told>} */
+async function tellQuestions(job, _key, entry) {
+  const found = await readQuestions(job, entry);
+  return { label: t("OpenQuestions", { adventure: await adventureTitle(job, String(entry.adventure)) }), misses: found.filter((q) => !q.name).map((q) => q.key), lines: found.map((q) => [q.name, ...q.options].join("; ")) };
+}
+
 /**
  * What tells of each kind of entry; any other is a set of fields on a page.
  * @type {Partial<Record<string, (job: Reading, key: string, entry: Entry) => Promise<Told & {scenes?: ReviewItem[]}>>>}
@@ -282,6 +289,7 @@ const TELLS = {
   chapter: tellChapter,
   specials: tellSpecials,
   adventure: tellAdventure,
+  questions: tellQuestions,
 };
 
 /**

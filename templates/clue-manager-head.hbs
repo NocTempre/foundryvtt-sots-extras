@@ -1,8 +1,8 @@
 <header class="sots-manage-head">
-  <label><span>{{localize "SOTS-EXTRAS.Dashboard.Manage.Scene"}}</span><select name="scene">{{#each scenes}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-  <div class="sots-manage-views" role="group" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Chains.View"}}"><button type="button" data-action="view" data-view="list" aria-pressed="{{#if chains}}false{{else}}true{{/if}}">{{localize "SOTS-EXTRAS.Dashboard.Chains.List"}}</button><button type="button" data-action="view" data-view="chains" aria-pressed="{{#if chains}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Dashboard.Chains.Title"}}</button></div>
+  {{#unless questions}}<label><span>{{localize "SOTS-EXTRAS.Dashboard.Manage.Scene"}}</span><select name="scene">{{#each scenes}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/unless}}
+  <div class="sots-manage-views" role="group" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Chains.View"}}"><button type="button" data-action="view" data-view="list" aria-pressed="{{#if (or chains questions)}}false{{else}}true{{/if}}">{{localize "SOTS-EXTRAS.Dashboard.Chains.List"}}</button><button type="button" data-action="view" data-view="chains" aria-pressed="{{#if chains}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Dashboard.Chains.Title"}}</button><button type="button" data-action="view" data-view="questions" aria-pressed="{{#if questions}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Question.View"}}</button></div>
   {{#if chains}}<p role="status">{{chains.help}}</p>{{else}}
   <p role="status">{{adventure}}. {{summary}}</p>
-  {{#if canFilter}}<button type="button" data-action="only" aria-pressed="{{only}}">{{localize "SOTS-EXTRAS.Dashboard.Manage.Only"}}</button>{{/if}}
+  {{#if canFilter}}<button type="button" data-action="only" aria-pressed="{{only}}">{{#if questions}}{{localize "SOTS-EXTRAS.Question.Only"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.Manage.Only"}}{{/if}}</button>{{/if}}
   {{/if}}
 </header>

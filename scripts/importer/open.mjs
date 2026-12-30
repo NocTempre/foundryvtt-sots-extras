@@ -52,6 +52,9 @@ export function openImporter() {
 /** What brings an adventure to what its book says (again.mjs); null where the server did not give it. */
 export const fromBook = () => load(() => import("./again.mjs"));
 
+/** What tells the documents an import made from those worked on since. */
+export const madeOrWorkedOn = () => load(() => import("./take-out.mjs"));
+
 /**
  * Opens the window that saves a hero on the official sheet, or the one that reads a sheet onto it.
  * @param {"save"|"read"} way

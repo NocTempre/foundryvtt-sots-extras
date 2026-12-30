@@ -39,7 +39,7 @@ import { readEffects, readMontages, readSections, missing, readEquipment, readWe
 import { pictured, picturePages, writeJournal, writePages, allegiancePack, putItems } from "./book-docs.mjs";
 import { foePackName, writeFoes, writeAway, writeSpecials, writeNpc } from "./book-foes.mjs";
 import { writeChapter } from "./book-chapter.mjs";
-import { keepReadAloud, writeStart, writeAdventure } from "./book-adventure.mjs";
+import { keepReadAloud, writeQuestions, writeStart, writeAdventure } from "./book-adventure.mjs";
 import { putHero } from "./book-hero.mjs";
 
 const t = words("Import");
@@ -54,7 +54,7 @@ const t = words("Import");
 const TICKS = Object.fromEntries(Object.entries(TABLES).map(([id, table]) => [id, columnsOf(table).filter((c) => c.type === "boolean").map((c) => c.key)]));
 
 /** The order kinds are written in: what a later kind links to is there first. */
-const ORDER = ["art", "rules", "abilities", "allegiances", "ability", "professions", "equipment", "weapons", "specials", "chapter", "foes", "standins", "tables", "hero", "npc", "readaloud", "adventure", "start"];
+const ORDER = ["art", "rules", "abilities", "allegiances", "ability", "professions", "equipment", "weapons", "specials", "chapter", "foes", "standins", "tables", "hero", "npc", "readaloud", "adventure", "start", "questions"];
 
 /**
  * The book's Allegiances, one journal entry each in the Allegiances
@@ -391,6 +391,7 @@ const WRITERS = {
   professions: writeProfessions,
   allegiances: async (job, key, entry) => writeFactions(job, key, await readSections(job, entry)),
   adventure: writeAdventure,
+  questions: writeQuestions,
 };
 
 /**

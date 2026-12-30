@@ -82,7 +82,8 @@
     "styles/style.css",
     "styles/official.css",
     "styles/moves.css",
-    "styles/pages.css"
+    "styles/pages.css",
+    "styles/questions.css"
   ],
   "languages": [
     {
@@ -244,6 +245,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/reminders.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/questions.json"
     }
   ],
   "packs": [
@@ -284,7 +290,8 @@
     "Item": {
       "clue": {},
       "ability": {},
-      "origin": {}
+      "origin": {},
+      "question": {}
     }
   }
 }

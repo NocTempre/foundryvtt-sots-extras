@@ -12,15 +12,19 @@ import { seatName } from "../adventure/scene-names.mjs";
 import { CLUE, clueBy } from "../adventure/clue.mjs";
 import { allKept, copiesOf, heldClues, isKept } from "../adventure/copies.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
+import { questionItems, questionOf, questionView } from "../adventure/question.mjs";
+import { isSeen } from "../adventure/question-math.mjs";
 import { ANYONE, onRelay, relay } from "../relay.mjs";
 import { MOST, SIZE, changed, keepsFound, layout, standing, threadsOf } from "./board-math.mjs";
 import { route } from "./route-math.mjs";
+import { TITLE_N } from "../adventure/scene-flag.mjs";
 import { BOARD, boards } from "./table-record.mjs";
-import { esc, words, startOf } from "../text.mjs";
+import { esc, listOf, words, startOf } from "../text.mjs";
 
 /** @typedef {import("./board-math.mjs").Board} Board */
 
 const b = words("Board");
+const say = words("Question");
 
 /** @returns {Board} the running adventure's board */
 export const boardNow = () => boards().boards?.[String(boards().run)] ?? {};
@@ -148,6 +152,24 @@ async function show(id, user) {
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({ content: `<div class="sots-extras sots-look"><p>${esc(b("Shown", { name: copies.map((i) => i.parent.name).join(", ") }))}</p><ul><li>${esc(String(text).trim() || String(lead))}</li></ul></div>` }));
 }
 
+/** The running adventure's open questions, each in the scene it is asked in; one from before play stands before them all. */
+function questionsNow() {
+  const scenes = scenesNow();
+  const n = new Map(scenes.map(({ doc, a }) => [String(doc.uuid), Number(a.n)]));
+  return [...new Set(scenes.map(({ a }) => String(a.book)))].flatMap((book) => questionItems(book).map(questionOf).map((q) => ({ q, book, n: n.get(q.asked) ?? TITLE_N })));
+}
+
+/** Those the whole table sees, by id: what a thread may be tied to. */
+const askedOfAll = () => questionsNow().filter(({ q }) => isSeen(q)).map(({ q }) => q.id);
+
+/** The questions this seat sees as the board's cards: every one for the GM. */
+const askedHere = () => questionsNow().filter(({ q }) => game.user?.isGM || isSeen(q)).map(({ q, book, n }) => {
+  const view = questionView(q, book, "board");
+  const own = Boolean(view.own);
+  const { shown, open, back = [] } = view;
+  return { view, id: q.id, scene: n, text: q.name, answer: q.answer || say("Unknown"), field: open && (q.who === "table" || !view.answered), own, returns: back.length ? say("CardReturns", { where: listOf(back) }) : "", secret: !shown };
+});
+
 /** Who sees a clue kept back, as this seat reads it. */
 const keptBy = (/** @type {string} */ names) => (game.user?.isGM || names !== game.user?.character?.name ? b("OnlyThey", { name: names }) : b("OnlyMe"));
 
@@ -160,9 +182,9 @@ let last = { key: "", paths: /** @type {ReturnType<typeof route>} */ ([]) };
  */
 export function boardView({ tie, thread }) {
   const board = boardNow();
-  const cards = standing(board, keptHere());
+  const cards = standing(board, keptHere(), askedHere());
   const { w, h, bands, boxes } = layout(cards);
-  const threads = threadsOf(board);
+  const threads = threadsOf(board, askedOfAll());
   const place = new Map(cards.map((c, i) => [c.id, i]));
   const pairs = threads.map((x) => /** @type {[number, number]} */ (x.ends.map((id) => place.get(id))));
   const key = JSON.stringify([boxes, pairs]);
@@ -180,12 +202,14 @@ export function boardView({ tie, thread }) {
     w,
     h,
     empty: !cards.length,
-    bands: bands.map((x) => ({ ...x, title: seatName(sceneAt(x.scene)) || game.i18n?.format("SOTS-EXTRAS.Dashboard.SceneN", { n: String(x.scene) }) })),
+    bands: bands.map((x) => ({ ...x, title: x.scene === TITLE_N ? say("Before") : seatName(sceneAt(x.scene)) || game.i18n?.format("SOTS-EXTRAS.Dashboard.SceneN", { n: String(x.scene) }) })),
     cards: cards.map((c, i) => {
       const footOf = () => {
         if (c.kind === "note") return b("NoteBy", { name: c.by });
         if (c.kind === "kept") return keptBy(c.by);
         if (c.kind === "lead") return b("Open");
+        if (c.kind === "question" && !c.view.answered) return c.secret ? "" : say("CardOpen");
+        if (c.kind === "question") return c.secret ? "" : (c.view.whoSays ?? "");
         return c.by ? b("FoundBy", { name: c.by }) : "";
       };
       return ({
@@ -193,6 +217,7 @@ export function boardView({ tie, thread }) {
         ...boxes[i],
         written: c.kind === "note",
         kept: c.kind === "kept",
+        question: c.kind === "question" && c.view,
         foot: footOf(),
         hint: c.loose ? `${footOf()}. ${b("TieLater")}` : footOf(),
         armed: c.id === armed,
@@ -223,6 +248,6 @@ export function registerBoard(/** @type {() => void} */ rerender) {
   onRelay("board", ANYONE, (what, user) => {
     if (what?.do === "show") return inTurn(DESK, () => show(String(what.id), user));
     if (what?.do === "write" && !sceneAt(what.scene)) return undefined;
-    return change((was) => changed(was, what, { id: foundry.utils.randomID(), by: writerOf(user) }));
+    return change((was) => changed(was, what, { id: foundry.utils.randomID(), by: writerOf(user), asked: askedOfAll() }));
   });
 }

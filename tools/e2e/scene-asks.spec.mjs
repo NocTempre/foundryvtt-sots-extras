@@ -79,14 +79,21 @@ test("any scene asks the table, and a clue can be one hero's and cost them", { t
     await stagePen(gm);
     await toPageOf(pane.locator("[data-action=questionAdd]"));
     await pane.locator("[data-action=questionAdd]").click();
-    await pane.locator("[data-question='0'] [data-opening=text]").fill("Who built the made-up cellar?");
-    await pane.locator("[data-question='0'] [data-opening=text]").press("Tab");
+    await pane.locator("[data-ask-text]").fill("Who built the made-up cellar?");
+    await pane.locator("[data-ask-text]").press("Tab");
     await expect(mine.locator(".sots-screen-asks")).toContainText("Who built the made-up cellar?");
-    await expect(mine.locator(".sots-screen-asks")).toContainText("Not answered yet");
-    await pane.locator("[data-question='0'] [data-opening=answer]").fill("The made-up baker.");
-    await pane.locator("[data-question='0'] [data-opening=answer]").press("Tab");
-    await expect(mine.locator(".sots-screen-asks")).toContainText("The made-up baker.");
+    const said = mine.locator(".sots-screen-asks textarea[data-answer]");
+    await expect(said).toHaveAttribute("placeholder", "Not decided");
+    await pane.locator(".sots-screen-asks textarea[data-answer]").fill("The made-up baker.");
+    await pane.locator(".sots-screen-asks textarea[data-answer]").press("Tab");
+    await expect(said).toHaveValue("The made-up baker.");
     await stagePen(gm, false);
+    // a player answers what the table is asked, and the GM reads it
+    await toPageOf(said);
+    await said.fill("The made-up miller.");
+    await said.press("Tab");
+    await toPageOf(pane.locator(".sots-screen-asks"));
+    await expect(pane.locator(".sots-screen-asks textarea[data-answer]")).toHaveValue("The made-up miller.");
 
     // looked for by the other hero, it stays unfound; found by its own, it costs them and no other seat reads it
     await player.locator("#sots-extras-dashboard select[name=look]").selectOption({ label: "Charm" });
@@ -111,6 +118,7 @@ test("any scene asks the table, and a clue can be one hero's and cost them", { t
     await stagePen(gm);
     await toPageOf(pane.locator("[data-action=questionRemove]"));
     await pane.locator("[data-action=questionRemove]").click();
+    await gm.locator("dialog[open] [data-action=yes]").click();
     await expect(mine.locator(".sots-screen-asks")).toHaveCount(0);
   } finally {
     await back?.();

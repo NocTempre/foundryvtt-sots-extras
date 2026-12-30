@@ -46,7 +46,7 @@ import { partsFrom } from "../adventure/montage-math.mjs";
 import { onRules } from "../rules/table-store.mjs";
 import { moveRow, wireRows } from "../rules/table-grid.mjs";
 import { addRound, askTurn, dropRound, editParts, editTurn } from "../adventure/montage.mjs";
-import { questionsOf } from "../adventure/scene-flag.mjs";
+import { dropQuestion, followQuestions, newQuestion, openQuestion, questionAt, questionView, tableAsks, turnSeen, wireAnswers } from "../adventure/question.mjs";
 import { FociHand } from "./foci-hand.mjs";
 import { placesSeen } from "./foci.mjs";
 import { handoutOf } from "../adventure/handouts.mjs";
@@ -57,7 +57,6 @@ import { KeepsTyping } from "../sheet/writes.mjs";
 import { setEffect } from "../rules/in-effect.mjs";
 import { ranksNow } from "../rules/ranks.mjs";
 import { cleanseScar, enterScar, setScar } from "../rules/scars.mjs";
-import { setQuestions } from "../adventure/title.mjs";
 import { placeStack } from "../sheet/refresh-stack.mjs";
 import { placeReminders } from "../rules/reminders.mjs";
 import { esc, words } from "../text.mjs";
@@ -230,7 +229,10 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       manage: DashboardApp.#onManage,
       clueOpen: openClue,
       questionAdd: DashboardApp.#onQuestionAdd,
-      questionRemove: DashboardApp.#onQuestionRemove,
+      questionRemove: dropQuestion,
+      question: openQuestion,
+      questions: DashboardApp.#onQuestions,
+      boardAsk: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void turnSeen(questionAt(target)); },
       boardPin: DashboardApp.#onBoardPin,
       boardThread: DashboardApp.#onBoardThread,
       boardCut: DashboardApp.#onBoardCut,
@@ -558,6 +560,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     // a hero the GM hides is still there for whoever plays them
     const pcs = here.filter((a) => a.isOwner || !isUnseen(scene, a.id));
     const ranks = mine ? ranksNow(mine) : {};
+    const questions = tableAsks(scene).map((q) => questionView(q, q.book, "asked"));
     const rating = (/** @type {string} */ key) => ranks[key]?.n ?? Number(/** @type {any} */ (mine?.items.find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === key))?.system.rating ?? 0);
     return {
       empty: false,
@@ -570,8 +573,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       table: pcs.map((/** @type {any} */ a) => ({ name: a === mine ? s("You", { name: a.name }) : a.name, img: art(a.img), initial: initial(a.name), hint: stage.hints?.[a.id] ?? "", id: a.id, uuid: a.uuid, hidden: isUnseen(scene, a.id), ...tokensOf(a) })),
       // the places of the scene shown to them stand in the row the GM's beats do
       ...placesSeen(stage.places),
-      opening: stage.opening ? { ...stage.opening, questions: stage.opening.questions.map((q, i) => ({ ...q, i })) } : null,
-      asks: stage.asks?.length ? { questions: stage.asks.map((q, i) => ({ ...q, i })) } : null,
+      opening: stage.opening ? { name: stage.opening.name, questions } : null,
+      asks: !stage.opening && questions.length ? { questions } : null,
     };
   }
 
@@ -616,10 +619,13 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       // a hidden speaker was named for the one line: the next is said as Hidden again
       void setStage({ speaker: { ...now, line: line.value, named: Boolean(now.named && !now.line) } });
     });
-    // a scene's questions and the table's answers, written as the GM types them
-    for (const field of /** @type {NodeListOf<HTMLInputElement|HTMLTextAreaElement>} */ (part.querySelectorAll("[data-opening]"))) {
+    // the open questions: their answers, and with the pen on what is asked
+    wireAnswers(part);
+    for (const field of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[data-ask-text]"))) {
       field.addEventListener("change", () => {
-        void this.#editOpening((list) => list.map((q, i) => (i === Number(field.closest("[data-question]")?.getAttribute("data-question")) ? { ...q, [String(field.dataset.opening)]: field.value } : q)));
+        // a question is never left with no words
+        if (field.value.trim()) void questionAt(field)?.update({ name: field.value.trim() });
+        else field.value = field.defaultValue;
       });
     }
     const pick = /** @type {HTMLSelectElement|null} */ (part.querySelector("select[name=look]"));
@@ -755,33 +761,22 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * Changes the open scene's questions, and writes them back to its Scene.
-   * @param {(list: import("../adventure/scene-flag.mjs").Question[]) => import("../adventure/scene-flag.mjs").Question[]} change
-   */
-  async #editOpening(change) {
-    const scene = game.scenes?.get(String(this.element.querySelector("[data-opening-scene]")?.getAttribute("data-opening-scene")));
-    const flag = /** @type {any} */ (scene)?.getFlag(MODULE_ID, "adventure");
-    if (!flag) return;
-    await setQuestions(scene, change(questionsOf(flag.start)));
-  }
-
-  /**
    * A new question for the table, at the end of the scene's list.
    * @this {DashboardApp}
    */
   static async #onQuestionAdd() {
-    await this.#editOpening((list) => [...list, { text: "", answer: "" }]);
+    const journal = this.#adventure();
+    const scene = this.#viewed(journal);
+    if (scene) await newQuestion(journal, { who: "table", asked: scene.titled ? "" : `Scene.${scene.scene}` });
   }
 
   /**
-   * Takes a question off the scene's list, with its answer.
+   * Opens the list of the adventure's open questions.
    * @this {DashboardApp}
-   * @param {Event} _event
-   * @param {HTMLElement} target
    */
-  static async #onQuestionRemove(_event, target) {
-    const at = Number(target.closest("[data-question]")?.getAttribute("data-question"));
-    await this.#editOpening((list) => list.filter((_q, i) => i !== at));
+  static async #onQuestions() {
+    const { openClueManager } = await import("./clue-manager.mjs");
+    await openClueManager(null, "questions");
   }
 
   /** What the beat on the card asks of the heroes, what the players may see it called, and its own name for the GM. */
@@ -1370,6 +1365,7 @@ export function registerDashboard() {
     void drawAgain();
   };
   registerBoard(rerender);
+  followQuestions(rerender);
   Hooks.on(/** @type {any} */ (`${MODULE_ID}.forgotten`), () => {
     void screen()?.lookAgain();
   });

@@ -13,9 +13,11 @@ import { factionLink } from "../sheet/factions.mjs";
 import { writeFights } from "./fights.mjs";
 import { sceneDocs } from "../adventure/scenes.mjs";
 import { writeScenes } from "./scene-write.mjs";
-import { writeAsks, writeTitle } from "./title.mjs";
+import { writeTitle } from "./title.mjs";
+import { listedAt } from "./question-rows.mjs";
+import { putQuestions } from "./questions.mjs";
 import { readerOf } from "./book-pages.mjs";
-import { readScenes, unread, adventureText, adventureTitle } from "./book-read.mjs";
+import { printedOn, readQuestions, readScenes, unread, adventureText, adventureTitle } from "./book-read.mjs";
 import { headWith, importedJournal, newJournal, writePages, allegiancePackName } from "./book-docs.mjs";
 import { words } from "../text.mjs";
 
@@ -48,14 +50,51 @@ export function keepReadAloud(job, key, entry, values) {
 }
 
 /**
+ * Every adventure of a book, for what an answer may return in: another one of it too.
+ * @param {Register} reg
+ */
+const toldIn = (reg) => Object.entries(reg.entries).flatMap(([key, e]) => (e.kind === "adventure" ? [{ book: scopeOf(reg, key), rows: e.rows ?? [] }] : []));
+
+/**
+ * The questions an adventure leaves open between its scenes.
+ * @param {Job} job
+ * @param {string} key
+ * @param {Entry} entry
+ */
+export async function writeQuestions(job, key, entry) {
+  const { reg, keeper } = job;
+  const own = String(entry.adventure);
+  const label = await adventureTitle(job, own);
+  const name = t("OpenQuestions", { adventure: label });
+  if (!importedJournal(reg, own)) return { name, misses: ["adventure"] };
+  const list = await readQuestions(job, entry);
+  await putQuestions({ id: scopeOf(reg, own), label }, toldIn(reg), list, keeper);
+  return { name, misses: list.length ? list.filter((q) => !q.name).map((q) => q.key) : [key] };
+}
+
+/**
+ * What a later scene asks of the table as it opens.
+ * @param {Job} job
+ * @param {Entry} entry
+ * @param {any} journal the adventure's
+ * @param {(asked: string) => Promise<void>} asks
+ */
+async function laterAsks({ reg }, entry, journal, asks) {
+  const later = sceneDocs(journal).find((s) => s.getFlag(MODULE_ID, "adventure").n === entry.scene);
+  const row = (reg.entries[String(entry.adventure)].rows ?? []).find((r) => r.is === "scene" && r.n === entry.scene);
+  if (later) await asks(row?.key ?? "");
+  return later;
+}
+
+/**
  * An adventure's title scene, its scene 0: the book's cover behind it and the
  * questions the table answers before the first scene.
  * @param {Job} job
- * @param {string} _key
+ * @param {string} key
  * @param {Entry} entry
  * @param {Record<string, any>} values
  */
-export async function writeStart(job, _key, entry, values) {
+export async function writeStart(job, key, entry, values) {
   const { reg, art, keeper } = job;
   const title = String(values.title || reg.book.label);
   const name = t("TitleScene", { adventure: title });
@@ -63,13 +102,15 @@ export async function writeStart(job, _key, entry, values) {
   // the scene belongs to the adventure: without its journal there is nothing to open it from
   if (!journal) return { name, misses: ["adventure"] };
   const questions = Array.isArray(values.questions) ? values.questions.map(String) : [];
+  const book = { id: scopeOf(reg, String(entry.adventure)), label: journal.name };
+  const asks = (/** @type {string} */ asked) => putQuestions(book, toldIn(reg), listedAt(key, questions, { asked, needed: entry.needed, ref: printedOn(reg, entry.page) }), keeper);
   if (entry.scene !== undefined) {
     // a later scene opens with questions of its own
-    const later = sceneDocs(journal).find((s) => s.getFlag(MODULE_ID, "adventure").n === entry.scene);
-    if (later) await writeAsks(later, questions, keeper);
+    const later = await laterAsks(job, entry, journal, asks);
     return { name: String(later?.name ?? name), uuid: later?.uuid, misses: [...(later ? [] : ["scene"]), ...(questions.length ? [] : ["questions"])] };
   }
-  const scene = await writeTitle(journal, { id: scopeOf(reg, String(entry.adventure)), label: title }, { title, questions, cover: art.find((a) => a.use === "cover")?.path ?? "" }, keeper);
+  await asks("");
+  const scene = await writeTitle(journal, { ...book, label: title }, { title, cover: art.find((a) => a.use === "cover")?.path ?? "" }, keeper);
   return { name, uuid: scene?.uuid, misses: questions.length || !entry.fields?.questions ? [] : ["questions"] };
 }
 

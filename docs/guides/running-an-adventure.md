@@ -9,10 +9,10 @@ The pen beside the part’s name turns editing on: then you change the parts, th
 
 ## Start the game with questions
 
-The title scene asks the table a few questions, and every seat reads the answers.
+The title scene asks the table a few questions. The GM or any player types the answer, and every seat reads it.
 
 1. Right-click **Example title** in the scene bar. Choose **Activate** in the menu.
-2. Type `Autumn` under **The table’s answer**.
+2. Type `Autumn` under **What season is it?**.
 
    ![](shots/adventure-questions.png)
 

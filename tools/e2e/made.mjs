@@ -55,7 +55,23 @@ export const makeAdventure = (gm, name, scenes) =>
   }, /** @type {const} */ ([name, scenes]));
 
 /**
- * Deletes the adventure of this name with its scenes, clues, leads and heroes.
+ * Adds an open question to a made adventure, as the module itself files one.
+ * @param {import("@playwright/test").Page} gm
+ * @param {string} journal the adventure's id
+ * @param {string} name what is asked
+ * @param {Record<string, any>} system `asked`: the Scene's uuid, none for before play
+ * @returns {Promise<string>} its uuid
+ */
+export const makeQuestion = (gm, journal, name, system) =>
+  gm.evaluate(async ([id, asks, more]) => {
+    const { newQuestion } = await import(new URL("/modules/sots-extras/scripts/adventure/question.mjs", location.href).href);
+    const item = await newQuestion(/** @type {any} */ (game).journal.get(id), more);
+    await item.update({ name: asks });
+    return String(item.uuid);
+  }, /** @type {const} */ ([journal, name, system]));
+
+/**
+ * Deletes the adventure of this name with its scenes, clues, questions, leads and heroes.
  * @param {import("@playwright/test").Page} gm
  * @param {string} name
  * @param {string} [hero]
@@ -66,7 +82,7 @@ export const clearMade = (gm, name, hero = "") =>
     for (const a of g.actors.filter((/** @type {any} */ x) => pc && x.name === pc)) await a.delete();
     for (const j of g.journal.filter((/** @type {any} */ x) => x.name === title)) {
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.journal === j.id)) await s.delete();
-      for (const i of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue" && x.system.book === j.id)) await i.delete();
+      for (const i of g.items.filter((/** @type {any} */ x) => ["sots-extras.clue", "sots-extras.question"].includes(x.type) && x.system.book === j.id)) await i.delete();
       for (const f of g.folders.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "book") === j.id)) await f.delete();
       for (const l of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "leads") === j.id)) await l.delete();
       await j.delete();

@@ -214,6 +214,9 @@ test("a scene starts blank while nobody is in the party, and the plus says to pi
     await group.locator(`[data-uuid="Actor.${id}"]`).click();
     await expect(bar.locator(".sots-screen-tile.is-hero .sots-screen-name")).toHaveText([HEROES[0]]);
     await expect(plus).toHaveText("");
+    // the list stays open for the next one: shut, so that it lies over nothing of the next test
+    await bar.locator("input[name=who]").press("Escape");
+    await expect(bar.locator("input[name=who]")).toHaveCount(0);
   } finally {
     await unparty();
     await clearMade(gm, NAME, HEROES[0]);

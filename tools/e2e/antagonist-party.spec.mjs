@@ -123,7 +123,7 @@ test("two heroes never take the same last rank, and an ability taken away leaves
 
     // the first hero leaves the party, and the ability is taken away: it goes off both sheets
     await open(gm, "abilities");
-    await expect(sheet(gm).locator("[data-temporary=raft] small")).toHaveText(`0 of ${RANKS} left`);
+    await expect(sheet(gm).locator("[data-temporary=raft] small:not(.sots-lock small)")).toHaveText(`0 of ${RANKS} left`);
     await gm.evaluate(async (id) => (await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href)).setMember(id, false), one);
     await expect(sheet(gm).locator("[data-tab=abilities].tab thead th")).toHaveCount(2);
     await sheet(gm).locator("[data-temporary=raft] [data-action=removeTemporary]").click();

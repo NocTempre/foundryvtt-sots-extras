@@ -41,7 +41,7 @@ test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advance
   await sheet.locator("[name='flags.sots-extras.sheet.lifestyleLevel']").selectOption({ label: "Level two" });
   await expect.poll(async () => Number((await flags()).lifestyleLevel)).toBe(2);
 
-  await sheet.locator(".sots-tabs [data-tab=general]").click();
+  await sheet.locator(".sots-tabs [data-tab=abilities]").click();
   // the dashed bubble: a click gains a Favor or spends it, a right-click adds one more
   const owed = sheet.locator(".sots-allegiances .sots-owed").first();
   const unranked = async () => (await flags()).allegiances[0].unranked;

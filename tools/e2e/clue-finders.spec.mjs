@@ -82,7 +82,7 @@ test("clue finders are picks: Allegiances are uuids, the sheet picks and takes d
     await pc.sheet.render({ force: true });
     return pc.id;
   }, OLD);
-  await toTab(gm.locator(".sots-hero"), "general");
+  await toTab(gm.locator(".sots-hero"), "abilities");
   const line = gm.locator(".sots-hero [data-entry=line1]");
   await expect(line).toBeVisible();
   const onLine = await gm.evaluateHandle((uuid) => {

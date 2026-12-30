@@ -5,8 +5,11 @@
  * tests/conventions/smoke.test.mjs.
  */
 
-import { postCards } from "./smoke/cards.mjs";
-import { chaseAt, chaseKept, chasePlanned, clueChained, fightHidden, fightOpens, partyHomeless, walkAt } from "./smoke/moments.mjs";
+import { MADE_FOE } from "./made-foe.mjs";
+import { keeperTab, keeperText } from "./made-keeper.mjs";
+import { importerAt, rulesOwn, sheetRead, sheetSaved, styleArt, tableAt, typedText } from "./smoke/brought.mjs";
+import { postCards, postLateCards } from "./smoke/cards.mjs";
+import { chaseAt, chaseKept, chasePlanned, clueChained, fightHidden, fightOpens, grantsEnd, partyHomeless, sanctumMoves, sceneOver, walkAt } from "./smoke/moments.mjs";
 
 /** The start of every name these specs make. */
 export const NAME = "sots-extras windows check";
@@ -78,7 +81,7 @@ export const WINDOWS = /** @type {Record<string, Opens & {subject: string}>} */ 
 });
 
 /** The rest: what stands on the screen without a frame, the buttons put in Foundry's own frame, and the windows another one brings up. */
-export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursuit?: "chase"|"contest", option?: string, bare?: boolean, at?: string}>} */ ({
+export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursuit?: "chase"|"contest", option?: string, bare?: boolean, blank?: boolean, at?: string}>} */ ({
   // the smoke's own (smoke/rich.mjs): a hero of no abilities who plays on dead
   ghost: { is: ["HeroSheet"], open: () => /** @type {any} */ (game).actors.getName("sots-extras windows check ghost").sheet.render({ force: true }) },
   screen: { is: ["DashboardApp"], player: true, open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/dashboard/dashboard.mjs"))).openScreen() },
@@ -97,6 +100,7 @@ export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursui
   // the chat's cards (smoke/cards.mjs), and once more where a maneuver is tested against
   cards: { player: true, open: postCards },
   cardsTested: { option: "maneuverTest", open: postCards },
+  cardsLate: { fight: true, open: postLateCards },
   // under way (smoke/occasions.mjs), for the GM and for whoever plays a hero in it
   chaseOn: { is: ["PursuitApp"], player: true, pursuit: "chase", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit() },
   contestOn: { is: ["PursuitApp"], player: true, pursuit: "contest", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit(null, "contest") },
@@ -106,6 +110,7 @@ export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursui
   ...Object.fromEntries(["up", "group", "pen", "caught", "tie"].map((at) => [`chase-${at}`, { is: ["PursuitApp"], pursuit: /** @type {const} */ ("chase"), at, open: chaseAt }])),
   clueChained: { is: ["ClueManager"], open: clueChained },
   partyHomeless: { is: ["PartySheet"], open: partyHomeless },
+  sanctumMoves: { open: sanctumMoves },
   special: { is: ["AbilityItemSheet"], open: () => /** @type {any} */ (game).items.getName("sots-extras windows check special").sheet.render({ force: true }) },
   // a world with an adventure that has no scene yet
   bare: { is: ["DashboardApp"], bare: true, open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/dashboard/dashboard.mjs"))).openScreen() },
@@ -131,22 +136,15 @@ export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursui
   walkDesigns: { is: ["HeroWalk"], option: "ownProfessions", at: "1", open: walkAt },
   walkFills: { is: ["HeroWalk"], at: "7", open: walkAt },
   walkEnds: { is: ["HeroWalk"], at: "12", open: walkAt },
-  saveSheet: { is: ["OfficialSave"], player: true, open: async ({ hero }) => {
-    const { OfficialSave } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/importer/official-save.mjs"));
-    await new OfficialSave(/** @type {any} */ (game).actors.get(hero)).render({ force: true });
-  } },
-  readSheet: { is: ["OfficialRead"], player: true, open: async ({ hero }) => {
-    const { OfficialRead } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/importer/official-read.mjs"));
-    await new OfficialRead(/** @type {any} */ (game).actors.get(hero)).render({ force: true });
-  } },
-  foeText: { is: ["FoeTextApp"], open: async () => {
-    const { bringIn } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/importer/bring-in.mjs"));
-    bringIn("foe", "");
-  } },
-  lines: { is: ["LinesApp"], open: async () => {
-    const { bringIn } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/importer/bring-in.mjs"));
-    bringIn("table", "sots-extras windows check table");
-  } },
+  saveSheet: { is: ["OfficialSave"], player: true, blank: true, open: sheetSaved },
+  readSheet: { is: ["OfficialRead"], player: true, at: keeperText(keeperTab({ B1: "Example hero", B2: "Example trade", B17: "4" })), open: sheetRead },
+  foeText: { is: ["FoeTextApp"], at: MADE_FOE, open: typedText },
+  lines: { is: ["LinesApp"], at: "Example line\nAnother example line", open: typedText },
+  // what a book says beside what the table has (smoke/brought.mjs)
+  rulesOwn: { is: ["RulesApp"], open: rulesOwn },
+  ...Object.fromEntries(["own", "tools", "short", "copy"].map((at) => [`table-${at}`, { is: ["ReferenceSheet"], at, open: tableAt }])),
+  ...Object.fromEntries(["shelf", "report", "paused", "list"].map((at) => [`importer-${at}`, { is: ["ImporterApp"], at, open: importerAt }])),
+  styleArt: { is: ["StyleApp"], open: styleArt },
   styleTable: { is: ["StyleApp"], through: ["StyleSheet"], open: async () => {
     const { writeStyle } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/style/style-doc.mjs"));
     const id = await writeStyle({ values: {}, icons: {} }, { name: "sots-extras windows check style", from: "" });
@@ -156,6 +154,8 @@ export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursui
     const { openGrants } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/grants.mjs"));
     void openGrants();
   } },
+  grantsEnd: { open: grantsEnd },
+  sceneOver: { is: ["sots-extras-refresh"], open: sceneOver },
   charge: { open: async () => {
     const { openCharge } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/spending.mjs"));
     void openCharge();

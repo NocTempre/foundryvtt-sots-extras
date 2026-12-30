@@ -58,3 +58,39 @@ export async function postCards(ids) {
   await attack(foe, hero, { maneuver: "Example shove", puts: bind("held"), choices: { 0: { accept: true, n: 0 } } });
   await attack(hero, foe, { maneuver: "Example shove" });
 }
+
+/**
+ * Runs in the page, in a fight: the cards that ask for more than a hero and a
+ * foe at rest. An attack strong enough for another foe, a hit someone saw
+ * coming, a hold to pay for, a test that left its hero bound, and what
+ * Corruption shows.
+ * @param {{hero: string, foe: string}} ids
+ */
+export async function postLateCards(ids) {
+  const g = /** @type {any} */ (game);
+  const { ChatMessage } = /** @type {any} */ (foundry).documents;
+  const script = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/${file}`, location.href).href);
+  const hero = g.actors.get(ids.hero);
+  const near = g.combat.combatants.find((/** @type {any} */ c) => c.actorId === ids.foe);
+  await g.settings.set("sots-extras", "rules", { ...g.settings.get("sots-extras", "rules"), talentRank: 8, cleaveRank: 1, cleaveStep: 1, cleaveFlat: 2 });
+  await g.combat.setFlag("sots-extras", "holds", { h0: { by: hero.uuid, who: near.actor.uuid, name: near.name, item: "Example chain", n: 1, strain: 0 } });
+
+  const { postCard } = await script("chat.mjs");
+  await postCard(hero, "<button type=\"button\" data-sots-changed>Example change</button>", { flags: { changed: { actor: hero.uuid, shows: true } } });
+  await postCard(hero, ["pay", "go"].map((what) => `<button type="button" data-sots-hold="${what}">Example ${what}</button>`).join(""), { flags: { hold: { id: "h0", by: hero.uuid } } });
+  await postCard(hero, "<p>Example words.</p>", { flags: { foresaw: { lore: hero.uuid } } });
+
+  const { putOn } = await script("rules/effects.mjs");
+  const on = await putOn(hero, { id: "held", name: "Example net", icon: "icons/svg/net.svg", stat: "note", how: "least", n: null, lasts: "removed" }, { ends: "athletics", difficulty: 4 });
+  const ask = { id: "ask9", name: "Example net", kind: "each", keys: ["athletics"], difficulty: 4, damage: "", track: "health", leaves: "", against: "", endsKey: "athletics", endsAt: 4, need: 0, most: 0, orCount: 0, orKey: "" };
+  await postCard(null, "<p></p>", { kind: "ask", flags: { groupAsk: { ask, title: ask.name, heroes: [{ uuid: hero.uuid, name: hero.name }], tries: { t0: { at: 0, order: 0, name: "Athletics", total: 1, passed: false, effect: String(on.uuid) } } } } });
+
+  /** An attack that hits, whoever it is on. */
+  const attack = async (/** @type {any} */ by, /** @type {{uuid: string, name: string}} */ target) => ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor: by }),
+    rolls: [await new /** @type {any} */ (foundry).dice.Roll("20").evaluate()],
+    flags: { "sots-extras": { card: { kind: "attack", ability: "warfare", tracks: ["health"], rating: 8, targets: [target], damage: { formula: "1d6+1", total: 5 } } } },
+  });
+  await attack(hero, { uuid: near.token.uuid, name: near.name });
+  await attack(near.actor, { uuid: hero.uuid, name: hero.name });
+}

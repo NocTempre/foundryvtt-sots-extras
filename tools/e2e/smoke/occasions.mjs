@@ -50,6 +50,13 @@ export async function makeOccasions(gm, actors, scenes) {
     const by = { import: { id: "made-up.example", book: "made-up" } };
     await g.actors.documentClass.create({ name: "Example guard", type: "npc", flags: { "sots-extras": by } });
     await g.items.documentClass.create({ name: "Example words", type: "sots-extras.clue", system: { book: "made-up", scene: 1, key: "example", text: "Example words." }, flags: { "sots-extras": by } });
+    // pictures to pick from, and an article to read
+    await g.settings.set("sots-extras", "library", [["foe", "house"], ["foe", "net"], ["cover", "castle"]].map(([use, file]) => ({ path: `icons/svg/${file}.svg`, book: `made-up-${use}`, label: `Example ${use} book`, use })));
+    await g.journal.documentClass.create({ name: "Example article", pages: [{ name: "Example article", type: "text", text: { content: "<p>Example words.</p>" } }], flags: { "sots-extras": { import: { id: "web-pelgrane.article29", book: "web-pelgrane" } } } });
+    // an Ancestry that links to things, and one to borrow from
+    const claws = g.items.getName(`${name} attack`).uuid;
+    await g.items.getName(`${name} owlfolk`).update({ "system.attacks": [claws], "system.ref": places });
+    await g.items.documentClass.create({ name: "Example mothfolk", type: "sots-extras.origin", system: { kind: "ancestry", social: ["charm"], pieces: [{ is: "always", text: "Example dust" }, { is: "swap", text: "Example trade", abilities: ["vigilance", "charm"] }] } });
     if (!first) return;
     const scene = g.scenes.get(first);
     const page = g.journal.getName(`${name} journal`).pages.contents[0].uuid;

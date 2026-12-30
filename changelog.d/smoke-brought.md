@@ -1,0 +1,1 @@
+- The smoke also presses what an import leaves behind (its report, a paused import, rules and tables a book says otherwise), the official sheets, the web tools, the art picker and more chat cards.

@@ -6,7 +6,8 @@
  * It presses what deletes and resets too, so it empties the world it runs in:
  * SMOKE_WORLD names it, by its id, and in any other it stops. One window is
  * `npm run smoke -- -g "hero, as the player"`. aia-tmp/smoke holds a picture of
- * each window and report.md, which lists every press and what was said.
+ * each window, report.md, which lists every press and what was said, and a log
+ * that grows with each press: a run that is cut off leaves all three.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -23,11 +24,16 @@ import { OUT } from "./start.mjs";
 /** @typedef {Awaited<ReturnType<typeof pressAll>> & {window: string, seat: string}} Kept */
 
 const EVERY = /** @type {Record<string, import("../windows.mjs").Opens & {fight?: boolean}>} */ ({ ...WINDOWS, ...OTHERS });
+/** How long one window may take, and what is kept of that to end in good order. */
+const LONGEST = 1_800_000;
+const ENDING = 120_000;
+/** The report is written anew after this many presses. */
+const OFTEN = 10;
 const HERO = { min: 0, value: 6, max: 8 };
 
 /** The module's templates and scripts, as text. */
 const SOURCE = ["scripts", "templates"].flatMap((dir) => fs.readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => /\.(?:mjs|hbs)$/u.test(f)).map((f) => fs.readFileSync(path.join(dir, f), "utf8"))).join("\n");
-const LITERAL = [...new Set([...SOURCE.matchAll(/\bdata-(?<name>[a-z-]+)="(?<value>[^"{}$<>]+)"/gu)].map((m) => `${m[1]}=${m[2]}`))];
+const LITERAL = [...new Set([...SOURCE.matchAll(/\b(?:data-)?(?<name>[a-z-]+)="(?<value>[^"{}$<>]+)"/gu)].map((m) => `${m[1]}=${m[2]}`))];
 /** What marks a button that no window's list of actions names: on a card, in a menu, in a part drawn by hand. */
 const MARKS = [...new Set([...SOURCE.matchAll(/<button\b[^>]*?\sdata-(?<name>[a-z-]+)/gu)].map((m) => m[1]).filter((n) => !/^(?:action|tooltip)/u.test(n)))];
 
@@ -78,7 +84,8 @@ async function stage(seats, fight) {
   const [gm, player] = [seats.gm.page, seats.player.page];
   await wipe(seats);
   const { actors } = await stageFight(gm, player, NAME, [
-    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Warfare: 8, Athletics: 8, Sorcery: 6, Sway: 8, Preparedness: 8, Charm: 2, Vigilance: 1, Corruption: 2, Wealth: 3 }, system: { resources: { health: HERO, morale: HERO } }, flags: { "sots-extras": { sheet: {
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Warfare: 8, Athletics: 8, Sorcery: 6, Sway: 8, Preparedness: 8, Charm: 2, Vigilance: 1, Corruption: 2 }, system: { resources: { health: HERO, morale: HERO } }, flags: { "sots-extras": { sheet: {
+      wealth: 3,
       best: [{ id: "b0", text: "A made-up best thing" }, { id: "b1", text: "Another made-up one" }],
       buckets: [{ id: "t0", name: "Example pile", value: 1, max: 3 }],
       allegiances: [{ id: "a0", name: "Example guild", side: "for", rating: 2, pool: 1 }, { id: "a1", name: "Example rivals", side: "against", rating: 1, pool: 1 }],
@@ -174,6 +181,7 @@ function report(/** @type {Kept[]} */ runs) {
     ...list("Said while a window opened or closed", runs.flatMap((r) => r.said.map((s) => `${r.window}, ${r.seat}: ${s}`))),
     ...list("Never pressed", never(runs)),
     ...list("Gone before it could be pressed", runs.flatMap((r) => r.left.map((s) => `${r.window}, ${r.seat}: ${s}`))),
+    ...list("Still to press when it was last written", runs.flatMap((r) => r.waiting.map((s) => `${r.window}, ${r.seat}: ${s}`))),
     ...list("Only ever greyed out", runs.flatMap((r) => r.greyed.map((s) => `${r.window}, ${r.seat}: ${s}`))),
     "## Every press", "", ...table(rows), "",
   ].join("\n"));
@@ -182,7 +190,8 @@ function report(/** @type {Kept[]} */ runs) {
 for (const [window, { open, is = [], player, fight = false }] of Object.entries(EVERY)) {
   for (const who of /** @type {("gm"|"player")[]} */ (player ? ["gm", "player"] : ["gm"])) {
     test(`every button: ${window}, as the ${who === "gm" ? "GM" : "player"}`, async ({ seats }) => {
-      test.setTimeout(1_800_000);
+      test.setTimeout(LONGEST);
+      const until = Date.now() + LONGEST - ENDING;
       const seat = seats[who];
       const from = Object.values(seats).map((s) => s.problems.length);
       const free = Object.values(seats).map((s) => keepIn(s.page));
@@ -191,8 +200,20 @@ for (const [window, { open, is = [], player, fight = false }] of Object.entries(
         const world = new Map(Object.entries(await stage(seats, fight)));
         const ids = () => ({ hero: world.get("hero") ?? "", foe: world.get("foe") ?? "" });
         let shots = 0;
+        const file = path.join(OUT, `${window}-${who}`);
+        fs.rmSync(`${file}.log`, { force: true });
+        const keep = (/** @type {Awaited<ReturnType<typeof pressAll>>} */ sofar) => {
+          fs.writeFileSync(`${file}.json`, JSON.stringify({ window, seat: who, ...sofar }));
+          report(kept());
+        };
+        let n = 0;
         const got = await pressAll({
-          seat, seats: Object.values(seats), literal: LITERAL,
+          seat, seats: Object.values(seats), literal: LITERAL, until,
+          note: (sofar, p) => {
+            n += 1;
+            fs.appendFileSync(`${file}.log`, `${new Date().toISOString()} ${p.ms} ms, ${p.how}${p.byMouse ? "" : ", covered"}${p.restless ? `, still moving: ${p.restless}` : ""} | ${p.on} | ${p.button}${p.said.map((x) => `\n    ${x}`).join("")}\n`);
+            if (n % OFTEN === 0 || p.said.length) keep(sofar());
+          },
           mine: (cls) => !elsewhere.has(cls),
           open: async () => {
             const goesOn = fight ? await seat.page.evaluate(() => Boolean(/** @type {any} */ (game).combat?.started)) : true;
@@ -203,11 +224,11 @@ for (const [window, { open, is = [], player, fight = false }] of Object.entries(
             await seat.page.screenshot({ path: path.join(OUT, `${window}-${who}-${++shots}.png`) });
           },
         });
-        fs.writeFileSync(path.join(OUT, `${window}-${who}.json`), JSON.stringify({ window, seat: who, ...got }));
-        report(kept());
+        keep(got);
         expect.soft(got.presses.length, "buttons were pressed").toBeGreaterThan(0);
         expect.soft(got.presses.filter((p) => p.said.length).map((p) => `${p.on}: ${p.button}, ${p.how}: ${p.said.join("; ")}`), "what the console said after a press").toEqual([]);
         expect.soft(Object.values(seats).flatMap((s, i) => s.problems.slice(from[i]).map((p) => `${s.name}: ${p}`)), "all the console said, making the world ready too").toEqual([]);
+        expect.soft(got.waiting, "buttons still to press when the time was up").toEqual([]);
         expect.soft(got.left, "buttons that were gone before they could be pressed").toEqual([]);
       } finally {
         for (const done of free) done();

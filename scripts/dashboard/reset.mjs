@@ -4,7 +4,7 @@
  * opens; what somebody wrote, the heroes and the book's own text are not.
  */
 import { CLUE, keyOf } from "../adventure/clue.mjs";
-import { foundClues, sourceOf } from "../adventure/copies.mjs";
+import { copiesIn, sourceOf } from "../adventure/copies.mjs";
 import { fightsPlayed, resetFights } from "../adventure/fight-kept.mjs";
 import { cluesHad, freshFoe, freshProgress, freshUses } from "../adventure/reset-math.mjs";
 import { questionsOf } from "../adventure/scene-flag.mjs";
@@ -39,7 +39,7 @@ const TICKED = new Set(["clues", "places", "foes", "fights", "answers", "montage
 const scenesIn = (/** @type {number} */ n) => t(n === 1 ? "Scene" : "Scenes", { n: String(n) });
 
 /** The copies of an adventure's clues the world's heroes hold. */
-const copiesOf = (/** @type {any} */ journal) => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc").flatMap(foundClues).filter((c) => c.system.book === String(journal.getFlag(MODULE_ID, "adventure")));
+const copiesOf = (/** @type {any} */ journal) => copiesIn((scope) => scope === String(journal.getFlag(MODULE_ID, "adventure")));
 
 /** The tokens in its scenes of anyone but a hero. */
 const tokensOf = (/** @type {any} */ scene) => /** @type {any[]} */ (scene.tokens.contents).filter((x) => /** @type {any} */ (game.actors?.get(x.actorId))?.type === "npc");

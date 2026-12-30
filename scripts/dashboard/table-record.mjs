@@ -106,6 +106,21 @@ export async function editProgress(id, change) {
   if (next !== now) await saveRecord(DASHBOARD, { ...allProgress(), [id]: next });
 }
 
+/** Whether the table has played any of some adventures. */
+export const hasProgress = (/** @type {(id: string) => boolean} */ of) => Object.keys(allProgress()).some(of);
+
+/**
+ * Forgets adventures that are gone from the world: what was found in them, and the stage where one of them stood on it.
+ * @param {(id: string) => boolean} of whether an adventure is one of them, by idOf
+ * @param {string[]} journals their journals' ids
+ */
+export async function forgetAdventures(of, journals) {
+  if (!game.user?.isGM) return;
+  if (hasProgress(of)) await saveRecord(DASHBOARD, Object.fromEntries(Object.entries(allProgress()).filter(([id]) => !of(id))));
+  const { adventure } = stageNow();
+  if (adventure && journals.includes(adventure)) await saveRecord(STAGE, {});
+}
+
 /** @returns {Stage} */
 export const stageNow = () => recordOf(STAGE);
 

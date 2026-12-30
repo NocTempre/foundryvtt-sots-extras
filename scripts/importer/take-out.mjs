@@ -1,35 +1,40 @@
 /**
- * Taking a book, or a site's articles, out: its rules values, and the foes, gear, scenes, clues and
- * journals its import made. When an import ends, each document it made is
- * stamped with how it looks then; one that looks different later has been
- * worked on, and stays unless the GM ticks it. Heroes in the world always stay. Pictures
- * stay on the server.
+ * Taking a book, or a site's articles, out: its rules values, the foes, gear,
+ * scenes, clues and journals its import made, worked on or not, and what play
+ * made of them (owner, 2026-12-29). Heroes in the world stay, and so does what
+ * the GM made or typed by hand. Pictures stay on the server.
+ *
+ * When an import ends, each document it made is stamped with how it looks
+ * then, so that the next import knows what has been worked on since.
  */
 import { CLUE } from "../adventure/clue.mjs";
+import { SOURCE, copiesIn } from "../adventure/copies.mjs";
+import { clearBoards } from "../dashboard/board.mjs";
+import { boards, forgetAdventures, hasProgress, running } from "../dashboard/table-record.mjs";
+import { keep as keepPursuit, pursuit } from "../rules/chase.mjs";
 import { deleteFights } from "../rules/fight-delete.mjs";
-import { setBookRules } from "../rules/rules.mjs";
-import { ABILITY_ITEM, sourceOf } from "../sheet/ability-item.mjs";
+import { rulesOf, setBookRules } from "../rules/rules.mjs";
+import { ABILITY_ITEM } from "../sheet/ability-item.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { ORIGIN } from "../sheet/origin.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { hash } from "../hash.mjs";
 import { print } from "../print.mjs";
 import { keepAwake } from "./pack-awake.mjs";
-import { planOf, still, wholeOf, writtenOf } from "./take-out-math.mjs";
+import { still, wholeOf, writtenOf } from "./take-out-math.mjs";
 import { bookIn } from "../adventure/scope.mjs";
 import { typeless } from "../sheet/art-math.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
-import { tickAll } from "../sheet/tick-all.mjs";
 import { esc, words } from "../text.mjs";
 import { removal } from "../sheet/writes.mjs";
 import { opensAt } from "../window-size.mjs";
 
 const WHOLE = "whole";
-/** The order the list shows them in, and they are deleted in: what uses others goes before what it uses. */
+/** The order the list shows them in. */
 const KINDS = /** @type {const} */ (["fights", "scenes", "journals", "tables", "clues", "people", "origins", "abilities", "gear"]);
+/** The order they are deleted in: what uses others goes before what it uses, and the journals, which tell the book's adventures, last. */
+const DELETED = [...KINDS.filter((k) => k !== "journals"), /** @type {const} */ ("journals")];
 const t = words("TakeOut");
-
-/** @typedef {{id: string, doc: any, kind: typeof KINDS[number], reasons: string[], usedBy: string[], note: string}} Row note: what play left on it, which goes with it */
 
 /** @type {Map<string, any>} a blank document's data, by its kind and type */
 const blanks = new Map();
@@ -149,7 +154,7 @@ export async function stampBook(book, worked) {
 
 /**
  * @param {any} doc
- * @returns {Row["kind"]}
+ * @returns {typeof KINDS[number]}
  */
 function kindOf(doc) {
   if (doc.documentName === "Combat") return "fights";
@@ -162,74 +167,91 @@ function kindOf(doc) {
   return doc.pack && ![ABILITY_ITEM, "investigativeAbility"].includes(doc.type) ? "gear" : "abilities";
 }
 
+/** Whether someone made a clue or a Scene by hand in a book's adventure: an import leaves a mark on its own. */
+const byHand = (/** @type {any} */ doc) => !doc.pack && (doc.documentName === "Scene" || doc.type === CLUE) && !["import", "said", WHOLE].some((flag) => doc.getFlag(MODULE_ID, flag));
+
 /**
- * What uses a document: it goes only when they do.
- * @param {any} doc
- * @param {any[]} origins every Profession and Ancestry that may link to it
- * @returns {any[]}
+ * What the GM's own scenes and fights hold of those who go.
+ * @param {any[]} going
+ * @param {any[]} from every scene, or every fight
+ * @param {"tokens"|"combatants"} list
+ * @returns {{on: any, ids: string[]}[]}
  */
-function usersOf(doc, origins) {
-  const linking = origins.filter((o) => ["abilities", "forbidden", "attacks", "factions"].flatMap((of) => o.system[of]).some((/** @type {string} */ uuid) => uuid === doc.uuid || uuid.startsWith(`${doc.uuid}.`)));
-  const scenes = /** @type {any[]} */ (game.scenes?.contents ?? []);
-  const told = (/** @type {any} */ s) => s.getFlag(MODULE_ID, "adventure") ?? {};
-  if (doc.pack) return linking;
-  if (doc.documentName === "JournalEntry") return [...linking, ...scenes.filter((s) => told(s).journal === doc.id || s._source.journal === doc.id || s.notes.some((/** @type {any} */ n) => n.entryId === doc.id))];
-  if (doc.type === CLUE) return scenes.filter((s) => told(s).book === doc.system.book && Object.values(told(s).sections ?? {}).some((/** @type {any} */ x) => Object.values(x.clues ?? {}).includes(doc.system.key)));
-  if (doc.documentName === "Item") return /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.items.some((/** @type {any} */ i) => sourceOf(i) === doc.uuid));
-  const fights = /** @type {any[]} */ (game.combats?.contents ?? []).filter((c) => bookOf(c));
-  if (doc.documentName === "Scene") return fights.filter((c) => c.scene === doc);
-  if (doc.documentName === "Actor") return [...fights.filter((c) => c.combatants.some((/** @type {any} */ x) => x.actorId === doc.id)), ...scenes.filter((s) => s.tokens.some((/** @type {any} */ x) => x.actorId === doc.id))];
-  return [];
+function placesOf(going, from, list) {
+  const people = new Set(going.filter((d) => d.documentName === "Actor" && !d.pack).map((d) => d.id));
+  return from.filter((x) => !going.includes(x)).map((on) => ({ on, ids: on[list].filter((/** @type {any} */ x) => people.has(x.actorId)).map((/** @type {any} */ x) => x.id) })).filter((x) => x.ids.length);
 }
 
 /**
- * @param {any} doc
- * @returns {string[]} why it stays unless the GM says otherwise
+ * What taking a book out does, before anything is done.
+ * @param {string} book
  */
-function reasonsOf(doc) {
-  const reasons = [];
-  if (!doc.getFlag(MODULE_ID, WHOLE)) reasons.push(t("Why.unknown"));
-  else if (!fits(doc)) reasons.push(t("Why.changed"));
-  if (doc.documentName === "Combat" && doc.started) reasons.push(t("Why.started"));
-  if (doc.documentName === "Scene" && doc.active) reasons.push(t("Why.active"));
-  if (doc.documentName === "Actor" && !doc.pack && game.combats?.some((/** @type {any} */ c) => !bookOf(c) && c.combatants.some((/** @type {any} */ x) => x.actorId === doc.id))) reasons.push(t("Why.fight"));
-  return reasons;
-}
-
-/** What play left on a scene. */
-function noteOf(/** @type {any} */ doc) {
-  if (doc.documentName !== "Scene") return "";
-  const answered = Object.values(doc.getFlag(MODULE_ID, "adventure")?.start ?? {}).some((/** @type {any} */ q) => q?.answer);
-  return [doc.tokens.size ? t("Note.tokens", { n: String(doc.tokens.size) }) : "", answered ? t("Note.answers") : ""].filter(Boolean).join("; ");
-}
-
-/** @param {Row[]} rows */
-function listed(rows) {
-  const plan = planOf(rows);
-  const line = (/** @type {Row} */ r) => {
-    const { goes, by } = plan.get(r.id) ?? { goes: false, by: "" };
-    const whichWhy = () => {
-      if (r.reasons.length) return r.reasons.join("; ");
-      return by ? t("Why.used", { name: /** @type {any} */ (foundry.utils.fromUuidSync(by, { strict: false }))?.name ?? "" }) : r.note;
-    };
-    const why = whichWhy();
-    return `<li><label><input type="checkbox" name="${esc(r.id)}" ${goes ? "checked" : ""}> ${esc(r.doc.name)}</label>${why ? ` <em class="sots-take-out-why">${esc(why)}</em>` : ""}</li>`;
+async function planFor(book) {
+  const brought = await broughtBy(book);
+  const own = brought.filter(byHand);
+  const going = brought.filter((d) => !own.includes(d));
+  const kept = new Set(own.map((d) => String(d.uuid)));
+  const journals = going.filter((d) => d.documentName === "JournalEntry" && !d.pack);
+  return {
+    going,
+    own,
+    // a hero keeps what the GM's own clue told
+    copies: copiesIn((scope) => bookIn(scope) === book).filter((c) => !kept.has(String(c.getFlag(MODULE_ID, SOURCE) ?? ""))),
+    tokens: placesOf(going, /** @type {any[]} */ (game.scenes?.contents ?? []), "tokens"),
+    combatants: placesOf(going, /** @type {any[]} */ (game.combats?.contents ?? []), "combatants"),
+    journals,
+    // the chase is the running adventure's
+    chase: journals.some((j) => j.id === running()?.id) && pursuit() !== null,
+    played: hasProgress((id) => bookIn(id) === book) || journals.some((j) => boards().boards?.[j.id]),
+    rules: rulesOf(book),
   };
-  return KINDS.map((kind) => {
-    const of = rows.filter((r) => r.kind === kind).sort((a, b) => Number(plan.get(a.id)?.goes) - Number(plan.get(b.id)?.goes) || a.doc.name.localeCompare(b.doc.name));
-    if (!of.length) return "";
-    const stay = of.filter((r) => !plan.get(r.id)?.goes).length;
-    return `<details ${stay || of.some((r) => r.note) ? "open" : ""}><summary><input type="checkbox" data-sots-all aria-label="${esc(t("All"))}"> ${esc(t(`Kind.${kind}`))} <span>${esc(t(stay ? "CountStay" : "Count", { n: String(of.length), stay: String(stay) }))}</span></summary><ul>${of.map(line).join("")}</ul></details>`;
-  }).join("");
 }
 
-/** The tick beside a kind shows and sets those under it. */
-function tickKinds(/** @type {HTMLElement} */ element) {
-  for (const group of element.querySelectorAll("details")) {
-    const all = /** @type {HTMLInputElement} */ (group.querySelector("[data-sots-all]"));
-    const own = /** @type {HTMLInputElement[]} */ ([...group.querySelectorAll("li input")]);
-    tickAll(group, all, own);
-  }
+/** @typedef {Awaited<ReturnType<typeof planFor>>} Plan */
+
+const count = (/** @type {{ids: string[]}[]} */ places) => places.reduce((n, x) => n + x.ids.length, 0);
+
+/** What a kind's line says of play. */
+function noteOf(/** @type {string} */ kind, /** @type {any[]} */ docs, /** @type {Plan} */ plan) {
+  if (kind === "fights") return docs.some((d) => d.started) ? t("Note.started") : "";
+  if (kind === "scenes") return docs.some((d) => d.active) ? t("Note.active") : "";
+  if (kind !== "people") return "";
+  return [count(plan.tokens) ? t("Note.tokens", { n: String(count(plan.tokens)) }) : "", count(plan.combatants) ? t("Note.fights", { n: String(count(plan.combatants)) }) : ""].filter(Boolean).join("; ");
+}
+
+/**
+ * One line of the window: with names, it unfolds to them.
+ * @param {string} key
+ * @param {number|null} n
+ * @param {{names?: string[], note?: string}} [more]
+ */
+function lineHtml(key, n, { names = [], note = "" } = {}) {
+  const head = `<b>${esc(t(`Line.${key}`))}</b>${n === null ? "" : ` <span>${n}</span>`}${note ? `<em>${esc(note)}</em>` : ""}`;
+  if (!names.length) return `<li data-line="${key}"><div>${head}</div></li>`;
+  const sorted = names.toSorted((a, b) => a.localeCompare(b));
+  return `<li data-line="${key}"><details><summary><i class="fa-solid fa-chevron-right"></i>${head}</summary><ul>${sorted.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details></li>`;
+}
+
+/** The two lists of the window: what goes, and what stays. */
+function planHtml(/** @type {Plan} */ plan) {
+  const { going, own, copies, played, rules } = plan;
+  const heroes = /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc").length;
+  const names = (/** @type {any[]} */ docs) => docs.map((d) => String(d.name));
+  const out = [
+    ...KINDS.map((kind) => {
+      const docs = going.filter((d) => kindOf(d) === kind);
+      return docs.length ? lineHtml(kind, docs.length, { names: names(docs), note: noteOf(kind, docs, plan) }) : "";
+    }),
+    copies.length ? lineHtml("copies", copies.length, { names: copies.map((c) => `${c.parent.name}: ${c.name}`) }) : "",
+    played ? lineHtml("played", null) : "",
+    rules.goes ? lineHtml("rules", rules.goes) : "",
+  ].join("");
+  const stay = [
+    own.length ? lineHtml("own", own.length, { names: names(own) }) : "",
+    rules.stay.length ? lineHtml("ownRules", rules.stay.length, { names: rules.stay }) : "",
+    heroes ? lineHtml("heroes", heroes) : "",
+  ].join("");
+  return `<ul>${out}</ul>${stay ? `<h4>${esc(t("Stay"))}</h4><ul>${stay}</ul>` : ""}`;
 }
 
 /**
@@ -256,53 +278,62 @@ async function clearFolders(/** @type {string} */ book) {
   for (let gone = empty(); gone.length; gone = empty()) await foundry.documents.Folder.deleteDocuments(gone.map((f) => f.id));
 }
 
-/**
- * Asks what goes, and takes it out.
- * @param {string} book its id, or what a site's articles are stamped with
- * @param {string} label its name
- * @returns {Promise<number|null>} how many documents of it are left; null when the GM thinks better of it
- */
-export async function takeOut(book, label) {
-  const brought = await broughtBy(book);
-  const origins = [...new Set([.../** @type {any[]} */ (game.items?.contents ?? []), ...brought])].filter((d) => d.type === ORIGIN);
-  /** @type {Row[]} */
-  const rows = brought.map((doc) => ({ id: String(doc.uuid), doc, kind: kindOf(doc), reasons: reasonsOf(doc), note: noteOf(doc), usedBy: usersOf(doc, origins).map((u) => String(u.uuid)) }));
-  const got = /** @type {Record<string, string>|false|null} */ (await foundry.applications.api.DialogV2.wait(/** @type {any} */ ({
-    window: { title: t("Title", { book: label }), resizable: true },
-    classes: ["sots-extras", "sots-roll-dialog", "sots-board", "sots-take-out"],
-    position: opensAt("form"),
-    content: `${boardHead({ name: label })}<p>${esc(t("Intro"))}</p><label class="sots-take-out-rules"><input type="checkbox" name="rules" checked> ${esc(t("Rules"))}</label><div class="sots-take-out-list" data-endless>${listed(rows)}</div><p class="hint">${esc(t("Stays"))}</p>`,
-    buttons: [
-      { action: "ok", icon: "fa-solid fa-trash", label: t("Ok"), callback: (/** @type {Event} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },
-      // for null Foundry answers with the button's action
-      { action: "cancel", label: t("Cancel"), default: true, callback: () => false },
-    ],
-    render: (/** @type {Event} */ _e, /** @type {any} */ dialog) => { tickKinds(dialog.element); },
-    rejectClose: false,
-  })));
-  if (!got) return null;
-  const going = rows.filter((r) => got[r.id]);
-  if (got.rules) await setBookRules(book, null);
-  for (const kind of KINDS) {
-    for (const list of groupsOf(going.filter((r) => r.kind === kind), (r) => String(r.doc.pack ?? ""))) {
-      const first = list.at(0);
-      if (first && kind === "fights") await deleteFights(list.map((r) => r.doc));
-      else if (first) {
-        keepAwake(first.doc);
-        await first.doc.constructor.deleteDocuments(list.map((r) => r.doc.id), { pack: first.doc.pack ?? undefined });
+/** Deletes what a book brought, a kind at a time. */
+async function deleteAll(/** @type {any[]} */ docs) {
+  for (const kind of DELETED) {
+    for (const list of groupsOf(docs.filter((d) => kindOf(d) === kind), (d) => String(d.pack ?? ""))) {
+      const [first] = list;
+      if (kind === "fights") await deleteFights(list);
+      else {
+        keepAwake(first);
+        await first.constructor.deleteDocuments(list.map((d) => d.id), { pack: first.pack ?? undefined });
       }
     }
   }
-  for (const id of new Set(going.map((r) => String(r.doc.pack ?? "")).filter(Boolean))) {
+}
+
+/**
+ * Asks, and takes a book out: all it brought, whatever was done with it since,
+ * what play made of it with it. The journals go last of the documents, and
+ * then what the table found, so one stopped halfway is finished by a second press.
+ * @param {string} book its id, or what a site's articles are stamped with
+ * @param {string} label its name
+ * @returns {Promise<boolean>} whether it is out; false when the GM thinks better of it
+ */
+export async function takeOut(book, label) {
+  const sure = await foundry.applications.api.DialogV2.wait(/** @type {any} */ ({
+    window: { title: t("Title", { book: label }) },
+    classes: ["sots-extras", "sots-roll-dialog", "sots-board", "sots-take-out"],
+    position: opensAt("form"),
+    content: `${boardHead({ name: t("Title", { book: label }) })}<p>${esc(t("Intro"))}</p><div class="sots-take-out-list" data-endless>${planHtml(await planFor(book))}</div>`,
+    buttons: [
+      { action: "ok", icon: "fa-solid fa-trash", label: t("Ok"), callback: () => true },
+      // for null Foundry answers with the button's action
+      { action: "cancel", label: t("Cancel"), default: true, callback: () => false },
+    ],
+    rejectClose: false,
+  }));
+  if (sure !== true) return false;
+  // play may have gone on while the window stood open
+  const { going, copies, tokens, combatants, journals, chase } = await planFor(book);
+  if (chase) await keepPursuit(null);
+  for (const copy of copies) await copy.delete();
+  await setBookRules(book, null);
+  for (const { on, ids } of combatants) await on.deleteEmbeddedDocuments("Combatant", ids);
+  for (const { on, ids } of tokens) await on.deleteEmbeddedDocuments("Token", ids);
+  await deleteAll(going);
+  for (const id of new Set(going.map((d) => String(d.pack ?? "")).filter(Boolean))) {
     const pack = /** @type {any} */ (game.packs?.get(id));
     if (pack && !pack.index.size) await pack.deleteCompendium();
   }
-  await unlink(new Set(going.map((r) => r.id)));
+  await forgetAdventures((id) => bookIn(id) === book, journals.map((j) => String(j.id)));
+  await clearBoards();
+  Hooks.callAll(/** @type {any} */ (`${MODULE_ID}.forgotten`));
+  await unlink(new Set(going.map((d) => String(d.uuid))));
   await clearFolders(book);
-  const stay = rows.filter((r) => !got[r.id]);
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({
     whisper: [game.user?.id],
-    content: `<p>${esc(t("Done", { book: label, n: String(going.length) }))}</p>${stay.length ? `<p>${esc(t("Left"))}</p><ul>${stay.map((r) => `<li>@UUID[${r.id}]{${esc(r.doc.name)}}</li>`).join("")}</ul>` : ""}`,
+    content: `<p>${esc(t("Done", { book: label, n: String(going.length) }))}</p>`,
   }));
-  return stay.length;
+  return true;
 }

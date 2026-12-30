@@ -1,6 +1,6 @@
 /**
- * What a document looked like when the import ended, and what may go when its
- * book is taken out. Pure, so the unit tests check it without Foundry.
+ * What a document looked like when the import ended. Pure, so the unit tests
+ * check it without Foundry.
  */
 import { blank as empty } from "./keep-math.mjs";
 import { print } from "../print.mjs";
@@ -50,26 +50,4 @@ function filled(v) {
 export function writtenOf(source, blank) {
   if (!isObject(source) || !isObject(blank)) return filled(source);
   return Object.fromEntries(Object.entries(source).filter(([k, x]) => print(x) !== print(blank[k])).map(([k, x]) => [k, writtenOf(x, blank[k])]));
-}
-
-/**
- * What goes and what stays, before the GM says otherwise: a document with a
- * reason to stay stays, and so does whatever one that stays still uses.
- * @template {{id: string, reasons: string[], usedBy: string[]}} R
- * @param {R[]} rows what the book brought; a user that is not among them stays
- * @returns {Map<string, {goes: boolean, by: string}>} by: the one that stays and uses it, where that alone keeps it
- */
-export function planOf(rows) {
-  const plan = new Map(rows.map((r) => [r.id, { goes: !r.reasons.length, by: "" }]));
-  for (let moved = true; moved;) {
-    moved = false;
-    for (const r of rows) {
-      const own = /** @type {{goes: boolean, by: string}} */ (plan.get(r.id));
-      const by = own.goes ? r.usedBy.find((u) => !plan.get(u)?.goes) : undefined;
-      if (by === undefined) continue;
-      Object.assign(own, { goes: false, by });
-      moved = true;
-    }
-  }
-  return plan;
 }

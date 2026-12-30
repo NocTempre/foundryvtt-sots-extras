@@ -43,15 +43,19 @@ const LITERAL = [...new Set([...SOURCE.matchAll(/\b(?:data-)?(?<name>[a-z-]+)="(
 const MARKS = [...new Set([...SOURCE.matchAll(/<button\b[^>]*?\sdata-(?<name>[a-z-]+)/gu)].map((m) => m[1]).filter((n) => !/^(?:action|tooltip)/u.test(n)))];
 
 /** Puts a seat's own view back, which no document keeps: the stage, the drawer it opens with, and the module's first group of tools. */
-const lookAnew = (/** @type {Page} */ page) => page.evaluate(async () => {
-  const g = /** @type {any} */ (game);
-  const screen = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
-  await screen?.setView("stage");
-  const pane = g.user.isGM && !g.combat?.started ? "clues" : "";
-  if (screen && screen.pane !== pane) await screen.togglePane(pane);
-  const w = /** @type {any} */ (globalThis);
-  if (w.canvas.ready && w.ui.controls.controls.sotsScreen) await w.ui.controls.activate({ control: "sotsScreen", tool: "stage" });
-});
+const lookAnew = async (/** @type {Page} */ page) => {
+  // resting on a fighter's row as the fight goes, the pointer breaks Foundry's tracker
+  await page.mouse.move(0, 0);
+  await page.evaluate(async () => {
+    const g = /** @type {any} */ (game);
+    const screen = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
+    await screen?.setView("stage");
+    const pane = g.user.isGM && !g.combat?.started ? "clues" : "";
+    if (screen && screen.pane !== pane) await screen.togglePane(pane);
+    const w = /** @type {any} */ (globalThis);
+    if (w.canvas.ready && w.ui.controls.controls.sotsScreen) await w.ui.controls.activate({ control: "sotsScreen", tool: "stage" });
+  });
+};
 
 /**
  * The chat cards a seat still shows long after their messages went, taken off

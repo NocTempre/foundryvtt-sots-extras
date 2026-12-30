@@ -51,6 +51,9 @@ const drawn = (/** @type {Page} */ gm) => gm.waitForFunction(() => {
   return !canvas.loading && (canvas.scene?.id ?? "") === (g.scenes.viewed?.id ?? "");
 }, null, { timeout: 30_000 });
 
+/** Waits on both seats until no words float over a token: Foundry breaks where the scene goes meanwhile. */
+const still = (/** @type {Page[]} */ seats) => Promise.all(seats.map(stillCanvas));
+
 /** Makes the adventure as a GM would before play. */
 async function prepare(/** @type {Page} */ gm) {
   const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Example gate", clues: [{ key: "a", text: "Wet ash" }] }, { n: 2, title: "Example hall", clues: [] }]);
@@ -70,7 +73,7 @@ async function prepare(/** @type {Page} */ gm) {
 }
 
 /** Plays it: the fight, a clue, the answers, notes and a move to the next scene. */
-async function play(/** @type {Page} */ gm, /** @type {Awaited<ReturnType<typeof prepare>>} */ at) {
+async function play(/** @type {Page} */ gm, /** @type {Page} */ player, /** @type {Awaited<ReturnType<typeof prepare>>} */ at) {
   await gm.evaluate(async ({ journal, scenes }) => {
     const g = /** @type {any} */ (game);
     await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: journal });
@@ -107,7 +110,7 @@ async function play(/** @type {Page} */ gm, /** @type {Awaited<ReturnType<typeof
     await g.settings.set("sots-extras", "board", { ...board, boards: { ...board.boards, [journal]: { ...board.boards?.[journal], notes: { n1: { scene: 1, text: "Ask the miller", by: "Ash" } }, table: "Fire first" } } });
   }, /** @type {const} */ ([at, PARTS]));
   // "Prone" still floats off the Warden's token
-  await stillCanvas(gm);
+  await still([gm, player]);
   await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), at.scenes[1]);
   await expect.poll(async () => (await state(gm, at)).visited).toContain(2);
   await drawn(gm);
@@ -124,7 +127,7 @@ async function openReset(/** @type {Page} */ gm) {
 const said = (/** @type {Page} */ gm) => expect(gm.locator("#chat .message, #chat-notifications .message").filter({ hasText: `${NAME} is reset:` }).first()).toBeAttached({ timeout: 60_000 });
 
 /** Runs a test on the made-up adventure, played, and cleans up. */
-async function played(/** @type {Page} */ gm, /** @type {(at: Awaited<ReturnType<typeof prepare>>, was: Awaited<ReturnType<typeof state>>) => Promise<void>} */ work) {
+async function played(/** @type {Page} */ gm, /** @type {Page} */ player, /** @type {(at: Awaited<ReturnType<typeof prepare>>, was: Awaited<ReturnType<typeof state>>) => Promise<void>} */ work) {
   fs.mkdirSync(SHOTS, { recursive: true });
   const was = await gm.evaluate((keys) => ({ set: keys.map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)]), active: /** @type {any} */ (game).scenes.active?.id ?? "" }), KEPT);
   const clean = () => gm.evaluate(async (foe) => {
@@ -136,11 +139,11 @@ async function played(/** @type {Page} */ gm, /** @type {(at: Awaited<ReturnType
   try {
     const at = await prepare(gm);
     const before = await state(gm, at);
-    await play(gm, at);
+    await play(gm, player, at);
     await work(at, before);
   } finally {
     try {
-      await stillCanvas(gm);
+      await still([gm, player]);
     } finally {
       await gm.evaluate(async ({ set, active }) => {
         const g = /** @type {any} */ (game);
@@ -150,7 +153,7 @@ async function played(/** @type {Page} */ gm, /** @type {(at: Awaited<ReturnType
         for (const [k, v] of set) await g.settings.set("sots-extras", k, v);
       }, was);
       try {
-        await drawn(gm);
+        await Promise.all([gm, player].map(drawn));
       } finally {
         await clean();
       }
@@ -158,9 +161,9 @@ async function played(/** @type {Page} */ gm, /** @type {(at: Awaited<ReturnType
   }
 }
 
-test("Everything puts an adventure back to before it was played", async ({ gm }) => {
+test("Everything puts an adventure back to before it was played", async ({ gm, player }) => {
   test.setTimeout(180_000);
-  await played(gm, async (at, before) => {
+  await played(gm, player, async (at, before) => {
     const list = await openReset(gm);
     await list.screenshot({ path: `${SHOTS}/open.png` });
     const all = list.locator("[data-sots-all]");
@@ -179,9 +182,9 @@ test("Everything puts an adventure back to before it was played", async ({ gm })
   });
 });
 
-test("only what is ticked goes back, and Cancel changes nothing", async ({ gm }) => {
+test("only what is ticked goes back, and Cancel changes nothing", async ({ gm, player }) => {
   test.setTimeout(180_000);
-  await played(gm, async (at) => {
+  await played(gm, player, async (at) => {
     const was = await state(gm, at);
     let list = await openReset(gm);
     await list.locator("[data-action=cancel]").click();

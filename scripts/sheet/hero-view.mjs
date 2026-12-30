@@ -29,6 +29,7 @@ import { getTable, paletteColor } from "../rules/table-store.mjs";
 import { bandOf, edgesOf } from "../rules/bands.mjs";
 import { advanceRow, spendsOffered } from "./advance.mjs";
 import { goodFor, temporaryOf } from "./temporary.mjs";
+import { empty } from "./hero-tips.mjs";
 import { bestMost, capOf, sorceryRanks, countsOf, professionOf } from "./hero-build.mjs";
 import { lifeContext } from "./lifestyle.mjs";
 import { factionsFor } from "./factions.mjs";
@@ -277,7 +278,7 @@ function noteFor({ item, key, id }) {
   if (written) return written;
   if (temporaryOf(item)) return noNote(game.i18n?.localize("SOTS-EXTRAS.Temporary.Title") ?? "");
   // an ability with no key plays no part in the rules: its tip says how to give it one
-  return noNote(t(key === id ? "Role.Keyless" : "NoNote"));
+  return key === id ? noNote(t("Role.Keyless")) : empty(t("NoNote"));
 }
 
 /**

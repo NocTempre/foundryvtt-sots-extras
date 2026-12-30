@@ -134,6 +134,8 @@
       },
       "Languages": "Languages",
       "Tip": {
+        "AskGM": "Nothing said of this yet. The GM can import it, or type it in.",
+        "Custom": "Not on the list: pick this, then type its name.",
         "NoWords": "Nothing said of this until imported. Import it, or type it in Rules values, under Heroes.",
         "NoRow": "Nothing said of this yet. Type it in Rules values: {table}.",
         "NoPage": "No page of its own yet. Import one, or link one to its name in Rules values.",

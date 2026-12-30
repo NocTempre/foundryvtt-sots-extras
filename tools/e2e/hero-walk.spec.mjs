@@ -82,7 +82,7 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
   const here = walk.locator("tr.is-here");
   const mark = (/** @type {number} */ n) => walk.locator(`tr[data-step="${n}"] .sots-walk-mark [data-state]`);
   // whatever the open step names, and says nothing of on hover
-  const bare = () => here.locator(".sots-walk-in").evaluateAll((all) => all.flatMap((el) => [...el.querySelectorAll(".sots-walk-pick > span, .sots-walk-pick select, .sots-walk-fields :is(h4, label), .sots-build-line, .sots-walk-gives li")]).filter((el) => !el.getAttribute("data-tooltip-html")).map((el) => el.outerHTML.slice(0, 120)));
+  const bare = () => here.locator(".sots-walk-in").evaluateAll((all) => all.flatMap((el) => [...el.querySelectorAll(".sots-walk-pick > span, .sots-walk-pick select, select:not([name=start]) option, .sots-walk-fields :is(h4, label), .sots-build-line, .sots-walk-gives li")]).filter((el) => !el.getAttribute("data-tooltip-html")).map((el) => el.outerHTML.slice(0, 120)));
   const state = (/** @type {number} */ n, /** @type {string} */ says) => expect(mark(n)).toHaveAttribute("data-state", says);
   const to = async (/** @type {number} */ n) => {
     if (await here.getAttribute("data-step") !== String(n)) await walk.locator(`tr[data-step="${n}"] .sots-walk-line`).click();

@@ -3,7 +3,8 @@
  * books' own words, as the import brought them or the GM typed them. A part of
  * a hero is told of by a row of the rules' table `heroBoxes`; an ability, a
  * faction, a Sphere or an origin by its own page or notes. What nobody has
- * told of yet says where its words come from.
+ * told of yet says where its words come from: to the GM, who can bring them
+ * in, how; to a player, whom to ask.
  */
 import { getTable } from "../rules/table-store.mjs";
 import { mayHold } from "../find.mjs";
@@ -17,13 +18,17 @@ const BOXES = /** @type {const} */ (["profession", "ancestry", "template", "adje
 /** @typedef {typeof BOXES[number]} Box */
 
 const t = words("Walk.Tip");
-const empty = (/** @type {string} */ text) => `<p class="sots-note-empty">${esc(text)}</p>`;
+/** What stands where nothing is said yet, by what the GM can do about it. */
+export const empty = (/** @type {string} */ text) => `<p class="sots-note-empty">${esc(game.user?.isGM ? text : t("AskGM"))}</p>`;
 
 /** Plain words as a hover shows them; "" for none. */
 export const plain = (/** @type {unknown} */ text) => (textOf(text).trim() ? `<p>${esc(textOf(text).trim())}</p>` : "");
 
 /** What a part of a hero is. */
 export const boxTip = (/** @type {Box} */ box) => plain(getTable("heroBoxes")[BOXES.indexOf(box)]?.text) || empty(t("NoWords"));
+
+/** What a pick list's last choice is for: a name of one's own. */
+export const customTip = () => plain(t("Custom"));
 
 /** What an ability does: its page, or its own notes. */
 export const abilityTip = (/** @type {any} */ item) => noteOf(item) ?? ownNote(item) ?? empty(game.i18n?.localize("SOTS-EXTRAS.Sheet.NoNote") ?? "");

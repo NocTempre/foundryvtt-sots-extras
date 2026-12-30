@@ -219,10 +219,7 @@ async function unmake(/** @type {any} */ doc) {
 /** Whether an update links a token to its sheet again. */
 const relinks = (/** @type {Record<string, unknown>} */ update) => update.actorLink === true;
 
-/**
- * Ends what is in effect on a token of its own, before it is linked to its sheet again: left behind there,
- * Foundry would still wait for its end, and break as the fight goes. What the sheet has in effect stays.
- */
+/** Ends what is in effect on a token of its own, before it is linked to its sheet again: it would be back with the next numbers. What the sheet has in effect stays. */
 async function endOwn(/** @type {any} */ token) {
   const { actor } = token;
   const ids = token.delta._source.effects.map((/** @type {any} */ e) => e._id).filter((/** @type {string} */ id) => actor?.effects.has(id));

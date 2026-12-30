@@ -62,6 +62,10 @@ for (const [how, n] of /** @type {const} */ ([["a track per Hero", 1], ["coming 
       await expect.poll(stands).toEqual({ linked: true, sheet: [7, 7, 1], token: [7, 7, 1] });
       await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).messages.get(id).getFlag("sots-extras", "undo").done, line)).toBe(true);
       expect(await gm.evaluate((id) => /** @type {any} */ (game).messages.get(id).getFlag("sots-extras", "undo").left, line)).toEqual([]);
+      // no seat waits for the end of anything on the actor the token had to itself, a copy of the sheet's cover included
+      for (const page of [gm, player]) {
+        await expect.poll(() => page.evaluate((id) => [.../** @type {any} */ (foundry).documents.ActiveEffect.registry].filter((e) => e.parent?.id === id && e.parent !== /** @type {any} */ (game).actors.get(id)).map((e) => e.name), foe)).toEqual([]);
+      }
 
       await sidebar(gm, "combat");
       await gm.locator('#sidebar #combat button[title="End Combat"]').click();

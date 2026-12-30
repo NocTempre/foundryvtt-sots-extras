@@ -398,6 +398,13 @@ export function registerEffects() {
   Hooks.on("deleteToken", (/** @type {any} */ token) => {
     forget((x) => x.uuid === token.uuid);
   });
+  // the same for a token linked to its sheet again, with the copies it had of what the sheet has in effect: on the seat that
+  // links it while its own actor still stands, and on every other, whose list counts once its GM is the active one
+  for (const hook of ["preUpdateToken", "updateToken"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ token, /** @type {any} */ changed) => {
+      if (changed.actorLink === true) forget((x) => x.uuid === token.uuid);
+    });
+  }
   // Foundry leaves an effect that is over on the actor, turned off
   Hooks.on("updateActiveEffect", (/** @type {any} */ effect, /** @type {any} */ changed) => {
     if (changed.duration?.expired && effect.getFlag(MODULE_ID, "effect") && game.users?.activeGM?.isSelf) void effect.delete().then(() => Hooks.callAll(/** @type {any} */ (RAN_OUT), effect));

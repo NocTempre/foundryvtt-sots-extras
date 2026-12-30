@@ -55,7 +55,7 @@ A clue opens once every **Mandatory** link to it is found, and enough of the **O
 An open question is what one scene leaves open and another needs: a secret you decide, an answer of the table’s, or what the heroes did. A **Critical** one has to be answered before the scene it returns in, which asks you for it.
 
 1. Open the **Stage Manager** scene controls. Press **Clue manager**. Press **Questions**.
-2. Press **Add a question**. Press **Edit**.
+2. Press **Add a question**.
 3. Type `Example traitor` under **Name**. Tick **A later scene needs it**.
 
    ![](shots/clue-question.png)

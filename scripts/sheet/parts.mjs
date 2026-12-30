@@ -58,9 +58,14 @@ const sayOpen = (/** @type {HTMLElement} */ element) => {
   for (const tab of element.querySelectorAll("[role=tab]")) tab.setAttribute("aria-selected", String(tab.classList.contains("active")));
 };
 
+/** Opens the pages in some elements that are the window's open ones. */
+const openIn = (/** @type {Record<string, string>} */ open, /** @type {HTMLElement[]} */ ...roots) => {
+  for (const el of /** @type {HTMLElement[]} */ (roots.flatMap((root) => [root, ...root.querySelectorAll("[data-group][data-tab]")]))) if (el.dataset.group && el.dataset.tab) el.classList.toggle("active", open[el.dataset.group] === el.dataset.tab);
+};
+
 /** Shows the open pages of a window whose frame does not say which they are, so that turning to another redraws nothing. */
 export function showPages(/** @type {any} */ { element, tabGroups }) {
-  for (const el of element.querySelectorAll("[data-group][data-tab]")) el.classList.toggle("active", tabGroups[el.dataset.group] === el.dataset.tab);
+  openIn(tabGroups, element);
   sayOpen(element);
 }
 
@@ -135,6 +140,8 @@ export const RedrawsParts = (Base) =>
         const of = () => (at ? find(content, id)?.querySelector(at) : find(content, id));
         return { of, top: of()?.scrollTop ?? 0, left: of()?.scrollLeft ?? 0 };
       }));
+      // open before they are put in: a field on a page not shown yet can't have the cursor back
+      openIn(this.tabGroups, .../** @type {HTMLElement[]} */ (Object.values(next)));
       this.#keys = keysOn(content) ?? this.#keys;
       super._replaceHTML(next, content, options);
       for (const { of, top, left } of scrolled) {

@@ -85,6 +85,19 @@ test("any scene asks the table, and a clue can be one hero's and cost them", { t
     const said = mine.locator(".sots-screen-asks textarea[data-answer]");
     await expect(said).toHaveAttribute("placeholder", "Not decided");
     await pane.locator(".sots-screen-asks textarea[data-answer]").fill("The made-up baker.");
+    // the drawer redraws as it is typed: the cursor and the words stay in the field
+    expect(await gm.evaluate(async () => {
+      const field = () => /** @type {HTMLTextAreaElement} */ (document.querySelector("#sots-extras-dashboard [data-pane=clues] textarea[data-answer]"));
+      const was = field();
+      const item = /** @type {any} */ (foundry.utils.fromUuidSync(String(was.closest("[data-asked]")?.getAttribute("data-asked"))));
+      await item.update({ name: "Who dug the made-up cellar?" });
+      while (field() === was) {
+        await new Promise((done) => {
+          requestAnimationFrame(done);
+        });
+      }
+      return [document.activeElement === field(), field().value];
+    })).toEqual([true, "The made-up baker."]);
     await pane.locator(".sots-screen-asks textarea[data-answer]").press("Tab");
     await expect(said).toHaveValue("The made-up baker.");
     await stagePen(gm, false);

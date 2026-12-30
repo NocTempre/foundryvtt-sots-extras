@@ -74,6 +74,11 @@ test("a clue is its finder's until it is shown", { tag: ["@antagonist.kept-clues
     await board(gm);
     await gm.locator(".sots-board [data-field=keep]").click();
     await expect(gm.locator(".sots-board [data-field=keep]")).toHaveAttribute("aria-pressed", "true");
+    // Foundry's own window for a player with no character
+    await player.evaluate(async () => {
+      const F = /** @type {any} */ (foundry).applications;
+      for (const app of [...F.instances.values()]) if (app instanceof F.sheets.UserConfig) await app.close({ animate: false });
+    });
     await board(player);
     await expect(card(player, "A made-up scent hangs here.")).toHaveClass(/is-lead/u);
     await player.locator('button.tool[data-tool="clues"]').click();

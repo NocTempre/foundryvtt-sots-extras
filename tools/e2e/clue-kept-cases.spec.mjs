@@ -16,11 +16,11 @@ const KEYS = ["early", "open", "yes", "no", "hurt", "twice", "second", "long", "
 const MORE = /** @type {Record<string, any>} */ ({ yes: { showFound: true }, no: { showFound: false }, hurt: { costs: { health: "1", morale: "" } } });
 
 test("a kept clue stays its finders' whatever is turned, and is shown once", async ({ gm, player }) => {
-  const was = await gm.evaluate(() => {
-    const g = /** @type {any} */ (game);
-    return { stage: g.settings.get("sots-extras", "stage"), board: g.settings.get("sots-extras", "board"), active: g.scenes.active?.id };
-  });
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
+  const was = await gm.evaluate((id) => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), board: g.settings.get("sots-extras", "board"), active: g.scenes.active?.id, hero: g.users.get(id).character?.id ?? null };
+  }, playerId);
   const said = (/** @type {string} */ key) => `Made-up ${key} answer.`;
   const card = (/** @type {import("@playwright/test").Page} */ seat, /** @type {string} */ key) => seat.locator(".sots-board .sots-board-card").filter({ hasText: said(key) });
   const give = (/** @type {string} */ key, /** @type {string} */ name) => gm.evaluate(async ([title, hero]) => {
@@ -53,6 +53,11 @@ test("a kept clue stays its finders' whatever is turned, and is shown once", asy
       await g.scenes.get(scene).activate();
     }, /** @type {const} */ ([HEROES, playerId, made.journal, made.scenes[0], NAME]));
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "board").run)).toBe(made.journal);
+    // Foundry's own window for a player with no character
+    await player.evaluate(async () => {
+      const F = /** @type {any} */ (foundry).applications;
+      for (const app of [...F.instances.values()]) if (app instanceof F.sheets.UserConfig) await app.close({ animate: false });
+    });
     await gm.locator('button.tool[data-tool="board"]').click();
     await player.locator('button.tool[data-tool="board"]').click();
 
@@ -131,7 +136,7 @@ test("a kept clue stays its finders' whatever is turned, and is shown once", asy
     for (const hero of HEROES) await clearMade(gm, NAME, hero);
     await gm.evaluate(async ([w, id]) => {
       const g = /** @type {any} */ (game);
-      await g.users.get(id).update({ character: null });
+      await g.users.get(id).update({ character: w.hero });
       await g.settings.set("sots-extras", "stage", w.stage);
       await g.settings.set("sots-extras", "board", w.board);
       await g.scenes.get(w.active)?.activate();

@@ -24,7 +24,7 @@ const SCENES = [
   ] },
 ];
 
-test("a clue is its finder's until it is shown", { tag: ["@antagonist.kept-clues.5", "@antagonist.kept-clues.17"] }, async ({ gm, player }) => {
+test("a clue is its finder's until it is shown", async ({ gm, player }) => {
   const was = await gm.evaluate(() => {
     const g = /** @type {any} */ (game);
     return { stage: g.settings.get("sots-extras", "stage"), board: g.settings.get("sots-extras", "board"), active: g.scenes.active?.id };

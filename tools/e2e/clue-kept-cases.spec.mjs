@@ -179,7 +179,8 @@ test("a kept clue stays its finders' whatever is turned, and is shown once", { t
     for (const hero of [MINE, SECOND]) await give("long", hero);
     const long = card(player, "long");
     await expect(long.locator("footer small")).toHaveAttribute("data-tooltip", new RegExp(`${MINE}.*${SECOND}`, "u"));
-    const button = long.locator("[data-action=boardShow]");
+    // the lowest of the column: on the small screen the board ends above its button
+    const button = card(player, "second").locator("[data-action=boardShow]");
     await button.focus();
     // the window made small while the keyboard is on the button; measured once the board is smaller and stands still, since before that the button is in sight anyway
     const wallNow = () => button.evaluate((el) => Math.round(/** @type {HTMLElement} */ (el.closest(".sots-board-wall")).getBoundingClientRect().height));
@@ -199,6 +200,7 @@ test("a kept clue stays its finders' whatever is turned, and is shown once", { t
     });
     expect(fits, "the button stands whole in its card, on the screen").toBe(true);
     await player.screenshot({ path: "aia-tmp/shots/kept-small.png" });
+    await long.locator("[data-action=boardShow]").focus();
     await player.keyboard.press("Enter");
     await expect(long).toHaveClass(/is-clue/u);
     await expect(long.locator(".sots-board-pin")).toBeVisible();

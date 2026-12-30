@@ -54,6 +54,12 @@ async function putBack(was) {
       const doc = docs.get(source._id);
       if (!doc || same(doc.toObject(), source)) continue;
       changed = true;
+      // what a token's own actor has in effect is ended first: put back with the token, Foundry would go on waiting for its end, and write to it when a fight goes
+      if (doc.documentName === "Token" && !doc.actorLink) {
+        const held = new Set((source.delta?.effects ?? []).map((/** @type {any} */ e) => e._id));
+        const over = doc.delta._source.effects.map((/** @type {any} */ e) => e._id).filter((/** @type {string} */ id) => !held.has(id) && doc.actor?.effects.has(id));
+        if (over.length) await doc.actor.deleteEmbeddedDocuments("ActiveEffect", over, { animate: false });
+      }
       const within = Object.keys(doc.collections ?? {});
       const own = Object.fromEntries(Object.entries(deepClone(source)).filter(([k]) => k !== "_stats" && !within.includes(k)));
       await doc.update(own, { diff: false, recursive: false });

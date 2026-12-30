@@ -85,8 +85,9 @@
     "n": 12,
     "kind": "breaks",
     "case": "The reset runs while the adventure is being played, leaving a running fight or open sheets in a broken state.",
-    "state": "holds",
-    "tried": "reset.spec.mjs, \"a fight under way is set up again as it stood, with a player at the table\": written for this case and not run live yet."
+    "state": "flaw",
+    "test": "tools/e2e/reset.spec.mjs",
+    "failed": "Expected { started: true, begun: true }, received { started: true, begun: false } after 30 seconds: a fight set up again by a reset and begun once more brought no heroes in and showed no foes."
   },
   {
     "n": 13,

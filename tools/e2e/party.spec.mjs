@@ -2,7 +2,7 @@
  * GUMSHOE's Party actor in the book's group tracker: pips for what is left and
  * spent, a row nobody covers shaded, and the same party on the scene screen.
  */
-import { expect, test } from "./fixtures.mjs";
+import { each, expect, test } from "./fixtures.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
 const NAME = "sots-extras party adventure";
@@ -56,7 +56,7 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     await expect(charm.locator(".sots-pip.spent")).toHaveCount(2);
     await expect(row("Vigilance").locator("td").nth(2).locator(".sots-pip.spent")).toHaveCount(2);
     // a General ability the same way: what is left filled, never a number
-    for (const [n, cell] of (await row("Athletics").locator("td").all()).entries()) {
+    for (const [n, cell] of (await each(row("Athletics").locator("td"))).entries()) {
       await expect(cell).toHaveText("");
       await expect(cell.locator(".sots-pip")).toHaveCount(4 + n);
       await expect(cell.locator(".sots-pip.filled")).toHaveCount(1);

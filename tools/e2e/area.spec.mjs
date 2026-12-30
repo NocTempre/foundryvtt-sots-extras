@@ -5,7 +5,7 @@
  * numbers; all it made is deleted.
  */
 import fs from "node:fs";
-import { closeReferences, bring, expect, openReference, test } from "./fixtures.mjs";
+import { bring, closeReferences, each, expect, openReference, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const RULES = {
@@ -157,7 +157,7 @@ test("a corrupted place takes Morale once a scene, may possess, and is cleansed 
     }, /** @type {const} */ ([{ ...RULES, tables: { ...RULES.tables, corruptionStages: stages } }, ids.combat, ids.scene]));
     // the party here is the check's own two heroes, whatever the world holds
     const pick = async (/** @type {string[]} */ names) => {
-      for (const label of await dialog.locator(".sots-who label").all()) {
+      for (const label of await each(dialog.locator(".sots-who label"))) {
         const said = String(await label.textContent()).trim();
         await label.locator("input").setChecked(names.some((n) => said.startsWith(n)));
       }

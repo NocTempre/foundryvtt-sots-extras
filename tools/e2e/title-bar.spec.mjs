@@ -6,7 +6,7 @@
  * Made-up names; all it made is deleted.
  */
 import fs from "node:fs";
-import { expect, penOn, test } from "./fixtures.mjs";
+import { each, expect, penOn, test } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -194,7 +194,7 @@ test("a very long name leaves every button of the bar in sight, and some bare ba
     for (const turned of [false, true]) {
       const pen = app.locator(".window-header [aria-pressed]").first();
       if (turned && await pen.count()) await pen.click();
-      for (const button of await bar(app).locator("button.header-control:visible").all()) await expect(button).toBeInViewport({ ratio: 1 });
+      for (const button of await each(bar(app).locator("button.header-control:visible"))) await expect(button).toBeInViewport({ ratio: 1 });
       const room = await bar(app).evaluate((el) => {
         const name = /** @type {Element} */ (el.querySelector(".sots-bar")).getBoundingClientRect();
         const first = Math.min(...[...el.querySelectorAll(".header-control")].map((x) => x.getBoundingClientRect()).filter((x) => x.width).map((x) => x.left));

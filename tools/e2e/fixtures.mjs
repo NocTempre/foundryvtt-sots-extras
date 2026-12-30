@@ -18,6 +18,16 @@ import { machine, openSeat } from "./seat.mjs";
 const drawn = (seats) => Promise.all([seats.gm, seats.player].map((s) => s.page.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas?.loading))));
 
 /**
+ * Every element a locator finds, once there is one: Playwright's own `all()`
+ * does not wait, and finds none in a window that is still opening.
+ * @param {import("@playwright/test").Locator} found
+ */
+export async function each(found) {
+  await found.first().waitFor({ state: "attached" });
+  return found.all();
+}
+
+/**
  * Foundry slides each new card in, and logs an error if the card is gone by
  * then. A card can still be on its way when the points it tells of have
  * changed, so none may have been sliding for a while.

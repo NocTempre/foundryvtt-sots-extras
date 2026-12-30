@@ -4,7 +4,7 @@
  * a fight left running as the table moves on, a map of twelve rooms beside the
  * party's tokens, and seven long steps. Made-up names; all it made is deleted.
  */
-import { expect, stagePen, test } from "./fixtures.mjs";
+import { each, expect, stagePen, test } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 import { goPart } from "./lf.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
@@ -23,7 +23,7 @@ const TITLES = ["Before the made-up doors open", "What the made-up porter saw", 
 /** What of these the keys cannot bring wholly into sight, by its label; what is under something else counts. */
 const outOfReach = async (/** @type {Locator} */ all) => {
   const lost = [];
-  for (const one of await all.all()) {
+  for (const one of await each(all)) {
     await one.focus();
     const seen = () => one.evaluate((el) => {
       const r = el.getBoundingClientRect();
@@ -53,11 +53,11 @@ test("nineteen foes can all be reached, and a fight waits where it was left", { 
       for (const [seat, page] of Object.entries({ gm, player })) {
         const bar = page.locator("#sots-extras-carousel");
         await expect(bar.locator(".has-maps")).toHaveCount(maps ? 1 : 0);
-        const each = maps ? bar.locator(`[data-map="${ids.turns.hero}"] [data-map-coin]`) : bar.locator(".sots-carousel-turn.is-foe");
+        const marks = maps ? bar.locator(`[data-map="${ids.turns.hero}"] [data-map-coin]`) : bar.locator(".sots-carousel-turn.is-foe");
         // a hero is no coin on their own map
-        await expect(each).toHaveCount(19);
+        await expect(marks).toHaveCount(19);
         await page.screenshot({ path: `${SHOTS}/fight-${maps ? "maps-" : ""}${seat}.png` });
-        expect.soft(await outOfReach(each), `${seat}, ${maps ? "range maps" : "rows"}`).toEqual([]);
+        expect.soft(await outOfReach(marks), `${seat}, ${maps ? "range maps" : "rows"}`).toEqual([]);
       }
     }
 

@@ -6,7 +6,7 @@
  * made is deleted.
  */
 import path from "node:path";
-import { expect, test, toTab } from "./fixtures.mjs";
+import { each, expect, test, toTab } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 import { makeSheet } from "./made-sheet.mjs";
 
@@ -139,7 +139,7 @@ test("an official sheet read back changes nothing, and a nearly blank one takes 
     await expect(read.locator("[data-key='ranks.charm']")).toBeVisible({ timeout: 60_000 });
     await expect(read.locator("[data-key='ranks.charm'] input[type=checkbox]")).not.toBeChecked();
     // the name, the points of Health and the like are the other hero's own
-    for (const row of await read.locator("[data-row]:is([data-key^='said.']:not([data-key='said.trueName']), [data-key$='.health'], [data-key$='.morale']) input[type=checkbox]").all()) await row.uncheck();
+    for (const row of await each(read.locator("[data-row]:is([data-key^='said.']:not([data-key='said.trueName']), [data-key$='.health'], [data-key$='.morale']) input[type=checkbox]"))) await row.uncheck();
     await read.locator("[data-action=change]").click();
     await expect(read).toHaveCount(0);
     await expect.poll(async () => (await numbers()).ranks.Command?.[0]).toBe(1);

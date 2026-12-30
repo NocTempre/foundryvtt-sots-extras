@@ -4,7 +4,7 @@
  * and comes again when the party does, or after a reset. Two changes to what
  * the table found at once both stay. Everything the spec made is deleted after.
  */
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { each, expect, test, toPageOf } from "./fixtures.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
 import { stillCanvas } from "./play.mjs";
 
@@ -98,7 +98,7 @@ test("a clue taken back leaves nothing, and a free lead comes again only when th
     await stillCanvas(gm);
     await gm.locator("#scene-navigation [data-sots-nav=reset]").click();
     const reset = gm.locator(".sots-reset");
-    for (const tick of await reset.locator("input[name]").all()) await tick.uncheck();
+    for (const tick of await each(reset.locator("input[name]"))) await tick.uncheck();
     await reset.locator("[name=clues]").check();
     await reset.locator("[data-action=ok]").click();
     await expect.poll(() => record(gm, journal), { timeout: 30_000 }).toEqual([["later"], []]);

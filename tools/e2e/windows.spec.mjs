@@ -9,7 +9,7 @@
  */
 import fs from "node:fs";
 import { expect, penOn, test } from "./fixtures.mjs";
-import { notWhole } from "./whole.mjs";
+import { hardToRead, notWhole } from "./whole.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 import { NAME, WINDOWS, makeWindowDocs } from "./windows.mjs";
 
@@ -108,38 +108,6 @@ function strayFields(el) {
   return [...content.querySelectorAll("input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea, button[type=submit]")]
     .filter((at) => shows(at) && ((!at.matches("button") && dark(at)) || under(at.getBoundingClientRect())))
     .map((at) => `${at.tagName.toLowerCase()} ${at.getAttribute("name") ?? at.className}`);
-}
-
-/**
- * The words and icons in a window that are hard to read on what is behind them.
- * @param {Element} el
- */
-function hardToRead(el) {
-  const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
-  const light = (/** @type {string[]} */ layers) => {
-    if (!canvas) return 0;
-    for (const color of layers) {
-      canvas.fillStyle = color;
-      canvas.fillRect(0, 0, 1, 1);
-    }
-    const [r = 0, g = 0, b = 0] = [...canvas.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.040_45 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  /** @type {string[]} */
-  const out = [];
-  for (const at of /** @type {NodeListOf<HTMLElement>} */ (el.querySelectorAll("*"))) {
-    const icon = at.matches("i[class*=fa-], .icon, .inline-control");
-    const says = at instanceof HTMLInputElement ? at.value : [...at.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent?.trim()).join("");
-    if ((!icon && !says) || !at.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || at.matches(":disabled, :disabled *, input[type=color]")) continue;
-    const { color, fontSize } = getComputedStyle(at);
-    const behind = ["white"];
-    for (let up = /** @type {Element|null} */ (at); up; up = up === el ? null : up.parentElement) behind.splice(1, 0, getComputedStyle(up).backgroundColor);
-    const [x, y] = [light([...behind, color]), light(behind)];
-    const reads = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-    // the game's name in the Style window's preview is its wordmark, in the book's own colour: seen, as an icon is
-    if (reads < (icon || at.matches(".sots-style-title") || Number.parseFloat(fontSize) >= 24 ? 3 : 4.5)) out.push(`${at.tagName.toLowerCase()}.${at.className} "${says.slice(0, 20)}" ${reads.toFixed(1)}`);
-  }
-  return [...new Set(out)];
 }
 
 /**

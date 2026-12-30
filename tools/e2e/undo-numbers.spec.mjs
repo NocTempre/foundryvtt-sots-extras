@@ -46,8 +46,13 @@ for (const [how, n] of /** @type {const} */ ([["a track per Hero", 1], ["coming 
       const most = n === 1 ? 14 : 7;
       await expect.poll(stands).toEqual({ linked: false, sheet: [7, 7, 1], token: [most, most, 1] });
 
+      // everyone who came stands in the row, and the hero is still up: whoever is up changing closes a card
+      await expect(gm.locator("#sots-extras-carousel .sots-carousel-turn")).toHaveCount(2 + n);
+      if (n === 2) for (const nth of ["1", "2"]) await expect(gm.locator("#sots-extras-carousel .sots-carousel-turn", { hasText: new RegExp(`Late\\s*${nth}`, "u") })).toBeVisible();
+      await expect(gm.locator(`#sots-extras-carousel .is-card[data-combatant-id="${ids.turns.hero}"]`)).toBeVisible();
+
       // the GM opens the foe's card in the fight and picks its cover there
-      await gm.locator(`#sots-extras-carousel .sots-carousel-turn[data-combatant-id="${turn}"]:visible`).first().click();
+      await gm.locator(`#sots-extras-carousel .sots-carousel-turn[data-combatant-id="${turn}"]`).click();
       await gm.locator(`#sots-extras-carousel .is-card[data-combatant-id="${turn}"] [data-field=cover][data-track=health]`).selectOption("3");
       await expect.poll(stands).toEqual({ linked: false, sheet: [7, 7, 1], token: [most, most, 3] });
 

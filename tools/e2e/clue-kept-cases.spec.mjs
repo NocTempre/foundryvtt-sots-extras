@@ -179,15 +179,23 @@ test("a kept clue stays its finders' whatever is turned, and is shown once", { t
     await expect(long.locator("footer small")).toHaveAttribute("data-tooltip", new RegExp(`${MINE}.*${SECOND}`, "u"));
     const button = long.locator("[data-action=boardShow]");
     await button.focus();
-    // the window made small while the keyboard is on the button
+    // the window made small while the keyboard is on the button; measured once the board is smaller and stands still, since before that the button is in sight anyway
+    const wallNow = () => button.evaluate((el) => Math.round(/** @type {HTMLElement} */ (el.closest(".sots-board-wall")).getBoundingClientRect().height));
+    const tall = await wallNow();
     for (const seat of [gm, player]) await seat.setViewportSize({ width: 1366, height: 768 });
+    await expect.poll(wallNow, "the board got smaller").toBeLessThan(tall - 100);
+    await expect.poll(async () => {
+      const was = await wallNow();
+      await player.waitForTimeout(500);
+      return await wallNow() - was;
+    }, "the board stands still").toBe(0);
+    const under = await button.evaluate((el) => Math.max(0, Math.ceil(el.getBoundingClientRect().bottom - /** @type {HTMLElement} */ (el.closest(".sots-board-wall")).getBoundingClientRect().bottom)));
+    expect.soft(under, "how much of the button is under the board's edge").toBe(0);
     const fits = await button.evaluate((el) => {
       const [a, b] = [el, /** @type {HTMLElement} */ (el.closest(".sots-board-card"))].map((x) => x.getBoundingClientRect());
       return a.bottom <= b.bottom && a.right <= b.right && a.bottom <= innerHeight;
     });
     expect(fits, "the button stands whole in its card, on the screen").toBe(true);
-    const under = () => button.evaluate((el) => Math.max(0, Math.ceil(el.getBoundingClientRect().bottom - /** @type {HTMLElement} */ (el.closest(".sots-board-wall")).getBoundingClientRect().bottom)));
-    await expect.soft.poll(under, { message: "how much of the button is under the board's edge", timeout: 3000 }).toBe(0);
     await player.screenshot({ path: "aia-tmp/shots/kept-small.png" });
     await player.keyboard.press("Enter");
     await expect(long).toHaveClass(/is-clue/u);

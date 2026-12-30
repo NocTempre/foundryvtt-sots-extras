@@ -5,10 +5,11 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { fieldsOf } from "./keep.mjs";
 import { CLUE, abilityName, clueName } from "../adventure/clue.mjs";
 import { pinMap, pinsOn, writeMap } from "./map-scene.mjs";
-import { pinsOf } from "./setting.mjs";
+import { fitted, pinsOf } from "./setting.mjs";
 import { pageCut, spreadCut } from "./pdf.mjs";
 import { upload } from "../sheet/art.mjs";
 import { esc, words } from "../text.mjs";
+import { registers } from "../registers.mjs";
 import { readChapter } from "./book-read.mjs";
 import { headWith, picturePages, stamped, writeJournal, itemPack, putItems } from "./book-docs.mjs";
 
@@ -76,7 +77,13 @@ async function writeChapterMap(job, key, entry, { chapter, journal }) {
   const width = (spread ? 2 : 1) * (box.x1 - box.x0);
   const scene = await writeMap({ id: `${reg.book.id}.${key}`, book: reg.book.id, name, src, width, height: box.y1 - box.y0 }, journal, notes, keeper);
   // a map drawn alike, imported from a PDF of its own, has the same pins
-  for (const twin of game.scenes?.filter((/** @type {any} */ s) => s.getFlag(MODULE_ID, "import")?.as === `${reg.book.id}.${key}`) ?? []) await pinMap(twin, pinsOn(scene), keeper);
+  const twins = game.scenes?.filter((/** @type {any} */ s) => s.getFlag(MODULE_ID, "import")?.as === `${reg.book.id}.${key}`) ?? [];
+  const regs = twins.length ? await registers() : [];
+  for (const twin of /** @type {any[]} */ (twins)) {
+    const [book, art] = String(twin.getFlag(MODULE_ID, "import").id).split(".");
+    const fit = regs.find((r) => r.book.id === book)?.entries[art]?.map?.fit;
+    await pinMap(twin, fit ? fitted(pinsOn(scene), fit) : pinsOn(scene), keeper);
+  }
   return [{ name: `${name}: ${notes.length}`, uuid: scene.uuid, misses: pins.filter((p) => !p.page).map((p) => p.key) }, ...(await writeParts(job, key, { chapter, journal }))];
 }
 

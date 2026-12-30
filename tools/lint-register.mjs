@@ -698,7 +698,8 @@ const shownOk = (/** @type {Pick<Entry, "at"|"e"|"reg">} */ { at, e, reg }) => {
 };
 /** A picture that is a map: of a place, with the pins of the chapter's places on it, or drawn like another book's. */
 const drawnOk = (/** @type {Pick<Entry, "at"|"e"|"reg">} */ { at, e, reg }) => {
-  only(`${at} map`, e.map, e.map.as ? ["as"] : ["place", "pins"]);
+  only(`${at} map`, e.map, e.map.as ? ["as", "fit"] : ["place", "pins"]);
+  if (e.map.as && !["scale", "x", "y"].every((k) => Number.isFinite(e.map.fit?.[k]))) problems.push(`${at}: where the pins of ${e.map.as} go on it (fit: scale, x, y)`);
   const keys = new Set((reg.entries[e.of]?.rows ?? []).map((/** @type {any} */ r) => r.key));
   for (const key of e.map.as ? [] : [e.map.place, ...Object.keys(e.map.pins)]) if (!keys.has(key)) problems.push(`${at}: ${e.of} has no place ${key}`);
   for (const [, x, y] of Object.values(e.map.pins ?? {}).flat()) if (x < 0 || y < 0 || x > e.cut.x1 - e.cut.x0 || y > e.cut.y1 - e.cut.y0) problems.push(`${at}: a pin at ${x}, ${y} is off the map`);

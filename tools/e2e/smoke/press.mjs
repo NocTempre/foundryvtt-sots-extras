@@ -18,7 +18,7 @@
 /** @typedef {{name: string, cls: string, app: string, keep: boolean, foreign: boolean, actions: string[]}} Surface */
 /** @typedef {{on: string, button: string, how: "left"|"right", said: string[], byMouse: boolean, ms: number, restless: string}} Press restless: what still moved when the wait for it ended */
 /** @typedef {{presses: Press[], done: string[], came: string[], said: string[], left: {id: string, says: string}[], waiting: string[], greyed: string[], windows: Record<string, string[]>, pressed: Record<string, string[]>, marks: string[]}} Record_ */
-/** @typedef {{key: string, how: "left"|"right", turns?: boolean}} Step turns: whether it may have changed its whole window */
+/** @typedef {{key: string, how: "left"|"right", turns?: boolean, pick?: string}} Step turns: whether it may have changed its whole window; pick: what was picked of a list */
 /** @typedef {Button & {how: "left"|"right", way: Step[], trail: Step[]}} Waiting way: the presses that showed it, one from another; trail: all of them since the world was put back */
 
 /** The most presses on one window: more is a loop. */
@@ -34,7 +34,7 @@ const LEAVES = 2;
 /** How often a window may be opened anew for a button before that button is given up. */
 const TRIES = 3;
 /** The longest trail that is gone over again whole, on the last try; of a longer one, what changed its window and the last few presses. */
-const LONG = 25;
+const LONG = 60;
 const LAST = 8;
 
 /**
@@ -160,7 +160,10 @@ function look(literal) {
     const base = [at.name, el.tagName, el.getAttribute("type") ?? "", plain((el.getAttribute("name") ?? "").replaceAll(/[A-Za-z0-9]{16}/gu, "*")), data.length ? "" : looks, data.toSorted((x, y) => (x < y ? -1 : 1)).join(" "), li ? plain(li.textContent) : icon, named, counted, part, pages.join(" ")].join("|");
     const last = () => {
       if (action === "close") return 4; // CLOSES
-      if (/^(?:remove|delete|drop|forget|un(?:seat|link|settle)|takeOut|giveUp|stop$)/u.test(action)) return 3;
+      // a row goes by its action, or by what else its button is marked with
+      if ([action, ...Object.values(el.dataset)].some((v) => /^(?:remove|delete|drop|forget|un(?:seat|link|settle)|takeOut|giveUp|stop$)|(?:Remove|Drop)$/u.test(v ?? ""))) return 3;
+      // it answers its board, which closes
+      if (el.dataset.rollNow !== undefined) return 2;
       // an import holds the whole window while it runs
       if (action.startsWith("import")) return 2;
       // it changes the whole window
@@ -341,7 +344,7 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
   };
 
   /** Presses one button, and keeps what was said. */
-  const pressOne = async (/** @type {Button} */ b, /** @type {"left"|"right"} */ how, /** @type {number} */ at, again = false) => {
+  const pressOne = async (/** @type {Button} */ b, /** @type {"left"|"right"} */ how, /** @type {number} */ at, again = false, /** @type {string} */ wanted = "") => {
     const from = Date.now();
     const handle = (await page.evaluateHandle((n) => /** @type {any} */ (globalThis).__sotsPress[n], at)).asElement();
     if (!handle) return;
@@ -354,15 +357,20 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     await handle.evaluate((el) => {
       for (let at = /** @type {Element|null} */ (el); at; at = at.parentElement) at.classList.add("sots-hover");
     });
-    trail = [...trail, { key: b.key, how, turns: !b.again && b.rank >= LEAVES && b.rank < CLOSES }];
-    // of a list, the last one that is not picked yet
-    const picks = await handle.evaluate((el) => {
-      if (!(el instanceof HTMLSelectElement)) return false;
-      const other = [...el.options].findLast((o) => !o.disabled && !o.hidden && o.value && !o.selected);
+    // of a list, the last one that is not picked yet; on a way gone over again, what was picked then
+    const pick = await handle.evaluate((el, before) => {
+      if (!(el instanceof HTMLSelectElement)) return null;
+      const says = (/** @type {HTMLOptionElement} */ o) => o.text.replaceAll(/\d+/gu, "#").trim();
+      const free = [...el.options].filter((o) => !o.disabled && !o.hidden && o.value);
+      const other = free.find((o) => before && says(o) === before) ?? free.findLast((o) => !o.selected);
       if (other) el.value = other.value;
       for (const type of ["input", "change"]) el.dispatchEvent(new Event(type, { bubbles: true }));
-      return true;
-    });
+      return other ? says(other) : "";
+    }, wanted);
+    const picks = pick !== null;
+    const step = { key: b.key, how, turns: !b.again && b.rank >= LEAVES && b.rank < CLOSES, ...(pick ? { pick } : {}) };
+    trail = [...trail, step];
+    if (pick && way.at(-1)?.key === b.key) way = [...way.slice(0, -1), step];
     // a window detaches a while after the press: what is pressed on it meanwhile would be lost
     const detaches = b.action === "detach" && how === "left";
     const popped = detaches ? page.context().waitForEvent("page", { timeout: POPS }).catch(() => null) : null;
@@ -440,7 +448,7 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
       if (!on && isCut) continue;
       if (!on) return;
       way = [...way, step];
-      await pressOne(on.b, step.how, on.n, true);
+      await pressOne(on.b, step.how, on.n, true, step.pick);
       await now();
     }
   };
@@ -506,7 +514,7 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     const again = step && (await find(step.key));
     if (step && again) {
       way = lost.way;
-      await pressOne(again.b, step.how, again.n, true);
+      await pressOne(again.b, step.how, again.n, true, step.pick);
       await missed(lost, "way", tried);
     }
     let on = await find(lost.key);

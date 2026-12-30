@@ -61,10 +61,21 @@ async function putBack(was) {
     }
   };
 
+  /**
+   * The fields two copies differ in, each as deep as it goes.
+   * @param {any} now
+   * @param {any} then
+   * @returns {string[]}
+   */
+  const unlike = (now, then) => [...new Set([...Object.keys(now), ...Object.keys(then)])].filter((k) => !equals(now[k], then[k])).flatMap((k) => {
+    const [a, b] = [now[k], then[k]];
+    const isDeep = [a, b].every((x) => typeof x === "object" && x !== null) && Array.isArray(a) === Array.isArray(b);
+    return isDeep ? unlike(a, b).map((x) => `${k}.${x}`) : [k];
+  });
   /** What of a document is not as it was, for the log. */
   const parts = (/** @type {any} */ doc, /** @type {any} */ source) => {
     const [now, then] = [plain(doc.toObject()), plain(source)];
-    return [...new Set([...Object.keys(now), ...Object.keys(then)])].filter((k) => !equals(now[k], then[k])).join(" and ");
+    return unlike(now, then).join(" and ");
   };
   const differs = () => [
     ...Object.entries(was.settings).filter(([key, value]) => !same(g.settings.get("sots-extras", key), value)).map(([key]) => `setting ${key}`),
@@ -119,5 +130,39 @@ export async function keepWorld(gm, player) {
     // what the GM put back reaches the player a moment later
     if (changed) await player.waitForFunction((when) => Object.entries(when).every(([id, n]) => Number(/** @type {any} */ (game).actors.get(id)?._stats.modifiedTime) >= n), at, { timeout: 5000 }).catch(() => undefined);
     return [...left, ...theirs.left.map((x) => `the player's ${x}`)];
+  };
+}
+
+/** Runs in the page: keeps the last writes to documents and who asked for them, so that a write that fails later can be told apart. */
+export function watchWrites() {
+  const g = /** @type {any} */ (globalThis);
+  if (g.__sotsWrites) return;
+  g.__sotsWrites = [];
+  const KEPT = 200;
+  const Base = g.foundry.abstract.Document;
+  const write = Base.updateDocuments;
+  Base.updateDocuments = function updateDocuments(/** @type {any[]} */ updates = [], /** @type {any} */ how = {}) {
+    g.__sotsWrites.push({ ids: updates.map((u) => String(u._id)), of: `${this.documentName} in ${how.parent?.uuid ?? "the world"}`, by: String(new Error("asked").stack).split("\n").slice(2, 9).map((l) => l.trim()).join(" < ") });
+    if (g.__sotsWrites.length > KEPT) g.__sotsWrites.shift();
+    return write.call(this, updates, how);
+  };
+}
+
+/**
+ * Notes when a page breaks, and for a document that was not there any more, who wrote to it.
+ * @param {Page} page
+ * @param {(line: string) => void} log
+ * @returns {() => void} stops it
+ */
+export function noteBreaks(page, log) {
+  const onBreak = async (/** @type {Error} */ error) => {
+    const at = new Date().toISOString();
+    const id = /id \[(?<id>\w+)\] does not exist/u.exec(error.message)?.groups?.id;
+    const by = id ? await page.evaluate((x) => (/** @type {any} */ (globalThis).__sotsWrites ?? []).filter((/** @type {any} */ w) => w.ids.includes(x)).map((/** @type {any} */ w) => `${w.of}: ${w.by}`), id).catch(() => []) : [];
+    log(`${at} the page broke: ${error.message}${by.map((/** @type {string} */ x) => `\n    written by ${x}`).join("")}`);
+  };
+  page.on("pageerror", onBreak);
+  return () => {
+    page.off("pageerror", onBreak);
   };
 }

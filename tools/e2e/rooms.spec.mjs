@@ -195,9 +195,8 @@ test("rooms stand in the row and on the map, and a path waits for its clue", { t
     await stagePen(gm);
     // a note half typed stays with its part, though another GM moves the party meanwhile
     const move = (/** @type {string} */ to) => gm.evaluate(async ([id, part]) => {
-      const { progressOf, saveProgress } = await import(new URL("/modules/sots-extras/scripts/dashboard/table-record.mjs", location.href).href);
-      const progress = progressOf(id);
-      await saveProgress(id, { ...progress, focus: { ...progress.focus, 1: part } });
+      const { editProgress } = await import(new URL("/modules/sots-extras/scripts/dashboard/table-record.mjs", location.href).href);
+      await editProgress(id, (/** @type {any} */ p) => ({ ...p, focus: { ...p.focus, 1: part } }));
     }, /** @type {const} */ ([made.journal, to]));
     const [hall, , cellar] = (await places()).map((/** @type {any} */ x) => x.id);
     await card.locator("[data-beat-field=note]").pressSequentially("Damp");

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exitsOf, playersView, recordFor, stateOf, withFacts, writtenLeads } from "../scripts/dashboard/clue-flow.mjs";
+import { exitsOf, playersView, recordFor, stateOf, withFacts, withFound, withLeads, withoutFound, writtenLeads } from "../scripts/dashboard/clue-flow.mjs";
 import { coreOwed, finders, freeLeads, gapsOf, goneWith, halves, isOpen, openersFrom, reachable, stuck, tries } from "../scripts/dashboard/clue-state.mjs";
 
 /** @param {Partial<import("../scripts/importer/clues.mjs").Clue>} c */
@@ -44,7 +44,7 @@ void test("the clue that opened first stays first when the GM picks more", () =>
 });
 
 void test("a clue with a lead of its own is not given whole, and needs no answer to be complete", () => {
-  assert.deepEqual(freeLeads([clue({ id: "1", general: true, lead: "a", text: "b" })], {}, []), []);
+  assert.deepEqual(freeLeads([clue({ id: "1", general: true, lead: "a", text: "b" })], {}), []);
   assert.deepEqual(gapsOf(clue({ lead: "a", abilities: ["charm"] }), { all: new Map(), names: { charm: "Charm" }, placed: true, heroes: HEROES }), []);
 });
 
@@ -88,9 +88,21 @@ void test("each way out says whether the heroes can get there, and where it stop
   assert.deepEqual(at({ 2: {} })[1], [3, "open", ["2"], undefined, false]);
 });
 
-void test("a written lead is given once, when its clue is open and has no condition", () => {
+void test("a written lead is there to give while its clue is open, has no condition and is not led to", () => {
   const list = [clue({ id: "1", lead: "a" }), clue({ id: "2", lead: "a", note: "only if asked" }), clue({ id: "3" }), clue({ id: "4", lead: "a" }), clue({ id: "5", lead: "a" })];
-  assert.deepEqual(writtenLeads(list, {}, { 4: true }, ["5"]).map((c) => c.id), ["1"]);
+  assert.deepEqual(writtenLeads(list, { 5: {} }, { 4: true }).map((c) => c.id), ["1"]);
+});
+
+void test("the first finder's mark stays unless it is to be replaced, and a clue taken back leaves nothing", () => {
+  /** @type {import("../scripts/dashboard/table-record.mjs").Progress} */
+  const progress = { found: { a: { by: "h", kept: true } }, led: { b: true }, given: ["a"], scene: 2 };
+  assert.equal(withFound(progress, "a", { by: "i" }), progress);
+  assert.deepEqual(withFound(progress, "a", { by: "h", kept: false }, true).found, { a: { by: "h", kept: false } });
+  assert.deepEqual(withFound(progress, "c", {}), { ...progress, found: { ...progress.found, c: {} } });
+  assert.deepEqual(withoutFound(progress, "a"), { ...progress, found: {} });
+  assert.deepEqual(withoutFound(progress, "b"), { ...progress, led: {} });
+  assert.equal(withoutFound(progress, "c"), progress);
+  assert.deepEqual(withLeads(progress, ["a", "d"], ["e"]), { ...progress, found: { ...progress.found, d: {} }, led: { b: true, e: true } });
 });
 
 void test("players read their leads and what they learned, and nothing of an answer they lack", () => {

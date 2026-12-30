@@ -1,6 +1,6 @@
 /**
  * What the antagonist found between adventures: what an Undo takes back once
- * some of it is spent, days of rest that add up, a second Lifestyle undone in
+ * some of it is spent, days of rest that add up, Lifestyles undone in
  * the wrong order, rows of the grants window lost or doubled by another
  * reason, a hero's journal that was deleted, an Ally's limit, and a window of
  * many rows on a small screen. Made-up values; all it made is deleted.
@@ -85,7 +85,7 @@ test("a gift partly spent is taken back, and a deleted journal is made anew", { 
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).update({ "flags.sots-extras.sheet.wealth": 3 }).then(() => undefined), one);
     await undoOn(gm, "Treasure").click();
     await expect(card(gm, "Treasure")).toContainText("Undone.");
-    // what was spent stays spent: nothing of the gift is left to anyone
+    // as before the gift: nothing of it is left to anyone
     const shown = await gm.evaluate(async (id) => {
       const { sheetOf, wealthOf } = await import(new URL("/modules/sots-extras/scripts/sheet/homes.mjs", location.href).href);
       return wealthOf(sheetOf(/** @type {any} */ (game).actors.get(id)).wealth);
@@ -142,7 +142,7 @@ test("days of rest add up to clear a lasting rise, until the next bad wound", { 
   }
 });
 
-test("a second Lifestyle is undone before the first, and an Ally pays up to its limit", { tag: ["@antagonist.between.9", "@antagonist.between.10"] }, async ({ gm, player }) => {
+test("Lifestyles are undone in any order, and an Ally pays up to its limit", { tag: ["@antagonist.between.9", "@antagonist.between.10"] }, async ({ gm, player }) => {
   const ids = await stageFight(gm, player, "sots-extras lives twice", [
     { key: "hero", name: "Mira", type: "pc", own: true, abilities: { Health: 10 }, flags: { "sots-extras": { sheet: { wealth: 7, allegiances: [{ id: "a", name: "Kite flyers", side: "for", rating: 1, pool: 1 }] } } } },
   ]);
@@ -167,12 +167,12 @@ test("a second Lifestyle is undone before the first, and an Ally pays up to its 
     await level("Gilded").click();
     await live.click();
     await expect.poll(now).toEqual({ wealth: 1, kind: "high", left: 2, level: 3, grudge: 0 });
-    // the older one first: it waits for the newer
-    await undoOn(gm, "lives like this: Bare").click();
-    await expect(gm.locator("#notifications .notification", { hasText: "has changed again since" })).toBeVisible();
-    expect(await now()).toEqual({ wealth: 1, kind: "high", left: 2, level: 3, grudge: 0 });
+    // the newer one goes back to the one before; the older one, pressed after a third, to before all of them
     await undoOn(gm, "lives like this: Gilded").click();
     await expect.poll(now).toEqual({ wealth: 6, kind: "low", left: 2, level: 1, grudge: 0 });
+    await level("Gilded").click();
+    await live.click();
+    await expect.poll(now).toEqual({ wealth: 1, kind: "high", left: 2, level: 3, grudge: 0 });
     await undoOn(gm, "lives like this: Bare").click();
     await expect.poll(now).toEqual({ wealth: 7, kind: "", left: 0, level: 0, grudge: 0 });
 

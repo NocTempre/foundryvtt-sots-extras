@@ -6,7 +6,7 @@ import { WithItemPen } from "../pen.mjs";
 import { trackName } from "../sheet/tracks.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { isMeant, readyName } from "../sheet/ready-heroes.mjs";
-import { KeepsTyping } from "../sheet/writes.mjs";
+import { KeepsTyping, saidOnly } from "../sheet/writes.mjs";
 import { namePickLists } from "../sheet/pick-names.mjs";
 import { allegianceName, allegianceOptions } from "./allegiances.mjs";
 import { beatsOf } from "./beats.mjs";
@@ -163,7 +163,7 @@ export class ClueSheet extends WithItemPen(KeepsTyping(RedrawsParts(HandlebarsAp
    * @override
    */
   _processFormData(/** @type {any} */ event, /** @type {any} */ form, /** @type {any} */ formData) {
-    const data = /** @type {any} */ (super._processFormData(event, form, formData));
+    const data = /** @type {any} */ (saidOnly(form, super._processFormData(event, form, formData), event));
     const beat = typeof data.beat === "string" ? data.beat : null;
     delete data.beat;
     const item = /** @type {any} */ (this.document);

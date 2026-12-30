@@ -151,6 +151,25 @@ export function moveRow(rows, of, from, to) {
   if (Array.isArray(list) && from < list.length) list.splice(to, 0, ...list.splice(from, 1));
 }
 
+/**
+ * Where a row someone is typing in went when the grid was drawn anew, for
+ * another GM may have moved it: a row is known by its other cells.
+ * @param {object} grid
+ * @param {string[][]} grid.says what each cell of the row may be drawn with now: what it was drawn with, and what was typed in it since
+ * @param {number} grid.at the cell being typed in, which says nothing
+ * @param {string[][]} grid.others the other rows as they were drawn before
+ * @param {string[][]} grid.rows every row as drawn now
+ * @param {number} grid.own the row now in its place, -1 for none
+ * @returns {number|null} the row's new place; null where it is not known to have left its own
+ */
+export function movedTo({ says, at, others, rows, own }) {
+  const isIt = (/** @type {string[]|undefined} */ row) => row?.length === says.length && row.every((cell, i) => i === at || says[i].includes(cell));
+  // a row like it that was there before is not it: its own may only have had another cell saved since, with an empty row below
+  if (isIt(rows[own]) || others.some(isIt)) return null;
+  const like = rows.flatMap((row, i) => (isIt(row) ? [i] : []));
+  return like.length === 1 ? like[0] : null;
+}
+
 /** The first row whose key an earlier one has, by its place; -1 where each has its own or none. */
 export const doubledKey = (/** @type {any[]} */ rows) => {
   const keys = rows.map((r) => String(r?.key ?? "").trim());

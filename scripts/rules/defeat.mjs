@@ -22,13 +22,14 @@ import { myHero } from "../sheet/my-hero.mjs";
 import { endsOf } from "./foe-ends.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
 import { rulesValues } from "./rules.mjs";
-import { noted, tell } from "./undo.mjs";
+import { noted, tell, undoFlag } from "./undo.mjs";
 import { onCard, onPress, redrawCards } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";
 import { seenName } from "./sides.mjs";
 import { mark } from "./status-mark.mjs";
-import { FELL, TRAITOR, OUT, bleedOf, bleedSays, say } from "./last-band.mjs";
+import { FELL, TRAITOR } from "./band-before.mjs";
+import { OUT, bleedOf, bleedSays, say } from "./last-band.mjs";
 import { docAt, messageAt } from "../find.mjs";
 import { hurt, trackItem } from "../sheet/tracks.mjs";
 
@@ -188,7 +189,7 @@ async function settleBreak(message, data, actor) {
   await message.update({
     content: `<div class="sots-extras sots-band-card"><p>${esc(t(data.broken ? "IsBroken" : "IsTraitor", { name: seenName(actor), n: times() }))}</p></div>`,
     [`flags.${MODULE_ID}.defeat.chose`]: data.broken ? "broken" : "traitor",
-    ...(changes.length ? { [`flags.${MODULE_ID}.undo`]: { changes, made: [], tokens: null } } : {}),
+    ...Object.fromEntries(Object.entries(undoFlag({ changes })).map(([k, v]) => [`flags.${MODULE_ID}.${k}`, v])),
   });
 }
 

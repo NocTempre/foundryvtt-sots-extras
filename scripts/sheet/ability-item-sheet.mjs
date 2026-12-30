@@ -3,7 +3,7 @@
  */
 import { WithItemPen } from "../pen.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { KeepsTyping, clearRef, inTurn } from "./writes.mjs";
+import { KeepsTyping, clearRef, inTurn, saidOnly } from "./writes.mjs";
 import { namePickLists } from "./pick-names.mjs";
 import { TRACKS, keyOf, routeFrom } from "./layout.mjs";
 import { ABILITIES } from "./abilities.mjs";
@@ -173,7 +173,7 @@ export class AbilityItemSheet extends WithItemPen(KeepsTyping(RedrawsParts(Handl
    * @override
    */
   _processFormData(/** @type {any} */ event, /** @type {any} */ form, /** @type {any} */ formData) {
-    const data = super._processFormData(event, form, formData);
+    const data = saidOnly(form, super._processFormData(event, form, formData), event);
     const route = routeFrom(data.system ?? {});
     if (data.system && "drain" in data.system) data.system.drain = route.drain;
     if (data.system && "tags" in data.system) data.system.tags = route.tags;

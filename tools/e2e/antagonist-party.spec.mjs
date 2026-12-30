@@ -151,19 +151,7 @@ test("Allegiances set aside are neither lost nor doubled by an Undo", { tag: ["@
     const undo = (/** @type {string} */ title) => card(title).getByRole("button", { name: "Undo" });
     const land = async () => (await flagsOf(gm, one)).land ?? "";
     const setLines = (/** @type {any[]} */ lines) => gm.evaluate(([id, list]) => /** @type {any} */ (game).actors.get(id).setFlag("sots-extras", "sheet", { allegiances: list }).then(() => undefined), /** @type {const} */ ([one, lines]));
-    const refused = gm.locator("#notifications .notification", { hasText: "Undo the later change first" });
-    /** Presses an Undo that comes too late: all stays as it is. */
-    const tooLate = async (/** @type {string} */ title) => {
-      const before = await flagsOf(gm, one);
-      await gm.evaluate(() => {
-        /** @type {any} */ (globalThis).ui.notifications.clear();
-      });
-      await expect(refused).toHaveCount(0);
-      await undo(title).click();
-      await expect(refused).toBeVisible();
-      expect(await flagsOf(gm, one)).toEqual(before);
-    };
-
+    const start = await flagsOf(gm, one);
     // away: nothing of home can be spent, and what is owed there since keeps the way back
     await pass("travel");
     await expect.poll(land).toBe("The coast");
@@ -172,20 +160,21 @@ test("Allegiances set aside are neither lost nor doubled by an Undo", { tag: ["@
     const coast = [{ id: "c", name: "Pilots", uuid: "", side: "for", rating: 1, pool: 1, unranked: 0 }];
     await setLines(coast);
     await expect(factions(gm).locator("[data-action=stepPoint]")).toHaveCount(1);
-    await tooLate("In another land");
+    // undone, all is as it was at home, and a line made there is gone with it
+    await undo("In another land").click();
+    await expect.poll(() => flagsOf(gm, one)).toEqual(start);
 
-    // home: every number as it was; the older card changes nothing, and the newer one no more once a point is spent
+    // home: every number as it was, and undone after a point was spent, the hero is there again with what is owed there
+    await pass("travel");
+    await expect.poll(land).toBe("The coast");
+    await setLines(coast);
+    const there = await flagsOf(gm, one);
     await pass("home");
     await expect.poll(async () => (await flagsOf(gm, one)).allegiances).toEqual(home);
     await expect.poll(land).toBe("");
-    await tooLate("In another land");
     await setLines(home.map((a) => (a.id === "a" ? { ...a, pool: 0 } : a)));
-    await tooLate("Home from another land");
-    // with the point back it can be undone
-    await setLines(home);
     await undo("Home from another land").click();
-    await expect.poll(land).toBe("The coast");
-    expect((await flagsOf(gm, one)).allegiances).toEqual(coast);
+    await expect.poll(() => flagsOf(gm, one)).toEqual(there);
 
     // set aside twice, home once
     await pass("travel");

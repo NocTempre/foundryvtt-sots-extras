@@ -42,14 +42,11 @@
       "First": "Take its damage back to undo the points.",
       "Deleted": "The roll is gone, and its points are back.",
       "Stays": "The roll is gone. Its damage was applied, so its points stay spent.",
-      "Used": "What the points paid for has been used since, so they stay spent.",
-      "Since": "What this changed has changed again since. Undo the later change first.",
       "Accept": "Accept",
       "Refuse": "Refuse: point back",
       "Accepted": "The GM accepts.",
       "Refused": "The GM refuses, and the point is back.",
       "Waits": "The GM may accept or refuse.",
-      "Card": "a card in the chat",
       "Left": "Undone, but for what has changed since: {names}."
     }
   }

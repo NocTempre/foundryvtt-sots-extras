@@ -51,8 +51,8 @@ export async function postCards(ids) {
   });
   const damage = { formula: "1d6+1", total: 5 };
   await attack(foe, hero, { damage, dodgeable: true, route: { tags: ["Morale test 4", "Loss 1"] } });
-  await attack(hero, foe, { damage, applied: { "0-health": 3 }, undo: { "0-health": { rest: 3, pools: [] } }, turned: { "0-health": { n: 1, rest: 1 } } });
-  await attack(hero, foe, { damage, powers: { "test-0": { say: "shaken", name: foe.name, n: 1, undo: { changes: [] } } } });
+  await attack(hero, foe, { damage, applied: { "0-health": 3 }, undo: { "0-health": { changes: [] } }, turned: { "0-health": { n: 1, rest: 1, changes: [] } } });
+  await attack(hero, foe, { damage, powers: { "test-0": { say: "shaken", name: foe.name, n: 1, undo: { exact: true, changes: [] } } } });
   // answered by the one it is made against, or tested against where the table plays it so
   await attack(foe, hero, { maneuver: "Example shove" });
   await attack(foe, hero, { maneuver: "Example shove", puts: bind("held"), choices: { 0: { accept: true, n: 0 } } });

@@ -8,7 +8,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { addTokens, partyPools, refreshPool } from "../sheet/pools.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { hasTag } from "./fight-math.mjs";
-import { change, noted, tell } from "./undo.mjs";
+import { change, noted, tell, undoFlag } from "./undo.mjs";
 import { rollsOf, usesOf } from "./worn.mjs";
 import { limitNote } from "../sheet/told.mjs";
 import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
@@ -52,7 +52,7 @@ export async function sayUse(item, on = "", changes = []) {
     if (u) return on ? "UsedOn" : "Used";
     return "UsedPlain";
   };
-  return postCard(item.parent, `<p>${esc(t(usedWord(), { name: item.parent.name, item: item.name, on, n: u?.left ?? 0 }))}</p>${roll ? `<p><b>${roll.total} ${esc(rolls.what)}</b></p>` : ""}${favor ? limitNote("Badge") : ""}<p>@UUID[${item.uuid}]{${esc(item.name)}}</p>`, { kind: "special", ...(roll ? { rolls: [roll] } : {}), flags: { ...(favor ? { told: { blank: true } } : {}), ...(changes.length ? { undo: { changes, made: [], tokens: null } } : {}) } });
+  return postCard(item.parent, `<p>${esc(t(usedWord(), { name: item.parent.name, item: item.name, on, n: u?.left ?? 0 }))}</p>${roll ? `<p><b>${roll.total} ${esc(rolls.what)}</b></p>` : ""}${favor ? limitNote("Badge") : ""}<p>@UUID[${item.uuid}]{${esc(item.name)}}</p>`, { kind: "special", ...(roll ? { rolls: [roll] } : {}), flags: { ...(favor ? { told: { blank: true } } : {}), ...undoFlag({ changes }) } });
 }
 
 /**
@@ -120,9 +120,8 @@ export function registerUses() {
     if (!u || !pool) return;
     const n = u.price || Math.min(u.used, Math.max(0, int(data.n)));
     if (!n || !u.used || pool.value < n) return;
-    await addTokens(pool.id, -n);
     const at = `flags.${MODULE_ID}`;
-    const changes = await change(item, { [`${at}.used`]: Math.max(0, u.used - (u.price ? u.used : n)), [`${at}.usedScene`]: false, [`${at}.usedNow`]: false });
-    await tell(item.parent, `<p>${esc(t("Recharged", { name: item.parent.name, item: item.name, n, pool: pool.name }))}</p>`, { changes, tokens: { pool: pool.id, n: -n } });
+    const changes = [...(await addTokens(pool.id, -n)), ...(await change(item, { [`${at}.used`]: Math.max(0, u.used - (u.price ? u.used : n)), [`${at}.usedScene`]: false, [`${at}.usedNow`]: false }))];
+    await tell(item.parent, `<p>${esc(t("Recharged", { name: item.parent.name, item: item.name, n, pool: pool.name }))}</p>`, { changes });
   });
 }

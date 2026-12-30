@@ -11,7 +11,7 @@ import { itemColor } from "../sheet/ability-groups.mjs";
 import { boardHead, stackField } from "../sheet/board-parts.mjs";
 import { ask } from "../sheet/ask.mjs";
 import { inTurn } from "../sheet/writes.mjs";
-import { mark } from "./status-mark.mjs";
+import { mark, statusWas } from "./status-mark.mjs";
 import { kindOf, onNow, putOn } from "./effects.mjs";
 import { combatantOf } from "./field.mjs";
 import { hostRank } from "./fate-math.mjs";
@@ -217,7 +217,10 @@ async function partGhost(actor) {
   const changes = await inTurn(actor, async () => {
     const made = await writeRanks(actor, ghost, {});
     for (const { item, stays } of byHand) made.push(...(await change(item, { "system.rating": stays, "system.pool": Math.min(int(item.system.pool), stays) })));
-    for (const id of [/** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED, "unconscious", "bleeding"]) await mark(actor, id, false);
+    for (const id of [/** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED, "unconscious", "bleeding"]) {
+      made.push(statusWas(actor, id));
+      await mark(actor, id, false);
+    }
     return made;
   });
   const spirit = onNow(actor, "aSpirit") ? null : kindOf("aSpirit");

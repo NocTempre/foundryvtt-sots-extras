@@ -11,7 +11,7 @@ import { pendDice, diceFor } from "../rules/twice.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { wealthLeft } from "../rules/wealth-ask.mjs";
 import { hallPays, hallAsked } from "../rules/sanctum.mjs";
-import { pendPaid } from "../rules/undo.mjs";
+import { pendPaid, poolPaid, willBe } from "../rules/undo.mjs";
 import { testSavers, testTitle, testBoard, otherWays } from "./test-board.mjs";
 import { followAny, roleFor } from "./any-ability.mjs";
 import { ask } from "./ask.mjs";
@@ -57,10 +57,10 @@ async function pendTest(at, made, { paying, fromHall }) {
   pendTold(item.uuid, toldOf(got));
   await pendDice(item.uuid, diceFor(actor, dieWay(at, got)));
   // what the ability paid itself, and what Wealth paid for it
-  if (paying.own) paid.paid.push({ uuid: String(item.uuid), path: "system.pool", was: Number(item.system.pool), now: Number(item.system.pool) - paying.own });
-  if (paying.wealth) paid.paid.push({ uuid: String(actor.uuid), path: `flags.${MODULE_ID}.sheet.wealth`, was: wealthLeft(actor), now: wealthLeft(actor) - paying.wealth });
+  if (paying.own) paid.paid.push(...poolPaid(item, paying.own));
+  if (paying.wealth) paid.paid.push(...willBe(actor, `flags.${MODULE_ID}.sheet.wealth`, wealthLeft(actor) - paying.wealth));
   paid.paid.push(...(await hallPays(actor, hall, fromHall)));
-  pendPaid(item.uuid, paid.paid, paid.made, paid.ended);
+  pendPaid(item.uuid, { changes: paid.paid, made: paid.made, ended: paid.ended });
 }
 
 /**

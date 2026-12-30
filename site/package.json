@@ -16,6 +16,8 @@
   "dependencies": {
     "@astrojs/starlight": "0.41.6",
     "astro": "7.1.6",
+    "astro-mermaid": "2.2.2",
+    "mermaid": "12.3.0",
     "sharp": "0.34.5"
   }
 }

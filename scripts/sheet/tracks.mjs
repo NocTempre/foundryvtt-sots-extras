@@ -4,6 +4,7 @@
  */
 import { int } from "../numbers.mjs";
 import { after } from "../points-math.mjs";
+import { bandBefore } from "../rules/band-before.mjs";
 import { change } from "../rules/undo.mjs";
 import { CIRCLES } from "./layout.mjs";
 import { inTurn } from "./writes.mjs";
@@ -54,22 +55,20 @@ function move(actor, track, how) {
     const { item, ...level } = current(actor, track);
     const to = after(level, how);
     if (to === level.value) return { n: 0, changes: [] };
+    const stood = bandBefore(actor, track, level.value, to);
     const changes = await (item ? change(item, { "system.pool": to }) : change(actor, { [`system.resources.${track}.value`]: to }));
-    return { n: Math.abs(current(actor, track).value - level.value), changes };
+    return { n: Math.abs(current(actor, track).value - level.value), changes: [...stood, ...changes] };
   });
 }
 
 /**
- * Takes points off a track, no lower than its least. An Undo puts it back to where it stood.
+ * Takes points off a track, no lower than its least.
  * @param {any} actor
  * @param {Track} track
  * @param {number} n
  * @returns {Promise<Moved>}
  */
-export async function hurt(actor, track, n) {
-  const lost = await move(actor, track, { lose: n });
-  return { ...lost, changes: lost.changes.map((c) => ({ ...c, back: true })) };
-}
+export const hurt = (actor, track, n) => move(actor, track, { lose: n });
 
 /** Gives a track points, no higher than its most. */
 export const heal = (/** @type {any} */ actor, /** @type {Track} */ track, /** @type {number} */ n) => move(actor, track, { gain: n });

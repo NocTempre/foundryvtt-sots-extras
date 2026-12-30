@@ -23,7 +23,7 @@ import { reputeFrom } from "../sheet/life-math.mjs";
 import { ownRepute } from "../sheet/lifestyle.mjs";
 import { stackHtml } from "../sheet/stack.mjs";
 import { groupPick, TEMPORARY, temporaries, temporariesOf, temporaryItem, temporaryOf } from "../sheet/temporary.mjs";
-import { changeRefresh, refreshPool } from "../sheet/pools.mjs";
+import { changeRefresh } from "../sheet/pools.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { bondsOf, endBonds } from "./bond.mjs";
 import { fading } from "./curses.mjs";
@@ -33,7 +33,7 @@ import { namesOf } from "./names.mjs";
 import { rulesValues, setRules } from "./rules.mjs";
 import { gain, givePoints, renewHall, richLife, rulesNow, sanctumNames, sanctumOf } from "./sanctum.mjs";
 import { getTable, paletteColor } from "./table-store.mjs";
-import { change, changeItems, tell } from "./undo.mjs";
+import { change, changeItems, tell, valuesNow } from "./undo.mjs";
 import { wornOff } from "./wracks.mjs";
 import { usesOf } from "./worn.mjs";
 import { esc, listOf, words } from "../text.mjs";
@@ -588,10 +588,10 @@ function giveRow(/** @type {Gift} */ gift, /** @type {Grant} */ g) {
 
 /** Writes all a hero is given; what it answers is for the Undo. */
 async function writeGift(/** @type {Gift} */ { actor, flags, items, gone, news, over, bound }) {
+  // to another land and home the Allegiances change as one: a line from there is none of the others'
+  const whole = `flags.${MODULE_ID}.sheet.land` in flags ? valuesNow(actor, Object.keys(flags)) : null;
   const kept = Object.entries(items).filter(([id]) => gone.every((i) => i.id !== id));
-  // a count the hero never had was 0: what is spent of it since stays spent; adventures are counted from the points until someone does
-  const counted = (Object.keys(flags).length ? await change(actor, flags) : []).map((c) => (c.was === undefined && typeof c.now === "number" && !c.path.endsWith(".finished") ? { ...c, was: 0 } : c));
-  const changes = [...counted, ...(await changeItems(actor, kept.map(([id, u]) => ({ _id: id, ...u }))))];
+  const changes = [...(whole ?? []), ...(Object.keys(flags).length ? (await change(actor, flags)).filter(() => !whole) : []), ...(await changeItems(actor, kept.map(([id, u]) => ({ _id: id, ...u }))))];
   const ended = [...gone.map((i) => ({ on: String(actor.uuid), type: "Item", data: i.toObject() })), ...over.map((e) => ({ on: String(actor.uuid), data: e.toObject() })), ...bound];
   await endBonds(bound);
   if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone.map((i) => i.id));
@@ -713,14 +713,11 @@ async function give({ rows, heroes, reason = "", side = "", adventure = "" }) {
   changes.push(...(await listTemporaries(kept, heroes, had)), ...(await giveHall(kept)));
   // a rest's tokens come once, however long it lasts
   const n = kept.filter((g) => g.kind === "tokens").reduce((sum, g) => sum + int(g.n) * reached.filter((a) => forHero(g, a)).length, 0);
-  if (n) await changeRefresh((pool) => ({ value: pool.value + n }));
-  const pool = refreshPool();
+  if (n) changes.push(...(await changeRefresh((pool) => ({ value: pool.value + n }))));
   // Wealth is often thought of as one sum for the party
   const many = (/** @type {Grant} */ g) => g.kind === "wealth" && reached.filter((a) => forHero(g, a)).length > 1;
   const said = kept.map((g) => `<p>${esc(t("Did.row", { what: many(g) ? t("Did.each", { what: wordsOf(g) }) : wordsOf(g), who: whom(g, reached) }))}</p>`).join("");
-  // half taken back, a journey would lose the Allegiances that wait elsewhere, or have them twice
-  const moved = kept.some((g) => ["aside", "back"].includes(g.kind));
-  await tell(null, `${why ? `<p><b>${esc(why)}</b></p>` : ""}${said}`, { ...(moved ? { whole: ["land", "aside", "allegiances"].map((k) => `flags.${MODULE_ID}.sheet.${k}`) } : {}), changes, made, ended, lines, tokens: n && pool ? { pool: pool.id, n } : null, by: t("Title") });
+  await tell(null, `${why ? `<p><b>${esc(why)}</b></p>` : ""}${said}`, { changes, made, ended, lines, by: t("Title") });
   // a disease that moves in the time gone by asks for its test
   if (ENDS.includes(reason)) await askResist(reached, "adventure");
   for (const g of kept.filter((x) => x.kind === "days")) await askResist(reached.filter((a) => forHero(g, a)), "day", int(g.n));

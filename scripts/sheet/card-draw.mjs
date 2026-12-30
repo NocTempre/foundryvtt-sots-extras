@@ -57,7 +57,7 @@ function turnedLine(spot, total) {
   if (!attacker || !n || lacksTrack(attacker, track)) return "";
   const name = String(message.speaker?.alias || attacker.name);
   const may = attacker.isOwner && (message.isOwner || gmHere());
-  const undo = mayUndo(game.user) && done ? ` <button type="button" class="sots-card-undo" data-sots-turned="undo" data-track="${esc(track)}" data-at="${at}">${esc(t("Undo"))}</button>` : "";
+  const undo = mayUndo(game.user) && done?.changes ? ` <button type="button" class="sots-card-undo" data-sots-turned="undo" data-track="${esc(track)}" data-at="${at}">${esc(t("Undo"))}</button>` : "";
   const act = done
     ? `<span class="sots-card-done">${esc(t("Applied", { n, track: t(track) }))}</span>${undo}`
     : `<button type="button" data-sots-turned="apply" data-track="${esc(track)}" data-at="${at}" ${may ? "" : "disabled"}>${esc(t("TurnedApply", { name }))}</button>`;
@@ -270,7 +270,7 @@ function appliedHtml(/** @type {Spot} */ { card, at, actor, track }, /** @type {
   const key = appliedKey(at, track);
   const did = card.undo?.[key];
   const drained = (card.drained?.[key] ?? []).map((d) => t("Drained", { n: d.n, name: d.name })).join(", ");
-  const undo = mayUndo(game.user) && did ? ` <button type="button" class="sots-card-undo" data-sots-undo="${esc(track)}" data-at="${at}">${esc(t("Undo"))}</button>` : "";
+  const undo = mayUndo(game.user) && did?.changes ? ` <button type="button" class="sots-card-undo" data-sots-undo="${esc(track)}" data-at="${at}">${esc(t("Undo"))}</button>` : "";
   const ward = did?.ward ? ` (${esc(actor.items?.get(did.ward)?.name ?? wardSays("Drawn"))})` : "";
   return `<span class="sots-card-done">${esc(t(seesFoe(actor, track) ? "Applied" : "AppliedUnseen", { n, track: t(track) }))}${ward}${drained ? ` (${esc(drained)})` : ""}</span>${undo}`;
 }

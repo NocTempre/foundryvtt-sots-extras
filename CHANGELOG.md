@@ -83,6 +83,9 @@ only when you import that map again; a pin you moved yourself stays.
 - Undoing a hit puts Health or Morale back to where it stood before the hit,
   whatever came since: healed meanwhile, a hero no longer ends above their rating.
   Undo several hits newest first.
+- Undoing a foe's numbers in a fight also ends the cover and other effects it got
+  since. Before, ending the fight then left an error in the console, and cover the
+  foe's sheet had for that fight stayed on it.
 - A foe's points spent or given in two places at once no longer overwrite each
   other: a spend takes only what is left, and its Undo gives back just that.
 - When the one who has the turn is taken out of the fight, the GM can still pass

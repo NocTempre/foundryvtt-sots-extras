@@ -1,1 +1,0 @@
-- The smoke ends what a token has in effect before it puts the token back, so that Foundry does not write to it later.

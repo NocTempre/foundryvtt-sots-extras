@@ -6,9 +6,6 @@
  */
 import { mayHold } from "../find.mjs";
 
-/** The checks a step can run, each on boxes of the hero sheet. */
-export const CHECKS = /** @type {const} */ (["profession", "character", "investigative", "allegiances", "general", "tracks", "thresholds", "sorcery", "gear", "grit", "start", "heroName"]);
-
 /** The tally's lines a check reads. */
 const LINES = /** @type {Record<string, string[]>} */ ({ investigative: ["investigative"], allegiances: ["allies", "enemies"], general: ["general"], tracks: ["tracks"], gear: ["gear"], character: ["drives"] });
 

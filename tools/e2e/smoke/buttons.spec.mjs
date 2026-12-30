@@ -123,7 +123,8 @@ async function wipe(/** @type {Seats} */ { gm, player }) {
     for (const s of [...g.settings.settings.values()].filter((x) => x.namespace === "sots-extras" && x.default !== undefined && x.key !== "gumshoePresetVersion")) await g.settings.set(s.namespace, s.key, s.default);
   });
   expect.soft(await strays(gm.page), "cards the GM's seat still shows of messages that are gone").toEqual([]);
-  // once emptied, a player's chat draws its oldest cards twice and keeps one of the two when their message goes; loaded anew it does not
+  // Foundry 14.371's own: where the oldest message a joining player's chat loads is hidden from them, the log keeps its id once it is
+  // deleted, and draws the cards after it twice; loaded anew it does not
   await player.page.reload();
   await player.page.waitForFunction(() => {
     const w = /** @type {any} */ (globalThis);

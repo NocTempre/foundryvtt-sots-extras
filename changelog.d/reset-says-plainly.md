@@ -1,1 +1,0 @@
-Resetting an adventure says more plainly what goes back, what stays and what can be undone, no longer calls something reset that wasn't, and its window fits a small screen; a paused import says how much of the book is in.

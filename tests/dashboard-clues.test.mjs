@@ -13,7 +13,7 @@ const HEROES = [
 /** @type {Record<string, string>} */
 const NAMES = { charm: "Charm", taunt: "Taunt", luck: "Luck" };
 
-void test("a clue's own answer goes from the table's, through the other and the same one for good, back to the table's", { tags: ["@antagonist.kept-clues.9"] }, () => {
+void test("a clue's own answer goes from the table's, through the other and the same one for good, back to the table's", { tags: ["@antagonist.kept-clues.21"] }, () => {
   for (const table of [true, false]) {
     const first = answerAfter(null, table);
     const second = answerAfter(first, table);
@@ -21,7 +21,7 @@ void test("a clue's own answer goes from the table's, through the other and the 
   }
 });
 
-void test("a clue kept back stays so once the last hero who held it is gone", { tags: ["@antagonist.kept-clues.18"] }, () => {
+void test("a clue kept back stays so once the last hero who held it is gone", { tags: ["@antagonist.kept-clues.22"] }, () => {
   assert.equal(keptBack([], [], { kept: true }), true);
   assert.equal(keptBack([], [], {}), false);
   assert.equal(keptBack([], ["a"], {}), true);

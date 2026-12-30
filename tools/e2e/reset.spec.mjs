@@ -9,6 +9,7 @@ import { each, expect, test } from "./fixtures.mjs";
 import { addPdf, cleanup, importBook, openImporter, shutImporter } from "./lf.mjs";
 import { clearMade, makeAdventure, PARTS } from "./made.mjs";
 import { stillCanvas } from "./play.mjs";
+import { notWhole } from "./whole.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const NAME = "sots-extras reset";
@@ -239,7 +240,7 @@ test("with every line in it the window stands whole on the smallest screen, and 
       await expect(list).toContainText("Only this can be undone: by the importer's report");
       await expect(list.locator("[data-action=ok]")).toBeInViewport({ ratio: 1 });
       await expect(list.locator(".sots-reset-all")).toBeInViewport({ ratio: 1 });
-      expect(await list.locator(".window-content").evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+      expect(await list.evaluate(notWhole)).toEqual([]);
       // the line that can't be ticked stands as the others: box and name where theirs are, the reason at the end
       const [ticked, locked] = await list.locator(".sots-reset-list").evaluate((ul) => ["foes", "book"].map((part) => {
         const label = /** @type {HTMLElement} */ (ul.querySelector(`[name=${part}]`)?.closest("label"));

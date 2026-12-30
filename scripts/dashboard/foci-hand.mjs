@@ -7,11 +7,11 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { beatsOf, waysIn } from "../adventure/beats.mjs";
 import { dropBeat, isPlace, movedBeat, stepBeat, withEndings } from "../adventure/scene-flag.mjs";
+import { editScene } from "../adventure/scene-record.mjs";
 import { idOf } from "../adventure/scenes.mjs";
 import { wayOf, withWay } from "../adventure/ways.mjs";
 import { wireRows } from "../rules/table-grid.mjs";
 import { sync } from "../rules/undo.mjs";
-import { inTurn } from "../sheet/writes.mjs";
 import { movable, openedWith, pathAt, takes } from "./foci.mjs";
 import { esc, words } from "../text.mjs";
 import { editProgress } from "./table-record.mjs";
@@ -66,10 +66,7 @@ export class FociHand {
     const scene = this.#doc;
     const { id } = this.at;
     if (!scene) return;
-    await inTurn(this, () => {
-      const list = beatsOf(scene.getFlag(MODULE_ID, "adventure"));
-      return scene.update({ [`flags.${MODULE_ID}.adventure.sections`]: change(list, list.findIndex((b) => b.id === id)) });
-    });
+    await editScene(scene, ({ beats }) => ({ beats: change(beats, beats.findIndex((b) => b.id === id)) }));
     await this.#seat.draw();
   }
 
@@ -87,10 +84,7 @@ export class FociHand {
     const scene = this.#doc;
     const { id } = this.at;
     if (!scene || !to) return;
-    await inTurn(this, () => {
-      const ways = waysIn(scene.getFlag(MODULE_ID, "adventure"));
-      return scene.update({ [`flags.${MODULE_ID}.adventure.ways`]: withWay(ways, id, to, change(wayOf(ways, id, to))) });
-    });
+    await editScene(scene, ({ ways }) => ({ ways: withWay(ways, id, to, change(wayOf(ways, id, to))) }));
     await this.#seat.draw();
   }
 

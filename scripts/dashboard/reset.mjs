@@ -3,7 +3,7 @@
  * parts the GM ticks. The parts play alone changes are ticked as the window
  * opens; what somebody wrote, the heroes and the book's own text are not.
  */
-import { CLUE, keyOf } from "../adventure/clue.mjs";
+import { cluesOf, keyOf } from "../adventure/clue.mjs";
 import { copiesIn, sourceOf } from "../adventure/copies.mjs";
 import { fightsPlayed, resetFights } from "../adventure/fight-kept.mjs";
 import { cluesHad, freshFoe, freshProgress, freshUses } from "../adventure/reset-math.mjs";
@@ -184,7 +184,7 @@ async function resetHeroes(/** @type {any} */ journal) {
 const partsIn = (/** @type {any} */ journal, /** @type {any[]} */ scenes) => [
   journal,
   ...scenes,
-  .../** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && i.system.book === String(journal.getFlag(MODULE_ID, "adventure"))),
+  ...cluesOf(String(journal.getFlag(MODULE_ID, "adventure"))),
   ...new Set(scenes.flatMap(tokensOf).map((x) => game.actors?.get(x.actorId))),
 ];
 

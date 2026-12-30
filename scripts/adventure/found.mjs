@@ -16,7 +16,7 @@
  */
 import { partyHeroes } from "../party.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { CLUE } from "./clue.mjs";
+import { CLUE, keyOf } from "./clue.mjs";
 import { KEPT, SOURCE, allKept, copiesOf, findersOf, foundClues, sourceOf } from "./copies.mjs";
 import { adventures, idOf } from "./scenes.mjs";
 import { withFound, withoutFound } from "../dashboard/clue-flow.mjs";
@@ -42,7 +42,7 @@ export const isFound = (worldClue) => findersOf(worldClue).length > 0;
 function placeOf(worldClue) {
   const journal = adventures().find((/** @type {any} */ j) => String(j.getFlag(MODULE_ID, "adventure")) === String(worldClue.system.book));
   if (!journal) return null;
-  return { journal, id: idOf(journal), key: String(worldClue.system.key || worldClue.id) };
+  return { journal, id: idOf(journal), key: keyOf(worldClue) };
 }
 
 /**

@@ -7,7 +7,7 @@
  * importer writes them (importer/scene-write.mjs).
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { CLUE, clueOf } from "./clue.mjs";
+import { clueOf, cluesOf, keyOf } from "./clue.mjs";
 import { edgesOf, mapSvg } from "./scene-map.mjs";
 import { beatsOf, inPlace, listOf, waysIn } from "./beats.mjs";
 import { montagePick, partsFrom } from "./montage-math.mjs";
@@ -64,9 +64,7 @@ export const sceneDocs = (journal) =>
 export function scenesOf(journal) {
   if (!journal) return [];
   const book = String(journal.getFlag(MODULE_ID, "adventure"));
-  /** @type {Map<string, any>} */
-  const clues = new Map();
-  for (const item of /** @type {any[]} */ (game.items?.contents ?? [])) if (item.type === CLUE && item.system.book === book) clues.set(String(item.system.key || item.id), item);
+  const clues = new Map(cluesOf(book).map((item) => [keyOf(item), item]));
   return sceneDocs(journal).map((scene) => {
     const a = /** @type {SceneFlag} */ (scene.getFlag(MODULE_ID, "adventure"));
     const lines = Array.isArray(a.readaloud) ? a.readaloud : Object.values(a.readaloud ?? {});

@@ -7,6 +7,7 @@
  * parts it was begun with.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { editScene } from "./scene-record.mjs";
 import { beatsOf } from "./beats.mjs";
 import { askedOf, follows, gmMay, montagePick, montageTurns, partsFrom, roundsFrom, startCustom } from "./montage-math.mjs";
 import { CUSTOM } from "../pick-math.mjs";
@@ -111,11 +112,9 @@ function toldIn(/** @type {any} */ scene, /** @type {string} */ beat) {
  * @param {string} beat the beat's id, empty for the scene
  * @param {(parts: Part[]) => Part[]} change
  */
-export const editParts = (scene, beat, change) => inTurn(scene, () => {
-  const parts = change(toldIn(scene, beat).montageParts ?? []);
-  const sections = beatsOf(scene?.getFlag(MODULE_ID, "adventure"));
-  return beat ? scene?.setFlag(MODULE_ID, "adventure.sections", sections.map((b) => (b.id === beat ? { ...b, montageParts: parts } : b))) : scene?.setFlag(MODULE_ID, "adventure.montageParts", parts);
-});
+export const editParts = (scene, beat, change) => (beat
+  ? editScene(scene, ({ beats }) => ({ beats: beats.map((b) => (b.id === beat ? { ...b, montageParts: change(b.montageParts ?? []) } : b)) }))
+  : inTurn(scene, () => scene?.setFlag(MODULE_ID, "adventure.montageParts", change(toldIn(scene, "").montageParts ?? []))));
 
 /**
  * Drops a round, once the GM is sure where something was said in it.

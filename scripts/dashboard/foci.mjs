@@ -6,7 +6,7 @@
  * which paths the GM opened are play, kept with the table's progress.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { CLUE, abilityName, clueName, clueOf, keyOf } from "../adventure/clue.mjs";
+import { CLUE, abilityName, clueName, clueOf, cluesOf, keyOf } from "../adventure/clue.mjs";
 import { isPlace } from "../adventure/scene-flag.mjs";
 import { isOpen, known, spot, wayKey, wayOf } from "../adventure/ways.mjs";
 import { sync } from "../rules/undo.mjs";
@@ -23,9 +23,8 @@ const SLACK = 4;
 const t = words("Foci");
 
 /** The Clues of an adventure, by key. */
-function cluesOf(/** @type {string} */ book) {
-  const mine = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && i.system.book === book);
-  return new Map(mine.map((i) => [keyOf(i), i]));
+function byKey(/** @type {string} */ book) {
+  return new Map(cluesOf(book).map((i) => [keyOf(i), i]));
 }
 
 /** Whether the table has a clue; one that is gone from the world keeps nothing closed. */
@@ -49,7 +48,7 @@ const bookOf = (/** @type {any} */ scene) => String(/** @type {any} */ (game.sce
  * @param {boolean} pen
  */
 export function cardOf(scene, part, progress, titleOf, pen) {
-  const clues = cluesOf(bookOf(scene));
+  const clues = byKey(bookOf(scene));
   const found = foundIn(clues, progress);
   const opened = progress.opened?.[scene.n] ?? [];
   const others = scene.sections.filter((/** @type {any} */ x) => x.id !== part.id).map((/** @type {any} */ x) => ({ id: x.id, title: withKey(x.n, titleOf(x)), way: wayOf(scene.ways, part.id, x.id) }));
@@ -83,7 +82,7 @@ export function pinsOf(scene, parts, progress) {
   const on = scene.sections.filter((/** @type {any} */ x) => x.spot && !x.out);
   const at = new Map(on.map((/** @type {any} */ x) => [x.id, x.spot]));
   const row = new Map(parts.map((p) => [p.id, p]));
-  const found = foundIn(cluesOf(bookOf(scene)), progress);
+  const found = foundIn(byKey(bookOf(scene)), progress);
   return {
     pins: on.map((/** @type {any} */ x) => ({ ...row.get(x.id), n: x.n, x: x.spot.x, y: x.spot.y })),
     paths: linesOf(scene.ways, at, (/** @type {Way} */ w) => isOpen(w, found, progress.opened?.[scene.n] ?? []) && [w.a, w.b].every((id) => !row.get(id)?.unseen)),
@@ -111,7 +110,7 @@ const linesOf = (ways, at, plain) => ways.flatMap((w) => {
  */
 export function placesTold(scene, here, progress, titleOf) {
   const places = scene.sections.filter((/** @type {any} */ x) => isPlace(x) && !x.out).map((/** @type {any} */ x) => ({ id: x.id, n: x.n, title: titleOf(x), ...(x.spot ? { spot: x.spot } : {}) }));
-  const told = known(places, scene.ways, { here, been: progress.places?.[scene.n] ?? [], shown: progress.shown?.[scene.n] ?? [], opened: progress.opened?.[scene.n] ?? [] }, foundIn(cluesOf(bookOf(scene)), progress));
+  const told = known(places, scene.ways, { here, been: progress.places?.[scene.n] ?? [], shown: progress.shown?.[scene.n] ?? [], opened: progress.opened?.[scene.n] ?? [] }, foundIn(byKey(bookOf(scene)), progress));
   return told.list.length ? told : null;
 }
 

@@ -12,10 +12,11 @@ import { boardHead } from "../sheet/board-parts.mjs";
 import { esc, words } from "../text.mjs";
 import { progressOf } from "../dashboard/table-record.mjs";
 import { beatsOf, waysIn } from "./beats.mjs";
-import { CLUE, clueOf, keyOf } from "./clue.mjs";
+import { CLUE, clueOf, cluesOf, keyOf } from "./clue.mjs";
 import { pictureOf } from "./picture.mjs";
 import { cutOff, withoutNeed } from "./ways.mjs";
 import { withoutClue } from "./scene-flag.mjs";
+import { editScenes, scenesIn } from "./scene-record.mjs";
 import { flagOf, seatName } from "./scene-names.mjs";
 import { idOf } from "./scenes.mjs";
 
@@ -45,33 +46,21 @@ function pathsLeft(a, beats, key) {
 function planOf(item) {
   const { book } = item.system;
   const key = keyOf(item);
-  const mates = book ? /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && i.system.book === book) : [item];
+  const mates = book ? cluesOf(book) : [item];
   const byKey = new Map(mates.map((i) => [keyOf(i), i]));
   const clues = mates.map(clueOf);
   const plan = goneWith(key, clues);
-  const scenes = /** @type {any[]} */ (game.scenes?.contents ?? []);
-  const sceneAt = (/** @type {unknown} */ n) => scenes.find((s) => book && flagOf(s)?.book === book && Number(flagOf(s).n) === n);
+  const scenes = scenesIn(book);
+  const sceneAt = (/** @type {unknown} */ n) => scenes.find((s) => Number(flagOf(s).n) === n);
   const inScene = (/** @type {string} */ kind, /** @type {string} */ name, /** @type {any} */ scene) => (scene ? t(`${kind}In`, { name, scene: seatName(scene) }) : t(kind, { name }));
-  /** @type {any[]} */
-  const writes = [];
   /** @type {string[]} */
   const cut = [];
   let paths = 0;
   for (const scene of scenes) {
-    /** @type {Record<string, unknown>} */
-    const change = {};
-    const a = flagOf(scene);
-    const beats = a && a.book === book ? beatsOf(a) : [];
-    if (beats.some((b) => b.clues.includes(key))) change[`flags.${MODULE_ID}.adventure.sections`] = withoutClue(beats, key);
-    const picture = a && a.book === book ? pictureOf(scene) : null;
-    if (picture?.spots.some((s) => s.clue === key)) change[`flags.${MODULE_ID}.picture.spots`] = picture.spots.filter((s) => s.clue !== key);
-    const left = pathsLeft(a, beats, key);
-    if (left) {
-      paths += left.gone;
-      cut.push(...left.cut.map((title) => inScene("Room", title, scene)));
-      change[`flags.${MODULE_ID}.adventure.ways`] = left.ways;
-    }
-    if (Object.keys(change).length) writes.push({ _id: scene.id, ...change });
+    const left = pathsLeft(flagOf(scene), beatsOf(flagOf(scene)), key);
+    if (!left) continue;
+    paths += left.gone;
+    cut.push(...left.cut.map((title) => inScene("Room", title, scene)));
   }
   return {
     leads: plan.leads,
@@ -82,7 +71,11 @@ function planOf(item) {
       ...cut,
     ],
     clues: plan.changes.map(({ id, ...system }) => ({ _id: byKey.get(id).id, system })),
-    scenes: writes,
+    // the spots on their pictures where it is found
+    spots: scenes.flatMap((scene) => {
+      const spots = pictureOf(scene)?.spots ?? [];
+      return spots.some((s) => s.clue === key) ? [{ _id: scene.id, [`flags.${MODULE_ID}.picture.spots`]: spots.filter((s) => s.clue !== key) }] : [];
+    }),
   };
 }
 
@@ -114,7 +107,9 @@ export async function deleteClue(item) {
   // read again: the table may have gone on while the GM thought
   const now = planOf(item);
   if (now.clues.length) await foundry.documents.Item.updateDocuments(now.clues);
-  if (now.scenes.length) await foundry.documents.Scene.updateDocuments(now.scenes);
+  if (now.spots.length) await foundry.documents.Scene.updateDocuments(now.spots);
+  const key = keyOf(item);
+  await editScenes(scenesIn(item.system.book), ({ beats, ways }, scene) => ({ beats: withoutClue(beats, key), ways: pathsLeft(flagOf(scene), beats, key)?.ways ?? ways }));
   await item.delete();
   return true;
 }

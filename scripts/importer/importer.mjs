@@ -109,7 +109,7 @@ function saysOf(/** @type {import("./report.mjs").SourceRow} */ row, /** @type {
     case "failed": return row.why;
     case "skipped": return t("Run.NoPdf");
     case "now":
-      if (run?.paused) return t("Run.PausedAfter", { n: String(row.n) });
+      if (run?.paused) return t("Run.PausedAfter", { n: String(row.done?.length ?? 0), of: String(run.size) });
       if (run) return run.doing;
       return row.n ? t("Run.Part", { n: String(row.n) }) : t("Run.Halfway");
     default:

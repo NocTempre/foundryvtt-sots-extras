@@ -32,7 +32,7 @@ async function pauseAt(/** @type {Page} */ gm, /** @type {import("@playwright/te
   await app.locator("[data-action=pause]").click();
   await expect(app.locator("[data-action=resume]")).toBeEnabled({ timeout: LONG });
   await expect(app.locator(".sots-importer-progress [role=status]")).toHaveText("Paused. What came in stays.");
-  await expect(app.locator(`.sots-importer-source[data-source=${BOOK.id}]`)).toContainText(/Paused after \d+/u);
+  await expect(app.locator(`.sots-importer-source[data-source=${BOOK.id}]`)).toContainText(/Paused after \d+ of \d+/u);
 }
 
 /** Changes a person the import has brought in, as the GM would; gives its uuid. */
@@ -58,7 +58,7 @@ test.beforeEach(async ({ gm }) => {
   test.skip(await gm.evaluate((id) => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === id), BOOK.id), "the world holds Losing Face: this takes it out");
 });
 
-test("a paused import goes on where it was, and what the GM changed meanwhile is theirs", async ({ gm }) => {
+test("a paused import goes on where it was, and what the GM changed meanwhile is theirs", { tag: "@antagonist.pause-reset.20" }, async ({ gm }) => {
   try {
     await importBook(gm, BOOK);
     const whole = await held(gm);
@@ -94,7 +94,7 @@ test("a paused import that the page is reloaded on goes on with what was not in 
     const app = await openImporter(gm);
     await addPdf(app, BOOK);
     await app.locator("[data-action=tab][data-tab=report]").click();
-    await expect(app.locator(`.sots-importer-source[data-source=${BOOK.id}]`)).toContainText(/Stopped after \d+/u);
+    await expect(app.locator(`.sots-importer-source[data-source=${BOOK.id}]`)).toContainText(/Stopped, \d+ brought in/u);
     await app.locator(".sots-importer-progress [data-action=goOn]").click();
     await finished(app);
     const after = await held(gm);

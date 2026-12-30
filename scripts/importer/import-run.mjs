@@ -42,7 +42,7 @@ const NOTED = 60_000;
 /** The import under way, if one is. */
 const now = { run: /** @type {Run|null} */ (null) };
 /** How the import now running stands; null when none is. */
-export const running = () => now.run && { sources: now.run.sources, at: now.run.at, doing: now.run.doing, stopping: now.run.stop, pausing: now.run.hold && !now.run.paused, paused: Boolean(now.run.paused), percent: percentOf(now.run.jobs.map((j) => j.size), now.run.at, now.run.part) };
+export const running = () => now.run && { sources: now.run.sources, at: now.run.at, size: now.run.jobs[now.run.at]?.size ?? 0, doing: now.run.doing, stopping: now.run.stop, pausing: now.run.hold && !now.run.paused, paused: Boolean(now.run.paused), percent: percentOf(now.run.jobs.map((j) => j.size), now.run.at, now.run.part) };
 
 /** Stops the import after the entry it is on; what came in stays. */
 export function stopRun() {

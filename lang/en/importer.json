@@ -287,7 +287,7 @@
         "Pause": "Pause",
         "Resume": "Resume",
         "Paused": "Paused. What came in stays.",
-        "PausedAfter": "Paused after {n}",
+        "PausedAfter": "Paused after {n} of {of}",
         "Stop": "Stop here",
         "GoOn": "Go on",
         "Again": "Try again",
@@ -303,7 +303,7 @@
         "Waiting": "Waiting",
         "NotStarted": "Not started",
         "Halfway": "Stopped partway",
-        "Part": "Stopped after {n}",
+        "Part": "Stopped, {n} brought in",
         "NoPdf": "Skipped, it needs your PDF",
         "NoAnswer": "The site did not answer. Nothing was changed.",
         "Broke": "It stopped on an error. What came in before it stays; the console says more."

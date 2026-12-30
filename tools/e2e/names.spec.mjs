@@ -5,7 +5,7 @@
  * its name. Invented names and numbers; all it made is deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { each, expect, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const RULES = {
@@ -51,7 +51,7 @@ test("a curse, a glyph, and a true name", { tag: ["@core.121.10", "@core.122.6",
     await expect(dialog.locator("[name=victim]")).toHaveValue("brute");
     await expect(dialog.locator(".sots-curse-power")).toHaveValue("4");
     await dialog.locator("[name=points]").fill("2");
-    for (const box of await dialog.locator("[name=when]").all()) await box.check();
+    for (const box of await each(dialog.locator("[name=when]"))) await box.check();
     await expect(dialog.locator(".sots-curse-power")).toHaveValue("3");
     // the strength is worked out, and the caster may type another
     await dialog.locator("[name=power]").fill("5");

@@ -7,7 +7,7 @@
  * after; the PDF on the server stays, as Foundry offers no delete.
  */
 import fs from "node:fs";
-import { expect, penOn, test, toTab } from "./fixtures.mjs";
+import { each, expect, penOn, test, toTab } from "./fixtures.mjs";
 import { dragHeroes, cluesTelling, importTicked, lookAt, runs } from "./lf.mjs";
 
 /** The rows of the importer's shelf: four books and four maps. */
@@ -57,7 +57,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     // every book stands on the shelf, and each whose PDF is nowhere says where to buy it
     await expect(app.locator(".sots-importer-book")).toHaveCount(SHELF);
     await expect(app.locator(".sots-importer-book .sots-importer-buy")).toHaveText(Array.from({ length: SHELF - saved.length }, () => "Buy here"));
-    for (const a of await app.locator(".sots-importer-book .sots-importer-buy").all()) expect(await a.getAttribute("href")).toMatch(/^https:\/\/pelgranepress\.com\//u);
+    if (saved.length < SHELF) for (const a of await each(app.locator(".sots-importer-book .sots-importer-buy"))) expect(await a.getAttribute("href")).toMatch(/^https:\/\/pelgranepress\.com\//u);
     await gm.screenshot({ path: "aia-tmp/shots/importer-shelf.png" });
     const lf = app.locator(".sots-importer-book[data-book=lf]");
     // the PDF added is named, and goes on the server; the second time, nothing is picked
@@ -173,7 +173,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     // everything it brought stays for the rest of this spec: only the rules values go, by hand
     const taking = gm.locator(".sots-take-out");
     await expect(taking.locator("[data-line=rules]")).toBeVisible();
-    for (const line of await taking.locator("[data-line] summary").all()) await line.click();
+    for (const line of await each(taking.locator("[data-line] summary"))) await line.click();
     await gm.screenshot({ path: "aia-tmp/shots/importer-take-out-list.png" });
     await taking.locator("button[data-action=cancel]").click();
     await expect(taking).toHaveCount(0);

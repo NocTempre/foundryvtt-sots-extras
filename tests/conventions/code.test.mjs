@@ -168,3 +168,7 @@ void test("nothing is exported that nothing names", () => {
   for (const [word] of all.matchAll(/[\w$]+/gu)) said.set(word, (said.get(word) ?? 0) + 1);
   assert.deepEqual(names.filter(({ name }) => said.get(name) === 1), []);
 });
+
+void test("a live test walks a list with each() of tools/e2e/fixtures.mjs, which waits for the list; Playwright's all() does not", () => {
+  assert.deepEqual(filesIn("tools/e2e", ".spec.mjs").filter((f) => read(f).includes(".all()")), []);
+});

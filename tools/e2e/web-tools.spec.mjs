@@ -3,7 +3,7 @@
  * by the GM with addresses of web pages alone; and lines copied off a page
  * brought into a Rollable Table, which is the same as one typed in Foundry.
  */
-import { closeReferences, editReference, expect, openReference, test, toPageOf } from "./fixtures.mjs";
+import { closeReferences, each, editReference, expect, openReference, test, toPageOf } from "./fixtures.mjs";
 import { hands } from "./hand/hands.mjs";
 import { differences, look } from "./hand/look.mjs";
 import { MADE_FOE } from "./made-foe.mjs";
@@ -42,7 +42,7 @@ test("the tools on the web are links on both seats, and the GM's list to change"
 
     const mine = await open(gm);
     await expect(mine.locator("tbody tr")).toHaveCount(7);
-    for (const link of await mine.locator("a.sots-reference-web").all()) {
+    for (const link of await each(mine.locator("a.sots-reference-web"))) {
       await expect(link).toHaveAttribute("href", /^https:\/\//u);
       await expect(link).toHaveAttribute("target", "_blank");
       await expect(link).toHaveAttribute("rel", /noopener/u);

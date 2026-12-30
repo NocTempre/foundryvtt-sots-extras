@@ -3,7 +3,7 @@
  * takes ranks in the Advancement window, and the end of the adventure clears
  * them, with an Undo.
  */
-import { expect, test, toPageOf, toTab } from "./fixtures.mjs";
+import { each, expect, test, toPageOf, toTab } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 
 const NAMES = ["Made-up Ana", "Made-up Berin"];
@@ -129,7 +129,7 @@ test("the party shares temporary ranks for one adventure", { tag: ["@core.224.3"
       const c = /** @type {any} */ (foundry).utils.Color.from(paletteColor("temporary"));
       return `rgb(${c.rgb.map((/** @type {number} */ x) => Math.round(x * 255)).join(", ")})`;
     });
-    for (const icon of await sheet.locator(".sots-temporary .sots-extras-icon").all()) await expect(icon).toHaveCSS("background-color", glass);
+    for (const icon of await each(sheet.locator(".sots-temporary .sots-extras-icon"))) await expect(icon).toHaveCSS("background-color", glass);
     await expect(rows.nth(0).getByText("5 of 7 left", { exact: true })).toBeVisible();
     await expect(rows.nth(1).locator("td").first().locator(".sots-pip")).toHaveCount(2);
     await expect(rows.nth(1).locator("[data-field=group]")).toBeDisabled();

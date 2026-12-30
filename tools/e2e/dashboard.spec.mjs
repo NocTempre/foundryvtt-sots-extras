@@ -6,7 +6,7 @@
  * what was found. What it made is deleted after.
  */
 import fs from "node:fs";
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { each, expect, test, toPageOf } from "./fixtures.mjs";
 import { begin, cleanup, drawer, goPart, importBook, moveTo, navTo, pdf, register } from "./lf.mjs";
 
 test("the dashboard shows who can find each clue, owes core clues and keeps what is found", { tag: ["@core.2.7", "@core.51.9", "@core.212.20", "@lf.3.1"] }, async ({ gm }) => {
@@ -67,7 +67,7 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     await expect(follower.locator(".sots-clue-sub")).toContainText("Waits for");
     // hero-first: look through each hero in the cast until one is not dimmed there, and mark it found by them
     let revealed = false;
-    for (const face of await dash.locator("button.sots-screen-face[data-action=look]").all()) {
+    for (const face of await each(dash.locator("button.sots-screen-face[data-action=look]"))) {
       await face.click();
       await expect(face).toHaveAttribute("aria-pressed", "true");
       revealed = !(await followed.getAttribute("class"))?.includes("is-dim");

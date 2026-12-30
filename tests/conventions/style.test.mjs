@@ -113,6 +113,10 @@ void test("a script takes a colour by its name, but for the tables the GM's own 
   assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => !homes.has(f)).flatMap((f) => [...read(f).matchAll(/["'` ]#[\da-f]{6}\b/gu)].map(([said]) => `${f}: ${said}`)), []);
 });
 
+void test("a heading no style names can be read: it takes the colour round it, not Foundry's pale one", () => {
+  assert.match(read("styles/frame.css"), /^\.sots-extras :where\(h1, h2, h3, h4, h5, h6\) \{\n {2}color: inherit;\n\}/mu);
+});
+
 void test("every class a style names is on something", () => {
   const written = [...filesIn("scripts", ".mjs"), ...filesIn("templates", ".hbs")].map(read).join("\n");
   // a name a script ends itself, as in `sots-screen-${id}`

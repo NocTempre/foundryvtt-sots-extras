@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { call, setting } from "./integration/page.mjs";
+import { hardToRead } from "./whole.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 
@@ -57,7 +58,7 @@ const seen = (/** @type {Page} */ gm, /** @type {Ids} */ ids) => gm.evaluate(([x
     own: [g.scenes.has(x.ownScene), g.items.has(x.ownClue), g.scenes.has(x.field), g.actors.has(x.hero), g.combats.has(x.fight)],
     tokens: g.scenes.get(x.field)?.tokens.map((/** @type {any} */ t) => t.actorId === x.hero),
     fighters: g.combats.get(x.fight)?.combatants.map((/** @type {any} */ c) => c.actorId === x.hero),
-    held: g.actors.get(x.hero)?.items.map((/** @type {any} */ i) => i.system.key),
+    held: g.actors.get(x.hero)?.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue").map((/** @type {any} */ i) => i.system.key),
     played: [book in g.settings.get("sots-extras", "dashboard"), x.journal in (g.settings.get("sots-extras", "board").boards ?? {})],
   };
 }, /** @type {const} */ ([ids, BOOK]));
@@ -84,6 +85,8 @@ test("a book taken out takes all of its own and none of the GM's", async ({ gm }
       await line("own").locator("summary").click();
       await expect(line("own").locator("li")).toHaveText([`${NAME} own clue`, `${NAME} own map`]);
       await gm.screenshot({ path: `${SHOTS}/window.png` });
+      await expect(list.locator("h4")).toBeVisible();
+      expect(await list.evaluate(hardToRead)).toEqual([]);
       await list.locator("button[data-action=cancel]").click();
       expect(await asked).toBe(false);
       expect(await seen(gm, ids)).toEqual(before);

@@ -5,7 +5,7 @@
  * succeeds at a cost. Invented names and numbers; all it made is deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { each, expect, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 import { closeParty } from "./pools.mjs";
 
@@ -87,7 +87,7 @@ test("Mooks share a turn, give up when their leader falls, and the fight offers 
     await expect(player.locator("[data-sots-ending]")).toHaveCount(0);
     await lead.screenshot({ path: `${SHOTS}/lead.png` });
     const tick = async (/** @type {string[]} */ names) => {
-      for (const label of await lead.locator(".sots-ending-who label").all()) await label.locator("input").setChecked(names.includes(String(await label.textContent()).trim()));
+      for (const label of await each(lead.locator(".sots-ending-who label"))) await label.locator("input").setChecked(names.includes(String(await label.textContent()).trim()));
     };
 
     // one flees, and gives nothing; one fails a test it cannot pass, and gives up

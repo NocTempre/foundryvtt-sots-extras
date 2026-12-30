@@ -5,7 +5,7 @@
  * who fights on, a disease that is over, and a ghost with few ranks. Made-up
  * values; all it made is deleted.
  */
-import { cardsIn, expect, test } from "./fixtures.mjs";
+import { cardsIn, each, expect, test } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 import { asParty } from "./made.mjs";
 
@@ -127,7 +127,7 @@ test("a hit lands once, a poison adds to a fire, and a hazard says when nobody i
       await expect(dialog).toBeVisible();
     };
     await open();
-    for (const box of await dialog.locator("[name=who]:checked").all()) await box.uncheck();
+    for (const box of await each(dialog.locator("[name=who]:checked"))) await box.uncheck();
     await dialog.locator("button[data-action=ok]").click();
     await expect(gm.locator("#notifications .notification", { hasText: "Nobody was chosen" })).toBeVisible();
     await expect(gm.locator("#sidebar .chat-message", { hasText: "Damage: Tumble" })).toHaveCount(0);
@@ -225,7 +225,7 @@ test("a disease that is over asks no more, and a ghost gives up no more ranks th
     }, hero);
     const parting = gm.locator(".sots-ghost-board");
     await expect(parting).toBeVisible();
-    for (const slider of await parting.locator("input[type=range]:enabled").all()) await slider.fill("0");
+    for (const slider of await each(parting.locator("input[type=range]:enabled"))) await slider.fill("0");
     await expect(parting.locator(".sots-soul-count")).toHaveText(/^(?<n>\d+) \/ \k<n> General ranks lost for good\.$/u);
     await parting.locator("[data-action=close]").click();
     await expect(parting).toHaveCount(0);

@@ -4,7 +4,7 @@
  * GM's share of Allies; then the hero spends Advancement points from the sheet. All it made is deleted.
  */
 import fs from "node:fs";
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { each, expect, test, toPageOf } from "./fixtures.mjs";
 import { poolsBack, poolsNow, setPools, tokensNow } from "./pools.mjs";
 
 const NAME = "sots-extras grants check";
@@ -152,12 +152,12 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
       await (await more("ability:Burglary")).locator("[data-g=n]").fill("1");
       // all heroes ticks each name and holds it; without it each is picked alone
       await grudge.locator("[data-g=all]").check();
-      for (const box of await grudge.locator("[data-g=who]").all()) {
+      for (const box of await each(grudge.locator("[data-g=who]"))) {
         await expect(box).toBeChecked();
         await expect(box).toBeDisabled();
       }
       await grudge.locator("[data-g=all]").uncheck();
-      for (const label of await grudge.locator(".sots-grant-who label").all()) await label.locator("input").setChecked((await label.innerText()).includes(NAME));
+      for (const label of await each(grudge.locator(".sots-grant-who label"))) await label.locator("input").setChecked((await label.innerText()).includes(NAME));
       // however many lines there are, the window stays on the screen
       const box = await dialog.boundingBox();
       expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(gm.viewportSize()?.height ?? 0);
@@ -215,7 +215,7 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await shares.locator("[data-grant-side=ally]").click({ button: "right" });
     await given("ally").locator("[data-g=name]").fill("Kite flyers");
     await given("ally").locator("[data-g=all]").uncheck();
-    for (const label of await given("ally").locator(".sots-grant-who label").all()) await label.locator("input").setChecked((await label.innerText()).includes(NAME));
+    for (const label of await each(given("ally").locator(".sots-grant-who label"))) await label.locator("input").setChecked((await label.innerText()).includes(NAME));
     await gm.screenshot({ path: "aia-tmp/shots/grants/setup.png" });
     await dialog.locator("button[data-action=keep]").click();
     await expect(dialog).toHaveCount(0);

@@ -5,7 +5,7 @@
  * by SOTS_PDF_LF) also gets its book's text back. All it made is deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { each, expect, test } from "./fixtures.mjs";
 import { addPdf, cleanup, importBook, openImporter, shutImporter } from "./lf.mjs";
 import { clearMade, makeAdventure, PARTS } from "./made.mjs";
 import { stillCanvas } from "./play.mjs";
@@ -172,7 +172,7 @@ test("Everything puts an adventure back to before it was played", async ({ gm, p
     // of no book, so there is no book's text to put back
     await expect(list.locator("[name=book]")).toHaveCount(0);
     await all.click();
-    for (const tick of await list.locator("input[name]").all()) await expect(tick).toBeChecked();
+    for (const tick of await each(list.locator("input[name]"))) await expect(tick).toBeChecked();
     await list.screenshot({ path: `${SHOTS}/everything.png` });
     await list.locator("[data-action=ok]").click();
     await said(gm);
@@ -192,7 +192,7 @@ test("only what is ticked goes back, and Cancel changes nothing", async ({ gm, p
     expect(await state(gm, at)).toEqual(was);
 
     list = await openReset(gm);
-    for (const tick of await list.locator("input[name]").all()) await tick.uncheck();
+    for (const tick of await each(list.locator("input[name]"))) await tick.uncheck();
     await list.locator("[name=clues]").check();
     await list.locator("[data-action=ok]").click();
     await said(gm);

@@ -3,8 +3,9 @@
     "Reset": {
       "Tool": "Reset this adventure",
       "Title": "Reset {name}",
-      "Intro": "What you tick goes back to before the adventure was played, and this can't be undone. What you don't tick stays as it is.",
+      "Intro": "What you tick goes back to before play, and this can't be undone. All else stays as it is, also what you added.",
       "All": "Everything",
+      "Fresh": "Nothing to reset: {name} has not been played.",
       "Nothing": "Tick what goes back to before play.",
       "Ok": "Reset",
       "Cancel": "Cancel",
@@ -17,7 +18,7 @@
         "montage": "Montage rounds",
         "board": "What the players wrote on the clue board",
         "notes": "Your GM notes",
-        "heroes": "The heroes' Health, Morale and points",
+        "heroes": "The party's Health, Morale and points",
         "book": "The book's own text"
       },
       "Note": {
@@ -26,12 +27,12 @@
         "foes": "Full Health, Morale and points, effects ended, in their first form, hidden from the players.",
         "fights": "Each is set up again as it stood before it began.",
         "chase": "The chase or contest under way ends.",
-        "lost": "Fought before this version kept fights, so only an import of the book brings back: {n}.",
-        "over": "Made by hand and begun before this version, so it only ends: {n}.",
+        "lost": "{n} fought before this version: only the book's next import sets up such a fight again.",
+        "over": "{n} made by hand and begun before this version: such a fight only ends.",
         "board": "Their cards, threads and the table's notes are deleted.",
         "notes": "What you wrote on its scenes in play is deleted.",
-        "heroes": "All they spent and lost comes back, effects end, and Refresh tokens are discarded. What they earned stays.",
-        "book": "Your own changes to its scenes, clues and foes are replaced by what the book says. What you added stays. The importer's report can put your words back until the next import."
+        "heroes": "All its heroes spent and lost comes back, effects end, and Refresh tokens are discarded. What they earned stays.",
+        "book": "Replaces what you changed in it. Only this can be undone: by the importer's report, until the next import."
       },
       "Why": {
         "noPdf": "needs the book's PDF: add it in the importer",

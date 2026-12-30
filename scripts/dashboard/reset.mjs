@@ -77,8 +77,12 @@ function metIn(/** @type {any[]} */ scenes) {
   return new Set([...shown, ...played]).size;
 }
 
-/** How many of its scenes the table has been to; the one it is on counts from the start. */
-const beenTo = (/** @type {import("./table-record.mjs").Progress} */ { visited = [], scene, focus = {}, places = {}, shown = {}, opened = {} }) => new Set([...visited, ...(scene === undefined ? [] : [scene]), ...[focus, places, shown, opened].flatMap((x) => Object.keys(x))].map(Number)).size;
+/** How many of its scenes the table has been to; the one it is on counts, but for the first, where an adventure begins, while nothing in it was shown. */
+function beenTo(/** @type {import("./table-record.mjs").Progress} */ { visited = [], scene, focus = {}, places = {}, shown = {}, opened = {} }, /** @type {number|undefined} */ first) {
+  const seen = [places, shown, opened].flatMap((x) => Object.keys(x));
+  const been = new Set([...visited, ...(scene === undefined ? [] : [scene]), ...Object.keys(focus), ...seen].map(Number));
+  return !seen.length && been.size === 1 && first !== undefined && been.has(first) ? 0 : been.size;
+}
 
 const answered = (/** @type {any} */ scene) => questionsOf(scene.getFlag(MODULE_ID, "adventure")?.start).filter((q) => q.answer).length;
 const roundsOn = (/** @type {any} */ scene) => Object.keys(scene.getFlag(MODULE_ID, "montage") ?? {}).length;
@@ -107,7 +111,7 @@ async function linesOf(journal) {
   const fights = fightLine(journal, scenes);
   const counts = {
     clues: cluesHad(progress, copiesOf(journal).map((c) => keyOf(sourceOf(c) ?? c))),
-    places: beenTo(progress),
+    places: beenTo(progress, scenes.at(0)?.getFlag(MODULE_ID, "adventure")?.n),
     foes: metIn(scenes),
     fights: fights.n,
     answers: scenes.reduce((n, x) => n + answered(x), 0),
@@ -135,7 +139,7 @@ async function linesOf(journal) {
 function lineHtml({ part, count, notes, why }) {
   const tick = `<input type="checkbox" name="${part}" ${TICKED.has(part) ? "checked" : ""}>`;
   // nothing could be read by unlocking it
-  return `<li><label>${lockHtml(tick, why, { fixed: true })} ${esc(t(`Part.${part}`))}${count ? ` <span>${esc(count)}</span>` : ""}</label>${notes.map((n) => `<em>${esc(n)}</em>`).join("")}</li>`;
+  return `<li><label>${lockHtml(tick, why, { fixed: true })} ${esc(t(`Part.${part}`))}${count ? ` <span>${esc(count)}</span>` : ""}</label>${notes.length ? `<em>${esc(notes.join(" "))}</em>` : ""}</li>`;
 }
 
 /** Whole again, in their first form, with nothing on them; no words float over a token, for Foundry breaks where its scene goes meanwhile. */
@@ -198,7 +202,7 @@ async function askParts(journal, lines) {
   const got = /** @type {Record<string, string>|false|null} */ (await foundry.applications.api.DialogV2.wait(/** @type {any} */ ({
     window: { title: t("Title", { name: journal.name }) },
     classes: ["sots-extras", "sots-roll-dialog", "sots-board", "sots-reset"],
-    position: opensAt("form"),
+    position: opensAt("page"),
     content: `${boardHead({ name: t("Title", { name: journal.name }) })}<p>${esc(t("Intro"))}</p><ul class="sots-reset-list"><li class="sots-reset-all"><label><input type="checkbox" data-sots-all> ${esc(t("All"))}</label></li>${lines.map(lineHtml).join("")}</ul>`,
     buttons: [
       { action: "ok", icon: "fa-solid fa-rotate-left", label: t("Ok"), callback: (/** @type {Event} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },
@@ -245,11 +249,25 @@ const RESETS = {
   heroes: (journal) => resetHeroes(journal),
 };
 
-/** Tells the GM alone what went back, and what is still to do. */
+/** Tells the GM alone what went back, and what is still to do; what a reset could not do is not among the parts. */
 const sayDone = (/** @type {any} */ journal, /** @type {Set<Part>} */ parts, /** @type {string[]} */ after) => foundry.documents.ChatMessage.create(/** @type {any} */ ({
   whisper: [game.user?.id],
-  content: `<p>${esc(t("Done", { name: journal.name }))}</p><ul>${PARTS.filter((p) => parts.has(p)).map((p) => `<li>${esc(t(`Part.${p}`))}</li>`).join("")}</ul>${after.map((x) => `<p>${esc(x)}</p>`).join("")}`,
+  content: `${parts.size ? `<p>${esc(t("Done", { name: journal.name }))}</p><ul>${PARTS.filter((p) => parts.has(p)).map((p) => `<li>${esc(t(`Part.${p}`))}</li>`).join("")}</ul>` : ""}${after.map((x) => `<p>${esc(x)}</p>`).join("")}`,
 }));
+
+/** What of an adventure the GM wants back; null, and why, when that is nothing. */
+async function chosen(/** @type {any} */ journal) {
+  const lines = await linesOf(journal);
+  const parts = lines.length ? await askParts(journal, lines) : new Set();
+  if (parts?.size === 0) ui.notifications?.info(lines.length ? t("Nothing") : t("Fresh", { name: journal.name }));
+  return parts?.size ? parts : null;
+}
+
+/** Whether some of its fights only an import can set up again, and whether a reset reaches any. */
+function fightsToReset(/** @type {any} */ journal, /** @type {any[]} */ scenes) {
+  const fights = scenes.map(fightsPlayed);
+  return { lost: fights.some((f) => f.lost), reached: chaseOn(journal) || fights.some((f) => f.again || f.over) };
+}
 
 /**
  * Asks what of an adventure goes back to before play, and puts it back.
@@ -257,17 +275,15 @@ const sayDone = (/** @type {any} */ journal, /** @type {Set<Part>} */ parts, /**
  */
 export async function resetAdventure(journal) {
   if (!game.user?.isGM || !journal) return;
-  const parts = await askParts(journal, await linesOf(journal));
+  const parts = await chosen(journal);
   if (!parts) return;
-  if (!parts.size) {
-    ui.notifications?.info(t("Nothing"));
-    return;
-  }
   const scenes = sceneDocs(journal);
-  const lost = parts.has("fights") && scenes.some((s) => fightsPlayed(s).lost);
+  const { lost, reached } = fightsToReset(journal, parts.has("fights") ? scenes : []);
   // the fights first: what they did to a foe goes with its tokens
   for (const part of ORDER) if (parts.has(part)) await RESETS[part](journal, scenes);
   if (parts.has("clues") || parts.has("places")) await resetProgress(journal, scenes, { clues: parts.has("clues"), places: parts.has("places") });
   const read = parts.has("book") ? await readAgain(journal, scenes) : true;
+  if (!read) parts.delete("book");
+  if (!reached && !parts.has("book")) parts.delete("fights");
   await sayDone(journal, parts, [...(read ? [] : [t("Unread")]), ...(lost && !parts.has("book") ? [t("Import")] : [])]);
 }

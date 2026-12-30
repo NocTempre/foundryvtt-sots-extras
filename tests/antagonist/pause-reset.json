@@ -1,0 +1,151 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A reset with the book's text ticked cannot restore the text, or half restores it, when the book's PDF is not at hand.",
+    "state": "flaw",
+    "test": "tools/e2e/reset.spec.mjs",
+    "failed": "Not run before the fix: the test servers can't be reached from where it was written. By the code, the message named the book's own text as put back even when the book could not be read, beside the line that it wasn't."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Resetting one adventure wipes traces of another adventure from the same world.",
+    "state": "holds",
+    "tried": "Read in the code: copies of clues go by the adventure they are of, the clue board and the progress by its journal, tokens and fights by its scenes. reset.spec.mjs: a clue of no adventure stays with the hero. A foe who stands in two adventures is one actor, and is made whole for both."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "A hand edit made while the import is paused is overwritten on Resume or after a reload.",
+    "state": "holds",
+    "tried": "import-pause.spec.mjs, live: a foe's notes written while the import waited are still there after Resume, and after a reload and Go on."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "After a reload the import starts again from the first page or makes duplicates.",
+    "state": "holds",
+    "tried": "import-pause.spec.mjs, live: after a reload the world ends with as many of everything as one import in one go."
+  },
+  {
+    "n": 5,
+    "kind": "misread",
+    "case": "Stop here reads as the end of the import, so the GM believes the rest is lost or that a new import begins from page one.",
+    "state": "holds",
+    "tried": "import-pause.spec.mjs, live: an import ended while paused is offered to go on with."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "A clue meant for a certain hero does not reach the hero dragged in from the compendium.",
+    "state": "holds",
+    "tried": "Read in the code: a clue names the hero by the compendium's id, and whoever was dragged in from it answers to that, two copies too. articles.spec.mjs drags such a hero in, live."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "Importing again in an existing world moves, duplicates or blanks the ready-made heroes already there.",
+    "state": "holds",
+    "tried": "Read in the code: an import writes to the hero already in the world, where the GM keeps them, and makes none in the compendium beside."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "A ticked fight that cannot be brought back is still reported as reset, or its remains are deleted.",
+    "state": "flaw",
+    "test": "tools/e2e/reset.spec.mjs",
+    "failed": "Not run before the fix: the test servers can't be reached from where it was written. By the code, the message named Fights as put back when all it did was mark them for the next import."
+  },
+  {
+    "n": 9,
+    "kind": "misread",
+    "case": "The note under Fights ends in a bare number after a colon, which reads as a fight's name or number instead of a count.",
+    "state": "flaw",
+    "test": "tools/e2e/reset.spec.mjs",
+    "failed": "Not run before the fix: the test servers can't be reached from where it was written. The live picture shows \"Fought before this version kept fights, so only an import of the book brings back: 1.\""
+  },
+  {
+    "n": 10,
+    "kind": "misread",
+    "case": "The top line says a reset can't be undone, while the book's text row says the GM's words can be put back.",
+    "state": "flaw",
+    "test": "tools/e2e/reset.spec.mjs",
+    "failed": "Not run before the fix: the test servers can't be reached from where it was written. The top line said that nothing can be undone, and the last line that the report puts the GM's words back."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "The window does not fit the smallest screen when every row is present.",
+    "state": "flaw",
+    "test": "tools/e2e/reset.spec.mjs",
+    "failed": "Not run before the fix: the test servers can't be reached from where it was written. Drawn offline with every line, the window came to 733 pixels before Foundry's own margins; the live one with one line less was 690."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "The reset runs while the adventure is being played, leaving a running fight or open sheets in a broken state.",
+    "state": "holds",
+    "tried": "reset.spec.mjs, \"a fight under way is set up again as it stood, with a player at the table\": written for this case and not run live yet."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Clearing the clues misses copies on heroes or deletes things the GM or players wrote on them.",
+    "state": "holds",
+    "tried": "reset.spec.mjs, live: the copy of the adventure's clue goes, and the board stays while unticked. Read in the code: a thread to a clue no longer on the board is left out."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "The heroes' row touches the wrong heroes or takes away what they earned.",
+    "state": "flaw",
+    "test": "tools/e2e/reset.spec.mjs",
+    "failed": "Not run before the fix: the test servers can't be reached from where it was written. The line said \"The heroes' Health, Morale and points\", and not whose. That it takes the Party's heroes alone, and leaves what they earned, holds."
+  },
+  {
+    "n": 15,
+    "kind": "misread",
+    "case": "Everything is taken to mean the whole adventure as freshly imported, but things the GM added stay and rows that are not shown are not mentioned.",
+    "state": "flaw",
+    "test": "tools/e2e/reset.spec.mjs",
+    "failed": "Not run before the fix: the test servers can't be reached from where it was written. What the reset leaves alone was said only in the line of the book's text, which an adventure made by hand doesn't show."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "Everything and the single boxes fall out of step, and a reset with nothing ticked does something or claims to.",
+    "state": "holds",
+    "tried": "reset.spec.mjs: Everything stands half ticked while some lines are not (live); a press with nothing ticked changes nothing (added, not run live yet)."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "An adventure that was never played, or was just reset, opens a window that is empty or shows wrong leftovers.",
+    "state": "flaw",
+    "test": "tools/e2e/reset.spec.mjs",
+    "failed": "Not run before the fix: the test servers can't be reached from where it was written. By the code, the first scene counted as a place the party had been to, so an adventure just reset still offered \"1 scene\"; with no line at all the window opened empty."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "The foes reset uses the wrong starting values for foes the GM had adjusted before play.",
+    "state": "holds",
+    "tried": "Read in the code: a foe goes back to the maximum on the foe's own sheet, so what the GM set there before play stands."
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "The heroes' compendium shows itself to players, or stays shut after the GM opened it.",
+    "state": "holds",
+    "tried": "Read in the code: the compendium is made for the GM alone, and a later import never touches who may open it."
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "The paused report gives a count without a total or a unit beside a percentage, so the GM cannot tell what has come in.",
+    "state": "flaw",
+    "test": "tools/e2e/import-pause.spec.mjs",
+    "failed": "Not run before the fix: the test servers can't be reached from where it was written. The live picture shows \"Paused after 61\" where the approved drawing has \"Paused after 61 of 162\"."
+  }
+]

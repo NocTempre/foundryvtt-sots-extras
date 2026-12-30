@@ -18,7 +18,7 @@ import { joined, stands } from "./register.mjs";
  * @property {string} key neutral, one of a kind in its book
  * @property {"scene"|"beat"|"clue"|"reveal"|"foe"|"skip"|"text"|"end"} is reveal: the paragraph that says what the scene reveals; foe: a stat block's heading; skip: a sidebar or a map's lettering, told in no beat; text: the paragraph where the beat's prose goes on after one of those; end: a chapter that is no scene
  * @property {number} [takes] how many paragraphs after a stat block's or a sidebar's heading are its own, so that one more is noticed
- * @property {string} [back] the beat a text row goes on with, where a beat of its own stands in between
+ * @property {string} [back] the beat a text row goes on with, or whose fight a foe is of, where a beat of its own stands in between
  * @property {number} page the page it starts on
  * @property {number} x where on it
  * @property {number} y and how far down
@@ -203,6 +203,9 @@ const clueAt = (row, read, abilities, ids) => ({
   ...(row.costs ? { costs: { health: diceOf(row.costs.health, read), morale: diceOf(row.costs.morale, read) } } : {}),
 });
 
+/** The beat of a key, the last one where there is none. */
+const beatOr = (/** @type {Reading} */ scene, /** @type {string|undefined} */ key) => scene.beats.find((x) => x.key === key) ?? scene.beats[scene.beats.length - 1];
+
 /** A foe of a beat's fight: one fight for each heading. */
 function addFoe(/** @type {Reading} */ scene, /** @type {string} */ title, /** @type {string} */ foe, waits = false) {
   let fight = scene.fights.find((f) => f.title === title);
@@ -290,8 +293,8 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
   /** Reads a block of the scene being read. */
   const inScene = (/** @type {Reading} */ scene, /** @type {Block} */ b, /** @type {Row|undefined} */ row) => {
     if (row?.is === "beat") going = "";
-    if (row?.back) going = row.back;
-    const beat = scene.beats.find((x) => x.key === going) ?? scene.beats[scene.beats.length - 1];
+    if (row?.is === "text" && row.back) going = row.back;
+    const beat = beatOr(scene, going);
     switch (row?.is) {
       case "beat": {
         const opened = beatAt(row, b, readerOf(row, b.text));
@@ -311,7 +314,7 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
       case "skip":
         break;
       default:
-        if (row?.is === "foe" && row.foe) addFoe(scene, beat.title, row.foe, row.waits);
+        if (row?.is === "foe" && row.foe) addFoe(scene, beatOr(scene, row.back).title, row.foe, row.waits);
         else if (!b.level && (!aside || row?.is === "text")) beat.note = [beat.note, b.bullet ? `\u2022 ${b.text}` : b.text].filter(Boolean).join("\n\n");
     }
   };

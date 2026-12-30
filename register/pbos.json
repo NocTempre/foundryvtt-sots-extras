@@ -4830,7 +4830,7 @@
     {"key":"beat173","is":"beat","page":122,"x":324,"y":189.9,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat174","is":"beat","page":122,"x":324,"y":304,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat346","is":"beat","page":122,"x":324,"y":323.1},
-    {"key":"heading30","is":"foe","page":122,"x":342,"y":450.1,"foe":"foe30","takes":0},
+    {"key":"heading30","is":"foe","page":122,"x":342,"y":450.1,"foe":"foe30","back":"beat174","takes":0},
     {"key":"beat175","is":"beat","page":122,"x":381.4,"y":646.1,"name":{"op":"text","word":[1,-1]}},
     {
      "key":"scene33",

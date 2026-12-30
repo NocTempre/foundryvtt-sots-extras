@@ -95,11 +95,11 @@ export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean}>} */ (
     if (!panel(topic)?.rendered) /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools[topic.id].onChange(new Event("x"), true);
   } },
   saveSheet: { is: ["OfficialSave"], player: true, open: async ({ hero }) => {
-    const { OfficialSave } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/official-save.mjs"));
+    const { OfficialSave } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/importer/official-save.mjs"));
     await new OfficialSave(/** @type {any} */ (game).actors.get(hero)).render({ force: true });
   } },
   readSheet: { is: ["OfficialRead"], player: true, open: async ({ hero }) => {
-    const { OfficialRead } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/official-read.mjs"));
+    const { OfficialRead } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/importer/official-read.mjs"));
     await new OfficialRead(/** @type {any} */ (game).actors.get(hero)).render({ force: true });
   } },
   foeText: { is: ["FoeTextApp"], open: async () => {

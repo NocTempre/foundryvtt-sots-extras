@@ -1,6 +1,7 @@
 /** The smoke presses every button of every window (Ben, 2026-12-29): a window it is not told of would pass unseen. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import ts from "typescript";
 import { OTHERS, WINDOWS } from "../../tools/e2e/windows.mjs";
 import { filesIn, parse, walk } from "./source.mjs";
@@ -26,4 +27,9 @@ void test("the smoke knows every window of the module, and none that is gone", (
   assert.deepEqual(opened.filter((name) => !told.has(name)), [], "windows missing from tools/e2e/windows.mjs");
   const foundrys = new Set(["SceneControls", "SceneNavigation", "CompendiumDirectory", "SettingsConfig", "JournalEntrySheet"]);
   assert.deepEqual([...told].filter((name) => /^[A-Z]/u.test(name) && !foundrys.has(name) && !windows.includes(name)), [], "windows that are gone");
+});
+
+void test("the live tests open scripts that are there", () => {
+  const gone = filesIn("tools/e2e", ".mjs").flatMap((file) => [...fs.readFileSync(file, "utf8").matchAll(/\bscripts\/[a-z/-]+\.mjs\b/gu)].filter(([script]) => !fs.existsSync(script)).map(([script]) => `${file}: ${script}`));
+  assert.deepEqual(gone, [], "scripts that moved or are gone");
 });

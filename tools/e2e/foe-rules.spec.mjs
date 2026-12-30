@@ -108,21 +108,27 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
     });
 
     await test.step("339.10: what a foe is worse at is offered on that test alone", async () => {
-      const open = (/** @type {string} */ name) => gm.evaluate(async ([u, n]) => {
+      const open = (/** @type {string} */ name, /** @type {Record<string, string>} */ typed = {}) => gm.evaluate(async ([u, n, filled]) => {
         const { rollFoeTest } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
         // a foe's test opens its board on a right click alone, as a contest's or a chase's button does
         const button = Object.assign(document.createElement("button"), { className: "sots-extras", onclick: () => {
-          void rollFoeTest({ actor: /** @type {any} */ (globalThis).fromUuidSync(u).actor, name: n, ability: n.toLowerCase(), difficulty: 4 });
+          void rollFoeTest({ actor: /** @type {any} */ (globalThis).fromUuidSync(u).actor, name: n, ability: n.toLowerCase(), difficulty: 4, typed: filled });
         } });
         button.dataset.board = "";
         document.body.append(button);
         button.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
         button.remove();
-      }, /** @type {const} */ ([ids.tokens.foe, name]));
+      }, /** @type {const} */ ([ids.tokens.foe, name, typed]));
       const own = dialog(gm).locator("[name='on.special']");
       await open("Stealth");
       await expect(dialog(gm).locator("[name=bonus]")).toBeVisible();
       await expect(own).toHaveCount(0);
+      await dialog(gm).locator("[data-action=close]").click();
+      await expect(dialog(gm)).toHaveCount(0);
+      // as a chase or a contest opens it, filled in: with one pool there is none to pick
+      await open("Stealth", { pool: "m", spend: "2" });
+      await expect(dialog(gm).locator("input[type=hidden][name=pool]")).toHaveValue("m");
+      await expect(dialog(gm).locator("[name=spend]")).toHaveValue("2");
       await dialog(gm).locator("[data-action=close]").click();
       await expect(dialog(gm)).toHaveCount(0);
       await open("Athletics");

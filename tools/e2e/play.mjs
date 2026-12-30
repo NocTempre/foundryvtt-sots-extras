@@ -102,7 +102,13 @@ export async function present(gm, player) {
   const lines = await pane.locator("[data-action=say]").evaluateAll((all) => all.map((b) => String(b.getAttribute("data-line"))));
   for (const line of lines) {
     await pane.locator(`[data-action=say][data-line="${line}"]`).click();
-    await expect(shown.locator("p")).not.toBeEmpty();
+    await expect(pane.locator(`[data-action=unshow][data-line="${line}"]`)).toBeVisible();
+    // the words stand with whoever says them, not under a handout still on the stage
+    await expect(async () => {
+      const words = (await dash.locator(".sots-screen-speaker textarea[name=line]").inputValue()).trim();
+      expect(words).not.toBe("");
+      await expect(player.locator("#sots-extras-dashboard .sots-screen-speaker p")).toHaveText(words, { timeout: 2000 });
+    }).toPass({ timeout: 15_000 });
   }
   for (const uuid of await dash.locator(".sots-screen-tile:not(.is-hero)[data-actor]").evaluateAll((all) => all.map((e) => String(e.getAttribute("data-actor"))))) {
     const tile = dash.locator(`.sots-screen-tile[data-actor="${uuid}"]`);

@@ -64,7 +64,8 @@ async function prepare(/** @type {Page} */ gm) {
     const scene = /** @type {any} */ (game).scenes.get(scenes[0]);
     await scene.update({ "flags.sots-extras.adventure.start": [{ text: "Who sent you?", answer: "" }] });
     const token = async (/** @type {any} */ more) => (await npc.getTokenDocument({ hidden: true, x: 200, y: 200, ...more })).toObject();
-    const [one] = await scene.createEmbeddedDocuments("Token", [await token({ actorLink: false, flags: { "sots-extras": { many: { n: 2, perHero: false } } } }), await token({ x: 600, actorLink: true })]);
+    const tokens = await scene.createEmbeddedDocuments("Token", [await token({ actorLink: false, flags: { "sots-extras": { many: { n: 2, perHero: false } } } }), await token({ x: 600, actorLink: true })]);
+    const one = tokens.find((/** @type {any} */ x) => !x.actorLink);
     const combat = await /** @type {any} */ (CONFIG).Combat.documentClass.create({ name: "Example ambush", scene: scene.id, active: false });
     await combat.createEmbeddedDocuments("Combatant", [{ actorId: npc.id, tokenId: one.id, sceneId: scene.id, hidden: true }]);
     return { hero: pc.id, foe: npc.id };

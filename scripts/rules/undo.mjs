@@ -216,6 +216,19 @@ async function unmake(/** @type {any} */ doc) {
   if (before) await on.createEmbeddedDocuments("ActiveEffect", [before], { keepId: true });
 }
 
+/** Whether an update links a token to its sheet again. */
+const relinks = (/** @type {Record<string, unknown>} */ update) => update.actorLink === true;
+
+/**
+ * Ends what is in effect on a token of its own, before it is linked to its sheet again: left behind there,
+ * Foundry would still wait for its end, and break as the fight goes. What the sheet has in effect stays.
+ */
+async function endOwn(/** @type {any} */ token) {
+  const { actor } = token;
+  const ids = token.delta._source.effects.map((/** @type {any} */ e) => e._id).filter((/** @type {string} */ id) => actor?.effects.has(id));
+  if (ids.length) await actor.deleteEmbeddedDocuments("ActiveEffect", ids, { sotsReplaced: true });
+}
+
 /**
  * Puts values back, and takes away what was made; runs on the GM's client.
  * @param {{changes: Change[], made: string[]}} undo
@@ -238,7 +251,11 @@ export async function revert(undo) {
     if (back(doc, one, update)) updates.set(doc, update);
     else left.add(String(doc.name ?? t("Card")));
   }
-  for (const [doc, update] of updates) await doc.update(update);
+  // a token is linked to its sheet again last: until then its numbers are its own to put back
+  for (const [doc, update] of [...updates].toSorted(([, x], [, y]) => Number(relinks(x)) - Number(relinks(y)))) {
+    if (relinks(update)) await endOwn(doc);
+    await doc.update(update);
+  }
   for (const uuid of undo.made) await unmake(sync(uuid));
   return left;
 }

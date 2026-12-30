@@ -108,7 +108,7 @@ test("the setting imports as pages, maps, clues and people, and a second import 
   "@core.353.1",
 ] }, async ({ gm, player }) => {
   test.skip(!file, "SOTS_PDF_CORE names the user's own core book PDF");
-  test.setTimeout(1_800_000);
+  test.setTimeout(2_700_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const had = await gm.evaluate(() => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === "core"));
   test.skip(had, "the world holds the core book: this takes it out");

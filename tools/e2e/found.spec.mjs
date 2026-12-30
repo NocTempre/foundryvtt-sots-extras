@@ -14,6 +14,7 @@ const OTHER = "sots-extras found other";
 const CLUE = "sots-extras found clue";
 const SHOTS = "aia-tmp/shots/found";
 const FOUND = "/modules/sots-extras/scripts/adventure/found.mjs";
+const COPIES = "/modules/sots-extras/scripts/adventure/copies.mjs";
 
 test("the GM gives a clue to one hero; their player sees it on the Inventory page, nobody else gets it", async ({ gm, player }) => {
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
@@ -51,7 +52,7 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
     await expect.poll(() => gm.evaluate(async ([uuid, path]) => {
       const { findersOf } = await import(path);
       return findersOf(/** @type {any} */ (foundry.utils).fromUuidSync(uuid)).map((/** @type {any} */ a) => a.id);
-    }, /** @type {const} */ ([ids.uuid, FOUND]))).toEqual([ids.hero]);
+    }, /** @type {const} */ ([ids.uuid, COPIES]))).toEqual([ids.hero]);
     const copy = await gm.evaluate(([hero, uuid]) => {
       const c = /** @type {any} */ (game).actors.get(hero).items.find((/** @type {any} */ i) => i.type === "sots-extras.clue");
       return { source: c.getFlag("sots-extras", "sourceClue"), gm: c.system.gm, note: c.system.note, scene: c.system.scene, text: c.system.text, same: c.uuid === uuid };

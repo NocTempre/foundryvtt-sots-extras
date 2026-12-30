@@ -5,7 +5,7 @@ party's heroes and the scene's foes can be in it: put the foes there first.
 
 ## Start a chase
 
-1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **Example foe**. Press **Quarry**. Press **Example hero**. Press **Pursuers**.
+1. Open the **Run the scene** scene controls. Press the **Chase** tool. Press **Example foe**. Press **Quarry**. Press **Example hero**. Press **Pursuers**.
 
    ![](shots/chase-setup.png)
 2. Open the **Rules** tab. Press **Whoever fails is out**. Press **Everyone**.
@@ -30,7 +30,7 @@ The lowest rank goes first, a foe before a hero of the same rank. Players press
 **Roll** for their own heroes, and the GM for the foes. A right click on **Roll**
 opens the roll's board first.
 
-1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **Example foe**. Press **Quarry**. Press **Example hero**. Press **Pursuers**.
+1. Open the **Run the scene** scene controls. Press the **Chase** tool. Press **Example foe**. Press **Quarry**. Press **Example hero**. Press **Pursuers**.
 2. Open the **Rules** tab. Press **Whoever fails is out**. Press **Everyone**. Press **Non-chase actions**. Press **Everyone**. Type `2` under **By how much**. Press **Start**.
 3. Press **+ Something else**. Press **Roll**.
 
@@ -49,7 +49,7 @@ and a value typed over keeps a way back. Right click what is locked to change it
 
 ## End a chase early
 
-1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **One side**. Press **Example foe**. Press **Everyone**. Press **Example hero**. Press **Everyone**.
+1. Open the **Run the scene** scene controls. Press the **Chase** tool. Press **One side**. Press **Example foe**. Press **Everyone**. Press **Example hero**. Press **Everyone**.
 2. Open the **Rules** tab. Press **Round limit**. Press **Everyone**. Type `3` under **Rounds**. Press **Start**.
 3. Press **End the chase**. Press **Close the chase**.
 
@@ -57,7 +57,7 @@ and a value typed over keeps a way back. Right click what is locked to change it
 
 In a race everyone is on one side, and the highest total lead wins (SotS p. 59).
 
-1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **One side**. Press **Example foe**. Press **Everyone**. Press **Example hero**. Press **Everyone**.
+1. Open the **Run the scene** scene controls. Press the **Chase** tool. Press **One side**. Press **Example foe**. Press **Everyone**. Press **Example hero**. Press **Everyone**.
 2. Open the **Rules** tab. Press **Round limit**. Press **Everyone**. Type `2` under **Rounds**. Press **Start**.
 3. Press **Roll**.
 
@@ -67,7 +67,7 @@ In a race everyone is on one side, and the highest total lead wins (SotS p. 59).
 
 Two sides test in turn until one fails (SotS p. 58). It is the Chase's own board.
 
-1. Open the **Stage Manager** scene controls. Press the **Contest of two sides** tool. Press **Example foe**. Press **The other side**. Press **Example hero**. Press **One side**.
+1. Open the **Run the scene** scene controls. Press the **Contest of two sides** tool. Press **Example foe**. Press **The other side**. Press **Example hero**. Press **One side**.
 2. Press **Start**. Press **Roll**.
 
    ![](shots/contest-round.png)

@@ -1,7 +1,8 @@
 /**
  * What the scene screen adds to Foundry's own frame: its group in the scene
- * controls, and, beside the scene navigation, the adventure picked with the
- * buttons for a new scene or adventure. The navigation lists the running adventure's scenes.
+ * controls, the GM's group of what they set off, and, beside the scene
+ * navigation, the adventure picked with the buttons for a new scene or
+ * adventure. The navigation lists the running adventure's scenes.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { idOf } from "../adventure/scenes.mjs";
@@ -11,6 +12,8 @@ import { contestsOffered, pursuit } from "../rules/chase.mjs";
 import { openPursuit } from "../rules/chase-app.mjs";
 import { openGrants } from "../rules/grants.mjs";
 import { hazardsOffered, openHazards } from "../rules/hazards.mjs";
+import { openCharge } from "../rules/spending.mjs";
+import { POINTER, pointer, toolsOf } from "../rail.mjs";
 import { esc, words } from "../text.mjs";
 import { allThere, crossOver } from "./spirit.mjs";
 import { adventures, progressOf, running, scenesOf, stageNow } from "./table-record.mjs";
@@ -78,92 +81,90 @@ export async function beginScene(id) {
   await (await newScene(journal)).view();
 }
 
-/** The screen's group in Foundry's scene controls. */
+/** The screen's group in Foundry's scene controls, and the GM's group beside it. */
 export const RAIL = "sotsScreen";
+const RUN = "sotsRun";
 
 /** What the group's first tools switch between, and their icons. */
-const VIEWS = { stage: "fa-masks-theater", map: "fa-diagram-project", board: "fa-thumbtack", canvas: "fa-map" };
+const VIEWS = { stage: "fa-panorama", map: "fa-diagram-project", board: "fa-thumbtack", canvas: "fa-map" };
 
 /** The group's other tools, each a drawer: the GM's, then a player's. */
 const DRAWERS = /** @type {const} */ ({
-  gm: { handouts: "fa-scroll", clues: "fa-magnifying-glass", cast: "fa-users", pages: "fa-book-open", notes: "fa-pen" },
-  player: { handouts: "fa-scroll", clues: "fa-magnifying-glass", notes: "fa-pen" },
+  gm: { handouts: "fa-scroll", clues: "fa-magnifying-glass", cast: "fa-users", pages: "fa-book-open", notes: "fa-note-sticky" },
+  player: { handouts: "fa-scroll", clues: "fa-magnifying-glass", notes: "fa-note-sticky" },
 });
 
 /** What the mist tool does next, for everyone at the table. */
 const spiritTitle = () => s(allThere() ? "Spirit.AllBack" : "Spirit.AllIn");
 
+/** A tool that opens a window. */
+const opens = (/** @type {string} */ name, /** @type {string} */ title, /** @type {string} */ icon, /** @type {() => unknown} */ run) => ({ name, title: `SOTS-EXTRAS.${title}`, icon: `fa-solid ${icon}`, button: true, onChange: () => {
+  void run();
+} });
+
+const CHASE = opens("chase", "Pursuit.Chase", "fa-person-running", () => openPursuit());
+const CONTEST = opens("contest", "Pursuit.InContest.Tool", "fa-scale-balanced", () => openPursuit(null, "contest"));
+
 /**
- * The scene screen's group in Foundry's scene controls: Stage, Map and Canvas, then a toggle for each drawer.
+ * The scene screen's group in Foundry's scene controls: Stage, Map, Clue board and Canvas, then a toggle for each
+ * drawer, and for a player the chase or contest under way; and the GM's group of what they set off in a scene.
  * @param {any} controls
  */
 export function railGroup(controls) {
   const gm = Boolean(game.user?.isGM);
-  /** @type {Record<string, any>} */
-  const tools = {};
-  for (const [view, icon] of Object.entries(VIEWS)) {
-    // a switch the GM or a scene change made is followed by syncRail; only a click here makes one
-    const onChange = (/** @type {Event|undefined} */ event, /** @type {boolean} */ active) => {
-      if (active && event?.target instanceof HTMLElement && event.target.dataset.tool === view) void screen()?.setView(view);
-    };
+  const views = Object.entries(VIEWS).map(([view, icon]) => ({
     // Foundry lets a seat select tokens under a tool that says so: a click on the carousel does
-    tools[view] = { name: view, title: `SOTS-EXTRAS.Screen.Tool.${view}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, interaction: true, control: true, onChange };
-  }
-  for (const [pane, icon] of Object.entries(gm ? DRAWERS.gm : DRAWERS.player)) {
-    const label = !gm && pane === "clues" ? "leads" : pane;
-    tools[pane] = { name: pane, title: `SOTS-EXTRAS.Screen.Tool.${label}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, toggle: true, active: screen()?.pane === pane, onChange: () => {
+    name: view, title: `SOTS-EXTRAS.Screen.Tool.${view}`, icon: `fa-solid ${icon}`, interaction: true, control: true,
+    // a switch the GM or a scene change made is followed by syncRail; only a click here makes one
+    onChange: (/** @type {Event|undefined} */ event, /** @type {boolean} */ active) => {
+      if (active && event?.target instanceof HTMLElement && event.target.dataset.tool === view) void screen()?.setView(view);
+    },
+  }));
+  const drawers = Object.entries(gm ? DRAWERS.gm : DRAWERS.player).map(([pane, icon]) => ({
+    name: pane, title: `SOTS-EXTRAS.Screen.Tool.${!gm && pane === "clues" ? "leads" : pane}`, icon: `fa-solid ${icon}`, toggle: true, active: screen()?.pane === pane, onChange: () => {
       void screen()?.togglePane(pane);
-    } };
-  }
-  // the scene's own tools, after its drawers: contests and chases are the GM's to start, and every seat's to look at while one runs
+    },
+  }));
+  // contests and chases are the GM's to start, and every seat's to look at while one runs
   const on = pursuit()?.kind;
-  if (on === "chase" || (gm && contestsOffered())) {
-    tools.chase = { name: "chase", title: "SOTS-EXTRAS.Pursuit.Chase", icon: "fa-solid fa-person-running", order: Object.keys(tools).length, button: true, onChange: () => {
-      void openPursuit();
-    } };
+  const under = [CHASE, CONTEST].filter(({ name }) => on === name);
+  controls[RAIL] = { name: RAIL, title: "SOTS-EXTRAS.Screen.Title", icon: "fa-solid fa-masks-theater", order: 99, visible: true, activeTool: "stage", tools: toolsOf(RAIL, [views, drawers, gm ? [] : under]), onChange: () => setTimeout(syncRail) };
+  if (!gm) return;
+  const spirit = { name: "spirit", title: spiritTitle(), icon: "fa-solid fa-smog", toggle: true, active: allThere(), onChange: () => {
+    void crossOver(partyHeroes(), !allThere()).then(syncRail);
+  } };
+  const tools = toolsOf(RUN, [
+    contestsOffered() ? [CHASE, CONTEST] : under,
+    [...(hazardsOffered() ? [opens("hazards", "Hazard.Title", "fa-fire", openHazards)] : []), opens("charge", "Spending.ChargeTitle", "fa-hand-holding", openCharge), spirit],
+    [opens("grants", "Grants.Title", "fa-gift", () => openGrants())],
+    [pointer],
+  ]);
+  controls[RUN] = { name: RUN, title: "SOTS-EXTRAS.Screen.Run", icon: "fa-solid fa-clapperboard", order: 100, visible: true, activeTool: POINTER, tools, onChange: () => setTimeout(syncRail) };
+}
+
+/** One of the group's tools as things stand: a toggle pressed or not, the mist's words, Handouts marked. */
+function syncTool(/** @type {any} */ app, /** @type {any} */ tool, /** @type {Element|null|undefined} */ button) {
+  const { name } = tool;
+  if (tool.toggle) {
+    tool.active = name === "spirit" ? allThere() : app.pane === name;
+    button?.setAttribute("aria-pressed", String(tool.active));
   }
-  if (on === "contest" || (gm && contestsOffered())) {
-    tools.contest = { name: "contest", title: "SOTS-EXTRAS.Pursuit.InContest.Tool", icon: "fa-solid fa-scale-balanced", order: Object.keys(tools).length, button: true, onChange: () => {
-      void openPursuit(null, "contest");
-    } };
+  if (name === "spirit") {
+    tool.title = spiritTitle();
+    button?.setAttribute("aria-label", tool.title);
+    button?.toggleAttribute("disabled", !partyHeroes().length);
   }
-  if (gm) {
-    tools.grants = { name: "grants", title: "SOTS-EXTRAS.Grants.Title", icon: "fa-solid fa-gift", order: Object.keys(tools).length, button: true, onChange: () => {
-      void openGrants();
-    } };
-  }
-  if (gm && hazardsOffered()) {
-    tools.hazards = { name: "hazards", title: "SOTS-EXTRAS.Hazard.Title", icon: "fa-solid fa-fire", order: Object.keys(tools).length, button: true, onChange: () => {
-      void openHazards();
-    } };
-  }
-  if (gm) {
-    tools.spirit = { name: "spirit", title: spiritTitle(), icon: "fa-solid fa-smog", order: Object.keys(tools).length, toggle: true, active: allThere(), onChange: () => {
-      void crossOver(partyHeroes(), !allThere()).then(syncRail);
-    } };
-  }
-  controls[RAIL] = { name: RAIL, title: "SOTS-EXTRAS.Screen.Title", icon: "fa-solid fa-masks-theater", order: 99, visible: true, activeTool: "stage", tools, onChange: () => setTimeout(syncRail) };
+  if (name === "handouts") for (const cls of [MODULE_ID, "sots-rail-waiting"]) button?.classList.toggle(cls, Boolean(stageNow().presented && fightNow()));
 }
 
 /** Shows on the scene controls what the screen shows, however it was changed, and marks Handouts while a fight keeps one off the stage. */
 export function syncRail() {
   const app = screen();
   const rail = /** @type {any} */ (ui.controls);
-  if (!app || rail?.control?.name !== RAIL) return;
-  if (rail.tool?.name !== app.view) void rail.activate({ tool: app.view });
-  for (const [name, tool] of Object.entries(/** @type {Record<string, any>} */ (rail.tools))) {
-    const button = rail.element?.querySelector(`button.tool[data-tool="${name}"]`);
-    if (tool.toggle) {
-      tool.active = name === "spirit" ? allThere() : app.pane === name;
-      button?.setAttribute("aria-pressed", String(tool.active));
-    }
-    if (name === "spirit") {
-      tool.title = spiritTitle();
-      button?.setAttribute("aria-label", tool.title);
-      button?.toggleAttribute("disabled", !partyHeroes().length);
-    }
-    if (name === "handouts") for (const cls of [MODULE_ID, "sots-rail-waiting"]) button?.classList.toggle(cls, Boolean(stageNow().presented && fightNow()));
-  }
+  const group = rail?.control?.name;
+  if (!app || (group !== RAIL && group !== RUN)) return;
+  if (group === RAIL && rail.tool?.name !== app.view) void rail.activate({ tool: app.view });
+  for (const tool of /** @type {any[]} */ (Object.values(rail.tools))) syncTool(app, tool, rail.element?.querySelector(`button.tool[data-tool="${tool.name}"]`));
 }
 
 /** The GM's additions to Foundry's scene navigation: the adventure picked, once the world holds more than one, and a new scene or adventure. */

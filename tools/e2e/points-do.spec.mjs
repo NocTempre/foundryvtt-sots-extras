@@ -162,7 +162,7 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
 
     // what burns goes on until the test puts it out
     await gm.evaluate(() => {
-      /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+      /** @type {any} */ (globalThis).ui.controls.controls.sotsRun.tools.hazards.onChange(new Event("x"));
     });
     const hazard = gm.locator(".sots-hazard-dialog");
     await hazard.locator("[name=fixed]").fill("2");

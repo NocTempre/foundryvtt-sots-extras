@@ -212,4 +212,5 @@ export const RULE_PAGES = [
   { id: "abilities", pages: [{ id: "general", groups: ["abilities"] }, { id: "spend", groups: ["spend"] }, { id: "groups", tables: ["abilityGroups"] }, { id: "effects", tables: ["effects"] }, { id: "own", tables: ["ownValues"] }] },
   { id: "foes", pages: [{ id: "foes", groups: ["foes"] }, { id: "refresh", groups: ["refresh"] }] },
   { id: "city", pages: [{ id: "factions", tables: ["factions"] }, { id: "fees", tables: ["fees"] }, { id: "sanctum", groups: ["sanctum"] }] },
+  { id: "rail", pages: [{ id: "topics", tables: ["referenceTopics"] }] },
 ];

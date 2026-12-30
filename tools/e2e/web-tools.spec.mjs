@@ -3,7 +3,7 @@
  * by the GM with addresses of web pages alone; and lines copied off a page
  * brought into a Rollable Table, which is the same as one typed in Foundry.
  */
-import { editReference, expect, test, toPageOf } from "./fixtures.mjs";
+import { closeReferences, editReference, expect, openReference, test, toPageOf } from "./fixtures.mjs";
 import { hands } from "./hand/hands.mjs";
 import { differences, look } from "./hand/look.mjs";
 import { MADE_FOE } from "./made-foe.mjs";
@@ -24,13 +24,7 @@ const clear = (/** @type {Page} */ gm) => gm.evaluate(async (prefix) => {
   for (const x of [...g.tables.filter(ours), ...g.journal.filter(ours), ...g.actors.filter(ours)]) await x.delete();
 }, NAME);
 /** Opens the list as its tool in the scene controls does. */
-const open = async (/** @type {Page} */ page) => {
-  await page.evaluate(() => {
-    /** @type {any} */ (ui).controls.controls.sotsReferences.tools.webTools.onChange(null, true);
-  });
-  await expect(page.locator(PANEL)).toBeVisible();
-  return page.locator(PANEL);
-};
+const open = (/** @type {Page} */ page) => openReference(page, "webTools");
 const rowsOf = (/** @type {Page} */ gm, /** @type {string} */ name) => gm.evaluate((who) => {
   const x = /** @type {any} */ (game).tables.getName(who);
   return { formula: x.formula, rows: x.results.contents.toSorted((/** @type {any} */ a, /** @type {any} */ b) => a.range[0] - b.range[0]).map((/** @type {any} */ r) => [r.type, r.description, r.weight, r.range]) };
@@ -44,9 +38,7 @@ test("the tools on the web are links on both seats, and the GM's list to change"
     await expect(theirs.locator("tbody tr")).toHaveCount(7);
     await expect(theirs.locator("[data-brings=lines], [data-brings=foe]")).toHaveCount(0);
     expect(await gm.evaluate(() => /** @type {any} */ (game).tables.some((/** @type {any} */ x) => x.getFlag("sots-extras", "table") === "webTools"))).toBe(false);
-    await player.evaluate(async (id) => {
-      await /** @type {any} */ (foundry.applications.instances.get(id)).close({ animate: false });
-    }, PANEL.slice(1));
+    await closeReferences(player);
 
     const mine = await open(gm);
     await expect(mine.locator("tbody tr")).toHaveCount(7);
@@ -60,16 +52,17 @@ test("the tools on the web are links on both seats, and the GM's list to change"
     await expect(mine.locator("[data-brings=foe]")).toHaveCount(1);
     await shot(mine, "list");
     await editReference(gm, "webTools");
-    await shot(mine, "edit");
-    const address = mine.locator("input[type=url]").first();
+    const grid = gm.locator(PANEL);
+    await shot(grid, "edit");
+    const address = grid.locator("input[type=url]").first();
     // no other kind of link is kept
     await address.fill("file:///example");
     await address.press("Tab");
     await expect(gm.locator("#notifications")).toContainText("Type a whole address");
     await address.fill("https://example.com/tool");
     await address.press("Tab");
-    await mine.locator("input[type=text]").first().fill("Example tool");
-    await mine.locator("input[type=text]").first().press("Tab");
+    await grid.locator("input[type=text]").first().fill("Example tool");
+    await grid.locator("input[type=text]").first().press("Tab");
     await editReference(gm, "webTools", false);
     await expect(mine.locator("a.sots-reference-web").first()).toHaveAttribute("href", "https://example.com/tool");
     // the player has the GM's list now

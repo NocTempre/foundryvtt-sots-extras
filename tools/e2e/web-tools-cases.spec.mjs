@@ -12,7 +12,6 @@ import { paste } from "./paste.mjs";
 
 const NAME = "sots-extras web case";
 const HERO = `${NAME} hero`;
-const PANEL = "#sots-extras-reference-webTools";
 const FOE = MADE_FOE.replace("Jam Golem", NAME);
 /** Foundry's smallest screen, and the one the other tests have. */
 const SMALL = { width: 1366, height: 768 };
@@ -64,14 +63,8 @@ async function bring(/** @type {Page} */ page, /** @type {"hero"|"foe"|"lines"} 
   return app;
 }
 
-/** The tools' list, open. */
-async function tools(/** @type {Page} */ page) {
-  await page.evaluate(() => {
-    /** @type {any} */ (ui).controls.controls.sotsReferences.tools.webTools.onChange(null, true);
-  });
-  await expect(page.locator(PANEL)).toBeVisible();
-  return page.locator(PANEL);
-}
+/** The list's own sheet, where the GM edits it. */
+const SHEET = "#sots-extras-reference-webTools";
 
 /** A hero with its abilities, anyone's to change. */
 const hero = (/** @type {Page} */ gm) => gm.evaluate(async (name) => {
@@ -169,7 +162,7 @@ test("a journal made of lines takes more at its end", { tag: ["@antagonist.web-t
 
 test("the way to add a tool is in sight on the smallest screen", { tag: ["@antagonist.web-tools.9"] }, async ({ gm }) => {
   await gm.setViewportSize(SMALL);
-  const list = await tools(gm);
+  const list = gm.locator(SHEET);
   await editReference(gm, "webTools");
   await expect(list.locator("input[type=url]").first()).toBeVisible();
   await shot(gm.locator("body"), "small");
@@ -177,7 +170,7 @@ test("the way to add a tool is in sight on the smallest screen", { tag: ["@antag
 });
 
 test("a tool with no address is only a name, and an address that is no web page is refused", async ({ gm }) => {
-  const list = await tools(gm);
+  const list = gm.locator(SHEET);
   await editReference(gm, "webTools");
   const address = list.locator("input[type=url]").first();
   for (const bad of ["example.com/tool", "data:text/html,x"]) {
@@ -194,7 +187,7 @@ test("a tool with no address is only a name, and an address that is no web page 
 });
 
 test("a tool taken off by mistake is brought back, and what the GM changed stays", { tag: ["@antagonist.web-tools.11"] }, async ({ gm }) => {
-  const list = await tools(gm);
+  const list = gm.locator(SHEET);
   await editReference(gm, "webTools");
   const names = list.locator("tbody tr td:nth-child(2) input[type=text]");
   await names.nth(1).fill("My own words");

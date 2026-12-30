@@ -1,23 +1,26 @@
 /**
- * The quick references: panels that show rules the world already holds, laid
- * out as the book lays out its own, to open, drag, resize and close beside the
+ * The quick references: windows that show rules the world already holds, laid
+ * out as the book lays out its own, to open, drag and close beside the
  * play. A table joins by saying so in its own file (`reference`: an icon, and
  * whether its rows are lines or bands side by side): it is then a Rollable
- * Table of the world, and its panel is that table's own sheet
+ * Table of the world, with a sheet of its own to edit it on
  * (table-sheet.mjs). Values that are no table join through VALUES (reference-group.mjs), and keep
- * nothing. Every one is a toggle in a group of its own in Foundry's scene
- * controls, on every seat; the GM's also opens the Party sheet's Factions tab.
+ * nothing. Each button in their group in Foundry's scene controls, on every
+ * seat, opens one window of them (topic-app.mjs); which stand where is a table
+ * of the GM's (tables/referenceTopics.mjs).
  */
-import { HeroWalk, registerHeroWalk, WALK } from "../sheet/hero-walk.mjs";
+import { HeroWalk, registerHeroWalk } from "../sheet/hero-walk.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { openParty } from "../sheet/party-sheet.mjs";
-import { editsValues, editValues, ReferenceApp } from "./reference-app.mjs";
-import { GROUP, icons, panel, syncGroup, Toggled } from "./reference-group.mjs";
+import { GROUP, isCovered, isWalk, pageRead, panel, referenceName, syncGroup, Toggled, topics } from "./reference-group.mjs";
 import { docOf, writeDocs } from "./table-docs.mjs";
 import { TableSheet } from "./table-sheet.mjs";
 import { onRules, seedOf, specOf } from "./table-store.mjs";
+import { editValues, TopicApp } from "./topic-app.mjs";
 import { closestTo } from "../find.mjs";
+import { POINTER, pointer, toolsOf } from "../rail.mjs";
 import { words } from "../text.mjs";
+
+/** @typedef {import("./topic-math.mjs").Topic} Topic */
 
 const t = words("Reference");
 
@@ -31,7 +34,7 @@ class ReferenceSheet extends Toggled(TableSheet) {}
 let changes = 0;
 
 /**
- * Opens a table's sheet. The GM's first look at one the world has none of makes it, to type in or import over; a player sees what the module starts it with.
+ * Opens a table's sheet. The GM's first look at one the world has none of makes it, to type in or import over.
  * @param {string} id
  * @param {boolean} [editing] whether to put its grid out, for the GM
  */
@@ -46,77 +49,71 @@ export async function openTable(id, editing = false) {
     if (changes !== was) await doc.sheet.render();
     return;
   }
-  if (seedOf(id).length) {
-    await new ReferenceApp(id).render({ force: true });
+  ui.notifications?.info(t("NoneYet", { name: referenceName(id) }));
+}
+
+/** Opens a button's window: the steps of making a hero as the walk, tables on their pages. */
+const open = (/** @type {Topic} */ topic) => (isWalk(topic) ? new Walk() : new TopicApp(topic)).render({ force: true });
+
+/** Puts out what stands on the page last read under a button, each table on its own sheet; tables that are out are put away. */
+async function edit(/** @type {Topic} */ topic) {
+  const { shows } = pageRead(topic);
+  const sheets = shows.map((id) => docOf(id)?.sheet);
+  if (sheets.every((sheet) => sheet?.rendered && sheet.editing)) {
+    for (const sheet of sheets) await sheet.close();
     return;
   }
-  ui.notifications?.info(t("NoneYet", { name: t(`${id}.Title`) }));
-  syncGroup();
+  for (const id of shows) await (specOf(id) ? openTable(id, true) : editValues(id));
 }
 
-/** Opens a reference: the steps of making a hero as the walk, a table as its sheet. */
-const open = (/** @type {string} */ id) => {
-  if (id === WALK) return new Walk().render({ force: true });
-  return specOf(id) ? openTable(id) : new ReferenceApp(id).render({ force: true });
-};
-
-/** Whether a right click on a reference's button has something to open for the GM. */
-const isEdited = (/** @type {string} */ id) => id !== WALK && id in icons() && (Boolean(specOf(id)) || editsValues(id));
-
-/** Opens a reference to be edited; one that is, is read again. */
-function edit(/** @type {string} */ id) {
-  if (specOf(id)) void openTable(id, !panel(id)?.editing);
-  else void editValues(id);
-}
-
-/** The GM's right click on a reference's button, which its tooltip tells of. */
-function listenTools(/** @type {any} */ rail, /** @type {HTMLElement} */ element, /** @type {boolean} */ first) {
+/** The GM's right click on a button, which its tooltip tells of. */
+function listenTools(/** @type {any} */ rail, /** @type {HTMLElement} */ element) {
   if (!game.user?.isGM) return;
-  const toolAt = (/** @type {EventTarget|null} */ at) => (rail.control?.name === GROUP ? /** @type {HTMLElement|null} */ (closestTo(at, "button[data-tool]")) : null);
-  if (first) {
-    element.addEventListener("contextmenu", (event) => {
-      const id = toolAt(event.target)?.dataset.tool ?? "";
-      if (!isEdited(id)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      edit(id);
-    });
-  }
-  for (const button of /** @type {NodeListOf<HTMLElement>} */ (element.querySelectorAll("button[data-tool]"))) {
-    if (toolAt(button) && isEdited(button.dataset.tool ?? "")) button.dataset.tooltip = t("ToolEdits", { name: t(`${button.dataset.tool}.Title`) });
-  }
+  const topicAt = (/** @type {EventTarget|null} */ at) => (rail.control?.name === GROUP ? topics().find((x) => x.id === closestTo(at, "button[data-tool]")?.dataset.tool && !isWalk(x)) : undefined);
+  element.addEventListener("contextmenu", (event) => {
+    const topic = topicAt(event.target);
+    if (!topic) return;
+    event.preventDefault();
+    event.stopPropagation();
+    void edit(topic);
+  });
 }
 
-/**
- * The quick references' group in Foundry's scene controls, a toggle for each panel; the scene's tools are on the screen's group.
- * @param {any} controls
- */
-function group(controls) {
-  const tools = /** @type {Record<string, any>} */ (Object.fromEntries(Object.entries(icons()).map(([id, icon], order) => [id, {
-    name: id, title: `SOTS-EXTRAS.Reference.${id}.Title`, icon: `fa-solid ${icon}`, order, toggle: true, active: Boolean(panel(id)?.rendered),
+/** The quick references' group in Foundry's scene controls, a toggle for each window, the walk's apart. */
+function group(/** @type {any} */ controls) {
+  const toolFor = (/** @type {Topic} */ topic) => ({
+    name: topic.id, title: topic.name, icon: `fa-solid fa-${topic.icon}`, toggle: true, active: Boolean(panel(topic)?.rendered),
     onChange: (/** @type {Event} */ _event, /** @type {boolean} */ active) => {
-      if (active) void open(id);
-      else void panel(id)?.close();
+      const app = panel(topic);
+      if (active) void open(topic);
+      else if (app && isCovered(app)) {
+        // one that lies under another is brought up to be read; Foundry has let its button go
+        app.bringToFront();
+        setTimeout(syncGroup);
+      } else void app?.close();
     },
-  }])));
-  if (game.user?.isGM) {
-    tools.factions = { name: "factions", title: "SOTS-EXTRAS.Party.Factions.Tool", icon: "fa-solid fa-people-arrows", order: Object.keys(tools).length, button: true, onChange: () => {
-      void openParty("factions");
-    } };
-  }
-  controls[GROUP] = { name: GROUP, title: "SOTS-EXTRAS.Reference.Title", icon: "fa-solid fa-table-list", order: 100, visible: true, tools };
+  });
+  const all = topics();
+  const tools = toolsOf(GROUP, [...[all.filter((x) => !isWalk(x)), all.filter(isWalk)].map((some) => some.map(toolFor)), [pointer]]);
+  controls[GROUP] = { name: GROUP, title: "SOTS-EXTRAS.Reference.Title", icon: "fa-solid fa-table-list", order: 101, visible: true, activeTool: POINTER, tools };
 }
 
 export function registerReferences() {
   registerHeroWalk();
   Hooks.on("getSceneControlButtons", group);
   Hooks.on("renderSceneControls", (/** @type {any} */ rail, /** @type {any} */ element, /** @type {unknown} */ _context, /** @type {any} */ options) => {
-    listenTools(rail, element, Boolean(options?.isFirstRender));
+    if (options?.isFirstRender) listenTools(rail, element);
+    syncGroup();
   });
   onRules(() => {
     changes += 1;
     if (ui.controls) void /** @type {any} */ (ui.controls).render({ reset: true });
-    for (const id of Object.keys(icons())) void panel(id)?.render();
+    const now = new Set(topics().map((x) => x.id));
+    for (const app of foundry.applications.instances.values()) {
+      // one whose button is gone goes with it
+      if (app instanceof TopicApp) void (now.has(app.topic) ? app.render() : app.close());
+      else if (app instanceof HeroWalk || app instanceof TableSheet) void app.render();
+    }
   });
   Hooks.once("init", () => {
     void foundry.applications.handlebars.loadTemplates({ sotsReference: `modules/${MODULE_ID}/templates/reference.hbs` });

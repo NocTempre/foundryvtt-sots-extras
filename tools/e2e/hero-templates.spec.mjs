@@ -47,7 +47,7 @@ test("a new hero starts from a template", { tag: ["@core.45.8"] }, async ({ gm, 
     }, id);
     const group = player.locator('#scene-controls [data-control="sotsReferences"]');
     if (await group.getAttribute("aria-pressed") !== "true") await group.click();
-    await player.locator('#scene-controls-tools [data-tool="heroSteps"]').click();
+    await player.locator('#scene-controls-tools [data-tool="topic-making-a-hero"]').click();
     const start = player.locator("#sots-extras-reference-heroSteps tr.is-here");
     // the hero has a rank already, so the walk opened on a step
     await player.locator("#sots-extras-reference-heroSteps tr[data-step=\"0\"] .sots-walk-line").click();

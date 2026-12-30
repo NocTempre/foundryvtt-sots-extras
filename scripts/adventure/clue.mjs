@@ -68,6 +68,7 @@ export function clueOf(item) {
     ...(s.beats.length ? { beats: [...s.beats] } : {}),
     ...(s.showSkills === null ? {} : { showSkills: s.showSkills }),
     ...(s.showCore === null ? {} : { showCore: s.showCore }),
+    ...(s.showFound === null ? {} : { showFound: s.showFound }),
   };
 }
 

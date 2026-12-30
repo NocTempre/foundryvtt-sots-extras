@@ -8,7 +8,7 @@ export const stepRows = (/** @type {string[]} */ ...checks) => checks.map((check
  * @param {import("@playwright/test").Page} page
  */
 export async function openWalk(page) {
-  await page.evaluate(() => /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools.heroSteps.onChange(new Event("change"), true));
+  await page.evaluate(() => /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools["topic-making-a-hero"].onChange(new Event("change"), true));
   const walk = page.locator("#sots-extras-reference-heroSteps");
   return {
     walk,

@@ -41,7 +41,7 @@ import { noteOf as pageNote, noteUnder, ownNote, refNote } from "./notes.mjs";
 import { isAbilityItem, weaponOf } from "./ability-item.mjs";
 import { bestIcon, bestSays, bestWorks } from "./best-thing.mjs";
 import { abilityGroups, groupColor, groupOf } from "./ability-groups.mjs";
-import { foundClues } from "../adventure/found.mjs";
+import { foundClues, isKept } from "../adventure/copies.mjs";
 import { byScene } from "../adventure/found-list.mjs";
 import { adventures, sceneDocs } from "../adventure/scenes.mjs";
 import { seatName } from "../adventure/scene-names.mjs";
@@ -494,11 +494,11 @@ function allegianceRow(a) {
 }
 
 /**
- * The clues the hero found, under the scene each came from.
+ * The clues the hero found, under the scene each came from: one kept back only for those who play the hero.
  * @param {any} actor
  */
 function cluesFound(actor) {
-  const found = foundClues(actor).map((/** @type {any} */ i) => ({ id: i.id, name: String(i.name), text: String(i.system.text ?? ""), scene: i.system.scene ?? null, book: String(i.system.book ?? "") }));
+  const found = foundClues(actor).filter((i) => actor.isOwner || !isKept(i)).map((/** @type {any} */ i) => ({ id: i.id, name: String(i.name), text: String(i.system.text ?? ""), scene: i.system.scene ?? null, book: String(i.system.book ?? "") }));
   return byScene(found).map((g) => ({ title: sceneTitle(g.clues[0].book, g.scene), clues: g.clues }));
 }
 

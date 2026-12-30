@@ -32,7 +32,7 @@ import { ABILITY_ITEM, copyOf, costFrom, giveAttack, isAbilityItem, isSpecial } 
 import { ENTRY_DRAG } from "./hero-drops.mjs";
 import { onPortrait } from "./art-picker.mjs";
 import { RedrawsParts, showPages } from "./parts.mjs";
-import { KeepsTyping, removal, saidOnly } from "./writes.mjs";
+import { isAsDrawn, KeepsTyping, removal, saidOnly } from "./writes.mjs";
 import { doesOf } from "../rules/does.mjs";
 import { namesView } from "../rules/names.mjs";
 import { onLinkSame, openSame, sameView } from "./same-person.mjs";
@@ -75,6 +75,15 @@ function nowFilled(actor, data) {
   for (const key of filled) foundry.utils.setProperty(data, `flags.${MODULE_ID}.unfilled.${key}`, false);
   return filled;
 }
+
+/**
+ * The numbers of a track nobody typed: as kept, which may be newer than as drawn.
+ * @param {any} kept
+ * @param {string} key
+ * @param {HTMLFormElement} form
+ * @param {Event} event what the form is submitted for
+ */
+const unsaid = (kept, key, form, event) => Object.fromEntries(["value", "max", "min"].filter((part) => kept[part] !== undefined && isAsDrawn(form, `system.resources.${key}.${part}`, event)).map((part) => [part, kept[part]]));
 
 /** The sheet of an `npc` actor. */
 export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))), "toggleLock") {
@@ -267,6 +276,7 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
       const kept = /** @type {any} */ (this.document).system.resources ?? {};
       const low = (/** @type {any} */ r, /** @type {string} */ key) => (r.min !== undefined && r.min !== "" ? Math.min(0, int(r.min)) : Number(kept[key]?.min ?? CIRCLES.foeMin));
       for (const [key, r] of Object.entries(res)) {
+        Object.assign(/** @type {any} */ (r), unsaid(kept[key] ?? {}, key, form, event));
         // a track nobody has filled in stays unwritten; a 0 typed where it said unknown is a 0
         if (!filled.includes(key) && !kept[key] && !int(/** @type {any} */ (r).value) && !int(/** @type {any} */ (r).max) && low(r, key) === CIRCLES.foeMin) Reflect.deleteProperty(res, key);
         else {
@@ -279,7 +289,7 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     }
     // the tracks go whole; of the rest, only what was filled in
     const { resources, ...system } = data.system ?? {};
-    const said = saidOnly(this.document, form, { ...data, system });
+    const said = saidOnly(form, { ...data, system }, event);
     return resources && Object.keys(resources).length ? foundry.utils.mergeObject(said, { system: { resources } }) : said;
   }
 

@@ -1,7 +1,7 @@
 /** Writes the book's part of an adventure's title scene and of the questions its scenes open with. */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { mergeQuestions, questionsOf } from "../adventure/scene-flag.mjs";
-import { Keeper, fieldsOf } from "./keep.mjs";
+import { Keeper, fieldsOf, idIn } from "./keep.mjs";
 import { titleFor, titleScene } from "../adventure/title.mjs";
 
 /**
@@ -26,7 +26,7 @@ function asked(start) {
  */
 export async function writeTitle(journal, book, { title, questions, cover }, keeper = new Keeper()) {
   const start = mergeQuestions(questions, questionsOf(titleScene(journal)?.getFlag(MODULE_ID, "adventure")?.start));
-  const { scene, made, outs, page } = await titleFor(journal, book.id, title, start);
+  const { scene, made, outs, page } = await titleFor(journal, book.id, title, start, idIn(game.scenes, `${book.id}.title`));
   const at = `flags.${MODULE_ID}.adventure`;
   await keeper.keep([{ doc: scene, made, fields: [...fieldsOf({ name: title, journalEntryPage: page, [`${at}.outs`]: outs }), asked(start)] }]);
   // the cover is the scene's own picture, which the scene screen shows behind it; one the GM chose since stays

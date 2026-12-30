@@ -1,7 +1,7 @@
 /** Writes an adventure's typed scenes as Scenes and their clues as Clue items, where scenes.mjs reads them. */
 import { asksFrom } from "../rules/group-ask-math.mjs";
 import { beatsOf, waysIn, listOf } from "../adventure/beats.mjs";
-import { Keeper, itemFields, fieldsOf } from "./keep.mjs";
+import { Keeper, idIn, itemFields, fieldsOf } from "./keep.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, clueName, cluesOf, finderName, keyOf } from "../adventure/clue.mjs";
 import { links, kindOf } from "../adventure/scene-flag.mjs";
@@ -90,7 +90,7 @@ export async function writeScenes(book, journal, typed, skip, keeper = new Keepe
       const system = clueSystem(c, s.n, book.id);
       const name = clueName(c, finderName);
       const known = items.get(c.id);
-      const item = known ?? (await foundry.documents.Item.create(/** @type {any} */ ({ name, type: CLUE, folder: clueFolder.id, system, ownership: { default: 0 } })));
+      const item = known ?? (await foundry.documents.Item.create(/** @type {any} */ ({ ...idIn(game.items, `${book.id}.clue.${c.id}`), name, type: CLUE, folder: clueFolder.id, system, ownership: { default: 0 } }), { keepId: true }));
       items.set(c.id, item);
       clueEntries.push({ doc: item, made: !known, fields: itemFields(name, system) });
     }
@@ -98,7 +98,7 @@ export async function writeScenes(book, journal, typed, skip, keeper = new Keepe
     const was = had.get(s.n);
     const flag = { journal: journal.id, book: book.id, ...flagFor(s, was?.getFlag(MODULE_ID, "adventure")) };
     // a scene of the story, not a map: off the navigation bar, for the GM, and seen whole by the players, with no token of their own needed (the GM can turn vision on in its settings)
-    const scene = was ?? (await foundry.documents.Scene.create(/** @type {any} */ ({ name: s.title, tokenVision: false, folder: folder.id, navigation: false, ownership: { default: 0 }, journal: journal.id, journalEntryPage: s.page || null, flags: { [MODULE_ID]: { adventure: flag } } })));
+    const scene = was ?? (await foundry.documents.Scene.create(/** @type {any} */ ({ ...idIn(game.scenes, `${book.id}.scene.${s.n}`), name: s.title, tokenVision: false, folder: folder.id, navigation: false, ownership: { default: 0 }, journal: journal.id, journalEntryPage: s.page || null, flags: { [MODULE_ID]: { adventure: flag } } }), { keepId: true }));
     sceneEntries.push({ doc: scene, made: !was, fields: sceneBook(flag, s.title, new Set(s.readaloud.map((/** @type {any} */ l) => String(l.key)))) });
   }
   await keeper.keep(clueEntries);

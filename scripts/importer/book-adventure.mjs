@@ -16,7 +16,8 @@ import { writeScenes } from "./scene-write.mjs";
 import { writeAsks, writeTitle } from "./title.mjs";
 import { readerOf } from "./book-pages.mjs";
 import { readScenes, unread, adventureText, adventureTitle } from "./book-read.mjs";
-import { headWith, idIn, importedJournal, writePages, journalFolder, allegiancePackName } from "./book-docs.mjs";
+import { idIn } from "./keep.mjs";
+import { headWith, importedJournal, writePages, journalFolder, allegiancePackName } from "./book-docs.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");

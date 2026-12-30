@@ -8,7 +8,7 @@
  * worked on the document at all.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { blank, judge } from "./keep-math.mjs";
+import { blank, judge, steadyIds } from "./keep-math.mjs";
 import { print } from "../print.mjs";
 import { keepAwake } from "./pack-awake.mjs";
 import { runMake } from "./makers.mjs";
@@ -49,6 +49,8 @@ const plain = (/** @type {unknown} */ v) => (typeof v === "string" && /[<&]/u.te
 const marksOf = (/** @type {any} */ doc) => new Map(/** @type {[string, string][]} */ (doc.getFlag(MODULE_ID, SAID) ?? []));
 /** Which entry of which book a document came from. */
 export const importOf = (/** @type {any} */ doc) => /** @type {{id?: string, book?: string}} */ (doc.getFlag(MODULE_ID, "import") ?? {});
+/** The id a new document of the world is made with (keep-math.mjs). */
+export const idIn = (/** @type {any} */ collection, /** @type {string} */ stamp) => steadyIds([stamp], (id) => collection.has(id))[0];
 /** The values imports have written to a document, by their own names. */
 export const markedKeys = (/** @type {any} */ doc) => [...marksOf(doc).keys()];
 /** Whether a value an import wrote was changed since; not known for one with no mark. */

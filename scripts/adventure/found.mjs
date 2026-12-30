@@ -17,7 +17,7 @@
 import { partyHeroes } from "../party.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, keyOf } from "./clue.mjs";
-import { KEPT, SOURCE, allKept, copiesOf, findersOf, foundClues, sourceOf } from "./copies.mjs";
+import { KEPT, SOURCE, allKept, copiesOf, findersOf, sourceOf } from "./copies.mjs";
 import { adventures, idOf } from "./scenes.mjs";
 import { withFound, withoutFound } from "../dashboard/clue-flow.mjs";
 import { editProgress, foundIn, keepsNew } from "../dashboard/table-record.mjs";
@@ -125,9 +125,8 @@ export async function showClue(copies) {
  */
 export async function takeClue(copy) {
   if (!game.user?.isGM || copy?.type !== CLUE || !copy.parent) return;
-  const source = copy.getFlag(MODULE_ID, SOURCE);
+  const worldClue = sourceOf(copy);
   await copy.delete();
-  const worldClue = source ? /** @type {any} */ (foundry.utils.fromUuidSync(source)) : null;
   if (worldClue && !isFound(worldClue)) await record(worldClue, withoutFound);
 }
 
@@ -161,7 +160,7 @@ export async function giveDialog(worldClue) {
   if (!picked) return;
   // one who has it, unlocked and unticked: it is taken back
   const losing = heroes.filter((/** @type {any} */ a) => picked.taken.includes(a.id));
-  for (const actor of losing) for (const copy of foundClues(actor).filter((i) => i.getFlag(MODULE_ID, SOURCE) === worldClue.uuid)) await takeClue(copy);
+  for (const copy of copiesOf(worldClue).filter((c) => losing.includes(c.parent))) await takeClue(copy);
   if (losing.length) ui.notifications?.info(t("Taken", { name: worldClue.name, who: losing.map((/** @type {any} */ a) => a.name).join(", ") }));
   const made = await giveClue(worldClue, picked.given.map((/** @type {string} */ id) => game.actors?.get(id)).filter(Boolean));
   if (made.length) ui.notifications?.info(t("Given", { name: worldClue.name, n: made.length }));

@@ -22,9 +22,10 @@ export const titleScene = (journal) => sceneDocs(journal).find((s) => isTitle(s.
  * @param {string} book the book's id
  * @param {string} title
  * @param {import("./scene-flag.mjs").Question[]} [start] its questions
+ * @param {{_id?: string}} [id] the id to make it with; by default one of Foundry's
  * @returns {Promise<{scene: any, made: boolean, outs: number[], page: string|null}>} outs: where it leads; page: the journal's cover page
  */
-export async function titleFor(journal, book, title, start = []) {
+export async function titleFor(journal, book, title, start = [], id = {}) {
   const was = titleScene(journal);
   const first = Math.min(...sceneDocs(journal).map((s) => Number(s.getFlag(MODULE_ID, "adventure").n)).filter((n) => n > TITLE_N));
   const outs = Number.isFinite(first) ? [first] : [];
@@ -35,7 +36,7 @@ export async function titleFor(journal, book, title, start = []) {
   // in the folder of the adventure's scenes, where the import made one
   const folder = game.folders?.find((/** @type {any} */ f) => f.type === "Scene" && f.getFlag(MODULE_ID, "book") === book && f.getFlag(MODULE_ID, "scene") == null);
   // like the book's scenes: off the navigation bar until its adventure runs, for the GM, seen whole
-  const scene = await foundry.documents.Scene.create(/** @type {any} */ ({ name: title, tokenVision: false, folder: folder?.id ?? null, navigation: false, ownership: { default: 0 }, journal: journal.id, journalEntryPage: page, flags: { [MODULE_ID]: { adventure: flag } } }));
+  const scene = await foundry.documents.Scene.create(/** @type {any} */ ({ ...id, name: title, tokenVision: false, folder: folder?.id ?? null, navigation: false, ownership: { default: 0 }, journal: journal.id, journalEntryPage: page, flags: { [MODULE_ID]: { adventure: flag } } }), { keepId: true });
   return { scene, made: true, outs, page };
 }
 

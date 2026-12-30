@@ -28,6 +28,7 @@ import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
 import { stateRows } from "../rules/effects.mjs";
 import { BOOKS, books } from "../imported.mjs";
 import { runOp } from "./register.mjs";
+import { ahead, byPage } from "./ahead.mjs";
 import { fillStandIns, missingBooks } from "./stand-in.mjs";
 import { stampBook, workedOn } from "./take-out.mjs";
 import { getTable, storedTables, TABLES } from "../rules/table-store.mjs";
@@ -266,6 +267,36 @@ async function writeGallery(job) {
 }
 
 /**
+ * Takes a picture out of the book and puts it in the world's own folder.
+ * @param {Pick<Job, "reg"|"pdf">} job
+ * @param {string} key
+ * @param {Entry} entry
+ * @returns {Promise<import("./book-pages.mjs").Taken|null>} null where the page has no such picture
+ */
+async function takePicture(job, key, entry) {
+  const blob = USES.includes(String(entry.use)) ? await pictureOf(job, entry) : null;
+  // a picture's text, read off its page, goes with it on the stage
+  return blob ? { path: await upload(`${job.reg.book.id}-${key}.webp`, blob, "image/webp"), caption: await captionOf(job, entry) } : null;
+}
+
+/** How many pictures are taken at once: each is drawn or unpacked, packed again and sent, and one large one takes a second. */
+const AT_ONCE = 4;
+
+/**
+ * The pictures an import is to take, a few of them ahead of their turn.
+ * @param {Pick<Job, "reg"|"pdf">} job
+ * @param {string[]} keys those not in the world yet, in the order they are written
+ */
+function picturesOf(job, keys) {
+  // what one picture leaves unpacked of its page goes once it is taken, so another of that page waits for it
+  const onPage = byPage();
+  return ahead(keys, AT_ONCE, (key) => {
+    const entry = job.reg.entries[key];
+    return onPage([entry.page, ...(entry.spread ? [entry.page + 1] : [])], () => takePicture(job, key, entry));
+  });
+}
+
+/**
  * One picture from the book, found by the size it is stored at on its page,
  * saved in the world's own folder. The wordmark and paper go on the sheets,
  * the cover behind them as the theme's backdrop; the adventure journal shows
@@ -278,12 +309,10 @@ async function writeGallery(job) {
 async function writeArt(job, key, entry) {
   const { reg, art } = job;
   const use = String(entry.use);
-  const blob = USES.includes(use) ? await pictureOf(job, entry) : null;
-  if (!blob) return { name: key, misses: ["picture"] };
-  const path = await upload(`${reg.book.id}-${key}.webp`, blob, "image/webp");
+  const taken = await job.pictures.get(key);
+  if (!taken) return { name: key, misses: ["picture"] };
+  const { path, caption } = taken;
   job.unlisted.push({ path, book: reg.book.id, label: reg.book.label, use });
-  // a picture's text, read off its page, goes with it on the stage
-  const caption = await captionOf(job, entry);
   art.push(artOf(key, entry, path, caption));
   const on = entry.look ?? use;
   if (!entry.spare && SHEET_ART.some((x) => x === on) && !sheetArt()[on]) await setSheetArt({ ...sheetArt(), [on]: path });
@@ -428,14 +457,15 @@ const isIn = async (job, key, entry) => entry.kind !== "readaloud" && (entry.kin
  */
 export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper(), { step = () => Promise.resolve(true), before = new Set() } = {}) {
   let worked = await workedOn(reg.book.id, keeper.asLeft);
+  const rank = (/** @type {Entry} */ e) => (ORDER.indexOf(e.kind) + ORDER.length + 1) % (ORDER.length + 1);
+  const entries = Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b));
+  const pictures = picturesOf({ reg, pdf }, entries.filter(([key, e]) => e.kind === "art" && !skip.has(key) && !before.has(key)).map(([key]) => key));
   /** @type {Job} */
-  const job = { reg, pdf, pages: new Map(), art: [], unlisted: [], lines: [], skip, keeper };
+  const job = { reg, pdf, pages: new Map(), art: [], pictures, unlisted: [], lines: [], skip, keeper };
   // the whole list is saved each time, so once for many pictures
   const listArt = () => addToLibrary(...job.unlisted.splice(0));
   /** @type {Result[]} */
   const results = [];
-  const rank = (/** @type {Entry} */ e) => (ORDER.indexOf(e.kind) + ORDER.length + 1) % (ORDER.length + 1);
-  const entries = Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b));
   /** @type {SoFar} */
   const so = {
     done: [],
@@ -458,6 +488,8 @@ export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper
       so.done.push(key);
     }
   } finally {
+    // the book is closed after this, and those begun still read it
+    await pictures.rest();
     // what was taken before a fault is in the world too
     await listArt();
   }

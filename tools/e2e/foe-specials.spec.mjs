@@ -68,8 +68,7 @@ test("what is in effect on a foe counts where the book says", { tag: ["@core.160
     await end("Made-up hide");
     await put("Made-up mist", "untouched", null);
     await player.evaluate(async (u) => {
-      const at = new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href;
-      const { rollDamage } = await import(at);
+      const { rollDamage } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
       const hero = /** @type {any} */ (game).actors.find((/** @type {any} */ a) => a.isOwner && a.type === "pc");
       await rollDamage({ actor: hero, name: "Made-up blow", ability: "warfare", fixed: 4, tracks: ["health"], targets: [{ uuid: u, name: "Haunt" }], board: false });
     }, got.tokens.foe);

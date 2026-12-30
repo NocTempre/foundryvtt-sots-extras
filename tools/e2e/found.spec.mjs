@@ -13,8 +13,6 @@ const HERO = "sots-extras found hero";
 const OTHER = "sots-extras found other";
 const CLUE = "sots-extras found clue";
 const SHOTS = "aia-tmp/shots/found";
-const FOUND = "/modules/sots-extras/scripts/adventure/found.mjs";
-const COPIES = "/modules/sots-extras/scripts/adventure/copies.mjs";
 
 test("the GM gives a clue to one hero; their player sees it on the Inventory page, nobody else gets it", async ({ gm, player }) => {
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
@@ -49,10 +47,10 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
     const dialog = gm.locator(".sots-give");
     await dialog.locator(`input[name="${ids.hero}"]`).check();
     await dialog.locator("button[data-action=ok]").click();
-    await expect.poll(() => gm.evaluate(async ([uuid, path]) => {
-      const { findersOf } = await import(path);
+    await expect.poll(() => gm.evaluate(async (uuid) => {
+      const { findersOf } = await import(new URL("/modules/sots-extras/scripts/adventure/copies.mjs", location.href).href);
       return findersOf(/** @type {any} */ (foundry.utils).fromUuidSync(uuid)).map((/** @type {any} */ a) => a.id);
-    }, /** @type {const} */ ([ids.uuid, COPIES]))).toEqual([ids.hero]);
+    }, ids.uuid)).toEqual([ids.hero]);
     const copy = await gm.evaluate(([hero, uuid]) => {
       const c = /** @type {any} */ (game).actors.get(hero).items.find((/** @type {any} */ i) => i.type === "sots-extras.clue");
       return { source: c.getFlag("sots-extras", "sourceClue"), gm: c.system.gm, note: c.system.note, scene: c.system.scene, text: c.system.text, same: c.uuid === uuid };
@@ -117,13 +115,13 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
     await expect(hero).not.toHaveClass(/is-mini/u);
 
     // the GM takes it back: the copy goes, the clue is found by nobody
-    await gm.evaluate(async ([hero, path]) => {
-      const { takeClue } = await import(path);
+    await gm.evaluate(async (hero) => {
+      const { takeClue } = await import(new URL("/modules/sots-extras/scripts/adventure/found.mjs", location.href).href);
       const copy = /** @type {any} */ (game).actors.get(hero).items.find((/** @type {any} */ i) => i.type === "sots-extras.clue");
       await takeClue(copy);
-    }, /** @type {const} */ ([ids.hero, FOUND]));
+    }, ids.hero);
     await expect(found.locator(".sots-found-clue")).toHaveCount(0);
-    expect(await gm.evaluate(async ([uuid, path]) => (await import(path)).isFound(/** @type {any} */ (foundry.utils).fromUuidSync(uuid)), /** @type {const} */ ([ids.uuid, FOUND]))).toBe(false);
+    expect(await gm.evaluate(async (uuid) => (await import(new URL("/modules/sots-extras/scripts/adventure/found.mjs", location.href).href)).isFound(/** @type {any} */ (foundry.utils).fromUuidSync(uuid)), ids.uuid)).toBe(false);
   } finally {
     await player.evaluate(async (w) => {
       for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();

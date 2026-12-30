@@ -5,6 +5,8 @@
  * tests/conventions/smoke.test.mjs.
  */
 
+import { postCards } from "./smoke/cards.mjs";
+
 /** The start of every name these specs make. */
 export const NAME = "sots-extras windows check";
 
@@ -75,7 +77,7 @@ export const WINDOWS = /** @type {Record<string, Opens & {subject: string}>} */ 
 });
 
 /** The rest: what stands on the screen without a frame, the buttons put in Foundry's own frame, and the windows another one brings up. */
-export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursuit?: "chase"|"contest"}>} */ ({
+export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursuit?: "chase"|"contest", option?: string}>} */ ({
   // the smoke's own (smoke/rich.mjs): a hero of no abilities who plays on dead
   ghost: { is: ["HeroSheet"], open: () => /** @type {any} */ (game).actors.getName("sots-extras windows check ghost").sheet.render({ force: true }) },
   screen: { is: ["DashboardApp"], player: true, open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/dashboard/dashboard.mjs"))).openScreen() },
@@ -91,6 +93,9 @@ export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursui
     const { takeOut } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/importer/take-out.mjs"));
     void takeOut("made-up", "Example book");
   } },
+  // the chat's cards (smoke/cards.mjs), and once more where a maneuver is tested against
+  cards: { player: true, open: postCards },
+  cardsTested: { option: "maneuverTest", open: postCards },
   // under way (smoke/occasions.mjs), for the GM and for whoever plays a hero in it
   chaseOn: { is: ["PursuitApp"], player: true, pursuit: "chase", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit() },
   contestOn: { is: ["PursuitApp"], player: true, pursuit: "contest", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit(null, "contest") },

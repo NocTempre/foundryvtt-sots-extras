@@ -1,0 +1,1 @@
+- The smoke also presses the chat's cards that no window leads to: maneuvers, dodges, held breath, broken nerves, curses and prices paid together.

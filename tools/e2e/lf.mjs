@@ -34,8 +34,8 @@ export const cleanup = (gm, id = "lf") =>
     // the adventure's Scenes and Clue items, and the setting's maps
     for (const s of g.scenes.filter((/** @type {any} */ x) => its(x.getFlag("sots-extras", "adventure")?.book) || x.getFlag("sots-extras", "import")?.book === book)) await s.delete();
     for (const i of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue" && its(x.system.book))) await i.delete();
-    // the book's foe special definitions
-    for (const i of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.ability" && x.folder?.getFlag("sots-extras", "book") === book)) await i.delete();
+    // the book's foe special definitions, in its folder or out of it
+    for (const i of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.ability" && [x.getFlag("sots-extras", "import")?.book, x.folder?.getFlag("sots-extras", "book")].includes(book))) await i.delete();
     for (const f of g.folders.filter((/** @type {any} */ x) => its(x.getFlag("sots-extras", "book")))) await f.delete();
     for (const p of g.packs.filter((/** @type {any} */ x) => x.collection.startsWith(`world.sots-${book}-`))) await p.deleteCompendium();
     for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === book)) await j.delete();

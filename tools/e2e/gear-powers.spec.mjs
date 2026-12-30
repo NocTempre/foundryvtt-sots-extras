@@ -23,7 +23,8 @@ const foe = { key: "foe", name: "foe", type: /** @type {const} */ ("npc"), syste
  */
 function hands(gm, player, ids) {
   const roll = player.locator(".sots-roll-dialog");
-  const flag = (/** @type {string} */ name, /** @type {string} */ key) => gm.evaluate(([id, n, k]) => /** @type {any} */ (game).actors.get(id).items.getName(n).getFlag("sots-extras", k), /** @type {const} */ ([ids.actors.hero, name, key]));
+  // an Undo puts back a thing never used as it was: with no count at all
+  const flag = (/** @type {string} */ name, /** @type {string} */ key) => gm.evaluate(([id, n, k]) => /** @type {any} */ (game).actors.get(id).items.getName(n).getFlag("sots-extras", k) ?? (k === "used" ? 0 : undefined), /** @type {const} */ ([ids.actors.hero, name, key]));
   return {
     roll,
     flag,
@@ -259,7 +260,7 @@ test("what a weapon's tags do on its card", { tag: ["@core.88.10", "@core.147.17
     // Undo puts the tokens back and uses the spade up again
     await gm.locator("#sidebar .chat-message").last().getByRole("button", { name: "Undo" }).click();
     await expect.poll(jar).toBe(5);
-    expect(await flag("Loud spade", "used")).toBe(1);
+    await expect.poll(() => flag("Loud spade", "used")).toBe(1);
 
     // Health given is Health taken, past any Armor
     await swing("Thirsty spade");

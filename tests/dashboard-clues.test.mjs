@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coreOwed, finders, foundBy, freeLeads, gapsOf, heroOffers, linkNames, lookWith, reachable, settled, tries, visibleClues } from "../scripts/dashboard/clue-state.mjs";
+import { coreOwed, finders, foundBy, freeLeads, gapsOf, heroOffers, answerAfter, keptBack, linkNames, lookWith, reachable, settled, tries, visibleClues } from "../scripts/dashboard/clue-state.mjs";
 import { playersLines, writtenLeads } from "../scripts/dashboard/clue-flow.mjs";
 
 /** @param {Partial<import("../scripts/importer/clues.mjs").Clue & {unlinked: string[]}>} c */
@@ -12,6 +12,21 @@ const HEROES = [
 ];
 /** @type {Record<string, string>} */
 const NAMES = { charm: "Charm", taunt: "Taunt", luck: "Luck" };
+
+void test("a clue's own answer goes from the table's, through the other and the same one for good, back to the table's", { tags: ["@antagonist.kept-clues.9"] }, () => {
+  for (const table of [true, false]) {
+    const first = answerAfter(null, table);
+    const second = answerAfter(first, table);
+    assert.deepEqual([first, second, answerAfter(second, table)], [!table, table, null]);
+  }
+});
+
+void test("a clue kept back stays so once the last hero who held it is gone", { tags: ["@antagonist.kept-clues.18"] }, () => {
+  assert.equal(keptBack([], [], { kept: true }), true);
+  assert.equal(keptBack([], [], {}), false);
+  assert.equal(keptBack([], ["a"], {}), true);
+  assert.deepEqual([[true, true], [true, false]].map((copies) => keptBack(copies, ["a"], { kept: true })), [true, false]);
+});
 
 void test("a follow-up shows once its clue is found", () => {
   const section = { title: "", clues: [clue({ id: "1" }), clue({ id: "2", after: "1" })] };

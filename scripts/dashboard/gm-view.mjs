@@ -369,9 +369,15 @@ function insteadOf(/** @type {Table} */ f, /** @type {any} */ c) {
   const same = c.id in known && !(c.id in found) ? [...all.values()].find((x) => factOf(x) === factOf(c) && x.id in found) : null;
   if (same) return t("RowSame", { name: rowName(same) });
   const name = c.id in found ? founderNames(f, c) : "";
-  if (name) return t(allKept(held.get(String(c.uuid)) ?? [], c.meant) ? "FoundKept" : "FoundBy", { name });
+  if (name) return t(allKept(held.get(String(c.uuid)) ?? [], c.meant, found[c.id]) ? "FoundKept" : "FoundBy", { name });
   if (isAdrift(c)) return t("Gap.adrift");
   return isOpen(c, known) ? "" : t("RowWaits", { names: openerRule(c, all) });
+}
+
+/** What a state's button says: taking a clue back names everyone it is taken from, where several hold it. */
+function stateSays(/** @type {Table} */ f, /** @type {any} */ c, /** @type {string} */ key) {
+  const several = key === "none" && c.id in f.progress.found && foundersOf(f, c).length > 1;
+  return several ? t("TakeAll", { names: founderNames(f, c) }) : t(`State.${key}`);
 }
 
 /** One clue as a row of the drawer: its name, how far the table is with it, and who can find it or what it waits for. */
@@ -391,7 +397,7 @@ function clueRow(/** @type {Table} */ f, /** @type {any} */ c) {
     name: rowName(c),
     core: c.core,
     state,
-    states: STATES.map(([key, icon]) => ({ key, icon, label: t(`State.${key}`), on: key === state, off: key === "clue" && !learn })),
+    states: STATES.map(([key, icon]) => ({ key, icon, label: stateSays(f, c, key), on: key === state, off: key === "clue" && !learn })),
     gated: !isOpen(c, known),
     dim: lookers.length > 0 && who.every((h) => !lookers.some((x) => x.id === h.id)),
     sub: instead || says,

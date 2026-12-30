@@ -24,7 +24,7 @@ const SCENES = [
   ] },
 ];
 
-test("a clue is its finder's until it is shown", async ({ gm, player }) => {
+test("a clue is its finder's until it is shown", { tag: ["@antagonist.kept-clues.5", "@antagonist.kept-clues.17"] }, async ({ gm, player }) => {
   const was = await gm.evaluate(() => {
     const g = /** @type {any} */ (game);
     return { stage: g.settings.get("sots-extras", "stage"), board: g.settings.get("sots-extras", "board"), active: g.scenes.active?.id };
@@ -154,12 +154,38 @@ test("a clue is its finder's until it is shown", async ({ gm, player }) => {
     await row("deck").locator('[data-state="clue"]').click();
     await expect(row("deck")).toContainText(OTHER);
 
-    // the clue manager's choice for one clue
+    await expect(row("deck").locator('[data-state="none"]')).toHaveAttribute("aria-label", new RegExp(`${FINDER}.*${OTHER}`, "u"));
+
+    // with nobody looking, the GM is asked who keeps it; asked in vain, it is not found
+    await look(OTHER).click();
+    await row("deck").locator('[data-state="none"]').click();
+    await expect(gm.locator(".sots-clue-looks [aria-pressed=true]")).toHaveCount(0);
+    const asks = gm.locator(".sots-give");
+    await row("deck").locator('[data-state="clue"]').click();
+    await asks.locator("[data-action=close]").first().click();
+    await expect(row("deck").locator('[data-state="clue"]')).toHaveAttribute("aria-pressed", "false");
+    await row("deck").locator('[data-state="clue"]').click();
+    await asks.locator("label", { hasText: FINDER }).locator("input").check();
+    await asks.locator("button[data-action=ok]").click();
+    await expect(row("deck")).toContainText("not shown to the others yet");
+
+    // its finder deleted, it is still nobody else's
+    await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).delete().then(() => undefined), FINDER);
+    await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).actors.getName("sots-extras kept finder") ?? null)).toBeNull();
+    await expect(card(player, "Made-up deck answer.")).toHaveCount(0);
+    expect(await player.evaluate(() => JSON.stringify(/** @type {any} */ (game).settings.get("sots-extras", "board")))).not.toContain("deck answer");
+
+    // the clue manager's choice for one clue: the other way, that way for good, and back to the board's switch
     await gm.locator("[data-action=manage]").first().click();
     const once = gm.locator(".sots-manage-see[data-field=showFound]");
     await expect(once).toHaveCount(4);
     await expect(gm.locator(".sots-manage-see[data-field=showFound][aria-pressed=true]")).toHaveCount(1);
     await gm.screenshot({ path: `${SHOTS}/kept-manager.png` });
+    const own = () => gm.evaluate(() => /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.system.key === "deck" && i.system.lead === "A made-up LATER lead.").system.showFound);
+    for (const says of [true, false, null]) {
+      await gm.locator("tr", { hasText: "Made-up deck answer." }).locator("[data-field=showFound]").click();
+      await expect.poll(own).toBe(says);
+    }
   } finally {
     await clearMade(gm, NAME, FINDER);
     await clearMade(gm, NAME, OTHER);

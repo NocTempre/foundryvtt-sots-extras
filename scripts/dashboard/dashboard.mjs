@@ -1111,6 +1111,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     if (found) await this.#reveal(id, finders);
     else await this.#takeBack(id);
     const now = progressOf(key);
+    // the GM named nobody to keep it
+    if (found && !(id in now.found)) return;
     const kept = { ...now.led };
     if (led) kept[id] = true;
     // a lead the table has stays theirs while the clue is kept back from them
@@ -1142,7 +1144,12 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     // a hero who finds a clue holds a copy of its world Clue, which marks it found here too
     const finders = by.map(actorWith).filter(Boolean);
     const world = this.#worldClue(clue, journal);
-    const { giveClue } = await import("../adventure/found.mjs");
+    const { giveClue, giveDialog, keepsBack } = await import("../adventure/found.mjs");
+    // a clue to keep needs someone to keep it
+    if (world && !finders.length && keepsBack(world)) {
+      await giveDialog(world);
+      return;
+    }
     if (world && finders.length && (await giveClue(world, finders)).length) return;
     await this.#mark(clue, by.length ? { by: by[0] } : {}, journal);
   }

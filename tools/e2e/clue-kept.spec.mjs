@@ -170,6 +170,8 @@ test("a clue is its finder's until it is shown", async ({ gm, player }) => {
     const asks = gm.locator(".sots-give");
     await row("deck").locator('[data-state="clue"]').click();
     await asks.locator(".window-header [data-action=close]").click();
+    // closed, it fades out first
+    await expect(asks).toHaveCount(0);
     await expect(row("deck").locator('[data-state="clue"]')).toHaveAttribute("aria-pressed", "false");
     await row("deck").locator('[data-state="clue"]').click();
     await asks.locator("label", { hasText: FINDER }).locator("input").check();

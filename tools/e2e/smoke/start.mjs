@@ -6,7 +6,11 @@ export const OUT = "aia-tmp/smoke";
 
 /** Runs once, before the first test. */
 export default function start() {
-  if (!process.argv.some((a) => /^(?:-g|--grep(?:=.*)?)$/u.test(a))) fs.rmSync(OUT, { recursive: true, force: true });
+  const isWhole = !process.argv.some((a) => /^(?:-g|--grep(?:=.*)?)$/u.test(a));
+  if (isWhole) {
+    fs.rmSync(OUT, { recursive: true, force: true });
+    process.env.SMOKE_WHOLE = "1";
+  }
   // tells this run's windows from those of an earlier one, maybe of another build
   process.env.SMOKE_FROM = new Date().toISOString();
   fs.mkdirSync(OUT, { recursive: true });

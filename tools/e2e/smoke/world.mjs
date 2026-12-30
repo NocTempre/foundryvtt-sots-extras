@@ -28,14 +28,14 @@ async function putBack(was) {
   const g = /** @type {any} */ (game);
   const { deepClone, equals } = /** @type {any} */ (foundry).utils;
   /**
-   * Without what the server writes itself, and whatever order documents within one stand in: one made again comes last.
+   * Without what Foundry stamps itself, and whatever order documents within one stand in: one made again comes last.
    * @param {any} x
    * @returns {any}
    */
   const plain = (x) => {
     if (Array.isArray(x)) return x.map(plain).sort((a, b) => String(a?._id ?? "").localeCompare(String(b?._id ?? "")));
     if (typeof x !== "object" || x === null) return x;
-    return Object.fromEntries(Object.entries(x).filter(([k]) => k !== "_stats").map(([k, v]) => [k, plain(v)]));
+    return Object.fromEntries(Object.entries(x).filter(([k]) => k !== "_stats").map(([k, v]) => [k, k === "fog" ? { ...v, reset: null } : plain(v)]));
   };
   const same = (/** @type {any} */ a, /** @type {any} */ b) => equals(plain(a), plain(b));
   let changed = false;
@@ -89,6 +89,22 @@ async function putBack(was) {
 }
 
 /**
+ * Stops an import that is under way, and waits for its last entry: a world emptied beneath it breaks it.
+ * @param {Page} gm
+ */
+export async function stopImport(gm) {
+  await gm.evaluate(async () => {
+    const { running, stopRun } = await import(new URL("/modules/sots-extras/scripts/importer/import-run.mjs", location.href).href);
+    if (running()) stopRun();
+    for (let i = 0; i < 600 && running(); i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
+  });
+}
+
+/**
  * Keeps the world as it is now.
  * @param {Page} gm
  * @param {Page} player
@@ -97,6 +113,7 @@ async function putBack(was) {
 export async function keepWorld(gm, player) {
   const [all, own] = [await read(gm), await read(player)];
   return async () => {
+    await stopImport(gm);
     const { changed, left, at } = await gm.evaluate(putBack, all);
     const theirs = await player.evaluate(putBack, own);
     // what the GM put back reaches the player a moment later

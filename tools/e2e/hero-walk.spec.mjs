@@ -18,7 +18,8 @@ const RULES = {
   thresholdRank: 7, thresholdHigh: 6, thresholdLow: 5,
   tables: {
     buildPoints: [{ players: "3", points: 4 }],
-    languages: [{ name: "Example cant" }, { name: "Old hymns", ranks: 2, ability: "Forgotten Lore", ally: "Lamp Wardens" }],
+    heroBoxes: Array.from({ length: 21 }, (_, i) => ({ text: `Made-up words for part ${i + 1}.` })),
+    languages: [{ name: "Example cant", text: "Made-up words for a cant." }, { name: "Old hymns", ranks: 2, ability: "Forgotten Lore", ally: "Lamp Wardens" }],
     sorcerySources: [{ name: "A made-up well" }],
     heroSteps: STEPS.flatMap((check, i) => [{ step: `${i + 1}.`, text: `Made-up words for the ${i + 1}. step (${check}), long enough to run past the end of one line.`, check }, ...(i ? [] : [{ step: "a.", text: "A made-up line under the first." }])]),
     heroTemplates: [{ name: "Lamplighter", told: "Keeps the wicks trimmed.", tracks: "Health 8, Morale 4", allies: "Ally: Lamp Wardens 2, Enemy: Moths 1", abilities: "Social Abilities: Charm 2\nGeneral Abilities: Athletics 4" }],
@@ -80,6 +81,8 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
   const walk = player.locator("#sots-extras-reference-heroSteps");
   const here = walk.locator("tr.is-here");
   const mark = (/** @type {number} */ n) => walk.locator(`tr[data-step="${n}"] .sots-walk-mark [data-state]`);
+  // whatever the open step names, and says nothing of on hover
+  const bare = () => here.locator(".sots-walk-in").evaluateAll((all) => all.flatMap((el) => [...el.querySelectorAll(".sots-walk-pick > span, .sots-walk-pick select, .sots-walk-fields :is(h4, label), .sots-build-line, .sots-walk-gives li")]).filter((el) => !el.getAttribute("data-tooltip-html")).map((el) => el.outerHTML.slice(0, 120)));
   const state = (/** @type {number} */ n, /** @type {string} */ says) => expect(mark(n)).toHaveAttribute("data-state", says);
   const to = async (/** @type {number} */ n) => {
     if (await here.getAttribute("data-step") !== String(n)) await walk.locator(`tr[data-step="${n}"] .sots-walk-line`).click();
@@ -182,6 +185,7 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
     for (const [i, check] of STEPS.entries()) {
       await to(i + 1);
       await expect(sheet.locator(".sots-walk-here").first(), check).toBeVisible();
+      expect(await bare(), check).toEqual([]);
     }
     // on the last step Done names the steps to finish first, and goes to one
     await expect(walk.locator("[aria-label=Next]")).toBeDisabled();
@@ -213,7 +217,12 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
     await expect(here.locator("[data-line=languages]")).toContainText("0 / 1");
     await rank({ "Forgotten Lore": 1 });
     await expect(here.locator("[data-line=languages]")).toContainText("0 / 3");
-    await here.locator('[name="language.new"]').selectOption({ label: "Example cant" });
+    // each choice says what it is while the mouse is on it, before it is picked
+    await here.locator('[name="language.new"]').click();
+    await here.locator('[name="language.new"] option', { hasText: "Example cant" }).hover();
+    await expect(player.locator("#tooltip.sots-note-tip")).toHaveText("Made-up words for a cant.");
+    await player.screenshot({ path: `${SHOTS}/3-choice.png` });
+    await here.locator('[name="language.new"] option', { hasText: "Example cant" }).click();
     await expect.poll(async () => (await of(made.hero)).languages).toEqual(["Example cant"]);
     await here.locator('[name="language.new"]').selectOption({ label: "Custom" });
     await here.locator('[name="language.new.own"]').fill("Hill talk");
@@ -221,7 +230,7 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
     await expect.poll(async () => (await of(made.hero)).languages).toEqual(["Example cant", "Hill talk"]);
     await player.screenshot({ path: `${SHOTS}/3-investigative.png` });
     // the last by hand on the sheet, which counts them too
-    await sheet.locator(".sots-tabs [data-tab=inventory]").click();
+    await sheet.locator(".sots-tabs [data-tab=abilities]").click();
     await sheet.locator("[data-action=addEntry][data-list=languages]").click();
     await sheet.locator("[data-list-name=languages] [data-entry]").nth(2).locator("input").fill("River signs");
     await sheet.locator("[data-list-name=languages] [data-entry]").nth(2).locator("input").press("Tab");
@@ -324,6 +333,7 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
     await here.locator("[name=learned]").selectOption({ label: "A made-up well" });
     await expect.poll(async () => (await of(made.hero)).learned).toBe("A made-up well");
     await state(8, "done");
+    expect(await bare()).toEqual([]);
     await player.screenshot({ path: `${SHOTS}/8-sorcery.png` });
 
     // a template fills in what it has and goes on to the first step still open

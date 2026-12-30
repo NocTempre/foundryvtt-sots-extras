@@ -1,0 +1,1 @@
+- "Edit the sheet" now sets how many best things in life a hero has, as it sets the most ranks of an Investigative ability.

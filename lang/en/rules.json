@@ -67,6 +67,7 @@
         "advance": "Advancement",
         "ready": "Ready-made",
         "languages": "Languages",
+        "boxes": "Parts of a hero",
         "general": "General",
         "spend": "Spends",
         "groups": "Groups",
@@ -187,7 +188,7 @@
         "addedGeneral": "General build points more for that many added General abilities",
         "investigativeCap": "The most ranks in an Investigative ability without the GM's approval",
         "buildSpheres": "Sorcerous Spheres a new hero has for each rank of Corruption, or of the ability in its place",
-        "buildDrives": "Best things in life a new hero names",
+        "buildDrives": "Best things in life a hero has, unless the hero's own sheet says another number",
         "buildGear": "Iconic items a new hero starts with, at least",
         "buildGrit": "Grit a new hero starts with",
         "buildWealth": "Wealth a new hero starts with",
@@ -483,7 +484,8 @@
           "name": "Name",
           "ranks": "Ranks it takes",
           "ability": "Ranks in this ability count",
-          "ally": "Ranks in this Ally count"
+          "ally": "Ranks in this Ally count",
+          "text": "What it is, shown on hover"
         },
         "chaseAbilities": {
           "Title": "Abilities a chase offers first",
@@ -492,7 +494,8 @@
         },
         "sorcerySources": {
           "Title": "How a hero may have learned sorcery",
-          "name": "Name"
+          "name": "Name",
+          "text": "What it is, shown on hover"
         },
         "heroSteps": {
           "Title": "Making a hero, step by step",
@@ -553,6 +556,31 @@
             "asks": "What it asks",
             "who": "Who tells it"
           }
+        },
+        "heroBoxes": {
+          "Title": "What each part of a hero is, shown on hover",
+          "text": "The book’s words",
+          "Row0": "Profession",
+          "Row1": "Ancestry",
+          "Row2": "Templates",
+          "Row3": "Adjectives",
+          "Row4": "Best in life",
+          "Row5": "Investigative abilities",
+          "Row6": "Younger and older heroes",
+          "Row7": "Languages",
+          "Row8": "Allegiances",
+          "Row9": "General abilities",
+          "Row10": "Health and Morale",
+          "Row11": "Thresholds",
+          "Row12": "Grit",
+          "Row13": "What Sorcery hurts",
+          "Row14": "How sorcery was learned",
+          "Row15": "Sorcerous Spheres",
+          "Row16": "Gear",
+          "Row17": "Iconic gear",
+          "Row18": "Wealth",
+          "Row19": "Lifestyle",
+          "Row20": "Name"
         },
         "chaseRules": {
           "Title": "What the books say of each chase rule, shown on hover",

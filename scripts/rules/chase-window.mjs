@@ -10,7 +10,7 @@ import { KeepsTyping } from "../sheet/writes.mjs";
 import { boardOf, gm, mayRegroup, MORE, NOTHING, RULE, titleOf } from "./chase-draw.mjs";
 import { madeSet, roundSet, unspent, upSet, whySet } from "./chase-edit.mjs";
 import { openFight } from "./chase-fight.mjs";
-import { alone, bothSides, byHand, contestFrom, dropped, ended, goesNow, isIn, leadSet, litOr, oneMore, ruled, scattered, started, stays, tidied, typedIn } from "./chase-math.mjs";
+import { alone, bothSides, byHand, contestFrom, dropped, ended, goesNow, isIn, leadSet, litOr, oneMore, ruled, scattered, sided, started, stays, tidied, typedIn } from "./chase-math.mjs";
 import { VEHICLE, actorOf, fromBeat, onTheirOwn, people, pointsOf, synced, toBeat, usualOf } from "./chase-people.mjs";
 import { mayStand, missingOf, moved, valuesFrom } from "./chase-rules.mjs";
 import { turnOf } from "./chase-turn.mjs";
@@ -60,6 +60,7 @@ const TYPED = /** @type {Partial<Record<string, (c: Contest, typed: {id: string,
     const r = /** @type {Row} */ (c.rows.find((x) => x.id === id));
     return rowSet(c, id, { give: costOf(Math.max(0, int(value) - pointsOf(r).all), malusOf(actorOf(r))?.value ?? 0) });
   },
+  sides: (c, { value }) => sided(c, value === "one"),
   mod: (c, { value }) => rowSet(c, c.up, { mod: int(value) }),
   lead: (c, { id, value }) => leadSet(c, id, int(value)),
   round: (c, { value }) => roundSet(c, int(value)),
@@ -420,7 +421,7 @@ export class PursuitApp extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   /** @this {PursuitApp} */
   static async #onBegin() {
     const d = this.draft;
-    if (!d || !gm() || missingOf(d.rules, d.rows, d.kind)) return;
+    if (!d || !gm() || missingOf(d.rules, d.rows, d)) return;
     this.draft = null;
     // whoever is up tests there
     this.changeTab("who", "primary");

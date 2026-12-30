@@ -2,5 +2,5 @@
 export default {
   id: "sorcerySources",
   page: "SotS p. 102",
-  columns: ["name:string"],
+  columns: ["name:string", "text:text"],
 };

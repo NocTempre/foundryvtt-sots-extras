@@ -8,7 +8,7 @@
  * vehicle tests for itself and for all aboard, who pay nothing.
  * Pure, so the unit tests check it without Foundry.
  */
-import { SIDES, endsAlone, joinOf, otherSide, ruleFor, ruleIn, ruleSet, rulesFrom, waysOf } from "./chase-rules.mjs";
+import { SIDES, endsAlone, forOne, joinOf, lends, needsTwo, otherSide, ruleFor, ruleIn, ruleSet, rulesFrom, waysOf } from "./chase-rules.mjs";
 import { int } from "../numbers.mjs";
 
 /** @typedef {import("./chase-rules.mjs").Side} Side */
@@ -26,16 +26,17 @@ import { int } from "../numbers.mjs";
 /** @typedef {{key: string, data: Record<string, string|number>}} Said a line to show, by its key in the lang file */
 /** @typedef {{what: "stay", id: string}|{what: "scatter"}|{what: "fight"}} Ask what the GM has to say before it goes on */
 /** @typedef {import("./chase-rules.mjs").Kind} Kind */
+/** @typedef {{rules: Rule[], rows: Pick<Row, "id"|"side"|"skull">[]}} Two how two sides stood when the setup was turned to one */
 /**
- * @typedef {{kind: Kind, round: number, rules: Rule[], both: boolean, from: number, up: string|null, begun: boolean, more: number, acts: Act[], used: Record<string, string>, ask: Ask|null, fight: ""|Side|"none", choices: Record<string, string>, said: Said[], rows: Row[], over: string[]|null, made: Record<Side, number>, dry: Side[], open: boolean, led: boolean}} Contest
- * round: 0 while it is set up; both: whether it began with someone on each side, so that a side wins once nobody is left on the other; from: the round leads count from;
+ * @typedef {{kind: Kind, one: boolean, two: Two|null, round: number, rules: Rule[], both: boolean, from: number, up: string|null, begun: boolean, more: number, acts: Act[], used: Record<string, string>, ask: Ask|null, fight: ""|Side|"none", choices: Record<string, string>, said: Said[], rows: Row[], over: string[]|null, made: Record<Side, number>, dry: Side[], open: boolean, led: boolean}} Contest
+ * one: whether it is set up with everyone on one side, "b"; two: what it goes back to when it is turned to two again; round: 0 while it is set up; both: whether it began with someone on each side, so that a side wins once nobody is left on the other; from: the round leads count from;
  * more: other things done with no card; used: each side's Investigative point this round; fight: who won, where it ended in one;
  * choices: what each of the losers does, by row; over: the winners; made: the tests each side made; dry: whose points were gone after the last;
  * open: the GM has the pen on (chase-edit.mjs), and nothing goes on or ends until it is off; led: whether leads counted when the pen went on
  */
 
 /** @type {Omit<Contest, "rows">} */
-const BLANK = { kind: "chase", round: 0, rules: [], both: false, from: 1, up: null, begun: false, more: 0, acts: [], used: {}, ask: null, fight: "", choices: {}, said: [], over: null, made: { a: 0, b: 0 }, dry: [], open: false, led: false };
+const BLANK = { kind: "chase", one: false, two: null, round: 0, rules: [], both: false, from: 1, up: null, begun: false, more: 0, acts: [], used: {}, ask: null, fight: "", choices: {}, said: [], over: null, made: { a: 0, b: 0 }, dry: [], open: false, led: false };
 
 /** @type {Row} */
 const PERSON = { id: "", name: "", uuid: "", foe: false, side: "", key: "", ability: "", rank: null, difficulty: null, ride: "", aboard: "", lit: false, sail: false, skull: false, bolt: false, next: 0, own: 0, mod: 0, done: false, last: null, test: "", hist: {}, out: null };
@@ -73,6 +74,40 @@ export const isIn = (/** @type {Row} */ r) => Boolean(r.side) && !r.out;
 
 /** Whether each side has someone in it. */
 export const bothSides = (/** @type {{rows: Row[]}} */ { rows }) => SIDES.every((side) => rows.some((r) => isIn(r) && r.side === side));
+
+/** Whether it has one side alone: as it is set up, or as it began. */
+export const isOne = (/** @type {Contest} */ c) => c.kind === "chase" && (c.round ? !c.both : c.one);
+
+/** Everyone together on one side, and how the two stood kept beside it. */
+const toOne = (/** @type {Contest} */ c) => ({
+  ...c, one: true, two: { rules: c.rules, rows: c.rows.map(({ id, side, skull }) => ({ id, side, skull })) }, rules: forOne(c.rules),
+  rows: c.rows.map((r) => (r.side ? { ...r, side: /** @type {const} */ ("b"), skull: false } : r)),
+});
+
+/** Two sides as they stood. Whoever had none then waits outside: nobody's side is guessed. */
+function toTwo(/** @type {Contest} */ c) {
+  const had = c.two?.rules ?? [];
+  // of the rules that held for everyone, one taken out since is gone, and what was typed over holds
+  const stay = had.filter((x) => needsTwo(x) || ruleIn(c.rules, x.rule, "all")).map((x) => (!needsTwo(x) && lends(had, x.rule) === x ? { ...x, ...ruleIn(c.rules, x.rule, "all"), on: x.on } : x));
+  return {
+    ...c, one: false, two: null, rules: [...stay, ...c.rules.filter((x) => !had.some((y) => y.rule === x.rule))],
+    rows: c.rows.map((r) => {
+      const was = r.side ? c.two?.rows.find((x) => x.id === r.id) : null;
+      return { ...r, side: was?.side ?? /** @type {const} */ (""), skull: was?.skull ?? false };
+    }),
+  };
+}
+
+/**
+ * Set up for everyone on one side, as in a race, or for two sides again.
+ * @param {Contest} c
+ * @param {boolean} one
+ * @returns {Contest}
+ */
+export function sided(c, one) {
+  if (c.round || c.kind === "contest" || c.one === one) return c;
+  return one ? toOne(c) : toTwo(c);
+}
 
 /** Whether a contest has a side nobody was ever put on: that is no win for the other. */
 export const isShort = (/** @type {Contest} */ c) => c.kind === "contest" && !SIDES.every((side) => c.rows.some((r) => r.side === side));
@@ -196,7 +231,7 @@ const begin = (c) => turn(c, inOrder(c)[0]?.id ?? null);
 export const isFresh = (/** @type {Contest} */ c) => !c.over && !c.ask && !c.begun && Boolean(c.up) && !otherActs(c);
 
 /** Its first turn. */
-export const started = (/** @type {Contest} */ c) => begin({ ...c, both: bothSides(c), round: 1, from: 1 });
+export const started = (/** @type {Contest} */ c) => begin({ ...c, two: null, both: bothSides(c), round: 1, from: 1 });
 
 /** Someone is out of it who was marked to be defeated. */
 const isDown = (/** @type {Row} */ r) => r.skull && Boolean(r.out);

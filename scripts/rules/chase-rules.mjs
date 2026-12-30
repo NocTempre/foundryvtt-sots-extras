@@ -15,16 +15,16 @@
 
 /**
  * Every rule, in the order the boxes and the bucket list them.
- * win: a way to win; only: the one box it may stand in; plain: whether a contest has it too; fields: what it has to say.
- * @type {Record<RuleId, {win?: boolean, only?: Zone, plain?: boolean, fields: Field[]}>}
+ * win: a way to win; only: the one box it may stand in; plain: whether a contest has it too; two: whether it needs another side; fields: what it has to say.
+ * @type {Record<RuleId, {win?: boolean, only?: Zone, plain?: boolean, two?: boolean, fields: Field[]}>}
  */
 export const RULES = {
   lead: { win: true, fields: ["n"] },
-  pool: { win: true, fields: [] },
-  foe: { win: true, fields: ["n"] },
+  pool: { win: true, two: true, fields: [] },
+  foe: { win: true, two: true, fields: ["n"] },
   rounds: { only: "all", fields: ["n"] },
   fail: { plain: true, fields: [] },
-  beat: { fields: ["n"] },
+  beat: { two: true, fields: ["n"] },
   key: { plain: true, fields: ["key"] },
   diff: { plain: true, fields: ["n"] },
   act: { fields: ["of", "n"] },
@@ -65,11 +65,20 @@ export const mayStand = (/** @type {RuleId} */ rule, /** @type {string} */ zone)
 /** The rule in one box alone, or none. */
 export const ruleIn = (/** @type {Rule[]} */ rules, /** @type {string} */ rule, /** @type {string} */ zone) => rules.find((x) => x.rule === rule && x.on === zone) ?? null;
 
+/** Whether a rule means nothing without another side. */
+export const needsTwo = (/** @type {Rule} */ x) => Boolean(RULES[x.rule].two);
+
+/** The one of a rule that holds for everyone once they are on one side: Everyone's, else the first side's that has it. */
+export const lends = (/** @type {Rule[]} */ rules, /** @type {RuleId} */ rule) => ruleIn(rules, rule, "all") ?? ruleIn(rules, rule, "b") ?? ruleIn(rules, rule, "a");
+
+/** The rules of two sides, for everyone on one: those that need another side are gone, and the rest hold for all. */
+export const forOne = (/** @type {Rule[]} */ rules) => /** @type {Rule[]} */ (rules.filter((x) => !needsTwo(x) && lends(rules, x.rule) === x).map((x) => ({ ...x, on: "all" })));
+
 /** The rule as it holds for a side, from Everyone or from its own box, or none. */
 export const ruleFor = (/** @type {Rule[]} */ rules, /** @type {RuleId} */ rule, /** @type {string} */ side) => (side ? (ruleIn(rules, rule, "all") ?? ruleIn(rules, rule, side)) : null);
 
-/** The rules still in the bucket: those with a box left to go in. */
-export const inBucket = (/** @type {Rule[]} */ rules, /** @type {Kind} */ kind = "chase") => RULE_IDS.filter((x) => (kind === "chase" || RULES[x].plain) && !ruleIn(rules, x, "all") && (RULES[x].only || !SIDES.every((side) => ruleIn(rules, x, side))));
+/** The rules still in the bucket: those with a box left to go in; one: whether everyone is on one side. */
+export const inBucket = (/** @type {Rule[]} */ rules, /** @type {Kind} */ kind = "chase", one = false) => RULE_IDS.filter((x) => (kind === "chase" || RULES[x].plain) && !(one && RULES[x].two) && !ruleIn(rules, x, "all") && (RULES[x].only || !SIDES.every((side) => ruleIn(rules, x, side))));
 
 /**
  * Puts a rule in a box, or back in the bucket.
@@ -163,26 +172,22 @@ export function waysOf(rules, side, both) {
  * What still has to be said before it can start, or nothing.
  * @param {Rule[]} rules
  * @param {{side: Box, skull: boolean, difficulty: number|null, ride: string, aboard: string}[]} rows
- * @param {Kind} [kind] a contest needs someone on each side
+ * @param {{kind?: Kind, one?: boolean}} [of] one: everyone is on one side, as in a race
  * @returns {Missing|null}
  */
-export function missingOf(rules, rows, kind = "chase") {
+export function missingOf(rules, rows, { kind = "chase", one = false } = {}) {
   const on = (/** @type {Side} */ side) => rows.filter((r) => r.side === side);
   const both = SIDES.every((side) => on(side).length);
   if (!SIDES.some((side) => on(side).length)) return { key: "someone", box: "", tab: "who" };
   const bare = SIDES.find((side) => !on(side).length);
-  if (bare && kind === "contest") return { key: "side", box: bare, tab: "who" };
+  if (bare && !one) return { key: "side", box: bare, tab: "who" };
   for (const x of rules) if (RULES[x.rule].fields.some((f) => x[f] === null || x[f] === "")) return { key: "empty", box: x.on, tab: "rules" };
   for (const side of SIDES) if (on(side).some((r) => !r.ride && !r.aboard && r.difficulty === null)) return { key: "empty", box: side, tab: "who" };
   for (const x of rules.filter((r) => r.rule === "foe")) {
     const marked = (x.on === "all" ? SIDES : [otherSide(x.on)]).some((side) => on(side).some((r) => r.skull));
     if (!marked) return { key: "skull", box: x.on, tab: "who" };
   }
-  if (endsAlone(rules, both)) return null;
-  for (const side of SIDES) {
-    // nobody of the other side is ever out where nothing puts them out
-    const drops = both && (ruleFor(rules, "fail", otherSide(side)) ?? ruleFor(rules, "beat", otherSide(side)));
-    if (on(side).length && !drops && !["lead", "pool", "foe"].some((x) => ruleFor(rules, /** @type {RuleId} */ (x), side))) return { key: "win", box: side, tab: "rules" };
-  }
-  return null;
+  // of two sides one wins once nobody is left on the other, by a rule or by the GM's word (SotS p. 59); a contest is nothing but who fails first
+  const ends = kind === "contest" ? SIDES.every((side) => ruleFor(rules, "fail", side)) : both || endsAlone(rules, both) || ruleIn(rules, "lead", "all");
+  return ends ? null : { key: "win", box: "", tab: "rules" };
 }

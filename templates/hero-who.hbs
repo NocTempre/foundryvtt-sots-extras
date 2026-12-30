@@ -64,6 +64,11 @@
     <div class="sots-wordmark" aria-hidden="true"><span>Swords</span><span class="small">of the</span><span>Serpentine</span></div>
     <div class="sots-box sots-best">
       <h3 class="sots-boxtitle">{{{sheet.bestHint}}}<span>What is Best in Life?</span></h3>
+      {{#if mode.sheet}}
+      <label class="sots-cap">{{localize "SOTS-EXTRAS.Sheet.Edit.AtMost"}} <input type="number" min="0" data-list="bestMost" value="{{sheet.bestMost}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Edit.BestMost'}}"></label>
+      {{else if sheet.bestOver}}
+      <em class="sots-over">{{localize "SOTS-EXTRAS.Sheet.Edit.Over" n=sheet.bestMost}}</em>
+      {{/if}}
       <div class="sots-list" data-list-name="best" data-endless>
       {{#each sheet.best}}
       <div class="sots-best-line" data-entry="{{id}}">

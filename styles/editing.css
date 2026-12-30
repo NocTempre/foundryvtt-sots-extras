@@ -28,6 +28,12 @@
   text-align: center;
 }
 
+.sots-extras .sots-best > .sots-cap {
+  justify-content: center;
+  margin-bottom: var(--sots-extras-space-6);
+  padding-right: 0;
+}
+
 .sots-extras .sots-xy:has(> .sots-over) {
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -37,6 +43,10 @@
   flex-basis: 100%;
   font-size: var(--sots-extras-text-12);
   text-align: right;
+}
+
+.sots-extras .sots-best > .sots-over {
+  flex: none;
 }
 
 /* locked, or one kind of editing on a hero sheet: what the other sets up, adds to, takes from or reorders is away */

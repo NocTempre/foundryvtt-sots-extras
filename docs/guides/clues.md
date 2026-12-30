@@ -91,7 +91,7 @@ A clue then stays on its finders' board and the GM's until one of them shows it;
 players' windows, not from someone who digs in Foundry's data.
 
 1. Open the **Stage Manager** scene controls. Press the **Clue board** tool.
-2. Press **Finders show their own clues**. Press the **Clues** tool.
+2. Press **Finders show their own clues**. Press the **Stage** tool.
 3. Press **Example hero**. Press **Clue found** on **Example porter**. You see **not shown to the others yet**.
 4. Press the **Clue board** tool. Press **Show everyone**.
 

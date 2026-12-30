@@ -1090,7 +1090,26 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   static async #onState(_event, target) {
     const id = String(target.closest("[data-clue]")?.getAttribute("data-clue"));
     const state = /** @type {import("./clue-flow.mjs").State} */ (target.dataset.state);
-    await this.#inTurn(() => this.#setState(id, state));
+    if (!(await this.#askedWho(id, state))) await this.#inTurn(() => this.#setState(id, state));
+  }
+
+  /**
+   * A clue to keep needs someone to keep it: marked found with nobody looking, the GM is asked who finds it.
+   * Asked out of turn, so that nobody's finds wait for the answer.
+   * @param {string} id
+   * @param {import("./clue-flow.mjs").State} state
+   * @returns {Promise<boolean>} whether the GM was asked
+   */
+  async #askedWho(id, state) {
+    await this.#finds.catch(() => undefined);
+    const journal = this.#adventure();
+    const clue = journal && cluesIn(scenesOf(journal)).find((c) => c.id === id);
+    if (!clue || !recordFor(clue, state).found || id in progressOf(idOf(journal)).found || this.#findersFor(clue).length) return false;
+    const world = this.#worldClue(id, journal);
+    const { giveDialog, keepsBack } = await import("../adventure/found.mjs");
+    if (!world || !keepsBack(world)) return false;
+    await giveDialog(world);
+    return true;
   }
 
   /**
@@ -1111,8 +1130,6 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     if (found) await this.#reveal(id, finders);
     else await this.#takeBack(id);
     const now = progressOf(key);
-    // the GM named nobody to keep it
-    if (found && !(id in now.found)) return;
     const kept = { ...now.led };
     if (led) kept[id] = true;
     // a lead the table has stays theirs while the clue is kept back from them
@@ -1144,12 +1161,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     // a hero who finds a clue holds a copy of its world Clue, which marks it found here too
     const finders = by.map(actorWith).filter(Boolean);
     const world = this.#worldClue(clue, journal);
-    const { giveClue, giveDialog, keepsBack } = await import("../adventure/found.mjs");
-    // a clue to keep needs someone to keep it
-    if (world && !finders.length && keepsBack(world)) {
-      await giveDialog(world);
-      return;
-    }
+    const { giveClue } = await import("../adventure/found.mjs");
     if (world && finders.length && (await giveClue(world, finders)).length) return;
     await this.#mark(clue, by.length ? { by: by[0] } : {}, journal);
   }

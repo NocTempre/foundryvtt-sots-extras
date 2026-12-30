@@ -6,7 +6,7 @@
  * kept back as well. Everything the spec made is deleted after.
  */
 import { expect, test } from "./fixtures.mjs";
-import { clearMade, makeAdventure } from "./made.mjs";
+import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
 const NAME = "sots-extras kept adventure";
 const FINDER = "sots-extras kept finder";
@@ -46,6 +46,7 @@ test("a clue is its finder's until it is shown", { tag: ["@antagonist.kept-clues
   });
   const row = (/** @type {string} */ key) => gm.locator(`#sots-extras-dashboard [data-clue="${key}"]`);
   const look = (/** @type {string} */ name) => gm.locator(".sots-clue-looks").getByRole("button", { name });
+  let ownParty = () => Promise.resolve();
   try {
     await clearMade(gm, NAME, FINDER);
     await clearMade(gm, NAME, OTHER);
@@ -137,7 +138,8 @@ test("a clue is its finder's until it is shown", { tag: ["@antagonist.kept-clues
     await expect(gm.locator(".sots-board-card.is-kept")).toHaveCount(0);
 
     // Shift picks two heroes, who both find it; the row names them and that it is kept
-    await gm.locator('button.tool[data-tool="clues"]').click();
+    // (a hero without a player is of no party unless one names them; the GM's drawer stands open beside the board by itself)
+    ownParty = await asParty(gm, await gm.evaluate((names) => names.map((name) => String(/** @type {any} */ (game).actors.getName(name).id)), [FINDER, OTHER]));
     await look(FINDER).click();
     await look(OTHER).click({ modifiers: ["Shift"] });
     await expect(gm.locator(".sots-clue-looks [aria-pressed=true]")).toHaveCount(2);
@@ -162,7 +164,7 @@ test("a clue is its finder's until it is shown", { tag: ["@antagonist.kept-clues
     await expect(gm.locator(".sots-clue-looks [aria-pressed=true]")).toHaveCount(0);
     const asks = gm.locator(".sots-give");
     await row("deck").locator('[data-state="clue"]').click();
-    await asks.locator("[data-action=close]").first().click();
+    await asks.locator(".window-header [data-action=close]").click();
     await expect(row("deck").locator('[data-state="clue"]')).toHaveAttribute("aria-pressed", "false");
     await row("deck").locator('[data-state="clue"]').click();
     await asks.locator("label", { hasText: FINDER }).locator("input").check();
@@ -171,7 +173,7 @@ test("a clue is its finder's until it is shown", { tag: ["@antagonist.kept-clues
 
     // its finder deleted, it is still nobody else's
     await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).delete().then(() => undefined), FINDER);
-    await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).actors.getName("sots-extras kept finder") ?? null)).toBeNull();
+    await expect.poll(() => player.evaluate(() => Boolean(/** @type {any} */ (game).actors.getName("sots-extras kept finder")))).toBe(false);
     await expect(card(player, "Made-up deck answer.")).toHaveCount(0);
     expect(await player.evaluate(() => JSON.stringify(/** @type {any} */ (game).settings.get("sots-extras", "board")))).not.toContain("deck answer");
 
@@ -187,6 +189,7 @@ test("a clue is its finder's until it is shown", { tag: ["@antagonist.kept-clues
       await expect.poll(own).toBe(says);
     }
   } finally {
+    await ownParty();
     await clearMade(gm, NAME, FINDER);
     await clearMade(gm, NAME, OTHER);
     await gm.evaluate(async ([w, id]) => {

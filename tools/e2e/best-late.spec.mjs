@@ -144,11 +144,13 @@ test("on a bigger miss a best thing in life stays offered while the others can h
   try {
     await gm.evaluate((r) => /** @type {any} */ (game).settings.set("sots-extras", "rules", r), { ...RULES, generalSpendBonus: 3, attackSpendBonus: 3 });
     await giveBest(gm, hero);
-    await player.evaluate(() => {
-      const ui = /** @type {any} */ (globalThis).ui;
-      ui.sidebar.expand?.();
-      ui.sidebar.changeTab("chat", "primary");
-    });
+    for (const page of [gm, player]) {
+      await page.evaluate(() => {
+        const ui = /** @type {any} */ (globalThis).ui;
+        ui.sidebar.expand?.();
+        ui.sidebar.changeTab("chat", "primary");
+      });
+    }
     const were = await out.count();
 
     // four short: the glass stays lit, the card says what is missing, and nothing is decided yet
@@ -195,6 +197,9 @@ test("on a bigger miss a best thing in life stays offered while the others can h
 
     // a missed attack takes the same help
     await setMorale(3);
+    const showFoes = (/** @type {string} */ to) => gm.evaluate((v) => /** @type {any} */ (game).settings.set("sots-extras", "foeSeen", v), to);
+    await showFoes("tracks");
+    await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "foeSeen"))).toBe("tracks");
     await aimAt(player, ids.tokens.foe);
     await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.update({ "system.resources.morale": { max: 20, value: 20 } }), ids.tokens.foe);
     await player.evaluate(() => /** @type {any} */ (globalThis).Hooks.once("createChatMessage", (/** @type {any} */ m) => {
@@ -204,14 +209,9 @@ test("on a bigger miss a best thing in life stays offered while the others can h
     await player.evaluate(async (id) => (await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href)).rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sway")), hero);
     // a Threshold kept from the players gives nothing away; one they see says how far short it fell
     await expect(card).toContainText("A miss: the others may still help.");
-    const seen = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "foeSeen"));
-    try {
-      await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "foeSeen", "all"));
-      await expect(card).toContainText("Short by 3: +1 for a best thing in life, and 2 more from the others.");
-      await card.screenshot({ path: "aia-tmp/shots/best-late/missed.png" });
-    } finally {
-      await gm.evaluate((was) => /** @type {any} */ (game).settings.set("sots-extras", "foeSeen", was), seen);
-    }
+    await showFoes("all");
+    await expect(card).toContainText("Short by 3: +1 for a best thing in life, and 2 more from the others.");
+    await card.screenshot({ path: "aia-tmp/shots/best-late/missed.png" });
     await card.locator("[data-sots-late-help]").click();
     await expect(card.locator(".is-hit")).toHaveCount(1);
     await expect(card.locator(".sots-card-damage")).toHaveCount(1);
@@ -238,7 +238,11 @@ test("on a bigger miss a best thing in life stays offered while the others can h
     await failBy(4);
     const pressed = await total();
     await expect(last(gm).locator("[data-sots-late-help]")).toHaveCount(1);
-    await Promise.all([card.locator("[data-sots-late-help]").click(), last(gm).locator("[data-sots-late-help]").click()]);
+    // held first: the slower press may land on a button already gone
+    const presses = await Promise.all([card, last(gm)].map((at) => at.locator("[data-sots-late-help]").elementHandle()));
+    await Promise.all(presses.map((button) => button.evaluate((el) => {
+      /** @type {HTMLElement} */ (el).click();
+    })));
     await expect(card).toContainText("A best thing in life would mend this.");
     await expect(last(gm).locator("[data-sots-late-help]")).toHaveCount(0);
     expect([await total(), await trust()]).toEqual([pressed + 3, 2]);
@@ -246,26 +250,28 @@ test("on a bigger miss a best thing in life stays offered while the others can h
     await last(gm).getByRole("button", { name: "Undo the points" }).click();
     await expect.poll(trust).toBe(3);
     await card.locator("[data-sots-stands]").click();
+    await expect(out).toHaveCount(before + 2);
 
     // a Difficulty the GM hides is not given away, by words, glass or help
     await failBy(4, { "system.difficulty.hidden": true });
     await expect(card).not.toContainText(/Short by|mend this/u);
     await expect(card.locator("[data-sots-best]")).toHaveCount(1);
     await expect(card.locator("[data-sots-late-help]")).toHaveCount(0);
+    await expect(out).toHaveCount(before + 3);
 
     // in a contest or a chase a side's one point has its place on the board
     await failBy(4, { "flags.sots-extras.pursuit": true });
     await expect(card.locator("[data-sots-best]")).toHaveCount(1);
     await expect(card.locator("[data-sots-late-help], [data-sots-short]")).toHaveCount(0);
+    await expect(out).toHaveCount(before + 4);
 
     // nobody has a point left: crossed out at once, and the failure does what it does
     await setTrust(0);
-    const stood = await out.count();
     await failBy(4);
     await expect(card.locator(".sots-best-icon.is-used")).toHaveCount(1);
     await expect(card).toContainText("Neither a best thing in life nor the others' help can mend this.");
     await expect(card.locator("[data-sots-best], [data-sots-stands], [data-sots-late-help]")).toHaveCount(0);
-    await expect(out).toHaveCount(stood + 1);
+    await expect(out).toHaveCount(before + 5);
     await player.mouse.move(5, 5);
     await card.screenshot({ path: "aia-tmp/shots/best-late/crossed.png" });
   } finally {

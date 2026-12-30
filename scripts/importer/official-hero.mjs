@@ -3,26 +3,26 @@
  * what a sheet says written back onto one: each change to the place the hero
  * sheet itself keeps it, all of them in one line of the chat.
  */
-import { MODULE_ID, PACK, stableId } from "./pack.mjs";
-import { ABILITY_KEYS, abilityKey } from "./abilities.mjs";
-import { abilityOf } from "./ability-groups.mjs";
-import { isGear } from "./afflictions.mjs";
-import { factionLink } from "./factions.mjs";
-import { professionOf, sorceryOf, typeProfession } from "./hero-build.mjs";
-import { advancement, sheetOf, wealthOf } from "./homes.mjs";
-import { add, marked, read } from "./lists.mjs";
-import { noteOwn } from "./threshold.mjs";
-import { originOf } from "./origin.mjs";
-import { temporaryOf } from "./temporary.mjs";
-import { inTurn } from "./writes.mjs";
+import { MODULE_ID, PACK, stableId } from "../sheet/pack.mjs";
+import { ABILITY_KEYS, abilityKey } from "../sheet/abilities.mjs";
+import { abilityOf } from "../sheet/ability-groups.mjs";
+import { isGear } from "../sheet/afflictions.mjs";
+import { factionLink } from "../sheet/factions.mjs";
+import { professionOf, sorceryOf, typeProfession } from "../sheet/hero-build.mjs";
+import { advancement, sheetOf, wealthOf } from "../sheet/homes.mjs";
+import { add, marked, read } from "../sheet/lists.mjs";
+import { noteOwn } from "../sheet/threshold.mjs";
+import { originOf } from "../sheet/origin.mjs";
+import { temporaryOf } from "../sheet/temporary.mjs";
+import { inTurn } from "../sheet/writes.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { changeItems, noted, tell } from "../rules/undo.mjs";
 import { esc } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";
 
-/** @typedef {import("../importer/sheet-hero.mjs").SheetHero} SheetHero */
+/** @typedef {import("./sheet-hero.mjs").SheetHero} SheetHero */
 /** @typedef {{key: string, was: any, now: any}} Change */
-/** @typedef {import("../importer/sheet-hero.mjs").Ally} Ally */
+/** @typedef {import("./sheet-hero.mjs").Ally} Ally */
 
 const FRAILTY = "spot-frailty";
 const STATS = ["hitThreshold", "armor", "moraleThreshold", "grit"];

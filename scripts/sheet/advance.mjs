@@ -21,6 +21,7 @@ import { paletteColor } from "../rules/table-store.mjs";
 import { change, tell } from "../rules/undo.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { docAt } from "../find.mjs";
 
 const t = words("Homes.Advance");
 
@@ -247,9 +248,5 @@ export async function spendAdvance(actor) {
 }
 
 export function registerAdvance() {
-  onAskGm("ranks", (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor)));
-    const user = game.users?.get(userId);
-    return user && actor?.testUserPermission(user, "OWNER") ? shareRanks(actor, String(data.id), Math.max(0, int(data.n))) : Promise.resolve(null);
-  });
+  onAskGm("ranks", (data) => docAt(data?.actor), (data, _user, actor) => shareRanks(actor, String(data.id), Math.max(0, int(data.n))));
 }

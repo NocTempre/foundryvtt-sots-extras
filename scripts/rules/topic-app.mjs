@@ -3,14 +3,13 @@
  * rows place there, a page to each tab, to be read. A table is edited on its
  * own sheet (table-sheet.mjs), and single rules values in Rules values.
  */
-import { bringIn } from "../importer/bring-in.mjs";
 import { menuOf } from "../menu.mjs";
 import { partsOf, RedrawsParts, showPages } from "../sheet/parts.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { pageRead, readOn, referenceName, Toggled, topicId, topics, VALUES } from "./reference-group.mjs";
 import { needs, pageOf } from "./rules.mjs";
-import { askRow, isWide, noneOf, tableContent } from "./table-sheet.mjs";
+import { askRow, bringIn, isWide, noneOf, tableContent } from "./table-sheet.mjs";
 import { getTable, specOf } from "./table-store.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;

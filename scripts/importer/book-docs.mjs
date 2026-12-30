@@ -3,7 +3,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { keyOf } from "../sheet/layout.mjs";
-import { allegianceKey } from "./allegiance.mjs";
+import { allegianceKey } from "../sheet/allegiance-key.mjs";
 import { factionLink } from "../sheet/factions.mjs";
 import { fieldsOf, itemFields, pageFields } from "./keep.mjs";
 import { byKey, steadyIds } from "./keep-math.mjs";

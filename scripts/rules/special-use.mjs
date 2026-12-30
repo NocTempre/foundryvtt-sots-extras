@@ -42,6 +42,7 @@ import { usesOf } from "./worn.mjs";
 import { messageOf, onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { messageAt } from "../find.mjs";
 
 /** How often something that costs nothing may be taken at once. */
 const MOST = 99;
@@ -602,13 +603,11 @@ export function registerSpecials() {
     }
   });
   onFollowed("special", ({ card, at }, { passed, message }) => relay(FLAG, { card, at, passed, test: message?.id ?? "" }));
-  onRelay(FLAG, (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay(FLAG, (data) => actorOf(String(messageAt(data?.card)?.getFlag(MODULE_ID, FLAG)?.targets?.[int(data?.at)]?.uuid)), (data, user) => {
     const card = /** @type {any} */ (game.messages?.get(String(data?.card)));
     const test = /** @type {any} */ (game.messages?.get(String(data?.test)));
-    // a player's word is checked against the test they rolled, and that it is their own hero's
-    const user = /** @type {any} */ (game.users?.get(userId));
-    const target = actorOf(String(card?.getFlag(MODULE_ID, FLAG)?.targets?.[int(data?.at)]?.uuid));
-    if (!user?.isGM && (!answersFor(user, test) || !target?.testUserPermission(user, "OWNER"))) return undefined;
+    // a player's word is checked against the test they rolled
+    if (!user.isGM && !answersFor(user, test)) return undefined;
     return answered(card, int(data.at), test ? attackTotal(test, /** @type {any} */ ({})) >= int(test.system?.difficulty?.base) : data.passed === true);
   });
 }

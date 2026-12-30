@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { filesIn, read } from "./source.mjs";
-import { scopeOf } from "../../scripts/importer/scope.mjs";
+import { scopeOf } from "../../scripts/adventure/scope.mjs";
 
 /** The adventures of the books' registers, and of the sites' articles, by the names their scenes go by. */
 function imported() {

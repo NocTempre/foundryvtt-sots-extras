@@ -28,6 +28,7 @@ import { levelOf, levelsOf } from "./levels.mjs";
 import { getTable } from "./table-store.mjs";
 import { sync } from "./undo.mjs";
 import { WIDTHS } from "../window-size.mjs";
+import { messageAt } from "../find.mjs";
 
 /** @typedef {{item: string, name: string}} Asked item: the hero's ability, by uuid; name: the hero's */
 /** @typedef {{n: number, says: string, words: string}} Step a Difficulty the roll is held to; says: what meeting it gives; words: what the players read in place of the number, or empty */
@@ -236,13 +237,12 @@ function draw(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
 
 /**
  * A test a player says they rolled, checked: it is theirs, on a hero of theirs, with a Difficulty.
- * @param {string} userId
+ * @param {any} user
  * @param {string} test its message's id
  * @returns {{item: any, total: number, passed: boolean}|null}
  */
-export function rolledBy(userId, test) {
+export function rolledBy(user, test) {
   const message = /** @type {any} */ (game.messages?.get(test));
-  const user = game.users?.get(userId);
   const base = message?.system?.difficulty?.base;
   const item = sync(String(message?.system?.abilityUuid ?? ""));
   if (!user || typeof base !== "number" || !answersFor(user, message) || !item?.parent?.testUserPermission(user, "OWNER")) return null;
@@ -282,12 +282,12 @@ export function registerAskTest() {
     }
   });
   onFollowed(FLAG, ({ card, at }, { message }) => relay(FLAG, { card, at, test: message?.id ?? "" }));
-  onRelay(FLAG, (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay(FLAG, (data) => sync(messageAt(data?.card)?.getFlag(MODULE_ID, FLAG)?.targets[int(data?.at)]?.item ?? "")?.parent, (data, user) => {
     const card = /** @type {any} */ (game.messages?.get(String(data?.card)));
     const at = int(data?.at);
     const asked = /** @type {Call|undefined} */ (card?.getFlag(MODULE_ID, FLAG))?.targets[at];
     // a player's word is checked against the test they rolled: this ability, on this hero of theirs
-    const rolled = rolledBy(userId, String(data?.test));
+    const rolled = rolledBy(user, String(data?.test));
     if (!asked || rolled?.item.uuid !== asked.item) return undefined;
     return inTurn(card, async () => {
       if (card.getFlag(MODULE_ID, FLAG).done?.[at] === undefined) await wentOn(card, at, game.messages?.get(String(data.test)));

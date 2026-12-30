@@ -28,7 +28,7 @@ import { coin } from "./bought.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { esc, words } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";
-import { actorWith } from "../find.mjs";
+import { actorWith, docAt } from "../find.mjs";
 import { followBuy } from "./buy-picks.mjs";
 
 /** @typedef {import("../rules/effects.mjs").Ready} Ready */
@@ -253,27 +253,24 @@ function couldSay(/** @type {any} */ ready) {
 
 export function registerBuy() {
   // another hero's poison ended: by the GM, for whoever paid from a hero of their own
-  onRelay("cured", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const [target, from] = [data?.on, data?.from].map((uuid) => /** @type {any} */ (foundry.utils.fromUuidSync(String(uuid ?? ""), { strict: false })));
-    const user = game.users?.get(userId);
+  onRelay("cured", (data) => docAt(data?.from), async (data) => {
+    const target = docAt(data.on);
     const effect = target && effectsOn(target).find((e) => e.getFlag(MODULE_ID, "effect") === data.id && e.getFlag(MODULE_ID, "goes"));
-    if (!user || !effect || !from?.testUserPermission(user, "OWNER")) return;
+    if (!effect) return;
     const name = effect.name;
     await tell(target, `<p>${esc(t("Cured", { name: target.name, what: name }))}</p>`, await swap(target, [String(data.id)]));
   });
   // someone woken by a point of a hero's: the GM's client clears the mark and the tracker
-  onRelay("woken", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const [target, from] = [data?.on, data?.from].map((uuid) => /** @type {any} */ (foundry.utils.fromUuidSync(String(uuid ?? ""), { strict: false })));
-    const user = game.users?.get(userId);
-    if (!user || !target?.statuses?.has("unconscious") || !from?.testUserPermission(user, "OWNER")) return;
+  onRelay("woken", (data) => docAt(data?.from), async (data, _user, from) => {
+    const target = docAt(data.on);
+    if (!target?.statuses?.has("unconscious")) return;
     await tell(target, `<p>${esc(t("Woken", { name: target.name, by: from.name }))}</p>`, await wakeUp(target));
   });
-  onRelay("effect", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const [target, from] = [data?.on, data?.paid?.from].map((uuid) => /** @type {any} */ (foundry.utils.fromUuidSync(String(uuid ?? ""), { strict: false })));
-    const user = game.users?.get(userId);
+  onRelay("effect", (data) => docAt(data?.paid?.from), async (data, user, from) => {
+    const target = docAt(data.on);
     const ready = data?.ready ?? {};
     // a player buys for another hero, or an animal they see, from a hero of their own, and only what the window could have said
-    if (!user || !isFor(ready, target, user) || !from?.testUserPermission(user, "OWNER") || !couldSay(ready)) return;
+    if (!isFor(ready, target, user) || !couldSay(ready)) return;
     // what it stands in for comes back with the buyer's Undo
     const had = onNow(target, String(ready.id));
     const before = had?.toObject();

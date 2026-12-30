@@ -5,10 +5,11 @@
  */
 import { entryItems, readSite, sites, sourceOfSite, writeArticles } from "./article-import.mjs";
 import { importBook } from "./book-import.mjs";
-import { recognise, registers } from "./book-pages.mjs";
+import { recognise } from "./book-pages.mjs";
+import { registers } from "../registers.mjs";
 import { groupOf, missedOf, reviewBook } from "./book-review.mjs";
 import { SCHEMA } from "./register.mjs";
-import { held } from "./shelf.mjs";
+import { held } from "../shelf.mjs";
 import { Keeper } from "./keep.mjs";
 import { percentOf } from "./report-math.mjs";
 import { noteReport, report } from "./report.mjs";

@@ -8,13 +8,13 @@
  * A window's text is its document's; the scene screen's is the scene's on
  * view, and a quick reference's is the page's it is printed on.
  */
-import { MODULE_ID } from "../sheet/pack.mjs";
-import { registers } from "./book-pages.mjs";
+import { MODULE_ID } from "./sheet/pack.mjs";
+import { registers } from "./registers.mjs";
 import { IMPORTER } from "./imported.mjs";
 import { held } from "./shelf.mjs";
 import { pageRefs } from "./page-refs.mjs";
-import { bookIn } from "./scope.mjs";
-import { onCard } from "../chat.mjs";
+import { bookIn } from "./adventure/scope.mjs";
+import { onCard } from "./chat.mjs";
 
 const SCREEN = `${MODULE_ID}-dashboard`;
 /** What is typed in, or already a link or a button, stays as it is. */

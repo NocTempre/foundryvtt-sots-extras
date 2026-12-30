@@ -241,7 +241,7 @@ test("foes who come later stay hidden as a fight begins, until the GM shows them
   try {
     const fight = await gm.evaluate(async ([journal, hand, mate]) => {
       const at = (/** @type {string} */ path) => import(new URL(`/modules/sots-extras/scripts/${path}`, location.href).href);
-      const { writeFights } = await at("adventure/fights.mjs");
+      const { writeFights } = await at("importer/fights.mjs");
       const { Keeper } = await at("importer/keep.mjs");
       const g = /** @type {any} */ (game);
       await writeFights("made-up", g.journal.get(journal), [{ n: 1, fights: [{ key: "a", name: "On deck", foes: [{ uuid: hand, name: "Deckhand", many: null }, { uuid: mate, name: "Boatswain", many: null, waits: true }] }] }], new Set(), new Keeper());

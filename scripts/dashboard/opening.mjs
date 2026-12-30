@@ -12,7 +12,7 @@ import { abilityOf, itemColor } from "../sheet/ability-groups.mjs";
 import { planShown } from "../sheet/board.mjs";
 import { alertOf } from "../sheet/test-facts.mjs";
 import { spendInvestigative } from "../sheet/spend-board.mjs";
-import { onRelay, relay } from "../relay.mjs";
+import { GM, onRelay, relay } from "../relay.mjs";
 import { kindOf, nowOf, putOn } from "../rules/effects.mjs";
 import { fight, setSurprised } from "../rules/field.mjs";
 import { followTest, onFollowed } from "../rules/follow.mjs";
@@ -172,19 +172,18 @@ async function paidFor(/** @type {any} */ combat, /** @type {Opening} */ o, /** 
 /**
  * @param {any} combat
  * @param {Step} step
- * @param {any} user who asks
  */
-async function take(combat, step, user) {
+async function take(combat, step) {
   if (!isOpening(combat)) return undefined;
   const o = openingOf(combat);
-  if (step.do === "set") return user.isGM ? save(combat, step.set) : undefined;
+  if (step.do === "set") return save(combat, step.set);
   if (step.do === "start") {
-    if (!user.isGM || !combat.combatants.has(o.first)) return undefined;
+    if (!combat.combatants.has(o.first)) return undefined;
     await giveTurn(combat, o.first);
     return combat.unsetFlag(MODULE_ID, FLAG);
   }
   const c = combat.combatants.get(step.id);
-  if (!c?.actor?.testUserPermission(user, "OWNER")) return undefined;
+  if (!c?.actor) return undefined;
   return step.do === "rolled" ? rolledIn(combat, o, c, step.total) : paidFor(combat, o, c, step);
 }
 
@@ -234,11 +233,9 @@ export function enlivenOpening(root) {
 
 export function registerOpening() {
   onFollowed("opening", ({ id, n }, { by }) => ask({ do: "rolled", id, total: n + by }));
-  onRelay("opening", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  // the GM sets it and starts the fight; what a combatant does is its player's
+  onRelay("opening", (data) => (["set", "start"].includes(data?.step?.do) ? GM : fight()?.combatants.get(String(data?.step?.id))?.actor), (data) => {
     const combat = fight();
-    const user = game.users?.get(userId);
-    if (combat && user && combat.id === data?.combat) return inTurn(combat, () => take(combat, data.step, user));
-
-    return undefined;
+    return combat && combat.id === data.combat ? inTurn(combat, () => take(combat, data.step)) : undefined;
   });
 }

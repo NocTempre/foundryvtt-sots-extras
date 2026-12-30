@@ -4,7 +4,7 @@
  * effect is, and no fixed wait stands in for that.
  */
 
-/** @typedef {{open: Map<string, number>, timers: Map<number, number>, often: Map<string, number>, last: number, what: string, later: typeof setTimeout}} Work open: what is under way, and since when; last, what: the last change, and what it was; later: a timer that is not counted */
+/** @typedef {{open: Map<string, number>, timers: Map<number, number>, often: Map<string, number>, last: number, what: string, later: typeof setTimeout, isAsked: boolean, isNew: boolean, read: () => void, forget: () => void}} Work isAsked: whether the server was asked anything since the last press; isNew: whether the page changed since it was last looked at; read: takes in what changed by now; forget: passes over what the test itself just changed; open: what is under way, and since when; last, what: the last change, and what it was; later: a timer that is not counted */
 
 /**
  * Runs in the page, once.
@@ -19,7 +19,7 @@ export function watchWork() {
   const later = g.setTimeout.bind(g);
   const stop = g.clearTimeout.bind(g);
   /** @type {Work} */
-  const work = { open: new Map(), timers: new Map(), often: new Map(), last: performance.now(), what: "", later };
+  const work = { open: new Map(), timers: new Map(), often: new Map(), last: performance.now(), what: "", later, isAsked: false, isNew: true, read: () => undefined, forget: () => undefined };
   g.__sotsWork = work;
   let n = 0;
   const begin = (/** @type {string} */ what) => {
@@ -35,7 +35,9 @@ export function watchWork() {
   const send = g.game.socket.emit;
   g.game.socket.emit = function emit(/** @type {any[]} */ ...args) {
     const answer = args.at(-1);
-    if (typeof answer !== "function") return send.apply(this, args);
+    // the clocks of the two are set by each other all the time
+    if (typeof answer !== "function" || args[0] === "time") return send.apply(this, args);
+    work.isAsked = true;
     const end = begin(`asked ${args[0]} ${args[1]?.type ?? ""} ${args[1]?.action ?? ""}`);
     return send.apply(this, [...args.slice(0, -1), (/** @type {any[]} */ ...said) => {
       end();
@@ -71,22 +73,52 @@ export function watchWork() {
     stop(id);
   };
 
-  new MutationObserver((all) => {
-    const { target } = /** @type {MutationRecord} */ (all[0]);
-    const at = target instanceof Element ? target : target.parentElement;
-    work.last = performance.now();
-    work.what = `${at?.closest("[id]")?.id} ${at?.className}`;
-  }).observe(document.body, { childList: true, subtree: true });
+  // a movement that only closes or slides something takes no time, but still comes to its end as Foundry waits for it to
+  const swift = document.createElement("style");
+  swift.textContent = "*, ::before, ::after { transition-duration: 1ms !important; transition-delay: 0s !important; }";
+  document.head.append(swift);
+
+  // Foundry's own meters, a card's age and the tooltip go on changing by themselves
+  const PASSING = "#fps, #latency, #tooltip, .message-timestamp";
+  const take = (/** @type {MutationRecord[]} */ all) => {
+    for (const { type, target } of all) {
+      const at = target instanceof Element ? target : target.parentElement;
+      if (at?.closest(PASSING)) continue;
+      work.isNew = true;
+      // what a frame moves is no work
+      if (type !== "childList") continue;
+      work.last = performance.now();
+      work.what = `${at?.closest("[id]")?.id} ${at?.className}`;
+    }
+  };
+  const watch = new MutationObserver(take);
+  watch.observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
+  work.read = () => {
+    take(watch.takeRecords());
+  };
+  work.forget = () => {
+    watch.takeRecords();
+  };
+  // ticked or picked, a field changes nothing the page is written in
+  for (const type of ["input", "change", "toggle"]) {
+    document.addEventListener(type, () => {
+      work.isNew = true;
+    }, { capture: true });
+  }
 }
 
 /**
- * Runs in the page: waits until nothing is under way and the page was still
- * for a moment. What outlasts a longer stillness waits for something else,
- * such as an answer from the other seat, and is not waited for again.
- * @returns {Promise<string>} what still moved, if it gave up
+ * Runs in the page: takes a press to its end, and waits until nothing is under
+ * way and two frames passed without a change. What outlasts a longer stillness
+ * waits for something else, such as an answer from the other seat, and is not
+ * waited for again.
+ * @param {{n: number, type: string}|null} press the button that was just pressed, and what the mouse should have told it; no type for a list
+ * @returns {Promise<{restless: string, isAsked: boolean, isGot: boolean}>} restless: what still moved, if it gave up; isAsked: whether the server was; isGot: whether the mouse reached the button
  */
-export async function workDone() {
-  const STILL = 30;
+export async function workDone(press) {
+  const FRAMES = 2;
+  /** A page nobody sees draws no frames. */
+  const UNSEEN = 20;
   const OUTLASTS = 400;
   const LONGEST = 2000;
   const g = /** @type {any} */ (globalThis);
@@ -94,25 +126,42 @@ export async function workDone() {
   const { instances, api } = g.foundry.applications;
   const { RENDERED, NONE } = api.ApplicationV2.RENDER_STATES;
   g.__sotsStuck ??= new WeakSet();
+  let isGot = true;
+  if (press) {
+    isGot = Boolean(g.__sotsGot) || !press.type;
+    g.__sotsGot = false;
+    // covered, or gone from under the mouse: pressed as the keyboard would
+    if (!isGot) g.__sotsPress[press.n].dispatchEvent(new MouseEvent(press.type, { bubbles: true, cancelable: true }));
+    // what the pointer brought goes with it
+    work.read();
+    for (const el of document.querySelectorAll(".sots-hover")) el.classList.remove("sots-hover");
+    work.forget();
+  }
   const unready = () => [...instances.values()].filter((/** @type {any} */ a) => a.state !== RENDERED && a.state !== NONE && !g.__sotsStuck.has(a));
+  const frame = () => new Promise((r) => {
+    requestAnimationFrame(r);
+    work.later(r, UNSEEN);
+  });
   const from = performance.now();
+  const end = (/** @type {string} */ restless) => ({ restless, isAsked: work.isAsked, isGot });
+  let [quiet, last] = [0, work.last];
   for (;;) {
+    await frame();
+    work.read();
     const now = performance.now();
-    const still = now - Math.max(work.last, from);
     const late = unready();
     if (now - from > LONGEST) {
       for (const app of late) g.__sotsStuck.add(app);
       work.open.clear();
       work.timers.clear();
-      return late.length ? `never done opening or closing: ${late.map((app) => app.id).join(", ")}` : work.what;
+      return end(late.length ? `never done opening or closing: ${late.map((app) => app.id).join(", ")}` : work.what);
     }
-    if (still > OUTLASTS && !late.length) {
+    if (now - Math.max(work.last, from) > OUTLASTS && !late.length) {
       work.open.clear();
       work.timers.clear();
     }
-    if (still > STILL && !late.length && !work.open.size && !work.timers.size) return "";
-    await new Promise((r) => {
-      work.later(r, 5);
-    });
+    quiet = work.last !== last || late.length || work.open.size || work.timers.size ? 0 : quiet + 1;
+    last = work.last;
+    if (quiet >= FRAMES) return end("");
   }
 }

@@ -8,6 +8,7 @@ import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { addPdf, cleanup, importBook, openImporter, shutImporter } from "./lf.mjs";
 import { clearMade, makeAdventure, PARTS } from "./made.mjs";
+import { stillCanvas } from "./play.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const NAME = "sots-extras reset";
@@ -78,12 +79,21 @@ async function play(/** @type {Page} */ gm, /** @type {Awaited<ReturnType<typeof
     await g.combats.find((/** @type {any} */ c) => c.scene === scene).startCombat();
   }, at);
   await expect.poll(() => gm.evaluate((id) => Boolean(/** @type {any} */ (game).combats.find((/** @type {any} */ c) => c.scene?.id === id)?.getFlag("sots-extras", "begun")), at.scenes[0]), { timeout: 30_000 }).toBe(true);
+  await gm.evaluate(async (id) => {
+    const combat = /** @type {any} */ (game).combats.find((/** @type {any} */ c) => c.scene?.id === id);
+    for (const c of combat.combatants) if (c.actor.type === "npc") await c.actor.update({ "system.resources.health.value": 0 });
+  }, at.scenes[0]);
+  // the module strikes the fallen through and asks whether the fight ends: deleted before that is saved, the server has nothing to save it on
+  await expect.poll(() => gm.evaluate((id) => {
+    const g = /** @type {any} */ (game);
+    const fight = g.combats.find((/** @type {any} */ c) => c.scene?.id === id);
+    return g.messages.some((/** @type {any} */ m) => m.getFlag("sots-extras", "ending")?.combat === fight.id);
+  }, at.scenes[0]), { timeout: 30_000 }).toBe(true);
   await gm.evaluate(async ([{ journal, scenes, hero, foe }, parts]) => {
     const g = /** @type {any} */ (game);
     const load = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/${file}`, location.href).href);
     const scene = g.scenes.get(scenes[0]);
     const combat = g.combats.find((/** @type {any} */ c) => c.scene === scene);
-    for (const c of combat.combatants) if (c.actor.type === "npc") await c.actor.update({ "system.resources.health.value": 0 });
     await combat.delete();
     const npc = g.actors.get(foe);
     await npc.update({ "system.resources.health.value": 1, "flags.sots-extras.foe.refreshed": true });
@@ -95,8 +105,10 @@ async function play(/** @type {Page} */ gm, /** @type {Awaited<ReturnType<typeof
     await g.journal.get(journal).setFlag("sots-extras", "notes", { 1: "Owes a favour" });
     const board = g.settings.get("sots-extras", "board");
     await g.settings.set("sots-extras", "board", { ...board, boards: { ...board.boards, [journal]: { ...board.boards?.[journal], notes: { n1: { scene: 1, text: "Ask the miller", by: "Ash" } }, table: "Fire first" } } });
-    await g.scenes.get(scenes[1]).activate();
   }, /** @type {const} */ ([at, PARTS]));
+  // "Prone" still floats off the Warden's token
+  await stillCanvas(gm);
+  await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), at.scenes[1]);
   await expect.poll(async () => (await state(gm, at)).visited).toContain(2);
   await drawn(gm);
   // the fight put the hero in the scene beside the Warden's tokens
@@ -127,15 +139,21 @@ async function played(/** @type {Page} */ gm, /** @type {(at: Awaited<ReturnType
     await play(gm, at);
     await work(at, before);
   } finally {
-    await gm.evaluate(async ({ set, active }) => {
-      const g = /** @type {any} */ (game);
-      await g.scenes.get(active)?.activate();
-      for (const [k, v] of set) await g.settings.set("sots-extras", k, v);
-    }, was);
     try {
-      await drawn(gm);
+      await stillCanvas(gm);
     } finally {
-      await clean();
+      await gm.evaluate(async ({ set, active }) => {
+        const g = /** @type {any} */ (game);
+        // in a world with no scene of its own the test's is let go before it is deleted
+        const back = g.scenes.get(active);
+        await (back ? back.activate() : g.scenes.viewed?.unview());
+        for (const [k, v] of set) await g.settings.set("sots-extras", k, v);
+      }, was);
+      try {
+        await drawn(gm);
+      } finally {
+        await clean();
+      }
     }
   }
 }

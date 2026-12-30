@@ -595,7 +595,8 @@ async function writeGift(/** @type {Gift} */ { actor, flags, items, gone, news, 
   const ended = [...gone.map((i) => ({ on: String(actor.uuid), type: "Item", data: i.toObject() })), ...over.map((e) => ({ on: String(actor.uuid), data: e.toObject() })), ...bound];
   await endBonds(bound);
   if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone.map((i) => i.id));
-  if (over.length) await actor.deleteEmbeddedDocuments("ActiveEffect", over.map((e) => e.id));
+  // no words float over a token: the next scene may come meanwhile, which Foundry breaks on
+  if (over.length) await actor.deleteEmbeddedDocuments("ActiveEffect", over.map((e) => e.id), { animate: false });
   const made = news.length ? (await actor.createEmbeddedDocuments("Item", news)).map((/** @type {any} */ i) => String(i.uuid)) : [];
   return { changes, ended, made };
 }

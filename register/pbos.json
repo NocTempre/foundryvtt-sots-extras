@@ -5425,7 +5425,7 @@
     {"key":"clue188","is":"clue","page":150,"x":351,"y":478,"finders":[{"op":"name","word":[0,2]}],"text":{"op":"text","word":[5,-1]}},
     {"key":"beat256","is":"beat","page":150,"x":391.4,"y":576.5,"name":{"op":"text","word":[1,-1]}},
     {"key":"beat257","is":"beat","page":151,"x":54,"y":117.7,"name":{"op":"text","word":[1,-1]}},
-    {"key":"heading40","is":"foe","page":151,"x":72,"y":462.8,"foe":"foe40","takes":3},
+    {"key":"heading40","is":"foe","page":151,"x":72,"y":462.8,"foe":"foe40","takes":0},
     {"key":"beat258","is":"beat","page":151,"x":306,"y":117.7,"name":{"op":"text","word":[1,-1]}},
     {"key":"heading41","is":"foe","page":151,"x":324,"y":415.8,"foe":"foe41","takes":0},
     {"key":"beat259","is":"beat","page":153,"x":54,"y":117.7,"name":{"op":"text","word":[1,-1]}},

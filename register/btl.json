@@ -2588,7 +2588,7 @@
     {"key":"aside17","is":"skip","page":74,"x":92.7,"y":282.4,"takes":2},
     {"key":"text4","is":"text","page":74,"x":72,"y":439.9},
     {"key":"heading18","is":"foe","page":74,"x":342,"y":118.2,"foe":"foe16","takes":0},
-    {"key":"heading19","is":"foe","page":74,"x":324,"y":362.7,"foe":"foe16","takes":3},
+    {"key":"heading19","is":"foe","page":74,"x":324,"y":362.7,"foe":"foe16","takes":0},
     {"key":"heading20","is":"foe","page":74,"x":342,"y":480.7,"foe":"foe18","takes":0},
     {"key":"heading21","is":"foe","page":75,"x":112.4,"y":118.2,"foe":"foe19","takes":0},
     {"key":"heading22","is":"foe","page":75,"x":72,"y":307.7,"foe":"foe20","takes":0},

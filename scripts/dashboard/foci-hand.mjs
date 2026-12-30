@@ -14,7 +14,7 @@ import { sync } from "../rules/undo.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { movable, openedWith, pathAt, takes } from "./foci.mjs";
 import { esc, words } from "../text.mjs";
-import { progressOf, saveProgress } from "./table-record.mjs";
+import { editProgress } from "./table-record.mjs";
 
 /** @typedef {import("../adventure/beats.mjs").Beat} Beat */
 /** @typedef {import("../adventure/ways.mjs").Way} Way */
@@ -101,10 +101,7 @@ export class FociHand {
   async #keep(change) {
     const id = idOf(this.#seat.journal());
     const { n } = this.#seat.scene();
-    await inTurn(this, () => {
-      const progress = progressOf(id);
-      return saveProgress(id, { ...progress, ...change(progress, n) });
-    });
+    await editProgress(id, (progress) => ({ ...progress, ...change(progress, n) }));
     await this.#seat.draw();
   }
 

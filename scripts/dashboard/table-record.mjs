@@ -31,7 +31,7 @@ export const scenesOf = (journal) => settled(storedScenes(journal));
  * @property {Record<string, string[]>} [opened] the paths of each scene the GM opened, by their keys (ways.mjs)
  * @property {import("./clue-state.mjs").Found} found the clues found, by id
  * @property {import("./clue-flow.mjs").Led} [led] the clues whose lead the table has and whose answer it does not, by id
- * @property {string[]} [given] the free leads the table was given, by id: one the GM takes back is not given again
+ * @property {string[]} [given] kept by older worlds, no longer read
  */
 
 /**
@@ -95,11 +95,15 @@ export const foundIn = (/** @type {any} */ journal) => progressOf(idOf(journal))
 export const progressOf = (id) => ({ ...allProgress()[id], found: allProgress()[id]?.found ?? {} });
 
 /**
- * @param {string} id
- * @param {Progress} progress
+ * Changes an adventure's progress, on a GM's seat alone. Read and saved in one go, so two changes at once both stay.
+ * @param {string} id idOf(journal)
+ * @param {(now: Progress) => Progress} change what it is now, a save on its way included; given back as it was, nothing is written
  */
-export async function saveProgress(id, progress) {
-  await saveRecord(DASHBOARD, { ...allProgress(), [id]: progress });
+export async function editProgress(id, change) {
+  if (!game.user?.isGM) return;
+  const now = progressOf(id);
+  const next = change(now);
+  if (next !== now) await saveRecord(DASHBOARD, { ...allProgress(), [id]: next });
 }
 
 /** @returns {Stage} */

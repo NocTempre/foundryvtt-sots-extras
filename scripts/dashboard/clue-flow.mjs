@@ -110,13 +110,50 @@ export function exitsOf(sections, outs, all, heroes, found) {
 
 /**
  * The leads a table is given for nothing: a clue's written lead, once the clue
- * is open and with no condition on it, each given once.
+ * is open and with no condition on it.
  * @param {Clue[]} clues the clues showing in the beats the table is at
  * @param {Found} found
  * @param {Led} led
- * @param {string[]} given the ids given before
  */
-export const writtenLeads = (clues, found, led, given) => clues.filter((c) => (c.lead ?? "").trim() && !c.meant?.length && !c.note && !(c.id in found) && !(c.id in led) && !given.includes(c.id));
+export const writtenLeads = (clues, found, led) => clues.filter((c) => (c.lead ?? "").trim() && !c.meant?.length && !c.note && !(c.id in found) && !(c.id in led));
+
+/** @typedef {import("./table-record.mjs").Progress} Progress */
+
+/**
+ * An adventure's progress with a clue found. Whoever found it first stays its finder.
+ * @param {Progress} progress
+ * @param {string} key
+ * @param {{by?: string, kept?: boolean}} mark
+ * @param {boolean} [again] whether the mark takes the place of one there is
+ * @returns {Progress}
+ */
+export const withFound = (progress, key, mark, again = false) => (key in progress.found && !again ? progress : { ...progress, found: { ...progress.found, [key]: mark } });
+
+/**
+ * An adventure's progress with nothing left of a clue: neither found nor led to.
+ * @param {Progress} progress
+ * @param {string} key
+ * @returns {Progress}
+ */
+export function withoutFound(progress, key) {
+  const { found, led = {} } = progress;
+  if (!(key in found) && !(key in led)) return progress;
+  const rest = (/** @type {Record<string, any>} */ of) => Object.fromEntries(Object.entries(of).filter(([k]) => k !== key));
+  return { ...progress, found: rest(found), led: rest(led) };
+}
+
+/**
+ * An adventure's progress with the leads the table has for nothing: those anyone finds, and those written on clues still to find.
+ * @param {Progress} progress
+ * @param {string[]} free
+ * @param {string[]} written
+ * @returns {Progress}
+ */
+export const withLeads = (progress, free, written) => ({
+  ...progress,
+  found: { ...Object.fromEntries(free.map((k) => [k, {}])), ...progress.found },
+  led: { ...progress.led, ...Object.fromEntries(written.map((k) => [k, /** @type {const} */ (true)])) },
+});
 
 /**
  * What the players have of a scene, each line once: a lead still open, or a

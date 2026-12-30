@@ -5,21 +5,22 @@
  * the record of who found what: the world Clue gains no found field.
  *
  * Giving a clue also marks it found on the GM's scene screen (the dashboard's
- * progress setting, `{by: actorId}`), and taking the last copy back clears
- * that mark, so the screen and the clue board agree with the sheets.
+ * progress setting, `{by: actorId}`), and taking the last copy back leaves
+ * no trace of it there, so the screen and the clue board agree with the sheets.
  *
  * Contract, for any subsystem that gives or takes clues; what reads them is in copies.mjs:
  * - `isFound(worldClue)`: whether any actor holds a copy.
  * - `giveClue(worldClue, actors)` (GM): a copy on each actor that has none yet;
  *   returns the copies made.
- * - `takeClue(copy)` (GM): deletes a copy; the found mark clears with the last one.
+ * - `takeClue(copy)` (GM): deletes a copy; what the screen has of the clue goes with the last one.
  */
 import { partyHeroes } from "../party.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE } from "./clue.mjs";
 import { KEPT, SOURCE, allKept, copiesOf, findersOf, foundClues, sourceOf } from "./copies.mjs";
 import { adventures, idOf } from "./scenes.mjs";
-import { DASHBOARD, foundIn, keepsNew } from "../dashboard/table-record.mjs";
+import { withFound, withoutFound } from "../dashboard/clue-flow.mjs";
+import { editProgress, foundIn, keepsNew } from "../dashboard/table-record.mjs";
 import { harmFormula } from "../rules/harm-math.mjs";
 import { postHarm } from "../rules/harm.mjs";
 import { esc, words } from "../text.mjs";
@@ -45,22 +46,13 @@ function placeOf(worldClue) {
 }
 
 /**
- * Marks a clue found on the scene screen, unless it is, or clears the mark.
+ * Changes what the scene screen knows of a clue, where its adventure is in the world.
  * @param {any} worldClue
- * @param {{by: string, kept: boolean}|null} mark the finder's actor id, and whether it is kept back; null clears
- * @param {boolean} [again] whether the mark takes the place of one there is
+ * @param {(progress: import("../dashboard/table-record.mjs").Progress, key: string) => import("../dashboard/table-record.mjs").Progress} change
  */
-async function markFound(worldClue, mark, again = false) {
+async function record(worldClue, change) {
   const place = placeOf(worldClue);
-  if (!place || !game.user?.isGM) return;
-  const all = /** @type {Record<string, any>} */ ({ ...game.settings.get(MODULE_ID, DASHBOARD) });
-  const progress = { ...all[place.id], found: { ...all[place.id]?.found } };
-  if (mark === null) {
-    if (!(place.key in progress.found)) return;
-    Reflect.deleteProperty(progress.found, place.key);
-  } else if (place.key in progress.found && !again) return;
-  else progress.found[place.key] = mark;
-  await game.settings.set(MODULE_ID, DASHBOARD, { ...all, [place.id]: progress });
+  if (place) await editProgress(place.id, (progress) => change(progress, place.key));
 }
 
 /**
@@ -112,7 +104,7 @@ export async function giveClue(worldClue, actors) {
     made.push(...(await actor.createEmbeddedDocuments("Item", [foundry.utils.deepClone(data)])));
     await cost(worldClue, actor, kept);
   }
-  if (made.length) await markFound(worldClue, { by: made[0].parent.id, kept });
+  if (made.length) await record(worldClue, (p, key) => withFound(p, key, { by: made[0].parent.id, kept }));
   return made;
 }
 
@@ -125,7 +117,7 @@ export async function showClue(copies) {
   for (const copy of copies) await copy.setFlag(MODULE_ID, KEPT, false);
   // the mark says so as well, for when no hero holds it any more
   const [worldClue] = copies.map(sourceOf).filter(Boolean);
-  if (worldClue) await markFound(worldClue, { by: copies[0].parent.id, kept: false }, true);
+  if (worldClue) await record(worldClue, (p, key) => withFound(p, key, { by: copies[0].parent.id, kept: false }, true));
 }
 
 /**
@@ -136,7 +128,7 @@ export async function takeClue(copy) {
   const source = copy.getFlag(MODULE_ID, SOURCE);
   await copy.delete();
   const worldClue = source ? /** @type {any} */ (foundry.utils.fromUuidSync(source)) : null;
-  if (worldClue && !isFound(worldClue)) await markFound(worldClue, null);
+  if (worldClue && !isFound(worldClue)) await record(worldClue, withoutFound);
 }
 
 /**

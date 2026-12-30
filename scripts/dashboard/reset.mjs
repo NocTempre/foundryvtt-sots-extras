@@ -3,8 +3,8 @@
  * parts the GM ticks. The parts play alone changes are ticked as the window
  * opens; what somebody wrote, the heroes and the book's own text are not.
  */
-import { CLUE } from "../adventure/clue.mjs";
-import { foundClues } from "../adventure/copies.mjs";
+import { CLUE, keyOf } from "../adventure/clue.mjs";
+import { foundClues, sourceOf } from "../adventure/copies.mjs";
 import { fightsPlayed, resetFights } from "../adventure/fight-kept.mjs";
 import { cluesHad, freshFoe, freshProgress, freshUses } from "../adventure/reset-math.mjs";
 import { questionsOf } from "../adventure/scene-flag.mjs";
@@ -25,7 +25,7 @@ import { removal } from "../sheet/writes.mjs";
 import { esc, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { wipe, writtenOn } from "./board.mjs";
-import { progressOf, running, saveProgress, setStage } from "./table-record.mjs";
+import { editProgress, progressOf, running, setStage } from "./table-record.mjs";
 
 const t = words("Reset");
 
@@ -106,7 +106,7 @@ async function linesOf(journal) {
   const progress = progressOf(idOf(journal));
   const fights = fightLine(journal, scenes);
   const counts = {
-    clues: cluesHad(progress, copiesOf(journal).map((c) => String(c.system.key))),
+    clues: cluesHad(progress, copiesOf(journal).map((c) => keyOf(sourceOf(c) ?? c))),
     places: beenTo(progress),
     foes: metIn(scenes),
     fights: fights.n,
@@ -160,13 +160,14 @@ async function resetCast(/** @type {any[]} */ scenes) {
 /** Forgets what was found, and where the party went. */
 async function resetProgress(/** @type {any} */ journal, /** @type {any[]} */ scenes, /** @type {{clues: boolean, places: boolean}} */ parts) {
   if (parts.clues) for (const copy of copiesOf(journal)) await copy.delete();
-  await saveProgress(idOf(journal), /** @type {import("./table-record.mjs").Progress} */ (freshProgress(progressOf(idOf(journal)), parts)));
+  await editProgress(idOf(journal), (progress) => /** @type {import("./table-record.mjs").Progress} */ (freshProgress(progress, parts)));
   if (parts.places) for (const scene of scenes) if (["away", "unseen"].some((k) => scene.getFlag(MODULE_ID, k))) await scene.update({ [`flags.${MODULE_ID}.away`]: removal(), [`flags.${MODULE_ID}.unseen`]: removal() });
   if (journal.id !== running()?.id) return;
   await setStage({ ...(parts.clues ? { tries: [], hints: {}, leads: { open: [], known: [] } } : {}), ...(parts.places ? { presented: null, speaker: null, shown: [], trail: [], picture: null, places: null } : {}) });
   const [first] = scenes;
   // the table goes back to where the adventure begins, unless it plays something else just now
   if (parts.places && first && scenes.some((s) => s.active && s !== first)) await first.activate();
+  if (parts.clues) Hooks.callAll(/** @type {any} */ (`${MODULE_ID}.forgotten`));
 }
 
 /** The heroes as they were before they spent and lost anything. */

@@ -344,7 +344,7 @@ const TELLINGS = /** @type {Partial<Record<string, [string[], string[]]>>} */ ({
   scene: [["n"], ["kind", "starts", "montage", "ins", "outs", "foes", "many", "tables"]],
   beat: [[], ["montage", "place", "name", "note", "tables", "grid", "either", "asks", "foes", "many", "apart"]],
   clue: [["text"], ["id", "finders", "general", "together", "core", "note", "gm", "after", "to", "meant", "costs"]],
-  foe: [["foe", "takes"], ["waits"]],
+  foe: [["foe", "takes"], ["waits", "back"]],
   reveal: [[], []],
   skip: [["takes"], []],
   text: [[], ["back"]],

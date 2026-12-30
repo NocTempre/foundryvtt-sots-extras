@@ -29,6 +29,7 @@ const RULES = {
 test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "@core.11.9", "@core.11.15", "@core.27.1", "@core.102.10"] }, async ({ gm, player }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const user = await player.evaluate(() => /** @type {any} */ (game).user.id);
+  const fonts = await player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "fonts"));
   const was = await gm.evaluate(() => ({ rules: /** @type {any} */ (game).settings.get("sots-extras", "rules"), scene: /** @type {any} */ (game).scenes.active?.id ?? "" }));
   const made = await gm.evaluate(async ([name, ready, scene, owner, rules]) => {
     const g = /** @type {any} */ (game);
@@ -387,6 +388,7 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
       await /** @type {any} */ (game).actors.get(a)?.sheet.close();
       if (/** @type {any} */ (globalThis).canvas.ready) await /** @type {any} */ (globalThis).ui.controls.activate({ control: "tokens" });
     }, made.hero);
+    await player.evaluate((v) => /** @type {any} */ (game).settings.set("sots-extras", "fonts", v), fonts);
     await gm.evaluate(async ([ids, before, name]) => {
       const g = /** @type {any} */ (game);
       for (const id of [ids.hero, ids.ready]) await g.actors.get(id)?.delete();

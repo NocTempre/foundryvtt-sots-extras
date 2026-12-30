@@ -10,7 +10,7 @@ import { openWalk, stepRows } from "./walk.mjs";
 
 const NAME = "sots-extras antagonist hovers";
 const STEPS = ["investigative", "allegiances", "sorcery"];
-const RULES = { buildSpheres: 1, languageBorn: 1, languageRanks: 2, tables: { heroSteps: stepRows(...STEPS), languages: [{ name: "Old hymns", text: "Sung, never spoken." }] } };
+const RULES = { buildAllies: 2, buildEnemies: 1, buildSpheres: 1, languageBorn: 1, languageRanks: 2, tables: { heroSteps: stepRows(...STEPS), languages: [{ name: "Old hymns", text: "Sung, never spoken." }] } };
 
 /** @type {any} the rules before, the hero and the journal made */
 let made = null;
@@ -77,7 +77,7 @@ test("every choice in a list says what it is, nothing and a name of one's own to
   const silent = () => here.locator("option").evaluateAll((all) => all.filter((o) => !o.getAttribute("data-tooltip-html")).map((o) => `${o.closest("select")?.name}: ${o.textContent}`));
   for (const n of [0, 1, 2, 3]) {
     await to(n);
-    await expect(here.locator("option").first()).toBeAttached();
+    await expect(here.locator("option").first(), `step ${n} has a list`).toBeAttached();
     expect(await silent(), `step ${n}`).toEqual([]);
   }
   await to(1);

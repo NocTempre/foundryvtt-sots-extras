@@ -28,3 +28,15 @@ void test("where someone's Health or Morale is kept, and what moves it, is track
   const moves = (/** @type {ts.Node} */ node) => (ts.isTemplateExpression(node) || ts.isStringLiteral(node)) && /^["`]system\.resources\.(?:health|morale|\$\{[^}]+\})\.value["`]$/u.test(node.getText());
   assert.deepEqual(breaches(SCRIPTS.filter((f) => f !== "scripts/sheet/tracks.mjs" && !makers.includes(f)), moves), [], "use hurt, heal or setTrack");
 });
+
+void test("a foe's pools are changed by malus.mjs alone", () => {
+  // an import, a reset and a form's change write a foe's whole list
+  const makers = ["scripts/rules/malus.mjs", "scripts/rules/foe-forms.mjs", "scripts/dashboard/reset.mjs"];
+  const writes = (/** @type {ts.Node} */ node) => {
+    if (ts.isTemplateExpression(node) || ts.isStringLiteral(node)) return /foe\.pools["`]$/u.test(node.getText());
+    if (!ts.isCallExpression(node) || !node.expression.getText().endsWith(".setFlag")) return false;
+    const value = node.arguments.at(2);
+    return /^(?:FOE|"foe")$/u.test(node.arguments.at(1)?.getText() ?? "") && value !== undefined && ts.isObjectLiteralExpression(value) && value.properties.some((x) => x.name?.getText() === "pools");
+  };
+  assert.deepEqual(breaches(SCRIPTS.filter((f) => !makers.includes(f) && !f.startsWith("scripts/importer/")), writes), [], "use spendPool, fillPool, setPool or editPools");
+});

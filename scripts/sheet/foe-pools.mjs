@@ -4,13 +4,14 @@
 import { MODULE_ID } from "./pack.mjs";
 import { groupColor, itemColor, placeOf } from "./ability-groups.mjs";
 import { pointsRow } from "./board-parts.mjs";
-import { read, update } from "./lists.mjs";
+import { read } from "./lists.mjs";
 import { inTurn } from "./writes.mjs";
 import { bondOf } from "../rules/bond.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
+import { spendPool } from "../rules/malus.mjs";
 import { comesTo, eachMakes, usedOf } from "../rules/malus-math.mjs";
-import { change, rowChange } from "../rules/undo.mjs";
+import { change } from "../rules/undo.mjs";
 import { boostChange, boostsOn } from "../rules/boost.mjs";
 import { changeEffect } from "../rules/effects.mjs";
 import { esc, words } from "../text.mjs";
@@ -82,9 +83,6 @@ export async function payPool(actor, got, kind, ability = "") {
     await changeEffect(actor, pool.id, pool.value - spent);
     return { spent: comesTo(spent, 1), paid: [boostChange(actor, pool.key, { was: pool.value, now: pool.value - spent })] };
   }
-  await inTurn(actor, () => {
-    const now = actor.getFlag(MODULE_ID, "foe")?.pools;
-    return actor.setFlag(MODULE_ID, "foe", { pools: update("pools", now, pool.id, { value: (read("pools", now).find((p) => p.id === pool.id)?.value ?? 0) - spent }) });
-  });
-  return { spent: comesTo(spent, poolWorth(pool, kind)), paid: [rowChange(actor, `flags.${MODULE_ID}.foe.pools`, pool.id, "value", { was: pool.value, now: pool.value - spent })] };
+  const { n, changes } = await spendPool(actor, pool.id, spent);
+  return { spent: comesTo(n, poolWorth(pool, kind)), paid: changes };
 }

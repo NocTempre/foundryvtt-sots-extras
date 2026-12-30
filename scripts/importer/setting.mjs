@@ -102,3 +102,15 @@ export function placesOf(blocks, rows, title, people = []) {
  * @returns {{key: string, place: string, text: string, x: number, y: number}[]}
  */
 export const pinsOf = (places) => places.flatMap((p) => p.pins.map(([n, x, y], i) => ({ key: `${p.key}.${i + 1}`, place: p.key, text: n ? `${n}. ${p.name}` : p.name, x, y })));
+
+/** @typedef {{scale: number, x: number, y: number}} Fit where a map's PDF prints what the book's map has: grown by scale, then moved by x and y, in points */
+
+/**
+ * The pins of a book's map on the same map from a PDF of its own, which prints
+ * it a little higher or larger.
+ * @template {{x: number, y: number}} T
+ * @param {T[]} pins
+ * @param {Fit} fit
+ * @returns {T[]}
+ */
+export const fitted = (pins, { scale, x, y }) => pins.map((pin) => ({ ...pin, x: pin.x * scale + x, y: pin.y * scale + y }));

@@ -90,6 +90,8 @@ export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursui
   chaseOn: { is: ["PursuitApp"], player: true, pursuit: "chase", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit() },
   contestOn: { is: ["PursuitApp"], player: true, pursuit: "contest", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit(null, "contest") },
   fight: { is: ["CarouselApp"], player: true, fight: true, open: () => undefined },
+  // a foe in the fight has more to press than one at rest
+  foeInFight: { is: ["FoeSheet"], fight: true, open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.render({ force: true }) },
   small: { is: ["sots-extras-mini", "sots-extras-refresh", "sots-extras-reminders"], player: true, fight: true, open: ({ hero }) => /** @type {any} */ (globalThis).canvas.tokens?.placeables.find((/** @type {any} */ t) => t.actor?.id === hero)?.control() },
   rail: { is: ["SceneControls", "TopicApp"], player: true, open: () => undefined },
   navigation: { is: ["SceneNavigation"], open: () => /** @type {any} */ (globalThis).ui.nav?.expand?.() },

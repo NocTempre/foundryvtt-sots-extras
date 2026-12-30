@@ -50,8 +50,12 @@ test("a change redraws only the parts that show it", async ({ gm }) => {
     await expect.poll(() => gm.evaluate(async (u) => /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u))).items.size, made.hero)).toBeGreaterThan(20);
     const hero = await open(gm, made.hero);
     const sheet = gm.locator(`[id="${hero}"]`);
-    const all = await sheet.locator("[data-application-part]").count();
-    expect(all, "the hero sheet's parts").toBe(19);
+    const parts = await gm.evaluate(async ([id, uuid]) => ({
+      drawn: [...(document.getElementById(id)?.querySelectorAll("[data-application-part]") ?? [])].map((el) => String(el.getAttribute("data-application-part"))),
+      listed: Object.keys(/** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (uuid))).sheet.constructor.PARTS),
+    }), /** @type {const} */ ([hero, made.hero]));
+    expect(parts.drawn, "each part the hero sheet lists is on it").toEqual(expect.arrayContaining(parts.listed));
+    expect(parts.drawn, "no part is on it twice").toEqual([...new Set(parts.drawn)]);
 
     // a rating typed on a General ability: that box alone
     const rating = sheet.locator("[data-application-part=general] [data-field=rating]").first();

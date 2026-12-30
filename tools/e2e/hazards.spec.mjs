@@ -25,7 +25,7 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
   const open = async () => {
     await expect(dialog).toHaveCount(0);
     await gm.evaluate(() => {
-      /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+      /** @type {any} */ (globalThis).ui.controls.controls.sotsRun.tools.hazards.onChange(new Event("x"));
     });
     await expect(dialog).toBeVisible();
   };
@@ -37,10 +37,10 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
     return { health: a.items.find((/** @type {any} */ i) => i.name === "Health").system.pool, out: a.statuses.has("unconscious"), exposure: a.getFlag("sots-extras", "exposure") ?? {}, now: a.flags["sots-extras"]?.now ?? {} };
   }, ids.actors.hero);
   try {
-    expect(await gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(false);
+    expect(await gm.evaluate(() => "hazards" in (/** @type {any} */ (globalThis).ui.controls.controls.sotsRun?.tools ?? {}))).toBe(false);
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
-    await expect.poll(() => gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(true);
-    expect(await player.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(false);
+    await expect.poll(() => gm.evaluate(() => "hazards" in (/** @type {any} */ (globalThis).ui.controls.controls.sotsRun?.tools ?? {}))).toBe(true);
+    expect(await player.evaluate(() => "hazards" in (/** @type {any} */ (globalThis).ui.controls.controls.sotsRun?.tools ?? {}))).toBe(false);
 
     // a fall of three stories, with some luck: 3 × 4 less 2
     await open();

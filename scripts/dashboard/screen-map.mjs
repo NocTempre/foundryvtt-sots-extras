@@ -5,10 +5,11 @@
  */
 import { edgesOf, mapSvg } from "../importer/scene-map.mjs";
 import { idOf } from "../adventure/scenes.mjs";
+import { openly } from "../adventure/copies.mjs";
 import { pictureView } from "../adventure/picture.mjs";
 import { playerName } from "../adventure/scene-names.mjs";
 import { placesTold } from "./foci.mjs";
-import { standing } from "./standing.mjs";
+import { cluesIn, standing } from "./standing.mjs";
 import { isApart, progressOf, scenesOf, setStage, stageNow, tableOn } from "./table-record.mjs";
 
 /** @typedef {import("./table-record.mjs").Stage} Stage */
@@ -90,11 +91,12 @@ async function keepMap(scenes, table, progress) {
   const doc = docOf(table);
   const trail = trailOf(scenes, [...(progress.visited ?? []), table?.n]);
   if (JSON.stringify(trail) !== JSON.stringify(stageNow().trail ?? [])) await setStage({ trail });
-  // players get the table's picture with its found spots only
-  const picture = doc ? pictureView(doc, progress.found, false) : null;
+  // players get the table's picture with its found spots only, and nothing a clue its finders keep back shows
+  const shared = openly(cluesIn(scenes), progress.found);
+  const picture = doc ? pictureView(doc, shared, false) : null;
   if (JSON.stringify(picture) !== JSON.stringify(stageNow().picture ?? null)) await setStage({ picture });
   const here = table?.sections[standing(table, progress).pick]?.id ?? "";
-  const places = table ? placesTold(table, here, progress, (x) => toldBeat(table, x)) : null;
+  const places = table ? placesTold(table, here, { ...progress, found: shared }, (x) => toldBeat(table, x)) : null;
   if (JSON.stringify(places) !== JSON.stringify(stageNow().places ?? null)) await setStage({ places });
 }
 

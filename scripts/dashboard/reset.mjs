@@ -4,7 +4,7 @@
  * opens; what somebody wrote, the heroes and the book's own text are not.
  */
 import { CLUE } from "../adventure/clue.mjs";
-import { foundClues } from "../adventure/found.mjs";
+import { foundClues } from "../adventure/copies.mjs";
 import { fightsPlayed, resetFights } from "../adventure/fight-kept.mjs";
 import { cluesHad, freshFoe, freshProgress, freshUses } from "../adventure/reset-math.mjs";
 import { questionsOf } from "../adventure/scene-flag.mjs";

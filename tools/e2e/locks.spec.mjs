@@ -232,7 +232,7 @@ test("what a rule locks in a roll, a ward, a clue, moved ranks, the party, a new
       return String(item.uuid);
     }, /** @type {const} */ ([NAME, ids.actors.hero]));
     const has = () => gm.evaluate(async (uuid) => {
-      const { findersOf } = await import(new URL("/modules/sots-extras/scripts/adventure/found.mjs", location.href).href);
+      const { findersOf } = await import(new URL("/modules/sots-extras/scripts/adventure/copies.mjs", location.href).href);
       return findersOf(/** @type {any} */ (foundry).utils.fromUuidSync(uuid)).map((/** @type {any} */ a) => a.id);
     }, String(clue));
     expect(await has()).toEqual([ids.actors.hero]);

@@ -12,7 +12,7 @@ import fs from "node:fs";
 import { begin as start, goes, kept, put, rule } from "./chase-board.mjs";
 import { dragCoin, giveFirst } from "./fight-stage.mjs";
 import { expect, test } from "./fixtures.mjs";
-import { cleanup, importBook, moveTo } from "./lf.mjs";
+import { cleanup, importBook, moveTo, rail } from "./lf.mjs";
 import { collapse, sidebar, useSums } from "./play.mjs";
 import { poolsBack, poolsNow, setPools, tokensNow } from "./pools.mjs";
 
@@ -51,8 +51,6 @@ const board = (/** @type {Page} */ page, /** @type {string} */ id, /** @type {st
   page.evaluate(([i, n]) => { void import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href).then((m) => m.rollTest(/** @type {any} */ (game).actors.get(i).items.getName(n), { board: true })); }, [id, name]);
 const spend = (/** @type {Page} */ page, /** @type {string} */ id, /** @type {string} */ name) =>
   page.evaluate(([i, n]) => { void import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href).then((m) => m.spendInvestigative(/** @type {any} */ (game).actors.get(i).items.getName(n), { board: false })); }, [id, name]);
-const press = (/** @type {Page} */ gm, /** @type {string} */ label) => gm.locator(`#scene-controls-tools button[aria-label="${label}"]`).click();
-
 /** @type {(() => Promise<void>)|undefined} puts the world's pools back, and the Party gone that a walk's tokens made */
 let restore;
 
@@ -212,7 +210,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
         const a = /** @type {any} */ (game).actors.get(id);
         return a.updateEmbeddedDocuments("Item", [["Charm", 1], ["Health", 3]].map(([k, n]) => ({ "_id": a.items.getName(k).id, "system.pool": n })));
       }, one);
-      await press(gm, "GM grants");
+      await rail(gm, "grants");
       const window = gm.locator(".sots-grants");
       await window.locator("[name=reason]").selectOption("refill");
       await window.getByRole("button", { name: "Give", exact: true }).click();
@@ -223,7 +221,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
         await to(gm, player, n);
         const dash = gm.locator("#sots-extras-dashboard");
         const add = dash.getByRole("button", { name: "Add a round" });
-        if (await dash.locator("[data-pane=notes].is-folded").count()) await press(gm, "Notes"); // it may still be open from the scene before
+        if (await dash.locator("[data-pane=notes].is-folded").count()) await rail(gm, "notes"); // it may still be open from the scene before
         await add.click();
         await gm.locator("#sots-extras-dashboard").getByRole("button", { name: "Ask in the chat" }).first().click();
         await sidebar(player, "chat");
@@ -300,7 +298,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
 async function reward(/** @type {Page} */ gm, /** @type {string} */ id, /** @type {number} */ n) {
   const wealth = () => gm.evaluate((i) => Number(/** @type {any} */ (game).actors.get(i).getFlag("sots-extras", "sheet")?.wealth ?? 0), id);
   const had = await wealth();
-  await press(gm, "GM grants");
+  await rail(gm, "grants");
   const window = gm.locator(".sots-grants");
   await window.locator("[name=reason]").selectOption("end");
   await window.locator("[data-grant-more]").click();
@@ -325,7 +323,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
         const dash = gm.locator("#sots-extras-dashboard");
         await dash.locator("button", { hasText: new RegExp(`^\\W*${n}\\.2 `, "u") }).first().click();
         const add = dash.getByRole("button", { name: "Add a round" });
-        if (await dash.locator("[data-pane=notes].is-folded").count()) await press(gm, "Notes"); // it may still be open from the scene before
+        if (await dash.locator("[data-pane=notes].is-folded").count()) await rail(gm, "notes"); // it may still be open from the scene before
         await add.click();
         await dash.getByRole("button", { name: "Ask in the chat" }).first().click();
         await sidebar(player, "chat");
@@ -368,7 +366,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
         const saved = g.combats.find((/** @type {any} */ c) => c.scene?.id === scene.id && c.getFlag("sots-extras", "import"));
         return String(saved.combatants.contents[0].name);
       }, [one, two]);
-      await press(gm, "Chase");
+      await rail(gm, "chase");
       const chase = gm.locator("#sots-extras-chase");
       await put(chase, runner, "a");
       for (const name of [ONE, TWO]) await put(chase, name, "b");

@@ -70,7 +70,7 @@ test("points add dice, cold and poor sight cost, and the larger scar stands", { 
     const hazard = async (/** @type {string} */ what, /** @type {() => Promise<void>} */ fill = () => Promise.resolve()) => {
       await expect(board).toHaveCount(0);
       await gm.evaluate(() => {
-        /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+        /** @type {any} */ (globalThis).ui.controls.controls.sotsRun.tools.hazards.onChange(new Event("x"));
       });
       await board.locator("[name=what]").selectOption(what);
       await fill();

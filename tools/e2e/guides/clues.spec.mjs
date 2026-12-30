@@ -140,6 +140,11 @@ test("clues: keep leads back", async ({ gm }) => {
   await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).journal.getName("Example adventure").getFlag("sots-extras", "holdFree"))).toBe(true);
 });
 
+test("clues: let finders keep their clues", async ({ gm, player }) => {
+  await walkGuide(gm, "clues", "let-finders-keep-their-clues");
+  await expect(player.locator("#sots-extras-dashboard [data-leads=known]")).toContainText("Example hidden note");
+});
+
 test("clues: look for clues as a player", async ({ gm, player }) => {
   await walkGuide(player, "clues", "look-for-clues-as-a-player");
   await expect.poll(() => progress(gm)).toHaveProperty("found.porter");

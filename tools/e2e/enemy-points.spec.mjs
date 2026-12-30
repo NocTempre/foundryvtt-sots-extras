@@ -156,7 +156,7 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
 
     // a damped fire takes its number off the fire
     await gm.evaluate(() => {
-      /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+      /** @type {any} */ (globalThis).ui.controls.controls.sotsRun.tools.hazards.onChange(new Event("x"));
     });
     const hazard = gm.locator(".sots-hazard-dialog");
     await hazard.locator("[name=stone]").check();

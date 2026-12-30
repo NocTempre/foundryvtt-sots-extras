@@ -43,7 +43,7 @@ void test("finders come highest rank first, a General ability after every rank, 
 });
 
 void test("each hero's finds are counted among the adventure's own clues", () => {
-  assert.deepEqual(foundBy([clue({ id: "1" }), clue({ id: "2" }), clue({ id: "3" })], { 1: { by: "a" }, 2: { by: "a" }, 3: {}, 9: { by: "b" } }), { a: 2 });
+  assert.deepEqual(foundBy([clue({ id: "1" }), clue({ id: "2" }), clue({ id: "3" })], ({ id }) => /** @type {Record<string, string[]>} */ ({ 1: ["a"], 2: ["a", "b"], 3: [] })[id]), { a: 2, b: 1 });
 });
 
 void test("abilities used together need each at the table", () => {
@@ -148,5 +148,7 @@ void test("a clue meant for one hero is theirs alone to find, and stays off what
   assert.deepEqual(tries([{ title: "", clues: [own] }], {}, HEROES, NAMES).tries.map((x) => x.who), ["Bo"]);
   assert.deepEqual(freeLeads([clue({ id: "2", general: true, text: "x", meant: ["b"] })], {}, []), []);
   assert.deepEqual(writtenLeads([own], {}, {}, []), []);
-  assert.deepEqual(playersLines([{ title: "", clues: [own] }], { 1: {} }, {}, () => ""), []);
+  assert.deepEqual(playersLines([{ title: "", clues: [own] }], {}, {}, () => ""), []);
+  // once it has been shown to everyone, it is theirs as any other
+  assert.equal(playersLines([{ title: "", clues: [own] }], { 1: {} }, {}, () => "").length, 1);
 });

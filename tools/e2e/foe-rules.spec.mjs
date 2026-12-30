@@ -166,9 +166,9 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       await form.locator("[name='tables.hazards.0.each']").fill("5");
       await form.locator("button[type=submit]").click();
       await expect(form).toHaveCount(0);
-      await expect.poll(() => gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(true);
+      await expect.poll(() => gm.evaluate(() => "hazards" in (/** @type {any} */ (globalThis).ui.controls.controls.sotsRun?.tools ?? {}))).toBe(true);
       await gm.evaluate(() => {
-        /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+        /** @type {any} */ (globalThis).ui.controls.controls.sotsRun.tools.hazards.onChange(new Event("x"));
       });
       const board = gm.locator(".sots-hazard-dialog");
       await board.locator("[name=what]").selectOption({ label: "Made-up lava" });

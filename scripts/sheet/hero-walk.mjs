@@ -44,7 +44,7 @@ import { partsOf, RedrawsParts } from "./parts.mjs";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** The table it walks, and so the reference it is. */
-export const WALK = "heroSteps";
+const WALK = "heroSteps";
 const ID = `${MODULE_ID}-reference-${WALK}`;
 const HERE = "sots-walk-here";
 /** The hero not made yet, among those to pick. */

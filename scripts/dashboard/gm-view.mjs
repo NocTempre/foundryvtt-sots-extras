@@ -5,6 +5,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { allegianceName } from "../adventure/allegiances.mjs";
+import { allKept, heldClues, openly } from "../adventure/copies.mjs";
 import { asksHtml } from "../adventure/beat-asks.mjs";
 import { shownWith } from "../adventure/handouts.mjs";
 import { montageView } from "../adventure/montage.mjs";
@@ -23,7 +24,7 @@ import { boardOf, canGet, exitsOf, factOf, playersView, stateOf as clueState, wa
 import { coreOwed, finders, foundBy, halves, isAdrift, isOpen, linkNames, tries } from "./clue-state.mjs";
 import { cardOf, pinsOf, withKey } from "./foci.mjs";
 import { told, toldBeat, viewedOf } from "./screen-map.mjs";
-import { cluesIn, endingOf, standing, stateOf } from "./standing.mjs";
+import { cluesIn, endingOf, standing, standingSeen, stateOf } from "./standing.mjs";
 import { abilityNames, heroes, tokensOf } from "./table-heroes.mjs";
 import { isApart, progressOf, running, scenesOf, setStage, tableOn } from "./table-record.mjs";
 
@@ -35,7 +36,7 @@ const s = words("Screen");
 /**
  * @typedef {object} GmSeat what this GM picked on the screen
  * @property {number|null} prep the scene opened to prepare
- * @property {string} looking the hero whose finds are listed, by actor id
+ * @property {string[]} looking the heroes who look: what is marked found goes to them, by actor id
  * @property {boolean} graph whether the map shows the scenes when the open one has a picture
  * @property {import("./cast-bar.mjs").Adding} adding the list the bar's plus opens
  * @property {string} read the beat opened to read, by id, or "": the one the party is at
@@ -86,6 +87,8 @@ function readTable(journal, seat) {
   const all = new Map(cluesIn(scenes).map((c) => [c.id, c]));
   // what the table knows: what it found, and every clue that teaches the same
   const known = withFacts([...all.values()], progress.found);
+  // what every player may know of it: not a clue its finders keep back
+  const shared = openly([...all.values()], progress.found);
   const { shown, pick } = standing(scene, { ...progress, found: known });
   return {
     journal,
@@ -98,10 +101,13 @@ function readTable(journal, seat) {
     prepping: scene !== current || isApart(journal),
     elsewhere: elsewhereOf(current) || (isApart(journal) ? titleAtTable() : ""),
     table,
-    looker: table.find((h) => h.id === seat.looking),
+    lookers: table.filter((h) => seat.looking.includes(h.id)),
+    held: heldClues(),
     names,
     all,
     known,
+    shared,
+    seen: withFacts([...all.values()], shared),
     shown,
     pick,
     active: scene.sections[pick],
@@ -122,20 +128,27 @@ const isEdited = (/** @type {Table} */ { seat, scene }) => Boolean(scene.scene) 
 const sceneTitle = (/** @type {Table} */ { scenes }, /** @type {number} */ n) => scenes.find((x) => x.n === n)?.title ?? t("SceneN", { n });
 const heroName = (/** @type {Table} */ { table }, /** @type {string} */ id) => table.find((h) => h.id === id)?.name ?? String(actorWith(id)?.name ?? "");
 const beatName = (/** @type {Table} */ { scene }, /** @type {any} */ x) => (x.title === scene.title || !x.title ? t("Opening") : x.title);
+/** The heroes who found a clue, by id: those with a copy, else the one it was marked found by. */
+function foundersOf(/** @type {Table} */ { held, progress }, /** @type {any} */ c) {
+  const copies = held.get(String(c.uuid)) ?? [];
+  const by = progress.found[c.id]?.by;
+  return copies.length ? copies.map((/** @type {any} */ i) => String(i.parent.id)) : [by ?? ""].filter(Boolean);
+}
+const founderNames = (/** @type {Table} */ f, /** @type {any} */ c) => foundersOf(f, c).map((id) => heroName(f, id)).join(", ");
 /** Where a clue came from, as the players read it. */
 const fromOf = (/** @type {any} */ x, /** @type {string} */ title) => (title.trim() && title !== x?.title ? s("FromBeat", { beat: title }) : s("FromScene"));
 
 /** What the players' seats read of a scene: its leads, what would find more, and the title scene's questions and answers. */
 function seatsRead(/** @type {Table} */ f, /** @type {any} */ x) {
-  const { progress, known, names, showSkills, showCore } = f;
-  const { open } = standing(x, { ...progress, found: known });
-  const { tries: tried, hints } = tries(open.map((i) => ({ ...x.sections[i], clues: x.sections[i].clues.filter((/** @type {any} */ c) => c.showSkills ?? showSkills) })), known, tableIn(x), names);
-  const leads = playersView(x.sections, progress.found, ledOf(f), { skills: showSkills, core: showCore, from: (/** @type {any} */ _c, /** @type {string} */ title) => fromOf(x, title), nameOf: (k) => names[k] ?? k, who: (k) => heroName(f, k) });
+  const { progress, known, seen, names, showSkills, showCore } = f;
+  const { open } = standingSeen(x, progress, { known, seen });
+  const { tries: tried, hints } = tries(open.map((i) => ({ ...x.sections[i], clues: x.sections[i].clues.filter((/** @type {any} */ c) => c.showSkills ?? showSkills) })), seen, tableIn(x), names);
+  const leads = playersView(x.sections, f.shared, ledOf(f), { skills: showSkills, core: showCore, from: (/** @type {any} */ _c, /** @type {string} */ title) => fromOf(x, title), nameOf: (k) => names[k] ?? k, who: (_by, c) => founderNames(f, c) });
   return { scene: told(x), n: x.n, sceneId: x.scene, tries: tried, hints, leads, opening: x.titled ? { name: told(x), questions: x.questions } : null, asks: x.titled ? [] : x.questions };
 }
 
-/** The leads the table has whose answer it lacks. */
-const ledOf = (/** @type {Table} */ { progress, known }) => Object.fromEntries(Object.entries(progress.led ?? {}).filter(([k]) => !(k in known)));
+/** The leads the table has whose answer it lacks, as every player knows it. */
+const ledOf = (/** @type {Table} */ { progress, seen }) => Object.fromEntries(Object.entries(progress.led ?? {}).filter(([k]) => !(k in seen)));
 
 /** The stage follows the table's scene, also while the GM looks at another; written only when it changed, so the re-render settles. */
 async function keepStage(/** @type {Table} */ f, /** @type {Stage} */ stage) {
@@ -174,8 +187,8 @@ function placeView(/** @type {Table} */ f) {
 
 /** Who is there, and the lines the book has them say. */
 function peopleView(/** @type {Table} */ f, /** @type {Stage} */ stage, /** @type {Record<string, string>} */ hints) {
-  const { seat, doc, scenes, scene, journal, table, looker, progress } = f;
-  const finds = foundBy(f.all.values(), progress.found);
+  const { seat, doc, scenes, scene, journal, table } = f;
+  const finds = foundBy(f.all.values(), (c) => foundersOf(f, c));
   return {
     cast: castCards(doc, stage.speaker?.uuid, true),
     // the plus says what it is for until someone is in the party
@@ -186,8 +199,7 @@ function peopleView(/** @type {Table} */ f, /** @type {Stage} */ stage, /** @typ
       const speaker = /** @type {any} */ (foundry.utils).fromUuidSync(l.speaker);
       return { i, name: speaker?.name ?? "", on: stage.speaker?.line === l.text };
     }),
-    table: table.map((h) => ({ id: h.id, uuid: `Actor.${h.id}`, name: h.name, img: h.img, initial: initial(h.name), hidden: isUnseen(doc, h.id), ...cardWords(h.name, isUnseen(doc, h.id)), hint: hints[h.id] ?? "", finds: finds[h.id] ?? 0, looking: h.id === seat.looking, ...tokensOf(game.actors?.get(h.id)) })),
-    looking: looker && { id: looker.id, name: looker.name },
+    table: table.map((h) => ({ id: h.id, uuid: `Actor.${h.id}`, name: h.name, img: h.img, initial: initial(h.name), hidden: isUnseen(doc, h.id), ...cardWords(h.name, isUnseen(doc, h.id)), hint: hints[h.id] ?? "", finds: finds[h.id] ?? 0, looking: seat.looking.includes(h.id), ...tokensOf(game.actors?.get(h.id)) })),
   };
 }
 
@@ -313,7 +325,7 @@ export async function gmView(journal, stage, seat) {
   const f = readTable(journal, seat);
   const { hints } = seatsRead(f, f.scene);
   if (!isApart(journal)) {
-    await publish(journal.id, boardOf(f.scenes, f.progress.found, ledOf(f), { from: (_c, title, x) => fromOf(x, title), who: (k) => heroName(f, k) }));
+    await publish(journal.id, boardOf(f.scenes, f.shared, ledOf(f), { from: (_c, title, x) => fromOf(x, title), who: (_by, c) => founderNames(f, c) }));
     await keepStage(f, stage);
   }
   const beats = beatsView(f);
@@ -352,18 +364,19 @@ function ableOf(/** @type {any} */ c, /** @type {ReturnType<typeof finders>} */ 
 }
 
 /** What a clue's row says in place of who can find it: another clue says the same, who found it, or what it waits for; nothing while it is open to find. */
-function insteadOf(/** @type {Table} */ { all, known, table, progress: { found } }, /** @type {any} */ c) {
+function insteadOf(/** @type {Table} */ f, /** @type {any} */ c) {
+  const { all, known, held, progress: { found } } = f;
   const same = c.id in known && !(c.id in found) ? [...all.values()].find((x) => factOf(x) === factOf(c) && x.id in found) : null;
   if (same) return t("RowSame", { name: rowName(same) });
-  const by = found[c.id]?.by;
-  if (by) return t("FoundBy", { name: table.find((h) => h.id === by)?.name ?? String(actorWith(by)?.name ?? "") });
+  const name = c.id in found ? founderNames(f, c) : "";
+  if (name) return t(allKept(held.get(String(c.uuid)) ?? [], c.meant) ? "FoundKept" : "FoundBy", { name });
   if (isAdrift(c)) return t("Gap.adrift");
   return isOpen(c, known) ? "" : t("RowWaits", { names: openerRule(c, all) });
 }
 
 /** One clue as a row of the drawer: its name, how far the table is with it, and who can find it or what it waits for. */
 function clueRow(/** @type {Table} */ f, /** @type {any} */ c) {
-  const { progress, table, names, looker, known, seat } = f;
+  const { progress, table, names, lookers, known, seat } = f;
   const state = clueState(c, progress.found, progress.led ?? {});
   const who = finders(c, table, names);
   const { lead, learn } = halves(c);
@@ -380,7 +393,7 @@ function clueRow(/** @type {Table} */ f, /** @type {any} */ c) {
     state,
     states: STATES.map(([key, icon]) => ({ key, icon, label: t(`State.${key}`), on: key === state, off: key === "clue" && !learn })),
     gated: !isOpen(c, known),
-    dim: Boolean(looker) && who.every((h) => h.id !== looker?.id),
+    dim: lookers.length > 0 && who.every((h) => !lookers.some((x) => x.id === h.id)),
     sub: instead || says,
     note: state === "clue" ? "" : (c.note ?? ""),
     reading: seat.reading.has(c.id),

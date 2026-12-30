@@ -12,7 +12,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE } from "./clue.mjs";
 import { adventures, besides, folderFor, sceneDocs } from "./scenes.mjs";
 import { beatsOf } from "./beats.mjs";
-import { findersOf } from "./found.mjs";
+import { findersOf } from "./copies.mjs";
 import { montagePick } from "./montage-math.mjs";
 import { montageKinds, montageSelect } from "./montage-pick.mjs";
 import { kindOf, kindsOf, links, withClue, withoutClue } from "./scene-flag.mjs";

@@ -122,7 +122,7 @@ test("a hit lands once, a poison adds to a fire, and a hazard says when nobody i
     const open = async () => {
       await expect(dialog).toHaveCount(0);
       await gm.evaluate(() => {
-        /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+        /** @type {any} */ (globalThis).ui.controls.controls.sotsRun.tools.hazards.onChange(new Event("x"));
       });
       await expect(dialog).toBeVisible();
     };

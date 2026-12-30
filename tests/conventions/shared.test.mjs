@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import ts from "typescript";
-import { breaches, filesIn } from "./source.mjs";
+import { breaches, filesIn, read } from "./source.mjs";
 
 const SCRIPTS = filesIn("scripts", ".mjs");
 const others = (/** @type {string} */ home) => SCRIPTS.filter((f) => f !== home);
@@ -29,4 +29,17 @@ void test("a typed or stored value becomes a whole number by int or whole, in sc
 void test("chat cards and the buttons on them have one listener, in scripts/chat.mjs", () => {
   const listens = (/** @type {ts.Node} */ node) => ts.isCallExpression(node) && (plain(node).startsWith("Hooks.on(\"renderChatMessageHTML\"") || plain(node).startsWith("document.body.addEventListener(\"click\""));
   assert.deepEqual(breaches(others("scripts/chat.mjs"), listens), []);
+});
+
+void test("no two of the module's buttons in the scene controls start with one icon", () => {
+  const rail = read("scripts/dashboard/screen-rail.mjs");
+  const start = /const START = \{.*?\n\};/su.exec(read("scripts/rules/reference-group.mjs"))?.[0] ?? "";
+  const pairs = [
+    ...rail.matchAll(/(?<name>\w+): "fa-(?<icon>[\w-]+)"/gu),
+    ...rail.matchAll(/opens\("(?<name>\w+)", "[^"]+", "fa-(?<icon>[\w-]+)"/gu),
+    ...rail.matchAll(/name: "(?<name>\w+)"[^\n]*?icon: "fa-solid fa-(?<icon>[\w-]+)"/gu),
+    ...start.matchAll(/(?<name>\w+): \{ icon: "(?<icon>[\w-]+)"/gu),
+  ].map(({ groups }) => [groups?.icon ?? "", groups?.name ?? ""]);
+  assert.ok(new Set(pairs.map(([, name]) => name)).size > 18);
+  assert.deepEqual(pairs.filter(([icon, name]) => pairs.some(([other, on]) => other === icon && on !== name)), []);
 });

@@ -241,14 +241,6 @@ function onClick(pressed) {
 export function registerSpending() {
   onPaid("grudge", payGrudge);
   onPress("[data-sots-charge], [data-sots-price]", onClick);
-  Hooks.on("getSceneControlButtons", (/** @type {any} */ controls) => {
-    const tools = controls.sotsScreen?.tools;
-    if (game.user?.isGM && tools) {
-      tools.charge = { name: "charge", title: "SOTS-EXTRAS.Spending.ChargeTitle", icon: "fa-solid fa-hand-holding", order: Object.keys(tools).length, button: true, onChange: () => {
-        void openCharge();
-      } };
-    }
-  });
   onCard((message, html) => {
     const charge = chargeOf(message);
     const card = charge && html.querySelector(".sots-corruption-card");

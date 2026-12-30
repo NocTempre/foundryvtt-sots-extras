@@ -1,14 +1,17 @@
 /**
- * What the table has done and sees, in two world settings: each adventure's
- * progress, which the GM's seat reads, and the stage, which every seat reads.
+ * What the table has done and sees, in three world settings: each adventure's
+ * progress, which the GM's seat reads, and the stage and the clue board, which every seat reads.
  * Which adventure runs, and which of its scenes the table is on, are read here too.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { adventures as adventureJournals, idOf, scenesOf as storedScenes } from "../adventure/scenes.mjs";
+import { keepsFound } from "./board-math.mjs";
 import { settled } from "./clue-state.mjs";
 
 /** The world setting that holds each adventure's progress, by the adventure's import id. */
 export const DASHBOARD = "dashboard";
+/** The world setting that holds the clue board: the adventure the table runs, and each adventure's board by its journal's id. */
+export const BOARD = "board";
 /** The world setting that holds the stage: what the GM put in front of the table. */
 export const STAGE = "stage";
 
@@ -75,6 +78,12 @@ async function saveRecord(/** @type {string} */ key, /** @type {any} */ value) {
 
 /** @returns {Partial<Record<string, Progress>>} */
 const allProgress = () => recordOf(DASHBOARD);
+
+/** @returns {{run?: string, boards?: Record<string, import("./board-math.mjs").Board>}} */
+export const boards = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, BOARD) ?? {};
+
+/** Whether what a hero finds in an adventure is theirs to show: the GM's switch on its clue board, while found clues go on it. */
+export const keepsNew = (/** @type {string|undefined} */ journalId) => keepsFound(boards().boards?.[String(journalId)] ?? {});
 
 /** The clues the table has found in an adventure. */
 export const foundIn = (/** @type {any} */ journal) => progressOf(idOf(journal)).found;

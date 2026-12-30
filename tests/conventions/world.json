@@ -121,6 +121,7 @@
     "inGear",
     "inPlay",
     "journal",
+    "kept",
     "key",
     "kind",
     "lasting",
@@ -606,6 +607,12 @@
     "ranges": [
       "distance:integer",
       "name:string"
+    ],
+    "referenceTopics": [
+      "icon:choice",
+      "page:string",
+      "shows:choice",
+      "topic:string"
     ],
     "sorcerySources": [
       "name:string",

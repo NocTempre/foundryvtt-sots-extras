@@ -260,25 +260,19 @@ function write(combat, { a, b, n }) {
 }
 
 export function registerField() {
-  onRelay("field", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  // a player sets only what their own combatant stands in
+  onRelay("field", (data) => fighterIn(data, data?.a), (data) => {
     const combat = fight();
-    const user = game.users?.get(userId);
-    const c = combat?.id === data?.combat ? combat?.combatants.get(String(data?.a)) : null;
-    // a player sets only what their own combatant stands in
-    if (!user || !c?.actor || !(user.isGM || c.actor.testUserPermission(user, "OWNER"))) return undefined;
     return write(combat, { a: String(data.a), b: String(data.b), n: Number(data.n) });
   });
 }
 
 /**
- * The fight a player's request is about, where it is the one that is on and the combatant is theirs; null for any other.
+ * Who a request about the fight that is on asks for; nobody where it is about another.
  * @param {any} data the request, with the fight's id as `combat`
- * @param {string} id the combatant
- * @param {string} userId who asks
+ * @param {unknown} id the combatant
  */
-export function askedFor(data, id, userId) {
+export function fighterIn(data, id) {
   const combat = fight();
-  const user = game.users?.get(userId);
-  const actor = combat?.id === data?.combat ? combat?.combatants.get(id)?.actor : null;
-  return user && actor?.testUserPermission(user, "OWNER") ? combat : null;
+  return combat && combat.id === data?.combat ? combat.combatants.get(String(id))?.actor : null;
 }

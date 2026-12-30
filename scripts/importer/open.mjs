@@ -7,8 +7,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { OPTION_HOOK } from "../rules/option-on.mjs";
 import { words } from "../text.mjs";
-import { registerImported, IMPORTER } from "./imported.mjs";
-import { registerReport } from "./report.mjs";
+import { registerImported, IMPORTER } from "../imported.mjs";
 import { registerRun } from "./under-way.mjs";
 import { closestTo } from "../find.mjs";
 
@@ -19,10 +18,15 @@ const shown = () => /** @type {import("./importer.mjs").ImporterApp|undefined} *
 /** @type {{now: Promise<import("./importer.mjs").ImporterApp|null>|null}} the window on its way: a second click while it loads waits for the same one */
 const coming = { now: null };
 
-/** Loads the window; null where the server did not give it. */
-async function load() {
+/**
+ * Loads a window; null where the server did not give it.
+ * @template T
+ * @param {() => Promise<T>} ask
+ * @returns {Promise<T|null>}
+ */
+async function load(ask) {
   try {
-    return await import("./importer.mjs");
+    return await ask();
   } catch (error) {
     ui.notifications?.error("SOTS-EXTRAS.Import.NotLoaded", { localize: true });
     Hooks.onError(`${MODULE_ID}.openImporter`, /** @type {Error} */ (error), { log: "error" });
@@ -31,7 +35,7 @@ async function load() {
 }
 
 async function show() {
-  const module = await load();
+  const module = await load(() => import("./importer.mjs"));
   const app = module && (shown() ?? new module.ImporterApp());
   await app?.render({ force: true });
   return app;
@@ -43,6 +47,19 @@ export function openImporter() {
     coming.now = null;
   });
   return coming.now;
+}
+
+/** What brings an adventure to what its book says (again.mjs); null where the server did not give it. */
+export const fromBook = () => load(() => import("./again.mjs"));
+
+/**
+ * Opens the window that saves a hero on the official sheet, or the one that reads a sheet onto it.
+ * @param {"save"|"read"} way
+ * @param {any} actor
+ */
+export async function openOfficial(way, actor) {
+  const App = way === "save" ? (await load(() => import("./official-save.mjs")))?.OfficialSave : (await load(() => import("./official-read.mjs")))?.OfficialRead;
+  await (App && new App(actor))?.render({ force: true });
 }
 
 /** What the module settings' button makes: it opens the importer in its own place. */
@@ -61,11 +78,19 @@ class ImporterMenu extends foundry.applications.api.ApplicationV2 {
   static async openOn(book, article) {
     await (await openImporter())?.turnTo(book, article);
   }
+
+  /**
+   * Opens the window for what a tool on the web gives.
+   * @param {string} gives
+   * @param {string} name the tool's
+   */
+  static async bringIn(gives, name) {
+    (await load(() => import("./bring-in.mjs")))?.bringIn(gives, name);
+  }
 }
 
 export function registerImporter() {
   registerImported();
-  registerReport();
   registerRun();
   // a rule turned on or off shows on its article's line
   Hooks.on(/** @type {any} */ (OPTION_HOOK), () => {

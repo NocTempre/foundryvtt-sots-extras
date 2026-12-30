@@ -13,7 +13,7 @@ import { roleOf } from "../sheet/abilities.mjs";
 import { ask, field } from "../sheet/ask.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
-import { onRelay, relay } from "../relay.mjs";
+import { ANYONE, onRelay, relay } from "../relay.mjs";
 import { isBout } from "./bout.mjs";
 import { BLEEDS, nowOf } from "./effects.mjs";
 import { combatantOf, fight } from "./field.mjs";
@@ -29,6 +29,7 @@ import { int, whole } from "../numbers.mjs";
 import { seenName } from "./sides.mjs";
 import { mark } from "./status-mark.mjs";
 import { FELL, TRAITOR, OUT, bleedOf, bleedSays, say } from "./last-band.mjs";
+import { docAt, messageAt } from "../find.mjs";
 
 /** @typedef {"health"|"morale"} Track */
 
@@ -173,13 +174,10 @@ export const backUp = (/** @type {any} */ actor, /** @type {Track} */ track) => 
  * What a hero whose Morale broke chose, on the GM's client: broken, which is counted, or a traitor, who is still in the fight.
  * @param {any} message
  * @param {any} data
- * @param {string} userId
+ * @param {any} actor
  */
-async function settleBreak(message, data, userId) {
-  const flag = message.getFlag(MODULE_ID, "defeat");
-  const actor = /** @type {any} */ (flag ? foundry.utils.fromUuidSync(flag.actor) : null);
-  const user = game.users?.get(userId);
-  if (!user || flag.chose || !actor?.testUserPermission(user, "OWNER")) return;
+async function settleBreak(message, data, actor) {
+  if (message.getFlag(MODULE_ID, "defeat").chose) return;
   const times = () => int(actor.getFlag(MODULE_ID, "sheet")?.broken);
   const changes = data.broken ? await noted(actor, [`flags.${MODULE_ID}.sheet.broken`], () => actor.setFlag(MODULE_ID, "sheet", { broken: times() + 1 })) : [];
   if (!data.broken) {
@@ -216,32 +214,27 @@ export function registerDefeat() {
   });
   onCard(liven);
   onPress("[data-sots-stable], [data-sots-broken]", onClick);
-  onRelay("out", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor)));
-    const user = game.users?.get(userId);
-    if (!user || !actor?.testUserPermission(user, "OWNER")) return;
+  onRelay("out", (data) => docAt(data?.actor), async (data, _user, actor) => {
     const track = data.track === "morale" ? "morale" : "health";
     await inTurn(actor, () => change(actor, track, data));
   });
-  onRelay("stable", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor)));
+  // whoever made the test, on whom they tended
+  onRelay("stable", ANYONE, async (data, user) => {
+    const actor = /** @type {any} */ (docAt(data?.actor));
     const test = /** @type {any} */ (game.messages?.get(String(data?.test)));
     // the GM checks the test was the asker's own, and good enough
-    if (!actor?.statuses.has(BLEEDS) || !answersFor(game.users?.get(userId), test) || Number(test.rolls?.[0]?.total) < int(test.system?.difficulty?.base)) return;
+    if (!actor?.statuses.has(BLEEDS) || !answersFor(user, test) || Number(test.rolls?.[0]?.total) < int(test.system?.difficulty?.base)) return;
     await inTurn(actor, () => mark(actor, BLEEDS, false));
     await say(actor, `<p>${esc(t("Stable", { name: seenName(actor) }))}</p>`);
   });
-  onRelay("broken", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("broken", (data) => docAt(messageAt(data?.message)?.getFlag(MODULE_ID, "defeat")?.actor), (data, _user, actor) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
-    return message ? inTurn(message, () => settleBreak(message, data, userId)) : undefined;
+    return inTurn(message, () => settleBreak(message, data, actor));
   });
-  onRelay("why", async (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("why", (data) => docAt(messageAt(data?.message)?.getFlag(MODULE_ID, "defeat")?.actor), async (data) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
-    const flag = message?.getFlag(MODULE_ID, "defeat");
-    const actor = /** @type {any} */ (flag ? foundry.utils.fromUuidSync(flag.actor) : null);
-    const user = game.users?.get(userId);
     const text = String(data?.text ?? "").trim();
-    if (user && text && flag.why && actor?.testUserPermission(user, "OWNER")) await message.setFlag(MODULE_ID, "told", { text });
+    if (text && message.getFlag(MODULE_ID, "defeat").why) await message.setFlag(MODULE_ID, "told", { text });
   });
   // a foe marked by hand gives its tokens too (refresh.mjs); one its own client marks is the same update
   Hooks.on("createCombatant", (/** @type {any} */ c) => {

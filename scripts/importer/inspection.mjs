@@ -5,7 +5,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { articleOf, entryItems, readSite, sourceOfSite } from "./article-import.mjs";
 import { recognise } from "./book-pages.mjs";
-import { READINGS, readings } from "./imported.mjs";
+import { READINGS, readings } from "../imported.mjs";
 import { asText, missedOf, printedAt, reviewBook } from "./book-review.mjs";
 import { pdfOf } from "./import-run.mjs";
 import { pagePreview } from "./pdf.mjs";

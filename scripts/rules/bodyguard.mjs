@@ -18,6 +18,7 @@ import { rulesValues } from "./rules.mjs";
 import { isFoe, seenName } from "./sides.mjs";
 import { tell } from "./undo.mjs";
 import { esc, words } from "../text.mjs";
+import { docAt } from "../find.mjs";
 
 /** @typedef {import("./undo.mjs").Change} Change */
 /** @typedef {{id: string, message: any, at: number, name: string, whom: string, far: boolean}} Blow id: the card and the target's place on it; whom: who was hit; far: whether the maps say they stand too far off */
@@ -93,20 +94,14 @@ export async function actAgain(actor) {
 }
 
 export function registerBodyguard() {
-  const mine = (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.from ?? ""), { strict: false }));
-    const user = game.users?.get(userId);
-    return user && actor?.testUserPermission(user, "OWNER") ? actor : null;
-  };
-  onRelay("guard", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const actor = mine(data, userId);
-    const blow = actor ? blowsFor(actor).find((b) => b.id === data.blow) : null;
+  const mine = (/** @type {any} */ data) => docAt(data?.from);
+  onRelay("guard", mine, async (data, _user, actor) => {
+    const blow = blowsFor(actor).find((b) => b.id === data.blow);
     const changes = blow ? await take(actor, blow) : [];
     if (blow && changes.length) await tell(actor, `<p>${esc(t("Took", { name: seenName(actor), whom: blow.whom }))}</p>`, { changes });
   });
-  onRelay("again", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const actor = mine(data, userId);
-    const us = actor ? combatantOf(actor) : null;
+  onRelay("again", mine, async (_data, _user, actor) => {
+    const us = combatantOf(actor);
     if (passes(us)) await tell(actor, `<p>${esc(t("Again", { name: seenName(actor) }))}</p>`, { changes: await secondTurn(us) });
   });
 }

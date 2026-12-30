@@ -7,7 +7,7 @@ import { MODULE_ID } from "./pack.mjs";
 import { boardHead } from "./board-parts.mjs";
 import { ABILITIES, abilityKey } from "./abilities.mjs";
 import { keyOf } from "./layout.mjs";
-import { askGm, gmHere, onAskGm } from "../relay.mjs";
+import { ANYONE, askGm, gmHere, onAskGm } from "../relay.mjs";
 import { tell } from "../rules/undo.mjs";
 import { getTable, TABLES } from "../rules/table-store.mjs";
 import { addButton, onCard } from "../chat.mjs";
@@ -100,11 +100,10 @@ async function send(/** @type {HTMLButtonElement} */ button) {
 }
 
 /** The question on the GM's screen, with what the player typed; null when the GM leaves it to them. */
-async function answer(/** @type {any} */ data, /** @type {string} */ userId) {
-  const user = game.users?.get(userId);
+async function answer(/** @type {any} */ data, /** @type {any} */ user) {
   const whole = (/** @type {unknown} */ v) => (v === null || v === undefined || v === "" ? null : int(v));
   const [low, high] = [whole(data?.low), whole(data?.high)];
-  const who = (user?.character?.name ?? user?.name ?? "");
+  const who = String(user.character?.name ?? user.name);
   const got = await ask(
     t("AskTitle", { name: who }),
     boardHead({ name: String(data?.title ?? ""), who }) + gmBlank({ label: String(data?.what ?? ""), name: "n", value: whole(data?.value) ?? "", low, high }),
@@ -159,7 +158,8 @@ export function registerTold() {
     pending.delete(uuid);
     message.updateSource({ [`flags.${MODULE_ID}.told`]: { text } });
   });
-  onAskGm("number", answer);
+  // the GM answers in person
+  onAskGm("number", ANYONE, answer);
   onCard(toGear);
   document.addEventListener("input", (event) => {
     const input = /** @type {HTMLInputElement} */ (event.target);

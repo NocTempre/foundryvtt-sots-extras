@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blank, judge, print, steadyIds } from "../scripts/importer/keep-math.mjs";
+import { blank, judge, steadyIds } from "../scripts/importer/keep-math.mjs";
+import { print } from "../scripts/print.mjs";
 
 void test("a value prints the same in any key order, and a missing one as none", () => {
   assert.equal(print({ b: [1, { d: 2, c: "x" }], a: null }), print({ a: null, b: [1, { c: "x", d: 2 }] }));

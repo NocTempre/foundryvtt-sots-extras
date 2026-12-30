@@ -7,7 +7,7 @@
 import { onPress } from "../chat.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { actorOf, current, trackFrom } from "./tracks.mjs";
-import { onRelay, relay } from "../relay.mjs";
+import { ANYONE, onRelay, relay } from "../relay.mjs";
 import { CARD, appliedKey, attackTotal, cardOf, cardTotal, noteCard, tracksOf } from "./card-store.mjs";
 import { dodgeAt, dodger, easers, grudged, hitTargets, moreFoes, outcome, refused, refusedSoak, resistedAt, shotOf, takenBy, turnedBack } from "./card-hits.mjs";
 import { lacksTrack } from "./layout.mjs";
@@ -329,12 +329,11 @@ function rollDodge(/** @type {HTMLButtonElement} */ button, /** @type {any} */ m
  * By how much a user's own test for an actor of theirs beat its Difficulty, below 0 for a failure; null where it is no such test.
  * @param {any} test the test's message
  * @param {any} actor
- * @param {string} userId
+ * @param {any} user
  */
-function testedBy(test, actor, userId) {
-  const user = game.users?.get(userId);
+function testedBy(test, actor, user) {
   const base = test?.system?.difficulty?.base;
-  if (!user || !answersFor(user, test) || !actor.testUserPermission(user, "OWNER") || typeof base !== "number") return null;
+  if (!answersFor(user, test) || !actor.testUserPermission(user, "OWNER") || typeof base !== "number") return null;
   return int(test.rolls?.[0]?.total) - base;
 }
 
@@ -342,7 +341,7 @@ function testedBy(test, actor, userId) {
 
 const owns = (/** @type {Asked} */ { user, actor }) => Boolean(actor?.testUserPermission(user, "OWNER"));
 /** How a defender's own test, that the act names, came out. */
-const byTest = (/** @type {Asked} */ { user, data, actor }) => (actor ? testedBy(game.messages?.get(String(data.test)), actor, user.id) : null);
+const byTest = (/** @type {Asked} */ { user, data, actor }) => (actor ? testedBy(game.messages?.get(String(data.test)), actor, user) : null);
 /** Whether the test was made with an ability of the defender's. */
 const ownTest = (/** @type {Asked} */ { data, actor }) => /** @type {any} */ (foundry.utils.fromUuidSync(String(/** @type {any} */ (game.messages?.get(String(data.test)))?.system?.abilityUuid)))?.parent === actor;
 
@@ -455,9 +454,10 @@ function onFree(button) {
 
 export function registerCardActs() {
   for (const [name, act] of Object.entries(ACTS)) {
-    onRelay(name, (/** @type {any} */ data, /** @type {string} */ userId) => {
-      const [message, user] = [game.messages?.get(String(data?.message)), game.users?.get(userId)];
-      const asked = message && user ? askedOf(act, message, user, data) : null;
+    // who may is in the act's own row
+    onRelay(name, ANYONE, (data, user) => {
+      const message = game.messages?.get(String(data?.message));
+      const asked = message ? askedOf(act, message, user, data) : null;
       return asked && act.may(asked) ? act.run(asked) : undefined;
     });
   }

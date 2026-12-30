@@ -10,8 +10,7 @@ import { cluesHad, freshFoe, freshProgress, freshUses } from "../adventure/reset
 import { questionsOf } from "../adventure/scene-flag.mjs";
 import { idOf, sceneDocs } from "../adventure/scenes.mjs";
 import { setQuestions } from "../adventure/title.mjs";
-import { asPrinted, readable } from "../importer/again.mjs";
-import { openImporter } from "../importer/open.mjs";
+import { fromBook, openImporter } from "../importer/open.mjs";
 import { lockHtml } from "../locks.mjs";
 import { partyHeroes } from "../party.mjs";
 import { keep as keepPursuit, pursuit } from "../rules/chase.mjs";
@@ -117,7 +116,7 @@ async function linesOf(journal) {
     notes: notesOf(journal),
     heroes: partyHeroes().length,
   };
-  const book = await readable(journal);
+  const book = await (await fromBook())?.readable(journal) ?? "byHand";
   /** @type {Line[]} */
   const lines = [];
   for (const part of PARTS) {
@@ -139,12 +138,12 @@ function lineHtml({ part, count, notes, why }) {
   return `<li><label>${lockHtml(tick, why, { fixed: true })} ${esc(t(`Part.${part}`))}${count ? ` <span>${esc(count)}</span>` : ""}</label>${notes.map((n) => `<em>${esc(n)}</em>`).join("")}</li>`;
 }
 
-/** Whole again, in their first form, with nothing on them. */
+/** Whole again, in their first form, with nothing on them; no words float over a token, for Foundry breaks where its scene goes meanwhile. */
 async function makeWhole(/** @type {any} */ actor) {
   const first = formsOf(actor).at(0);
   if (first?.kept) await turnTo(actor, first.id);
   const { update, effects, items } = freshOf(actor);
-  if (effects.length) await actor.deleteEmbeddedDocuments("ActiveEffect", effects);
+  if (effects.length) await actor.deleteEmbeddedDocuments("ActiveEffect", effects, { animate: false });
   if (items.length) await actor.updateEmbeddedDocuments("Item", items.map((/** @type {any} */ i) => ({ _id: i.id, [`flags.${MODULE_ID}`]: i.uses })));
   if (Object.keys(update).length) await actor.update(update);
 }
@@ -219,7 +218,7 @@ async function askParts(journal, lines) {
  * @param {any[]} scenes
  */
 async function readAgain(journal, scenes) {
-  const reading = asPrinted(journal, partsIn(journal, scenes));
+  const reading = (await fromBook())?.asPrinted(journal, partsIn(journal, scenes));
   await openImporter();
   return reading;
 }

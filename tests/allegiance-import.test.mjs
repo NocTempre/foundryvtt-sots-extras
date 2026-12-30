@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { allegianceKey, withFactions } from "../scripts/importer/allegiance.mjs";
+import { withFactions } from "../scripts/importer/allegiance.mjs";
+import { allegianceKey } from "../scripts/sheet/allegiance-key.mjs";
 
 void test("names match whatever their case, article, plural or apostrophe", () => {
   assert.equal(allegianceKey("The Hidden Cabal"), allegianceKey("Hidden Cabals"));

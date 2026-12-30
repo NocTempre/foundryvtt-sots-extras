@@ -68,7 +68,7 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
 
     // the import's own writer, given what it would read from a book
     const write = () => gm.evaluate(async ([journal, thug, boss]) => {
-      const { writeFights } = await import(/** @type {any} */ ("/modules/sots-extras/scripts/adventure/fights.mjs"));
+      const { writeFights } = await import(/** @type {any} */ ("/modules/sots-extras/scripts/importer/fights.mjs"));
       const { Keeper } = await import(/** @type {any} */ ("/modules/sots-extras/scripts/importer/keep.mjs"));
       const keeper = new Keeper();
       const thugs = (/** @type {any} */ many) => ({ uuid: `Actor.${thug}`, name: "Saved Thug", many });

@@ -18,7 +18,7 @@ import { mayUndo } from "./undo.mjs";
 import { onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
-import { actorWith } from "../find.mjs";
+import { actorWith, docAt, messageAt } from "../find.mjs";
 
 /** @typedef {{name: string, how: "along"|"cannot"|"help"|"late", n: number, item?: string}} Answer item: the ability that paid; late: it came once the leader was rolling, and cost nothing */
 /** @typedef {{leader: string, name: string, item: string, key: string, ability: string, difficulty: number, words?: string, answers: Record<string, Answer|null>, rolled?: boolean}} Call words: all the players are told of the Difficulty, where the GM keeps the number; answers: by the hero's id, null for one taken back */
@@ -169,12 +169,10 @@ export function registerAssist() {
     if (call?.words && game.user?.isGM) html.querySelector(".sots-assist-card > p")?.append(` ${t("Number", { n: call.difficulty })}`);
     if (!mayUndo(game.user)) for (const undo of html.querySelectorAll("[data-sots-assist=undo]")) undo.remove();
   });
-  onRelay("assist", async (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("assist", (data) => docAt(data?.how === "rolled" ? messageAt(data.message)?.getFlag(MODULE_ID, "assist")?.leader : data?.hero), async (data, user, actor) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const call = /** @type {Call|undefined} */ (message?.getFlag(MODULE_ID, "assist"));
-    const user = game.users?.get(userId);
-    const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.how === "rolled" ? call?.leader : data?.hero)));
-    if (!call || !user || !actor?.testUserPermission(user, "OWNER")) return;
+    if (!call) return;
     if (data.how === "rolled") {
       const ids = /** @type {string[]} */ (Array.isArray(data.counted) ? data.counted : []);
       await giveBack(message, (now) => ({ rolled: true, answers: Object.fromEntries(standing(now).map(([id, a]) => [id, ids.includes(id) ? a : { ...a, how: "late" }])) }));

@@ -1,0 +1,160 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A kept clue that opens another gives itself away: the lead it opens reaches everyone while the clue is still hidden.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept.spec.mjs: the lead behind a kept clue is in no chat card and not in what every seat reads; shown, the lead comes with it, once."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Undoing a find or a showing leaves the clue half shared.",
+    "state": "declined",
+    "reason": "A showing has no undo step: the drawing Ben approved has none. The GM takes a find back with Not found, and deletes a chat card in the chat."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Another player reads a kept clue on the finder's sheet, or sees a gap there, also while the sheet stays open.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept-cases.spec.mjs: the sheet open on another's screen lists the shared clues alone, under one scene, and has the kept one once it is shown."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A clue everyone has is taken back when the GM turns the switch on or sets the clue to be kept.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept-cases.spec.mjs: it stays on the other board after both."
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Turning the switch off, or a clue's own answer to Yes, leaks a clue being kept or leaves it with no way to show it.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept-cases.spec.mjs: both are still kept after it, and one is then shown with its button."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "With found clues off the board, the finder of a kept clue has no button to show it.",
+    "state": "declined",
+    "reason": "No found clue is on the board then, kept or not. The finder has it on their sheet, the strip says what the switch waits for, and tools/e2e/clue-kept-cases.spec.mjs has the card back as it was once they go on the board again."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "A clue meant for certain heroes leaks, or loses its card, with the switch off or its own answer Yes.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept-cases.spec.mjs: with the switch off it is kept, with its card. A Yes of its own is its author's word, and beats that it is for some."
+  },
+  {
+    "n": 8,
+    "kind": "misread",
+    "case": "The finder's Leads drawer still has the lead to look into, though they hold the answer.",
+    "state": "declined",
+    "reason": "The drawer is the whole table's list, and says shared at its head; the lead is still open for the others. The finder's answer is on their board and sheet."
+  },
+  {
+    "n": 9,
+    "kind": "misread",
+    "case": "The GM reads the closed eye at Once found as never, or as still hidden for a clue already shown.",
+    "state": "holds",
+    "tried": "Read in the code, not tried live: the hover says who sees it, that one found already stays as it is, and whether the answer is the clue's own or the board's."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "The clue manager can't put a clue back to what the table's setting says, or skips an answer.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept.spec.mjs: pressed three times it goes to Yes, No and back to the setting."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Two who show a clue in the same moment post it twice.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept-cases.spec.mjs: the GM and a player ask twice each at once; one chat card."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "A second hero given a kept clue doesn't get it at once, or with nobody picked it is found by no one.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept.spec.mjs: the second one is added and the first stays; with nobody picked the GM is asked who finds it."
+  },
+  {
+    "n": 13,
+    "kind": "misread",
+    "case": "Only you see this is untrue: the GM always sees it.",
+    "state": "flaw",
+    "test": "tools/e2e/clue-kept-cases.spec.mjs",
+    "failed": "it says that the GM sees it too: expected substring \"Only you and the GM see this\", received \"Made-up twice answer. Only you see this Show everyone\""
+  },
+  {
+    "n": 14,
+    "kind": "misread",
+    "case": "The names on a kept card are cut off, and nobody can tell who has the clue.",
+    "state": "declined",
+    "reason": "The strip is one line, as drawn. The hover has every name, and so do the GM's Clues drawer and the heroes' sheets, which the keyboard reaches."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "On the smallest screen the Show everyone button the keyboard is on stands under the board's edge.",
+    "state": "flaw",
+    "test": "tools/e2e/clue-kept-cases.spec.mjs",
+    "failed": "No test has been seen to fail on it. The picture taken at ed57b56e had the button under the board's edge; the test's first measure passed with the fix taken out too, and it now measures the lowest card, which has yet to run that way."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "A thread tied to a card its finder sees as the answer gives the answer away.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept-cases.spec.mjs: the others see the thread on the lead, named by the lead's words; a kept clue with no card for the table can't be tied."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "A kept clue leaves a hole, or the heading of a scene, on the others' board.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept-cases.spec.mjs: a scene with nothing but a kept clue has no heading there. tests/clue-board.test.mjs: on no other seat does it take a place."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "The chat tells the table of a kept clue: in a look that finds both kinds, or on the damage card.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept.spec.mjs: the card with the kept clues goes to the finder and the GMs alone. tools/e2e/clue-kept-cases.spec.mjs: the damage card names no clue."
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "A kept clue is lost, or seen by the wrong player, once its finder is deleted or changes hands.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept-cases.spec.mjs: a player sees it for as long as they own the finder. tools/e2e/clue-kept.spec.mjs: with the finder deleted it is still nobody else's."
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "A player shows a clue with no GM connected, and half of it happens.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept-cases.spec.mjs: with no active GM on the player's seat they are told that a GM must be there, and the card stays kept."
+  },
+  {
+    "n": 21,
+    "kind": "breaks",
+    "case": "Once found in the clue manager can't fix a clue at what the switch says at the moment.",
+    "state": "flaw",
+    "test": "tests/dashboard-clues.test.mjs",
+    "failed": "[false, null, false] for [false, true, null]"
+  },
+  {
+    "n": 22,
+    "kind": "breaks",
+    "case": "Deleting the only finder's hero shows the clue to everyone.",
+    "state": "flaw",
+    "test": "tests/dashboard-clues.test.mjs",
+    "failed": "false !== true"
+  }
+]

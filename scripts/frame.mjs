@@ -139,8 +139,11 @@ function holdPage(/** @type {any} */ app) {
   if (app.position.height !== "auto" && app.position.height < height) app.setPosition({ height });
 }
 
-/** The windows whose least size is kept. */
-const held = new WeakSet();
+/**
+ * The windows whose least size is kept, with what measures each once it holds still.
+ * @type {WeakMap<HTMLElement, () => void>}
+ */
+const held = new WeakMap();
 
 /** Tells the frame's style how small a window's user may make it, and tells it again as its page turns, unfolds or gets another width. */
 function holdLeast(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
@@ -148,12 +151,19 @@ function holdLeast(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
   element.style.setProperty("--sots-extras-least-width", `${Math.min(scaled(width), Number(app.position.width) || Infinity)}px`);
   // Foundry gives a window its width after its first draw, and a page is as tall as its width lets it be
   if (!held.has(element) && Number.isFinite(app.position.width)) element.style.width = `${app.position.width}px`;
-  holdPage(app);
-  if (held.has(element)) return;
-  held.add(element);
-  const again = foundry.utils.debounce(() => {
-    holdPage(app);
-  }, SETTLES);
+  const measure = held.get(element);
+  if (measure) {
+    measure();
+    return;
+  }
+  const hold = () => {
+    // measuring sets the height for a moment: Foundry, opening a folded window, would start that movement over and keep the height it had reached
+    if (element.matches(".maximizing")) again();
+    else holdPage(app);
+  };
+  const again = foundry.utils.debounce(hold, SETTLES);
+  held.set(element, hold);
+  hold();
   let wide = element.offsetWidth;
   new ResizeObserver(() => {
     if (element.offsetWidth !== wide) again();

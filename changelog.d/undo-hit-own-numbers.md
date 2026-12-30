@@ -1,0 +1,1 @@
+- Taking back a hit on a foe that had numbers of its own in a fight no longer changes the foe's sheet once those numbers were undone.

@@ -13,7 +13,7 @@ import { dodgeAt, dodger, easers, grudged, hitTargets, moreFoes, outcome, refuse
 import { lacksTrack } from "./layout.mjs";
 import { trackTest } from "./track-test.mjs";
 import { breakFree, putManeuver, wasHurt } from "./maneuver-effects.mjs";
-import { mayUndo, spendPoints } from "../rules/undo.mjs";
+import { isShed, mayUndo, spendPoints } from "../rules/undo.mjs";
 import { inTurn, removal } from "./writes.mjs";
 import { esc, words } from "../text.mjs";
 import { charmOver } from "../rules/worn.mjs";
@@ -155,9 +155,25 @@ const write = (message, uuid, track, ward = "") => inTurn(message, async () => {
   // keyed by the target's place on the card, since a uuid's dots would nest
   const key = appliedKey(at, track);
   // what the track lost, which a floor may have made less than the rest, and where it stood, which is where the undo puts it
-  const undo = { who: uuid, rest: lost.n, was: before, pools: steps, ...(by ? { ward } : {}), ...(paid ? { paid } : {}) };
+  const undo = { who: uuid, on: String(actor.uuid), rest: lost.n, was: before, pools: steps, ...(by ? { ward } : {}), ...(paid ? { paid } : {}) };
   await noteCard(message, { ...card, applied: { ...card.applied, [key]: taken }, undo: { ...card.undo, [key]: undo }, ...(drained.length ? { drained: { ...card.drained, [key]: drained } } : {}), ...(back ? { back: { ...card.back, [key]: back } } : {}) });
 });
+
+/**
+ * Gives the one hit its track and its drained pools back.
+ * @param {any} actor
+ * @param {Track} track
+ * @param {{rest: number, was?: number, pools: {id: string, n: number}[], ward?: string}} undo
+ * @returns {Promise<any>} the charm it drew on, if it was one
+ */
+async function pointsBack(actor, track, undo) {
+  await asBefore(actor, track, undo);
+  for (const step of undo.pools) {
+    const item = actor.items.get(step.id);
+    if (item) await item.update({ "system.pool": int(item.system.pool) + step.n });
+  }
+  return undo.ward ? actor.items.get(undo.ward) : null;
+}
 
 /**
  * Takes an applied hit back, the GM's undo: the track and any drained pools
@@ -172,12 +188,8 @@ async function undoApply(message, at, track) {
   const undo = card?.undo?.[key];
   const actor = card ? actorOf(undo?.who ?? card.targets.at(at)?.uuid ?? "") : null;
   if (!mayUndo(game.user) || !card || !undo || !actor) return;
-  await asBefore(actor, track, undo);
-  for (const step of undo.pools) {
-    const item = actor.items.get(step.id);
-    if (item) await item.update({ "system.pool": int(item.system.pool) + step.n });
-  }
-  const charm = undo.ward ? actor.items.get(undo.ward) : null;
+  // numbers a foe had to itself and has no more take nothing back: its sheet was never hit
+  const charm = isShed(undo.on ?? "") ? null : await pointsBack(actor, track, undo);
   if (charm) await giveBack(charm);
   else if (undo.ward) await drawOn(undo.ward, 1);
   await undoHit(undo.paid, actor);

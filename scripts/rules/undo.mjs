@@ -32,6 +32,12 @@ import { int } from "../numbers.mjs";
 
 const t = words("Undo");
 export const sync = (/** @type {string} */ uuid) => /** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }));
+
+/** Whether a uuid is of what a token had to itself, and the token shares its sheet again: that copy is gone, and Foundry gives the sheet's own in its place. */
+export const isShed = (/** @type {string} */ uuid) => uuid.startsWith("Scene.") && Boolean(sync(uuid)) && !String(sync(uuid).uuid).startsWith("Scene.");
+/** What a line wrote to, or null once it is gone. */
+const held = (/** @type {string} */ uuid) => (isShed(uuid) ? null : sync(uuid));
+
 const valueOf = (/** @type {any} */ doc, /** @type {string} */ path) => foundry.utils.getProperty(doc.toObject(), path);
 
 /**
@@ -150,7 +156,7 @@ const within = (/** @type {any} */ doc, /** @type {string} */ path, /** @type {n
 /** What a line made that has since been used, so it can't be taken back as if it had not: a curse laid from its card, or points of a boost. */
 const used = (/** @type {Undo} */ undo) => undo.made.some((uuid) => sync(uuid)?.getFlag?.(MODULE_ID, "curse")?.laid) || undo.changes.some(({ uuid, path, was, now, boost }) => {
   if (Array.isArray(undo.whole) && !undo.whole.includes(path)) return false;
-  const doc = sync(uuid);
+  const doc = held(uuid);
   if (doc && boost) return boostOf(doc, boost) < Number(now) - Number(was);
   return doc && !(typeof was === "number" && typeof now === "number") && print(valueOf(doc, path)) !== print(now);
 });
@@ -237,7 +243,7 @@ export async function revert(undo) {
   /** @type {Set<string>} */
   const left = new Set();
   for (const one of undo.changes) {
-    const doc = sync(one.uuid);
+    const doc = held(one.uuid);
     if (!doc) continue;
     if (one.boost) {
       if (!(await boostBack(doc, one.boost, one))) left.add(String(doc.name));
@@ -253,13 +259,13 @@ export async function revert(undo) {
     if (relinks(update)) await endOwn(doc);
     await doc.update(update);
   }
-  for (const uuid of undo.made) await unmake(sync(uuid));
+  for (const uuid of undo.made) await unmake(held(uuid));
   return left;
 }
 
 /** Puts back the effects a line ended and the items it took off. */
 async function resume(/** @type {Ended[]} */ ended = []) {
-  for (const { on, data, type = "ActiveEffect" } of ended) if (sync(on) && !sync(on).getEmbeddedCollection(type).has(data._id)) await sync(on).createEmbeddedDocuments(type, [data], { keepId: true });
+  for (const { on, data, type = "ActiveEffect" } of ended) if (held(on) && !held(on).getEmbeddedCollection(type).has(data._id)) await held(on).createEmbeddedDocuments(type, [data], { keepId: true });
 }
 
 /**

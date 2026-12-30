@@ -88,8 +88,9 @@ test("a foe is built from the danger levels the world holds, one figure at a tim
     await levels.screenshot({ path: `${SHOTS}/levels.png` });
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-reference-dangerLevels").close());
     // the levels are the GM's to read: no quick reference of them on a player's seat
-    const tools = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(() => Object.keys(/** @type {any} */ (globalThis).ui.controls?.controls?.sotsReferences?.tools ?? {}));
-    expect(await tools(player)).not.toContain("dangerLevels");
+    const shown = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/rules/reference-group.mjs", location.href).href)).topics().flatMap((/** @type {any} */ x) => x.pages.flatMap((/** @type {any} */ p) => p.shows)));
+    expect(await shown(gm)).toContain("dangerLevels");
+    expect(await shown(player)).not.toContain("dangerLevels");
   } finally {
     await gm.evaluate(async (name) => {
       const g = /** @type {any} */ (game);

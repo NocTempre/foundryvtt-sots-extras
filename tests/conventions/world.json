@@ -604,6 +604,12 @@
       "distance:integer",
       "name:string"
     ],
+    "referenceTopics": [
+      "icon:choice",
+      "page:string",
+      "shows:choice",
+      "topic:string"
+    ],
     "sorcerySources": [
       "name:string",
       "text:text"

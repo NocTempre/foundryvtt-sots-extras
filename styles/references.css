@@ -169,3 +169,29 @@
   color: var(--sots-extras-link-hover, light-dark(color-mix(in oklab, var(--sots-extras-link-seed) 70%, black), color-mix(in oklab, var(--sots-extras-link-seed) 30%, white)));
   text-decoration-thickness: 2px;
 }
+
+/* a button's window: its tabs stay, and a long table goes by under them, its column names with them */
+.sots-extras.sots-reference .sots-reference-topic {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sots-extras.sots-reference .sots-tabs ~ .sots-tab {
+  margin-top: var(--sots-extras-space-8);
+}
+
+.sots-extras.sots-reference .sots-reference-topic > .sots-tabs {
+  flex: none;
+}
+
+/* Foundry cuts every table at its edge, which would hold the names in it */
+.sots-extras.sots-reference .sots-tab[data-endless] table {
+  overflow: visible;
+}
+
+.sots-extras.sots-reference .sots-tab[data-endless] thead {
+  position: sticky;
+  top: 0;
+}

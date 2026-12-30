@@ -34,6 +34,7 @@ import { DASHBOARD, STAGE, adventures, atHand, isApart, onScreen, prepare, progr
 import { abilityNames, heroes, looksOf, tokensOf } from "./table-heroes.mjs";
 import { dropHint } from "../frame.mjs";
 import { gmMap, playerMap, told, toldBeat, trailOf, viewedOf } from "./screen-map.mjs";
+import { groupPressed } from "../rail.mjs";
 import { RAIL, beginAdventure, beginScene, curateNavigation, fightNow, leaving, navTools, placeOf, railGroup, screen, syncRail } from "./screen-rail.mjs";
 import { cluesIn, standingSeen } from "./standing.mjs";
 import { gmView } from "./gm-view.mjs";
@@ -1378,9 +1379,9 @@ export function registerDashboard() {
     });
     void curateNavigation();
   });
-  // the scene controls open on the screen's own group while it is the scene
+  // the scene controls open on the screen's own group while it is the scene, and go back to another of the module's that was open before a redraw
   const toRail = () => {
-    if (/** @type {any} */ (globalThis).canvas?.ready && screen() && screen()?.view !== "canvas") void /** @type {any} */ (ui.controls)?.activate({ control: RAIL });
+    if (/** @type {any} */ (globalThis).canvas?.ready && screen() && screen()?.view !== "canvas") void /** @type {any} */ (ui.controls)?.activate({ control: groupPressed() ?? RAIL });
   };
   // Foundry activates the first scene made in a world with none active; an adventure's is the table's only once the GM takes it there
   Hooks.on("preCreateScene", (/** @type {any} */ scene, /** @type {any} */ data) => {

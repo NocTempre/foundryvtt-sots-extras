@@ -43,7 +43,8 @@
         "foes": "Foes and rewards",
         "city": "The city",
         "sheets": "Quick references",
-        "off": "Left blank"
+        "off": "Left blank",
+        "rail": "Scene controls"
       },
       "Page": {
         "attack": "Attacks",
@@ -79,7 +80,8 @@
         "sanctum": "Sanctum",
         "montage": "Montages",
         "wards": "Wards",
-        "special": "Special"
+        "special": "Special",
+        "topics": "Reference buttons"
       },
       "Value": {
         "critMargin": "A hit by this much or more is a critical: one extra damage die",
@@ -434,7 +436,7 @@
         "corruptionArea": {
           "Title": "Corruption on damage, by range",
           "spend": "Points",
-          "single": "One target",
+          "single": "One target, added to the attack",
           "point": "All at point-blank",
           "close": "All within close",
           "medium": "All within medium",
@@ -464,7 +466,7 @@
         "buildPoints": {
           "Title": "Investigative build points by players",
           "players": "Players",
-          "points": "Points"
+          "points": "Investigative points"
         },
         "heroTiers": {
           "Title": "Heroes younger or older than usual",
@@ -598,6 +600,13 @@
           "Row12": "Bolting",
           "Row13": "The usual way to win",
           "Row14": "What a contest of two sides is"
+        },
+        "referenceTopics": {
+          "Title": "The quick references’ buttons, and the pages of their windows",
+          "topic": "Button",
+          "icon": "Icon",
+          "page": "Page",
+          "shows": "Reference"
         }
       },
       "Choice": {
@@ -729,7 +738,41 @@
         "lines": "Lines for a table or a journal",
         "nextPlayer": "Next player",
         "samePlayer": "Same player",
-        "playerOrGm": "Player or GM"
+        "playerOrGm": "Player or GM",
+        "gauge-high": "Gauge",
+        "hand-fist": "Fist",
+        "hat-wizard": "Pointed hat",
+        "coins": "Coins",
+        "circle-question": "Question mark",
+        "list-ol": "Numbered list",
+        "heart-pulse": "Heart",
+        "brain": "Brain",
+        "dice-d6": "Die",
+        "wand-sparkles": "Wand",
+        "skull": "Skull",
+        "dragon": "Dragon",
+        "user-plus": "New person",
+        "link": "Link",
+        "book": "Book",
+        "star": "Star",
+        "difficulty": "Difficulty",
+        "healthBands": "Health",
+        "moraleBands": "Morale",
+        "damageSteps": "Damage, step by step",
+        "investigativeDamage": "Investigative points on an attack",
+        "dangerLevels": "How dangerous a foe is",
+        "sorcerySteps": "Sorcery and Corruption",
+        "corruption": "Corruption",
+        "corruptionArea": "Corruption on damage, by range",
+        "corruptionStages": "Stages of a corrupted place",
+        "curse": "A curse's strength",
+        "investigativeList": "Investigative abilities",
+        "generalList": "General abilities",
+        "buildPoints": "Investigative build points by players",
+        "lifestyle": "Lifestyle levels",
+        "howToPlay": "How to play",
+        "webTools": "Tools on the web",
+        "heroSteps": "Making a hero, step by step"
       },
       "Palette": {
         "health": "Health",

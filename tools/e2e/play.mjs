@@ -4,7 +4,7 @@
  * stepped through and what they ask is answered, its clues found, its rooms
  * walked and its foes fought.
  */
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { closeReferences, expect, openReference, test, toPageOf } from "./fixtures.mjs";
 import { giveFirst } from "./fight-stage.mjs";
 import { drawer, goPart, moveTo, navTo, rail } from "./lf.mjs";
 import { closeParty, tokensNow } from "./pools.mjs";
@@ -426,10 +426,9 @@ export async function fight(gm, player, heroName, n, { shots, bands }) {
   // a quick reference read, its tools still picked: the row still aims
   if (bands) {
     await player.locator('#scene-controls [data-control="sotsReferences"]').click();
-    await player.locator('#scene-controls-tools [data-tool="healthBands"]').click();
-    const reference = player.locator("#sots-extras-reference-healthBands");
+    const reference = await openReference(player, "healthBands");
     await expect(reference.locator(".sots-reference-names th")).toHaveCount(4);
-    await reference.locator("[data-action=close]").click();
+    await closeReferences(player);
     await expect(reference).toHaveCount(0);
   }
   await ours.locator(`[data-combatant-id="${foe.combatant}"]:not(.is-card) .sots-carousel-face`).click();

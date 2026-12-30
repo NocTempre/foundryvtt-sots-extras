@@ -334,13 +334,14 @@ export async function begin(gm, ...others) {
 }
 
 /**
- * Clicks one of the scene screen's tools in Foundry's scene controls, opening its group first.
+ * Clicks one of the module's tools in Foundry's scene controls, opening its group first.
  * @param {import("@playwright/test").Page} page
  * @param {string} tool
  */
 export async function rail(page, tool) {
   const button = page.locator(`#scene-controls-tools [data-tool="${tool}"]`);
-  const group = page.locator('#scene-controls [data-control="sotsScreen"]');
+  const name = await page.evaluate((id) => Object.values(/** @type {any} */ (globalThis).ui.controls.controls).find((c) => c.name.startsWith("sots") && id in c.tools)?.name, tool);
+  const group = page.locator(`#scene-controls [data-control="${name}"]`);
   if ((await group.getAttribute("aria-pressed")) !== "true") await group.click();
   await button.click();
   // off the button, so its tooltip covers nothing

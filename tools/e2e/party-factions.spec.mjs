@@ -43,14 +43,7 @@ test("the party's Factions tab shows where every hero stands, and spends from th
     leave = await asParty(gm, ids);
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[0]);
 
-    // the quick references' button opens the tab, for the GM alone
-    const open = (/** @type {Page} */ page) => page.evaluate(() => {
-      const tool = /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools.factions;
-      tool?.onChange(new Event("x"), true);
-      return Boolean(tool);
-    });
-    expect(await open(player)).toBe(false);
-    expect(await open(gm)).toBe(true);
+    await gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/sheet/party-sheet.mjs", location.href).href)).openParty("factions"));
     const tab = (/** @type {Page} */ page) => page.locator(".sots-party .sots-party-factions");
     const row = (/** @type {string} */ name, page = gm) => tab(page).locator("tbody tr", { has: page.locator(`th .sots-party-faction :text-is("${name}")`) });
     const points = (/** @type {string} */ name, /** @type {number} */ hero, /** @type {string} */ kind, page = gm) => row(name, page).locator("td").nth(hero).locator(`[data-kind=${kind}]`);

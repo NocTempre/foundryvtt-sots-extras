@@ -147,9 +147,19 @@ test("a scene no lead goes to says what starts it", { tag: ["@pbos.63.1", "@pbos
       const tab = el.closest(".tab");
       if (tab) document.querySelector(`nav [data-tab="${tab.getAttribute("data-tab")}"]`)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
-    await field.fill("The wheel stops turning");
-    // the scene is written meanwhile, which draws its settings again: what was typed stays, and so does the place to type
-    await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).update({ navOrder: 700_000 }), made.scenes[2]);
+    // the scene is written, by whatever tool, which draws its settings again
+    const drawnAgain = async (/** @type {number} */ navOrder) => {
+      const page = await config.locator('.tab[data-tab="basics"]').elementHandle();
+      await gm.evaluate(([id, n]) => /** @type {any} */ (game).scenes.get(id).update({ navOrder: n }), /** @type {const} */ ([made.scenes[2], navOrder]));
+      await expect.poll(() => page.evaluate((el) => el.isConnected)).toBe(false);
+    };
+    // before a word is typed: the keys stay in the field
+    await field.focus();
+    await drawnAgain(600_000);
+    await expect.poll(() => gm.evaluate(() => document.activeElement?.getAttribute("name"))).toBe("flags.sots-extras.adventure.starts");
+    await gm.keyboard.type("The wheel stops turning");
+    // and after: what was typed stays, and so does the place to type
+    await drawnAgain(700_000);
     await expect.poll(() => gm.evaluate(() => document.activeElement?.getAttribute("name"))).toBe("flags.sots-extras.adventure.starts");
     await expect(field).toHaveValue("The wheel stops turning");
     await field.scrollIntoViewIfNeeded();

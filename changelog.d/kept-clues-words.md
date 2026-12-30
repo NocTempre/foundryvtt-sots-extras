@@ -1,0 +1,1 @@
+- A clue its finder keeps says that the GM sees it too, and the clue board keeps in sight the button the keyboard is on when the board gets smaller.

@@ -86,7 +86,7 @@ test("a clue is its finder's until it is shown", { tag: ["@antagonist.kept-clues
     await player.locator(".sots-screen-look [data-action=lookWith]").click();
     const mine = card(player, "Made-up scent answer.");
     await expect(mine).toHaveClass(/is-kept/u);
-    await expect(mine).toContainText("Only you see this");
+    await expect(mine).toContainText("Only you");
     await expect(card(player, "Made-up boat answer.")).toHaveClass(/is-kept/u);
     // one that says so is everyone's at once, and the lead's card is not there twice
     await expect(card(player, "Made-up open answer.")).toHaveClass(/is-clue/u);

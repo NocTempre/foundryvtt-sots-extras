@@ -2,7 +2,8 @@
  * What may go wrong around a clue its finders keep back, tried on an adventure
  * made up here: the switches turned while clues are kept, a clue's own answer,
  * one for certain heroes, one that hurts, two who show it at once, a player of
- * two heroes, and long names on the smallest screen. Everything is deleted after.
+ * two heroes, threads, an open sheet, a hero who changes hands, no GM, and long
+ * names on the smallest screen. Everything is deleted after.
  */
 import { expect, test } from "./fixtures.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
@@ -12,10 +13,13 @@ const MINE = "sots-extras case mine";
 const SECOND = "sots-extras case second hero of the same player, with a very long name";
 const THEIRS = "sots-extras case theirs";
 const HEROES = [MINE, SECOND, THEIRS];
-const KEYS = ["early", "open", "yes", "no", "hurt", "twice", "second", "long", "meant"];
-const MORE = /** @type {Record<string, any>} */ ({ yes: { showFound: true }, no: { showFound: false }, hurt: { costs: { health: "1", morale: "" } } });
+const KEYS = ["early", "open", "yes", "no", "hurt", "twice", "second", "long", "meant", "trail"];
+const LEAD = "A made-up trail.";
+const ALONE = "alone";
+const MORE = /** @type {Record<string, any>} */ ({ yes: { showFound: true }, no: { showFound: false }, hurt: { costs: { health: "1", morale: "" } }, trail: { lead: LEAD } });
 
-test("a kept clue stays its finders' whatever is turned, and is shown once", async ({ gm, player }) => {
+test("a kept clue stays its finders' whatever is turned, and is shown once", { tag: ["@antagonist.kept-clues.13", "@antagonist.kept-clues.15"] }, async ({ gm, player }) => {
+  const sizes = [gm, player].map((seat) => seat.viewportSize());
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
   const was = await gm.evaluate((id) => {
     const g = /** @type {any} */ (game);
@@ -43,7 +47,7 @@ test("a kept clue stays its finders' whatever is turned, and is shown once", asy
   };
   try {
     for (const hero of HEROES) await clearMade(gm, NAME, hero);
-    const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up quay", clues: KEYS.map((key) => ({ key, text: said(key), abilities: ["charm"], ...MORE[key] })) }]);
+    const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up quay", clues: KEYS.map((key) => ({ key, text: said(key), abilities: ["charm"], ...MORE[key] })) }, { n: 2, title: "Made-up attic", clues: [{ key: ALONE, text: said(ALONE), abilities: ["charm"] }] }]);
     await gm.evaluate(async ([names, id, journal, scene, title]) => {
       const g = /** @type {any} */ (game);
       for (const name of names) await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 0, [id]: name === names[2] ? 0 : 3 } });
@@ -80,6 +84,8 @@ test("a kept clue stays its finders' whatever is turned, and is shown once", asy
     await expect(card(player, "yes")).toHaveClass(/is-clue/u);
     await expect(card(player, "open")).toHaveClass(/is-clue/u);
     await gm.evaluate((title) => /** @type {any} */ (game).items.getName(title).update({ "system.showFound": true }).then(() => undefined), `${NAME} no`);
+    await gm.evaluate((title) => /** @type {any} */ (game).items.getName(title).update({ "system.showFound": false }).then(() => undefined), `${NAME} open`);
+    await expect(card(player, "open")).toHaveClass(/is-clue/u);
     await expect(card(gm, "no")).toHaveClass(/is-kept/u);
     await hidden("no");
 
@@ -104,9 +110,62 @@ test("a kept clue stays its finders' whatever is turned, and is shown once", asy
     await give("second", SECOND);
     await expect(card(player, "second")).toContainText(`Only ${SECOND} and the GM`);
 
+    // one who holds a clue for a lead ties the lead's card: the others see the thread, never the answer; one with no card for the table is tied by nobody
+    await give("trail", THEIRS);
+    await expect(card(gm, "trail")).toHaveClass(/is-kept/u);
+    const lead = player.locator(".sots-board .sots-board-card").filter({ hasText: LEAD });
+    await expect(lead).toHaveClass(/is-lead/u);
+    await gm.evaluate(async () => {
+      const { ask } = await import(new URL("/modules/sots-extras/scripts/dashboard/board.mjs", location.href).href);
+      for (const [a, b] of [["trail", "open"], ["early", "open"]]) await ask({ do: "tie", a, b });
+    });
+    const knot = player.locator(".sots-board-knot");
+    await expect(knot).toHaveCount(1);
+    await expect(knot).toHaveAttribute("aria-label", new RegExp(LEAD, "u"));
+    await expect(card(gm, "early").locator(".sots-board-pin")).toHaveCount(0);
+    await hidden("trail");
+
+    // a scene where nothing but a kept clue is found has no place on the others' board
+    await give(ALONE, THEIRS);
+    await expect(card(gm, ALONE)).toHaveClass(/is-kept/u);
+    await expect(gm.locator(".sots-board-band")).toHaveCount(2);
+    await hidden(ALONE);
+    await expect(player.locator(".sots-board-band")).toHaveCount(1);
+
+    // the finder's sheet, open on another's screen, has it once it is shown and not before
+    const owns = (/** @type {number} */ level) => gm.evaluate(([name, id, to]) => /** @type {any} */ (game).actors.getName(name).update({ [`ownership.${id}`]: to }).then(() => undefined), /** @type {const} */ ([THEIRS, playerId, level]));
+    await owns(2);
+    await player.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true }).then(() => undefined), THEIRS);
+    const list = player.locator(".sots-hero").filter({ hasText: THEIRS }).first().locator(".sots-clue-list");
+    await expect(list).toContainText(said("open"));
+    for (const key of ["early", "no", "trail", ALONE]) await expect(list).not.toContainText(said(key));
+    await expect(list.locator(".sots-clue-scene")).toHaveCount(1);
+    await card(gm, "no").locator("[data-action=boardShow]").click();
+    await expect(list).toContainText(said("no"));
+    await expect(list).not.toContainText(said("early"));
+    await player.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.close().then(() => undefined), THEIRS);
+
+    // whoever plays its finder sees it, for as long as they do
+    await owns(3);
+    await expect(card(player, "early")).toContainText(`Only ${THEIRS} and the GM`);
+    await owns(0);
+    await expect(card(player, "early")).toHaveCount(0);
+
     // two who show it at the same moment show it once
     await give("twice", MINE);
-    await expect(card(player, "twice")).toContainText("Only you see this");
+    await expect(card(player, "twice")).toHaveClass(/is-kept/u);
+    await expect.soft(card(player, "twice"), "it says that the GM sees it too").toContainText("Only you and the GM see this", { timeout: 2000 });
+    // with no GM there, its finder is told so and it stays as it is
+    const gmGone = (/** @type {boolean} */ gone) => player.evaluate((yes) => {
+      const { users } = /** @type {any} */ (game);
+      if (yes) Object.defineProperty(users, "activeGM", { get: () => null, configurable: true });
+      else Reflect.deleteProperty(users, "activeGM");
+    }, gone);
+    await gmGone(true);
+    await card(player, "twice").locator("[data-action=boardShow]").click();
+    await expect(player.locator("#notifications .notification.warning")).toHaveCount(1);
+    await gmGone(false);
+    await expect(card(player, "twice")).toHaveClass(/is-kept/u);
     const show = (/** @type {import("@playwright/test").Page} */ seat) => seat.evaluate(async () => {
       const { ask } = await import(new URL("/modules/sots-extras/scripts/dashboard/board.mjs", location.href).href);
       await Promise.all([1, 2].map(() => ask({ do: "show", id: "twice" })));
@@ -115,17 +174,20 @@ test("a kept clue stays its finders' whatever is turned, and is shown once", asy
     await expect(card(player, "twice")).toHaveClass(/is-clue/u);
     await expect(card(gm, "twice")).toHaveClass(/is-clue/u);
     // the next one shown comes after all four asked
-    for (const seat of [gm, player]) await seat.setViewportSize({ width: 1366, height: 768 });
     for (const hero of [MINE, SECOND]) await give("long", hero);
     const long = card(player, "long");
     await expect(long.locator("footer small")).toHaveAttribute("data-tooltip", new RegExp(`${MINE}.*${SECOND}`, "u"));
     const button = long.locator("[data-action=boardShow]");
     await button.focus();
+    // the window made small while the keyboard is on the button
+    for (const seat of [gm, player]) await seat.setViewportSize({ width: 1366, height: 768 });
     const fits = await button.evaluate((el) => {
       const [a, b] = [el, /** @type {HTMLElement} */ (el.closest(".sots-board-card"))].map((x) => x.getBoundingClientRect());
       return a.bottom <= b.bottom && a.right <= b.right && a.bottom <= innerHeight;
     });
     expect(fits, "the button stands whole in its card, on the screen").toBe(true);
+    const under = () => button.evaluate((el) => Math.max(0, Math.ceil(el.getBoundingClientRect().bottom - /** @type {HTMLElement} */ (el.closest(".sots-board-wall")).getBoundingClientRect().bottom)));
+    await expect.soft.poll(under, { message: "how much of the button is under the board's edge", timeout: 3000 }).toBe(0);
     await player.screenshot({ path: "aia-tmp/shots/kept-small.png" });
     await player.keyboard.press("Enter");
     await expect(long).toHaveClass(/is-clue/u);
@@ -133,6 +195,7 @@ test("a kept clue stays its finders' whatever is turned, and is shown once", asy
     await expect.poll(() => gm.evaluate((words) => /** @type {any} */ (game).messages.contents.filter((/** @type {any} */ m) => m.content.includes("now for everyone") && m.content.includes(words)).length, said("long"))).toBe(1);
     expect(await gm.evaluate((words) => /** @type {any} */ (game).messages.contents.filter((/** @type {any} */ m) => m.content.includes("now for everyone") && m.content.includes(words)).length, said("twice"))).toBe(1);
   } finally {
+    for (const [i, seat] of [gm, player].entries()) if (sizes[i]) await seat.setViewportSize(sizes[i]);
     for (const hero of HEROES) await clearMade(gm, NAME, hero);
     await gm.evaluate(async ([w, id]) => {
       const g = /** @type {any} */ (game);

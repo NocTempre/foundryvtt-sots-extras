@@ -617,6 +617,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     table?.addEventListener("change", () => {
       void ask({ do: "table", text: table.value });
     });
+    // the clue board made smaller, by the window or what stands under it, keeps in sight what the keyboard is on
+    const wall = part.querySelector(".sots-board-wall");
+    if (wall) new ResizeObserver(() => wall.querySelector(":focus")?.scrollIntoView({ block: "nearest", inline: "nearest" })).observe(wall);
     // the clue board: a card the players wrote, and the note on a thread
     for (const card of /** @type {NodeListOf<HTMLTextAreaElement>} */ (part.querySelectorAll("textarea[name=card]"))) {
       card.addEventListener("change", () => {

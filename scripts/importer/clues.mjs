@@ -16,7 +16,9 @@ import { joined, stands } from "./register.mjs";
 /**
  * @typedef {object} Row what a heading or paragraph of the adventure is
  * @property {string} key neutral, one of a kind in its book
- * @property {"scene"|"beat"|"clue"|"reveal"|"foe"|"skip"|"end"} is reveal: the paragraph that says what the scene reveals; foe: a stat block's heading; skip: a sidebar or a map's lettering, told in no beat; end: a chapter that is no scene
+ * @property {"scene"|"beat"|"clue"|"reveal"|"foe"|"skip"|"text"|"end"} is reveal: the paragraph that says what the scene reveals; foe: a stat block's heading; skip: a sidebar or a map's lettering, told in no beat; text: the paragraph where the beat's prose goes on after one of those; end: a chapter that is no scene
+ * @property {number} [takes] how many paragraphs after a stat block's or a sidebar's heading are its own, so that one more is noticed
+ * @property {string} [back] the beat a text row goes on with, where a beat of its own stands in between
  * @property {number} page the page it starts on
  * @property {number} x where on it
  * @property {number} y and how far down
@@ -232,7 +234,33 @@ export function rowsAt(blocks, rows) {
 }
 
 /** The rows after which prose is not the beat's note, a sidebar's or a stat block's, and those after which it is again. */
-const ASIDE = /** @type {Partial<Record<string, boolean>>} */ ({ scene: false, beat: false, foe: true, skip: true });
+const ASIDE = /** @type {Partial<Record<string, boolean>>} */ ({ scene: false, beat: false, clue: false, text: false, foe: true, skip: true });
+
+/**
+ * The keys of the sidebars and stat blocks that take more or fewer paragraphs
+ * than their rows say: prose of the scene may have gone with them.
+ * @param {Block[]} blocks
+ * @param {Row[]} rows
+ * @returns {string[]}
+ */
+export function overrun(blocks, rows) {
+  const rowOf = rowsAt(blocks, rows);
+  /** @type {Map<string, number>} */
+  const took = new Map();
+  let aside = "";
+  // before the first scene and after an end nothing is any beat's to lose
+  let open = false;
+  for (const b of blocks) {
+    const row = rowOf.get(b);
+    if (row?.is === "scene" || row?.is === "end") open = row.is === "scene";
+    if (!open) aside = "";
+    else if (row && mayHold(ASIDE, row.is) !== undefined) {
+      aside = ASIDE[row.is] ? row.key : "";
+      if (aside) took.set(aside, 0);
+    } else if (aside && !row && !b.level) took.set(aside, (took.get(aside) ?? 0) + 1);
+  }
+  return rows.filter((r) => took.has(r.key) && took.get(r.key) !== (r.takes ?? 0)).map((r) => r.key);
+}
 
 /**
  * The scenes, their beats and their clues.
@@ -253,13 +281,17 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
   const ids = new Map(rows.filter((r) => r.is === "clue").map((r) => [r.key, r.id ?? r.key]));
   let open = false;
   let aside = false;
+  /** the beat the prose went back to, none when it is the last one */
+  let going = "";
   /** @returns {{many?: Record<string, import("../rules/muster-math.mjs").Many>}} */
   const manyOf = (/** @type {Row} */ row) => (row.many ? { many: Object.fromEntries(Object.entries(row.many).map(([key, { n, perHero }]) => [key, { n: Number(readerOf(row, "")(n) ?? 1), perHero: Boolean(perHero) }])) } : {});
   /** The fight with the foes a scene or a beat brings from elsewhere. */
   const fightOf = (/** @type {Row} */ row, /** @type {string} */ title) => (row.foes?.length ? [{ title, foes: [...row.foes], ...manyOf(row), ...said({ apart: Boolean(row.apart) }) }] : []);
   /** Reads a block of the scene being read. */
   const inScene = (/** @type {Reading} */ scene, /** @type {Block} */ b, /** @type {Row|undefined} */ row) => {
-    const beat = scene.beats[scene.beats.length - 1];
+    if (row?.is === "beat") going = "";
+    if (row?.back) going = row.back;
+    const beat = scene.beats.find((x) => x.key === going) ?? scene.beats[scene.beats.length - 1];
     switch (row?.is) {
       case "beat": {
         const opened = beatAt(row, b, readerOf(row, b.text));
@@ -280,7 +312,7 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
         break;
       default:
         if (row?.is === "foe" && row.foe) addFoe(scene, beat.title, row.foe, row.waits);
-        else if (!b.level && !aside) beat.note = [beat.note, b.bullet ? `\u2022 ${b.text}` : b.text].filter(Boolean).join("\n\n");
+        else if (!b.level && (!aside || row?.is === "text")) beat.note = [beat.note, b.bullet ? `\u2022 ${b.text}` : b.text].filter(Boolean).join("\n\n");
     }
   };
   const rowOf = rowsAt(blocks, rows);

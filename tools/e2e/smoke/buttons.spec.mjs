@@ -24,7 +24,7 @@ import { keepWorld } from "./world.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{gm: import("../fixtures.mjs").Seat, player: import("../fixtures.mjs").Seat}} Seats */
-/** @typedef {Awaited<ReturnType<typeof pressAll>> & {window: string, seat: string}} Kept */
+/** @typedef {Awaited<ReturnType<typeof pressAll>> & {window: string, seat: string, from?: string}} Kept from: which run of the smoke it was pressed in */
 
 const EVERY = /** @type {Record<string, import("../windows.mjs").Opens & {fight?: boolean}>} */ ({ ...WINDOWS, ...OTHERS });
 /** How long one window may take, and what is kept of that to end in good order. */
@@ -172,18 +172,22 @@ for (const [window, { open, is = [], player, fight = false }] of Object.entries(
       const from = Object.values(seats).map((s) => s.problems.length);
       const free = Object.values(seats).map((s) => keepIn(s));
       const elsewhere = new Set(Object.values(EVERY).flatMap((w) => w.is ?? []).filter((cls) => !is.includes(cls)));
+      // a window that came up in an earlier turn of this run was pressed there, but for the one this turn is for
+      const before = new Set(Object.values(EVERY).slice(0, Object.keys(EVERY).indexOf(window)).flatMap((w) => w.is ?? []));
+      const own = is.filter((cls) => !before.has(cls));
+      const pressed = kept().filter((r) => r.seat === who && r.from === process.env.SMOKE_FROM).flatMap((r) => r.done).filter((id) => !own.includes(id.split(/[ |]/u)[1] ?? ""));
       try {
         const world = { now: await stage(seats, fight) };
         let shots = 0;
         const file = path.join(OUT, `${window}-${who}`);
         fs.rmSync(`${file}.log`, { force: true });
         const keep = (/** @type {Awaited<ReturnType<typeof pressAll>>} */ sofar) => {
-          fs.writeFileSync(`${file}.json`, JSON.stringify({ window, seat: who, ...sofar }));
+          fs.writeFileSync(`${file}.json`, JSON.stringify({ window, seat: who, from: process.env.SMOKE_FROM, ...sofar }));
           report(kept());
         };
         let n = 0;
         const got = await pressAll({
-          seat, seats: Object.values(seats), literal: LITERAL, until,
+          seat, seats: Object.values(seats), literal: LITERAL, until, pressed,
           note: (sofar, p) => {
             n += 1;
             fs.appendFileSync(`${file}.log`, `${new Date().toISOString()} ${p.ms} ms, ${p.how}${p.byMouse ? "" : ", covered"}${p.restless ? `, still moving: ${p.restless}` : ""} | ${p.on} | ${p.button}${p.said.map((x) => `\n    ${x}`).join("")}\n`);
@@ -191,12 +195,14 @@ for (const [window, { open, is = [], player, fight = false }] of Object.entries(
           },
           mine: (cls) => !elsewhere.has(cls),
           open: async () => {
+            const start = Date.now();
             const left = await world.now.back().catch((/** @type {unknown} */ error) => [String(error).split("\n")[0] ?? ""]);
             if (left.length) {
               fs.appendFileSync(`${file}.log`, `made anew, since this did not go back: ${left.join(", ")}\n`);
               Object.assign(world, { now: await stage(seats, fight) });
             }
             await seat.page.evaluate(open, world.now.ids);
+            fs.appendFileSync(`${file}.log`, `put back and opened in ${Date.now() - start} ms\n`);
           },
           seen: async () => {
             await seat.page.screenshot({ path: path.join(OUT, `${window}-${who}-${++shots}.png`) });

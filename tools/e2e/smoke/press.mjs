@@ -7,16 +7,17 @@
  * number, are one button; the same one on another page, or in another state
  * (pressed, ticked), is another. A list to pick from is pressed too: its last
  * choice is picked. A button that went away is reached again by the presses
- * that first showed it, in a world put back as it was.
+ * that first showed it, in a world put back as it was, with the dice falling as
+ * they did.
  */
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{page: Page, problems: string[], name: string}} Seat */
 /** of: the class of the window it belongs to, where it stands apart from it */
-/** @typedef {{key: string, base: string, surface: string, action: string, marks: string[], label: string, of: string, off: boolean, rank: number, pages: string[]}} Button */
+/** @typedef {{key: string, base: string, surface: string, action: string, marks: string[], label: string, of: string, off: boolean, rank: number, pages: string[], again: boolean}} Button again: pressed in each window's turn anew, since what comes after it differs */
 /** @typedef {{name: string, cls: string, app: string, keep: boolean, foreign: boolean, actions: string[]}} Surface */
 /** @typedef {{on: string, button: string, how: "left"|"right", said: string[], byMouse: boolean, ms: number, restless: string}} Press restless: what still moved when the wait for it ended */
-/** @typedef {{presses: Press[], said: string[], left: string[], waiting: string[], greyed: string[], windows: Record<string, string[]>, pressed: Record<string, string[]>, marks: string[]}} Record_ */
+/** @typedef {{presses: Press[], done: string[], said: string[], left: string[], waiting: string[], greyed: string[], windows: Record<string, string[]>, pressed: Record<string, string[]>, marks: string[]}} Record_ */
 /** @typedef {{key: string, how: "left"|"right"}} Step */
 /** @typedef {Button & {how: "left"|"right", way: Step[], trail: Step[]}} Waiting way: the presses that showed it, one from another; trail: all of them since the world was put back */
 
@@ -46,6 +47,8 @@ function look(literal) {
   /** Whether a value the module's files write out tells buttons apart: a word does, a number is a row's. */
   const isTold = (/** @type {string} */ name, /** @type {string} */ v) => known.has(`${name}=${v}`) && /[a-z]/iu.test(v);
   const instances = g.foundry.applications.instances;
+  // what comes with the pointer is there to be pressed too (see `hoverless`)
+  document.documentElement.classList.add("sots-hover-all");
   const shows = (/** @type {Element} */ el) => {
     const { width, height } = el.getBoundingClientRect();
     return width > 0 && height > 0 && el.checkVisibility({ visibilityProperty: true });
@@ -107,9 +110,10 @@ function look(literal) {
     const asks = app instanceof api.api.DialogV2;
     const kind = asks ? [...root.classList].filter((c) => c.startsWith("sots-") && !["sots-extras", "sots-roll-dialog", "sots-board", "sots-frame"].includes(c)).join(".") : "";
     const answers = asks ? [...root.querySelectorAll(".form-footer [data-action]")].map((b) => b.getAttribute("data-action")).join(",") : "";
-    const fields = asks ? [...new Set([...root.querySelectorAll("[name]")].map((f) => plain(f.getAttribute("name") ?? "")))].slice(0, 4).join(",") : "";
+    // what a board asks beside its own fields comes and goes, and its answers with it: it is the same board
+    const fields = asks ? [...new Set([...root.querySelectorAll("[name]")].map((f) => plain(f.getAttribute("name") ?? "")).filter((f) => !/^(?:on\.|final$)/u.test(f)))].slice(0, 4).join(",") : "";
     const id = root.id.startsWith("sots-extras-") ? ` ${plain(root.id.slice("sots-extras-".length))}` : "";
-    const said = asks ? ` ${kind} (${fields}) [${answers}]` : id;
+    const said = asks ? ` ${kind} (${fields || answers})` : id;
     return { name: `${cls}${said}`, cls, app: root.id, keep: !app.hasFrame, foreign: false, actions, level: app.hasFrame ? 1000 + level : level };
   };
 
@@ -142,27 +146,62 @@ function look(literal) {
     const part = el.closest("[data-application-part]")?.getAttribute("data-application-part") ?? "";
     const pages = [];
     for (let page = el.closest(".tab[data-tab]"); page; page = page.parentElement?.closest(".tab[data-tab]") ?? null) pages.unshift(`[data-group="${page.getAttribute("data-group")}"][data-tab="${page.getAttribute("data-tab")}"]`);
-    const state = [el.getAttribute("aria-pressed"), el.getAttribute("aria-expanded"), el instanceof HTMLInputElement && el.matches("[type=checkbox], [type=radio]") ? el.checked : null].map(String).join("/");
+    // a page is another one while its window is edited
+    const mode = el.matches("[data-tab]") ? String(app?.editing || "") : "";
+    // a stack's steps go by what it pays with
+    const counted = el.closest(".sots-stack")?.querySelector("input")?.dataset.life ?? "";
+    const state = [mode, el.getAttribute("aria-pressed"), el.getAttribute("aria-expanded"), el instanceof HTMLInputElement && el.matches("[type=checkbox], [type=radio]") ? el.checked : null].map(String).join("/");
     const menu = el.closest("#context-menu");
     const header = menu && headerOf(menu);
     const action = el.dataset.action ?? li?.getAttribute("data-action") ?? header?.does.get(el.textContent.trim()) ?? "";
-    const base = [at.name, el.tagName, el.getAttribute("type") ?? "", plain((el.getAttribute("name") ?? "").replaceAll(/[A-Za-z0-9]{16}/gu, "*")), data.length ? "" : looks, data.toSorted((x, y) => (x < y ? -1 : 1)).join(" "), li ? plain(li.textContent) : icon, named, part, pages.join(" ")].join("|");
+    const base = [at.name, el.tagName, el.getAttribute("type") ?? "", plain((el.getAttribute("name") ?? "").replaceAll(/[A-Za-z0-9]{16}/gu, "*")), data.length ? "" : looks, data.toSorted((x, y) => (x < y ? -1 : 1)).join(" "), li ? plain(li.textContent) : icon, named, counted, part, pages.join(" ")].join("|");
     const last = () => {
       if (action === "close") return 4; // CLOSES
       if (/^(?:remove|delete|drop|forget|un(?:seat|link|settle)|takeOut|giveUp)/u.test(action)) return 3;
       // it changes the whole window
       if (/^(?:toggle(?!Controls)|editSheet)/u.test(action)) return 2;
       if (el.matches(".form-footer *, [type=submit], [data-menu]")) return 2;
-      return el.matches("[data-tab], [data-action=tab], .window-header *") || state !== "null/null/null" ? 1 : 0;
+      return el.matches("[data-tab], [data-action=tab], .window-header *") || !state.endsWith("/null/null/null") ? 1 : 0;
     };
     const key = `${base}|${state}`;
     if (buttons.some((b) => b.key === key && !b.off)) continue;
     const off = el.matches(":disabled, [aria-disabled=true]");
     g.__sotsPress.push(el);
-    buttons.push({ key, base, surface: at.name, action, marks: data, of: header?.cls ?? "", label: `${action || data.at(0) || el.tagName.toLowerCase()} "${words.trim().replaceAll(/\s+/gu, " ").slice(0, 50)}"`, off, rank: last(), pages });
+    buttons.push({ key, base, surface: at.name, action, marks: data, of: header?.cls ?? "", label: `${action || data.at(0) || el.tagName.toLowerCase()} "${words.trim().replaceAll(/\s+/gu, " ").slice(0, 50)}"`, off, rank: last(), pages, again: el.matches("select, .form-footer *, [type=submit]") });
   }
+  document.documentElement.classList.remove("sots-hover-all");
   return { surfaces: [...surfaces.values()].toSorted((a, b) => b.level - a.level).map(({ level: _level, ...s }) => s), buttons };
 }
+
+/** Runs in the page: what the module's styles show under the pointer alone also shows for a class, so that `look` sees it and a press can reach it. */
+const hoverless = () => {
+  const g = /** @type {any} */ (globalThis);
+  if (g.__sotsHover) return;
+  g.__sotsHover = true;
+  const go = (/** @type {any} */ sheet, /** @type {boolean} */ ours) => {
+    for (const rule of sheet.cssRules ?? []) {
+      if (rule.styleSheet) go(rule.styleSheet, String(rule.styleSheet.href).includes("/modules/sots-extras/"));
+      else if (rule.cssRules?.length) go(rule, ours);
+      if (ours && rule.selectorText?.includes(":hover") && (rule.style.display || rule.style.visibility)) rule.selectorText = rule.selectorText.replaceAll(":hover", ":is(:hover, .sots-hover, .sots-hover-all *)");
+    }
+  };
+  for (const sheet of document.styleSheets) {
+    const ours = String(sheet.href).includes("/modules/sots-extras/");
+    // one from elsewhere may not be read
+    if (ours || !sheet.href || sheet.href.startsWith(location.origin)) go(sheet, ours);
+  }
+};
+
+/** Runs in the page: the dice fall by what is pressed, so that the same press leads to the same card again. */
+const loadDice = (/** @type {string} */ by) => {
+  const PRIME = 2_147_483_647;
+  let n = 1;
+  for (const c of by) n = (n * 31 + (c.codePointAt(0) ?? 0)) % PRIME;
+  /** @type {any} */ (CONFIG).Dice.randomUniform = () => {
+    n = ((n || 1) * 48_271) % PRIME;
+    return n / PRIME;
+  };
+};
 
 /** Waits until a press has had its effect: no window opening or closing, and the page still for a moment. Says what still moved, if it gave up. */
 const settle = (/** @type {Page} */ page) => page.evaluate(async () => {
@@ -205,6 +244,8 @@ const settle = (/** @type {Page} */ page) => page.evaluate(async () => {
  */
 const shut = (page, ids) => page.evaluate(async (only) => {
   const { instances } = /** @type {any} */ (foundry).applications;
+  // a menu outlives the window it was opened on
+  await /** @type {any} */ (globalThis).ui.context?.close?.({ animate: false });
   const open = [...instances.values()].filter((/** @type {any} */ a) => a.hasFrame && (!only || only.includes(a.id)));
   // one that asks before it closes waits for its answer: what it asks is pressed like the rest
   await Promise.race([Promise.allSettled(open.map((a) => a.close({ animate: false }))), new Promise((r) => {
@@ -220,15 +261,16 @@ const shut = (page, ids) => page.evaluate(async (only) => {
  * @param {() => Promise<void>} how.open puts the world back as it was, and opens the window
  * @param {string[]} how.literal see `look`
  * @param {(cls: string) => boolean} how.mine whether a window that comes up is pressed too: one that has a turn of its own is only closed
+ * @param {string[]} [how.pressed] what an earlier window's turn pressed already, as its `done` says: not pressed again
  * @param {(surface: string) => Promise<void>} [how.seen] called at each window's first sight
  * @param {(sofar: () => Record_, press: Press) => void} [how.note] called after each press, to keep what is known if the run is cut off
  * @param {number} [how.until] when to stop, as Date.now() counts
  * @returns {Promise<Record_>}
  */
-export async function pressAll({ seat, seats, open, literal, mine, seen = () => Promise.resolve(), note = () => undefined, until = Infinity }) {
+export async function pressAll({ seat, seats, open, literal, mine, pressed = [], seen = () => Promise.resolve(), note = () => undefined, until = Infinity }) {
   const { page } = seat;
   /** @type {Record_} */
-  const out = { presses: [], said: [], left: [], waiting: [], greyed: [], windows: {}, pressed: {}, marks: [] };
+  const out = { presses: [], done: [], said: [], left: [], waiting: [], greyed: [], windows: {}, pressed: {}, marks: [] };
   const read = seats.map((s) => s.problems.length);
   /** What the consoles said since this was last asked. */
   const heard = () => seats.flatMap((s, i) => {
@@ -237,7 +279,7 @@ export async function pressAll({ seat, seats, open, literal, mine, seen = () => 
     return fresh;
   });
   /** @type {Set<string>} */
-  const done = new Set();
+  const done = new Set(pressed);
   /** @type {Map<string, Waiting>} what was seen and not pressed yet */
   const waits = new Map();
   /** @type {Map<string, string[]>} the pages each button stands on, also once it is pressed */
@@ -246,6 +288,8 @@ export async function pressAll({ seat, seats, open, literal, mine, seen = () => 
   const met = new Set();
   /** @type {Map<string, number>} */
   const tries = new Map();
+  /** @type {Set<string>} what need not be pressed in another window's turn */
+  const settled = new Set();
   /** @type {Map<string, string>} */
   const greyed = new Map();
   /** @type {Set<string>} the windows that would not close */
@@ -258,6 +302,7 @@ export async function pressAll({ seat, seats, open, literal, mine, seen = () => 
   /** All that is known by now. */
   const sofar = () => ({
     ...out,
+    done: [...settled],
     waiting: [...waits.values()].map((w) => `${w.surface}: ${w.label}, ${w.how}`),
     greyed: [...greyed.entries()].filter(([base]) => ![...done].some((k) => k.slice(k.indexOf(" ") + 1).startsWith(`${base}|`))).map(([, says]) => says),
   });
@@ -298,6 +343,11 @@ export async function pressAll({ seat, seats, open, literal, mine, seen = () => 
       const root = /** @type {Element} */ (el).closest(".application");
       /** @type {any} */ (foundry).applications.instances.get(root?.id)?.bringToFront?.();
     });
+    await Promise.all(seats.map((s) => s.page.evaluate(loadDice, `${how} ${b.key}`)));
+    // as the pointer would, it brings up what waits for it
+    await handle.evaluate((el) => {
+      for (let at = /** @type {Element|null} */ (el); at; at = at.parentElement) at.classList.add("sots-hover");
+    });
     trail = [...trail, { key: b.key, how }];
     // of a list, the last one that is not picked yet
     const picks = await handle.evaluate((el) => {
@@ -310,6 +360,9 @@ export async function pressAll({ seat, seats, open, literal, mine, seen = () => 
     const byMouse = picks || (await handle.click({ button: how, timeout: REACH }).then(() => true, () => false));
     // covered, or gone from under the mouse: pressed as the keyboard would
     if (!byMouse) await handle.evaluate((el, type) => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true })), how === "left" ? "click" : "contextmenu").catch(() => undefined);
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll(".sots-hover")) el.classList.remove("sots-hover");
+    });
     let restless = await settle(page);
     // a sheet detached into a window of its own can close only once that has loaded
     const apart = page.context().pages().filter((other) => other !== page && !seats.some((s) => s.page === other));
@@ -319,6 +372,7 @@ export async function pressAll({ seat, seats, open, literal, mine, seen = () => 
     }
     const said = heard();
     done.add(`${how} ${b.key}`);
+    if (!b.again) settled.add(`${how} ${b.key}`);
     waits.delete(`${how} ${b.key}`);
     const kept = { on: b.surface, button: b.label, how, said, byMouse, ms: Date.now() - from, restless };
     if (!again || said.length) out.presses.push(kept);
@@ -361,6 +415,7 @@ export async function pressAll({ seat, seats, open, literal, mine, seen = () => 
     stay.clear();
     [way, trail] = [[], []];
     await open();
+    await page.evaluate(hoverless);
     await settle(page);
     out.said.push(...heard());
     await now();
@@ -370,6 +425,23 @@ export async function pressAll({ seat, seats, open, literal, mine, seen = () => 
       way = [...way, step];
       await pressOne(on.b, step.how, on.n, true);
       await now();
+    }
+  };
+
+  const same = (/** @type {Step[]} */ a, /** @type {Step[]} */ b) => a.length === b.length && a.every((step, i) => step.key === b[i]?.key && step.how === b[i]?.how);
+  /**
+   * After a way was gone over again: what was seen at its end before and is not there now has had this try too, and is not walked to one by one.
+   * @param {Waiting} lost
+   * @param {"way"|"trail"} by
+   * @param {number} tried
+   */
+  const missed = async (lost, by, tried) => {
+    const { surfaces, buttons } = await now();
+    for (const [id, w] of waits) {
+      const isThere = buttons.some((b) => b.key === w.key && !b.off);
+      // a sheet's may stand on another page, or wait for its pen
+      const isAway = !surfaces.some((s) => s.name === w.surface) || /^(?:card|menu|DialogV2)/u.test(w.surface);
+      if (w.key !== lost.key && !isThere && isAway && same(w[by], lost[by])) tries.set(id, Math.max(tried, tries.get(id) ?? 0));
     }
   };
 
@@ -418,12 +490,14 @@ export async function pressAll({ seat, seats, open, literal, mine, seen = () => 
     if (step && again) {
       way = lost.way;
       await pressOne(again.b, step.how, again.n, true);
-      await now();
+      await missed(lost, "way", tried);
     }
     let on = await find(lost.key);
     if (!on) {
       // the last try goes the whole way it came, where one press alone does not show it
-      await reach(tried === TRIES && lost.trail.length <= LONG ? lost.trail : lost.way);
+      const by = tried === TRIES && lost.trail.length <= LONG ? "trail" : "way";
+      await reach(lost[by]);
+      await missed(lost, by, tried);
       on = await find(lost.key);
     }
     if (on) {

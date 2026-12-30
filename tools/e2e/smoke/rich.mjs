@@ -100,6 +100,9 @@ export async function makeRich(gm, heroes) {
     const origin = originCopy(g.items.getName(`${name} owlfolk`));
     await hero.createEmbeddedDocuments("Item", [...carried, origin, { ...origin, name: "Example second skin", flags: { "sots-extras": { ...origin.flags["sots-extras"], inPlay: true } } }]);
     await setFree(hero, true);
+    // one linked; the ghost has none, and its sheet offers to make it
+    const own = await (await script("sheet/hero-journal.mjs")).makeJournal(hero);
+    await own.pages.contents.find((/** @type {any} */ p) => p.getFlag("sots-extras", "heroPage") === "corruption")?.update({ "text.content": "<p>Example hum</p><p>Example tail</p>" });
     // points spent, for a token to give back
     await hero.updateEmbeddedDocuments("Item", ["Warfare", "Athletics", "Charm"].map((n) => ({ "_id": hero.items.getName(n).id, "system.pool": 1 })));
     // the same person once more: a ghost, whose sheet has no abilities yet

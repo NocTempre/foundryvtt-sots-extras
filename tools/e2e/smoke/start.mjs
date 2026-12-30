@@ -7,5 +7,7 @@ export const OUT = "aia-tmp/smoke";
 /** Runs once, before the first test. */
 export default function start() {
   if (!process.argv.some((a) => /^(?:-g|--grep(?:=.*)?)$/u.test(a))) fs.rmSync(OUT, { recursive: true, force: true });
+  // tells this run's windows from those of an earlier one, maybe of another build
+  process.env.SMOKE_FROM = new Date().toISOString();
   fs.mkdirSync(OUT, { recursive: true });
 }

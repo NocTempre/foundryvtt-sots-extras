@@ -14,7 +14,7 @@ export const NAME = "sots-extras windows check";
 export const WINDOWS = /** @type {Record<string, Opens & {subject: string}>} */ ({
   hero: { is: ["HeroSheet"], player: true, subject: "frame-hero", open: ({ hero }) => /** @type {any} */ (game).actors.get(hero).sheet.render({ force: true }) },
   foe: { is: ["FoeSheet"], subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.render({ force: true }) },
-  notes: { subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.open("notes") },
+  notes: { is: ["FoeSheet"], subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.open("notes") },
   party: { is: ["PartySheet"], player: true, subject: "frame-hero", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/party-sheet.mjs"))).openParty() },
   clue: { is: ["ClueSheet"], subject: "c-bar", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check clue").sheet.render({ force: true }) },
   item: { is: ["AbilityItemSheet"], subject: "c-bar", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check attack").sheet.render({ force: true }) },
@@ -28,7 +28,7 @@ export const WINDOWS = /** @type {Record<string, Opens & {subject: string}>} */ 
     const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/art-picker.mjs"));
     void it.pickPortrait(/** @type {any} */ (game).actors.get(hero));
   } },
-  journal: { subject: "c-bar", open: () => /** @type {any} */ (game).journal.getName("sots-extras windows check journal").sheet.render({ force: true }) },
+  journal: { is: ["JournalEntrySheet"], subject: "c-bar", open: () => /** @type {any} */ (game).journal.getName("sots-extras windows check journal").sheet.render({ force: true }) },
   rules: { is: ["RulesApp"], player: true, subject: "c-bar", open: () => {
     const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.rules");
     return new Window().render({ force: true });
@@ -67,7 +67,7 @@ export const WINDOWS = /** @type {Record<string, Opens & {subject: string}>} */ 
     const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/ask-test.mjs"));
     void it.openAskTest(4);
   } },
-  contest: { subject: "c-bar", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit(null, "contest") },
+  contest: { is: ["PursuitApp"], subject: "c-bar", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit(null, "contest") },
   shares: { subject: "c-bar", open: async () => {
     const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/grants.mjs"));
     void it.openShares();
@@ -76,6 +76,8 @@ export const WINDOWS = /** @type {Record<string, Opens & {subject: string}>} */ 
 
 /** The rest: what stands on the screen without a frame, the buttons put in Foundry's own frame, and the windows another one brings up. */
 export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean}>} */ ({
+  // the smoke's own (smoke/rich.mjs): a hero of no abilities who plays on dead
+  ghost: { is: ["HeroSheet"], open: () => /** @type {any} */ (game).actors.getName("sots-extras windows check ghost").sheet.render({ force: true }) },
   screen: { is: ["DashboardApp"], player: true, open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/dashboard/dashboard.mjs"))).openScreen() },
   fight: { is: ["CarouselApp"], player: true, fight: true, open: () => undefined },
   small: { is: ["sots-extras-mini", "sots-extras-refresh", "sots-extras-reminders"], player: true, fight: true, open: ({ hero }) => /** @type {any} */ (globalThis).canvas.tokens?.placeables.find((/** @type {any} */ t) => t.actor?.id === hero)?.control() },

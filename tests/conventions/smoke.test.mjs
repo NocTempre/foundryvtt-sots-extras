@@ -24,6 +24,6 @@ void test("the smoke knows every window of the module, and none that is gone", (
   const told = new Set(Object.values({ ...WINDOWS, ...OTHERS }).flatMap((w) => [...(w.is ?? []), ...(w.through ?? [])]));
   assert.ok(opened.length > 20);
   assert.deepEqual(opened.filter((name) => !told.has(name)), [], "windows missing from tools/e2e/windows.mjs");
-  const foundrys = new Set(["SceneControls", "SceneNavigation", "CompendiumDirectory", "SettingsConfig"]);
+  const foundrys = new Set(["SceneControls", "SceneNavigation", "CompendiumDirectory", "SettingsConfig", "JournalEntrySheet"]);
   assert.deepEqual([...told].filter((name) => /^[A-Z]/u.test(name) && !foundrys.has(name) && !windows.includes(name)), [], "windows that are gone");
 });

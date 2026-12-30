@@ -61,10 +61,15 @@ async function putBack(was) {
     }
   };
 
+  /** What of a document is not as it was, for the log. */
+  const parts = (/** @type {any} */ doc, /** @type {any} */ source) => {
+    const [now, then] = [plain(doc.toObject()), plain(source)];
+    return [...new Set([...Object.keys(now), ...Object.keys(then)])].filter((k) => !equals(now[k], then[k])).join(" and ");
+  };
   const differs = () => [
     ...Object.entries(was.settings).filter(([key, value]) => !same(g.settings.get("sots-extras", key), value)).map(([key]) => `setting ${key}`),
     ...Object.entries(was.docs).flatMap(([kind, sources]) => [
-      ...sources.filter((s) => !g[kind].has(s._id) || !same(g[kind].get(s._id).toObject(), s)).map((s) => `${kind} ${s.name ?? s._id}`),
+      ...sources.filter((s) => !g[kind].has(s._id) || !same(g[kind].get(s._id).toObject(), s)).map((s) => `${kind} ${s.name ?? s._id}${g[kind].has(s._id) ? ` (${parts(g[kind].get(s._id), s)})` : ", gone"}`),
       ...g[kind].filter((/** @type {any} */ d) => !sources.some((s) => s._id === d.id)).map((/** @type {any} */ d) => `${kind} ${d.name ?? d.id}, new`),
     ]),
   ];
@@ -72,6 +77,9 @@ async function putBack(was) {
   for (let i = 0; i < 2 && differs().length; i++) {
     changed = true;
     for (const [key, value] of Object.entries(was.settings)) if (!same(g.settings.get("sots-extras", key), value)) await g.settings.set("sots-extras", key, deepClone(value));
+    // one that did not take its old self the first time is made anew, where nothing on the canvas hangs on it
+    const stubborn = ["journal", "tables", "items"].flatMap((kind) => (was.docs[kind] ?? []).map((source) => ({ doc: g[kind].get(source._id), source }))).filter(({ doc, source }) => i && doc && !same(doc.toObject(), source));
+    for (const { doc } of stubborn) await doc.delete();
     for (const [kind, sources] of Object.entries(was.docs)) await level(g[kind], sources, null);
     await new Promise((r) => {
       setTimeout(r, 100);

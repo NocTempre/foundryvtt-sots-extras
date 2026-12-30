@@ -143,11 +143,11 @@ test("twelve rooms, their paths and seven long steps can all be reached", { tag:
       return {
         widths: new Set(all.map((el) => Math.round(el.getBoundingClientRect().width))).size,
         boxes: new Set(all.map(at)).size,
-        tall: all.filter((el) => el.getBoundingClientRect().height > 30).length, // the last two rows: three names too long for a line, and one beside them
+        tall: all.filter((el) => el.getBoundingClientRect().height > 30).length, // a name too long for a line makes its whole row tall
         names: new Set(all.map((el) => at(el.querySelector(".sots-part-mark + span")))).size,
       };
     });
-    expect.soft(await columns(), "three even columns").toEqual({ widths: 1, boxes: 3, tall: 4, names: 3 });
+    expect.soft(await columns(), "three even columns").toEqual({ widths: 1, boxes: 3, tall: 3, names: 3 });
     // the last room by the keys alone, and the paths after it
     await steps.last().press("Enter");
     await dash.locator("[data-action=beatGo]").press("Enter");

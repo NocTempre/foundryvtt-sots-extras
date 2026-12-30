@@ -112,6 +112,8 @@ only when you import that map again; a pin you moved yourself stays.
 - The small crosses that take away a foe's form, an ability's page link and one
   Difficulty of an asked test show when the pointer is on their line.
 - A window that was minimized opens again as tall as it was.
+- With the pen on, the names of a scene's parts stay on one line where they fit, so
+  the map keeps its room.
 - In the clue manager, **Once found** stands on one line under **Skill** and
   **Core**.
 

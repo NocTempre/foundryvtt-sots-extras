@@ -97,11 +97,11 @@ test("a question, a reference and a tool have no frame, an x on hover, and move 
         await win.locator(free).first().dblclick({ position: { x: 4, y: 8 } });
         await expect(win).not.toHaveClass(/minimiz/u);
 
-        // the keyboard brings the x out too
+        // the keyboard brings the x out too: into the window and back, for what stands before it on the page is not its own
         await gm.mouse.move(1, 1);
         await close.focus();
-        await gm.keyboard.press("Shift+Tab");
         await gm.keyboard.press("Tab");
+        await gm.keyboard.press("Shift+Tab");
         await expect(close).toBeFocused();
         await expect(close).toHaveCSS("opacity", "1");
         await gm.keyboard.press("Enter");

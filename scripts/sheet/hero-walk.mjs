@@ -495,10 +495,16 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     if (options.isFirstRender) options.position = { ...options.position, ...this.#beside() };
   }
 
+  /** Whether the hero's sheet is open for it to stand beside. */
+  get isBeside() {
+    const sheet = this.hero?.sheet;
+    return Boolean(sheet?.rendered && !sheet.minimized);
+  }
+
   /** Where it stands beside the hero's open sheet; nothing without one. */
   #beside() {
-    const sheet = this.hero?.sheet;
-    if (!sheet?.rendered || sheet.minimized) return {};
+    if (!this.isBeside) return {};
+    const { sheet } = this.hero;
     const width = Number(this.position.width) || 0;
     const wide = sheet.element.offsetWidth;
     const left = Math.min(sheet.position.left, Math.max(0, window.innerWidth - width - wide - 2 * GAP));

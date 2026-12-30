@@ -10,10 +10,12 @@
  */
 import { MODULE_ID } from "./pack.mjs";
 import { read, update } from "./lists.mjs";
+import { helpReach } from "./others-help.mjs";
 import { inTurn } from "./writes.mjs";
 import { optionOn } from "../rules/options.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { messageOf } from "../chat.mjs";
+import { gmHere, onRelay, relay } from "../relay.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { closestTo } from "../find.mjs";
@@ -65,10 +67,22 @@ async function again(roll) {
  * The hero who rolled: the one whose ability it was, as a token may be a copy of its own.
  * @param {any} message
  */
-const rollerOf = (message) => /** @type {any} */ (foundry.utils.fromUuidSync(String(message.system?.abilityUuid ?? "")))?.parent ?? foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
+export const rollerOf = (message) => /** @type {any} */ (foundry.utils.fromUuidSync(String(message.system?.abilityUuid ?? "")))?.parent ?? foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
 
-/** The best things a card's hero may still check off. */
-export const unusedBest = (/** @type {any} */ actor) => (actor?.type === "pc" && actor.isOwner && bestWorks() ? read("best", actor.getFlag(MODULE_ID, "sheet")?.best).filter((e) => !e.mark && e.text) : []);
+/** The best things a hero has not checked off. */
+const bestLeft = (/** @type {any} */ actor) => (actor?.type === "pc" ? read("best", actor.getFlag(MODULE_ID, "sheet")?.best).filter((e) => !e.mark && e.text) : []);
+
+/** Those of a card's hero this user may still check off. */
+export const unusedBest = (/** @type {any} */ actor) => (actor?.isOwner && bestWorks() ? bestLeft(actor) : []);
+
+/** Whether a roll's failure was let stand: what it decides is done, and a bonus now would change nothing. */
+const hasStood = (/** @type {any} */ message) => message.getFlag(MODULE_ID, WAITS)?.done === true;
+
+/** Whether this user may check one off for a card: its roller, or the hero's player where the GM rolled the test for them in the open. */
+const mayUse = (/** @type {any} */ message) => message.isOwner || (message.type === "abilityTest" && message.isContentVisible !== false && gmHere());
+
+/** What this user may still check off for a card. */
+const offered = (/** @type {any} */ message) => (mayUse(message) && !hasStood(message) && !message.getFlag(MODULE_ID, "best") ? unusedBest(rollerOf(message)) : []);
 
 /**
  * The one icon best things in life have, wherever a result stands: to open their menu, or, once one is used, to say which.
@@ -91,26 +105,62 @@ export const bestPick = (says, things, attrs = "") =>
     ? `<span class="sots-best-pick" data-die>${bestIcon(says)}<select name="best" hidden data-says="${esc(says)}"><option value="">${esc(t("BestNone"))}</option>${things.map((e) => `<option value="${esc(e.id)}" ${attrs}>${esc(e.text)}</option>`).join("")}</select></span>`
     : "";
 
+const isAttack = (/** @type {any} */ message) => message.getFlag(MODULE_ID, "card")?.kind === "attack";
+
+/** What a failure still in reach says it is short of. */
+export function waitSays(/** @type {any} */ message, n = shortOf(message)) {
+  if (n <= bestAdds(message)) return t("BestWaits");
+  // the others' points went elsewhere while it waited
+  if (isWaiting(message) && !inReach(message)) return t("BestCannot");
+  if (bestIn(message) !== "left") return t("HelpShort", { n });
+  return rollsAgain() ? t("BestShortAgain", { n }) : t("BestShort", { n, add: bestBonus(), rest: n - bestBonus() });
+}
+
 /**
- * The icon beside a hero's result: the best things still unused, or the one that helped it.
- * @param {any} message
- * @param {HTMLElement} html
+ * Why a best thing in life this user has left can do nothing for a roll, by its words; none where it may.
+ * An attack's Threshold may be hidden, a contest counts every point, and points may still follow the die.
  */
-export function drawBest(message, html) {
-  const used = /** @type {{text: string, n: number, ready?: boolean, from?: number, to?: number}|undefined} */ (message.getFlag(MODULE_ID, "best"));
-  // a failure one could still mend: what it does waits until one is used or it is let stand, by its roller or the GM
-  if (!used && message.isOwner && isWaiting(message) && !html.querySelector("[data-sots-stands]")) (html.querySelector(".message-content") ?? html).insertAdjacentHTML("beforeend", `<div class="sots-extras sots-card-targets sots-card-stands"><span>${esc(t("BestWaits"))}</span> <button type="button" data-sots-stands>${esc(t("BestStands"))}</button></div>`);
-  // a table's draw is no roll of the hero's, points spent roll no die, and harm the hero suffers is not theirs to raise
-  const theirs = message.rolls[0]?.dice?.length && !message.flags?.core?.RollTable && !message.getFlag(MODULE_ID, "air");
-  if (!used && (!theirs || !message.isOwner || !unusedBest(rollerOf(message)).length)) return;
-  const at = html.querySelector(".dice-total") ?? html.querySelector(".message-content") ?? html;
-  if (html.querySelector(".sots-best-icon")) return;
-  const spent = (/** @type {NonNullable<typeof used>} */ best) => {
+function noUse(/** @type {any} */ message) {
+  if (!mayUse(message) || !unusedBest(rollerOf(message)).length) return "";
+  if (hasStood(message)) return "BestOver";
+  const mayRise = isAttack(message) || message.getFlag(MODULE_ID, "pursuit") || (optionOn("pointsAfter") && message.getFlag(MODULE_ID, "added") === undefined);
+  return !mayRise && shortOf(message) > 0 && !inReach(message) ? "BestCannot" : "";
+}
+
+/** What the icon says once one is used. */
+const spentSays = (/** @type {{text: string, n: number, ready?: boolean, from?: number, to?: number}} */ best) => {
+  const how = () => {
     if (best.to) return "BestRolled";
     if (best.n) return "BestDone";
     return best.ready ? "BestReady" : "BestTried";
   };
-  at.insertAdjacentHTML("beforeend", used ? bestIcon(t(spent(used), { n: used.n, from: used.from, to: used.to, text: used.text }), { used: true }) : bestIcon(bestSays("BestThing")));
+  return t(how(), { n: best.n, from: best.from, to: best.to, text: best.text });
+};
+
+/** The icon for a card: the one used, one that can do nothing now, or the menu of those left; none where the hero has none. */
+function iconFor(/** @type {any} */ message) {
+  const used = message.getFlag(MODULE_ID, "best");
+  if (used) return bestIcon(spentSays(used), { used: true });
+  // a table's draw is no roll of the hero's, points spent roll no die, and harm the hero suffers is not theirs to raise
+  if (!message.rolls[0]?.dice?.length || message.flags?.core?.RollTable || message.getFlag(MODULE_ID, "air")) return "";
+  const past = noUse(message);
+  if (past) return bestIcon(t(past), { used: true });
+  return offered(message).length ? bestIcon(bestSays("BestThing")) : "";
+}
+
+/**
+ * The icon beside a hero's result: the best things still unused, the one that helped it, or that none can.
+ * @param {any} message
+ * @param {HTMLElement} html
+ */
+export function drawBest(message, html) {
+  const content = html.querySelector(".message-content") ?? html;
+  // a failure still in reach: what it does waits until it is mended or let stand, by its roller or the GM
+  if (message.isOwner && isWaiting(message) && !html.querySelector("[data-sots-stands]")) content.insertAdjacentHTML("beforeend", `<div class="sots-extras sots-card-targets sots-card-stands"><span data-sots-short data-sots-waits>${esc(waitSays(message))}</span> <button type="button" data-sots-stands>${esc(t("BestStands"))}</button></div>`);
+  if (html.querySelector(".sots-best-icon")) return;
+  const icon = iconFor(message);
+  (html.querySelector(".dice-total") ?? content).insertAdjacentHTML("beforeend", icon);
+  if (icon && !message.getFlag(MODULE_ID, "best") && !isWaiting(message) && noUse(message) === "BestCannot") content.insertAdjacentHTML("beforeend", `<div class="sots-extras sots-card-targets sots-card-stands"><span>${esc(t("BestCannot"))}</span></div>`);
 }
 
 /**
@@ -157,16 +207,66 @@ export const WAITS = "waits";
 /** Whether a test's failure still waits on its card. */
 export const isWaiting = (/** @type {any} */ message) => message.getFlag(MODULE_ID, WAITS)?.done === false;
 
+/** What a best thing in life in a roll is to it: still to be used, or on it; none where the hero has none, or what it decides is done. */
+export function bestIn(/** @type {any} */ message) {
+  if (hasStood(message)) return "";
+  if (message.getFlag(MODULE_ID, "best")) return "used";
+  return bestWorks() && bestLeft(rollerOf(message)).length ? "left" : "";
+}
+
+/** The most a best thing in life still to be used would add to a roll. */
+export function bestAdds(/** @type {any} */ message) {
+  if (bestIn(message) !== "left") return 0;
+  return rollsAgain() ? Math.max(0, ...diceIn(message.rolls[0]).map((/** @type {any} */ d) => d.faces - d.total)) : bestBonus();
+}
+
+/** How far a test fell short; 0 where it did not, or where the GM keeps its Difficulty from this user. */
+export function shortOf(/** @type {any} */ message, total = Number(message.rolls?.[0]?.total)) {
+  const { base, hidden } = message.system?.difficulty ?? {};
+  return typeof base === "number" && !(hidden && !game.user?.isGM) && Number.isFinite(total) ? Math.max(0, base - total) : 0;
+}
+
+/** Whether a best thing in life is enough by itself for a failed test. */
+export const bestMends = (/** @type {any} */ message) => shortOf(message) > 0 && shortOf(message) <= bestAdds(message);
+
+/** Whether a failed test is still in reach, of a best thing in life and the others' help together. */
+export const inReach = (/** @type {any} */ message, total = Number(message.rolls?.[0]?.total), adds = bestAdds(message)) => {
+  const short = shortOf(message, total);
+  return short > 0 && short <= adds + helpReach(message, foundry.utils.fromUuidSync(String(message.system?.abilityUuid ?? "")));
+};
+
 /**
- * Whether a test is a failure a best thing in life would, or could, still make a success.
+ * Whether a test is a failure a best thing in life could still make a success, by itself or with the others' help.
  * @param {any} message a test this user rolled
  */
-export function mendable(message) {
-  const { base, hidden } = message.system?.difficulty ?? {};
-  const short = Number(base) - Number(message.rolls?.[0]?.total);
-  // a Difficulty the GM keeps hidden is not given away by the wait
-  const most = rollsAgain() ? Math.max(0, ...diceIn(message.rolls?.[0] ?? { terms: [] }).map((/** @type {any} */ d) => d.faces - d.total)) : bestBonus();
-  return short > 0 && short <= most && !(hidden && !game.user?.isGM) && !message.getFlag(MODULE_ID, "best") && message.isOwner && unusedBest(rollerOf(message)).length > 0;
+export const mendable = (message) => message.isOwner && offered(message).length > 0 && inReach(message);
+
+/**
+ * The failed test a best thing in life checked off on the sheet is meant for:
+ * the one that waits for it, else the last roll in the log where it is this
+ * hero's and the bonus mends it, or could with the others' help.
+ * @param {any} actor
+ */
+function meantFor(actor) {
+  const rolled = /** @type {any[]} */ (game.messages?.contents ?? []).filter((m) => m.rolls?.length);
+  const own = (/** @type {any} */ m) => m?.type === "abilityTest" && rollerOf(m) === actor && offered(m).length > 0;
+  const newest = rolled.at(-1);
+  return rolled.findLast((m) => isWaiting(m) && own(m)) ?? (own(newest) && (isAttack(newest) ? bestMends(newest) : inReach(newest)) ? newest : null);
+}
+
+/** Uses a best thing in life on a card, here or, where the GM rolled for the hero, on the GM's client. */
+const useOn = (/** @type {any} */ message, /** @type {string} */ id) => (message.isOwner ? inTurn(message, () => useBest(message, id)) : relay("best", { message: message.id, id }));
+
+/**
+ * Checks a best thing in life off from the sheet, for the failed test it is meant for.
+ * @param {any} actor
+ * @param {string} id
+ * @returns {boolean} false where no test wants it, and its circle is a mark alone
+ */
+export function mendWith(actor, id) {
+  const message = unusedBest(actor).some((e) => e.id === id) ? meantFor(actor) : null;
+  if (message) void useOn(message, id);
+  return Boolean(message);
 }
 
 /**
@@ -177,14 +277,14 @@ export function mendable(message) {
 async function useBest(message, id) {
   const actor = rollerOf(message);
   const thing = unusedBest(actor).find((e) => e.id === id);
-  if (!thing || message.getFlag(MODULE_ID, "best")) return;
+  if (!thing || message.getFlag(MODULE_ID, "best") || hasStood(message)) return;
   const [first, ...rest] = message.rolls;
   const anew = rollsAgain() ? await again(first) : null;
   const roll = anew?.roll ?? withTerm(first, bestBonus());
   // what it changed the result by: a die rolled again may come out lower
   const n = Number(roll.total) - Number(first.total);
   await checkOff(actor, id);
-  await message.update({ rolls: [roll, ...rest], [`flags.${MODULE_ID}.best`]: { text: thing.text, n, ...(anew ? { from: anew.from, to: anew.to } : {}) }, ...(isWaiting(message) ? { [`flags.${MODULE_ID}.${WAITS}.done`]: true } : {}) });
+  await message.update({ rolls: [roll, ...rest], [`flags.${MODULE_ID}.best`]: { text: thing.text, n, ...(anew ? { from: anew.from, to: anew.to } : {}) }, ...(isWaiting(message) && !inReach(message, Number(roll.total), 0) ? { [`flags.${MODULE_ID}.${WAITS}.done`]: true } : {}) });
 }
 
 export function registerBest() {
@@ -206,7 +306,18 @@ export function registerBest() {
   document.addEventListener("click", (event) => {
     const button = closestTo(event.target, "[data-sots-stands]");
     const message = button ? messageOf(button) : null;
-    if (message?.isOwner && isWaiting(message)) void message.setFlag(MODULE_ID, WAITS, { done: true });
+    if (message?.isOwner) {
+      void inTurn(message, async () => {
+        if (isWaiting(message)) await message.setFlag(MODULE_ID, WAITS, { done: true });
+      });
+    }
+  });
+  // the GM rolled for a hero, whose player checks off their own
+  onRelay("best", (/** @type {any} */ data, /** @type {string} */ userId) => {
+    const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
+    const user = game.users?.get(userId);
+    if (message?.type !== "abilityTest" || !user || !rollerOf(message)?.testUserPermission(user, "OWNER")) return undefined;
+    return inTurn(message, () => useBest(message, String(data.id)));
   });
   // before anything under the icon hears the click: a card's dice open on one
   document.addEventListener("click", (event) => {
@@ -238,8 +349,8 @@ const offers = (/** @type {HTMLElement} */ target) => {
     }));
   }
   const message = messageOf(target);
-  return message?.isOwner ? unusedBest(rollerOf(message)).map((e) => item(e.text, false, () => {
-    void inTurn(message, () => useBest(message, e.id));
+  return message ? offered(message).map((e) => item(e.text, false, () => {
+    void useOn(message, e.id);
   })) : [];
 };
 
@@ -253,12 +364,13 @@ const bestMenu = () => class extends foundry.applications.ux.ContextMenu.impleme
 };
 
 /**
- * What the GM's client does once a best thing in life has changed a test already rolled.
+ * What the GM's client does once a best thing in life, or the others' help, has changed a test already rolled.
  * @param {(test: string, n: number) => unknown} run test: the message's id; n: what it added, below 0 where a die rolled again came out lower
  */
 export const onBest = (run) => {
   void Hooks.on("updateChatMessage", (/** @type {any} */ message, /** @type {any} */ change) => {
-    const best = change.flags?.[MODULE_ID]?.best;
-    if (best?.n && game.users?.activeGM?.isSelf) run(message.id, int(best.n));
+    const { best, helped } = change.flags?.[MODULE_ID] ?? {};
+    const n = int(best?.n ?? helped?.at(-1)?.n);
+    if (n && game.users?.activeGM?.isSelf) run(message.id, n);
   });
 };

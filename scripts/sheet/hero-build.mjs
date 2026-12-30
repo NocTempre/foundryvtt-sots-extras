@@ -100,6 +100,9 @@ export const sphereRanks = (/** @type {any} */ actor) => sorceryRanks(actor) + (
 /** The most ranks an Investigative ability may have without the GM's word: its own, else the rules'; null while neither says. */
 export const capOf = (/** @type {any} */ item) => item.getFlag(MODULE_ID, "cap") ?? rulesValues().investigativeCap ?? null;
 
+/** The most best things in life a hero has: their own number, else the rules'; null while neither says. */
+export const bestMost = (/** @type {any} */ actor) => sheetOf(actor).bestMost ?? rulesValues().buildDrives ?? null;
+
 /** What a mark on such a language says. */
 const saysShort = (/** @type {{need: number, have: number, from: string}} */ s) => game.i18n?.format("SOTS-EXTRAS.Sheet.LanguageShort", s) ?? "";
 
@@ -158,7 +161,7 @@ export function buildOf(actor) {
   const seats = Math.max(1, game.users?.filter((u) => !u.isGM).length ?? 1);
   const players = whole(rulesValues().buildPlayers) || seats;
   const tiers = getTable("heroTiers").filter((r) => r.name).map((r) => ({ ...r, picked: r.name === sheet.tier }));
-  const lines = tally(ranks, rulesValues(), pointsFor(getTable("buildPoints"), players), tiers.find((r) => r.picked), { players, added: addedAbilities(), printed: Number(sheet.printed) || 0, given: sheet.given });
+  const lines = tally(ranks, { ...rulesValues(), buildDrives: bestMost(actor) ?? undefined }, pointsFor(getTable("buildPoints"), players), tiers.find((r) => r.picked), { players, added: addedAbilities(), printed: Number(sheet.printed) || 0, given: sheet.given });
   return lines.length ? { lines: lines.map((l) => ({ ...l, over: l.both || l.top > 0 || (l.have > l.of && l.key !== "gear"), label: label(l.key) })), players, tiers, bonus: Number(sheet.printed) ? 0 : bonusFor(ranks, rulesValues()) } : null;
 }
 

@@ -12,7 +12,7 @@ import { attackOf, isAbilityItem, isSpecial } from "../sheet/ability-item.mjs";
 import { boardAsked } from "../sheet/board.mjs";
 import { boardHead, pointsRow, stackField } from "../sheet/board-parts.mjs";
 import { actorOf, current, heal } from "../sheet/tracks.mjs";
-import { attackTotal, cardOf, noteCard, targetsNow } from "../sheet/card-store.mjs";
+import { CARD, attackTotal, cardOf, noteCard, targetsNow } from "../sheet/card-store.mjs";
 import { hitTargets, mayStandIn } from "../sheet/card-hits.mjs";
 import { standIn } from "../sheet/stand-in.mjs";
 import { trackTest } from "../sheet/track-test.mjs";
@@ -26,7 +26,7 @@ import { toldField, toldOf } from "../sheet/told.mjs";
 import { allowedOf, doesOf, isOff, standingOn } from "./does.mjs";
 import { CALLED as FLAG, postCalled } from "./called-test.mjs";
 import { byTheOne, held, howOf, lentOf, losses, numbered, rowChanges, standing, whomOf } from "./does-math.mjs";
-import { effectsOn, kindOf, OVER, putOn } from "./effects.mjs";
+import { effectsOn, kindOf, notedEffects, OVER, putOn } from "./effects.mjs";
 import { combatantOf, fight } from "./field.mjs";
 import { answersFor, onFollowed } from "./follow.mjs";
 import { formsOf, turnTo } from "./foe-forms.mjs";
@@ -36,7 +36,7 @@ import { fillPool, malusOf, spendMalus, spendPool } from "./malus.mjs";
 import { playersSee } from "./sees.mjs";
 import { isFoe, seenName } from "./sides.mjs";
 import { paletteColor, paletteIcon } from "./table-store.mjs";
-import { change, onTurnBack, tell } from "./undo.mjs";
+import { change, noted, tell } from "./undo.mjs";
 import { usesOf } from "./worn.mjs";
 import { messageOf, onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
@@ -318,7 +318,7 @@ function unpaidOf(/** @type {any} */ actor, /** @type {any} */ item, /** @type {
  * @property {(Who & {who: any})[]} payers those who pay it with the foe
  * @property {import("./undo.mjs").Change[]} changes what it changed so far
  * @property {string[]} made what it made so far, by uuid
- * @property {import("./undo.mjs").Turned} [turned] the form it left
+ * @property {import("./undo.mjs").Ended[]} ended the effects it took the place of, and the items of a form it left
  * @property {string[]} lines what its card says it did
  */
 
@@ -328,16 +328,23 @@ async function payUse(/** @type {Use} */ { actor, item, cost, pool, payers, chan
   if (cost) for (const x of payers) changes.push(...(await spendMalus(x.who, cost)).changes);
   if (payers.length) lines.push(t("PaidWith", { names: payers.map((x) => x.name).join(", "), n: cost }));
   if (usesOf(item)) changes.push(...(await change(item, { [`flags.${MODULE_ID}.used`]: int(usesOf(item)?.used) + 1 })));
-  if (isOff(item)) await item.setFlag(MODULE_ID, "off", false);
+  if (isOff(item)) changes.push(...(await change(item, { [`flags.${MODULE_ID}.off`]: false })));
+}
+
+/** Puts an effect on someone, in place of the same one from before. */
+async function lay(/** @type {Use} */ { made, ended }, /** @type {any} */ who, /** @type {import("./effects.mjs").Ready} */ ready) {
+  const did = await notedEffects(who, () => putOn(who, ready));
+  made.push(...did.made);
+  ended.push(...did.ended);
 }
 
 /** Puts on the foe what the special does for a while. */
-async function hold(/** @type {Use} */ { actor, item, rows, cost, made }) {
+async function hold(/** @type {Use} */ use) {
+  const { actor, item, rows, cost } = use;
   for (const [lasts, on] of held(rows)) {
     const now = on.map((r) => (r.stat === "stealthPaid" ? { ...r, n: cost } : r));
     const n = now.find((r) => r.n !== null)?.n ?? null;
-    const effect = await putOn(actor, { id: `special-${item.id}-${lasts}`, name: item.name, icon: "", stat: now[0].stat, how: howOf(now[0].stat), n, lasts, changes: now.flatMap(rowChanges), special: item.id });
-    made.push(String(effect.uuid));
+    await lay(use, actor, { id: `special-${item.id}-${lasts}`, name: item.name, icon: "", stat: now[0].stat, how: howOf(now[0].stat), n, lasts, changes: now.flatMap(rowChanges), special: item.id });
   }
 }
 
@@ -351,11 +358,12 @@ async function guard(/** @type {Use} */ { actor, whom, changes, lines }) {
 }
 
 /** Lends an ally Armor or Grit, or gives them points of a track or of their pool. */
-async function give(/** @type {Use} */ { item, whom, times, changes, made, lines }, /** @type {Does} */ r) {
+async function give(/** @type {Use} */ use, /** @type {Does} */ r) {
+  const { item, whom, times, changes, lines } = use;
   const lent = lentOf(r.stat);
   if (lent) {
     if (!r.n) return;
-    made.push(String((await putOn(whom, { id: `special-${keyOf(item.name)}-${lent}`, name: item.name, icon: "icons/svg/shield.svg", stat: lent, how: "least", n: r.n, lasts: r.lasts })).uuid));
+    await lay(use, whom, { id: `special-${keyOf(item.name)}-${lent}`, name: item.name, icon: "icons/svg/shield.svg", stat: lent, how: "least", n: r.n, lasts: r.lasts });
     lines.push(t(lent === "armor" ? "LentArmor" : "LentGrit", { name: whom.name, n: r.n }));
     return;
   }
@@ -373,7 +381,7 @@ async function takeTurn(/** @type {Use} */ { us, changes, lines }) {
 }
 
 /** Rolls more dice onto a hit, for each it struck. */
-async function moreDice(/** @type {Use} */ { item, times, hit, lines }, /** @type {Does} */ r) {
+async function moreDice(/** @type {Use} */ { item, times, hit, changes, lines }, /** @type {Does} */ r) {
   const card = /** @type {import("../sheet/card-store.mjs").Card} */ (cardOf(hit));
   const dice = Math.max(1, int(r.n) * times);
   const n = await rollOf(`${dice}d6`);
@@ -382,31 +390,33 @@ async function moreDice(/** @type {Use} */ { item, times, hit, lines }, /** @typ
     const had = card.aid?.[at];
     return names.has(x.uuid) ? [[at, { n: int(had?.n) + n, dice: int(had?.dice) + dice, by: [had?.by, item.name].filter(Boolean).join(", ") }]] : [];
   }));
-  await noteCard(hit, { aid });
+  changes.push(...(await noted(hit, Object.keys(aid).map((at) => `${CARD}.aid.${at}`), () => noteCard(hit, { aid }))));
   lines.push(t("MoreDamage", { dice, n }));
 }
 
 /** What one row does to the one the special is used on. */
 async function doTo(/** @type {Use} */ use, /** @type {Does} */ r) {
-  const { item, whom, made, lines } = use;
+  const { item, whom, lines } = use;
   if (r.stat === "openHealth" && r.n) {
-    made.push(String((await putOn(whom, { id: `special-${keyOf(item.name)}`, name: item.name, icon: "icons/svg/downgrade.svg", stat: "hitThreshold", how: "add", n: -Math.abs(r.n), lasts: r.lasts })).uuid));
+    await lay(use, whom, { id: `special-${keyOf(item.name)}`, name: item.name, icon: "icons/svg/downgrade.svg", stat: "hitThreshold", how: "add", n: -Math.abs(r.n), lasts: r.lasts });
     lines.push(t("Opened", { name: whom.name, n: Math.abs(r.n) }));
   } else if (r.stat === "dazed") {
     // a table that left its number blank still sees who is dazed
     const daze = kindOf("dazed") ?? { .../** @type {import("./effects.mjs").Ready} */ (kindOf("dazed", 0)), n: null, changes: [] };
-    made.push(String((await putOn(whom, { ...daze, lasts: r.lasts })).uuid));
+    await lay(use, whom, { ...daze, lasts: r.lasts });
     lines.push(t("Dazed", { name: whom.name }));
   } else if (r.stat === "guard") await guard(use);
   else if (whomOf(r.stat) === "ally" || lentOf(r.stat)) await give(use, r);
 }
 
-/** Turns a foe to its next form; its Undo turns it back, with what it has lost since. */
+/** Turns a foe to its next form. */
 async function turnForm(/** @type {Use} */ use) {
-  const { actor, lines } = use;
+  const { actor, changes, made, ended, lines } = use;
   const turned = await turnTo(actor);
   if (!turned) return;
-  use.turned = { on: String(actor.uuid), form: turned.from };
+  changes.push(...turned.did.changes);
+  made.push(...turned.did.made);
+  ended.push(...turned.did.ended);
   lines.push(t("Turned", { name: seenName(actor), form: turned.name }));
 }
 
@@ -417,7 +427,7 @@ function labelOf(/** @type {string} */ told, /** @type {Does[]} */ rows) {
 }
 
 /** Says in the chat that a special was used: to the players that it was, and to the GM what it cost and did. */
-async function sayUse(/** @type {Use} */ { actor, item, rows, cost, pool, changes, made, turned, lines }, /** @type {string} */ told) {
+async function sayUse(/** @type {Use} */ { actor, item, rows, cost, pool, changes, made, ended, lines }, /** @type {string} */ told) {
   const { note, ref } = item.system;
   const free = foeSays(actor, item, "UsedFree");
   // a cost left open is said at 0 too: the table settled on it
@@ -426,12 +436,12 @@ async function sayUse(/** @type {Use} */ { actor, item, rows, cost, pool, change
   const post = (/** @type {string} */ html, what = {}) => tell(actor, `<div class="sots-special-card">${html}</div>`, what);
   const label = labelOf(told, rows);
   if (playersSee("malus")) {
-    await post(`<p>${esc(says)}</p>${more}`, { changes, made, turned, told: label });
+    await post(`<p>${esc(says)}</p>${more}`, { changes, made, ended, told: label });
     return;
   }
   // players hear that it is used; what it costs and does is the GM's, and its note may give the cost as well
   await post(`<p>${esc(free)}</p>`, { told: label });
-  if (says !== free || more || changes.length || made.length) await post(`<p>${esc(says)}</p>${more}`, { changes, made, turned, gm: String(actor.name) });
+  if (says !== free || more || changes.length || made.length) await post(`<p>${esc(says)}</p>${more}`, { changes, made, ended, gm: String(actor.name) });
 }
 
 /** Rolls the foe's best attack with one of some abilities, or says it has none. */
@@ -480,7 +490,7 @@ export async function useSpecial(actor, id, board = boardAsked()) {
   if (unpaid) return warn(unpaid);
 
   /** @type {Use} */
-  const use = { actor, item, rows, times, cost, pool, whom: got.whom ? actorOf(got.whom) : null, ...there, payers, changes: [], made: [], lines: [] };
+  const use = { actor, item, rows, times, cost, pool, whom: got.whom ? actorOf(got.whom) : null, ...there, payers, changes: [], made: [], ended: [], lines: [] };
   await payUse(use);
   await hold(use);
   for (const r of rows) {
@@ -543,7 +553,6 @@ async function answered(/** @type {any} */ message, /** @type {number} */ at, /*
 }
 
 export function registerSpecials() {
-  onTurnBack(({ on, form }) => turnTo(actorOf(on), form));
   Hooks.on(/** @type {any} */ (OVER), (/** @type {string[]} */ lasts, /** @type {any} */ combat) => {
     void moved(lasts, combat);
   });

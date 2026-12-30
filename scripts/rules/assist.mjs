@@ -3,10 +3,11 @@
  * so one test serves them all, and each who cannot pay makes it harder.
  * Helping: an ally adds points of their own, fewer of them counted. The
  * one who leads asks from the roll window, which posts a card; each player
- * answers on it for their own hero, and pays themself; the leader then rolls
- * with what came of it. Points that go into no roll go back: an Undo beside
- * each answer until the roll, and by themselves for one that came too late
- * to count. Offered once the rules say what one who cannot pay adds.
+ * answers on it for their own hero, and the GM's client takes the points; the
+ * leader then rolls with what came of it. Points that go into no roll go back:
+ * an Undo beside each answer until the roll, and by themselves for one that
+ * came while the leader's window was open. Offered once the rules say what one
+ * who cannot pay adds.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
@@ -14,13 +15,13 @@ import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { myHero } from "../sheet/my-hero.mjs";
 import { rulesValues } from "./rules.mjs";
-import { mayUndo } from "./undo.mjs";
+import { change, mayUndo, revert } from "./undo.mjs";
 import { onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { actorWith, docAt, messageAt } from "../find.mjs";
 
-/** @typedef {{name: string, how: "along"|"cannot"|"help"|"late", n: number, item?: string}} Answer item: the ability that paid; late: it came once the leader was rolling, and cost nothing */
+/** @typedef {{name: string, how: "along"|"cannot"|"help"|"late", n: number, item?: string, was?: number}} Answer item: the ability that paid, and was: what it held before; late: it came once the leader was rolling, and cost nothing */
 /** @typedef {{leader: string, name: string, item: string, key: string, ability: string, difficulty: number, words?: string, answers: Record<string, Answer|null>, rolled?: boolean}} Call words: all the players are told of the Difficulty, where the GM keeps the number; answers: by the hero's id, null for one taken back */
 
 const t = words("Assist");
@@ -37,13 +38,16 @@ export const standing = (/** @type {Call} */ call) => /** @type {[string, Answer
 /** Of an ally's points, those that count. */
 const counted = (/** @type {number} */ n) => Math.max(0, n - int(rulesValues().helpLost));
 
+/** What an answer paid, for an Undo; none by one from an earlier version, which did not say. */
+const paidBy = (/** @type {Answer|null|undefined} */ a) => (a?.item && a.n && a.was !== undefined ? [{ uuid: a.item, path: "system.pool", was: a.was, now: a.was - a.n }] : []);
+
 /**
  * What the answers do to the test.
  * @param {Call} call
  */
 export const sum = (call) => {
   const all = standing(call).map(([, a]) => a);
-  return { bonus: all.reduce((n, a) => n + (a.how === "help" ? counted(a.n) : 0), 0), raise: all.filter((a) => a.how === "cannot").length * int(rulesValues().piggyback), paid: all.filter((a) => a.item && a.n).map((a) => ({ uuid: String(a.item), path: "system.pool", was: a.n, now: 0 })) };
+  return { bonus: all.reduce((n, a) => n + (a.how === "help" ? counted(a.n) : 0), 0), raise: all.filter((a) => a.how === "cannot").length * int(rulesValues().piggyback), paid: all.flatMap(paidBy) };
 };
 
 /** The fewest points that help at all: one more than are lost. */
@@ -76,26 +80,26 @@ export async function askForHelp(item, difficulty, label = "") {
 
 /**
  * @param {any} message
- * @param {(call: Call) => Partial<Call>} change
+ * @param {(call: Call) => Partial<Call>|Promise<Partial<Call>>} next
  */
-const save = (message, change) =>
-  inTurn(message, () => {
+const save = (message, next) =>
+  inTurn(message, async () => {
     const call = { ...message.getFlag(MODULE_ID, "assist") };
-    const next = /** @type {Call} */ ({ ...call, ...change(call) });
-    return message.update({ content: content(next), [`flags.${MODULE_ID}.assist`]: next });
+    const now = /** @type {Call} */ ({ ...call, ...(await next(call)) });
+    return message.update({ content: content(now), [`flags.${MODULE_ID}.assist`]: now });
   });
 
 /**
  * Takes answers off a card and gives their points back; runs on the GM's client.
  * @param {any} message
- * @param {(call: Call) => Partial<Call>} change
+ * @param {(call: Call) => Partial<Call>} after
  */
-async function giveBack(message, change) {
+async function giveBack(message, after) {
   /** @type {[string, number][]} */
   let back = [];
   let key = "";
   await save(message, (call) => {
-    const next = change(call);
+    const next = after(call);
     key = call.key;
     back = standing(call).filter(([id, a]) => next.answers && next.answers[id]?.how !== a.how && a.how !== "late").map(([id, a]) => [id, a.n]);
     return next;
@@ -103,7 +107,7 @@ async function giveBack(message, change) {
   for (const [id, n] of back) await refund(game.actors?.get(id), key, n);
 }
 
-/** Puts points back in the ability they came from. */
+/** Puts points back in the ability they came from: added, for nobody asked for an Undo, and what else was spent while the leader's window was open stays spent. */
 async function refund(/** @type {any} */ actor, /** @type {string} */ key, /** @type {number} */ n) {
   const item = abilityOf(actor, key);
   if (item && n) await item.update({ "system.pool": int(item.system.pool) + n });
@@ -138,12 +142,12 @@ async function answer(button, message, call) {
     return;
   }
   button.disabled = true;
-  if (n) await item.update({ "system.pool": pool - n });
   const said = () => {
     if (how === "help") return "help";
     return n ? "along" : "cannot";
   };
   await relay("assist", { message: message.id, how: said(), hero: hero.uuid, n });
+  button.disabled = false;
 }
 
 /**
@@ -179,18 +183,23 @@ export function registerAssist() {
       return;
     }
     if (data.how === "undo") {
-      if (mayUndo(user)) await giveBack(message, (now) => (now.rolled || !now.answers[actor.id] ? {} : { answers: { ...now.answers, [actor.id]: null } }));
+      if (!mayUndo(user)) return;
+      let gone = /** @type {Answer|null|undefined} */ (null);
+      await save(message, (now) => {
+        gone = now.rolled ? null : now.answers[actor.id];
+        return gone ? { answers: { ...now.answers, [actor.id]: null } } : {};
+      });
+      await revert({ changes: paidBy(gone) });
       return;
     }
     if (!["along", "cannot", "help"].includes(data.how)) return;
     const n = Math.max(0, int(data.n));
-    // paid already on the player's side: a second answer, or one after the roll, gets its points back
-    let spare = /** @type {boolean} */ (false);
-    await save(message, (now) => {
-      spare = Boolean(now.rolled || now.answers[actor.id]);
-      if (now.answers[actor.id]) return {};
-      return { answers: { ...now.answers, [actor.id]: { name: String(actor.name), how: now.rolled ? "late" : data.how, n, ...(n ? { item: String(abilityOf(actor, call.key)?.uuid ?? "") } : {}) } } };
+    await save(message, async (now) => {
+      // a second answer, one after the roll, or with more than is left: it costs nothing
+      const item = n ? abilityOf(actor, now.key) : null;
+      if (now.rolled || now.answers[actor.id] || n > int(item?.system.pool)) return {};
+      const paid = item ? (await change(item, { "system.pool": int(item.system.pool) - n }))[0] : null;
+      return { answers: { ...now.answers, [actor.id]: { name: String(actor.name), how: data.how, n, ...(paid ? { item: paid.uuid, was: Number(paid.was) } : {}) } } };
     });
-    if (spare) await refund(actor, call.key, n);
   });
 }

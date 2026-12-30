@@ -7,18 +7,13 @@ import { postCard } from "../chat.mjs";
 import { relay } from "../relay.mjs";
 import { seenName } from "./sides.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { FELL, TRAITOR } from "./band-before.mjs";
 import { combatantOf } from "./field.mjs";
 import { change as changeOn } from "./undo.mjs";
 
 /** @typedef {import("./defeat.mjs").Track} Track */
 
 const t = words("Defeat");
-
-/** The combatant's flag for a mark this module made: the track that made it. */
-export const FELL = "fell";
-
-/** The actor's flag for whoever turned traitor when their Morale last broke. */
-export const TRAITOR = "traitor";
 
 /** The effects of a failed Health test, as Foundry names them. */
 export const OUT = "unconscious";

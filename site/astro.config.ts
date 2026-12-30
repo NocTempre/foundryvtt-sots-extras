@@ -1,7 +1,17 @@
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
+import mermaid from "astro-mermaid";
 
 const REPO = "https://github.com/NocTempre/foundryvtt-sots-extras";
+
+// The module map's boxes, arrows and words in the site's own colours (src/styles/site.css), light and dark.
+const DRAWING = `
+  .node rect.label-container { fill: var(--sots-box) !important; stroke: var(--sots-accent) !important; filter: none !important; }
+  .cluster rect { fill: var(--sots-page-deep) !important; stroke: var(--sots-line) !important; filter: none !important; }
+  .nodeLabel, .cluster-label, .cluster-label span { color: var(--sots-words); }
+  .edgePath .path, .flowchart-link { stroke: var(--sots-quiet); }
+  .marker, .marker path { fill: var(--sots-quiet); stroke: var(--sots-quiet); }
+`;
 
 // A project page: everything is served under the repo's name.
 export default defineConfig({
@@ -9,6 +19,8 @@ export default defineConfig({
   base: "/foundryvtt-sots-extras",
   trailingSlash: "always",
   integrations: [
+    // draws the module map in the reader's browser; before Starlight, or its drawings are shown as code
+    mermaid({ enableLog: false, mermaidConfig: { themeCSS: DRAWING, themeVariables: { fontFamily: "var(--sots-extras-serif)" } } }),
     starlight({
       title: "Swords of the Serpentine: Extras",
       description: "The user guide to Swords of the Serpentine: Extras, an unofficial Foundry VTT module on the GUMSHOE system.",
@@ -56,6 +68,16 @@ export default defineConfig({
             { label: "Professions and Ancestries", slug: "guides/origins" },
             { label: "The Style window", slug: "guides/style-window" },
             { label: "Fonts", slug: "guides/fonts" },
+          ],
+        },
+        {
+          // written from the code by tools/reference
+          label: "Reference",
+          items: [
+            { label: "Settings", slug: "reference/settings" },
+            { label: "Compendia", slug: "reference/compendia" },
+            { label: "Module map", slug: "reference/architecture" },
+            { label: "API", slug: "reference/api" },
           ],
         },
         { label: "For contributors", items: [{ label: "Style guide", slug: "guides/style-guide" }] },

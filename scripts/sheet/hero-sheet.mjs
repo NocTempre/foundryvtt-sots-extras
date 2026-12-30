@@ -68,7 +68,7 @@ import { holdForm } from "./lock.mjs";
 import { WithPen } from "../frame.mjs";
 import { boardHead } from "./board-parts.mjs";
 import { onLinkSame, openSame } from "./same-person.mjs";
-import { change as noteChange, tell } from "../rules/undo.mjs";
+import { change as noteChange, noted, tell } from "../rules/undo.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { postCard } from "../chat.mjs";
@@ -679,10 +679,8 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     if (!entry || !this.#maySpend(entry.side)) return;
     const n = Number(target.dataset.n);
     const change = refill(event) ? { pool: entry.rating } : { pool: Math.min(entry.rating, clickValue(n, entry.pool)) };
-    const list = () => /** @type {any} */ (this.document).toObject().flags?.[MODULE_ID]?.sheet?.allegiances;
-    const was = list();
-    await this.changeList("allegiances", (now) => update("allegiances", now, id, change));
-    if (change.pool < entry.pool) await sayFaction(this.document, entry, [{ uuid: String(this.document.uuid), path: `flags.${MODULE_ID}.sheet.allegiances`, was, now: list() }], { secret: Boolean(game.user?.isGM) && entry.side === "against" });
+    const changes = await noted(this.document, [`flags.${MODULE_ID}.sheet.allegiances`], () => this.changeList("allegiances", (now) => update("allegiances", now, id, change)));
+    if (change.pool < entry.pool) await sayFaction(this.document, entry, changes, { secret: Boolean(game.user?.isGM) && entry.side === "against" });
   }
 
   /** Whether this user may use up a line's points: against the hero they are the GM's (core p. 54), but for whoever is writing the hero. */
@@ -961,7 +959,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
 
   /** @override */
   _processFormData(event, form, formData) {
-    return noteOwn(this.document, saidOnly(this.document, form, super._processFormData(event, form, formData)));
+    return noteOwn(this.document, saidOnly(form, super._processFormData(event, form, formData), event));
   }
 
   /**

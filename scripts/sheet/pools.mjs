@@ -7,6 +7,7 @@
 import { MODULE_ID } from "./pack.mjs";
 import { makeParty, partyActor } from "../party.mjs";
 import { add, read, update } from "./lists.mjs";
+import { change } from "../rules/undo.mjs";
 import { takenBack } from "../rules/refresh-math.mjs";
 import { inTurn } from "./writes.mjs";
 
@@ -22,14 +23,14 @@ const TURNS = {};
  * Changes the pools, one change at a time: each reads the list the one before
  * it saved, so a rename right after a spend keeps both. The Refresh tokens'
  * pool is there from the first change on.
- * @param {(pools: import("./lists.mjs").Pool[]) => import("./lists.mjs").Pool[]} change
- * @returns {Promise<void>}
+ * @param {(pools: import("./lists.mjs").Pool[]) => import("./lists.mjs").Pool[]} next
+ * @returns {Promise<import("../rules/undo.mjs").Change[]>} for an Undo
  */
-export function changePartyPools(change) {
+export function changePartyPools(next) {
   return inTurn(TURNS, async () => {
     const party = partyActor() ?? (await makeParty());
     const now = partyPools();
-    await party.setFlag(MODULE_ID, POOLS, change(now.length ? now : add("pools", now, "party", {})));
+    return change(party, { [`flags.${MODULE_ID}.${POOLS}`]: next(now.length ? now : add("pools", now, "party", {})) });
   });
 }
 
@@ -54,16 +55,18 @@ export const otherPools = () => partyPools().slice(1);
 
 /**
  * Changes the Refresh tokens' pool.
- * @param {(pool: import("./lists.mjs").Pool) => Partial<import("./lists.mjs").Pool>} change
+ * @param {(pool: import("./lists.mjs").Pool) => Partial<import("./lists.mjs").Pool>} next
  */
-export const changeRefresh = (change) => changePartyPools((pools) => update("pools", pools, pools[0].id, change(pools[0])));
+export const changeRefresh = (next) => changePartyPools((pools) => update("pools", pools, pools[0].id, next(pools[0])));
+
+/** @typedef {{pool: string, n: number, held?: boolean}} Tokens what a pool was given; held: earned in a chase */
 
 /**
- * Undoes what a pool gained, or lost below 0.
- * @param {import("../rules/undo.mjs").Tokens} tokens
+ * Takes back tokens a foe gave that is up again, as far as they are still there.
+ * @param {Tokens} tokens
  */
-export const undoTokens = ({ pool: id, n, held }) =>
+export const takeTokens = ({ pool: id, n, held }) =>
   changePartyPools((pools) => {
     const pool = pools.find((p) => p.id === id);
-    return pool ? update("pools", pools, id, n < 0 ? { value: pool.value - n } : takenBack(pool, n, Boolean(held))) : pools;
+    return pool ? update("pools", pools, id, takenBack(pool, n, Boolean(held))) : pools;
   });

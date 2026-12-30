@@ -22,7 +22,7 @@ const itsTurn = async (/** @type {Page} */ gm, /** @type {Awaited<ReturnType<typ
   await expect(live(gm).locator(".sots-foe-live.is-up")).toBeVisible();
 };
 
-test("a foe that turns and turns back is not healed, and an Undo later on gives back the form it left", { tag: "@antagonist.foes.7" }, async ({ gm }) => {
+test("a foe that turns and turns back is not healed, and an Undo later on puts back all that was there before", { tag: "@antagonist.foes.7" }, async ({ gm }) => {
   const id = await gm.evaluate(async ([name, health, morale, wild, cudgel]) => {
     const a = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "npc", items: [cudgel, wild], system: { resources: { health, morale }, stats: { hitThreshold: 3, armor: 0 } }, flags: { "sots-extras": { foe: { pools: [{ id: "m", name: "Malus", value: 10, max: 10 }] } } } });
     const { addForm, formsOf, nameForm, turnTo } = await import(new URL("/modules/sots-extras/scripts/rules/foe-forms.mjs", location.href).href);
@@ -59,13 +59,13 @@ test("a foe that turns and turns back is not healed, and an Undo later on gives 
     await expect.poll(foe).toEqual({ ...miller, health: "0/8", malus: 4 });
     await form("Wild boar").click();
     await expect.poll(foe).toEqual({ ...boar, health: "5/20", malus: 4 });
-    // healed and with a point spent since, the special's Undo turns it back whole and gives back its own six
+    // healed and with a point spent since, the special's Undo turns it back to what it was before it, whole
     await gm.evaluate((x) => {
       const a = /** @type {any} */ (game).actors.get(x);
       return a.update({ "system.resources.health.value": 17, "flags.sots-extras.foe.pools": a.getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => ({ ...p, value: 3 })) });
     }, id);
     await said(gm, "Turn wild").last().getByRole("button", { name: "Undo" }).click();
-    await expect.poll(foe).toEqual({ ...miller, health: "5/8", malus: 9 });
+    await expect.poll(foe).toEqual({ ...miller, health: "8/8", malus: 10 });
     await expect(form("Miller")).toHaveAttribute("aria-pressed", "true");
     await expect(form("Wild boar")).toHaveAttribute("aria-pressed", "false");
   } finally {

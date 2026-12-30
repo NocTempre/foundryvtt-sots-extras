@@ -497,8 +497,7 @@
       "Cleared": "{name} no longer has the +{n} from {track} for the adventure.",
       "Rest": "+{n} for the adventure",
       "Undo": "Undo",
-      "Undone": "{name}'s {track} goes back to {n}, and any lasting rise from the fall with it.",
-      "Moved": "{track} has changed since this fall: set it on the sheet."
+      "Undone": "{name}'s {track} goes back to {n}, and any lasting rise from the fall with it."
     },
     "Corruption": {
       "Spent": "{name} spent {n} Corruption and must address it:",

@@ -1,7 +1,7 @@
 /**
  * What the antagonist found in rolls: a result's Difficulty the GM could still
  * change, points spent that were gone, an ask that kept a failure a best thing
- * in life had mended, an Undo over a later change, a spend answered twice, and
+ * in life had mended, an Undo after a later change, a spend answered twice, and
  * a full board on a small screen. Made-up values; all it made is deleted.
  */
 import { expect, test } from "./fixtures.mjs";
@@ -129,7 +129,7 @@ test("an asked test follows a best thing in life, and saving is no answer to it"
   }
 });
 
-test("an Undo leaves a later change alone, and a spend is answered once", { tag: ["@antagonist.rolls.6", "@antagonist.rolls.16"] }, async ({ gm, player }) => {
+test("an Undo puts back what was there, whatever was changed since, and a spend is answered once", { tag: ["@antagonist.rolls.6", "@antagonist.rolls.16"] }, async ({ gm, player }) => {
   const ids = await stageFight(gm, player, `${NAME} undone`, [
     { key: "hero", name: "Mira", type: "pc", own: true, abilities: { Charm: 3 } },
     { key: "foe", name: "Shade", type: "npc", system: { stats: { hitThreshold: 4 } } },
@@ -148,12 +148,12 @@ test("an Undo leaves a later change alone, and a spend is answered once", { tag:
     await expect.poll(threshold).toBe(7);
     await undo().click();
     await expect.poll(threshold).toBe(4);
-    // changed by hand since: that stays, and the line says so
+    // changed by hand since: it is what it was before the save (owner, 2026-12-30)
     await save(7);
     await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.update({ "system.stats.hitThreshold": 5 }).then(() => undefined), ids.tokens.foe);
     await undo().click();
-    await expect(last(gm)).toContainText("but for what has changed since");
-    expect(await threshold()).toBe(5);
+    await expect(last(gm)).toContainText("Undone.");
+    expect(await threshold()).toBe(4);
     await expect(undo()).toHaveCount(0);
 
     // both answers pressed at once: the first one stands

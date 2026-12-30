@@ -3,7 +3,7 @@
  * words, name and picture. The hero it is copied from stays as it is, and the
  * line in the chat puts the other back.
  */
-import { change, tell } from "../rules/undo.mjs";
+import { change, tell, changeItems } from "../rules/undo.mjs";
 import { CLUE } from "../adventure/clue.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { abilityKey } from "./abilities.mjs";
@@ -103,13 +103,7 @@ export async function copyHero(actor, from) {
   updates.push(...rest.filter((/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1).map((/** @type {any} */ i) => ({ _id: i.id, name: PRESET.occupationLabel })));
   const off = rest.filter((/** @type {any} */ i) => !isAbility(i) && i.type !== "personalDetail" && i.type !== CLUE);
   const ended = off.map((/** @type {any} */ i) => ({ on: String(actor.uuid), type: /** @type {const} */ ("Item"), data: i.toObject() }));
-  /** @type {import("../rules/undo.mjs").Change[]} */
-  const changes = updates.flatMap(({ _id, ...u }) => {
-    const item = actor.items.get(_id);
-    const before = item.toObject();
-    return Object.entries(u).map(([path, now]) => ({ uuid: String(item.uuid), path, was: foundry.utils.getProperty(before, path), now }));
-  }).filter((c) => !foundry.utils.equals(/** @type {any} */ (c.was), /** @type {any} */ (c.now)));
-  await actor.updateEmbeddedDocuments("Item", updates.filter((u) => Object.keys(u).length > 1));
+  const changes = await changeItems(actor, updates.filter((u) => Object.keys(u).length > 1));
   if (off.length) await actor.deleteEmbeddedDocuments("Item", off.map((/** @type {any} */ i) => i.id));
   const made = create.length ? await actor.createEmbeddedDocuments("Item", create) : [];
   // the ranks bring Thresholds of their own; what the ready-made hero has comes after them

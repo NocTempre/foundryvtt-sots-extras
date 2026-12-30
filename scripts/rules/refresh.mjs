@@ -13,14 +13,14 @@ import { groupColor, groupOf } from "../sheet/ability-groups.mjs";
 import { played as heroes } from "../party.mjs";
 import { boardHead, stackField } from "../sheet/board-parts.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { changeRefresh, refreshPool, undoTokens } from "../sheet/pools.mjs";
+import { changeRefresh, refreshPool, takeTokens } from "../sheet/pools.mjs";
 import { drawStack, leftHtml, stackHtml } from "../sheet/stack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { chasing } from "./chase.mjs";
 import { onRisen } from "./defeat.mjs";
 import { namesOf } from "./names.mjs";
-import { given, joined, refilled, released } from "./refresh-math.mjs";
+import { given, refilled, released } from "./refresh-math.mjs";
 import { optionOn } from "./option-on.mjs";
 import { isMook } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
@@ -42,18 +42,18 @@ const OWN = `flags.${MODULE_ID}.names.tokens`;
 /**
  * Puts tokens on the party's stack: apart from the others in a chase, until it ends.
  * @param {number} n
- * @returns {Promise<import("./undo.mjs").Tokens>} what an Undo takes back
+ * @returns {Promise<{tokens: import("../sheet/pools.mjs").Tokens, changes: import("./undo.mjs").Change[]}>}
  */
 async function put(n) {
   const held = chasing();
   const left = unused();
   // a question about tokens that were all used since is not one about these
-  await changeRefresh((pool) => ({ ...given(pool, n, held), ...(left ? {} : { ended: false }) }));
-  return { pool: String(refreshPool()?.id), n, ...(held ? { held } : {}) };
+  const changes = await changeRefresh((pool) => ({ ...given(pool, n, held), ...(left ? {} : { ended: false }) }));
+  return { tokens: { pool: String(refreshPool()?.id), n, ...(held ? { held } : {}) }, changes };
 }
 
 /** What a line in the chat adds while tokens wait for the end of a chase. */
-const waits = (/** @type {import("./undo.mjs").Tokens} */ tokens) => (tokens.held ? `<p>${esc(t("Waits"))}</p>` : "");
+const waits = (/** @type {import("../sheet/pools.mjs").Tokens} */ tokens) => (tokens.held ? `<p>${esc(t("Waits"))}</p>` : "");
 
 /**
  * What a foe is worth: the number it carries, or by the optional rule one for a Mook and one a hero for anyone else.
@@ -89,10 +89,10 @@ export async function awardRefresh(actor) {
   if (!game.user?.isGM || !n || foe.refreshed) return;
   // marked first, so a second press meanwhile gives none
   const marked = await change(actor, { [`flags.${MODULE_ID}.foe.refreshed`]: true });
-  const tokens = await put(n);
+  const { tokens, changes: stack } = await put(n);
   // what went where, so a reset can take it back
-  const changes = [...marked, ...(await change(actor, { [`flags.${MODULE_ID}.foe.given`]: tokens }))];
-  await tell(actor, `<p>${esc(t("Awarded", { name: actor.name, n }))}</p>${times > 1 ? `<p>${esc(t("AwardWorks", { n: worth, times }))}</p>` : ""}${waits(tokens)}`, { changes, tokens });
+  const changes = [...marked, ...stack, ...(await change(actor, { [`flags.${MODULE_ID}.foe.given`]: tokens }))];
+  await tell(actor, `<p>${esc(t("Awarded", { name: actor.name, n }))}</p>${times > 1 ? `<p>${esc(t("AwardWorks", { n: worth, times }))}</p>` : ""}${waits(tokens)}`, { changes });
 }
 
 /**
@@ -103,7 +103,7 @@ export async function awardRefresh(actor) {
 export async function takeBackRefresh(actor) {
   const foe = actor?.getFlag?.(MODULE_ID, "foe") ?? {};
   if (!game.user?.isGM || !foe.refreshed) return;
-  if (foe.given?.pool) await undoTokens(foe.given);
+  if (foe.given?.pool) await takeTokens(foe.given);
   await actor.setFlag(MODULE_ID, "foe", { refreshed: false, given: null });
   await postCard(actor, `<p>${esc(t("TakenBack", { name: actor.name, n: whole(foe.given?.n) }))}</p>`, { kind: "refresh" });
 }
@@ -116,8 +116,8 @@ export async function takeBackRefresh(actor) {
  */
 export async function award(why, n, data = {}) {
   if (!game.user?.isGM || !whole(n)) return;
-  const tokens = await put(whole(n));
-  await tell(null, `<p>${esc(t(why, { ...data, n: whole(n) }))}</p>${waits(tokens)}`, { tokens });
+  const { tokens, changes } = await put(whole(n));
+  await tell(null, `<p>${esc(t(why, { ...data, n: whole(n) }))}</p>${waits(tokens)}`, { changes });
 }
 
 /** Lets the table use what a chase holds back; once it is over, or when the GM says so. */
@@ -137,15 +137,13 @@ export const asking = () => Boolean(refreshPool()?.ended) && unused() > 0;
 
 /** Discards every token left on the stack and on the heroes. */
 export async function discard() {
-  const pool = refreshPool();
   const n = unused();
   if (!game.user?.isGM || !n) return;
   /** @type {import("./undo.mjs").Change[]} */
   const changes = [];
   for (const actor of heroes()) if (namesOf(actor).tokens) changes.push(...(await change(actor, { [OWN]: 0 })));
-  const gone = whole(pool?.value);
-  await changeRefresh(() => ({ value: 0, ended: false }));
-  await tell(null, `<p>${esc(t("Discarded", { n }))}</p>`, { changes, ...(pool && gone ? { tokens: { pool: pool.id, n: -gone } } : {}) });
+  changes.push(...(await changeRefresh(() => ({ value: 0, ended: false }))));
+  await tell(null, `<p>${esc(t("Discarded", { n }))}</p>`, { changes });
 }
 
 /**
@@ -245,7 +243,7 @@ function lineBefore(/** @type {any} */ ability) {
   const message = /** @type {any} */ (game.messages?.contents.at(-1));
   const took = /** @type {Took|undefined} */ (message?.getFlag(MODULE_ID, "took"));
   const undo = message?.getFlag(MODULE_ID, "undo");
-  return took && took.item === ability.uuid && undo && !undo.done ? { message, took, undo } : null;
+  return took && took.item === ability.uuid && undo?.exact && !undo.done ? { message, took, undo } : null;
 }
 
 /** Where tokens came from, in words. */
@@ -268,17 +266,15 @@ async function take({ item, n, points: typed }) {
   const shared = byRules.take - own;
   const changes = await change(ability, { "system.pool": pool + points });
   if (own) changes.push(...(await change(actor, { [OWN]: namesOf(actor).tokens - own })));
-  const from = refreshPool();
-  if (shared) await changeRefresh((p) => ({ value: p.value - shared }));
+  if (shared) changes.push(...(await changeRefresh((p) => ({ value: p.value - shared }))));
   const before = lineBefore(ability);
   const took = { item: ability.uuid, own: whole(before?.took.own) + own, shared: whole(before?.took.shared) + shared, points: whole(before?.took.points) + points };
-  const tokens = took.shared ? { pool: String(from?.id), n: -took.shared } : null;
   const html = `<p>${esc(t("Took", { name: actor.name, n: took.own + took.shared, ability: ability.name, points: took.points, now: pool + points, rating }))}</p><p>${esc(fromSays(took))}</p>`;
   if (!before) {
-    await tell(actor, html, { changes, tokens, flags: { took } });
+    await tell(actor, html, { changes, flags: { took } });
     return;
   }
-  await before.message.update({ content: `<div class="sots-extras sots-band-card">${html}</div>`, [`flags.${MODULE_ID}.took`]: took, [`flags.${MODULE_ID}.undo`]: { ...before.undo, changes: joined(before.undo.changes, changes), tokens } });
+  await before.message.update({ content: `<div class="sots-extras sots-band-card">${html}</div>`, [`flags.${MODULE_ID}.took`]: took, [`flags.${MODULE_ID}.undo`]: { changes: [...before.undo.changes, ...changes] } });
 }
 
 /** A new scene has begun: with tokens left from the one before, the Party sheet asks the GM about them. */

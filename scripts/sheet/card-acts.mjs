@@ -6,22 +6,22 @@
  */
 import { onPress } from "../chat.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { actorOf, current, hurt, setTrack, trackFrom } from "./tracks.mjs";
+import { actorOf, current, hurt, trackFrom } from "./tracks.mjs";
 import { ANYONE, onRelay, relay } from "../relay.mjs";
 import { CARD, appliedKey, attackTotal, cardOf, cardTotal, noteCard, tracksOf } from "./card-store.mjs";
 import { dodgeAt, dodger, easers, grudged, hitTargets, moreFoes, outcome, refused, refusedSoak, resistedAt, shotOf, takenBy, turnedBack } from "./card-hits.mjs";
 import { lacksTrack } from "./layout.mjs";
 import { trackTest } from "./track-test.mjs";
 import { breakFree, putManeuver, wasHurt } from "./maneuver-effects.mjs";
-import { mayUndo, spendPoints } from "../rules/undo.mjs";
+import { change, mayUndo, revert, spendPoints, willBe } from "../rules/undo.mjs";
 import { inTurn, removal } from "./writes.mjs";
 import { esc, words } from "../text.mjs";
 import { charmOver } from "../rules/worn.mjs";
 import { drawOn, wardsOver } from "../rules/wards.mjs";
 import { int } from "../numbers.mjs";
-import { giveBack, useUp } from "../rules/uses.mjs";
+import { useUp } from "../rules/uses.mjs";
 import { damageTaken, drainSteps } from "./damage-math.mjs";
-import { afterHit, beforeHit, raged, takeBack, undoHit } from "../rules/powers.mjs";
+import { afterHit, beforeHit, raged, takeBack } from "../rules/powers.mjs";
 import { thresholdAgainst } from "../rules/field.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { ask } from "./ask.mjs";
@@ -64,19 +64,10 @@ async function turnBack(message, at, track) {
   const total = cardTotal(message, card, at);
   const n = card.back?.[key] ?? turnedBack(card, actor, track, takenBy({ message, card, actor, track }, total).soak, total);
   if (!n || lacksTrack(attacker, track)) return;
-  const was = current(attacker, track).value;
-  const { n: rest } = await hurt(attacker, track, n);
+  const { n: rest, changes } = await hurt(attacker, track, n);
   await wasHurt(attacker);
-  await message.update({ [`${CARD}.turned.${key}`]: { n, rest, was } });
+  await message.update({ [`${CARD}.turned.${key}`]: { n, rest, changes } });
 }
-
-/**
- * Puts a track back to where it stood before a hit; a card from before one kept that gives back what the hit took.
- * @param {any} actor
- * @param {Track} track
- * @param {{rest: number, was?: number}} hit
- */
-const asBefore = (actor, track, { rest, was }) => (rest ? setTrack(actor, track, was ?? current(actor, track).value + rest) : null);
 
 /**
  * Takes back what was turned back, the GM's undo.
@@ -87,9 +78,8 @@ const asBefore = (actor, track, { rest, was }) => (rest ? setTrack(actor, track,
 async function undoTurned(message, at, track) {
   const key = appliedKey(at, track);
   const turned = cardOf(message)?.turned?.[key];
-  const attacker = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
-  if (!mayUndo(game.user) || !turned || !attacker) return;
-  await asBefore(attacker, track, turned);
+  if (!mayUndo(game.user) || !turned?.changes) return;
+  await revert(turned);
   await message.update({ [`${CARD}.turned.${key}`]: removal() });
 }
 
@@ -116,12 +106,13 @@ function drawsOn(/** @type {any} */ actor, /** @type {string} */ ward) {
 /** Takes what the route drains first out of a target's pools. */
 async function drain(/** @type {any} */ actor, /** @type {{id: string, n: number}[]} */ steps) {
   const drained = [];
+  const changes = [];
   for (const step of steps) {
     const item = actor.items.get(step.id);
-    await item.update({ "system.pool": int(item.system.pool) - step.n });
+    changes.push(...(await change(item, { "system.pool": int(item.system.pool) - step.n })));
     drained.push({ name: String(item.name), n: step.n });
   }
-  return drained;
+  return { drained, changes };
 }
 
 /**
@@ -141,27 +132,28 @@ const write = (message, uuid, track, ward = "") => inTurn(message, async () => {
   const { n: taken, soak } = takenBy(spot, total, by);
   const back = turnedBack(card, actor, track, soak, total);
   // its last use may have gone to another hit just now
-  if (by === "ward" && !(await drawOn(ward, -1))) return;
-  if (by === "charm") await useUp(actor.items.get(ward));
+  const guarded = by === "ward" ? await drawOn(ward) : [];
+  if (!guarded) return;
+  if (by === "charm") guarded.push(...(await useUp(actor.items.get(ward))));
   // the pools the route drains first, then the track takes the rest
   const { steps, rest } = drainSteps(taken, card.route?.drain ?? [], poolsOf(actor));
-  const drained = await drain(actor, steps);
+  const { drained, changes } = await drain(actor, steps);
   const before = current(actor, track).value;
-  if (rest) await beforeHit(card, actor, track, rest);
-  const lost = rest ? await hurt(actor, track, rest) : { n: 0 };
-  if (rest) await wasHurt(actor);
-  const paid = await afterHit(message, card, actor, track, before);
+  if (rest) {
+    changes.push(...(await beforeHit(card, actor, track, rest)), ...(await hurt(actor, track, rest)).changes);
+    await wasHurt(actor);
+  }
+  changes.push(...(await afterHit(message, card, actor, track, before)));
   // the card remembers what was applied where its author or a GM can write it;
   // keyed by the target's place on the card, since a uuid's dots would nest
   const key = appliedKey(at, track);
-  // what the track lost, which a floor may have made less than the rest, and where it stood, which is where the undo puts it
-  const undo = { who: uuid, rest: lost.n, was: before, pools: steps, ...(by ? { ward } : {}), ...(paid ? { paid } : {}) };
+  const undo = { changes: [...guarded, ...changes], ...(by ? { ward } : {}) };
   await noteCard(message, { ...card, applied: { ...card.applied, [key]: taken }, undo: { ...card.undo, [key]: undo }, ...(drained.length ? { drained: { ...card.drained, [key]: drained } } : {}), ...(back ? { back: { ...card.back, [key]: back } } : {}) });
 });
 
 /**
- * Takes an applied hit back, the GM's undo: the track and any drained pools
- * get their points again, and the target's Apply button returns.
+ * Takes an applied hit back, the GM's undo: everything it changed is as it was
+ * before, and the target's Apply button returns.
  * @param {any} message
  * @param {number} at the target's place on the card
  * @param {"health"|"morale"} track
@@ -170,17 +162,8 @@ async function undoApply(message, at, track) {
   const card = cardOf(message);
   const key = appliedKey(at, track);
   const undo = card?.undo?.[key];
-  const actor = card ? actorOf(undo?.who ?? card.targets.at(at)?.uuid ?? "") : null;
-  if (!mayUndo(game.user) || !card || !undo || !actor) return;
-  await asBefore(actor, track, undo);
-  for (const step of undo.pools) {
-    const item = actor.items.get(step.id);
-    if (item) await item.update({ "system.pool": int(item.system.pool) + step.n });
-  }
-  const charm = undo.ward ? actor.items.get(undo.ward) : null;
-  if (charm) await giveBack(charm);
-  else if (undo.ward) await drawOn(undo.ward, 1);
-  await undoHit(undo.paid, actor);
+  if (!mayUndo(game.user) || !undo?.changes) return;
+  await revert(undo);
   const gone = removal();
   const path = CARD;
   await message.update({ [`${path}.applied.${key}`]: gone, [`${path}.undo.${key}`]: gone, [`${path}.drained.${key}`]: gone, [`${path}.back.${key}`]: gone });
@@ -245,7 +228,7 @@ async function ease(message, uuid) {
   const item = actor.items.get(String(id ?? ""));
   if (!item || int(item.system.pool) < 1) return;
   const at = cardOf(message)?.targets.findIndex((/** @type {any} */ x) => x.uuid === uuid) ?? -1;
-  await spendPoints(item, 1, { told: { text: t("EaseFor", { n: int(rulesValues().maneuverEase) }) }, changes: [{ uuid: message.uuid, path: `${CARD}.eased.${at}`, was: 0, now: 1 }] });
+  await spendPoints(item, 1, { told: { text: t("EaseFor", { n: int(rulesValues().maneuverEase) }) }, changes: willBe(message, `${CARD}.eased.${at}`, int(cardOf(message)?.eased?.[at]) + 1) });
   await perform("ease", message, { uuid });
 }
 

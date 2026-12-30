@@ -1,0 +1,1 @@
+A number typed quickly after another is no longer lost or put in the empty row below in a rules table, the cursor stays in its field when a table first differs from the book, and a sheet no longer writes an older value over one just saved.

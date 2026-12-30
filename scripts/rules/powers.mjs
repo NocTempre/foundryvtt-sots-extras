@@ -9,14 +9,14 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
-import { actorOf, current, heal, hurt, setTrack } from "../sheet/tracks.mjs";
+import { actorOf, current, heal, hurt } from "../sheet/tracks.mjs";
 import { hitTargets, outcome } from "../sheet/card-hits.mjs";
 import { trackTest } from "../sheet/track-test.mjs";
 import { CARD, cardOf, noteCard, tracksOf } from "../sheet/card-store.mjs";
 import { lacksTrack } from "../sheet/layout.mjs";
 import { rollOf } from "../sheet/damage-roll.mjs";
 import { spentHtml } from "../sheet/bought.mjs";
-import { change, mayUndo, revert, tell } from "./undo.mjs";
+import { change, mayUndo, revert, tell, willBe } from "./undo.mjs";
 import { GM, onRelay, relay } from "../relay.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
 import { mark } from "./status-mark.mjs";
@@ -53,7 +53,7 @@ const breakerOf = (/** @type {any} */ actor) => actor?.items?.find((/** @type {a
 
 /** @typedef {{what: string, at: number, id: string, label: string, may: boolean}} Offer */
 /** @typedef {{formula: string, total: number, crit?: {formula: string, total: number}}} Damage */
-/** @typedef {{changes: import("./undo.mjs").Change[], made?: string[], order?: number, back?: {damage?: Damage, fury?: number|null}, now?: Damage, dice?: {more: number, n: number}|null, foe?: {uuid: string, formula: string, total: number}|null}} Taken what it took and made; for what changed the hit: order: which came later; back and now: the hit before and after; dice and foe: what was rolled for it */
+/** @typedef {{exact?: boolean, changes: import("./undo.mjs").Change[], made?: string[], order?: number, back?: {damage?: Damage, fury?: number|null}, now?: Damage, dice?: {more: number, n: number}|null, foe?: {uuid: string, formula: string, total: number}|null}} Taken what it took and made; for what changed the hit: order: which came later; back and now: the hit before and after; dice and foe: what was rolled for it */
 /** @typedef {{say: string, name?: string, item?: string, n?: number, undo?: Taken}} Did */
 /** @typedef {{dice?: {more: number, n: number}, foes?: {uuid: string, formula: string, total: number}[]}} Kept what was rolled for something taken back: the dice stay as they fell */
 
@@ -65,7 +65,7 @@ const same = (/** @type {Damage|undefined} */ a, /** @type {Damage|undefined} */
  * @param {Damage} now the damage after it
  * @returns {Taken}
  */
-export const takeBack = (card, now) => ({ changes: [], order: Math.max(0, ...Object.values(card.powers ?? {}).map((d) => int(d.undo?.order))) + 1, back: { damage: card.damage, fury: card.fury ?? null }, now });
+export const takeBack = (card, now) => ({ exact: true, changes: [], order: Math.max(0, ...Object.values(card.powers ?? {}).map((d) => int(d.undo?.order))) + 1, back: { damage: card.damage, fury: card.fury ?? null }, now });
 
 /** Whether a hold an Undo would end was let go already. */
 const letGo = (/** @type {import("./undo.mjs").Change[]} */ changes) => changes.some((c) => c.now === null || (c.path.includes(`.${HOLDS}.`) && !(String(c.path.split(".").at(-1)) in holdsOf(fight()))));
@@ -82,7 +82,8 @@ const wentOn = (/** @type {Card} */ card, /** @type {string} */ at) => card.targ
  */
 function undoable(card, key) {
   const did = card.powers?.[key];
-  if (!did?.undo) return "";
+  // a card of an earlier version did not keep what was there before
+  if (!did?.undo?.exact) return "";
   const [what, at] = [key.split("-", 1)[0], key.split("-", 2)[1] ?? ""];
   // a hold already let go is over
   if (what === "hold" && letGo(did.undo.changes)) return "";
@@ -225,7 +226,8 @@ function render(message, html) {
  * @param {string} key
  * @param {Did} did
  */
-async function keep(message, at, key, did) {
+async function keep(message, at, key, { undo, ...what }) {
+  const did = { ...what, ...(undo ? { undo: { ...undo, exact: true } } : {}) };
   if (message.isOwner) await noteCard(message, { powers: { [key]: did }, ...(did.say === "guard" ? { guard: { [at]: int(did.n) } } : {}) });
   else await relay("power", { message: message.id, at, key, did });
 }
@@ -407,12 +409,13 @@ async function holdOn(message, what) {
   const hold = /** @type {Hold|undefined} */ (holdsOf(fight())[flag?.id]);
   const actor = /** @type {any} */ (hold ? foundry.utils.fromUuidSync(hold.by) : null);
   if (!hold || !actor?.isOwner || flag.done) return;
+  const done = willBe(message, `flags.${MODULE_ID}.hold.done`, true);
   const paid = what === "pay" ? await pay(actor, hold.n) : [];
   if (!paid) return;
   await relay("held", { id: flag.id, message: message.id, go: what === "go" });
   // taken back, the round asks for its price again
   const item = foundry.utils.fromUuidSync(paid[0]?.uuid ?? "");
-  if (item) await tell(actor, spentHtml(item, hold.n), { changes: [...paid, { uuid: String(message.uuid), path: `flags.${MODULE_ID}.hold.done`, now: true }] });
+  if (item) await tell(actor, spentHtml(item, hold.n), { changes: [...paid, ...done] });
 }
 
 /**
@@ -445,8 +448,6 @@ export async function raged(actor, card, damage) {
 /** Whether a track at this value has taken someone down. */
 const down = (/** @type {number} */ value, /** @type {number} */ min) => value <= Math.min(0, min);
 
-/** @typedef {{who: string, health: number, morale: number, was?: Partial<Record<Track, number>>}} Paid what a hit cost whoever made it, below 0 what it gave them; was: where each track stood before */
-
 /**
  * A hit is about to be put on a foe: a critical that takes it down with the
  * right weapon is worth more Refresh tokens.
@@ -454,12 +455,13 @@ const down = (/** @type {number} */ value, /** @type {number} */ min) => value <
  * @param {any} actor the target
  * @param {Track} track
  * @param {number} n what the track loses
+ * @returns {Promise<import("./undo.mjs").Change[]>}
  */
 export async function beforeHit(card, actor, track, n) {
   const reward = tagNumber(tagsOf(card), "reward");
-  if (reward < 2 || !card.damage?.crit || actor.type !== "npc") return;
+  if (reward < 2 || !card.damage?.crit || actor.type !== "npc") return [];
   const { value, min } = current(actor, track);
-  if (!down(value, min) && down(Math.max(min, value - n), min)) await actor.setFlag(MODULE_ID, "foe", { reward });
+  return !down(value, min) && down(Math.max(min, value - n), min) ? change(actor, { [`flags.${MODULE_ID}.foe.reward`]: reward }) : [];
 }
 
 /** What a weapon gives whoever strikes someone down with it: their own Health back, up to its rating. */
@@ -477,30 +479,19 @@ function healed(/** @type {Card} */ card, /** @type {any} */ by, /** @type {{bef
  * @param {any} actor the target
  * @param {Track} track
  * @param {number} before the track before it
- * @returns {Promise<Paid|null>}
+ * @returns {Promise<import("./undo.mjs").Change[]>}
  */
 export async function afterHit(message, card, actor, track, before) {
   const by = attackerOf(message);
   const { value, min } = current(actor, track);
-  if (value >= before) return null;
-  const paid = { who: String(by?.uuid ?? ""), health: 0, morale: 0, was: by ? { health: current(by, "health").value, morale: current(by, "morale").value } : {} };
+  if (value >= before) return [];
+  const changes = [];
   const recoil = card.ability === "sorcery" && by ? (wornFor(actor, "recoil")[0]?.n ?? 0) : 0;
-  if (recoil) for (const on of /** @type {Track[]} */ (["health", "morale"])) if (!lacksTrack(by, on)) paid[on] += (await hurt(by, on, recoil)).n;
+  if (recoil) for (const on of /** @type {Track[]} */ (["health", "morale"])) if (!lacksTrack(by, on)) changes.push(...(await hurt(by, on, recoil)).changes);
   const back = by && track === "health" ? healed(card, by, { before, value, min }) : 0;
-  if (back) paid.health -= (await heal(by, "health", back)).n;
+  if (back) changes.push(...(await heal(by, "health", back)).changes);
   if (track === "health") await injured(actor);
-  return paid.health || paid.morale ? paid : null;
-}
-
-/**
- * Takes back what a hit cost or gave whoever made it.
- * @param {Paid|undefined} paid
- * @param {any} actor the target
- */
-export async function undoHit(paid, actor) {
-  if (actor.getFlag(MODULE_ID, "foe")?.reward) await actor.setFlag(MODULE_ID, "foe", { reward: 0 });
-  const by = /** @type {any} */ (paid ? foundry.utils.fromUuidSync(paid.who) : null);
-  if (by && paid) for (const on of /** @type {Track[]} */ (["health", "morale"])) if (paid[on]) await setTrack(by, on, paid.was?.[on] ?? current(by, on).value + paid[on]);
+  return changes;
 }
 
 /**

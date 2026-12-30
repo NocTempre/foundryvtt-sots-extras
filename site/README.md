@@ -21,5 +21,8 @@ written twice: `tools/site.mjs` stages copies here, which git ignores.
   indented under a step is the window as the step leaves it, saved in
   `docs/guides/shots/`. The walk starts with no import, and refuses a picture
   that shows a world's image or one of the books' names ([IP](../docs/IP.md)).
-- **Look at the site**: `npm ci` here once, then `npm run draft`. `npm run build`
+- **Look at the site**: `npm ci` here once and in the repo’s own folder, then `npm run draft`. `npm run build`
   fails while a picture is missing.
+- **The Reference pages** (Settings, Compendia, Module map, API) are read from
+  `scripts/`, `lang/`, `module.json` and `packs/_source` by `tools/reference/`,
+  and never written by hand. What it can't follow fails the build.

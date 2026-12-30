@@ -306,6 +306,8 @@ for (const [window, { open, is = [], player, ...rest }] of Object.entries(EVERY)
           mine: (cls) => !elsewhere.has(cls),
           open: async () => {
             const start = Date.now();
+            // putting the world back ends its fight: a pointer left on a fighter's row then breaks Foundry's tracker
+            for (const s of Object.values(seats)) await s.page.mouse.move(0, 0);
             for (const s of Object.values(seats)) await s.page.evaluate(watchWrites);
             const left = await world.now.back().catch((/** @type {unknown} */ error) => [String(error).split("\n")[0] ?? ""]);
             if (left.length) {

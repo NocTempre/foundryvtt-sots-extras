@@ -13,7 +13,7 @@ import { payerOf, wayTo } from "./ranks.mjs";
 import { addressCorruption, isCorruption } from "./corruption-cost.mjs";
 import { hallFor, hallNote, hallPays, poolWith } from "./sanctum.mjs";
 import { spendPoints } from "./undo.mjs";
-import { mark } from "./status-mark.mjs";
+import { mark, statusWas } from "./status-mark.mjs";
 import { glyphTests } from "./name-math.mjs";
 import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
 import { ask as board } from "../sheet/ask.mjs";
@@ -67,14 +67,15 @@ export const ask = (title, content, ok, follow = () => undefined, category = "")
  * @param {number} n
  * @param {string[]} [made] what they pay for, by uuid, which goes when they come back
  * @param {string} [text] what they do, where no other card says it
+ * @param {import("./undo.mjs").Change[]} [more] what else changes with it
  */
-export async function pay(item, n, made = [], text = "") {
+export async function pay(item, n, made = [], text = "", more = []) {
   if (n < 1) return;
   const id = foundry.utils.randomID();
   // what the hero's own points are short of is the sanctum's
   const [lent, hall] = [Math.max(0, n - int(item.system.pool)), hallFor(item)];
   const changes = await hallPays(item.parent, hall, lent);
-  await spendPoints(item, n, { told: { text }, lent, changes, made: [...made, `ChatMessage.${id}`], whole: true, ...(hall && lent ? { says: spentHtml(item, n, undefined, { n: lent, name: hall.name }) } : {}) });
+  await spendPoints(item, n, { told: { text }, lent, changes: [...changes, ...more], made: [...made, `ChatMessage.${id}`], ...(hall && lent ? { says: spentHtml(item, n, undefined, { n: lent, name: hall.name }) } : {}) });
   await addressCorruption(item.parent, n, {}, id);
 }
 
@@ -162,8 +163,9 @@ export async function castCurse(item) {
   const token = those.aimed?.name === victim ? those.aimed : those.tokens.find((x) => x.name === victim);
   const id = foundry.utils.randomID();
   const dies = last && got.when.some((/** @type {string} */ i) => getTable("curse")[int(i)]?.dies);
-  await pay(item, points, [`ChatMessage.${id}`]);
-  if (dies) await mark(item.parent, /** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED, true);
+  const defeated = String(/** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED);
+  await pay(item, points, [`ChatMessage.${id}`], "", dies ? [statusWas(item.parent, defeated)] : []);
+  if (dies) await mark(item.parent, defeated, true);
   await postCard(item.parent, curseHtml(name, curse, victim || t("Someone"), dies), { kind: "corruption", _id: id, flags: { curse: { ...curse, victim, uuid: String(token?.document?.uuid ?? "") } } });
 }
 
@@ -191,7 +193,7 @@ export async function drawGlyph(item) {
   const power = spent(pool, got.points);
   const lasts = Boolean(got.lasts && lore);
   const [glyph] = await actor.createEmbeddedDocuments("Item", [{ name: String(got.name ?? "").trim() || t("Glyph"), type: "equipment", system: { categoryId: "glyph", fields: { trigger: String(got.trigger ?? ""), effect: String(got.effect ?? ""), power, attack: Math.max(0, int(got.attack)), lasts } } }]);
-  if (lasts) await spendPoints(lore, 1, { told: { text: t("LastsFor", { name: glyph.name }) }, ...(wayTo(lore, LORE).by ? { says: spentHtml(lore, 1, wayTo(lore, LORE)) } : {}), changes: [{ uuid: glyph.uuid, path: "system.fields.lasts", was: false, now: true }] });
+  if (lasts) await spendPoints(lore, 1, { told: { text: t("LastsFor", { name: glyph.name }) }, ...(wayTo(lore, LORE).by ? { says: spentHtml(lore, 1, wayTo(lore, LORE)) } : {}), changes: [{ uuid: String(glyph.uuid), path: "system.fields.lasts", was: false, now: true }] });
   await pay(item, power, [glyph.uuid], glyph.name);
 }
 
@@ -225,8 +227,8 @@ async function onClick(button, message) {
     return;
   }
   button.disabled = true;
-  await actor.createEmbeddedDocuments("Item", [{ name: curse.name, type: "equipment", system: { categoryId: "curse", fields: { power: curse.power, effect: curse.effect, duration: "", escape: curse.escape, showsEscape: Boolean(curse.escape) && !message.author?.isGM } } }]);
-  await message.setFlag(MODULE_ID, "curse", { laid: true });
+  const [laid] = await actor.createEmbeddedDocuments("Item", [{ name: curse.name, type: "equipment", system: { categoryId: "curse", fields: { power: curse.power, effect: curse.effect, duration: "", escape: curse.escape, showsEscape: Boolean(curse.escape) && !message.author?.isGM } } }]);
+  await message.setFlag(MODULE_ID, "curse", { laid: laid.uuid });
 }
 
 export function registerCurses() {

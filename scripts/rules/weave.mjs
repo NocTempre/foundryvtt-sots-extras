@@ -163,5 +163,5 @@ export async function write(data) {
     ...(await noteChange(lore, { "system.pool": int(lore.system.pool) - weave.points })),
     ...(await noteChange(actor, { [`flags.${MODULE_ID}.${FLAG}.${foundry.utils.randomID()}`]: ward })),
   ];
-  await tell(actor, `<p>${esc(t("Woven", { name: nameNow(actor), who: over.map((p) => p.name).join(", "), uses: weave.uses }))}</p>${byHand ? `<p>${esc(words("Lock")("How", { what: byHand }))}</p>` : ""}${spentHtml(lore, weave.points)}`, { changes, whole: true });
+  await tell(actor, `<p>${esc(t("Woven", { name: nameNow(actor), who: over.map((p) => p.name).join(", "), uses: weave.uses }))}</p>${byHand ? `<p>${esc(words("Lock")("How", { what: byHand }))}</p>` : ""}${spentHtml(lore, weave.points)}`, { changes });
 }

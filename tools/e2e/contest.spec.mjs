@@ -84,7 +84,7 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     await card.locator("[data-sots-assist=roll]").click({ button: "right" });
     await expect(dialog.locator(".sots-roll-aid")).toContainText("add 3");
     await expect(dialog.locator("[name='on.others'] option:checked")).toContainText("(+3)");
-    // an answer while the leader's window is open is in no roll: it costs nothing (the point asked back here was never paid, so the pool shows one more)
+    // an answer while the leader's window is open is in no roll: it costs nothing, and what was spent elsewhere meanwhile stays spent
     await gm.evaluate(async ([id, name, user]) => {
       const g = /** @type {any} */ (game);
       const hero = await g.actors.documentClass.create({ name: `${name} latecomer`, type: "pc", ownership: { default: 0, [user]: 3 } });
@@ -100,10 +100,11 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
       await relay("assist", { message: message.id, how: "along", hero: hero.uuid, n: 1 });
     }, /** @type {const} */ ([ids.heroes[0], NAME, String(playerId)]));
     const late = () => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(`${name} latecomer`).items.getName("Athletics").system.pool, NAME);
-    expect(await late()).toBe(4);
+    await expect.poll(late).toBe(3);
+    await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(`${name} latecomer`).items.getName("Athletics").update({ "system.pool": 1 }).then(() => undefined), NAME);
     await dialog.locator("[name=spend]").fill("2");
     await dialog.locator("button[data-action=ok]").click();
-    await expect.poll(late).toBe(5);
+    await expect.poll(late).toBe(2);
     await expect(card.locator("li")).toHaveText([/helps with 4 points/u, /cannot pay/u, /pays nothing/u]);
     expect(await pool(1)).toBe(2);
     // 6, less 3 for the help, and 3 more for the one who cannot pay

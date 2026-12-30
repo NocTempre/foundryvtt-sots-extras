@@ -1,12 +1,10 @@
 /**
  * The arithmetic of Refresh tokens: what a pool of them holds after an award,
- * an award taken back, or the end of a chase, and what one take adds to the
- * take before it.
+ * an award taken back, or the end of a chase.
  */
 import { whole } from "../numbers.mjs";
 
 /** @typedef {{value: number, held: number}} Holds value: ready to take; held: earned in a chase, and waiting for its end */
-/** @typedef {import("./undo.mjs").Change} Change */
 
 /** @param {any} pool */
 const holds = (pool) => ({ value: whole(pool?.value), held: whole(pool?.held) });
@@ -58,20 +56,4 @@ export function refilled({ pool, rating }, n, rate) {
   const room = Math.max(0, whole(rating) - whole(pool));
   const take = typeof rate === "number" && rate >= 1 ? Math.min(whole(n), Math.ceil(room / rate)) : 0;
   return { take, points: Math.min(room, take * Number(rate ?? 0)) };
-}
-
-/**
- * Two lots of changes as one, so one Undo takes back both: a number counts what each added, whatever else changed it between.
- * @param {Change[]} before
- * @param {Change[]} after
- * @returns {Change[]}
- */
-export function joined(before, after) {
-  const all = before.map((c) => ({ ...c }));
-  for (const c of after) {
-    const same = all.find((x) => x.uuid === c.uuid && x.path === c.path);
-    if (!same) all.push({ ...c });
-    else same.now = typeof same.now === "number" && typeof c.now === "number" ? same.now + c.now - Number(c.was ?? 0) : c.now;
-  }
-  return all;
 }

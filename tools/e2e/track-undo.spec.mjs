@@ -1,7 +1,7 @@
 /**
  * Undoing a hit puts Health back to where it stood before the hit, whatever
- * came since: healed meanwhile, two hits undone newest first, a card from
- * before the card kept where it stood. The turn card's minus moves the hero's
+ * came since: healed meanwhile, two hits undone newest first. A card from
+ * before the card kept where it stood has no Undo. The turn card's minus moves the hero's
  * own sheet. Made-up numbers; what it made is deleted after.
  */
 import { expect, test } from "./fixtures.mjs";
@@ -58,7 +58,12 @@ test("a hit undone leaves Health as it was before it", async ({ gm, player }) =>
     await undo(first);
     await expect.poll(health).toEqual([10, 10]);
 
-    // a foe's as well, and a card that kept only what the hit took gives that back
+    // a foe's as well; a card of an earlier version, which kept no values, writes nothing wrong: it has no Undo
+    const theirs = await strike(got.tokens.foe, 6);
+    await apply(theirs);
+    await expect.poll(health).toEqual([10, 4]);
+    await undo(theirs);
+    await expect.poll(health).toEqual([10, 10]);
     const old = await strike(got.tokens.foe, 6);
     await apply(old);
     await expect.poll(health).toEqual([10, 4]);
@@ -66,10 +71,10 @@ test("a hit undone leaves Health as it was before it", async ({ gm, player }) =>
       const m = /** @type {any} */ (game).messages.get(id);
       const { undo: kept } = m.getFlag("sots-extras", "card");
       const [key] = Object.keys(kept);
-      await m.update({ [`flags.sots-extras.card.undo.${key}.was`]: new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)() });
+      await m.update({ [`flags.sots-extras.card.undo.${key}.changes`]: new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)() });
     }, await old.getAttribute("data-message-id"));
-    await undo(old);
-    await expect.poll(health).toEqual([10, 10]);
+    await expect(old.locator("[data-sots-undo=health]")).toHaveCount(0);
+    expect(await health()).toEqual([10, 4]);
 
     // the turn card and the hero's own ability are one number
     await player.locator("#sots-extras-carousel [data-action=pip][data-track=health][data-step='-1']").first().click();

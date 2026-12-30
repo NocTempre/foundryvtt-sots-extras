@@ -24,8 +24,8 @@ import { fillPool, malusGives, malusOf, malusUsed, setPool, spendMalus, spendPoo
 import { optionOn } from "./option-on.mjs";
 import { rulesValues } from "./rules.mjs";
 import { playersSee } from "./sees.mjs";
-import { boostChange, boostOf, setBoost } from "./boost.mjs";
-import { change, tell } from "./undo.mjs";
+import { boostOf, setBoost } from "./boost.mjs";
+import { change, tell, together } from "./undo.mjs";
 import { useUp } from "./uses.mjs";
 import { usesOf } from "./worn.mjs";
 import { esc, words } from "../text.mjs";
@@ -168,10 +168,12 @@ async function rollFoe(/** @type {any} */ actor, /** @type {Row} */ r, /** @type
   const meet = sum.meet - sum.held.reduce((n, x) => n + int(x.n), 0);
   const total = await rollFoeTest({ actor, name: abilityName(r.key, actor), ability: r.key, difficulty: meet, on: { label, rows }, flags: { [KIND]: r.id }, typed: { pool: poolOf(actor, r.key)?.id ?? "", spend: String(sum.own) } });
   if (total === null) return;
-  const paid = special?.cost ? (await spendPool(actor, special.poolId, special.cost)).changes : [];
-  if (point) paid.push(...(await spendMalus(actor, point.cost)).changes);
   const used = special ? actor.items.get(special.id) : null;
-  if (usesOf(used)) await useUp(used);
+  const uses = usesOf(used) ? await useUp(used) : [];
+  const paid = [
+    ...(special && (special.cost || uses.length) ? [{ n: special.cost, did: together(special.cost ? await spendPool(actor, special.poolId, special.cost) : null, { changes: uses }) }] : []),
+    ...(point ? [{ n: point.cost, did: await spendMalus(actor, point.cost) }] : []),
+  ];
   await count(r.id, total - meet, { extra: sum.extra, point: point?.name ?? "" }, paid);
 }
 
@@ -193,7 +195,7 @@ export async function rollFor(id, turn) {
 /** @type {Map<string, string>} the abilities this seat rolls for it, by uuid, each with the row it is for */
 const rolled = new Map();
 
-/** @typedef {{r: Row, n: number, changes: import("./undo.mjs").Change[]}} Paid what a test took of someone */
+/** @typedef {{r: Row, n: number, did: import("./undo.mjs").Did}} Paid what a test took of someone */
 
 /** The points a test gives back to whoever made it: to a foe's own pool, to a hero's ability. */
 async function comesBack(/** @type {Row} */ r, /** @type {number} */ n) {
@@ -235,31 +237,28 @@ export async function setPoints(r, key, typed) {
   if (key !== MALUS && n - kept !== extra) await setBoost(actor, key, n - kept);
 }
 
-/** What a boost loses, with the change for an Undo. */
-async function offBoost(/** @type {any} */ actor, /** @type {string} */ key, /** @type {number} */ n) {
-  await setBoost(actor, key, boostOf(actor, key) - n);
-  return boostChange(actor, key, { was: n, now: 0 });
-}
+/** Takes points off a boost; for an Undo. */
+const offBoost = (/** @type {any} */ actor, /** @type {string} */ key, /** @type {number} */ n) => setBoost(actor, key, boostOf(actor, key) - n);
 
 /** What someone who goes along pays: of a boost first, else of their ability or their pool. */
 async function fareOf(/** @type {Row} */ r, /** @type {number} */ n) {
   const actor = actorOf(r);
   const { extra } = pointsOf(r);
   const lent = Math.min(extra, n);
-  const changes = lent ? [await offBoost(actor, r.key, lent)] : [];
+  const off = lent ? await offBoost(actor, r.key, lent) : null;
   const own = n - lent;
-  if (!own) return changes;
+  if (!own) return together(off);
   const item = abilityOf(actor, r.key);
-  if (item) return [...changes, ...(await change(item, { "system.pool": int(item.system.pool) - own }))];
+  if (item) return together(off, { changes: await change(item, { "system.pool": int(item.system.pool) - own }) });
   const pool = poolOf(actor, r.key);
-  return pool ? [...changes, ...(await spendPool(actor, String(pool.id), own)).changes] : changes;
+  return together(off, pool ? await spendPool(actor, String(pool.id), own) : null);
 }
 
 /** Says what a test took: the heroes' line is for everyone, a foe's for those who may see its points. */
 async function sayPaid(/** @type {Contest} */ c, /** @type {Paid[]} */ paid) {
   for (const foes of [false, true]) {
     const on = paid.filter(({ r }) => (actorOf(r)?.type === "npc") === foes);
-    if (on.length) await tell(actorOf(on[0].r), `<p>${esc(wordsFor(c)("Paid", { names: on.map(({ r, n }) => `${r.name} (${n})`).join(", ") }))}</p>`, { changes: on.flatMap((x) => x.changes), gm: foes && !playersSee("malus") ? on[0].r.name : "" });
+    if (on.length) await tell(actorOf(on[0].r), `<p>${esc(wordsFor(c)("Paid", { names: on.map(({ r, n }) => `${r.name} (${n})`).join(", ") }))}</p>`, { ...together(...on.map((x) => x.did)), gm: foes && !playersSee("malus") ? on[0].r.name : "" });
   }
 }
 
@@ -271,7 +270,7 @@ async function sayPaid(/** @type {Contest} */ c, /** @type {Paid[]} */ paid) {
  * @param {string} id
  * @param {number} by
  * @param {{test?: string, point?: string, extra?: number}} more
- * @param {import("./undo.mjs").Change[]} [special] what a special or a bought point took
+ * @param {{n: number, did: import("./undo.mjs").Did}[]} [special] what a special or a bought point took
  */
 const count = (id, by, more, special = []) => inTurn(count, async () => {
   const now = pursuit();
@@ -282,11 +281,11 @@ const count = (id, by, more, special = []) => inTurn(count, async () => {
   }
   const fare = goingCosts();
   /** @type {Paid[]} */
-  const paid = special.map((x) => ({ r: lead, n: Number(x.was) - Number(x.now), changes: [x] }));
-  if (more.extra) paid.unshift({ r: lead, n: more.extra, changes: [await offBoost(actorOf(lead), lead.key, more.extra)] });
+  const paid = special.map((x) => ({ r: lead, ...x }));
+  if (more.extra) paid.unshift({ r: lead, n: more.extra, did: await offBoost(actorOf(lead), lead.key, more.extra) });
   for (const r of fare ? crewOf(now, id).filter((x) => x.id !== id && pays(x)) : []) {
-    const changes = await fareOf(r, fare);
-    if (changes.length) paid.push({ r, n: fare, changes });
+    const did = await fareOf(r, fare);
+    if (did.changes.length || did.ended.length) paid.push({ r, n: fare, did });
   }
   const seen = { test: more.test, point: more.point };
   const back = givesBack(now, tested(now, id, by, { ...seen, dry: dryOf(now) }), id);
@@ -309,8 +308,8 @@ export async function boost(r, asked) {
   const { n: spent, changes } = await spendMalus(actor, n);
   const got = malusGives(spent, "general");
   if (!spent) return;
-  await setBoost(actor, r.key, boostOf(actor, r.key) + got);
-  await tell(actor, `<p>${esc(t("Boosts", { name: r.name, cost: spent, pool: malusOf(actor)?.name ?? "", ability: r.ability, n: got }))}</p>`, { changes: [...changes, boostChange(actor, r.key, { was: 0, now: got })], whole: true, gm: playersSee("malus") ? "" : r.name });
+  const on = await setBoost(actor, r.key, boostOf(actor, r.key) + got);
+  await tell(actor, `<p>${esc(t("Boosts", { name: r.name, cost: spent, pool: malusOf(actor)?.name ?? "", ability: r.ability, n: got }))}</p>`, { changes, ...on, gm: playersSee("malus") ? "" : r.name });
 }
 
 /** Someone who goes along is left behind, or abandoned to those who pursue: by the one they went with. */

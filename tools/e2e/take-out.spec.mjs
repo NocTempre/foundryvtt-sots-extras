@@ -29,6 +29,10 @@ const stage = (/** @type {Page} */ gm) => gm.evaluate(async ([name, book]) => {
   const scene = await sceneIn("place", 1, by("place"));
   const clue = await clueIn("clue", by("clue"));
   const foe = await d.Actor.create({ name: `${name} foe`, type: "npc", flags: { "sots-extras": by("foe") } });
+  // the book's list says what a special does, and another book's special of that name is linked to it
+  const special = (/** @type {string} */ whose, /** @type {object} */ more) => d.Item.create({ name: `${name} special`, type: "sots-extras.ability", system: { kind: "special" }, flags: { "sots-extras": { import: { id: `${whose}.special.made-up`, book: whose }, ...more } } });
+  const said = await special(book, {});
+  const linked = await special(`${book}-two`, { source: said.uuid });
   await stampBook(book, new Set());
 
   // the GM's own, in the book's adventure and out of it
@@ -52,7 +56,7 @@ const stage = (/** @type {Page} */ gm) => gm.evaluate(async ([name, book]) => {
   await hero.createEmbeddedDocuments("Item", [clue, ownClue].map((c) => ({ ...c.toObject(), flags: { "sots-extras": { sourceClue: c.uuid } } })));
   await editProgress(book, (/** @type {any} */ was) => ({ ...was, visited: [1], found: { [clue.id]: { by: "", at: 1 } } }));
   await g.settings.set("sots-extras", "board", { ...g.settings.get("sots-extras", "board"), boards: { ...g.settings.get("sots-extras", "board").boards, [journal.id]: { table: "Made up." } } });
-  return { journal: journal.id, scene: scene.id, clue: clue.id, foe: foe.id, ownScene: ownScene.id, ownClue: ownClue.id, field: field.id, hero: hero.id, other: other.id, fight: fight.id };
+  return { journal: journal.id, scene: scene.id, clue: clue.id, foe: foe.id, ownScene: ownScene.id, ownClue: ownClue.id, field: field.id, hero: hero.id, other: other.id, fight: fight.id, said: said.id, linked: linked.id };
 }, /** @type {const} */ ([NAME, BOOK]));
 
 /** @typedef {Awaited<ReturnType<typeof stage>>} Ids */
@@ -67,6 +71,7 @@ const seen = (/** @type {Page} */ gm, /** @type {Ids} */ ids) => gm.evaluate(([x
     held: g.actors.get(x.hero)?.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue").map((/** @type {any} */ i) => i.system.key),
     gear: g.actors.get(x.hero)?.items.filter((/** @type {any} */ i) => i.getFlag("sots-extras", "import")).length,
     up: g.combats.get(x.fight)?.combatant?.actorId === x.hero,
+    special: [g.items.has(x.said), Object.keys(g.items.get(x.linked)?.flags["sots-extras"] ?? {}).sort()],
     played: [book in g.settings.get("sots-extras", "dashboard"), x.journal in (g.settings.get("sots-extras", "board").boards ?? {})],
   };
 }, /** @type {const} */ ([ids, BOOK]));
@@ -80,6 +85,7 @@ test("a book taken out takes all of its own and none of the GM's", async ({ gm }
     expect(before.book).toEqual([true, true, true, true]);
     expect(before.played).toEqual([true, true]);
     expect(before.up).toBe(false);
+    expect(before.special).toEqual([true, ["import", "source"]]);
     const list = gm.locator(".sots-take-out");
     const line = (/** @type {string} */ key) => list.locator(`[data-line=${key}]`);
 
@@ -111,7 +117,7 @@ test("a book taken out takes all of its own and none of the GM's", async ({ gm }
       const asked = call(gm, "importer/take-out.mjs", "takeOut", BOOK, NAME);
       await list.locator("button[data-action=ok]").click();
       expect(await asked).toBe(true);
-      expect(await seen(gm, ids)).toEqual({ book: [false, false, false, false], own: [true, true, true, true, true, true], tokens: [true], fighters: [true], held: ["own clue"], gear: 1, up: true, played: [false, false] });
+      expect(await seen(gm, ids)).toEqual({ book: [false, false, false, false], own: [true, true, true, true, true, true], tokens: [true], fighters: [true], held: ["own clue"], gear: 1, up: true, special: [false, ["import"]], played: [false, false] });
     });
   } finally {
     await gm.evaluate(async ([name, was, progress]) => {

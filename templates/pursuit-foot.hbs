@@ -12,6 +12,7 @@
   </span>
   {{#if need}}<button type="button" class="sots-chase-need" data-action="need" data-to="{{need.tab}}">{{need.says}}</button>{{/if}}
 {{else}}
+  {{#if sides}}<fieldset class="sots-gender" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.Sides.label'}}">{{#each sides}}<label><input type="radio" name="sides" value="{{k}}" aria-label="{{says}}" {{checked on}}><span class="sots-gender-mark">{{says}}</span></label>{{/each}}</fieldset>{{/if}}
   <span class="sots-chase-from">{{#each from}}<span>{{this}}</span>{{/each}}</span>
   {{#if need}}<button type="button" class="sots-chase-need" data-action="need" data-to="{{need.tab}}">{{need.says}}</button>{{/if}}
   {{#if begins}}<button type="button" class="sots-pursuit-press is-main" data-action="begin" {{#if need}}disabled{{/if}}>{{says}}</button>{{else}}<button type="button" class="sots-pursuit-press is-main" data-action="saveBeat" data-tooltip-text="{{title}}">{{says}}</button>{{/if}}

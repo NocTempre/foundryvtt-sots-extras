@@ -10,7 +10,7 @@ import { ability as registered, abilityKey } from "../sheet/abilities.mjs";
 import { isAbilityItem } from "../sheet/ability-item.mjs";
 import { read } from "../sheet/lists.mjs";
 import { boostOf } from "./boost.mjs";
-import { contestFrom, toldApart } from "./chase-math.mjs";
+import { contestFrom, sided, toldApart } from "./chase-math.mjs";
 import { ruleFor, valuesFrom } from "./chase-rules.mjs";
 import { doesOf } from "./does.mjs";
 import { malusGives, malusOf } from "./malus.mjs";
@@ -234,7 +234,7 @@ export function fromBeat(chase) {
   // in the order the beat names them
   const order = [...named.keys()];
   const at = (/** @type {Row} */ r) => (order.includes(r.id) ? order.indexOf(r.id) : order.length);
-  return { draft: synced(contestFrom({ rules, rows: toldApart(placed).toSorted((x, y) => at(x) - at(y)) })), gone };
+  return { draft: synced(sided(contestFrom({ rules, rows: toldApart(placed).toSorted((x, y) => at(x) - at(y)) }), chase.one)), gone };
 }
 
 /**
@@ -260,5 +260,5 @@ export function toBeat(c) {
     if (party ? r !== heroes[0] : at > 0 && alike.slice(at - 1).every((x) => same(x, r))) continue;
     list.push(/** @type {any} */ ({ id: r.id, who: party ? PARTY : ownOf(r), ...own(r) }));
   }
-  return { rules: c.rules.map((x) => ({ ...x, since: 1, was: null })), people: list };
+  return { one: c.one, rules: c.rules.map((x) => ({ ...x, since: 1, was: null })), people: list };
 }

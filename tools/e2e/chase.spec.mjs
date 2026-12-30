@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { away, begin, goes, kept, light, listOf, names, openBoard, pen, put, putOn, rowOf, rule, say, toTab } from "./chase-board.mjs";
+import { away, begin, goes, kept, light, listOf, names, openBoard, pen, put, putOn, rowOf, rule, say, sides, toTab } from "./chase-board.mjs";
 import { asParty } from "./made.mjs";
 
 const NAME = "sots-extras chase check";
@@ -379,9 +379,21 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
 
     // a race: everyone on one side, a round limit, and the highest total lead wins
     await openBoard(gm);
-    for (const name of ["Runner", "Bo", "Cy", "Ada"]) await put(chase, name, "b");
+    // of two sides it waits for the other; on one there is no quarry to fill
+    await put(chase, "Runner", "a");
+    await expect(chase.locator(".sots-chase-need")).toHaveText("Pursuers: put someone in");
+    await sides(chase, "one");
+    await expect(names(chase, "b")).toHaveText(["Runner"]);
+    await look("race-one-side");
+    // turned back, whoever had a side is on it again
+    await sides(chase, "two");
+    await expect(names(chase, "a")).toHaveText(["Runner"]);
+    await look("chase-two-sides");
+    await sides(chase, "one");
+    await expect(chase).not.toContainText("Quarry");
+    for (const name of ["Bo", "Cy", "Ada"]) await put(chase, name, "b");
     await rule(chase, "key", "all");
-    await expect(chase.locator(".sots-chase-need")).toHaveText("Pursuers: add a way to win");
+    await expect(chase.locator(".sots-chase-need")).toHaveText("Add a win condition");
     await rule(chase, "rounds", "all");
     await expect(chase.locator("[data-action=begin]"), "no book gives a number").toBeDisabled();
     await say(chase, "all.rounds.n", 2);

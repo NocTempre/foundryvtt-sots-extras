@@ -38,11 +38,14 @@ test("the player whose hero has the turn passes it to another", { tag: ["@core.6
     const row = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ name) => page.locator("#combat li.combatant", { hasText: name }).locator("button[title=Turn]");
     const onTurn = () => gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).combatant?.name ?? null, combat);
     for (const page of [gm, player]) {
-      await page.evaluate(() => {
-        const bar = /** @type {any} */ (globalThis).ui.sidebar;
+      await page.evaluate((id) => {
+        const { sidebar: bar, combat: tracker } = /** @type {any} */ (globalThis).ui;
         bar.changeTab("combat", "primary");
         bar.toggleExpanded(true);
-      });
+        // a scene with a fight saved for it shows that one
+        tracker.viewed = /** @type {any} */ (game).combats.get(id);
+        void tracker.render();
+      }, combat);
     }
     // pass cards earlier specs' fights left in the log
     const earlier = await player.locator("#chat .chat-message", { has: player.locator(".sots-pass-card") }).count();

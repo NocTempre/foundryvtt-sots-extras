@@ -50,9 +50,14 @@ async function restore(/** @type {Page} */ page) {
   await page.evaluate(async ({ remove, characters, scene }) => {
     const g = /** @type {any} */ (game);
     for (const [id, hero] of Object.entries(characters)) await g.users.get(id)?.update({ character: hero || null });
-    // the world's own scene first: none is deleted while the table is on it
+    const drop = async (/** @type {string} */ kind) => {
+      for (const id of remove[kind] ?? []) await g[kind].get(id)?.delete();
+    };
+    // the heroes before the scene changes: that ends an effect of theirs, and Foundry writes it to a hero already gone
+    await drop("actors");
+    // then the world's own scene: none is deleted while the table is on it
     await g.scenes.get(scene)?.activate();
-    for (const [kind, ids] of Object.entries(remove)) for (const id of ids) await g[kind].get(id)?.delete();
+    for (const kind of Object.keys(remove)) await drop(kind);
   }, plan);
   // after the documents: the screen writes the table's progress as an adventure's clues go
   await expect.poll(async () => {

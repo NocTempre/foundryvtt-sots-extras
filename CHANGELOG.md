@@ -5,7 +5,10 @@
 An adventure can be reset and an import paused, a clue can stay with the heroes
 who found it, and the buttons at the left are sorted. Many faults are fixed.
 
-Your world stays as it is, with nothing to import again.
+Your world stays as it is, with nothing you have to import again. One thing you may
+want to: the pins of the city and world maps that come from PDFs of their own now
+stand clear of the names and numbers printed there. Pins already in your world move
+only when you import that map again; a pin you moved yourself stays.
 
 **What you may notice first**
 
@@ -16,9 +19,6 @@ Your world stays as it is, with nothing to import again.
 - **New imports put a book's ready-made heroes in a compendium** of their own, for
   you to drag in those who are played. The importer's report opens it. Heroes
   already in your world stay there.
-- The pins of the city and world maps that come from PDFs of their own stand
-  clear of the names and numbers printed there. Import the map again to move the
-  ones already in your world; a pin you moved yourself stays.
 
 **Books and adventures**
 

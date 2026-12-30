@@ -22,7 +22,7 @@ import { pressAll } from "./press.mjs";
 import { makeOccasions, startPursuit } from "./occasions.mjs";
 import { makeRich } from "./rich.mjs";
 import { OUT } from "./start.mjs";
-import { keepWorld, stopImport } from "./world.mjs";
+import { keepWorld, noteBreaks, stopImport, watchWrites } from "./world.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{gm: import("../fixtures.mjs").Seat, player: import("../fixtures.mjs").Seat}} Seats */
@@ -257,6 +257,7 @@ for (const [window, { open, is = [], player, fight, pursuit, option, bare, blank
         fs.appendFileSync(`${file}.log`, `${unnamed(line)}\n`);
       };
       const free = Object.values(seats).map((s) => keepIn(s, log));
+      const quiet = Object.values(seats).map((s) => noteBreaks(s.page, log));
       const elsewhere = new Set(Object.values(EVERY).flatMap((w) => w.is ?? []).filter((cls) => !is.includes(cls)));
       // a window that came up in an earlier turn of this run was pressed there, but for the one this turn is for
       const before = new Set(Object.values(EVERY).slice(0, Object.keys(EVERY).indexOf(window)).flatMap((w) => w.is ?? []));
@@ -280,6 +281,7 @@ for (const [window, { open, is = [], player, fight, pursuit, option, bare, blank
           mine: (cls) => !elsewhere.has(cls),
           open: async () => {
             const start = Date.now();
+            for (const s of Object.values(seats)) await s.page.evaluate(watchWrites);
             const left = await world.now.back().catch((/** @type {unknown} */ error) => [String(error).split("\n")[0] ?? ""]);
             if (left.length) {
               log(`made anew, since this did not go back: ${left.join(", ")}`);
@@ -304,6 +306,7 @@ for (const [window, { open, is = [], player, fight, pursuit, option, bare, blank
         // in a whole run a later window may still bring them: the last test asks
         if (!process.env.SMOKE_WHOLE) expect.soft(got.left.map(({ says }) => says), "buttons that were gone before they could be pressed").toEqual([]);
       } finally {
+        for (const stop of quiet) stop();
         for (const done of free) await done();
       }
     });

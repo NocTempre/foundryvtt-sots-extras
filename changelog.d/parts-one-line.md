@@ -1,0 +1,1 @@
+- With the pen on, the names of a scene's parts stay on one line where they fit, so the map keeps its room.

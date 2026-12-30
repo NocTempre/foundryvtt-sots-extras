@@ -212,7 +212,7 @@ export function gapsOf(clue, { all, names, placed, heroes }) {
  * @param {Found} found
  * @param {string[]} given the ids given before
  */
-export const freeLeads = (clues, found, given) => clues.filter((c) => allLead(c) && !c.meant?.length && !c.note && c.text.trim() && !(c.id in found) && !given.includes(c.id));
+export const freeLeads = (clues, found, given) => clues.filter((c) => allLead(c) && !c.meant?.length && c.showFound !== false && !c.note && c.text.trim() && !(c.id in found) && !given.includes(c.id));
 
 /**
  * What a hero's look with one ability or Allegiance finds: clues to give, and
@@ -268,16 +268,13 @@ export function finders(clue, heroes, names) {
 /**
  * How many of an adventure's clues each hero has found, by the hero's id.
  * @param {Iterable<Clue>} clues
- * @param {Found} found
+ * @param {(clue: Clue) => string[]} findersOf the heroes who found a clue, by id
  * @returns {Record<string, number>}
  */
-export function foundBy(clues, found) {
+export function foundBy(clues, findersOf) {
   /** @type {Record<string, number>} */
   const count = {};
-  for (const { id } of clues) {
-    const by = found[id]?.by;
-    if (by) count[by] = (count[by] ?? 0) + 1;
-  }
+  for (const by of [...clues].flatMap(findersOf)) count[by] = (count[by] ?? 0) + 1;
   return count;
 }
 

@@ -8,10 +8,7 @@
  * progress setting, `{by: actorId}`), and taking the last copy back clears
  * that mark, so the screen and the clue board agree with the sheets.
  *
- * Contract, for any subsystem that reads found clues:
- * - `foundClues(actor)`: the Clue items on an actor, in no set order.
- * - `findersOf(worldClue)`: the actors holding a copy of a world Clue (by its
- *   uuid), in the actors directory's order; [] for none.
+ * Contract, for any subsystem that gives or takes clues; what reads them is in copies.mjs:
  * - `isFound(worldClue)`: whether any actor holds a copy.
  * - `giveClue(worldClue, actors)` (GM): a copy on each actor that has none yet;
  *   returns the copies made.
@@ -20,8 +17,9 @@
 import { partyHeroes } from "../party.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE } from "./clue.mjs";
+import { KEPT, SOURCE, allKept, copiesOf, findersOf, foundClues } from "./copies.mjs";
 import { adventures, idOf } from "./scenes.mjs";
-import { DASHBOARD } from "../dashboard/table-record.mjs";
+import { DASHBOARD, foundIn, keepsNew } from "../dashboard/table-record.mjs";
 import { harmFormula } from "../rules/harm-math.mjs";
 import { postHarm } from "../rules/harm.mjs";
 import { esc, words } from "../text.mjs";
@@ -30,27 +28,8 @@ import { lockHtml } from "../locks.mjs";
 
 const t = words("Found");
 
-/** The flag on a copy that names its world Clue. */
-export const SOURCE = "sourceClue";
-
 /** What a copy leaves out: the GM's own fields, which the hero's owner could read. */
-const GM_ONLY = { gm: "", note: "", after: "", also: [], must: [], need: null, fact: "", meant: [], costs: { health: "", morale: "" }, scenes: [], beats: [], place: "", showSkills: null, showCore: null };
-
-/**
- * @param {any} actor
- * @returns {any[]}
- */
-export const foundClues = (actor) => (actor?.items?.contents ?? []).filter((/** @type {any} */ i) => i.type === CLUE);
-
-/**
- * @param {any} worldClue
- * @returns {any[]}
- */
-export function findersOf(worldClue) {
-  const uuid = worldClue?.uuid;
-  if (!uuid) return [];
-  return (game.actors?.contents ?? []).filter((/** @type {any} */ a) => foundClues(a).some((i) => i.getFlag(MODULE_ID, SOURCE) === uuid));
-}
+const GM_ONLY = { gm: "", note: "", after: "", also: [], must: [], need: null, fact: "", meant: [], costs: { health: "", morale: "" }, scenes: [], beats: [], place: "", showSkills: null, showCore: null, showFound: null };
 
 /** @param {any} worldClue */
 export const isFound = (worldClue) => findersOf(worldClue).length > 0;
@@ -84,14 +63,30 @@ async function markFound(worldClue, by) {
 }
 
 /**
- * What finding a clue does to its finder, each on a damage card of its own. The whole table reads the card, so it names no clue meant for some of the heroes.
+ * Whether a clue is kept back by whoever finds it now: as it already is for those who hold it, and never once the table has it;
+ * else as the clue says, or the clue board's switch for a clue not just anyone finds. One for some of the heroes is kept back.
+ * @param {any} worldClue
+ */
+export function keepsBack(worldClue) {
+  if (!worldClue) return false;
+  const { meant, showFound, general } = worldClue.system;
+  const copies = copiesOf(worldClue);
+  if (copies.length) return allKept(copies, meant);
+  const place = placeOf(worldClue);
+  if (!meant.length && place && place.key in foundIn(place.journal)) return false;
+  return showFound === null ? meant.length > 0 || (!general && keepsNew(place?.journal.id)) : !showFound;
+}
+
+/**
+ * What finding a clue does to its finder, each on a damage card of its own. The whole table reads the card, so it names no clue that is kept back.
  * @param {any} worldClue
  * @param {any} actor
+ * @param {boolean} kept
  */
-async function cost(worldClue, actor) {
+async function cost(worldClue, actor, kept) {
   for (const track of /** @type {const} */ (["health", "morale"])) {
     const formula = harmFormula(worldClue.system.costs[track]);
-    if (formula) await postHarm({ name: actor.name, formula, on: actor, track, flavor: game.i18n?.format(`SOTS-EXTRAS.Clue.${worldClue.system.meant.length ? "CostOwn" : "Cost"}`, { what: worldClue.name, name: actor.name }) });
+    if (formula) await postHarm({ name: actor.name, formula, on: actor, track, flavor: game.i18n?.format(`SOTS-EXTRAS.Clue.${kept ? "CostOwn" : "Cost"}`, { what: worldClue.name, name: actor.name }) });
   }
 }
 
@@ -107,16 +102,26 @@ export async function giveClue(worldClue, actors) {
   delete data.folder;
   delete data.ownership;
   Object.assign(data.system, GM_ONLY);
-  foundry.utils.setProperty(data, `flags.${MODULE_ID}.${SOURCE}`, worldClue.uuid);
+  const kept = keepsBack(worldClue);
+  foundry.utils.setProperty(data, `flags.${MODULE_ID}`, { ...data.flags?.[MODULE_ID], [SOURCE]: worldClue.uuid, [KEPT]: kept });
   const had = new Set(findersOf(worldClue).map((a) => a.id));
   const made = [];
   for (const actor of actors) {
     if (had.has(actor.id)) continue;
     made.push(...(await actor.createEmbeddedDocuments("Item", [foundry.utils.deepClone(data)])));
-    await cost(worldClue, actor);
+    await cost(worldClue, actor, kept);
   }
   if (made.length) await markFound(worldClue, made[0].parent.id);
   return made;
+}
+
+/**
+ * Shows the whole table a clue its finders keep back.
+ * @param {any[]} copies every hero's copy of it
+ */
+export async function showClue(copies) {
+  if (!game.user?.isGM) return;
+  for (const copy of copies) await copy.setFlag(MODULE_ID, KEPT, false);
 }
 
 /**

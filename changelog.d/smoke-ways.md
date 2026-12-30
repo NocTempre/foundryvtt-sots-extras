@@ -1,1 +1,0 @@
-- The smoke picks the same choice again on its way back to a button, presses what closes a board last, and notes who wrote to a document that was gone.

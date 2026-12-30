@@ -291,6 +291,8 @@ async function onBar(gm, n) {
  */
 export async function navTo(gm, n) {
   const id = await onBar(gm, n);
+  // Foundry changes no scene while it still draws one
+  await gm.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas?.loading));
   const item = gm.locator(`#scene-navigation .scene[data-scene-id="${id}"]`);
   // the navigation shows the other scenes once expanded, as a click on its toggle does
   if (!(await item.isVisible())) await gm.locator("#scene-navigation [data-action=toggleExpand]").click();
@@ -406,8 +408,8 @@ export const placesTwice = (gm) => gm.evaluate(async () => {
   const plain = (/** @type {string} */ title) => title.toLowerCase().replace(/^[\d.\s]+/u, "").replace(/\b(?:the|a|an)\b/gu, "").replace(/[^\p{L}\d]+/gu, " ").trim();
   return g.scenes.contents.flatMap((/** @type {any} */ s) => {
     const a = s.getFlag("sots-extras", "adventure");
-    // the core book has a way of sneaking in (p. 367) named as the room it leads to (p. 372)
-    const wayIn = (/** @type {any} */ b) => a.book === "core" && b.id === "beat23";
+    // the core book has a way of sneaking in (p. 367) named as the room it leads to (p. 372); b8 in a world imported before the parts had their own ids
+    const wayIn = (/** @type {any} */ b) => a.book === "core" && ["beat23", "b8"].includes(b.id);
     // a book's heading and its first subheading may have one name: two parts of the text in a row, neither of them a place
     const parts = a ? beatsOf(a).filter((/** @type {any} */ b) => !wayIn(b)).map((/** @type {any} */ b) => ({ name: plain(b.title), place: Boolean(b.place || b.spot) })) : [];
     const names = parts.filter((/** @type {any} */ b, /** @type {number} */ i) => b.name && !(i && parts[i - 1].name === b.name && !b.place && !parts[i - 1].place)).map((/** @type {any} */ b) => b.name);

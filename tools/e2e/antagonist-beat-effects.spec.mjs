@@ -109,13 +109,15 @@ test("a beat's effects: what comes with a loss leaves that loss alone, and nobod
     });
   } finally {
     await back?.();
-    await gm.evaluate(async ([{ stage, active }, names]) => {
+    await gm.evaluate(async ([{ stage, active }, names, people]) => {
       const g = /** @type {any} */ (game);
       const [{ setTable }, { getTable }] = await Promise.all(["rules", "table-store"].map((file) => import(new URL(`/modules/sots-extras/scripts/rules/${file}.mjs`, location.href).href)));
       await setTable("effects", getTable("effects").filter((/** @type {any} */ r) => !names.includes(r.name)));
       await g.settings.set("sots-extras", "stage", stage);
+      // the heroes go first: a scene that changes ends their effects, and would write to someone gone
+      for (const x of g.actors.filter((/** @type {any} */ y) => people.includes(y.name))) await x.delete();
       if (active) await g.scenes.get(active)?.activate();
-    }, /** @type {const} */ ([was, EFFECTS.map((e) => e.name)]));
+    }, /** @type {const} */ ([was, EFFECTS.map((e) => e.name), [HERO, FOE]]));
     for (const h of [HERO, FOE]) await clearMade(gm, NAME, h);
   }
 });

@@ -105,7 +105,6 @@
         "sanctumLife": "{n} for {name}: {life}"
       },
       "InAll": "For each hero. Wealth in all: {n}.",
-      "OfWealth": "of {n} Wealth",
       "Did": {
         "count": "{what}: {n}",
         "each": "{what} each",

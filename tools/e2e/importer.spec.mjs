@@ -8,25 +8,11 @@
  */
 import fs from "node:fs";
 import { each, expect, penOn, test, toTab } from "./fixtures.mjs";
-import { dragHeroes, cluesTelling, importTicked, lookAt, runs } from "./lf.mjs";
+import { cleanup, dragHeroes, cluesTelling, importTicked, lookAt, runs } from "./lf.mjs";
 
 /** The rows of the importer's shelf: four books and four maps. */
 const SHELF = 8;
 const pdf = process.env.SOTS_PDF_LF;
-
-/** @param {import("@playwright/test").Page} gm */
-const cleanup = (gm) =>
-  gm.evaluate(async () => {
-    const g = /** @type {any} */ (game);
-    for (const a of g.actors.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === "lf")) await a.delete();
-    // the adventure's Scenes and Clue items
-    for (const s of g.scenes.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf")) await s.delete();
-    for (const i of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue" && x.system.book === "lf")) await i.delete();
-    for (const f of g.folders.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "book") === "lf")) await f.delete();
-    await g.packs.get("world.sots-lf-allegiances")?.deleteCompendium();
-    for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === "lf")) await j.delete();
-    for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "JournalEntry" && x.getFlag("sots-extras", "book") === "lf")) await f.delete();
-  });
 
 test("Losing Face is named, and its foes and pregens land on their sheets; a second import updates them", { tag: ["@lf.31.1"] }, async ({ gm }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");

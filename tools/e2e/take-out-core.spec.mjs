@@ -51,6 +51,8 @@ test("the core book taken out leaves the world as Losing Face alone had it", asy
   test.setTimeout(1_800_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   try {
+    // a special left by an older run still names a core book long gone, and would be put right on the way
+    for (const book of ["core", "lf"]) await cleanup(gm, book);
     await importBook(gm);
     const alone = await held(gm);
     await importBook(gm, { id: "core", label: "Swords of the Serpentine", file: core });

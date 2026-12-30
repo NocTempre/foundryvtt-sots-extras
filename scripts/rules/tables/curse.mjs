@@ -3,5 +3,5 @@ export default {
   id: "curse",
   page: "SotS p. 122",
   columns: ["name:string", "points:integer", "dies:boolean"],
-  reference: { icon: "fa-skull", layout: "rows" },
+  reference: { icon: "fa-skull", layout: "rows", signed: ["points"] },
 };

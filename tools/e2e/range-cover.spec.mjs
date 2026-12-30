@@ -37,7 +37,7 @@ test("each attack has its range and its cost past it, and cover helps and hinder
     };
     const ask = async (/** @type {string} */ ability) => {
       void player.evaluate(async ([id, name]) => {
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true });
       }, /** @type {const} */ ([ids.actors.hero, ability]));
       await expect(dialog.locator("[name=final]")).toBeVisible();

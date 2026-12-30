@@ -1,7 +1,7 @@
 /**
  * Asks for the numbers a roll goes by: from its window, or as they are filled in.
  */
-import { followBuy } from "./buy.mjs";
+import { followBuy } from "./buy-picks.mjs";
 import { showFor } from "./board-parts.mjs";
 import { followSaves } from "./board-save.mjs";
 import { settleAll } from "../locks.mjs";

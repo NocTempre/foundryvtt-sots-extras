@@ -170,7 +170,7 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("investigator", "hideTestDifficulty", true));
     was = await posted();
     await gm.evaluate(async (id) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       await rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { board: false });
     }, ids.actors.hero);
     await expect.poll(posted).toBe(was + 1);

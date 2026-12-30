@@ -3,7 +3,7 @@
  * steps, and what the steps leave in the world read back. E2E_SHOTS=1 also
  * takes the guide's pictures. tests/guides.test.mjs holds the guide to these.
  */
-import { toTab } from "../fixtures.mjs";
+import { openReference, toTab } from "../fixtures.mjs";
 import { expect, test, walkGuide } from "./page.mjs";
 
 const DIFFICULTIES = [2, 4, 6].map((n, i) => ({ n, name: `Example ${i + 1}` }));
@@ -23,9 +23,9 @@ test("rules values: type in a table", async ({ gm }) => {
 test("quick references: open a reference", async ({ gm }) => {
   await gm.evaluate((rows) => /** @type {any} */ (game).settings.set("sots-extras", "rules", { tables: { difficulty: rows } }), DIFFICULTIES);
   await walkGuide(gm, "quick-references", "open-a-reference");
-  await expect(gm.locator("#sots-extras-reference-difficulty tbody tr")).toHaveCount(DIFFICULTIES.length);
+  await expect(gm.locator("[data-reference=difficulty] tbody tr")).toHaveCount(DIFFICULTIES.length);
   await walkGuide(gm, "quick-references", "change-a-reference");
-  await expect(gm.locator("#sots-extras-reference-difficulty tbody tr").first()).toHaveText(/2\s*Example$/u);
+  await expect(gm.locator("[data-reference=difficulty] tbody tr").first()).toHaveText(/2\s*Example$/u);
   await gm.evaluate(async () => {
     const made = await /** @type {any} */ (foundry).documents.Actor.create({ name: "Example hero", type: "pc" });
     await /** @type {any} */ (foundry).documents.Actor.create({ name: "Example party", type: "party", system: { actorIds: [made.id] } }).then((/** @type {any} */ p) => /** @type {any} */ (game).settings.set("sots-extras", "party", p.id));
@@ -39,10 +39,10 @@ test("quick references: open a reference", async ({ gm }) => {
   await walkGuide(gm, "quick-references", "ask-for-a-test");
   await expect(gm.locator("#sidebar .chat-message [data-sots-asked]")).toHaveCount(1);
   // the picture of the board shut every other window
-  await gm.evaluate(() => /** @type {any} */ (game).tables.find((/** @type {any} */ x) => x.getFlag("sots-extras", "table") === "difficulty").sheet.render({ force: true }));
-  await expect(gm.locator("#sots-extras-reference-difficulty")).toBeVisible();
+  await openReference(gm, "difficulty");
+  await expect(gm.locator("[data-reference=difficulty]")).toBeVisible();
   await walkGuide(gm, "quick-references", "close-a-reference");
-  await expect(gm.locator("#sots-extras-reference-difficulty")).toHaveCount(0);
+  await expect(gm.locator("[data-reference=difficulty]")).toHaveCount(0);
 });
 
 test("origins: make an origin", async ({ gm }) => {

@@ -9,7 +9,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { lending } from "../sheet/writes.mjs";
 import { drawStack, stackHtml } from "../sheet/stack.mjs";
 import { rulesValues } from "./rules.mjs";
-import { wealthLeft } from "./spending.mjs";
+import { wealthLeft } from "./wealth-ask.mjs";
 import { paletteColor } from "./table-store.mjs";
 import { esc, words } from "../text.mjs";
 import { whole } from "../numbers.mjs";

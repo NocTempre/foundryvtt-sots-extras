@@ -40,7 +40,7 @@ export async function writeNpc(job, key, entry, values) {
   const misses = missesOf(entry, values);
   if (!values.name) return { name: key, misses };
   const name = opened(String(values.name));
-  const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "npc", name);
+  const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, name);
   const figure = art.find((a) => a.npc === key);
   await keeper.keep([{ doc: actor, fresh, fields: fieldsOf({
     name,

@@ -12,10 +12,13 @@
       </svg>
       {{#each board.cards}}
       <article class="sots-board-card is-{{kind}}" data-entry="{{id}}" style="left: calc({{x}} * var(--sots-extras-unit)); top: calc({{y}} * var(--sots-extras-unit)); width: calc({{w}} * var(--sots-extras-unit)); height: calc({{h}} * var(--sots-extras-unit))">
-        <button type="button" class="sots-board-pin" id="sots-board-pin-{{id}}" data-action="boardPin" aria-pressed="{{armed}}" aria-label="{{pin}}" data-tooltip="{{pin}}"></button>
+        {{#unless loose}}<button type="button" class="sots-board-pin" id="sots-board-pin-{{id}}" data-action="boardPin" aria-pressed="{{armed}}" aria-label="{{pin}}" data-tooltip="{{pin}}"></button>{{/unless}}
         {{#if written}}
         <textarea name="card" maxlength="{{@root.board.most.card}}" aria-label="{{localize "SOTS-EXTRAS.Board.CardText"}}" placeholder="{{localize "SOTS-EXTRAS.Board.CardText"}}">{{text}}</textarea>
         <footer><small>{{foot}}</small><button type="button" data-action="boardErase" aria-label="{{localize "SOTS-EXTRAS.Board.Erase"}}" data-tooltip="{{localize "SOTS-EXTRAS.Board.Erase"}}"><i class="fa-solid fa-trash"></i></button></footer>
+        {{else if kept}}
+        <p>{{text}}</p>
+        <footer><small data-tooltip="{{hint}}"><i class="fa-solid fa-eye-slash" inert></i> {{foot}}</small><button type="button" data-action="boardShow"><i class="fa-solid fa-eye" inert></i> {{localize "SOTS-EXTRAS.Board.Show"}}</button></footer>
         {{else}}
         <p>{{text}}</p>
         <footer><small>{{foot}}</small></footer>
@@ -38,6 +41,8 @@
     <p>{{localize "SOTS-EXTRAS.Board.OnlyYou"}}</p>
     <button type="button" data-action="boardFlip" data-field="give" aria-pressed="{{board.give}}" data-tooltip="{{localize "SOTS-EXTRAS.Board.GiveHint"}}">{{localize "SOTS-EXTRAS.Board.Give"}}</button>
     <button type="button" data-action="boardFlip" data-field="auto" aria-pressed="{{board.auto}}" {{#unless board.give}}disabled{{/unless}} data-tooltip="{{localize "SOTS-EXTRAS.Board.AutoHint"}}">{{localize "SOTS-EXTRAS.Board.Auto"}}</button>
+    <button type="button" data-action="boardFlip" data-field="keep" aria-pressed="{{board.keep}}" {{#unless board.give}}disabled{{/unless}} data-tooltip="{{localize "SOTS-EXTRAS.Board.KeepHint"}}">{{localize "SOTS-EXTRAS.Board.Keep"}}</button>
+    {{#unless board.give}}<small>{{localize "SOTS-EXTRAS.Board.WaitGive"}}</small>{{/unless}}
   </div>
   {{/if}}
 </section>

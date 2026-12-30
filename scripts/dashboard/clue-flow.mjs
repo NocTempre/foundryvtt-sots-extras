@@ -135,8 +135,8 @@ export function playersLines(sections, found, led, from) {
   const lines = [];
   for (const x of sections) {
     for (const c of x.clues) {
-      // one meant for some of the heroes is on their own sheets, never on the shared list
-      if (c.meant?.length) continue;
+      // the lead of one meant for some of the heroes is told to them alone
+      if (c.meant?.length && !(c.id in found)) continue;
       const { lead, learn } = halves(c);
       if (c.id in found) lines.push({ text: learn || lead, known: true, clues: [c] });
       else if (c.id in led) {
@@ -159,7 +159,7 @@ export function playersLines(sections, found, led, from) {
  * @param {{title: string, clues: Clue[]}[]} sections
  * @param {Found} found
  * @param {Led} led
- * @param {{skills: boolean, core: boolean, from: (clue: Clue, title: string) => string, nameOf: (key: string) => string, who: (id: string) => string}} show the table's settings, and the words for what a clue came from, a finder and a hero
+ * @param {{skills: boolean, core: boolean, from: (clue: Clue, title: string) => string, nameOf: (key: string) => string, who: (id: string, clue: Clue) => string}} show the table's settings, and the words for what a clue came from, a finder and the heroes who found it, by the first one's id
  * @returns {{open: {text: string, skills: string[], core: boolean}[], known: {text: string, by: string}[]}}
  */
 export function playersView(sections, found, led, show) {
@@ -170,7 +170,7 @@ export function playersView(sections, found, led, show) {
       skills: [...new Set(clues.filter((c) => c.showSkills ?? show.skills).flatMap((c) => [...c.abilities, ...c.allegiances].map(show.nameOf)))],
       core: clues.some((c) => c.core && (c.showCore ?? show.core)),
     })),
-    known: lines.filter((x) => x.known).map(({ text, clues: [c] }) => ({ text, by: ((by) => (by ? show.who(by) : ""))(found[c.id]?.by) })),
+    known: lines.filter((x) => x.known).map(({ text, clues: [c] }) => ({ text, by: ((by) => (by ? show.who(by, c) : ""))(found[c.id]?.by) })),
   };
 }
 
@@ -181,7 +181,7 @@ export function playersView(sections, found, led, show) {
  * @param {S[]} scenes
  * @param {Found} found
  * @param {Led} led
- * @param {{from: (clue: Clue, title: string, scene: S) => string, who: (id: string) => string}} say
+ * @param {{from: (clue: Clue, title: string, scene: S) => string, who: (id: string, clue: Clue) => string}} say
  * @returns {{cards: import("./board-math.mjs").Card[], links: [string, string][]}}
  */
 export function boardOf(scenes, found, led, { from, who }) {
@@ -192,7 +192,7 @@ export function boardOf(scenes, found, led, { from, who }) {
     // a lead that stands for several says nothing of which is linked
     if (known || clues.length === 1) on.set(id, id);
     const by = found[id]?.by;
-    return { id, scene: x.n, text, by: by ? who(by) : "", known };
+    return { id, scene: x.n, text, by: by ? who(by, clues[0]) : "", known };
   }));
   const links = scenes.flatMap((x) => x.sections.flatMap((y) => y.clues)).filter((c) => on.has(c.id)).flatMap((c) => openers(c).filter((id) => on.has(id)).map((id) => /** @type {[string, string]} */ ([id, c.id])));
   return { cards, links };

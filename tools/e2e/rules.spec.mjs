@@ -13,7 +13,7 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
   try {
     await gm.evaluate(async () => {
       await /** @type {any} */ (game).settings.set("sots-extras", "rules", { critMargin: 9, cleaveRank: 9, tables: { effects: [], healthBands: [{}, {}, { name: "Bruised" }, {}], ranges: [{}, {}, { name: "Room" }, {}, {}] } });
-      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
       await new RulesApp().render({ force: true });
     });
     const app = gm.locator("#sots-extras-rules");

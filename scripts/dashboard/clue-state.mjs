@@ -18,7 +18,26 @@ import { mayHold } from "../find.mjs";
  * @property {Record<string, number>} [allyRanks] the hero's rank in each of those Allegiances, by the same uuid
  * @property {Record<string, string>} [halls] what the party's sanctum lends the hero, by ability key or uuid, and where it works
  */
-/** @typedef {Partial<Record<string, {by?: string}>>} Found the clues found so far, by id */
+/** @typedef {Partial<Record<string, {by?: string, kept?: boolean}>>} Found the clues found so far, by id: who found it first, and whether it was kept back from the table then */
+
+/**
+ * Whether a clue is kept back: all the copies its finders hold are, or with none left, it was when it was found, or it is for some of the heroes.
+ * @param {boolean[]} copies whether each one is
+ * @param {string[]|undefined} meant
+ * @param {{kept?: boolean}|undefined} mark
+ */
+export const keptBack = (copies, meant, mark) => (copies.length ? copies.every(Boolean) : Boolean(mark?.kept || meant?.length));
+
+/**
+ * What a clue answers after a press on what the players see of it: the other answer than the table's, then the table's own for good, then whatever the table says.
+ * @param {boolean|null} own
+ * @param {boolean} table
+ * @returns {boolean|null}
+ */
+export const answerAfter = (own, table) => {
+  if (own === null) return !table;
+  return own === table ? null : table;
+};
 
 /** The rating a clue asks of an ability. */
 const rankOf = (/** @type {Clue} */ c) => Math.max(1, c.rank ?? 1);
@@ -212,7 +231,7 @@ export function gapsOf(clue, { all, names, placed, heroes }) {
  * @param {Found} found
  * @param {string[]} given the ids given before
  */
-export const freeLeads = (clues, found, given) => clues.filter((c) => allLead(c) && !c.meant?.length && !c.note && c.text.trim() && !(c.id in found) && !given.includes(c.id));
+export const freeLeads = (clues, found, given) => clues.filter((c) => allLead(c) && !c.meant?.length && c.showFound !== false && !c.note && c.text.trim() && !(c.id in found) && !given.includes(c.id));
 
 /**
  * What a hero's look with one ability or Allegiance finds: clues to give, and
@@ -268,16 +287,13 @@ export function finders(clue, heroes, names) {
 /**
  * How many of an adventure's clues each hero has found, by the hero's id.
  * @param {Iterable<Clue>} clues
- * @param {Found} found
+ * @param {(clue: Clue) => string[]} findersOf the heroes who found a clue, by id
  * @returns {Record<string, number>}
  */
-export function foundBy(clues, found) {
+export function foundBy(clues, findersOf) {
   /** @type {Record<string, number>} */
   const count = {};
-  for (const { id } of clues) {
-    const by = found[id]?.by;
-    if (by) count[by] = (count[by] ?? 0) + 1;
-  }
+  for (const by of [...clues].flatMap(findersOf)) count[by] = (count[by] ?? 0) + 1;
   return count;
 }
 

@@ -30,12 +30,13 @@ test("an article's foe and hero are written once, and one that changed is not re
         return { kept: keeper.kept.length, missed: results.filter((/** @type {any} */ r) => r.name === "Example").length };
       };
       const ours = () => /** @type {any} */ (game).actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === `web-${id}`);
-      const look = () => {
+      const look = async () => {
+        // a ready-made hero waits in the compendium
+        const [hero, ...more] = await /** @type {any} */ (game).packs.get(`world.sots-web-${id}-heroes`).getDocuments();
         const foe = ours().find((/** @type {any} */ a) => a.type === "npc");
-        const hero = ours().find((/** @type {any} */ a) => a.type === "pc");
         const own = hero.items.filter((/** @type {any} */ i) => i.getFlag("sots-extras", "imported") === "ancestry");
         return {
-          actors: ours().length,
+          actors: [ours().length, 1 + more.length],
           foe: [foe.name, foe.system.stats.hitThreshold, foe.system.resources.health.max],
           hero: hero.name,
           charm: hero.items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "charm").system.rating,
@@ -47,12 +48,12 @@ test("an article's foe and hero are written once, and one that changed is not re
       const changed = await bring(blocks.slice(1));
       const none = ours().length;
       const first = await bring(blocks);
-      const made = look();
+      const made = await look();
       await ours().find((/** @type {any} */ a) => a.type === "npc").update({ "system.stats.hitThreshold": 5 });
       const second = await bring(blocks);
-      return { changed, none, first, made, second, after: look() };
+      return { changed, none, first, made, second, after: await look() };
     }, SITE);
-    const made = { actors: 2, foe: ["Example Guard", 4, 9], hero: "Example Hero", charm: 2, ancestry: [["Ancestry (Reedfolk)", 3]], origin: "ancestry", gear: 1 };
+    const made = { actors: [1, 1], foe: ["Example Guard", 4, 9], hero: "Example Hero", charm: 2, ancestry: [["Ancestry (Reedfolk)", 3]], origin: "ancestry", gear: 1 };
     expect(got).toEqual({
       changed: { kept: 0, missed: 0 },
       none: 0,

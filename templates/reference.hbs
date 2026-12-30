@@ -17,7 +17,7 @@
 <section><h3>{{title}}</h3><ul>{{#each says}}<li>{{this}}</li>{{/each}}</ul></section>
 {{/each}}
 {{else}}
-<p>{{#if none}}{{none}}{{else}}{{localize "SOTS-EXTRAS.Reference.Empty" page=page}}{{/if}}</p>
+<p>{{none}}</p>
 {{/if}}
 {{#if (or rows bands parts)}}{{#if page}}<p class="sots-reference-page">{{page}}</p>{{/if}}{{/if}}
 </div>

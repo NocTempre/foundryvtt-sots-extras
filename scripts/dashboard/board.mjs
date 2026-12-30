@@ -9,23 +9,21 @@ import { boardHead } from "../sheet/board-parts.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { seatName } from "../adventure/scene-names.mjs";
+import { CLUE, keyOf } from "../adventure/clue.mjs";
+import { allKept, copiesOf, heldClues, isKept } from "../adventure/copies.mjs";
+import { beatsOf } from "../adventure/beats.mjs";
 import { onRelay, relay } from "../relay.mjs";
-import { MOST, SIZE, changed, layout, standing, threadsOf } from "./board-math.mjs";
+import { MOST, SIZE, changed, keepsFound, layout, standing, threadsOf } from "./board-math.mjs";
 import { route } from "./route-math.mjs";
+import { BOARD, boards } from "./table-record.mjs";
 import { esc, words, startOf } from "../text.mjs";
 
 /** @typedef {import("./board-math.mjs").Board} Board */
 
-/** The world setting: the adventure the table runs, and each adventure's board by its journal's id. */
-export const BOARD = "board";
-
 const b = words("Board");
 
-/** @returns {{run?: string, boards?: Record<string, Board>}} */
-const stored = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, BOARD) ?? {};
-
 /** @returns {Board} the running adventure's board */
-export const boardNow = () => stored().boards?.[String(stored().run)] ?? {};
+export const boardNow = () => boards().boards?.[String(boards().run)] ?? {};
 
 /** The changes wait for one another here. */
 const DESK = {};
@@ -37,15 +35,15 @@ const DESK = {};
  */
 const change = (make, run) => inTurn(DESK, async () => {
   if (!game.user?.isGM) return;
-  const was = stored();
+  const was = boards();
   const at = run ?? was.run;
   const next = at && make(was.boards?.[at] ?? {});
   if (!at || !next) return;
   // an adventure deleted from the world takes its board with it
-  const kept = Object.fromEntries(Object.entries(was.boards ?? {}).filter(([id]) => game.journal?.has(id)));
-  const boards = { ...kept, [at]: next };
-  if (at === was.run && JSON.stringify(boards) === JSON.stringify(was.boards)) return;
-  await /** @type {any} */ (game.settings).set(MODULE_ID, BOARD, { run: at, boards });
+  const own = Object.fromEntries(Object.entries(was.boards ?? {}).filter(([id]) => game.journal?.has(id)));
+  const all = { ...own, [at]: next };
+  if (at === was.run && JSON.stringify(all) === JSON.stringify(was.boards)) return;
+  await /** @type {any} */ (game.settings).set(MODULE_ID, BOARD, { run: at, boards: all });
 });
 
 /**
@@ -58,11 +56,29 @@ export async function publish(run, { cards, links }) {
 }
 
 /**
- * Turns one of the GM's two switches: whether found clues go on the board, and whether the GM's links are drawn.
+ * Turns one of the GM's switches: whether found clues go on the board, whether the GM's links are drawn, and whether a finder keeps a new clue until it is shown.
  * What is switched off leaves the players' seats at once; the GM's next redraw puts back what is switched on.
- * @param {"give"|"auto"} field
+ * @param {"give"|"auto"|"keep"} field
  */
-export const flip = (field) => change((was) => (field === "give" ? { ...was, give: was.give === false, cards: [], links: [] } : { ...was, auto: !was.auto, links: [] }));
+export const flip = (field) => change((was) => {
+  if (field === "keep") return { ...was, keep: !was.keep };
+  return field === "give" ? { ...was, give: was.give === false, cards: [], links: [] } : { ...was, auto: !was.auto, links: [] };
+});
+
+/** What the players wrote on an adventure's board: their cards, their threads and the table's notes. */
+export function writtenOn(/** @type {string} */ run) {
+  const { notes = {}, threads = {}, table = "" } = boards().boards?.[run] ?? {};
+  return Object.keys(notes).length + Object.keys(threads).length + Number(Boolean(table));
+}
+
+/** Takes what the players wrote off an adventure's board, whichever adventure is up. */
+export const wipe = (/** @type {string} */ run) => inTurn(DESK, async () => {
+  const was = boards();
+  const board = was.boards?.[run];
+  if (!game.user?.isGM || !board) return;
+  const { notes, threads, table, ...rest } = board;
+  await /** @type {any} */ (game.settings).set(MODULE_ID, BOARD, { ...was, boards: { ...was.boards, [run]: rest } });
+});
 
 /** @param {import("./board-math.mjs").Change} what a change this seat asks for */
 export const ask = (what) => relay("board", what);
@@ -82,11 +98,47 @@ export async function mayErase(/** @type {string} */ id) {
   return Boolean(await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title }, content: `${boardHead({ name: title, color: paletteColor("clue"), icon: paletteIcon("clue") })}<p>${esc(b("EraseSure", { name: note.by, text: short(note.text) || b("Empty") }))}</p>`, rejectClose: false })));
 }
 
+/** Where each Scene of the running adventure stands in it. */
+const scenesNow = () => (game.scenes?.contents ?? []).map((/** @type {any} */ doc) => ({ doc, a: doc.getFlag(MODULE_ID, "adventure") })).filter(({ a }) => a?.journal === boards().run);
+
 /** The Scene of the running adventure with a number. */
-const sceneAt = (/** @type {number} */ n) => (game.scenes?.contents ?? []).find((/** @type {any} */ x) => {
-  const a = x.getFlag(MODULE_ID, "adventure");
-  return a?.journal === stored().run && Number(a.n) === n;
-});
+const sceneAt = (/** @type {number} */ n) => scenesNow().find(({ a }) => Number(a.n) === n)?.doc;
+
+/**
+ * The clues kept back that this seat sees: every one for the GM, for a player those of the heroes they own.
+ * They are read from the heroes' own copies, so that no setting tells of them.
+ * @returns {import("./board-math.mjs").Kept[]}
+ */
+function keptHere() {
+  const scenes = scenesNow().map(({ a }) => ({ n: Number(a.n), book: String(a.book), keys: new Set(beatsOf(a).flatMap((x) => x.clues)) }));
+  return [...heldClues()].flatMap(([uuid, copies]) => {
+    const [copy] = copies;
+    if (!uuid || !copies.every(isKept) || !copies.some((i) => i.parent.isOwner)) return [];
+    const { book, key, text, lead } = copy.system;
+    const id = String(key || uuid.split(".").at(-1));
+    const at = scenes.find((x) => x.book === book && x.keys.has(id));
+    return at ? [{ id, scene: at.n, text: String(text).trim() || String(lead), by: copies.map((i) => i.parent.name).join(", ") }] : [];
+  });
+}
+
+/**
+ * Shows the whole table a clue that is kept back, for the GM or a player of a hero who holds it, and says so in chat.
+ * @param {string} id the clue's id on the board
+ * @param {any} user who asks
+ */
+async function show(id, user) {
+  const books = new Set(scenesNow().map(({ a }) => String(a.book)));
+  const world = game.items?.find((/** @type {any} */ i) => i.type === CLUE && books.has(i.system.book) && keyOf(i) === id);
+  const copies = copiesOf(world);
+  if (!copies.length || !allKept(copies, []) || !(user.isGM || copies.some((i) => i.parent.testUserPermission(user, "OWNER")))) return;
+  const { showClue } = await import("../adventure/found.mjs");
+  await showClue(copies);
+  const { text, lead } = copies[0].system;
+  await foundry.documents.ChatMessage.create(/** @type {any} */ ({ content: `<div class="sots-extras sots-look"><p>${esc(b("Shown", { name: copies.map((i) => i.parent.name).join(", ") }))}</p><ul><li>${esc(String(text).trim() || String(lead))}</li></ul></div>` }));
+}
+
+/** Who sees a clue kept back, as this seat reads it. */
+const keptBy = (/** @type {string} */ names) => (game.user?.isGM || names !== game.user?.character?.name ? b("OnlyThey", { name: names }) : b("OnlyMe"));
 
 /** The last drawing: threads are laid again only when a card or a thread moved. */
 let last = { key: "", paths: /** @type {ReturnType<typeof route>} */ ([]) };
@@ -97,7 +149,7 @@ let last = { key: "", paths: /** @type {ReturnType<typeof route>} */ ([]) };
  */
 export function boardView({ tie, thread }) {
   const board = boardNow();
-  const cards = standing(board);
+  const cards = standing(board, keptHere());
   const { w, h, bands, boxes } = layout(cards);
   const threads = threadsOf(board);
   const place = new Map(cards.map((c, i) => [c.id, i]));
@@ -121,6 +173,7 @@ export function boardView({ tie, thread }) {
     cards: cards.map((c, i) => {
       const footOf = () => {
         if (c.kind === "note") return b("NoteBy", { name: c.by });
+        if (c.kind === "kept") return keptBy(c.by);
         if (c.kind === "lead") return b("Open");
         return c.by ? b("FoundBy", { name: c.by }) : "";
       };
@@ -128,7 +181,9 @@ export function boardView({ tie, thread }) {
         ...c,
         ...boxes[i],
         written: c.kind === "note",
+        kept: c.kind === "kept",
         foot: footOf(),
+        hint: c.loose ? `${footOf()}. ${b("TieLater")}` : footOf(),
         armed: c.id === armed,
         pin: b("Pin", { name: named.get(c.id) }),
       });
@@ -139,6 +194,7 @@ export function boardView({ tie, thread }) {
     most: MOST,
     give: board.give !== false,
     auto: Boolean(board.auto),
+    keep: keepsFound(board),
   };
 }
 
@@ -146,9 +202,16 @@ export function registerBoard(/** @type {() => void} */ rerender) {
   Hooks.once("init", () => {
     game.settings?.register(MODULE_ID, BOARD, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: rerender }));
   });
+  // a hero's copy given, shown or taken changes what a seat sees
+  for (const hook of ["createItem", "updateItem", "deleteItem"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ item) => {
+      if (item.type === CLUE && item.parent) rerender();
+    });
+  }
   onRelay("board", (/** @type {any} */ what, /** @type {string} */ userId) => {
     const user = /** @type {any} */ (game.users?.get(userId));
     if (!user) return undefined;
+    if (what?.do === "show") return inTurn(DESK, () => show(String(what.id), user));
     if (what?.do === "write" && !sceneAt(what.scene)) return undefined;
     return change((was) => changed(was, what, { id: foundry.utils.randomID(), by: writerOf(user) }));
   });

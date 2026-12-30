@@ -12,10 +12,12 @@
 import { CUSTOM, OFF } from "../pick-math.mjs";
 import { getTable, TABLES } from "../rules/table-store.mjs";
 import { change } from "../rules/undo.mjs";
-import { OPTION_HOOK, optionOn } from "../rules/options.mjs";
+import { OPTION_HOOK, optionOn } from "../rules/option-on.mjs";
 import { pickedTracks } from "../rules/sorcery-track.mjs";
 import { advanced, buildOf, sorceryRanks, sphereRanks, countsOf, factsOf, occupation, professionOf, sorceryOf, started, typeProfession } from "./hero-build.mjs";
-import { copyHero, readyHeroes } from "./hero-copy.mjs";
+import { copyHero } from "./hero-copy.mjs";
+import { abilityTip, boxTip, customTip, fixedTip, itemTip, lineTip, numbersTip, originTip, pageTip, plain, rowTip } from "./hero-tips.mjs";
+import { readyHeroes } from "./ready-heroes.mjs";
 import { fieldsOf, resetOf, resetStep, writeField } from "./hero-fields.mjs";
 import { noteStart } from "./hero-start.mjs";
 import { checkStep, stepsOf } from "./hero-steps.mjs";
@@ -42,7 +44,7 @@ import { partsOf, RedrawsParts } from "./parts.mjs";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** The table it walks, and so the reference it is. */
-export const WALK = "heroSteps";
+const WALK = "heroSteps";
 const ID = `${MODULE_ID}-reference-${WALK}`;
 const HERE = "sots-walk-here";
 /** The hero not made yet, among those to pick. */
@@ -57,7 +59,7 @@ const BOXES = /** @type {Record<string, {tab?: string, at: string}>} */ ({
   profession: { tab: "hero", at: ".sots-cell:has(> .sots-origin)" },
   character: { tab: "hero", at: '.sots-cell:has(> [name$="sheet.adjectives"]), .sots-best' },
   investigative: { tab: "abilities", at: '[data-application-part="investigative"] .sots-group' },
-  allegiances: { tab: "general", at: ".sots-allegiances" },
+  allegiances: { tab: "abilities", at: ".sots-allegiances" },
   general: { tab: "general", at: '[data-application-part="general"] .sots-box' },
   tracks: { at: ".sots-trackbox" },
   thresholds: { at: '.sots-statbox input[name$="Threshold"]' },
@@ -81,27 +83,30 @@ const walk = () => /** @type {HeroWalk|undefined} */ (foundry.applications.insta
  * The world's own items and the imported ones that something keeps.
  * @param {RegExp} packs the compendiums to look in
  * @param {(item: any) => boolean} keep
- * @returns {Promise<{name: string, uuid: string}[]>}
+ * @returns {Promise<{name: string, uuid: string, tip: string}[]>}
  */
 async function itemsOf(packs, keep) {
-  const lists = await Promise.all(/** @type {any[]} */ (game.packs?.contents ?? []).filter((p) => packs.test(p.collection) && p.visible).map(async (p) => [...(await p.getIndex({ fields: ["system.kind", "system.categoryId"] }))].filter(keep).map((e) => ({ name: String(e.name), uuid: String(p.getUuid(e._id)) }))));
-  const own = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.visible && keep(i)).map((i) => ({ name: String(i.name), uuid: String(i.uuid) }));
+  const lists = await Promise.all(/** @type {any[]} */ (game.packs?.contents ?? []).filter((p) => packs.test(p.collection) && p.visible).map(async (p) => [...(await p.getIndex({ fields: ["system.kind", "system.categoryId", "system.notes"] }))].filter(keep).map((e) => ({ name: String(e.name), uuid: String(p.getUuid(e._id)), tip: itemTip(e) }))));
+  const own = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.visible && keep(i)).map((i) => ({ name: String(i.name), uuid: String(i.uuid), tip: itemTip(i) }));
   return [...lists.flat(), ...own].sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
 }
 const spheres = () => itemsOf(/^world\.sots-.+-equipment$/u, (i) => i.type === "equipment" && i.system?.categoryId === "sphere");
 
 /**
  * A pick list: nothing first, what the world has, and Custom last with a name of its own.
- * @param {{name: string, label: string, list: {name: string, uuid: string, group?: string}[], uuid?: string, own?: string, rating?: number|null}} pick group: the heading it stands under
+ * @param {{name: string, label: string, tip: string, list: {name: string, uuid: string, tip: string, group?: string}[], uuid?: string, own?: string, rating?: number|null}} pick tip: what is picked here; group: the heading a choice stands under
  */
-function picks({ name, label, list, uuid = "", own = "", rating = null }) {
+function picks({ name, label, tip, list, uuid = "", own = "", rating = null }) {
   // a table's value goes by its name, an item by its uuid
   const at = uuid || own;
   const typed = own ? CUSTOM : OFF;
   const now = at && list.some((x) => x.uuid === at) ? at : typed;
-  const options = [{ id: OFF, name: t("None"), group: "" }, ...list.map((x) => ({ id: x.uuid, name: x.name, group: x.group ?? "" })), { id: CUSTOM, name: t("Custom"), group: "" }].map((o) => ({ ...o, on: o.id === now }));
-  return { name, label, rating, own, options, runs: runsOf(options) };
+  const options = [{ id: OFF, name: t("None"), group: "", tip }, ...list.map((x) => ({ id: x.uuid, name: x.name, group: x.group ?? "", tip: x.tip })), { id: CUSTOM, name: t("Custom"), group: "", tip: customTip() }].map((o) => ({ ...o, on: o.id === now }));
+  return { name, label, tip, now: now === CUSTOM ? tip : tipNow(options, tip), rating, own, options, runs: runsOf(options) };
 }
+
+/** What a list says while it is shut: what the choice picked says of itself, else what is picked there. */
+const tipNow = (/** @type {{on: boolean, tip?: string}[]} */ options, /** @type {string} */ tip) => options.find((o) => o.on)?.tip || tip;
 
 /**
  * Options in runs, each under its own heading, as a select shows them.
@@ -119,7 +124,7 @@ function runsOf(options) {
 }
 
 /** A rules table's names to pick from. */
-const namesOf = (/** @type {string} */ table) => getTable(table).map((r) => String(r.name ?? "").trim()).filter(Boolean).map((name) => ({ name, uuid: name }));
+const namesOf = (/** @type {string} */ table) => getTable(table).map((r) => ({ name: String(r.name ?? "").trim(), tip: rowTip(table, r) })).filter((r) => r.name).map((r) => ({ ...r, uuid: r.name }));
 
 /** @typedef {NonNullable<import("./hero-steps.mjs").Checked["lines"]>[number]} Line */
 
@@ -138,7 +143,7 @@ function lineShown(l, build) {
     l.both ? built("Both") : "",
     l.key === "investigative" && build ? t(build.bonus ? "PlayersBonus" : "Players", { n: build.players, bonus: build.bonus }) : "",
   ];
-  return { ...l, label: built(l.key), over: Boolean(l.both) || Boolean(l.top) || (l.have > l.of && l.key !== "gear"), says: says.filter(Boolean).join(" ") };
+  return { ...l, label: built(l.key), tip: lineTip(l.key), over: Boolean(l.both) || Boolean(l.top) || (l.have > l.of && l.key !== "gear"), says: says.filter(Boolean).join(" ") };
 }
 
 /** @typedef {ReturnType<typeof lineShown>} LineShown */
@@ -150,25 +155,27 @@ function lineShown(l, build) {
 async function professionStep(hero) {
   const origin = originOf(hero);
   // an Ancestry stands in its place, picked in the step before
-  if (origin?.system.kind === "ancestry") return { note: t("InPlace", { name: String(origin.name) }), gives: givenBy(origin.system) };
+  if (origin?.system.kind === "ancestry") return { note: t("InPlace", { name: String(origin.name) }), gives: givenBy(hero, origin.system) };
   const list = await originChoices("profession");
   const source = String(origin?.getFlag(MODULE_ID, "source") ?? "");
   const uuid = list.find((x) => x.stands === source)?.uuid ?? source;
-  return { picks: [picks({ name: "profession", label: t("Pick.profession"), list, uuid, own: String(origin?.name ?? "") || professionOf(hero) })], gives: origin ? givenBy(origin.system) : [] };
+  return { picks: [picks({ name: "profession", label: t("Pick.profession"), tip: boxTip("profession"), list, uuid, own: String(origin?.name ?? "") || professionOf(hero) })], gives: origin ? givenBy(hero, origin.system) : [] };
 }
 
 /**
- * The Investigative step, with a row for each language its ranks bring.
+ * The Investigative step, and under it the languages its ranks bring: those the hero has, then a blank line while there may be more.
  * @param {any} hero
  * @param {LineShown[]} lines
  */
 function investigativeStep(hero, lines) {
   const { languages: { have, of }, short } = countsOf(hero);
-  const tiers = buildOf(hero)?.tiers ?? [];
+  const tiers = (buildOf(hero)?.tiers ?? []).map((r) => ({ ...r, tip: numbersTip("heroTiers", r, ["tracks", "trackMin", "general", "fewer", "more", "enemies", "newEnemies"]) }));
   const list = namesOf("languages");
-  const row = (/** @type {string} */ id, own = "") => picks({ name: `language.${id}`, label: t("Pick.language"), list, own });
+  // their count heads them
+  const line = lines.find((l) => l.key === "languages");
+  const row = (/** @type {string} */ id, own = "") => picks({ name: `language.${id}`, label: t("Pick.language"), tip: boxTip("language"), list, own });
   const known = read("languages", sheetOf(hero).languages).map((l) => ({ ...row(l.id, l.name), short: mayHold(short, l.id) ?? "" }));
-  return { lines, fields: fieldsOf(hero, "investigative", lines), tiers: tiers.length ? tiers : null, after: [...known, ...(of !== null && have < of ? [row("new")] : [])] };
+  return { lines: lines.filter((l) => l !== line), fields: fieldsOf(hero, "investigative", lines), tiers: tiers.length ? { rows: tiers, tip: boxTip("tier"), now: tiers.find((r) => r.picked)?.tip ?? boxTip("tier") } : null, after: { line, title: t("Languages"), tip: boxTip("language"), picks: [...known, ...(of === null || have < of ? [row("new")] : [])] } };
 }
 
 /**
@@ -178,8 +185,8 @@ function investigativeStep(hero, lines) {
  */
 function allegiancesStep(hero, lines) {
   const sheet = sheetOf(hero);
-  const list = factionsFor(sheet.land);
-  const row = (/** @type {string} */ id, /** @type {string} */ side, /** @type {any} */ a) => picks({ name: `allegiance.${id}`, label: t(`Pick.${side}`), list, uuid: a?.uuid, own: a?.name, rating: a ? a.rating : null });
+  const list = factionsFor(sheet.land).map((f) => ({ ...f, tip: pageTip(f.uuid) }));
+  const row = (/** @type {string} */ id, /** @type {string} */ side, /** @type {any} */ a) => picks({ name: `allegiance.${id}`, label: t(`Pick.${side}`), tip: boxTip("allegiance"), list, uuid: a?.uuid, own: a?.name, rating: a ? a.rating : null });
   const had = read("allegiances", sheet.allegiances).map((a) => row(a.id, a.side, a));
   const spare = (buildOf(hero)?.lines ?? []).some((l) => l.key === "investigative" && l.have < l.of);
   const blank = lines.filter((l) => l.have < l.of || (l.key === "allies" && spare)).map((l) => (l.key === "allies" ? "for" : "against")).map((side) => row(`new.${side}`, side, null));
@@ -199,11 +206,11 @@ async function sorceryStep(hero, lines) {
   const needs = !ranks && factsOf(hero).sorcery.cast ? t("NeedsCorruption") : "";
   if (!sphereRanks(hero) && !has.length) return { note: needs || t("NoCorruption") };
   const list = await spheres();
-  const row = (/** @type {any} */ s, /** @type {number} */ i) => picks({ name: `sphere.${s?.id ?? `new${i}`}`, label: t("Pick.sphere"), list, uuid: s?.uuid, own: s?.name });
+  const row = (/** @type {any} */ s, /** @type {number} */ i) => picks({ name: `sphere.${s?.id ?? `new${i}`}`, label: t("Pick.sphere"), tip: boxTip("sphere"), list, uuid: s?.uuid, own: s?.name });
   const sorcery = sorceryOf(hero);
   const picked = sorcery ? pickedTracks(sorcery) : [];
-  const hurts = sorcery && { name: "hurts", label: t("Pick.hurts"), options: [{ id: OFF, name: t("None"), on: picked.length !== 1 }, ...TRACKS.map(({ key, name }) => ({ id: key, name, on: picked.length === 1 && picked[0] === key }))] };
-  const learned = ranks || sheet.learned ? [picks({ name: "learned", label: t("Pick.learned"), list: namesOf("sorcerySources"), own: String(sheet.learned ?? "") })] : [];
+  const hurts = sorcery && { name: "hurts", label: t("Pick.hurts"), tip: boxTip("hurts"), now: boxTip("hurts"), options: [{ id: OFF, name: t("None"), tip: boxTip("hurts"), on: picked.length !== 1 }, ...TRACKS.map(({ key, name }) => ({ id: key, name, tip: abilityTip(hero.items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === key)), on: picked.length === 1 && picked[0] === key }))] };
+  const learned = ranks || sheet.learned ? [picks({ name: "learned", label: t("Pick.learned"), tip: boxTip("learned"), list: namesOf("sorcerySources"), own: String(sheet.learned ?? "") })] : [];
   const blank = Array.from({ length: Math.max(0, Number(countsOf(hero).spheres.of) - has.length) }, (_, i) => row(null, i));
   return { lines, note: needs, picks: [...(hurts && ranks ? [hurts] : []), ...learned, ...has.map(row), ...blank] };
 }
@@ -364,7 +371,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     if (inside) return { ...(await inside(hero, lines)), design: check === "profession" && this.#editing && this.#designs() ? check : "" };
     const fields = fieldsOf(hero, check, lines);
     if (check === "heroName") return { face: String(hero.img), fields };
-    return FILLED.includes(check) ? { fields, fill: (stands?.fill ?? []).map((f) => ({ label: t(`Fixed.${f.key}`), now: f.now, book: f.book })) } : { lines, fields };
+    return FILLED.includes(check) ? { fields, fill: (stands?.fill ?? []).map((f) => ({ label: t(`Fixed.${f.key}`), tip: fixedTip(f.key), now: f.now, book: f.book })) } : { lines, fields };
   }
 
   /** Where the book prints it: its page links go to that book. */
@@ -404,19 +411,19 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     const list = await originChoices("ancestry", Boolean(game.user?.isGM));
     const source = String(now?.getFlag(MODULE_ID, "source") ?? "");
     // the hero keeps one that is not to be picked any more
-    const gone = now && !list.some((x) => x.uuid === source) ? [{ uuid: source || String(now.uuid), name: String(now.name), group: "" }] : [];
-    const options = [{ uuid: OFF, name: t("Human"), group: "" }, ...gone, ...list].map((x) => ({ id: x.uuid, name: x.name, group: x.group, on: now ? x.uuid === (source || String(now.uuid)) : x.uuid === OFF }));
-    return { runs: runsOf(options), locked: this.#heldAncestry(), forced: this.#forced, off: OFF, gives: now ? givenBy(now.system) : [], design: this.#editing && this.#designs() };
+    const gone = now && !list.some((x) => x.uuid === source) ? [{ uuid: source || String(now.uuid), name: String(now.name), group: "", tip: originTip(now.system) }] : [];
+    const options = [{ uuid: OFF, name: t("Human"), group: "", tip: boxTip("ancestry") }, ...gone, ...list].map((x) => ({ id: x.uuid, name: x.name, group: x.group, tip: x.tip, on: now ? x.uuid === (source || String(now.uuid)) : x.uuid === OFF }));
+    return { runs: runsOf(options), tip: boxTip("ancestry"), now: tipNow(options, boxTip("ancestry")), locked: this.#heldAncestry(), forced: this.#forced, off: OFF, gives: now ? givenBy(hero, now.system) : [], design: this.#editing && this.#designs() };
   }
 
   /** The step before the first: the hero's Ancestry, and the ways to start, the one picked open on what there is to start from. */
   async #zero() {
     const { hero } = this;
     const at = this.#at;
-    /** @type {Record<string, {id: string, name: string, told: string}[]>} */
+    /** @type {Record<string, {id: string, name: string, told: string, tip: string}[]>} */
     const from = hero ? {
-      pregen: readyHeroes().filter((a) => a.id !== hero.id).map((a) => ({ id: String(a.id), name: String(a.name), told: toldOf(a) })),
-      template: templates().map((r) => ({ id: String(r.name), name: String(r.name), told: String(r.told ?? "") })),
+      pregen: (at === 0 ? await readyHeroes() : []).filter((a) => a.uuid !== hero.uuid).map((a) => ({ id: String(a.uuid), name: String(a.name), told: toldOf(a), tip: plain(toldOf(a)) })),
+      template: templates().map((r) => ({ id: String(r.name), name: String(r.name), told: String(r.told ?? ""), tip: plain(r.told) + numbersTip("heroTemplates", r, ["tracks", "allies", "abilities"]) })),
     } : {};
     const ways = Object.keys(from).filter((w) => from[w].length);
     const way = ways.includes(this.#way) ? this.#way : "on";
@@ -426,7 +433,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
       done: at > 0 || Boolean(this.#copied),
       copied: this.#copied && t("Copied", { name: this.#copied }),
       ancestry: hero && at === 0 ? await this.#ancestry() : null,
-      ways: ["on", ...ways].map((w, i) => ({ way: w, quick: i === 1, on: w === way, label: t(`Way.${w}`), hint: t(`WayHint.${w}`), list: w === "on" ? "" : t(`WayList.${w}`), rows: w === way ? rows : [] })),
+      ways: ["on", ...ways].map((w, i) => ({ way: w, quick: i === 1, on: w === way, label: t(`Way.${w}`), hint: t(`WayHint.${w}`), tip: w === "template" ? boxTip("template") : "", list: w === "on" ? "" : t(`WayList.${w}`), rows: w === way ? rows : [] })),
       none: !ways.length,
       does: at || way === "on" ? "" : t(`WayDoes.${way}`),
       picked: rows.some((r) => r.on),
@@ -442,7 +449,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     const at = this.#at;
     const inside = /** @type {any} */ (at ? await this.#inside(steps[at - 1]) : {});
     // Custom still waiting for its name stays picked, whatever else redraws the walk
-    for (const pick of [...(inside.picks ?? []), ...(inside.after ?? [])]) if (pick.name === this.#custom) for (const o of pick.options) o.on = o.id === CUSTOM;
+    for (const pick of [...(inside.picks ?? []), ...(inside.after?.picks ?? [])]) if (pick.name === this.#custom) for (const o of pick.options) o.on = o.id === CUSTOM;
     const step = at ? steps.at(at - 1) : undefined;
     const last = at > 0 && at === steps.length;
     const missing = last ? this.#missing() : [];
@@ -628,7 +635,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
       if (await startFrom(hero, this.#start)) await this.#go(this.#open());
       return;
     }
-    const from = game.actors?.get(this.#start);
+    const from = /** @type {any} */ (await foundry.utils.fromUuid(this.#start));
     if (!from || !(await copyHero(hero, from))) return;
     this.#copied = from.name;
     await this.render();
@@ -770,6 +777,12 @@ export function registerHeroWalk() {
     Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ item) => {
       // the hero's own, or an origin to pick
       if (walk()?.on && (item.parent ? item.parent.id === walk()?.hero?.id : isOrigin(item))) void walk()?.render();
+    });
+  }
+  // a hover reads the page its ability, faction or origin links to
+  for (const hook of ["createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage"]) {
+    Hooks.on(/** @type {any} */ (hook), () => {
+      if (walk()?.on) void walk()?.render();
     });
   }
   Hooks.on(/** @type {any} */ (OPTION_HOOK), () => {

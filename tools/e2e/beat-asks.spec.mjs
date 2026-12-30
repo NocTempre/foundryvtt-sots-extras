@@ -36,8 +36,8 @@ const WANT = [
   { ...PLAIN, kind: "points", keys: ["charm"], need: 2, most: 1, orCount: 3, orKey: "preparedness" },
   { ...PLAIN, name: "Made-up hush", kind: "each", keys: ["athletics"], difficulty: 40, track: "morale", leaves: "Made-up dread" },
   { ...PLAIN, name: "Made-up dream", kind: "buy", keys: ["charm"], leaves: "Made-up insight", against: FOE },
-  { ...PLAIN, kind: "chase", keys: [], chase: { rules: [...USUAL, ruled("fail", "all"), ruled("beat", "b", { n: 3 })], people: [stands("party", "b")] } },
-  { ...PLAIN, name: "Made-up flight", kind: "chase", keys: [], chase: { rules: [...USUAL, ruled("lead", "a", { n: 12 }), ruled("pool", "b"), ruled("foe", "b", { n: 1 }), ruled("back", "a", { n: 8, tests: 6, times: 1 })], people: [stands("party", "b"), stands(FOE, "a", { skull: true })] } },
+  { ...PLAIN, kind: "chase", keys: [], chase: { one: false, rules: [...USUAL, ruled("fail", "all"), ruled("beat", "b", { n: 3 })], people: [stands("party", "b")] } },
+  { ...PLAIN, name: "Made-up flight", kind: "chase", keys: [], chase: { one: false, rules: [...USUAL, ruled("lead", "a", { n: 12 }), ruled("pool", "b"), ruled("foe", "b", { n: 1 }), ruled("back", "a", { n: 8, tests: 6, times: 1 })], people: [stands("party", "b"), stands(FOE, "a", { skull: true })] } },
 ];
 test("a beat asks the heroes for tests and points, and one of two endings happens", { tag: ["@pbos.69.18", "@pbos.84.3", "@pbos.84.23", "@pbos.107.41", "@pbos.109.6", "@pbos.110.20", "@pbos.144.13", "@pbos.159.16", "@pbos.169.25", "@pbos.56.16", "@pbos.159.29", "@antagonist.chase-on-beat.1", "@antagonist.chase-on-beat.13", "@antagonist.chase-on-beat.19"] }, async ({ gm, player }) => {
   test.setTimeout(240_000);

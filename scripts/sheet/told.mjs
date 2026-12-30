@@ -14,6 +14,7 @@ import { addButton, onCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { closestTo, mayHold } from "../find.mjs";
+import { ask } from "./ask.mjs";
 
 const t = words("Told");
 
@@ -39,9 +40,6 @@ export const toldField = ({ hint = t("Hint"), limit } = {}) => `${limit ? limitL
 
 /** What was typed there; empty for nothing. */
 export const toldOf = (/** @type {Record<string, any>|null} */ got) => String(got?.told ?? "").trim();
-
-/** The line of a chat card that says it, with the page the ability is on. */
-export const toldHtml = (/** @type {string} */ told, page = "") => (told ? `<p class="sots-told">${esc(told)}${page ? ` <small>${esc(page)}</small>` : ""}</p>` : "");
 
 /**
  * The page an ability is described on, as page-links.mjs reads one; empty where the list of abilities has none.
@@ -106,7 +104,6 @@ async function answer(/** @type {any} */ data, /** @type {string} */ userId) {
   const user = game.users?.get(userId);
   const whole = (/** @type {unknown} */ v) => (v === null || v === undefined || v === "" ? null : int(v));
   const [low, high] = [whole(data?.low), whole(data?.high)];
-  const { ask } = await import("./rolls.mjs");
   const who = (user?.character?.name ?? user?.name ?? "");
   const got = await ask(
     t("AskTitle", { name: who }),
@@ -116,19 +113,6 @@ async function answer(/** @type {any} */ data, /** @type {string} */ userId) {
     { cls: "sots-gm-asked" },
   );
   return got?.n ? Math.max(0, int(got.n)) : null;
-}
-
-/**
- * A blank on a card already posted, for its author; filled in, everyone reads it.
- * @param {any} message
- */
-export function toldBlank(message) {
-  const input = document.createElement("input");
-  Object.assign(input, { type: "text", placeholder: t("Hint"), ariaLabel: t("Does") });
-  input.addEventListener("change", () => {
-    if (input.value.trim()) void message.setFlag(MODULE_ID, "told.text", input.value.trim());
-  });
-  return input;
 }
 
 /** A Preparedness test that came off has a button on its card: what was at hand goes into the hero's Gear (core p. 38). */
@@ -144,7 +128,6 @@ function toGear(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
   const put = async () => {
     let name = String(message.getFlag(MODULE_ID, "told")?.text ?? "");
     if (!name) {
-      const { ask } = await import("./rolls.mjs");
       name = ((await ask(t("ToGear"), `${boardHead({ name: t("ToGear"), who: ability.parent.name })}<div class="form-group"><label>${esc(t("ToGearName"))}</label><input type="text" name="name" autofocus></div>`, t("ToGear")))?.name ?? "").trim();
     }
     if (!name) return;

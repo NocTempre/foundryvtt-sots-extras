@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import { expect, penOn, test, toTab } from "./fixtures.mjs";
-import { cluesTelling, importTicked, lookAt, runs } from "./lf.mjs";
+import { dragHeroes, cluesTelling, importTicked, lookAt, runs } from "./lf.mjs";
 
 const pdf = process.env.SOTS_PDF_LF;
 
@@ -99,6 +99,19 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       }
       await importTicked(app);
       await expect(app.locator(".sots-importer-out"), `round ${round}: every field found`).toHaveCount(0);
+      if (round === 1) {
+        // the ready-made heroes wait in a compendium only the GM sees, whole, and the GM drags them in
+        const stored = await gm.evaluate(async () => {
+          const pack = /** @type {any} */ (game).packs.get("world.sots-lf-heroes");
+          const docs = await pack.getDocuments();
+          return { world: /** @type {any} */ (game).actors.filter((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "lf").length, count: docs.length, players: pack.ownership.PLAYER, twice: docs.filter((/** @type {any} */ a) => {
+            const keys = a.items.map((/** @type {any} */ i) => i.getFlag("sots-extras", "key")).filter(Boolean);
+            return new Set(keys).size !== keys.length;
+          }).length, blank: docs.filter((/** @type {any} */ a) => !a.items.some((/** @type {any} */ i) => i.type === "generalAbility" && i.system.rating > 0 && i.system.pool === i.system.rating)).length };
+        });
+        expect(stored).toEqual({ world: 0, count: 6, players: "NONE", twice: 0, blank: 0 });
+        await dragHeroes(gm, "lf");
+      }
       if (round === 1) first = await held();
       else expect(await held(), "unchecked entries keep what the world had").toEqual(first);
       if (round === 2) {
@@ -191,8 +204,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     })).toBe(true);
     expect(await gm.evaluate(async () => Number((await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href)).rulesValues().readyPlayers))).toBeGreaterThan(1);
     for (const foe of foes) {
-      expect(foe.folder).toBe("Losing Face");
       if (foe.type !== "npc") continue;
+      expect(foe.folder).toBe("Losing Face");
       expect(foe.stats.every((/** @type {unknown} */ n) => Number.isInteger(n))).toBe(true);
       // every foe has a pool its specials cost, and Refresh tokens to give
       expect(foe.foe.pools?.[0]?.max).toBeGreaterThan(0);

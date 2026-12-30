@@ -10,8 +10,9 @@
  */
 import { HOUSE_ABILITIES } from "./option-items.mjs";
 import { payersOf, wealthRow } from "./wealth-test.mjs";
+import { FROM, OPTION_HOOK, optionOn } from "./option-on.mjs";
 import { change, paidMore } from "./undo.mjs";
-import { wealthLeft } from "./spending.mjs";
+import { wealthLeft } from "./wealth-ask.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey, limitRoles, storedRole } from "../sheet/abilities.mjs";
 import { withTerm } from "../sheet/best-thing.mjs";
@@ -21,29 +22,7 @@ import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { redrawCards } from "../chat.mjs";
 
-/** @typedef {"maneuverTest"|"pointsAfter"|"mooksGuard"|"noMelee"|"lowMagic"|"firearms"|"ancestries"|"sanctum"|"moreDice"|"ownProfessions"|"divineMagic"|"noSorcery"|"sightSpheres"|"dangerSense"|"otherTalents"|"bestReroll"|"raiseLowest"|"noBandTest"|"healSame"|"moreTokens"|"roadWealth"|"rareGoods"} Option */
-/** @typedef {{key: string, book: string, article?: string, options: Option[]}} From where rules come from: the book or the site an import is noted under, and the article there */
-
-/** Every optional rule, under the book or the online article that brings it. */
-export const FROM = /** @type {From[]} */ ([
-  { key: "core", book: "core", options: ["maneuverTest", "pointsAfter", "mooksGuard", "noMelee", "lowMagic", "firearms"] },
-  { key: "ancestries", book: "web-pelgrane", article: "article29", options: ["ancestries"] },
-  { key: "sanctum", book: "web-pelgrane", article: "article30", options: ["sanctum"] },
-  { key: "bigger", book: "web-pelgrane", article: "article32", options: ["moreDice"] },
-  { key: "fantasy", book: "web-pelgrane", article: "article31", options: ["ownProfessions", "divineMagic", "noSorcery", "sightSpheres", "dangerSense", "otherTalents", "bestReroll", "raiseLowest", "noBandTest", "healSame", "moreTokens", "roadWealth", "rareGoods"] },
-]);
-/**
- * The journal an article came in as.
- * @param {From} from
- */
-export const journalOf = ({ book, article }) => (article ? game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === `${book}.${article}`) : null);
-/** Called with a switch's key once it is turned, on every seat. */
-export const OPTION_HOOK = `${MODULE_ID}.option`;
-
 const t = words("Options");
-
-/** Whether the GM has turned an optional rule on. */
-export const optionOn = (/** @type {Option} */ key) => Boolean(game.settings?.get(MODULE_ID, /** @type {any} */ (key)));
 
 /**
  * What a hero may do with an ability under the optional rules; a foe keeps all of its own.
@@ -129,12 +108,12 @@ async function addPoints(message, ability) {
     ...(own ? await change(ability, { "system.pool": pool - own }) : []),
     ...(wealth ? await change(hero, { [`flags.${MODULE_ID}.sheet.wealth`]: wealthLeft(hero) - wealth }) : []),
   ];
-  // the card names what Wealth paid
+  // the card names what Wealth paid; a best thing in life may have changed the roll while this was asked
   const how = message.getFlag(MODULE_ID, "how");
   await message.update({
     [`flags.${MODULE_ID}.added`]: n,
     ...(row ? { [`flags.${MODULE_ID}.how`]: { ...how, line: how?.line ?? row.text, rows: [...(how?.rows ?? []), row] } } : {}),
-    ...(n ? { "rolls": [withTerm(roll, n)], "system.spend": int(message.system.spend) + n, ...paidMore(message, paid) } : {}),
+    ...(n ? { "rolls": [withTerm(message.rolls[0], n)], "system.spend": int(message.system.spend) + n, ...paidMore(message, paid) } : {}),
   });
 }
 

@@ -124,7 +124,7 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", {
     // the boss would possess them: 4 points of its pool, and 1 for the one time broken
     await aimAt(gm, ids.tokens.hero);
     void gm.evaluate(async (uuid) => {
-      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
       void rollFoeAttack({ board: true, actor: /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, name: "Whisper", ability: "sway", bonus: 1, tracks: ["morale"] });
     }, ids.tokens.boss);
     const theirs = gm.locator(".sots-roll-dialog");
@@ -181,7 +181,7 @@ test("with no Difficulty and no time in the rules, stabilizing asks for one and 
     const { stabilizeTest: _test, bleedEvery: _every, ...rules } = RULES;
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), rules);
     await gm.evaluate(async (id) => {
-      const { failedBand } = await import(new URL("/modules/sots-extras/scripts/rules/defeat.mjs", location.href).href);
+      const { failedBand } = await import(new URL("/modules/sots-extras/scripts/rules/last-band.mjs", location.href).href);
       await failedBand(/** @type {any} */ (game).actors.get(id), "health", 2);
     }, ids.actors.hero);
     await expect.poll(bleeds).toBe(true);

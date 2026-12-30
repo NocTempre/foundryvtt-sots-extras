@@ -2,5 +2,5 @@
 export default {
   id: "languages",
   page: "SotS p. 235",
-  columns: ["name:string", "ranks:integer", "ability:string", "ally:string"],
+  columns: ["name:string", "ranks:integer", "ability:string", "ally:string", "text:text"],
 };

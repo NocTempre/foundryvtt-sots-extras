@@ -58,6 +58,7 @@
       "FactHint": "Give several clues the same words here, and finding one settles the others.",
       "ShowSkills": "Players see what finds it",
       "ShowCore": "Players see it is core",
+      "ShowFound": "Players see it as soon as one finds it",
       "ShowTable": "As the table's setting says",
       "ShowYes": "Yes",
       "ShowNo": "No",

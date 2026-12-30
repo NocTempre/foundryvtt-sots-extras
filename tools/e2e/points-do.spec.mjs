@@ -144,7 +144,7 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
     // a drug that lets go asks for its Morale test
     await gm.evaluate(async (id) => {
       const actor = /** @type {any} */ (game).actors.get(id);
-      const { putHarm } = await import(new URL("/modules/sots-extras/scripts/rules/harm.mjs", location.href).href);
+      const { putHarm } = await import(new URL("/modules/sots-extras/scripts/rules/harm-effect.mjs", location.href).href);
       const on = await putHarm(actor, { from: "dream", name: "Dream Dust", harm: { formula: "", rounds: null, more: 0, lower: [], adds: 0, long: false }, bare: true, wakes: 1 });
       await on.delete();
     }, ids.actors.hero);
@@ -153,7 +153,7 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
     await expect(player.locator("#sidebar .chat-message", { hasText: "remembers what happened" })).toHaveCount(1);
 
     // an Ally's point spent has a line with a blank
-    await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.changeTab("general", "primary"), ids.actors.hero);
+    await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.changeTab("abilities", "primary"), ids.actors.hero);
     await player.locator("[data-action=allegiance]").first().click();
     await last.locator("input[type=text]").fill("The gate stays open");
     await last.locator("input[type=text]").press("Enter");
@@ -162,7 +162,7 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
 
     // what burns goes on until the test puts it out
     await gm.evaluate(() => {
-      /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+      /** @type {any} */ (globalThis).ui.controls.controls.sotsRun.tools.hazards.onChange(new Event("x"));
     });
     const hazard = gm.locator(".sots-hazard-dialog");
     await hazard.locator("[name=fixed]").fill("2");

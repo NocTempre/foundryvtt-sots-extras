@@ -39,7 +39,7 @@ test("a charge is paid between heroes, and a death curse ends its caster", { tag
     };
 
     // the tool is on the GM's rail, not the player's
-    const tools = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(() => Object.keys(/** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools));
+    const tools = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(() => Object.keys(/** @type {any} */ (globalThis).ui.controls.controls.sotsRun?.tools ?? {}));
     expect(await tools(gm)).toContain("charge");
     expect(await tools(player)).not.toContain("charge");
     load(gm, "charge");

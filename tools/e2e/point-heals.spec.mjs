@@ -58,7 +58,7 @@ test("a point of Leechcraft or Trustworthy heals", { tag: ["@core.23.11", "@core
     const pool = (/** @type {string} */ name) => gm.evaluate(([a, n]) => /** @type {any} */ (game).actors.get(a).items.getName(n).system.pool, [mira, name]);
     const open = async (/** @type {string} */ name, /** @type {string} */ restores) => {
       await player.evaluate(async ([id, n]) => {
-        const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
         void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true });
       }, /** @type {const} */ ([mira, name]));
       await dialog.locator("button[data-action=heal]", { hasText: restores }).click();
@@ -108,7 +108,7 @@ test("a point of Leechcraft or Trustworthy heals", { tag: ["@core.23.11", "@core
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", {}));
     await player.waitForFunction(() => !(/** @type {any} */ (game).settings.get("sots-extras", "rules").spendHeal));
     await player.evaluate(async (id) => {
-      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
       void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Leechcraft"), { board: true });
     }, mira);
     await expect(dialog).toBeVisible();

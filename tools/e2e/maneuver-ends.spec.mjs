@@ -39,7 +39,7 @@ test("a maneuver leaves something behind, and points change the rolls after them
     /** the foe's maneuver at the hero, accepted from its card */
     const leaves = async (/** @type {string} */ what, bonus = 10) => {
       await gm.evaluate(async ([id, uuid, bonus]) => {
-        const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
         for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(x.document.uuid === uuid, { releaseOthers: false });
         void rollFoeAttack({ board: true, actor: /** @type {any} */ (game).actors.get(id), name: "Grab", ability: "warfare", bonus, tracks: ["health"], dodgeable: false });
       }, /** @type {const} */ ([ids.actors.foe, ids.tokens.hero, bonus]));
@@ -57,7 +57,7 @@ test("a maneuver leaves something behind, and points change the rolls after them
 
     // an effect of one's own is reminded of the limit; the book's own needs no reminder
     await gm.evaluate(async (id) => {
-      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
       void rollFoeAttack({ board: true, actor: /** @type {any} */ (game).actors.get(id), name: "Grab", ability: "warfare", bonus: 1, tracks: ["health"], dodgeable: false });
     }, ids.actors.foe);
     const board = gm.locator(".sots-roll-dialog");

@@ -46,7 +46,7 @@ test("a page the text names opens the book's PDF at that page", async ({ gm, pla
 
     // the rules values name their pages with the book's short name in front
     await gm.evaluate(async () => {
-      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
       await new RulesApp().render({ force: true });
     });
     const page = gm.locator(`#sots-extras-rules a.sots-page-link[data-book="${book.id}"]`).first();
@@ -76,7 +76,7 @@ test("no window or card shows a page as plain text, and a page is an underlined 
     const at = (/** @type {string} */ path) => import(new URL(`/modules/sots-extras/scripts/${path}`, location.href).href);
     const said = /** @type {any} */ (game).i18n.localize("SOTS-EXTRAS.Roll.NoCorruption");
     const card = await /** @type {any} */ (globalThis).ChatMessage.create({ content: `<div class="sots-extras sots-chat"><p>${said}</p></div>`, whisper: [/** @type {any} */ (game).user.id] });
-    await new (await at("rules/rules.mjs")).RulesApp().render({ force: true });
+    await new (await at("rules/rules-app.mjs")).RulesApp().render({ force: true });
     return String(card.id);
   });
   try {

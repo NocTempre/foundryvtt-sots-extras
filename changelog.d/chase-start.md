@@ -1,0 +1,1 @@
+The Chase board asks whether there is one side or two: a race has one, and shows no quarry. With someone on both sides a chase starts without another way to win; with one it says to add a win condition, and any will do.

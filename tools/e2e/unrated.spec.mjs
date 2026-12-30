@@ -19,7 +19,7 @@ test("a hero with no ranks attacks at a loss, and goes when the GM says", { tag:
   const dialog = player.locator(".sots-roll-dialog");
   const last = player.locator("#sidebar .chat-message").last();
   const attack = (/** @type {string} */ ability) => player.evaluate(async ([id, name]) => {
-    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
     void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true });
   }, /** @type {const} */ ([ids.actors.green, ability]));
   const go = async () => {

@@ -5,7 +5,7 @@
  * shades 0, and headings in the paper's own colour. Made-up values; the
  * world's own are put back.
  */
-import { editReference, expect, test } from "./fixtures.mjs";
+import { closeReferences, editReference, expect, openReference, test } from "./fixtures.mjs";
 import { call, setting } from "./integration/page.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -18,35 +18,34 @@ const nameOf = async (/** @type {Page} */ gm) => (await call(gm, "rules/table-st
 
 test("the Corruption reference leads the GM to its values, and the Health one tells of bleeding", { tag: ["@antagonist.look.2", "@antagonist.look.3", "@antagonist.look.7"] }, async ({ gm, player }) => {
   const rules = await setting(gm, "rules");
-  const panel = (/** @type {Page} */ page) => page.locator("#sots-extras-reference-corruption");
-  const open = (/** @type {Page} */ page) => page.evaluate(async () => {
-    const { ReferenceApp } = await import(new URL("/modules/sots-extras/scripts/rules/reference-app.mjs", location.href).href);
-    await new ReferenceApp("corruption").render({ force: true });
-  });
+  const panel = (/** @type {Page} */ page) => page.locator("[data-reference=corruption]");
+  const open = (/** @type {Page} */ page) => openReference(page, "corruption");
   try {
     await put(gm, "rules", { externalBase: 4, externalStep: 1, externalLoss: 7, bleedLoss: 3, bleedEvery: 10, tables: { healthBands: [{ name: "Whole" }, { name: "Sore", edge: 2 }, { name: "Bad", edge: 5 }, { name: "Gone", edge: 9 }] } });
     await open(player);
     await expect(panel(player)).toContainText("Failing it costs 7 Morale.");
     await open(gm);
-    await call(gm, "rules/reference-app.mjs", "editValues", "corruption");
+    await call(gm, "rules/topic-app.mjs", "editValues", "corruption");
     const form = gm.locator("#sots-extras-rules");
     const loss = form.locator("[name=externalLoss]");
     await expect(loss).toBeVisible();
     await loss.fill("9");
     await form.locator("button[type=submit]").click();
     for (const page of [gm, player]) await expect(panel(page)).toContainText("Failing it costs 9 Morale.");
-    await call(player, "rules/references.mjs", "openTable", "healthBands");
-    const bands = player.locator("#sots-extras-reference-healthBands tbody td");
+    const bands = (await openReference(player, "healthBands")).locator("tbody td");
     await expect(bands.nth(2)).toContainText("loses 3 Health every 10 minutes until stabilized");
     await expect(bands.nth(1)).not.toContainText("10 minutes");
     // the second one opened leaves the first to be read
     const covered = () => player.evaluate(() => {
-      const [a, b] = ["corruption", "healthBands"].map((id) => /** @type {Element} */ (document.querySelector(`#sots-extras-reference-${id}`)).getBoundingClientRect());
+      const [a, b] = ["corruption", "healthBands"].map((id) => /** @type {Element} */ (document.querySelector(`.sots-reference:has([data-reference=${id}])`)).getBoundingClientRect());
       return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
     });
     await expect.poll(covered).toBe(false);
   } finally {
-    for (const page of [gm, player]) await close(page, ["sots-extras-reference-corruption", "sots-extras-reference-healthBands", "sots-extras-rules"]);
+    for (const page of [gm, player]) {
+      await closeReferences(page);
+      await close(page, ["sots-extras-rules"]);
+    }
     await put(gm, "rules", rules);
   }
 });

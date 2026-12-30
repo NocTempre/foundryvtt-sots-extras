@@ -5,7 +5,7 @@
  * without them offers none.
  */
 import { boardHead } from "./board-parts.mjs";
-import { ask } from "./rolls.mjs";
+import { ask } from "./ask.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { abilityKey } from "./abilities.mjs";
 import { TRACKS, keyOf } from "./layout.mjs";

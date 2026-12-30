@@ -14,7 +14,7 @@ import { paletteColor } from "../rules/table-store.mjs";
 import { askGm, gmHere, onAskGm } from "../relay.mjs";
 import { rowChange } from "../rules/undo.mjs";
 import { esc, words } from "../text.mjs";
-import { sayFaction } from "./buy.mjs";
+import { sayFaction } from "./faction-line.mjs";
 import { factionsFor } from "./factions.mjs";
 import { heroRepute, sayRepute, useRepute } from "./lifestyle.mjs";
 import { add, move, remove } from "./lists.mjs";

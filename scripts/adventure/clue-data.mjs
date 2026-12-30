@@ -47,6 +47,8 @@ export class ClueData extends foundry.abstract.TypeDataModel {
       // whether players see what finds it and that it is core; null goes by the table's setting
       showSkills: new TableBooleanField(),
       showCore: new TableBooleanField(),
+      // whether they see the clue as soon as one of them finds it, or its finder shows it; null goes by the clue board's switch
+      showFound: new TableBooleanField(),
     };
   }
 }

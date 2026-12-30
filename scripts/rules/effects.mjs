@@ -8,7 +8,6 @@
  * adventure's: a battle map opened for it is still the same one.
  */
 import { DASHBOARD, sceneInPlay, STAGE } from "../dashboard/table-record.mjs";
-import { abilityKey } from "../sheet/abilities.mjs";
 import { groupColor, placeOf } from "../sheet/ability-groups.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
@@ -21,9 +20,8 @@ import { rulesValues } from "./rules.mjs";
 import { seesFoe } from "./sees.mjs";
 import { getTable, onRules } from "./table-store.mjs";
 import { columnsOf } from "./table-schema.mjs";
-import { change, tell } from "./undo.mjs";
 import table from "./tables/effects.mjs";
-import { esc, minutesSaid } from "../text.mjs";
+import { minutesSaid } from "../text.mjs";
 
 /** @typedef {NonNullable<ReturnType<typeof readyMade>> & {of?: string, harm?: {more: number, adds: number, lower: string[]}, changes?: ReturnType<typeof changesOf>, special?: string, quiet?: boolean}} Ready quiet: only the GM knows of it; changes: all it makes, where it makes more than its stat's; special: the id of the foe's special it is of; harm: what goes on besides (harm.mjs); of: the key of the one ability it is for, or the id of the one foe it is against */
 
@@ -80,6 +78,10 @@ let bare = /** @type {any} */ (null);
 
 /** The hook that says some lengths are over: for a fight's, with the fight. */
 export const OVER = `${MODULE_ID}.over`;
+/** Said on every client when another scene is in play, or none. */
+export const MOVED = `${MODULE_ID}.moved`;
+/** Said on the GM's client of an effect of the module's that ran its time, once it is off. */
+export const RAN_OUT = `${MODULE_ID}.ranOut`;
 
 /** The numbers a row may take its own from: the rules values, and what the first wound adds. */
 const numbers = () => ({ ...rulesValues(), hurtRaise: bandPenalty(1, getTable("healthBands")) || null });
@@ -341,15 +343,6 @@ async function comeUp(combat) {
   }
 }
 
-/** A scene of bad luck is over: the hero has a point of their luck more, over its rank too (core p. 29). */
-async function makesUp(/** @type {any} */ effect) {
-  const actor = effect.parent;
-  const luck = effect.system.changes.some((/** @type {any} */ c) => c.key === `${NOW}.badLuck`) ? [...(actor?.items ?? [])].find((i) => abilityKey(i, MODULE_ID) === "ridiculous-luck") : null;
-  if (!luck) return;
-  const changes = await change(luck, { "system.pool": (Number(luck.system.pool) || 0) + 1 });
-  await tell(actor, `<p>${esc(game.i18n?.format("SOTS-EXTRAS.Effects.MakesUp", { name: actor.name, ability: luck.name }) ?? "")}</p>`, { changes });
-}
-
 export function registerEffects() {
   Hooks.once("init", () => {
     const config = /** @type {any} */ (CONFIG).ActiveEffect;
@@ -380,7 +373,7 @@ export function registerEffects() {
     scene = now;
     // with no fight on, nothing else ends what was to last a part of one
     void over(game.combat?.started ? ["scene"] : ["attack", "round", "next", "fight", "scene"]);
-    if (game.users?.activeGM?.isSelf) void import("./next-scene.mjs").then((m) => m.comeBack());
+    Hooks.callAll(/** @type {any} */ (MOVED));
     // what else a new scene brings (diseases.mjs)
     if (now) Hooks.callAll(/** @type {any} */ (`${MODULE_ID}.scene`));
   };
@@ -407,6 +400,6 @@ export function registerEffects() {
   });
   // Foundry leaves an effect that is over on the actor, turned off
   Hooks.on("updateActiveEffect", (/** @type {any} */ effect, /** @type {any} */ changed) => {
-    if (changed.duration?.expired && effect.getFlag(MODULE_ID, "effect") && game.users?.activeGM?.isSelf) void effect.delete().then(() => makesUp(effect));
+    if (changed.duration?.expired && effect.getFlag(MODULE_ID, "effect") && game.users?.activeGM?.isSelf) void effect.delete().then(() => Hooks.callAll(/** @type {any} */ (RAN_OUT), effect));
   });
 }

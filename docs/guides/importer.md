@@ -23,13 +23,13 @@ Pick several at once, and the importer says which book each one is. Left ticked,
 
 1. Press **Import all**. You see **Import finished**.
 
-Every book whose PDF is there and every online article comes in, one after another. **Stop** ends it after the entry it is on; closing the window does not. The **Report** tab then lists what came in, what you had changed, and what was left out or not read in full. After a reload halfway, **Go on** brings in the rest.
+Every book whose PDF is there and every online article comes in, one after another. **Pause** has it wait after the entry it is on, and **Resume** goes on from there; what you change meanwhile stays yours. **Stop here** ends a paused one. Closing the window does neither. The **Report** tab then lists what came in, what you had changed, and what was left out or not read in full. After a stop or a reload halfway, **Go on** brings in the rest.
 
 ## Bring in a book
 
 1. Press **Import** on **Losing Face**. You see **Import finished**.
 
-The core book's setting comes as journals, a page a place, and its two maps as scenes whose pins open the pages. Players see a page, and its pins, once you show it to them; the people there and the plot hooks at its foot stay yours. By hand, drag a page onto a map for a pin, or a clue or character into a page.
+Ready-made heroes wait in a compendium of their own, **Ready-made heroes: Losing Face**: drag those who are played into the **Actors** tab. Only the GM sees it until you open it to the players. The core book's setting comes as journals, a page a place, and its two maps as scenes whose pins open the pages. Players see a page, and its pins, once you show it to them; the people there and the plot hooks at its foot stay yours. By hand, drag a page onto a map for a pin, or a clue or character into a page.
 
 ## Bring in an online article
 
@@ -46,22 +46,18 @@ What you changed since the last import stays yours until you press that. **Put m
 
 ## Look closely at one
 
-When something looks wrong, check it against its page.
-
 1. Open the **Compendium Packs** sidebar tab. Press **Import books**.
 2. Open the **Inspect** tab. Pick **Critical Hits** under **Look closely at**.
 3. Press **Import what is ticked**. You see **Import finished**.
 
-Every entry stands beside the page it came from. One marked **(low match)** was not read in full and starts unticked. A value you type over is written in place of the book's, now and in every later import. What an online site has only to read stands under the rest, each a link.
+When something looks wrong, check it here: every entry stands beside the page it came from. One marked **(low match)** was not read in full and starts unticked. A value you type over is written in place of the book's, now and in every later import. What an online site has only to read stands under the rest, each a link.
 
 ## Take it back out
 
-A book can be taken out with what it brought: scenes, journals, clues, foes and gear. What you have worked on since the import is not ticked, and says why. Heroes always stay.
+A book can be taken out with what it brought: scenes, journals, clues, foes and gear. What you have worked on since the import is not ticked, and says why. Heroes in the world always stay.
 
 1. Open the **Compendium Packs** sidebar tab. Press **Import books**.
 2. Press **Take this book out** on **Losing Face**.
 3. Press **Take these out**.
 
-What is ticked is deleted for good. Importing the book again makes it anew. Online articles go the same way: press **Take these articles out** on the **Articles** tab.
-
-Everything the importer fills in can also be typed by hand; start with [rules values](rules-values.md).
+What is ticked is deleted for good. Importing the book again makes it anew. Online articles go the same way: press **Take these articles out** on the **Articles** tab. Everything the importer fills in can also be typed by hand; start with [rules values](rules-values.md).

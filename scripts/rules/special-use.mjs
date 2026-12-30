@@ -11,11 +11,17 @@ import { ability } from "../sheet/abilities.mjs";
 import { attackOf, isAbilityItem, isSpecial } from "../sheet/ability-item.mjs";
 import { boardAsked } from "../sheet/board.mjs";
 import { boardHead, pointsRow, stackField } from "../sheet/board-parts.mjs";
-import { actorOf, attackTotal, current, hitTargets, mayStandIn, standIn, targetsNow, trackTest } from "../sheet/cards.mjs";
+import { actorOf, current } from "../sheet/tracks.mjs";
+import { attackTotal, cardOf, noteCard, targetsNow } from "../sheet/card-store.mjs";
+import { hitTargets, mayStandIn } from "../sheet/card-hits.mjs";
+import { standIn } from "../sheet/stand-in.mjs";
+import { trackTest } from "../sheet/track-test.mjs";
 import { keyOf, lacksTrack } from "../sheet/layout.mjs";
 import { read, update } from "../sheet/lists.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { ask, rollDamage, rollFoeAttack, rollOf } from "../sheet/rolls.mjs";
+import { ask } from "../sheet/ask.mjs";
+import { rollDamage, rollOf } from "../sheet/damage-roll.mjs";
+import { rollFoeAttack } from "../sheet/foe-rolls.mjs";
 import { toldField, toldOf } from "../sheet/told.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { allowedOf, doesOf, isOff, standingOn } from "./does.mjs";
@@ -25,7 +31,7 @@ import { effectsOn, kindOf, OVER, putOn } from "./effects.mjs";
 import { combatantOf, fight } from "./field.mjs";
 import { answersFor, onFollowed } from "./follow.mjs";
 import { formsOf, turnTo } from "./foe-forms.mjs";
-import { harmId, putHarm } from "./harm.mjs";
+import { harmId, putHarm } from "./harm-effect.mjs";
 import { secondTurn } from "./initiative.mjs";
 import { malusOf } from "./malus.mjs";
 import { playersSee } from "./sees.mjs";
@@ -95,14 +101,14 @@ const membersBesides = (/** @type {any} */ actor, /** @type {any} */ item) => ar
 /** The foe's last attack that hit and whose damage nobody has taken yet. */
 const lastHit = (/** @type {any} */ actor) =>
   /** @type {any[]} */ (game.messages?.contents ?? []).findLast((m) => {
-    const card = m.getFlag(MODULE_ID, "card");
+    const card = cardOf(m);
     return card?.kind === "attack" && card.damage && !Object.keys(card.applied ?? {}).length && foundry.documents.ChatMessage.getSpeakerActor(m.speaker)?.uuid === actor.uuid && hitTargets(m, card).length;
   });
 
 /** The last hit an ally has yet to take, for a bodyguard to take for them; not one that struck the bodyguard as well. */
 function blowAt(/** @type {any} */ actor, /** @type {any} */ who) {
   for (const m of /** @type {any[]} */ ([...(game.messages?.contents ?? [])]).reverse()) {
-    const targets = /** @type {Who[]} */ (m.getFlag(MODULE_ID, "card")?.targets ?? []);
+    const targets = /** @type {Who[]} */ (cardOf(m)?.targets ?? []);
     const at = targets.findIndex((x) => actorOf(x.uuid)?.uuid === who.uuid);
     if (at !== -1 && mayStandIn(m, at) && targets.every((x) => actorOf(x.uuid)?.uuid !== actor.uuid)) return { message: m, at };
   }
@@ -400,7 +406,7 @@ async function takeTurn(/** @type {Use} */ { us, changes, lines }) {
 
 /** Rolls more dice onto a hit, for each it struck. */
 async function moreDice(/** @type {Use} */ { item, times, hit, lines }, /** @type {Does} */ r) {
-  const card = hit.getFlag(MODULE_ID, "card");
+  const card = /** @type {import("../sheet/card-store.mjs").Card} */ (cardOf(hit));
   const dice = Math.max(1, int(r.n) * times);
   const n = await rollOf(`${dice}d6`);
   const names = new Set(hitTargets(hit, card).map((x) => x.uuid));
@@ -408,7 +414,7 @@ async function moreDice(/** @type {Use} */ { item, times, hit, lines }, /** @typ
     const had = card.aid?.[at];
     return names.has(x.uuid) ? [[at, { n: int(had?.n) + n, dice: int(had?.dice) + dice, by: [had?.by, item.name].filter(Boolean).join(", ") }]] : [];
   }));
-  await hit.setFlag(MODULE_ID, "card", { aid });
+  await noteCard(hit, { aid });
   lines.push(t("MoreDamage", { dice, n }));
 }
 

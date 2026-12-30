@@ -3,6 +3,7 @@
     "Import": {
       "Title": "Import books and articles",
       "Open": "Import books",
+      "NotLoaded": "The importer could not be loaded. Reload the page and try again.",
       "Hint": "Read your own PDFs of the Swords of the Serpentine books, and the free online articles, into this world.",
       "Pick": "Add PDFs",
       "Reading": "Reading the PDF…",
@@ -14,6 +15,7 @@
       "AllegiancesPack": "Allegiances ({book})",
       "ProfessionsPack": "Professions ({book})",
       "FoesPack": "Foes: {book}",
+      "HeroesPack": "Ready-made heroes: {book}",
       "Weapons": {
         "weapon": "Weapons",
         "firearm": "Firearms (optional)"
@@ -282,7 +284,11 @@
         "ArticlesOne": "1 article",
         "Now": "Importing {name}, {n} of {of}",
         "Progress": "Import",
-        "Stop": "Stop",
+        "Pause": "Pause",
+        "Resume": "Resume",
+        "Paused": "Paused. What came in stays.",
+        "PausedAfter": "Paused after {n}",
+        "Stop": "Stop here",
         "GoOn": "Go on",
         "Again": "Try again",
         "Stopped": "Stopped. What came in stays.",

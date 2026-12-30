@@ -5,7 +5,7 @@
  * Invented names and numbers; all it made is deleted.
  */
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
-import { expect, penOn, test, toPageOf } from "./fixtures.mjs";
+import { closeReferences, expect, openReference, penOn, test, toPageOf } from "./fixtures.mjs";
 
 const RULES = {
   attackSpendBonus: 3, generalSpendBonus: 3, handRange: 2, rangeRaise: 2, critMargin: 50,
@@ -31,7 +31,7 @@ test("gear has its price, bought with Wealth or had by Preparedness", { tag: ["@
   };
   const ask = async (/** @type {string} */ ability) => {
     void player.evaluate(async ([id, name]) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true });
     }, /** @type {const} */ ([ids.actors.hero, ability]));
     await expect(dialog.locator("[name=spend]")).toBeVisible();
@@ -89,11 +89,10 @@ test("gear has its price, bought with Wealth or had by Preparedness", { tag: ["@
 
     // what the coins come to, on both seats
     for (const page of [gm, player]) {
-      await page.evaluate(() => /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools.coins.onChange(new Event("x"), true));
-      await expect(page.locator("#sots-extras-reference-coins tbody tr")).toHaveText([/7\s*tin mites\s*tin moth\s*1/u, /5\s*tin moths\s*brass moth\s*3/u]);
+      await expect((await openReference(page, "coins")).locator("tbody tr")).toHaveText([/7\s*tin mites\s*tin moth\s*1/u, /5\s*tin moths\s*brass moth\s*3/u]);
     }
   } finally {
-    for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-reference-coins")?.close());
+    for (const page of [gm, player]) await closeReferences(page);
     await strikeFight(gm, player, ids);
   }
 });

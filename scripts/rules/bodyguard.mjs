@@ -5,13 +5,15 @@
  * the round (core p. 30 and 32). Both are bought in the spend window. What a
  * player may not write, the GM's client does, with an Undo of its own.
  */
-import { MODULE_ID } from "../sheet/pack.mjs";
-import { actorOf, mayStandIn, standIn } from "../sheet/cards.mjs";
+import { cardOf } from "../sheet/card-store.mjs";
+import { actorOf } from "../sheet/tracks.mjs";
+import { mayStandIn } from "../sheet/card-hits.mjs";
+import { standIn } from "../sheet/stand-in.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { bandNames, combatantOf, fight } from "./field.mjs";
 import { secondTurn } from "./initiative.mjs";
 import { within } from "./range-math.mjs";
-import { aroundOf, rangesOf } from "./range-moves.mjs";
+import { aroundOf, rangesOf } from "./ranges.mjs";
 import { rulesValues } from "./rules.mjs";
 import { isFoe, seenName } from "./sides.mjs";
 import { tell } from "./undo.mjs";
@@ -41,7 +43,7 @@ export function blowsFor(actor) {
   const us = combatantOf(actor);
   if (!us) return [];
   return /** @type {any[]} */ (game.messages?.contents ?? []).slice(-LATELY).reverse().flatMap((message) => {
-    const targets = /** @type {{uuid: string, name: string}[]} */ (message.visible ? (message.getFlag(MODULE_ID, "card")?.targets ?? []) : []);
+    const targets = /** @type {{uuid: string, name: string}[]} */ (message.visible ? (cardOf(message)?.targets ?? []) : []);
     if (targets.some((x) => actorOf(x.uuid)?.uuid === actor.uuid)) return [];
     const by = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
     const theirs = Boolean(by) && isFoe(combatantOf(by) ?? by) !== isFoe(us);

@@ -60,6 +60,7 @@
     "asked",
     "askedTest",
     "assist",
+    "away",
     "band",
     "bands",
     "before",
@@ -93,6 +94,7 @@
     "field",
     "fights",
     "foe",
+    "followed",
     "follows",
     "foresaw",
     "frenzy",
@@ -106,6 +108,7 @@
     "had",
     "handout",
     "harm",
+    "helped",
     "heroPage",
     "hideTries",
     "hold",
@@ -118,6 +121,7 @@
     "inGear",
     "inPlay",
     "journal",
+    "kept",
     "key",
     "kind",
     "lasting",
@@ -147,6 +151,7 @@
     "ranks",
     "ref",
     "references",
+    "refight",
     "reputeUsed",
     "rested",
     "retry",
@@ -173,6 +178,7 @@
     "standIn",
     "startLine",
     "startsAt",
+    "stood",
     "table",
     "taken",
     "talent",
@@ -183,6 +189,7 @@
     "undo",
     "unfilled",
     "unloaded",
+    "unseen",
     "used",
     "usedNow",
     "usedScene",
@@ -519,6 +526,9 @@
       "name:string",
       "penalty:integer"
     ],
+    "heroBoxes": [
+      "text:text"
+    ],
     "heroSteps": [
       "check:choice",
       "step:string",
@@ -560,7 +570,8 @@
       "ability:string",
       "ally:string",
       "name:string",
-      "ranks:integer"
+      "ranks:integer",
+      "text:text"
     ],
     "lifestyle": [
       "cost:integer",
@@ -597,8 +608,15 @@
       "distance:integer",
       "name:string"
     ],
+    "referenceTopics": [
+      "icon:choice",
+      "page:string",
+      "shows:choice",
+      "topic:string"
+    ],
     "sorcerySources": [
-      "name:string"
+      "name:string",
+      "text:text"
     ],
     "sorcerySteps": [
       "part:text",

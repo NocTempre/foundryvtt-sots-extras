@@ -77,7 +77,7 @@ test("a trap written by hand strikes, is dodged and is looked for, and a weapon 
         for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
       });
       void gm.evaluate(async (id) => {
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Burglary"), { board: true, difficulty: 4 });
       }, ids.actors.hero);
       const hidden = dialog.locator("[name=watch] option", { hasText: "Falling pail in hiding" });
@@ -90,7 +90,7 @@ test("a trap written by hand strikes, is dodged and is looked for, and a weapon 
     await test.step("132.15: a stunning weapon raises what a Maneuver sets", async () => {
       await aimAt(player, ids.tokens.foe);
       void player.evaluate(async (id) => {
-        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true });
       }, ids.actors.hero);
       await (await bring(theirs, "maneuver")).fill("Dazed");

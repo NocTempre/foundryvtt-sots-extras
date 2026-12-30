@@ -157,7 +157,7 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
     await expect(health.locator(".sots-band.is-lasting")).toContainText("+1 for the adventure");
     // a rise from each track: they do not add up
     expect(await gm.evaluate(async (name) => {
-      const { heroPenalty } = await import(new URL("/modules/sots-extras/scripts/rules/band-watch.mjs", location.href).href);
+      const { heroPenalty } = await import(new URL("/modules/sots-extras/scripts/rules/hero-bands.mjs", location.href).href);
       const actor = /** @type {any} */ (game).actors.getName(name);
       await actor.setFlag("sots-extras", "lasting", { health: 1, morale: 1 });
       return heroPenalty(actor).map((/** @type {any} */ x) => x.n);

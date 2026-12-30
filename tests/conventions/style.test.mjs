@@ -56,6 +56,16 @@ void test("only styles/frame.css styles a window's frame, and no window override
   assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => f !== "scripts/frame.mjs" && /\b_renderFrame\(|header-control/u.test(read(f))), [], "a switch goes on the title bar through _getFrameButtons");
 });
 
+void test("an open list has one ground and one colour of words, from styles/frame.css", () => {
+  const lines = (/** @type {string} */ f) => [...read(f).matchAll(/(?<names>[^{}]*)\{(?<body>[^{}]*)\}/gu)].map(({ groups }) => ({ names: groups?.names.trim() ?? "", body: groups?.body ?? "" })).filter(({ names }) => /(?<![\w-])(?:option|optgroup)(?![\w-])/u.test(names.replaceAll(/\/\*[\s\S]*?\*\/|:has\([^{]*?\)\)?/gu, "")));
+  const [every] = lines("styles/frame.css");
+  assert.match(every.names, /\.sots-extras :where\(option, optgroup\)$/u, "it reaches every list of the module");
+  assert.match(every.body, /background: var\(--sots-extras-c-field\);\s+color: var\(--sots-extras-c-text\);/u, "Foundry gives a list no ground, or one that doesn't go with the style's words");
+  // the line pointed at may take a shade
+  const others = styles.filter((f) => f !== "styles/frame.css").flatMap((f) => lines(f).filter(({ names, body }) => !/:hover|:focus/u.test(names) && /(?<![\w-])(?:background(?:-color)?|color):/u.test(body)).map(({ names }) => `${f}: ${names}`));
+  assert.deepEqual(others, [], "leave an open list's colours to styles/frame.css");
+});
+
 void test("every window has the sheet's ink, paper and lettering", () => {
   const scripts = filesIn("scripts", ".mjs");
   const rules = styles.flatMap((f) => [...read(f).matchAll(/(?<names>[^{}]*)\{(?<body>[^{}]*)\}/gu)].map(({ groups }) => ({ names: groups?.names ?? "", body: groups?.body ?? "" })));
@@ -84,8 +94,8 @@ void test("one place says how large a window opens, draws its tabs, and gives it
 const HOLDERS = /** @type {string[]} */ ([]);
 /** What fills the scene, and is no window. */
 const SCREEN = ["CarouselApp", "DashboardApp"];
-/** What draws no window of its own: a style's sheet opens the Style window. */
-const OPENS = ["StyleSheet"];
+/** What draws no window of its own: a style's sheet opens the Style window, the module settings' button the importer. */
+const OPENS = ["ImporterMenu", "StyleSheet"];
 
 void test("a window is an object with the shared pen, a holder of objects in play, or has no frame", () => {
   const windows = filesIn("scripts", ".mjs").flatMap((f) => read(f).split(/^(?=(?:export )?class )/mu).flatMap((body) => {
@@ -168,7 +178,6 @@ void test("every colour that means something has an icon, and no two share one",
 const ONE = new Map([
   ["scripts/importer/foe-window.mjs", "one text to paste, never drawn again while it is open"],
   ["scripts/fonts.mjs", "a short form that is never drawn again while it is open"],
-  ["scripts/rules/reference-app.mjs", "one table to read, with nothing to type or scroll"],
   ["scripts/style/icon-picker.mjs", "draws its own tiles, and is never drawn whole again while it is open"],
 ]);
 

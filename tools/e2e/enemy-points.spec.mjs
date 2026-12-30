@@ -25,7 +25,7 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
     const board = gm.locator(".sots-roll-dialog");
     const foeAttacks = async () => {
       await gm.evaluate(async ([id, uuid]) => {
-        const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
         for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(x.document.uuid === uuid, { releaseOthers: false });
         void rollFoeAttack({ board: true, actor: /** @type {any} */ (game).actors.get(id), name: "Shove", ability: "warfare", bonus: 10, tracks: ["health"], dodgeable: false });
       }, [ids.actors.foe, ids.tokens.hero]);
@@ -85,7 +85,7 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
     await gm.evaluate(async (id) => {
       const { sheet } = /** @type {any} */ (game).actors.get(id);
       await sheet.render(true);
-      sheet.changeTab("general", "primary");
+      sheet.changeTab("abilities", "primary");
     }, ids.actors.hero);
     await gm.locator(".sots-extras.sheet [data-entry=e1] [data-action=allegiance][data-n='1']").click();
     await expect.poll(left).toBe(0);
@@ -156,7 +156,7 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
 
     // a damped fire takes its number off the fire
     await gm.evaluate(() => {
-      /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+      /** @type {any} */ (globalThis).ui.controls.controls.sotsRun.tools.hazards.onChange(new Event("x"));
     });
     const hazard = gm.locator(".sots-hazard-dialog");
     await hazard.locator("[name=stone]").check();

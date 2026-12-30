@@ -170,7 +170,7 @@ test("players who look at a book's things while it is taken out are left with no
     // the hero keeps the Ally and its ranks; the page they stood for is gone, and its icon does no harm
     expect(await uuidOf()).toEqual(before);
     const sheet = player.locator(".sots-hero", { hasText: `${NAME} hero` });
-    await toTab(sheet, "general");
+    await toTab(sheet, "abilities");
     const box = sheet.locator(".sots-allegiances");
     await expect(box.locator("[data-field=name]")).toHaveValue("Lamp Wardens");
     await box.locator("[data-action=openLink]").first().click();
@@ -192,7 +192,7 @@ test("two ready-made effects with one key are refused, and the second is shown",
   try {
     await call(gm, "rules/rules.mjs", "setTable", "effects", rows);
     await gm.evaluate(async () => {
-      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
       await new RulesApp().render({ force: true });
     });
     const second = app.locator("input[name='tables.effects.1.key']");

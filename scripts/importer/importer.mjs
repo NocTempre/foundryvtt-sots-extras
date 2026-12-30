@@ -7,17 +7,16 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { BOOKS_SOLD } from "./books.mjs";
 import { sites, sourceOfSite } from "./article-import.mjs";
-import { BOOKS, books } from "./book-import.mjs";
 import { recognise, registers } from "./book-pages.mjs";
-import { READINGS } from "./book-read.mjs";
-import { elsewhere, everything, goOn, importEverything, picked, registerRun, runImport, running, stopRun, unwatch, watch } from "./import-run.mjs";
+import { BOOKS, books, IMPORTER } from "./imported.mjs";
+import { everything, goOn, importEverything, pauseRun, picked, resumeRun, runImport, running, stopRun } from "./import-run.mjs";
 import { Inspection } from "./inspection.mjs";
 import { SCHEMA } from "./register.mjs";
-import { dropSource, registerReport, report, swapKept } from "./report.mjs";
+import { dropSource, report, swapKept } from "./report.mjs";
 import { held, keepPdf } from "./shelf.mjs";
 import { takeOut } from "./take-out.mjs";
+import { elsewhere, unwatch, watch } from "./under-way.mjs";
 import { library } from "../sheet/art.mjs";
-import { OPTION_HOOK } from "../rules/options.mjs";
 import { openOptions, turnOff } from "../rules/options-app.mjs";
 import { hasBookRules } from "../rules/rules.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
@@ -108,7 +107,10 @@ function saysOf(/** @type {import("./report.mjs").SourceRow} */ row, /** @type {
     case "done": return counted("Brought", row.n);
     case "failed": return row.why;
     case "skipped": return t("Run.NoPdf");
-    case "now": return run?.doing ?? t("Run.Halfway");
+    case "now":
+      if (run?.paused) return t("Run.PausedAfter", { n: String(row.n) });
+      if (run) return run.doing;
+      return row.n ? t("Run.Part", { n: String(row.n) }) : t("Run.Halfway");
     default:
       if (run) return t("Run.Waiting");
       return row.n ? t("Run.Part", { n: String(row.n) }) : t("Run.NotStarted");
@@ -132,6 +134,7 @@ function reportView() {
   const failed = sources.filter((s) => s.state === "failed").length;
   const brought = sources.reduce((sum, s) => sum + s.n, 0);
   const headline = () => {
+    if (run?.paused) return t("Run.Paused");
     if (run) return t("Run.Now", { name: sources[run.at]?.label ?? "", n: String(run.at + 1), of: String(sources.filter((s) => s.state !== "skipped").length) });
     if (other) return t("Run.Elsewhere");
     if (stopped) return t("Run.Stopped");
@@ -139,7 +142,8 @@ function reportView() {
   };
   return {
     running: Boolean(run),
-    stopping: run?.stopping ?? false,
+    paused: run?.paused ?? false,
+    waits: Boolean(run?.pausing || run?.stopping),
     percent: run?.percent ?? 0,
     stopped,
     headline: headline(),
@@ -154,7 +158,7 @@ function reportView() {
 /** The window, for the GM. */
 export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
-    id: "sots-extras-importer",
+    id: IMPORTER,
     classes: ["sots-extras", "sots-frame", "sots-loose", "sots-importer"],
     window: { title: "SOTS-EXTRAS.Import.Title" },
     position: opensAt("wide", "tall"),
@@ -163,6 +167,8 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
       importAll: ImporterApp.#onImportAll,
       importOne: ImporterApp.#onImportOne,
       takeOut: ImporterApp.#onTakeOut,
+      pause: ImporterApp.#onPause,
+      resume: ImporterApp.#onResume,
       stop: ImporterApp.#onStop,
       goOn: ImporterApp.#onGoOn,
       swap: ImporterApp.#onSwap,
@@ -327,25 +333,23 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
   }
 
   /**
-   * Opens the importer where a rule can be had: at its book, or on its article with nothing else ticked.
+   * Shows where a rule can be had: at its book, or on its article with nothing else ticked.
    * @param {string} source the id its import is noted under
    * @param {string} [article]
    */
-  static async openOn(source, article = "") {
-    const app = /** @type {ImporterApp} */ (foundry.applications.instances.get("sots-extras-importer") ?? new ImporterApp());
-    await app.render({ force: true });
-    app.bringToFront();
+  async turnTo(source, article = "") {
+    this.bringToFront();
     // an import under way is not left for it
-    if (app.#busy || running() || elsewhere()) return;
+    if (this.#busy || running() || elsewhere()) return;
     if (article) {
-      await app.inspect(source);
-      await app.#inspection.only(article);
-      await app.render();
-      app.element.querySelector(".sots-importer-item.is-on")?.scrollIntoView({ block: "center" });
+      await this.inspect(source);
+      await this.#inspection.only(article);
+      await this.render();
+      this.element.querySelector(".sots-importer-item.is-on")?.scrollIntoView({ block: "center" });
       return;
     }
-    if (app.tabGroups.primary !== "books") app.changeTab("books", "primary");
-    app.element.querySelector(`[data-book="${source}"]`)?.scrollIntoView({ block: "center" });
+    if (this.tabGroups.primary !== "books") this.changeTab("books", "primary");
+    this.element.querySelector(`[data-book="${source}"]`)?.scrollIntoView({ block: "center" });
   }
 
   async #type(/** @type {HTMLInputElement} */ el) {
@@ -440,6 +444,14 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
    */
   static async #onSeeRules(_event, target) {
     await openOptions(target.dataset.from);
+  }
+
+  static #onPause() {
+    pauseRun();
+  }
+
+  static #onResume() {
+    resumeRun();
   }
 
   static #onStop() {
@@ -568,39 +580,4 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     await this.#inspection.close();
     return super._onClose(options);
   }
-}
-
-export function registerImporter() {
-  registerReport();
-  registerRun();
-  // a rule turned on or off shows on its article's line
-  Hooks.on(/** @type {any} */ (OPTION_HOOK), () => {
-    void foundry.applications.instances.get("sots-extras-importer")?.render();
-  });
-  Hooks.once("init", () => {
-    game.settings?.registerMenu(MODULE_ID, "importer", {
-      name: "SOTS-EXTRAS.Import.Title",
-      label: "SOTS-EXTRAS.Import.Open",
-      hint: "SOTS-EXTRAS.Import.Hint",
-      icon: "fa-solid fa-book-open",
-      type: /** @type {any} */ (ImporterApp),
-      restricted: true,
-    });
-    game.settings?.register(MODULE_ID, READINGS, /** @type {any} */ ({ scope: "world", config: false, type: Array, default: [] }));
-    game.settings?.register(MODULE_ID, BOOKS, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {} }));
-  });
-  // a way in at the foot of the Compendium sidebar, for the GM
-  Hooks.on("renderCompendiumDirectory", (/** @type {any} */ _app, /** @type {HTMLElement} */ html) => {
-    if (!game.user?.isGM || html.querySelector(".sots-importer-open")) return;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "sots-importer-open";
-    button.innerHTML = `<i class="fa-solid fa-book-open"></i> ${t("Open")}`;
-    // one importer window: a second click brings it forward
-    button.addEventListener("click", () => {
-      void (/** @type {any} */ (foundry).applications.instances.get("sots-extras-importer") ?? new ImporterApp()).render({ force: true });
-    });
-    const footer = html.querySelector(".directory-footer") ?? html.appendChild(Object.assign(document.createElement("footer"), { className: "directory-footer action-buttons" }));
-    footer.append(button);
-  });
 }

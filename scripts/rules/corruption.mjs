@@ -6,13 +6,11 @@
  * (rolls.mjs). Off while the Corruption values are unset.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { roleOf } from "../sheet/abilities.mjs";
 import { askGm, gmHere, onAskGm, onRelay, relay } from "../relay.mjs";
-import { rulesValues } from "./rules.mjs";
 import { boardAsked } from "../sheet/board.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { add } from "../sheet/lists.mjs";
-import { ask } from "../sheet/rolls.mjs";
+import { ask } from "../sheet/ask.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { AREAS } from "./corruption-math.mjs";
 import { bandNames } from "./field.mjs";
@@ -22,19 +20,9 @@ import { scarButton } from "./scars.mjs";
 import { amountBefore, amountOf, change, tell } from "./undo.mjs";
 import { messageOf, onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
-import { int, whole } from "../numbers.mjs";
+import { myHero } from "../sheet/my-hero.mjs";
 
 const t = words("Corruption");
-
-/** The values addressing Corruption reads; null while any is unset. */
-function values() {
-  const r = rulesValues();
-  const keys = ["internalBase", "internalStep", "externalBase", "externalStep", "externalLoss"];
-  return keys.every((k) => k in r) ? r : null;
-}
-
-/** @param {any} item */
-export const isCorruption = (item) => roleOf(item, MODULE_ID).corruption;
 
 /**
  * A hero's track ability.
@@ -44,94 +32,6 @@ export const isCorruption = (item) => roleOf(item, MODULE_ID).corruption;
 const trackItem = (actor, track) => actor?.items?.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === track);
 
 /** @typedef {{inward: number, outward: number, loss: number}} Ways the inward test's Difficulty, the allies' test's, and what failing that costs */
-
-/**
- * What addressing so many points asks for, by the rules; null while they are unset.
- * @param {number} n
- * @returns {Ways|null}
- */
-function waysOf(n) {
-  const r = values();
-  return r ? { inward: int(r.internalBase) + int(r.internalStep) * n, outward: int(r.externalBase) + int(r.externalStep) * n, loss: int(r.externalLoss) } : null;
-}
-
-const WAYS = /** @type {const} */ (["inward", "outward", "loss"]);
-
-/**
- * Both ways on the board that spends the points, each number to type over.
- * @param {number} n
- */
-export function corruptionWays(n) {
-  const ways = waysOf(n);
-  if (!ways) return "";
-  const field = (/** @type {keyof Ways} */ k) => `<div class="form-group"><label>${esc(t(`Way.${k}`))}</label><input name="way.${k}" type="number" min="0" step="1" value="${ways[k]}"></div>`;
-  return `<fieldset class="sots-ways"><legend>${esc(t("Address"))}</legend><div><b>${esc(t("Way.In"))}</b>${field("inward")}</div><div><b>${esc(t("Way.Out"))}</b>${field("outward")}${field("loss")}</div></fieldset>`;
-}
-
-/**
- * The numbers go with the points until they are typed over.
- * @param {HTMLFormElement} form
- */
-export function followWays(form) {
-  const input = (/** @type {string} */ name) => /** @type {HTMLInputElement|null} */ (form.elements.namedItem(name));
-  const look = () => {
-    const ways = waysOf(Math.max(1, int(input("spend")?.value) + int(input("sanctum")?.value)));
-    for (const k of WAYS) {
-      const el = input(`way.${k}`);
-      if (ways && el && !el.dataset.typed) el.value = String(ways[k]);
-    }
-  };
-  for (const kind of ["input", "change"]) {
-    form.addEventListener(kind, (event) => {
-      const el = /** @type {HTMLInputElement} */ (event.target);
-      if (el.name.startsWith("way.")) el.dataset.typed = "1";
-      else look();
-    });
-  }
-  look();
-}
-
-/**
- * The numbers as the board left them.
- * @param {Record<string, any>} got
- * @returns {Partial<Ways>}
- */
-export const typedWays = (got) => Object.fromEntries(WAYS.filter((k) => got[`way.${k}`] !== undefined && got[`way.${k}`] !== "").map((k) => [k, whole(got[`way.${k}`])]));
-
-/**
- * Posts the choice that spending Corruption calls for.
- * @param {any} actor the sorcerer
- * @param {number} n points spent
- * @param {Partial<Ways>} [typed] numbers set by hand on the board
- * @param {string} [id] the card's, where something has to know it beforehand
- * @returns {Promise<string>} the card's uuid; empty where the rules ask nothing
- */
-export async function addressCorruption(actor, n, typed = {}, id = foundry.utils.randomID()) {
-  const r = values();
-  const ruled = waysOf(n);
-  if (!r || !ruled || n < 1) return "";
-  const { inward, outward, loss } = { ...ruled, ...typed };
-  const own = [
-    ...(inward === ruled.inward ? [] : [t("TypedIn", { n: inward, was: ruled.inward })]),
-    ...(outward === ruled.outward ? [] : [t("TypedOut", { n: outward, was: ruled.outward })]),
-    ...(loss === ruled.loss ? [] : [t("TypedLoss", { n: loss, was: ruled.loss })]),
-  ];
-  await postCard(actor, `<p>${esc(t("Spent", { name: actor.name, n }))}</p><p>${esc(t("Works", { n, base: r.internalBase, step: r.internalStep, inward: ruled.inward, out: r.externalBase, outStep: r.externalStep, outward: ruled.outward }))}</p>${own.length ? `<p>${esc(own.join(" "))}</p>` : ""}
-<button type="button" data-sots-corruption="inward" data-board data-difficulty="${inward}">${esc(t("Inward", { n: inward }))}</button>
-<button type="button" data-sots-corruption="outward" data-difficulty="${outward}" data-loss="${loss}">${esc(t("Outward", { n: outward, loss }))}</button>`, { kind: "corruption", _id: id, flags: { corruption: { actor: actor.uuid, n } } });
-  return `ChatMessage.${id}`;
-}
-
-/**
- * The hero a user tests with: their own character, else the token they control.
- * @returns {any}
- */
-export function myHero() {
-  const own = /** @type {any} */ (game.user)?.character;
-  if (own) return own;
-  const token = /** @type {any} */ (globalThis).canvas?.tokens?.controlled?.[0];
-  return token?.actor?.isOwner ? token.actor : null;
-}
 
 /**
  * Notes on the card the way its sorcerer chose, unless one was chosen before.

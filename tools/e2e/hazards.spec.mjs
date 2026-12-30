@@ -25,7 +25,7 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
   const open = async () => {
     await expect(dialog).toHaveCount(0);
     await gm.evaluate(() => {
-      /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+      /** @type {any} */ (globalThis).ui.controls.controls.sotsRun.tools.hazards.onChange(new Event("x"));
     });
     await expect(dialog).toBeVisible();
   };
@@ -37,10 +37,10 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
     return { health: a.items.find((/** @type {any} */ i) => i.name === "Health").system.pool, out: a.statuses.has("unconscious"), exposure: a.getFlag("sots-extras", "exposure") ?? {}, now: a.flags["sots-extras"]?.now ?? {} };
   }, ids.actors.hero);
   try {
-    expect(await gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(false);
+    expect(await gm.evaluate(() => "hazards" in (/** @type {any} */ (globalThis).ui.controls.controls.sotsRun?.tools ?? {}))).toBe(false);
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
-    await expect.poll(() => gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(true);
-    expect(await player.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(false);
+    await expect.poll(() => gm.evaluate(() => "hazards" in (/** @type {any} */ (globalThis).ui.controls.controls.sotsRun?.tools ?? {}))).toBe(true);
+    expect(await player.evaluate(() => "hazards" in (/** @type {any} */ (globalThis).ui.controls.controls.sotsRun?.tools ?? {}))).toBe(false);
 
     // a fall of three stories, with some luck: 3 × 4 less 2
     await open();
@@ -133,7 +133,7 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
     await player.evaluate(() => /** @type {any} */ (game).user.update({ character: null }));
     const roll = player.locator(".sots-roll-dialog");
     await player.evaluate(async (id) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { board: true });
     }, ids.actors.hero);
     await expect(roll.locator("[name='on.band'] option:checked")).toHaveText("Heat or cold (+7)");
@@ -216,7 +216,7 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
     await expect(card(player, "foe has no air: round 1.").locator("[data-sots-air]")).toHaveCount(0);
     // a second start changes nothing while the first goes on
     await player.evaluate(async (u) => {
-      const { startAir } = await import(new URL("/modules/sots-extras/scripts/rules/hazards.mjs", location.href).href);
+      const { startAir } = await import(new URL("/modules/sots-extras/scripts/rules/air.mjs", location.href).href);
       await startAir(/** @type {any} */ (foundry).utils.fromUuidSync(u).actor, { held: true });
     }, ids.tokens.foe);
     await expect.poll(async () => (await foe()).air?.round).toBe(1);

@@ -655,8 +655,6 @@
     display: flex;
     min-height: 1.625rem;
     padding: var(--sots-extras-space-1) var(--sots-extras-space-8);
-    background: transparent;
-    color: var(--sots-extras-text);
     font: 400 var(--sots-extras-text-16)/1.2 var(--sots-extras-serif);
   }
 
@@ -866,6 +864,15 @@
   align-items: center;
   justify-content: flex-end;
   padding: var(--sots-extras-space-2) var(--sots-extras-space-18) var(--sots-extras-space-2) 0;
+}
+
+/* one side or two: on the dark table it stands on a paper of its own */
+.sots-extras .sots-chase-foot .sots-gender {
+  background: var(--sots-extras-c-field);
+}
+
+.sots-extras .sots-chase-foot .sots-gender .sots-gender-mark {
+  line-height: 1.5rem;
 }
 
 .sots-extras .sots-chase-from {

@@ -13,7 +13,7 @@ import { beatsOf } from "../adventure/beats.mjs";
 import { CLUE, clueAt, clueChoices, clueName, clueOf, finderName, keyOf, openClue, withUnknown } from "../adventure/clue.mjs";
 import { moveClue, withClue } from "../adventure/scene-flag.mjs";
 import { folderFor, sceneDocs } from "../adventure/scenes.mjs";
-import { allLead, finders, finds, gapsOf, halves, openers, openersFrom } from "./clue-state.mjs";
+import { allLead, answerAfter, finders, finds, gapsOf, halves, openers, openersFrom } from "./clue-state.mjs";
 import { chainsView, linkUp, openerRule, rowName, turn, unlink } from "./clue-chains.mjs";
 import { sceneId } from "./chain-math.mjs";
 import { exitsOf, withFacts } from "./clue-flow.mjs";
@@ -114,7 +114,11 @@ const TABLE = /** @type {Record<string, (journal: any, clue: any) => boolean>} *
  */
 function seesOf(c, journal) {
   const labels = { showSkills: "SeeSkill", showCore: "SeeCore", showFound: "SeeFound" };
-  return Object.entries(labels).filter(([field]) => !(c.general && field === "showSkills")).map(([field, label]) => ({ field, on: c[field] ?? TABLE[field](journal, c), label: m(label) }));
+  return Object.entries(labels).filter(([field]) => !(c.general && field === "showSkills")).map(([field, label]) => {
+    const on = c[field] ?? TABLE[field](journal, c);
+    const own = typeof c[field] === "boolean";
+    return { field, on, own, label: m(label), tip: `${m(`${label}${on ? "Yes" : "No"}`)} ${m(own ? "SeeOwn" : "SeeTable")}` };
+  });
 }
 
 /**
@@ -493,15 +497,13 @@ export class ClueManager extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppl
     await item?.update({ "system.core": !item.system.core });
   }
 
-  /** Shows players a clue's finders, that it is core or the clue once found, or hides it; back at what the table's switch says, it follows the switch again. */
+  /** Turns whether players see a clue's finders, that it is core or the clue once found: the other way, that way for good, then as the table's switch says. */
   /** @this {ClueManager} */
   static async #onShow(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
     const item = clueAt(target);
     const journal = atHand();
     const field = String(target.dataset.field);
-    const table = TABLE[field](journal, item?.system);
-    const want = !(item?.system[field] ?? table);
-    await item?.update({ [`system.${field}`]: want === table ? null : want });
+    if (item) await item.update({ [`system.${field}`]: answerAfter(item.system[field], TABLE[field](journal, item.system)) });
   }
 
   /** @this {ClueManager} */

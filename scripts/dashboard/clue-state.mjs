@@ -18,7 +18,26 @@ import { mayHold } from "../find.mjs";
  * @property {Record<string, number>} [allyRanks] the hero's rank in each of those Allegiances, by the same uuid
  * @property {Record<string, string>} [halls] what the party's sanctum lends the hero, by ability key or uuid, and where it works
  */
-/** @typedef {Partial<Record<string, {by?: string}>>} Found the clues found so far, by id */
+/** @typedef {Partial<Record<string, {by?: string, kept?: boolean}>>} Found the clues found so far, by id: who found it first, and whether it was kept back from the table then */
+
+/**
+ * Whether a clue is kept back: all the copies its finders hold are, or with none left, it was when it was found, or it is for some of the heroes.
+ * @param {boolean[]} copies whether each one is
+ * @param {string[]|undefined} meant
+ * @param {{kept?: boolean}|undefined} mark
+ */
+export const keptBack = (copies, meant, mark) => (copies.length ? copies.every(Boolean) : Boolean(mark?.kept || meant?.length));
+
+/**
+ * What a clue answers after a press on what the players see of it: the other answer than the table's, then the table's own for good, then whatever the table says.
+ * @param {boolean|null} own
+ * @param {boolean} table
+ * @returns {boolean|null}
+ */
+export const answerAfter = (own, table) => {
+  if (own === null) return !table;
+  return own === table ? null : table;
+};
 
 /** The rating a clue asks of an ability. */
 const rankOf = (/** @type {Clue} */ c) => Math.max(1, c.rank ?? 1);

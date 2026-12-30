@@ -5,7 +5,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { keyOf } from "../sheet/layout.mjs";
 import { allegianceKey } from "../sheet/allegiance-key.mjs";
 import { factionLink } from "../sheet/factions.mjs";
-import { fieldsOf, itemFields, pageFields } from "./keep.mjs";
+import { fieldsOf, idIn, itemFields, pageFields } from "./keep.mjs";
 import { byKey, steadyIds } from "./keep-math.mjs";
 import { words } from "../text.mjs";
 
@@ -41,9 +41,6 @@ export function figureOf(art, key, actor) {
   const figure = art.find((a) => a.foe === key || a.hero === key);
   return figure && !String(actor?.img ?? "").includes("/portraits/") ? { img: figure.path } : {};
 }
-
-/** The id a new document of the world is made with (keep-math.mjs). */
-export const idIn = (/** @type {any} */ collection, /** @type {string} */ stamp) => steadyIds([stamp], (id) => collection.has(id))[0];
 
 /**
  * The picture the book shows a thing with, as its item wears it.

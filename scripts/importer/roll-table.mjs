@@ -4,7 +4,7 @@
  * link in a scene's notes, and edits it there.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { fieldsOf, importOf } from "./keep.mjs";
+import { fieldsOf, idIn, importOf } from "./keep.mjs";
 
 /** @typedef {{key: string, from: number, to?: number, html: string}} Row key: its own, the same for every import; from, to: what the die shows */
 
@@ -30,6 +30,7 @@ export async function writeTable(book, key, { name, rows, folder = null, descrip
   const dataOf = (/** @type {Row} */ r) => ({ description: r.html, range: [r.from, r.to ?? r.from] });
   const was = /** @type {any} */ (game).tables.find((/** @type {any} */ x) => importOf(x).id === id);
   const table = was ?? await foundry.documents.RollTable.create(/** @type {any} */ ({
+    ...idIn(/** @type {any} */ (game).tables, id),
     name,
     folder,
     description,
@@ -39,7 +40,7 @@ export async function writeTable(book, key, { name, rows, folder = null, descrip
     ownership: { default: 0 },
     results: rows.map((r) => ({ ...dataOf(r), type: "text", weight: 1, flags: { [MODULE_ID]: { [ROW]: r.key } } })),
     flags: { [MODULE_ID]: { import: { id, book: book.id } } },
-  }));
+  }), { keepId: true });
   const made = !was;
   await keeper.keep([{ doc: table, made, fields: fieldsOf({ name, formula: dieOf(rows) }) }]);
   const had = new Map(table.results.contents.map((/** @type {any} */ r) => [r.getFlag(MODULE_ID, ROW), r]));

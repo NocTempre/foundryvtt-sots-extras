@@ -5,7 +5,7 @@
  * player sees the ones whose page the GM has shown them.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { fieldsOf } from "./keep.mjs";
+import { fieldsOf, idIn } from "./keep.mjs";
 import { byKey } from "./keep-math.mjs";
 
 /** @typedef {{key: string, page: any, text: string, x: number, y: number}} Note page: the journal page it opens; x and y in points on the printed map */
@@ -61,6 +61,7 @@ export async function writeMap(map, journal, notes, keeper) {
   const was = mapOf(id);
   // off the navigation bar and for the GM until they show it, and seen whole: a map to point at has no walls or sight
   const scene = was ?? /** @type {any} */ (await foundry.documents.Scene.create(/** @type {any} */ ({
+    ...idIn(game.scenes, id),
     name: map.name,
     width: map.width * SCALE,
     height: map.height * SCALE,
@@ -73,7 +74,7 @@ export async function writeMap(map, journal, notes, keeper) {
     ownership: { default: 0 },
     journal: journal?.id ?? null,
     flags: { [MODULE_ID]: { import: { id, book, ...(as ? { as } : {}) } } },
-  })));
+  }), { keepId: true }));
   await keeper.keep([{ doc: scene, made: !was, fields: fieldsOf({ name: map.name }) }]);
   const level = scene.initialLevel;
   if (level && !level.background?.src) await level.update({ "background.src": map.src });

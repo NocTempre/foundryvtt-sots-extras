@@ -104,7 +104,7 @@
     "case": "On the smallest screen the Show everyone button the keyboard is on stands under the board's edge.",
     "state": "flaw",
     "test": "tools/e2e/clue-kept-cases.spec.mjs",
-    "failed": "No test has been seen to fail on it. The picture taken at ed57b56e had the button under the board's edge; the test's first measure passed with the fix taken out too, and it now measures the lowest card, which has yet to run that way."
+    "failed": "how much of the button is under the board's edge: expected 0, received 40"
   },
   {
     "n": 16,

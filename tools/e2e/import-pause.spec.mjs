@@ -81,7 +81,7 @@ test("a paused import goes on where it was, and what the GM changed meanwhile is
     await expect(row).toContainText("The ready-made heroes wait in a compendium.");
     await app.screenshot({ path: `${SHOTS}/finished.png` });
     // its window, not its row in the sidebar; closed, it opens again
-    const pack = gm.locator(".compendium-directory.application").filter({ hasText: "Ready-made heroes: Losing Face" });
+    const pack = gm.locator(".application:has(> .window-header)").filter({ hasText: "Ready-made heroes: Losing Face" });
     for (const time of ["first", "again"]) {
       await row.locator("[data-action=heroes]").click();
       await expect(pack.locator("[data-entry-id]").first(), time).toBeVisible();

@@ -268,7 +268,7 @@ async function writeGallery(job) {
 
 /**
  * Takes a picture out of the book and puts it in the world's own folder.
- * @param {Pick<Job, "reg"|"pdf">} job
+ * @param {Pick<Job, "reg"|"pdf"|"pages">} job
  * @param {string} key
  * @param {Entry} entry
  * @returns {Promise<import("./book-pages.mjs").Taken|null>} null where the page has no such picture
@@ -284,7 +284,7 @@ const AT_ONCE = 4;
 
 /**
  * The pictures an import is to take, a few of them ahead of their turn.
- * @param {Pick<Job, "reg"|"pdf">} job
+ * @param {Pick<Job, "reg"|"pdf"|"pages">} job
  * @param {string[]} keys those not in the world yet, in the order they are written
  */
 function picturesOf(job, keys) {
@@ -459,9 +459,9 @@ export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper
   let worked = await workedOn(reg.book.id, keeper.asLeft);
   const rank = (/** @type {Entry} */ e) => (ORDER.indexOf(e.kind) + ORDER.length + 1) % (ORDER.length + 1);
   const entries = Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b));
-  const pictures = picturesOf({ reg, pdf }, entries.filter(([key, e]) => e.kind === "art" && !skip.has(key) && !before.has(key)).map(([key]) => key));
+  const pictures = picturesOf({ reg, pdf, pages: pdf.found.runs }, entries.filter(([key, e]) => e.kind === "art" && !skip.has(key) && !before.has(key)).map(([key]) => key));
   /** @type {Job} */
-  const job = { reg, pdf, pages: new Map(), art: [], pictures, unlisted: [], lines: [], skip, keeper };
+  const job = { reg, pdf, pages: pdf.found.runs, art: [], pictures, unlisted: [], lines: [], skip, keeper };
   // the whole list is saved each time, so once for many pictures
   const listArt = () => addToLibrary(...job.unlisted.splice(0));
   /** @type {Result[]} */

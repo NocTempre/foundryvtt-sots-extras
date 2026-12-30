@@ -265,6 +265,11 @@ function keepSpace(/** @type {KeyboardEvent} */ event) {
   if (event.key === " " && closestTo(event.target, ".sots-extras :is(button, summary)")) event.stopPropagation();
 }
 
+/** Leaves Tab to a window the keys are in. Foundry counts neither a link nor a button outside a form as focused, and with a scene drawn would step through the tokens with it. */
+function keepTab(/** @type {KeyboardEvent} */ event) {
+  if (event.key === "Tab") event.stopPropagation();
+}
+
 /** Holds a question open while a field it needs is empty: Foundry closes it on its button without asking the form. */
 function holdOpen(/** @type {MouseEvent} */ event) {
   const button = closestTo(event.target, "dialog.sots-extras button[data-action=ok]");
@@ -290,6 +295,7 @@ export function registerFrame() {
     const element = /** @type {HTMLElement} */ (app.element);
     // in a browser window of its own the document's is another one
     element.addEventListener("keydown", keepSpace);
+    element.addEventListener("keydown", keepTab);
     drawBar(app, element);
     if (options?.isFirstRender && isLoose(app)) moveByPage(app, element);
     holdHeight(app, element, options?.position?.height);

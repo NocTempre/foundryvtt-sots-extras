@@ -19,6 +19,7 @@ import { onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { FLAG, moraleOf, rageOf, isBerserk, say, put, goBerserk } from "./berserk.mjs";
+import { docAt, messageAt } from "../find.mjs";
 
 const t = words("Frenzy");
 
@@ -133,10 +134,5 @@ export function registerFrenzy() {
     const actor = /** @type {any} */ (foundry.utils.fromUuidSync(asks.actor));
     for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (html.querySelectorAll("[data-sots-frenzy]"))) b.disabled = Boolean(asks.done) || !actor?.isOwner;
   });
-  onRelay("frenzy", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
-    const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(message?.getFlag(MODULE_ID, FLAG)?.actor ?? "")));
-    const user = game.users?.get(userId);
-    if (user && actor?.testUserPermission(user, "OWNER")) await message.setFlag(MODULE_ID, FLAG, { done: true });
-  });
+  onRelay("frenzy", (data) => docAt(messageAt(data?.message)?.getFlag(MODULE_ID, FLAG)?.actor), (data) => messageAt(data.message)?.setFlag(MODULE_ID, FLAG, { done: true }));
 }

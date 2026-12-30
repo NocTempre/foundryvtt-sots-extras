@@ -16,6 +16,7 @@ import { onCard, onPress } from "../chat.mjs";
 import { change, paidMore } from "./undo.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { docAt } from "../find.mjs";
 
 const t = words("Card");
 const abilityIn = (/** @type {any} */ message) => /** @type {any} */ (foundry.utils.fromUuidSync(String(message.system?.abilityUuid ?? "")));
@@ -111,11 +112,10 @@ export function registerLateHelp() {
     if (!message.rolls?.length) return;
     for (const part of document.querySelectorAll(".chat-message :is(.sots-late-help, [data-sots-short]):not([data-sots-waits])")) part.remove();
   });
-  onRelay("lateHelp", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("lateHelp", (data) => docAt(data?.item)?.parent, (data, _user, hero) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
-    const item = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.item)));
-    const user = game.users?.get(userId);
-    if (!message || !user || !item?.parent?.testUserPermission?.(user, "OWNER")) return undefined;
-    return inTurn(message, () => (othersOf(rollerOf(message)).includes(item.parent) && helpsWith(item.parent).includes(item) ? help(message, item) : undefined));
+    const item = /** @type {any} */ (docAt(data.item));
+    if (!message) return undefined;
+    return inTurn(message, () => (othersOf(rollerOf(message)).includes(hero) && helpsWith(hero).includes(item) ? help(message, item) : undefined));
   });
 }

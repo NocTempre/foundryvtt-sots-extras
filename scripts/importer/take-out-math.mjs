@@ -2,7 +2,8 @@
  * What a document looked like when the import ended, and what may go when its
  * book is taken out. Pure, so the unit tests check it without Foundry.
  */
-import { blank as empty, print } from "./keep-math.mjs";
+import { blank as empty } from "./keep-math.mjs";
+import { print } from "../print.mjs";
 
 /** What play, sharing or tidying moves (tokens, conditions, who sits a scene out, answers to the opening questions, how a fight stood before it began), and the module's own notes: none of it is an edit. */
 const MOVES = new Set(["_stats", "ownership", "folder", "sort", "active", "navigation", "navName", "navOrder", "thumb", "tokens", "away", "unseen", "effects", "answer", "drawn", "said", "whole", "stood", "refight"]);

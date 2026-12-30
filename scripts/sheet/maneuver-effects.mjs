@@ -14,6 +14,7 @@ import { tell } from "../rules/undo.mjs";
 import { esc, words } from "../text.mjs";
 import { seenName } from "../rules/sides.mjs";
 import { rollFoeTest } from "./foe-rolls.mjs";
+import { docAt } from "../find.mjs";
 
 /** @typedef {import("../rules/effects.mjs").Ready} Ready */
 
@@ -96,12 +97,7 @@ export function registerManeuvers() {
     const who = /** @type {any} */ (foundry.utils.fromUuidSync(actor));
     if (passed && who) await freed(who, id);
   });
-  onRelay("letGo", (/** @type {any} */ data) => {
-    const holder = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor ?? ""), { strict: false }));
-    if (holder) return letGo(holder);
-
-    return undefined;
-  });
+  onRelay("letGo", (data) => docAt(data?.actor), (_data, _user, holder) => letGo(holder));
   // a pick brings its own number and length, and its name where nothing says what the maneuver is
   document.addEventListener("change", (event) => {
     const pick = /** @type {HTMLSelectElement} */ (event.target);

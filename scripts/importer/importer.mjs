@@ -7,13 +7,14 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { BOOKS_SOLD } from "./books.mjs";
 import { sites, sourceOfSite } from "./article-import.mjs";
-import { recognise, registers } from "./book-pages.mjs";
-import { BOOKS, books, IMPORTER } from "./imported.mjs";
+import { recognise } from "./book-pages.mjs";
+import { registers } from "../registers.mjs";
+import { BOOKS, books, IMPORTER } from "../imported.mjs";
 import { everything, goOn, importEverything, pauseRun, picked, resumeRun, runImport, running, stopRun } from "./import-run.mjs";
 import { Inspection } from "./inspection.mjs";
 import { SCHEMA } from "./register.mjs";
 import { dropSource, report, swapKept } from "./report.mjs";
-import { held, keepPdf } from "./shelf.mjs";
+import { held, keepPdf } from "../shelf.mjs";
 import { takeOut } from "./take-out.mjs";
 import { elsewhere, unwatch, watch } from "./under-way.mjs";
 import { library } from "../sheet/art.mjs";

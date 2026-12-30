@@ -21,6 +21,7 @@ import { amountBefore, amountOf, change, tell } from "./undo.mjs";
 import { messageOf, onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { myHero } from "../sheet/my-hero.mjs";
+import { docAt, messageAt } from "../find.mjs";
 
 const t = words("Corruption");
 
@@ -135,18 +136,14 @@ async function writeChange(message) {
 }
 
 export function registerCorruption() {
-  onAskGm("corruptionWay", async (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onAskGm("corruptionWay", (data) => docAt(messageAt(data?.message)?.getFlag(MODULE_ID, "corruption")?.actor), async (data) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const flag = message?.getFlag(MODULE_ID, "corruption");
-    const may = flag && ["inward", "outward"].includes(data.way) && /** @type {any} */ (foundry.utils.fromUuidSync(flag.actor))?.testUserPermission(game.users?.get(userId), "OWNER");
-    return may ? settleWay(message, data.way) : false;
+    return flag && ["inward", "outward"].includes(data.way) ? settleWay(message, data.way) : false;
   });
-  onRelay("changeWritten", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("changeWritten", (data) => docAt(messageAt(data?.message)?.getFlag(MODULE_ID, "changed")?.actor), (data) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
-    const flag = message?.getFlag(MODULE_ID, "changed");
-    if (flag && /** @type {any} */ (foundry.utils.fromUuidSync(flag.actor))?.testUserPermission(game.users?.get(userId), "OWNER")) return message.setFlag(MODULE_ID, "changed", { ...flag, done: true });
-
-    return undefined;
+    return message.setFlag(MODULE_ID, "changed", { ...message.getFlag(MODULE_ID, "changed"), done: true });
   });
   // the body changes either way; failing, it shows
   onFollowed("inward", async ({ actor: uuid }, { passed }) => {

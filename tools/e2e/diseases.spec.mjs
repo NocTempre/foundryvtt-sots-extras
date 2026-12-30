@@ -80,10 +80,14 @@ test("a disease does what its numbers say", { tag: ["@core.86.5", "@core.86.12",
     await expect(dialog(player)).toHaveCount(0);
 
     // and to the tests without air, after which the GM may ask what the water held
-    await gm.evaluate(async (id) => {
-      const { startAir } = await import(new URL("/modules/sots-extras/scripts/rules/air.mjs", location.href).href);
-      await startAir(/** @type {any} */ (game).actors.get(id));
-    }, ids.actors.hero);
+    await gm.evaluate(async () => {
+      const { openHazards } = await import(new URL("/modules/sots-extras/scripts/rules/hazards.mjs", location.href).href);
+      void openHazards();
+    });
+    await dialog(gm).locator("[name=what]").selectOption("air");
+    await dialog(gm).locator("[name=held]").fill("0");
+    await dialog(gm).locator("label", { hasText: "Hero" }).locator("[name=who]").check();
+    await dialog(gm).locator("button[data-action=ok]").click();
     await expect(card(gm, "has no air: round 1.").locator("[data-sots-air=still]")).toHaveText("Health test (Difficulty 7)");
     await card(gm, "has no air: round 1.").locator("[data-sots-air=breathe]").click();
     await expect(card(player, "breathes again.").locator("[data-sots-air]")).toHaveCount(0);

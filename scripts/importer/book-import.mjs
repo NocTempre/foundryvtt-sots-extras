@@ -7,7 +7,8 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CIRCLES, roleFrom } from "../sheet/layout.mjs";
 import { ABILITIES, defaultRole } from "../sheet/abilities.mjs";
-import { allegianceKey, withFactions } from "./allegiance.mjs";
+import { allegianceKey } from "../sheet/allegiance-key.mjs";
+import { withFactions } from "./allegiance.mjs";
 import { importedHeroes } from "../sheet/ready-heroes.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { writeTable } from "./roll-table.mjs";
@@ -25,7 +26,7 @@ import { addToLibrary, library, setSheetArt, SHEET_ART, sheetArt, upload } from 
 import { bookWord, changedRules, setBookRules, setTable } from "../rules/rules.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
 import { stateRows } from "../rules/effects.mjs";
-import { BOOKS, books } from "./imported.mjs";
+import { BOOKS, books } from "../imported.mjs";
 import { runOp } from "./register.mjs";
 import { fillStandIns, missingBooks } from "./stand-in.mjs";
 import { stampBook, workedOn } from "./take-out.mjs";

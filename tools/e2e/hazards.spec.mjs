@@ -214,23 +214,24 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
     await card(gm, "Rounds left: 1.").locator("[data-sots-air=next]").click();
     await expect(card(gm, "foe has no air: round 1.").locator("[data-sots-air=still]")).toHaveText("Health test (Difficulty 40)");
     await expect(card(player, "foe has no air: round 1.").locator("[data-sots-air]")).toHaveCount(0);
-    // a second start changes nothing while the first goes on
-    await player.evaluate(async (u) => {
-      const { startAir } = await import(new URL("/modules/sots-extras/scripts/rules/air.mjs", location.href).href);
-      await startAir(/** @type {any} */ (foundry).utils.fromUuidSync(u).actor, { held: true });
-    }, ids.tokens.foe);
     await expect.poll(async () => (await foe()).air?.round).toBe(1);
     const had = (await foe()).health;
     await card(gm, "foe has no air: round 1.").locator("[data-sots-air=still]").click();
     await gm.locator(".sots-roll-dialog [name=n]").fill("2");
     await gm.locator(".sots-roll-dialog button[data-action=ok]").click();
     await expect.poll(foe).toMatchObject({ health: had - 2, dazed: 6 });
-    // any client may give the air back
-    await player.evaluate(async (u) => {
-      const { stopAir } = await import(new URL("/modules/sots-extras/scripts/rules/hazards.mjs", location.href).href);
-      await stopAir(/** @type {any} */ (foundry).utils.fromUuidSync(u).actor);
-    }, ids.tokens.foe);
+    await card(gm, "foe has no air: round 1.").locator("[data-sots-air=breathe]").click();
     await expect.poll(foe).toMatchObject({ air: null, dazed: 0 });
+    // a player takes nobody's air without an attack of their own, and ends no other's hold
+    const starts = await gm.locator("#sidebar .chat-message", { hasText: "foe has no air" }).count();
+    await player.evaluate(async (u) => {
+      const { relay } = await import(new URL("/modules/sots-extras/scripts/relay.mjs", location.href).href);
+      const actor = String(/** @type {any} */ (foundry).utils.fromUuidSync(u).actor.uuid);
+      await relay("airless", { actor, message: "", at: 0 });
+      await relay("letGo", { actor });
+    }, ids.tokens.foe);
+    expect((await foe()).air).toBeNull();
+    await expect(gm.locator("#sidebar .chat-message", { hasText: "foe has no air" })).toHaveCount(starts);
     // a hand at its throat takes its air, and gives it back
     const throat = (/** @type {boolean} */ on) => gm.evaluate(async ([u, held]) => {
       const { kindOf, swap } = await import(new URL("/modules/sots-extras/scripts/rules/effects.mjs", location.href).href);

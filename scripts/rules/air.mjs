@@ -34,8 +34,8 @@ export const isSuffocating = (/** @type {any} */ actor) => (airOf(actor)?.round 
 export const isAirless = (/** @type {any} */ actor) => Boolean(airOf(actor));
 
 /**
- * Takes someone's air away, a hero's or a foe's, from any client.
- * @param {any} actor
- * @param {{held?: boolean}} [how] held: they had warning, and hold their breath for as long as the rules say
+ * Takes the air of whoever an attack chokes, a hero's or a foe's, from any client.
+ * @param {any} message the attack
+ * @param {number} at the target's place on its card
  */
-export const startAir = (actor, { held = false } = {}) => relay("airless", { actor: String(actor.uuid), held });
+export const startAir = (message, at) => relay("airless", { message: message.id, at });

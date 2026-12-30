@@ -2,17 +2,18 @@
  * Writes an adventure: its journal, its Scenes with their clues, fights and maps, and its title scene.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { linkHandouts } from "../adventure/handouts.mjs";
+import { linkHandouts } from "./handouts.mjs";
 import { chaptersOf } from "./adventure.mjs";
 import { asksNaming, fightsOf } from "./clues.mjs";
-import { allegianceKey } from "./allegiance.mjs";
+import { allegianceKey } from "../sheet/allegiance-key.mjs";
 import { gridFrom, onPage, rewardsFrom, unreadRewards, withRooms } from "./parts.mjs";
-import { leftIn, scopeOf } from "./scope.mjs";
+import { leftIn, scopeOf } from "../adventure/scope.mjs";
 import { importedHeroes } from "../sheet/ready-heroes.mjs";
 import { factionLink } from "../sheet/factions.mjs";
-import { writeFights } from "../adventure/fights.mjs";
-import { sceneDocs, writeScenes } from "../adventure/scenes.mjs";
-import { writeAsks, writeTitle } from "../adventure/title.mjs";
+import { writeFights } from "./fights.mjs";
+import { sceneDocs } from "../adventure/scenes.mjs";
+import { writeScenes } from "./scene-write.mjs";
+import { writeAsks, writeTitle } from "./title.mjs";
 import { readerOf } from "./book-pages.mjs";
 import { readScenes, unread, adventureText, adventureTitle } from "./book-read.mjs";
 import { headWith, idIn, importedJournal, writePages, journalFolder, allegiancePackName } from "./book-docs.mjs";

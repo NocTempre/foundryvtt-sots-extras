@@ -17,6 +17,7 @@ import { wealthOf } from "../sheet/homes.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { postCard } from "../chat.mjs";
+import { docAt } from "../find.mjs";
 
 const t = words("Uses");
 
@@ -112,12 +113,11 @@ export function registerUses() {
   Hooks.on("updateScene", (/** @type {any} */ _scene, /** @type {any} */ changes) => {
     if (changes.active === true && game.users?.activeGM?.isSelf) void newScene();
   });
-  onRelay("recharge", async (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const item = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.item)));
-    const user = game.users?.get(userId);
+  onRelay("recharge", (data) => docAt(data?.item)?.parent, async (data) => {
+    const item = /** @type {any} */ (docAt(data.item));
     const pool = partyPools().find((p) => p.id === data?.pool);
     const u = usesOf(item);
-    if (!u || !user || !pool || !item.parent?.testUserPermission(user, "OWNER")) return;
+    if (!u || !pool) return;
     const n = u.price || Math.min(u.used, Math.max(0, int(data.n)));
     if (!n || !u.used || pool.value < n) return;
     await addTokens(pool.id, -n);

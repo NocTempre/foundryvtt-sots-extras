@@ -12,7 +12,7 @@ import { CATEGORIES } from "../gumshoe/categories.mjs";
 import { weaponAt } from "./weapon-list.mjs";
 import { specialAt } from "./special-list.mjs";
 import { heroPlan } from "./hero.mjs";
-import { readings } from "./imported.mjs";
+import { readings } from "../imported.mjs";
 import { typedIn } from "./readings.mjs";
 import { placesOf } from "./setting.mjs";
 import { pagePicture, pageRuns } from "./pdf.mjs";
@@ -20,7 +20,8 @@ import { effectsFrom } from "./effect-list.mjs";
 import { montagesFrom } from "./montage-list.mjs";
 import { printedPages } from "./rules-fields.mjs";
 import { runOp, stands } from "./register.mjs";
-import { registers, runsOf, pagesOf, readerOf } from "./book-pages.mjs";
+import { registers } from "../registers.mjs";
+import { runsOf, pagesOf, readerOf } from "./book-pages.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");

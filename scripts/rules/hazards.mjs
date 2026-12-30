@@ -5,6 +5,7 @@
  * Dazed at the first failure and out at the second. What each does is the GM's own (the hazards table, the rules
  * values), so a world without them shows nothing.
  */
+import { cardOf } from "../sheet/card-store.mjs";
 import { partyHeroes } from "../party.mjs";
 import { payerOf } from "./ranks.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
@@ -22,7 +23,7 @@ import { askFor, onPaid, openFor } from "./spending.mjs";
 import { rulesValues, setRules, setTable } from "./rules.mjs";
 import { getTable, paletteIcon } from "./table-store.mjs";
 import { affliction, ails } from "../sheet/afflictions.mjs";
-import { current, trackName } from "../sheet/tracks.mjs";
+import { actorOf, current, trackName } from "../sheet/tracks.mjs";
 import { trackTest } from "../sheet/track-test.mjs";
 import { ask } from "../sheet/ask.mjs";
 import { boardHead, sumRow, whoField } from "../sheet/board-parts.mjs";
@@ -33,6 +34,7 @@ import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { climateOn } from "./exposure.mjs";
 import { FLAG, airOffered, people, airOf } from "./air.mjs";
+import { messageAt } from "../find.mjs";
 
 /** @typedef {import("./hazard-math.mjs").Air} Air */
 
@@ -425,9 +427,6 @@ const breathe = (/** @type {any} */ actor) => inTurn(actor, async () => {
   await say(actor, `<p>${esc(t("Breathes", { name: actor.name }))}</p>${actor.type === "pc" ? `<button type="button" data-sots-air="expose">${esc(t("Expose"))}</button>` : ""}`, 0, { changes, ...(await swap(actor, ["dazed"])) });
 });
 
-/** Gives someone their air back, from any client. */
-export const stopAir = (/** @type {any} */ actor) => relay("breathe", { actor: String(actor.uuid) });
-
 /**
  * A round without air begins: breath still held, a test to make, or a die of
  * Health gone for one already out.
@@ -519,18 +518,10 @@ export function registerHazards() {
     for (const hero of partyHeroes()) if (climateOn(hero) && !nowOf(hero).spared) made.push(...(await swap(hero, [], kindOf("spared"))).made);
     return { changes: [], made, says: t("AllSpared") };
   });
-  const from = (/** @type {any} */ data) => /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor)));
-  onRelay("airless", (/** @type {any} */ data) => {
-    const actor = from(data);
-    if (actor && airOffered()) return begin(actor, data.held ? Math.max(0, int(rulesValues().airHeld)) : 0);
-
-    return undefined;
-  });
-  onRelay("breathe", (/** @type {any} */ data) => {
-    const actor = from(data);
-    if (actor) return breathe(actor);
-
-    return undefined;
+  // the choke of an attack: whoever's hero made it, on one it was made against
+  onRelay("airless", (data) => foundry.documents.ChatMessage.getSpeakerActor(messageAt(data?.message)?.speaker ?? {}), (data) => {
+    const actor = actorOf(cardOf(messageAt(data.message))?.targets[int(data.at)]?.uuid ?? "");
+    return actor && airOffered() ? begin(actor, 0) : undefined;
   });
   // what they breathe in may make them ill, which diseases.mjs asks
   onPress("[data-sots-spare], [data-sots-air]:not([data-sots-air=expose])", onClick);

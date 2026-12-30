@@ -1,10 +1,10 @@
 /**
  * What the importer works from: the registers the module ships, the GM's own PDF, and its pages read once an import.
  */
-import { MODULE_ID } from "../sheet/pack.mjs";
 import { openPdf, pageCut, pageImages, pageRuns, spreadCut } from "./pdf.mjs";
 import { SCHEMA, isBook, linesIn, runOp } from "./register.mjs";
 import { words } from "../text.mjs";
+import { registers } from "../registers.mjs";
 
 const t = words("Import");
 
@@ -22,15 +22,6 @@ const t = words("Import");
 /** @typedef {{reg: Register, pdf: any, pages: Map<number, import("./register.mjs").Run[]>, wordsOnly?: boolean}} Reading a book being read; pages: the runs of each page read so far; wordsOnly: its pictures are not looked at */
 /** @typedef {{reg: Source, keeper: Keeper, art?: Art[]}} Writing what a source is written with; art: the pictures taken so far */
 /** @typedef {Reading & {keeper: Keeper, art: Art[], lines: Line[], skip: Set<string>}} Job an import under way; lines: what is read aloud; skip: the entries the GM left unchecked */
-
-/** @param {string} path a path under the module */
-const fetchJson = (path) => foundry.utils.fetchJsonWithTimeout(foundry.utils.getRoute(`modules/${MODULE_ID}/${path}`));
-
-/** @returns {Promise<Register[]>} every register the module ships */
-export async function registers() {
-  const ids = /** @type {string[]} */ (await fetchJson("register/index.json"));
-  return /** @type {Promise<Register[]>} */ (Promise.all(ids.map((id) => fetchJson(`register/${id}.json`))));
-}
 
 /**
  * Names the book a PDF is, or says why it cannot.

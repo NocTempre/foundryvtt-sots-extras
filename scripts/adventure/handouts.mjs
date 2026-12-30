@@ -4,11 +4,11 @@
  * sets it on each handout; the GM picks it on any image page's sheet.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { fieldsOf, Keeper } from "../importer/keep.mjs";
 import { sceneDocs } from "./scenes.mjs";
 import { esc, words } from "../text.mjs";
 
-const FOLLOWS = "follows";
+/** The flag on an image page that names the scene page it is shown with. */
+export const FOLLOWS = "follows";
 
 const t = words("Handout");
 
@@ -47,7 +47,7 @@ export function handoutOf(uuid) {
  * @param {any} journal
  * @returns {{id: string, name: string}[]}
  */
-function scenePages(journal) {
+export function scenePages(journal) {
   return sceneDocs(journal)
     // the Scene's own journal page, which its settings choose; the import sets both
     .map((s) => journal.pages.get(String(s.journalEntryPage || s.getFlag(MODULE_ID, "adventure")?.page || "")))
@@ -72,24 +72,6 @@ function sceneField(app, element) {
   group.className = "form-group sots-extras sots-handout-scene";
   group.innerHTML = `<label>${esc(t("Scene"))}</label><div class="form-fields"><select name="flags.${MODULE_ID}.${FOLLOWS}">${options}</select></div><p class="hint">${esc(t("Hint"))}</p>`;
   (form.querySelector("fieldset") ?? form.querySelector(".form-group")?.parentElement ?? form).append(group);
-}
-
-/**
- * Sets each imported handout's scene page, by the chapter the import read it under;
- * a scene the GM picked since stays.
- * @param {any} journal
- * @param {{key: string, chapter: string}[]} handouts each handout page's key and its chapter page's key
- * @param {Keeper} [keeper] lists what was left as the GM has it
- */
-export async function linkHandouts(journal, handouts, keeper = new Keeper()) {
-  const byKey = new Map(/** @type {any[]} */ (journal.pages.contents).map((p) => [String(p.getFlag(MODULE_ID, "page") ?? ""), p]));
-  const scenes = new Set(scenePages(journal).map((p) => p.id));
-  const changes = handouts
-    .map((h) => ({ page: byKey.get(h.key), of: byKey.get(h.chapter) }))
-    // a picture in a chapter that is no scene's, such as the cast's, is shown with none: the sheet offers only scenes
-    .filter((c) => c.page && c.of && scenes.has(String(c.of.id)))
-    .map((c) => ({ doc: c.page, fields: fieldsOf({ [`flags.${MODULE_ID}.${FOLLOWS}`]: c.of.id }).map((x) => ({ ...x, show: (/** @type {unknown} */ id) => String(journal.pages.get(String(id))?.name ?? t("None")) })) }));
-  await keeper.keep(changes);
 }
 
 export function registerHandouts() {

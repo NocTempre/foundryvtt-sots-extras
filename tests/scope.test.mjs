@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bookIn, leftIn, reviewKey, scopeOf } from "../scripts/importer/scope.mjs";
+import { bookIn, leftIn, reviewKey, scopeOf } from "../scripts/adventure/scope.mjs";
 
 const one = { book: { id: "one" }, entries: { adventure1: { kind: "adventure" }, hero1: { kind: "hero" } } };
 const two = { book: { id: "two" }, entries: { adventure1: { kind: "adventure" }, adventure2: { kind: "adventure" } } };

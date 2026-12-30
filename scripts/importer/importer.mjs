@@ -56,7 +56,7 @@ function placeOf(/** @type {Shelf} */ shelf, /** @type {string} */ id) {
   return t(picked.has(id) ? "Added" : "NeedsPdf");
 }
 
-/** What a book's last import brought, or how much a take-out has left of it. */
+/** What a book's last import brought, or how much a take-out of an older version left of it. */
 const broughtSays = (/** @type {ReturnType<typeof books>[string]} */ last) => (last.left ? t("Part", { n: String(last.left) }) : t("Summary", { art: String(last.art), foes: String(last.foes), heroes: String(last.heroes) }));
 
 /** Every book the game has, each with where to get it until its PDF is there. */
@@ -80,7 +80,7 @@ function booksOn(/** @type {Shelf} */ shelf) {
   });
 }
 
-/** How many of a site's articles came in, or how much a take-out has left of them. */
+/** How many of a site's articles came in, or how much a take-out of an older version left of them. */
 function countOf(/** @type {number} */ n, /** @type {number} */ of, /** @type {number|undefined} */ left) {
   if (n && left) return t("Part", { n: String(left) });
   return n ? t("Web.Imported", { n, of }) : t("Web.Count", { n: of });
@@ -473,7 +473,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
 
   /**
    * Takes out what a book or a site's articles brought; another book's word, and
-   * what the GM changed by hand, stay.
+   * the rules values the GM changed by hand, stay.
    * @this {ImporterApp}
    * @param {Event} _event
    * @param {HTMLElement} target
@@ -486,11 +486,10 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     this.#busy = true;
     await this.render();
     try {
-      const left = await takeOut(id, label);
-      if (left === null) return;
+      if (!(await takeOut(id, label))) return;
       await dropSource(id);
-      // with nothing of it left, the shelf offers it as new
-      await game.settings?.set(MODULE_ID, BOOKS, Object.fromEntries(Object.entries(books()).filter(([k]) => left || k !== id).map(([k, had]) => [k, k === id ? { ...had, left } : had])));
+      // the shelf offers it as new
+      await game.settings?.set(MODULE_ID, BOOKS, Object.fromEntries(Object.entries(books()).filter(([k]) => k !== id)));
       // a rule with nothing left to say it is no longer played by
       await turnOff(id);
     } finally {

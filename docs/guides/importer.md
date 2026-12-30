@@ -54,10 +54,10 @@ When something looks wrong, check it here: every entry stands beside the page it
 
 ## Take it back out
 
-A book can be taken out with what it brought: scenes, journals, clues, foes and gear. What you have worked on since the import is not ticked, and says why. Heroes in the world always stay.
+A book can be taken out with all it brought, whatever you changed in it, and what was played of it. Your heroes stay, and so do clues, scenes and rules values of your own.
 
 1. Open the **Compendium Packs** sidebar tab. Press **Import books**.
 2. Press **Take this book out** on **Losing Face**.
-3. Press **Take these out**.
+3. Press **Take it out**.
 
-What is ticked is deleted for good. Importing the book again makes it anew. Online articles go the same way: press **Take these articles out** on the **Articles** tab. Everything the importer fills in can also be typed by hand; start with [rules values](rules-values.md).
+It is deleted for good. Importing the book again makes it anew. Online articles go the same way: press **Take these articles out** on the **Articles** tab. Everything the importer fills in can also be typed by hand; start with [rules values](rules-values.md).

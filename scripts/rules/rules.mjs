@@ -129,6 +129,18 @@ export function changedRules() {
   ];
 }
 
+/**
+ * A book's word on the values and tables, for taking it out: how many go with it, and which stay for the GM changed them.
+ * @param {string} id
+ * @returns {{goes: number, stay: string[]}} stay: by the names the form gives them
+ */
+export function rulesOf(id) {
+  const { values, tables } = bookRules()[id] ?? { values: {}, tables: {} };
+  const said = new Set([...Object.keys(values), ...Object.keys(tables).map((table) => `tables.${table}`)]);
+  const stay = changedRules().filter(({ key }) => said.has(key)).map(({ label }) => label);
+  return { goes: said.size - stay.length, stay };
+}
+
 /** What a value does, as the form names it. */
 export const ruleName = (/** @type {string} */ key) => labelOf(key, storedTables());
 

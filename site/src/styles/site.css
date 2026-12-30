@@ -130,6 +130,13 @@ mobile-starlight-toc {
   --sl-color-bg-nav: var(--sots-page);
 }
 
+/* a drawing's source stays unseen until it is drawn; a reader without scripts gets it to read */
+@media (scripting: enabled) {
+  pre.mermaid:not([data-processed]) {
+    color: transparent;
+  }
+}
+
 /* What leads somewhere: a box with one cut corner */
 .sl-link-card,
 .pagination-links a {

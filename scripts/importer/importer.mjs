@@ -161,7 +161,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     id: IMPORTER,
     classes: ["sots-extras", "sots-frame", "sots-loose", "sots-importer"],
     window: { title: "SOTS-EXTRAS.Import.Title" },
-    position: opensAt("wide", "tall"),
+    position: opensAt("broad", "tall"),
     actions: {
       addPdfs: ImporterApp.#onAddPdfs,
       importAll: ImporterApp.#onImportAll,

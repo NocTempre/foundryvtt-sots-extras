@@ -52,8 +52,8 @@ export async function browseArt(current, callback) {
   await new FilePicker({ type: "image", current: current.startsWith(`${world}/`) ? current : start, callback }).browse();
 }
 
-/** The folders this page has made or found already, so each is asked for once. */
-const ready = new Set();
+/** @type {Map<string, Promise<unknown>>} the folders this page has made or found already, or is about to, so each is asked for once */
+const ready = new Map();
 
 /**
  * Puts a file in the world's own folder for this module.
@@ -66,13 +66,11 @@ const ready = new Set();
 export async function upload(name, body, type, sub = "") {
   const picker = /** @type {any} */ (foundry).applications.apps.FilePicker.implementation;
   const dir = `${ART_FOLDER()}${sub ? `/${sub}` : ""}`;
-  for (const at of (sub ? [dir.slice(0, -sub.length - 1), dir] : [dir]).filter((d) => !ready.has(d))) {
-    try {
-      await picker.createDirectory("data", at);
-    } catch {
-      // it is there already
-    }
-    ready.add(at);
+  for (const at of sub ? [dir.slice(0, -sub.length - 1), dir] : [dir]) {
+    // one that is there already is refused, and is as good
+    const made = ready.get(at) ?? picker.createDirectory("data", at).catch(() => undefined);
+    ready.set(at, made);
+    await made;
   }
   const taken = await picker.upload("data", dir, new File([body], name, { type }), {}, { notify: false });
   // no file where there was a folder: it may be gone, and is asked for again

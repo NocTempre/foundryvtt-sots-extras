@@ -1,0 +1,142 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A free lead taken back never comes again, or comes back at once.",
+    "state": "holds",
+    "tried": "tools/e2e/take-back.spec.mjs"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Taking back a clue several heroes hold clears only one copy, or leaves the clue marked as found.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-taking-back.spec.mjs"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Undoing a hit after some healing adds the damage on top of it.",
+    "state": "holds",
+    "tried": "tools/e2e/track-undo.spec.mjs"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "An Undo stops at the maximum, or refuses to go below 0, where the track stood past either.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-taking-back.spec.mjs"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "Two hits undone, the oldest first, leave a wrong number.",
+    "state": "declined",
+    "reason": "The owner: an Undo returns to the state before. The older hit's Undo puts back what stood before it, so the later one goes with it; the GUMSHOE system's own damage Undo does the same, and the owner was told to undo the newest first."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "A hit's Undo puts the number back but leaves the foe marked as defeated.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-taking-back.spec.mjs"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "The same Undo works twice.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-taking-back.spec.mjs"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "A player can undo, or sees an Undo that does nothing.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-taking-back.spec.mjs"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "A spend undone after a refresh adds its points instead of going back to the number before.",
+    "state": "declined",
+    "reason": "The owner's ruling is about hits. A spend's Undo gives back the points it took, never past the most, so a refresh in between is not lost."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "What the book brought and was played with, renamed or moved outlives Take out.",
+    "state": "holds",
+    "tried": "tools/e2e/take-out.spec.mjs"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "What the GM made by hand is deleted with the book, or cannot be reached after it.",
+    "state": "holds",
+    "tried": "tools/e2e/take-out.spec.mjs"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "Heroes lose abilities or gear that came from the book.",
+    "state": "holds",
+    "tried": "tools/e2e/take-out.spec.mjs"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Clues found before Take out are back after the next import.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-taking-back.spec.mjs"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "A repair loses clues heroes hold, doubles them, or brings back ones taken back.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-taking-back.spec.mjs"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "A repair after a reset hands the clues out again.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-taking-back.spec.mjs"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "Take out in the middle of play leaves foes behind in fights and scenes.",
+    "state": "holds",
+    "tried": "tools/e2e/take-out.spec.mjs"
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Taking out one book breaks another.",
+    "state": "holds",
+    "tried": "tools/e2e/take-out.spec.mjs"
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "A rules value typed over the book's goes with the book, or is counted among what goes.",
+    "state": "holds",
+    "tried": "tools/e2e/integration/rules.spec.mjs"
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "On a small screen \"These stay\" is out of sight, so the GM presses without having read it.",
+    "state": "holds",
+    "tried": "tools/e2e/take-out.spec.mjs"
+  },
+  {
+    "n": 20,
+    "kind": "misread",
+    "case": "\"Gear\" among what goes reads as the heroes' own gear.",
+    "state": "declined",
+    "reason": "The owner approved the drawing, and \"Your heroes and their gear\" stands under \"These stay\" in the same window."
+  }
+]

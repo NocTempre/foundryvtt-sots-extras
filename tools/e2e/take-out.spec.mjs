@@ -40,10 +40,12 @@ const stage = (/** @type {Page} */ gm) => gm.evaluate(async ([name, book]) => {
   await hero.createEmbeddedDocuments("Item", [{ name: `${name} rope`, type: "equipment", flags: { "sots-extras": by("gear.rope") } }]);
   const [heroToken] = await field.createEmbeddedDocuments("Token", [(await hero.getTokenDocument({ x: 100, y: 100 })).toObject()]);
   const [token] = await field.createEmbeddedDocuments("Token", [(await foe.getTokenDocument({ x: 300, y: 100 })).toObject()]);
-  const fight = await d.Combat.create({ scene: field.id });
+  // the system's own Combat class, as the tracker makes one
+  const fight = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ scene: field.id, active: true });
   await fight.createEmbeddedDocuments("Combatant", [heroToken, token].map((x) => ({ tokenId: x.id, sceneId: field.id, actorId: x.actorId })));
-  // the one who goes is up
-  await fight.update({ round: 1, turn: fight.turns.findIndex((/** @type {any} */ c) => c.actorId === foe.id) });
+  // a fight under way, and the one who goes is up
+  await fight.startCombat();
+  await (await at("rules/initiative.mjs")).giveTurn(fight, fight.combatants.find((/** @type {any} */ c) => c.actorId === foe.id).id);
 
   // worked on and played: a foe renamed, clues found, a card on the board
   await foe.update({ name: `${name} foe, renamed` });
@@ -77,6 +79,7 @@ test("a book taken out takes all of its own and none of the GM's", async ({ gm }
     const before = await seen(gm, ids);
     expect(before.book).toEqual([true, true, true, true]);
     expect(before.played).toEqual([true, true]);
+    expect(before.up).toBe(false);
     const list = gm.locator(".sots-take-out");
     const line = (/** @type {string} */ key) => list.locator(`[data-line=${key}]`);
 
@@ -114,7 +117,13 @@ test("a book taken out takes all of its own and none of the GM's", async ({ gm }
     await gm.evaluate(async ([name, was, progress]) => {
       const g = /** @type {any} */ (game);
       for (const w of document.querySelectorAll(".sots-take-out")) await /** @type {any} */ (foundry).applications.instances.get(w.id)?.close();
-      for (const c of g.combats.filter((/** @type {any} */ x) => x.scene?.name.startsWith(name))) await c.delete();
+      const fights = g.combats.filter((/** @type {any} */ x) => x.scene?.name.startsWith(name));
+      for (const c of fights) await c.delete();
+      // a card deleted while a seat still slides it in breaks core's notification
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
+      for (const m of g.messages.filter((/** @type {any} */ x) => fights.some((/** @type {any} */ c) => c.id === x.getFlag("sots-extras", "pass")?.combat))) await m.delete();
       for (const doc of [...g.scenes, ...g.journal, ...g.actors, ...g.items].filter((x) => x.name.startsWith(name))) await doc.delete();
       await g.settings.set("sots-extras", "board", was);
       await g.settings.set("sots-extras", "dashboard", progress);

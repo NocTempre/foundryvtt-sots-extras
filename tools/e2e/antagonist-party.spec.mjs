@@ -199,7 +199,7 @@ test("a point spent on two seats at once is two points, and the sheet says what 
   const own = { allegiances: [{ id: "a", name: "Rope makers", side: "for", rating: 3, pool: 3 }, { id: "b", name: "Bell ringers", side: "against", rating: 1, pool: 1 }] };
   await staged(gm, player, [{ name: `${NAME} one`, flags: own, abilities: { Warfare: [12, 11], Athletics: [12, 0] } }, { name: `${NAME} two` }], async ([one]) => {
     // a page each: two factions with one page are one faction
-    const [uuid, veiled] = await gm.evaluate(async (name) => (await /** @type {any} */ (foundry).documents.JournalEntry.createDocuments([1, 2].map(() => ({ name, ownership: { default: 0 } })))).map((/** @type {any} */ j) => j.uuid), NAME);
+    const [uuid, veiled] = await gm.evaluate(async (name) => (await /** @type {any} */ (foundry).documents.JournalEntry.createDocuments([1, 2].map(() => ({ name, ownership: { default: 0 } })))).map((/** @type {any} */ j) => String(j.uuid)).toSorted(), NAME);
     await setRules(gm, { tables: { factions: [{ name: "Rope makers", uuid }, { name: "Bell ringers" }, { name: "Lamp lighters" }, { name: "Veiled choir", uuid: veiled }] } });
     for (const page of [gm, player]) await open(page, "factions");
     const ally = (/** @type {Page} */ page) => factions(page).locator(`[data-hero="${one}"][data-kind=ally]`);

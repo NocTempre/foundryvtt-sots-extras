@@ -42,7 +42,7 @@ const NOTED = 60_000;
 /** The import under way, if one is. */
 const now = { run: /** @type {Run|null} */ (null) };
 /** How the import now running stands; null when none is. */
-export const running = () => now.run && { sources: now.run.sources, at: now.run.at, doing: now.run.doing, stopping: now.run.stop, pausing: now.run.hold && !now.run.paused, paused: Boolean(now.run.paused), percent: percentOf(now.run.jobs.map((j) => j.size), now.run.at, now.run.part) };
+export const running = () => now.run && { sources: now.run.sources, at: now.run.at, size: now.run.jobs[now.run.at]?.size ?? 0, doing: now.run.doing, stopping: now.run.stop, pausing: now.run.hold && !now.run.paused, paused: Boolean(now.run.paused), percent: percentOf(now.run.jobs.map((j) => j.size), now.run.at, now.run.part) };
 
 /** Stops the import after the entry it is on; what came in stays. */
 export function stopRun() {
@@ -85,6 +85,12 @@ const leave = (left, items) => left.push(...items.map((i) => ({ key: i.key, name
  * @param {import("./book-pages.mjs").Result[]} results
  */
 const short = (source, results) => results.filter((r) => r.misses.length || r.note).map((r) => (r.note ? { key: "", name: source, uuid: "", why: r.name } : { key: "", name: r.name, uuid: r.uuid ?? "", why: r.uuid ? t("Partly", { fields: missedOf(r.misses).join(", ") }) : whyOf(r.misses) }));
+
+/** Refuses to go on while a compendium of the source is locked: Foundry would fail halfway through what goes in it. */
+function mustBeOpen(/** @type {string} */ id) {
+  const locked = /** @type {any} */ (game.packs?.find((/** @type {any} */ p) => p.locked && p.collection.startsWith(`world.sots-${id}-`)));
+  if (locked) throw new Trouble(t("Run.Locked", { name: locked.title }));
+}
 
 /** A book's PDF: the one picked here, or else the server's. */
 export async function pdfOf(/** @type {string} */ id) {
@@ -200,6 +206,7 @@ async function bring(run, at) {
     // what the GM changed meanwhile is theirs, also where it ends here
     await so.again?.();
     tell();
+    if (!run.stop) mustBeOpen(job.id);
   };
   /** @type {Step} */
   const step = async (doing, share, so) => {
@@ -218,6 +225,7 @@ async function bring(run, at) {
   try {
     // noted before it begins, so a page left halfway says where it was
     await noteReport(run.sources, [], { kept: [], left: [] });
+    mustBeOpen(job.id);
     const { site } = job;
     const got = await (site ? bringSite({ ...job, site }, keeper, step) : bringBook(job, keeper, step));
     ({ left } = got);
@@ -227,7 +235,8 @@ async function bring(run, at) {
       delete row.skip;
     }
   } catch (error) {
-    delete row.done;
+    // what the GM can put right is gone on with; an error may lie in what came in
+    if (!(error instanceof Trouble)) delete row.done;
     Object.assign(row, { state: "failed", why: error instanceof Trouble ? error.message : t("Run.Broke") });
     if (!(error instanceof Trouble)) console.error(`${job.label}:`, error);
   }
@@ -280,8 +289,9 @@ export async function goOn(id) {
   const again = new Set(sources.filter((s) => (id === undefined ? s.state === "wait" || s.state === "now" : s.id === id)).map((s) => s.id));
   const { jobs } = await everything();
   const ready = new Set(jobs.map((j) => j.id));
-  // a book whose PDF is gone since stays in the report, as one that needs it
-  const others = sources.filter((s) => !again.has(s.id) || !ready.has(s.id)).map((s) => (again.has(s.id) ? { ...s, state: /** @type {const} */ ("skipped"), n: 0, why: "" } : s));
+  // a book whose PDF is gone since stays in the report, as one that needs it; one cut short keeps its place
+  const without = (/** @type {SourceRow} */ s) => ({ ...s, ...(s.done ? { state: /** @type {const} */ ("wait"), why: "pdf" } : { state: /** @type {const} */ ("skipped"), n: 0, why: "" }) });
+  const others = sources.filter((s) => !again.has(s.id) || !ready.has(s.id)).map((s) => (again.has(s.id) ? without(s) : s));
   const todo = jobs.filter((j) => again.has(j.id)).map((j) => {
     const { done, skip, n } = /** @type {SourceRow} */ (sources.find((s) => s.id === j.id));
     return { ...j, ...(done ? { done, n } : {}), ...(skip ? { skip: new Set(skip) } : {}) };

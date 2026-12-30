@@ -20,6 +20,7 @@ import { heroPlan } from "./hero.mjs";
 import { folderFor } from "../adventure/scenes.mjs";
 import { fieldsOf, Keeper } from "./keep.mjs";
 import { mapOf, pinsOn, writeMap } from "./map-scene.mjs";
+import { fitted } from "./setting.mjs";
 import { stemOf } from "../sheet/art-math.mjs";
 import { addToLibrary, library, setSheetArt, SHEET_ART, sheetArt, upload } from "../sheet/art.mjs";
 import { bookWord, changedRules, setBookRules, setTable } from "../rules/rules.mjs";
@@ -301,8 +302,9 @@ async function writeArt(job, key, entry) {
 async function writeTwin({ reg, art, keeper }, key) {
   const { path = "", map } = art.find((a) => a.key === key) ?? {};
   const like = mapOf(String(map?.as));
+  const pins = map?.fit ? fitted(pinsOn(like), map.fit) : pinsOn(like);
   const { id, label: name } = reg.book;
-  const scene = await writeMap({ id: `${id}.${key}`, book: id, name, src: path, width: Number(map?.width), height: Number(map?.height), as: String(map?.as) }, like?.journal, pinsOn(like), keeper);
+  const scene = await writeMap({ id: `${id}.${key}`, book: id, name, src: path, width: Number(map?.width), height: Number(map?.height), as: String(map?.as) }, like?.journal, pins, keeper);
   return [{ name, uuid: scene.uuid, misses: [] }, ...(like ? [] : [{ name: t("PinsWait"), misses: [], note: true }])];
 }
 

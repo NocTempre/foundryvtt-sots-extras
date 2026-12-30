@@ -6,7 +6,8 @@
 }
 
 .sots-extras.sots-reset .sots-reset-list > li {
-  padding: var(--sots-extras-space-4) var(--sots-extras-space-8);
+  margin: 0;
+  padding: var(--sots-extras-space-3) var(--sots-extras-space-8);
 }
 
 .sots-extras.sots-reset .sots-reset-list > li:nth-child(even) {
@@ -25,6 +26,16 @@
 }
 
 .sots-extras.sots-reset .sots-reset-list label > span {
+  margin-inline-start: auto;
+}
+
+/* a line that can't be ticked stands as the others do, its reason where they have their count */
+.sots-extras.sots-reset .sots-reset-list label > .sots-lock {
+  display: contents;
+}
+
+.sots-extras.sots-reset .sots-reset-list .sots-lock > small {
+  order: 1;
   margin-inline-start: auto;
 }
 

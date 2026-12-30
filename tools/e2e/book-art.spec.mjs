@@ -10,11 +10,18 @@ import { expect, test } from "./fixtures.mjs";
 import { addPdf, barePictures, importBook, importTicked, lookAt, lostPictures, openImporter, shutImporter, takeOut } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
+/** Where the maps of their own print what the core book's have, in pixels of the scene: the city higher, the world a little larger. */
+const CITY = { scale: 1, x: 0, y: -18 };
+const WORLD = { scale: 1.0145, x: -18, y: -11 };
+/** How far off a pin may be, in pixels of the scene: a sixth of its size. */
+const NEAR = 4;
+/** How far a pin stands above its place. */
+const ABOVE = 28;
 const MAPS = [
-  { id: "citymap", label: "City map without labels", file: process.env.SOTS_PDF_CITYMAP, like: "core.chapter2" },
-  { id: "citymaplabels", label: "City map with labels", file: process.env.SOTS_PDF_CITYMAPLABELS, like: "core.chapter2" },
-  { id: "worldmap", label: "World map without labels", file: process.env.SOTS_PDF_WORLDMAP, like: "core.chapter3" },
-  { id: "worldmaplabels", label: "World map with labels", file: process.env.SOTS_PDF_WORLDMAPLABELS, like: "core.chapter3" },
+  { id: "citymap", label: "City map without labels", file: process.env.SOTS_PDF_CITYMAP, like: "core.chapter2", moved: CITY },
+  { id: "citymaplabels", label: "City map with labels", file: process.env.SOTS_PDF_CITYMAPLABELS, like: "core.chapter2", moved: CITY },
+  { id: "worldmap", label: "World map without labels", file: process.env.SOTS_PDF_WORLDMAP, like: "core.chapter3", moved: WORLD },
+  { id: "worldmaplabels", label: "World map with labels", file: process.env.SOTS_PDF_WORLDMAPLABELS, like: "core.chapter3", moved: WORLD },
 ];
 const CORE = { id: "core", label: "Swords of the Serpentine", file: process.env.SOTS_PDF_CORE };
 const PBOS = { id: "pbos", label: "Pillars Built on Sand", file: process.env.SOTS_PDF_PBOS };
@@ -208,13 +215,16 @@ for (const map of MAPS) {
     test.skip((await made(gm, map.id)).length > 0, "the world holds the map: this takes it out");
     const pins = (/** @type {string} */ id) => gm.evaluate((stamp) => {
       const scene = /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "import")?.id === stamp);
-      return scene && { size: [scene.width, scene.height], src: Boolean(scene.initialLevel?.background?.src), notes: scene.notes.contents.map((/** @type {any} */ n) => [n.pageId, n.text, n.x, n.y].join(" ")).sort() };
+      return scene && { size: [scene.width, scene.height], src: Boolean(scene.initialLevel?.background?.src), notes: /** @type {{key: string, x: number, y: number}[]} */ (scene.notes.contents.map((/** @type {any} */ n) => ({ key: [n.getFlag("sots-extras", "pin"), n.pageId, n.text].join(" "), x: n.x, y: n.y }))).sort((x, y) => x.key.localeCompare(y.key)) };
     }, id);
     try {
       await importBook(gm, map);
       const like = await pins(map.like);
       expect(like.notes.length).toBeGreaterThan(0);
-      expect(await pins(`${map.id}.art1`)).toEqual({ ...like, src: true });
+      const own = await pins(`${map.id}.art1`);
+      expect({ size: own.size, src: own.src, keys: own.notes.map((n) => n.key) }).toEqual({ size: like.size, src: true, keys: like.notes.map((n) => n.key) });
+      const { scale, x, y } = map.moved;
+      expect(own.notes.filter((n, i) => Math.hypot(n.x - like.notes[i].x * scale - x, n.y - (like.notes[i].y + ABOVE) * scale - y + ABOVE) > NEAR), "each pin stands over what the map prints").toEqual([]);
       expect(await player.evaluate((id) => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "import")?.id === id)?.visible ?? false, `${map.id}.art1`)).toBe(false);
     } finally {
       await takeOut(gm, map.id);

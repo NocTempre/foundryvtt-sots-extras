@@ -21,7 +21,9 @@ const stage = (/** @type {Page} */ gm) => gm.evaluate(async ([name, book]) => {
   const sections = [[beat("a", ["k1", "k2"]), beat("b", [])], [beat("c", [])]];
   const scenes = await d.Scene.createDocuments(sections.map((x, i) => ({ name: `${name} ${i + 1}`, navigation: false, tokenVision: false, flags: { "sots-extras": { adventure: { journal: journal.id, book, n: i + 1, sections: x, outs: [], ins: [], kind: "" } } } })));
   const clues = await d.Item.createDocuments(["k1", "k2"].map((key) => ({ name: `${name} ${key}`, type: "sots-extras.clue", system: { book, key, scene: 1, text: "Made up." } })));
-  return { scenes: scenes.map((/** @type {any} */ s) => s.id), clues: clues.map((/** @type {any} */ c) => c.id) };
+  // made together, they come back in any order
+  const inOrder = (/** @type {any[]} */ docs) => docs.toSorted((x, y) => x.name.localeCompare(y.name)).map((x) => x.id);
+  return { scenes: inOrder(scenes), clues: inOrder(clues) };
 }, /** @type {const} */ ([NAME, BOOK]));
 
 /** @typedef {Awaited<ReturnType<typeof stage>>} Ids */
@@ -71,13 +73,13 @@ test("two quick changes to a scene both stay, and a clue has one home", async ({
     await atOnce(gm, ids, ["k1Loose"]);
     expect(await seen(gm, ids)).toEqual({ beats: [["First:", "Second:k2"], ["Third:"]], clues: [[null, null], [1, 1]] });
 
-    // a clue a path needs goes with its place in the scene and the need
+    // a clue a path needs goes with its place in the scene, and so does the path that needed nothing else: it would stand open
     await atOnce(gm, ids, ["path"]);
     const gone = atOnce(gm, ids, ["k2Gone"]);
     await gm.locator(".sots-roll-dialog button[data-action=yes]").click();
     await gone;
     expect((await seen(gm, ids)).beats).toEqual([["First:", "Second:"], ["Third:"]]);
-    expect(await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure").ways.map((/** @type {any} */ w) => w.needs), ids.scenes[0])).toEqual([[]]);
+    expect(await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure").ways.map((/** @type {any} */ w) => w.needs), ids.scenes[0])).toEqual([]);
   } finally {
     await gm.evaluate(async ([name, book]) => {
       const g = /** @type {any} */ (game);

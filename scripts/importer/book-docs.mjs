@@ -6,7 +6,7 @@ import { keyOf } from "../sheet/layout.mjs";
 import { allegianceKey } from "../sheet/allegiance-key.mjs";
 import { factionLink } from "../sheet/factions.mjs";
 import { fieldsOf, itemFields, pageFields } from "./keep.mjs";
-import { byKey } from "./keep-math.mjs";
+import { byKey, sameThings } from "./keep-math.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");
@@ -228,13 +228,14 @@ export async function putItems(job, { id: categoryId, label, alone = "", ownersh
   const { reg, keeper } = job;
   const pack = await itemPack(reg, alone, label, ownership);
   const folder = alone ? null : pack.folders.find((/** @type {any} */ f) => f.getFlag(MODULE_ID, "category") === categoryId) ?? (await foundry.documents.Folder.create(/** @type {any} */ ({ name: label, type: "Item", flags: { [MODULE_ID]: { category: categoryId } } }), { pack: pack.collection }));
-  const had = new Map((await pack.getDocuments()).map((/** @type {any} */ d) => [d.getFlag(MODULE_ID, "import")?.id, d]));
+  const idOf = (/** @type {{key?: string, name: string}} */ e) => `${reg.book.id}.${categoryId}.${e.key ?? keyOf(e.name)}`;
+  const same = sameThings(list.map((e) => ({ stamp: idOf(e), page: e.page })), await pack.getDocuments(), (/** @type {any} */ d) => d.getFlag(MODULE_ID, "import"));
   /** @type {import("./keep.mjs").Bring[]} */
   const items = [];
-  for (const e of list) {
-    const id = `${reg.book.id}.${categoryId}.${e.key ?? keyOf(e.name)}`;
+  for (const [i, e] of list.entries()) {
+    const id = idOf(e);
     const fields = [...itemFields(e.name, e.system), ...(e.img ? fieldsOf({ img: e.img }) : []), ...(e.ranks ? fieldsOf({ [`flags.${MODULE_ID}.ranks`]: e.ranks }) : [])];
-    items.push({ stamp: id, known: had.get(id), fields, data: () => ({ ...(e.id ? { _id: e.id } : {}), name: e.name, ...(e.img ? { img: e.img } : {}), system: e.system, type: e.type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page }, ...(e.role ? { role: e.role } : {}), ...(e.ranks ? { ranks: e.ranks } : {}) } } }) });
+    items.push({ ...same[i], fields, data: () => ({ ...(e.id ? { _id: e.id } : {}), name: e.name, ...(e.img ? { img: e.img } : {}), system: e.system, type: e.type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page }, ...(e.role ? { role: e.role } : {}), ...(e.ranks ? { ranks: e.ranks } : {}) } } }) });
   }
   await keeper.bring(foundry.documents.Item, items, { pack });
   return { name: `${label}: ${list.length}`, pack: pack.collection, misses: [] };

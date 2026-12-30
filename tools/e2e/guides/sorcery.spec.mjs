@@ -22,6 +22,10 @@ test("sorcery: lay a curse", async ({ gm, player }) => {
   await walkGuide(player, "sorcery", "lay-a-curse");
   await expect.poll(() => corruption(gm)).toBe(0);
   await expect(card(gm, "No door opens to them.").locator("[data-sots-curse]")).toHaveCount(1);
+  // the curse's own card says what it is, and the card of its points does not say it again
+  const paid = card(gm, "points of Corruption").last();
+  await expect(paid).toBeVisible();
+  await expect(paid.locator(".sots-told")).toHaveCount(0);
 });
 
 test("sorcery: draw a glyph", async ({ gm, player }) => {

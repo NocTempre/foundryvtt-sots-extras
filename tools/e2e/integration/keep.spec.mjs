@@ -127,3 +127,30 @@ test("new documents come in one go, with steady ids and their marks, and an id i
     }, NAME);
   }
 });
+
+test("two things of one name in a book stay two, each with its own words, at every import", async ({ gm }) => {
+  try {
+    const got = await gm.evaluate(async (label) => {
+      const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/importer/${file}`, location.href).href);
+      const [{ Keeper }, { putItems }] = await Promise.all([at("keep.mjs"), at("book-docs.mjs")]);
+      const reg = { book: { id: "made-up-twice", label } };
+      const bring = async (/** @type {string} */ word) => {
+        const keeper = new Keeper();
+        const { pack } = await putItems({ reg, keeper }, { id: "general", label: "Gear" }, [3, 9].map((page) => ({ name: "Brass coin", type: "equipment", page, system: { notes: `<p>${word} ${page}</p>` } })));
+        const docs = await /** @type {any} */ (game).packs.get(pack).getDocuments();
+        return { kept: keeper.kept.length, ids: docs.map((/** @type {any} */ d) => d.id).sort(), notes: docs.map((/** @type {any} */ d) => `${d.getFlag("sots-extras", "import").page}: ${d.system.notes}`).sort() };
+      };
+      const first = await bring("one");
+      const second = await bring("two");
+      const third = await bring("two");
+      await /** @type {any} */ (game).packs.get("world.sots-made-up-twice-equipment").deleteCompendium();
+      return { first, second, third, anew: (await bring("one")).ids };
+    }, NAME);
+    const notes = (/** @type {string} */ word) => [`3: <p>${word} 3</p>`, `9: <p>${word} 9</p>`];
+    const { ids } = got.first;
+    expect(got).toEqual({ first: { kept: 0, ids, notes: notes("one") }, second: { kept: 0, ids, notes: notes("two") }, third: { kept: 0, ids, notes: notes("two") }, anew: ids });
+    expect(new Set(ids).size).toBe(2);
+  } finally {
+    await gm.evaluate(() => /** @type {any} */ (game).packs.get("world.sots-made-up-twice-equipment")?.deleteCompendium());
+  }
+});

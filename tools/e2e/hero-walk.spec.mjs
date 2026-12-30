@@ -53,7 +53,7 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
       { name: `${name} trade`, type: "sots-extras.origin", ownership: { default: 2 }, system: { kind: "profession", abilities: ["charm"] } },
       { name: `${name} sphere`, type: "equipment", ownership: { default: 2 }, system: { categoryId: "sphere", fields: { morale: true } } },
     ]);
-    return { hero: hero.id, ready: pre.id, items: items.map((/** @type {any} */ i) => i.id) };
+    return { hero: hero.id, ready: pre.id, items: ["trade", "sphere"].map((x) => items.find((/** @type {any} */ i) => i.name === `${name} ${x}`).id) };
   }, /** @type {const} */ ([NAME, READY, SCENE, user, RULES]));
   const of = (/** @type {string} */ id) => gm.evaluate((a) => {
     const { name, system, items, flags } = /** @type {any} */ (game).actors.get(a).toObject();

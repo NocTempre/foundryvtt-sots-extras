@@ -1,0 +1,1 @@
+- The small crosses that take away a foe's form, an ability's page link and one Difficulty of an asked test show when the pointer is on their line. A mouse never brought them up before.

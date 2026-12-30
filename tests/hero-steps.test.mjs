@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CHECKS, checkStep, stepsOf } from "../scripts/sheet/hero-steps.mjs";
+import { checkStep, stepsOf } from "../scripts/sheet/hero-steps.mjs";
 import table from "../scripts/rules/tables/heroSteps.mjs";
 
 const facts = { profession: "", adjectives: "", named: true, sorcery: { ranks: 0, both: false, cast: 0, spheres: { have: 0, of: 0 }, aimed: false, learned: false }, languages: { have: 0, of: null, unmet: 0 }, thresholds: [], grit: [], start: [] };
@@ -43,5 +43,5 @@ void test("a fixed value the sheet lacks is there to fill in, and one the rules 
   assert.deepEqual(checkStep("grit", { ...facts, grit }, []).fill, [grit[0]]);
   assert.deepEqual([says("grit", [], { grit: [{ ...grit[0], now: 2 }] }), says("grit", [], { grit: [grit[1]] })], [["done", 0], ["none", 0]]);
   // the table offers every check there is
-  assert.deepEqual(table.choices.check, [...CHECKS]);
+  assert.deepEqual(table.choices.check, ["profession", "character", "investigative", "allegiances", "general", "tracks", "thresholds", "sorcery", "gear", "grit", "start", "heroName"]);
 });

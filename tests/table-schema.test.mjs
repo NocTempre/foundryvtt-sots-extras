@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { columnProblems, columnsOf, fits, rowOf } from "../scripts/rules/table-schema.mjs";
+import { columnsOf, fits, rowOf } from "../scripts/rules/table-schema.mjs";
+import { columnProblems } from "./conventions/columns.mjs";
 
 const GROUPS = {
   id: "groups",

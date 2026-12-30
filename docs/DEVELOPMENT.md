@@ -16,7 +16,7 @@ Node 24 or later. `npm install` also points git at .githooks. `npm run check` ru
 
 | Layer | Command | What it proves | Where |
 | --- | --- | --- | --- |
-| Static analysis | `npm run static` | each file is sound: ESLint, types, Stylelint, and what the live tests ask of the scripts | the config files |
+| Static analysis | `npm run static` | each file is sound: ESLint, types, Stylelint, what the live tests ask of the scripts, and no code or words nothing uses | the config files |
 | Unit | `npm test`, `npm run coverage` | the pure functions are right | `tests/` |
 | Convention | `npm run conventions` | the code keeps this project's own rules: manifest, lang, register, names, values and tables | `tests/conventions/`, `tools/validate.mjs`, `tools/lint-*.mjs` |
 | Integration | `npm run integration` | the module's functions work with Foundry's and the system's documents on both seats, called without the windows | `tools/e2e/integration/` |

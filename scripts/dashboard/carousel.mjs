@@ -25,6 +25,7 @@ import { rollTest } from "../sheet/test-roll.mjs";
 import { useAny } from "../sheet/rolls.mjs";
 import { boardAsked, planShown } from "../sheet/board.mjs";
 import { itemColor } from "../sheet/ability-groups.mjs";
+import { setPool } from "../rules/malus.mjs";
 import { onRules } from "../rules/table-store.mjs";
 import { setCover, setSurprised, standing } from "../rules/field.mjs";
 import { aidFor, setAid } from "../rules/teamwork.mjs";
@@ -37,9 +38,8 @@ import { change as changeWard, loreOf, weaveWard } from "../rules/weave.mjs";
 import { wardsOf } from "../rules/wards.mjs";
 import { effectField, setEffect } from "../rules/in-effect.mjs";
 import { seesFoe } from "../rules/sees.mjs";
-import { update } from "../sheet/lists.mjs";
 import { takeShown, takeToken } from "../rules/refresh.mjs";
-import { changePools, foeCard, foeField, marksOf, playFoe, thresholdSaid, trackColor } from "../sheet/foe-card.mjs";
+import { foeCard, foeField, marksOf, playFoe, thresholdSaid, trackColor } from "../sheet/foe-card.mjs";
 import { wornNow } from "../rules/round-boost.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { said } from "../style/style.mjs";
@@ -173,7 +173,7 @@ export async function carouselOf(combat, { large = false, open = "", seat = newS
 function changed(actor, el) {
   const { poolField, altField } = el.dataset;
   const at = el.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-  if (poolField === "value") return changePools(actor, (pools) => update("pools", pools, at, { value: Math.max(0, int(el.value)) }));
+  if (poolField === "value") return setPool(actor, at, int(el.value));
   if (altField === "on") return actor.update({ [`flags.${MODULE_ID}.foe.alt.${at}.on`]: el.checked });
   return effectField({ document: actor, isEditable: true }, el) ?? foeField(actor, el);
 }

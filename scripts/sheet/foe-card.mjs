@@ -23,7 +23,7 @@ import { onNow } from "../rules/effects.mjs";
 import { effectChoices } from "../rules/effect-form.mjs";
 import { inEffect } from "../rules/in-effect.mjs";
 import { optionOn } from "../rules/option-on.mjs";
-import { malusOf } from "../rules/malus.mjs";
+import { malusOf, setPool } from "../rules/malus.mjs";
 import { boostsOn } from "../rules/boost.mjs";
 import { groupColor, placeOf } from "./ability-groups.mjs";
 import { pipsHtml } from "./pips.mjs";
@@ -34,11 +34,10 @@ import { spendFoePoints } from "./malus-spend.mjs";
 import { attackOf, clickUses, isAbilityItem, sourceOf, useDots } from "./ability-item.mjs";
 import { isLit, useSpecial } from "../rules/special-use.mjs";
 import { THRESHOLD } from "./damage-math.mjs";
-import { read, update } from "./lists.mjs";
+import { read } from "./lists.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { rollDamage } from "./damage-roll.mjs";
 import { rollFoeAttack } from "./foe-rolls.mjs";
-import { inTurn } from "./writes.mjs";
 import { endsView, markEnds } from "../rules/foe-ends.mjs";
 import { formsView, turnTo } from "../rules/foe-forms.mjs";
 import { int } from "../numbers.mjs";
@@ -307,13 +306,6 @@ async function fillIn(actor, key, typed) {
   });
 }
 
-/**
- * Changes the foe's pools, after any change before it is saved.
- * @param {any} actor
- * @param {(pools: any[]) => any[]} change
- */
-export const changePools = (actor, change) => inTurn(actor, () => actor.setFlag(MODULE_ID, FOE, { pools: change(actor.getFlag(MODULE_ID, FOE)?.pools) }));
-
 /** The id of the row a control is in. */
 export const entryOf = (/** @type {HTMLElement} */ target) => target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
 
@@ -338,7 +330,7 @@ const PLAY = {
     const key = trackFrom(target.closest("[data-what]")?.getAttribute("data-what"));
     return setTrack(actor, key, clickValue(int(target.dataset.n), current(actor, key).value));
   },
-  pool: (actor, target) => changePools(actor, (pools) => update("pools", pools, entryOf(target), { value: clickValue(int(target.dataset.n), int(read("pools", pools).find((p) => p.id === entryOf(target))?.value)) })),
+  pool: (actor, target) => setPool(actor, entryOf(target), clickValue(int(target.dataset.n), int(read("pools", actor.getFlag(MODULE_ID, FOE)?.pools).find((p) => p.id === entryOf(target))?.value))),
   spend: (actor) => spendFoePoints(actor),
   defeated: (actor) => awardRefresh(actor),
   resetRefresh: (actor) => takeBackRefresh(actor),

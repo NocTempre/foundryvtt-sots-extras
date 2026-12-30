@@ -16,3 +16,9 @@ void test("a loss never gives points, nor a gain takes them", () => {
 void test("a number set by hand is kept above the most, and not under the least", () => {
   assert.deepEqual([after(at(5), { set: 15 }), after(at(5), { set: -20 })], [15, -12]);
 });
+
+void test("a pool with no most gets nothing given, and spends no more than it has", () => {
+  const pool = (/** @type {number} */ value, max = 0) => ({ value, min: 0, max });
+  assert.deepEqual([after(pool(0), { gain: 3 }), after(pool(4), { gain: 3 }), after(pool(4), { lose: 9 })], [0, 4, 0]);
+  assert.deepEqual([after(pool(12, 9), { gain: 1 }), after(pool(8, 9), { gain: 3 }), after(pool(2, 9), { set: 11 })], [12, 9, 11]);
+});

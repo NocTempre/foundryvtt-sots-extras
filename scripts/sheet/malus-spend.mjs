@@ -66,7 +66,7 @@ export async function spendFoePoints(actor) {
     if (Number(got.spend) > 0) ui.notifications?.warn(t("TooFew", { n: got.spend, pool: pool.name }), { console: false });
     return;
   }
-  const { spent, changes } = await spendMalus(actor, used);
+  const { n: spent, changes } = await spendMalus(actor, used);
   if (!spent) return;
   // players who may not see the points are not told of them
   await tell(actor, `<p>${t("Line", { who: `<b>${esc(actor.name)}</b>`, n: String(spent), pool: `<b>${esc(pool.name)}</b>`, gives: esc(gives(kind, spent)) })}</p>`, { changes, gm: playersSee("malus") ? "" : String(actor.name) });

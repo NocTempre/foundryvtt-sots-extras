@@ -20,7 +20,8 @@
  * and off (the `locked` flag, which an import sets).
  */
 import { CIRCLES, FOE_NUMBERS, TRACKS, isUnfilled, lacksTrack } from "./layout.mjs";
-import { GENERAL_KEYS, changePools, entryOf, foeCard, foeField, foeItems, playFoe } from "./foe-card.mjs";
+import { GENERAL_KEYS, entryOf, foeCard, foeField, foeItems, playFoe } from "./foe-card.mjs";
+import { editPools } from "../rules/malus.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { figuresFor } from "./foe-build.mjs";
@@ -289,7 +290,7 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
 
   /** @param {(pools: any[]) => any[]} change */
   #changePools(change) {
-    return changePools(this.document, change);
+    return editPools(this.document, change);
   }
 
   /**

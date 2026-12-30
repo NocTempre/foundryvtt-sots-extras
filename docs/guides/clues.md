@@ -95,8 +95,6 @@ players' windows, not from someone who digs in Foundry's data.
 3. Press **Example hero**. Press **Clue found** on **Example porter**. You see **not shown to the others yet**.
 4. Press the **Clue board** tool. Press **Show everyone**.
 
-   ![](shots/clue-kept.png)
-
 ## Look for clues as a player
 
 A player's hero looks with an Investigative ability or an Allegiance. A clue with

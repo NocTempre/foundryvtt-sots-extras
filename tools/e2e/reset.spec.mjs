@@ -32,7 +32,7 @@ const state = (/** @type {Page} */ gm, /** @type {{journal: string, scenes: stri
     visited: progress.visited ?? [],
     active: g.scenes.active?.id === scenes[0],
     fights: g.combats.filter((/** @type {any} */ c) => c.scene === scene).map((/** @type {any} */ c) => ({ id: c.id, name: c.name, started: c.started, who: c.combatants.map((/** @type {any} */ x) => ({ token: x.tokenId, hidden: x.hidden, defeated: x.defeated })) })),
-    tokens: scene.tokens.map((/** @type {any} */ x) => ({ id: x.id, name: x.name, hidden: x.hidden, health: x.actor.system.resources.health.value })),
+    tokens: scene.tokens.map((/** @type {any} */ x) => ({ id: x.id, name: x.name, hidden: x.hidden, health: x.actor.system.resources.health?.value ?? null })).sort((/** @type {{id: string}} */ a, /** @type {{id: string}} */ b) => a.id.localeCompare(b.id)),
     foe: g.actors.get(foe).system.resources.health.value,
     effects: g.actors.get(foe).effects.size,
     refreshed: Boolean(flag(g.actors.get(foe), "foe")?.refreshed),
@@ -43,6 +43,12 @@ const state = (/** @type {Page} */ gm, /** @type {{journal: string, scenes: stri
     pool: g.actors.get(hero).items.getName("sots-extras reset Skill").system.pool,
   };
 }, at);
+
+/** Waits for the canvas to have drawn the scene in view: Foundry breaks where that scene goes in the middle of it. */
+const drawn = (/** @type {Page} */ gm) => gm.waitForFunction(() => {
+  const { canvas, game: g } = /** @type {any} */ (globalThis);
+  return !canvas.loading && (canvas.scene?.id ?? "") === (g.scenes.viewed?.id ?? "");
+}, null, { timeout: 30_000 });
 
 /** Makes the adventure as a GM would before play. */
 async function prepare(/** @type {Page} */ gm) {
@@ -92,6 +98,9 @@ async function play(/** @type {Page} */ gm, /** @type {Awaited<ReturnType<typeof
     await g.scenes.get(scenes[1]).activate();
   }, /** @type {const} */ ([at, PARTS]));
   await expect.poll(async () => (await state(gm, at)).visited).toContain(2);
+  await drawn(gm);
+  // the fight put the hero in the scene beside the Warden's tokens
+  expect((await state(gm, at)).tokens.map((/** @type {{name: string}} */ x) => x.name)).toContain(HERO);
 }
 
 const dialog = (/** @type {Page} */ gm) => gm.locator(".sots-reset");
@@ -123,7 +132,11 @@ async function played(/** @type {Page} */ gm, /** @type {(at: Awaited<ReturnType
       await g.scenes.get(active)?.activate();
       for (const [k, v] of set) await g.settings.set("sots-extras", k, v);
     }, was);
-    await clean();
+    try {
+      await drawn(gm);
+    } finally {
+      await clean();
+    }
   }
 }
 
@@ -158,7 +171,7 @@ test("only what is ticked goes back, and Cancel changes nothing", async ({ gm })
     expect(await state(gm, at)).toEqual(was);
 
     list = await openReset(gm);
-    for (const tick of await list.locator("input[name]:checked").all()) await tick.uncheck();
+    for (const tick of await list.locator("input[name]").all()) await tick.uncheck();
     await list.locator("[name=clues]").check();
     await list.locator("[data-action=ok]").click();
     await said(gm);

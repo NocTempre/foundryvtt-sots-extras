@@ -10,6 +10,8 @@ import fs from "node:fs";
 import { expect, penOn, test, toTab } from "./fixtures.mjs";
 import { dragHeroes, cluesTelling, importTicked, lookAt, runs } from "./lf.mjs";
 
+/** The rows of the importer's shelf: four books and four maps. */
+const SHELF = 8;
 const pdf = process.env.SOTS_PDF_LF;
 
 /** @param {import("@playwright/test").Page} gm */
@@ -53,8 +55,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     // the server's book folder may hold the PDF from an earlier run: Foundry offers no delete
     const saved = await gm.evaluate(() => /** @type {any} */ (foundry).applications.apps.FilePicker.implementation.browse("data", "sots-extras-books").then((/** @type {any} */ r) => r.files.filter((/** @type {string} */ p) => p.endsWith(".pdf")), () => /** @type {string[]} */ ([])));
     // every book stands on the shelf, and each whose PDF is nowhere says where to buy it
-    await expect(app.locator(".sots-importer-book")).toHaveCount(8);
-    await expect(app.locator(".sots-importer-book .sots-importer-buy")).toHaveText(Array.from({ length: 6 - saved.length }, () => "Buy here"));
+    await expect(app.locator(".sots-importer-book")).toHaveCount(SHELF);
+    await expect(app.locator(".sots-importer-book .sots-importer-buy")).toHaveText(Array.from({ length: SHELF - saved.length }, () => "Buy here"));
     for (const a of await app.locator(".sots-importer-book .sots-importer-buy").all()) expect(await a.getAttribute("href")).toMatch(/^https:\/\/pelgranepress\.com\//u);
     await gm.screenshot({ path: "aia-tmp/shots/importer-shelf.png" });
     const lf = app.locator(".sots-importer-book[data-book=lf]");

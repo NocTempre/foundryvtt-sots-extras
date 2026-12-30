@@ -961,7 +961,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
 
   /** @override */
   _processFormData(event, form, formData) {
-    return noteOwn(this.document, saidOnly(this.document, form, super._processFormData(event, form, formData)));
+    return noteOwn(this.document, saidOnly(form, super._processFormData(event, form, formData), event));
   }
 
   /**

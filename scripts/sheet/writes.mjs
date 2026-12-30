@@ -70,21 +70,41 @@ function untouched(field) {
 }
 
 /**
+ * Whether nobody typed in a form's field, by its name, since it was drawn.
+ * @param {HTMLFormElement} form
+ * @param {string} name
+ * @param {Event} event what the form is submitted for: the field it comes from was typed in, though it says again what it was drawn with
+ */
+export const isAsDrawn = (form, name, event) => /** @type {Element|null} */ (event.target)?.getAttribute("name") !== name && untouched(/** @type {any} */ (form.elements.namedItem(name)));
+
+/**
  * What a submitted sheet says, without what nobody filled in: Foundry submits
  * every field of a form, so typing a name would also write each field's empty
- * box or first choice into a document that never had one.
- * @param {any} document
+ * box or first choice into a document that never had one, and what a field was
+ * drawn with over a value saved since.
  * @param {HTMLFormElement} form
  * @param {any} data the form's values, nested
+ * @param {Event} event
  * @returns {any}
  */
-export function saidOnly(document, form, data) {
-  const said = Object.entries(foundry.utils.flattenObject(data)).filter(([key]) => foundry.utils.getProperty(document, key) !== undefined || !untouched(/** @type {any} */ (form.elements.namedItem(key))));
-  return foundry.utils.expandObject(Object.fromEntries(said));
-}
+export const saidOnly = (form, data, event) => foundry.utils.expandObject(Object.fromEntries(Object.entries(foundry.utils.flattenObject(data)).filter(([key]) => !isAsDrawn(form, key, event))));
 
 /** Whether what a sheet shows was deleted; a compendium's own is asked for no lookup, which finds only what is loaded. */
 export const isGone = (/** @type {any} */ document) => Boolean(document?.uuid && !document.pack && !foundry.utils.fromUuidSync(document.uuid, { strict: false }));
+
+/** @typedef {{at: string, nth: number}} Place */
+/** @typedef {{typed?: Place & {value: string, start: number|null, end: number|null, live: HTMLInputElement|null}, entered?: Place & {start: number|null, end: number|null}}} Kept what a redraw keeps of the field someone is in; live: the field itself, where it holds what can't be read */
+
+const isTextField = (/** @type {unknown} */ el) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
+
+/** Enters a field again with what was selected in it. */
+function enter(/** @type {HTMLElement} */ root, /** @type {NonNullable<Kept["entered"]>} */ entered) {
+  const field = fieldAt(root, entered);
+  field?.focus();
+  // a number field does not say what is selected: entering one selects it all
+  if (entered.start === null) field?.select();
+  else field?.setSelectionRange(entered.start, entered.end);
+}
 
 /**
  * A sheet that redraws while someone types puts the text back, with the
@@ -98,6 +118,10 @@ export const KeepsTyping = (Base) =>
     #typing = null;
     /** @type {EventTarget | null} the field a redraw takes away with text half typed in it, which its next one holds */
     #leaving = null;
+    /** @type {Partial<Record<string, HTMLElement>>} the parts being put in, by id */
+    #fresh = {};
+    /** @type {Kept & {id: string} | null} what a new frame took with it of a field in one of its parts, by the part's id */
+    #held = null;
 
     async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
       await super._onFirstRender(context, options);
@@ -111,40 +135,62 @@ export const KeepsTyping = (Base) =>
       }, true);
     }
 
+    _replaceHTML(/** @type {Record<string, HTMLElement>} */ result, /** @type {HTMLElement} */ content, /** @type {any} */ options) {
+      this.#fresh = result;
+      super._replaceHTML(result, content, options);
+      this.#fresh = {};
+      this.#held = null;
+    }
+
+    /**
+     * Where a field of a part stands in the part drawn anew.
+     * @param {HTMLElement} _next
+     * @param {HTMLElement} prior
+     * @param {HTMLElement} el
+     * @returns {Place|null}
+     */
+    _placeIn(_next, prior, el) {
+      return placeOf(prior, el);
+    }
+
     _preSyncPartState(/** @type {string} */ partId, /** @type {HTMLElement} */ next, /** @type {HTMLElement} */ prior, /** @type {any} */ state) {
       super._preSyncPartState(partId, next, prior, state);
-      const el = this.#typing;
       // text typed back to what it was is left without a change: only the field someone is in counts
-      if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.matches(":focus")) {
-        if (!prior.contains(el)) return;
-        const place = placeOf(prior, el);
-        if (!place) return;
-        state.typed = { ...place, value: el.value, start: el.selectionStart, end: el.selectionEnd };
-        // where the new draw has no such field, the browser's word saves what was typed
-        if (fieldAt(next, place)) this.#leaving = el;
-        return;
-      }
-      // a field only entered keeps what is selected in it, so the first key typed replaces it as it would have
-      const entered = prior.querySelector(":focus");
-      if (!(entered instanceof HTMLInputElement || entered instanceof HTMLTextAreaElement)) return;
-      const place = placeOf(prior, entered);
-      if (place) state.entered = { ...place, start: entered.selectionStart, end: entered.selectionEnd };
+      const el = /** @type {HTMLInputElement|null} */ (prior.querySelector(":focus"));
+      const part = /** @type {HTMLElement|null|undefined} */ (el?.closest("[data-application-part]"));
+      if (!el || !part || !isTextField(el)) return;
+      const id = String(part.dataset.applicationPart);
+      // a new frame has its parts put in after it, each with its own fields
+      const drawn = part === prior ? next : next.querySelector(`[data-application-part="${id}"]`) && this.#fresh[id];
+      const place = drawn && this._placeIn(drawn, part, el);
+      // where the new draw has no such field, the browser's word saves what was typed
+      if (!place || !fieldAt(drawn, place)) return;
+      const at = { ...place, start: el.selectionStart, end: el.selectionEnd };
+      /** @type {Kept} a field only entered keeps what is selected in it, so the first key typed replaces it as it would have */
+      const kept = el === this.#typing ? { typed: { ...at, value: el.value, live: el.validity.badInput ? el : null } } : { entered: at };
+      if (kept.typed) this.#leaving = el;
+      if (part === prior) state.kept = kept;
+      else this.#held = { ...kept, id };
     }
 
     _syncPartState(/** @type {string} */ partId, /** @type {HTMLElement} */ next, /** @type {HTMLElement} */ prior, /** @type {any} */ state) {
       super._syncPartState(partId, next, prior, state);
-      const { typed, entered } = state;
-      if (entered) {
-        const field = fieldAt(next, entered);
-        field?.focus();
-        // a number field does not say what is selected: entering one selects it all
-        if (entered.start === null) field?.select();
-        else field?.setSelectionRange(entered.start, entered.end);
-        return;
-      }
-      const el = typed && fieldAt(next, typed);
+      const { typed, entered } = /** @type {Kept} */ ((this.#held?.id === partId ? this.#held : state.kept) ?? {});
+      if (entered) enter(next, entered);
+      if (typed) this.#putBack(next, typed);
+    }
+
+    /** Puts half typed text in the field that took its field's place. */
+    #putBack(/** @type {HTMLElement} */ next, /** @type {NonNullable<Kept["typed"]>} */ typed) {
+      let el = fieldAt(next, typed);
       if (!el) return;
-      el.value = typed.value;
+      if (typed.live) {
+        // the start of a number, such as its minus, can't be read or written: the field goes on itself
+        for (const { name, value } of el.attributes) if (typed.live.getAttribute(name) !== value) typed.live.setAttribute(name, value);
+        el.replaceWith(typed.live);
+        el = typed.live;
+        this.#leaving = null;
+      } else el.value = typed.value;
       el.focus();
       // a number field has no cursor to set
       if (typed.start !== null) el.setSelectionRange(typed.start, typed.end);

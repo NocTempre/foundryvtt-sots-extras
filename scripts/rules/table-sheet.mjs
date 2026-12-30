@@ -13,7 +13,7 @@ import { openAskTest } from "./ask-test.mjs";
 import { bandColumns } from "./bands.mjs";
 import { bookWord, pageOf, rulesValues, sameRows, setTable } from "./rules.mjs";
 import { changeRows, docOf, rowsIn, tableOf } from "./table-docs.mjs";
-import { EDITS, gridOf, moveRow, placeOf, putCell, webAddress, wholeNumbers, wireRows } from "./table-grid.mjs";
+import { EDITS, gridOf, movedTo, moveRow, placeOf, putCell, webAddress, wholeNumbers, wireRows } from "./table-grid.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { rowsOf, seedOf, TABLES } from "./table-store.mjs";
 import { opensAt, WIDTHS } from "../window-size.mjs";
@@ -254,26 +254,25 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
    * Words half typed go with their row where another GM moved it meanwhile.
    * @override
    */
-  _preSyncPartState(/** @type {string} */ partId, /** @type {HTMLElement} */ next, /** @type {HTMLElement} */ prior, /** @type {any} */ state) {
-    super._preSyncPartState(partId, next, prior, state);
-    const field = document.activeElement;
-    const row = field?.closest("[data-table-row]");
-    if (!state.typed || !row || !prior.contains(row)) return;
-    const cells = [...row.querySelectorAll("[name]")];
-    const at = cells.indexOf(/** @type {Element} */ (field));
-    const rows = [...next.querySelectorAll("[data-table-row]")];
-    const drawn = (/** @type {Element} */ el) => el.getAttribute("value") ?? el.querySelector("[selected]")?.getAttribute("value") ?? el.textContent;
-    // a row is known by its other cells: as they were drawn, or as typed since and only now saved
-    const says = cells.map((el) => [drawn(el), /** @type {HTMLInputElement} */ (el).value]);
-    const isIt = (/** @type {Element|undefined} */ tr) => {
-      const now = [...(tr?.querySelectorAll("[name]") ?? [])];
-      return now.length === cells.length && now.every((el, i) => i === at || says[i].includes(drawn(el)));
-    };
-    if (isIt(rows[Number(row.getAttribute("data-table-row"))])) return;
-    const like = rows.filter(isIt);
-    // of rows alike none is known to be it
-    const name = like.length === 1 ? like[0].querySelectorAll("[name]")[at].getAttribute("name") : null;
-    if (name) state.typed = { ...state.typed, at: `[name="${name}"]`, nth: 0 };
+  _placeIn(/** @type {HTMLElement} */ next, /** @type {HTMLElement} */ prior, /** @type {HTMLElement} */ el) {
+    const place = super._placeIn(next, prior, el);
+    const row = el.closest("[data-table-row]");
+    // the rows of a fixed table stay where they are
+    if (!row || this.spec.fixed) return place;
+    const rowsOfPart = (/** @type {HTMLElement} */ part) => [...part.querySelectorAll("[data-table-row]")];
+    const cellsOf = (/** @type {Element} */ tr) => /** @type {HTMLInputElement[]} */ ([...tr.querySelectorAll("[name]")]);
+    const drawn = (/** @type {Element} */ cell) => cell.getAttribute("value") ?? cell.querySelector("[selected]")?.getAttribute("value") ?? cell.textContent;
+    const at = cellsOf(row).indexOf(/** @type {HTMLInputElement} */ (el));
+    const [was, now] = [rowsOfPart(prior), rowsOfPart(next)];
+    const is = (/** @type {Element} */ tr) => ["data-of", "data-table-row"].every((name) => tr.getAttribute(name) === row.getAttribute(name));
+    const to = movedTo({
+      says: cellsOf(row).map((cell) => [drawn(cell), cell.value]),
+      at,
+      others: was.filter((tr) => tr !== row).map((tr) => cellsOf(tr).map(drawn)),
+      rows: now.map((tr) => cellsOf(tr).map(drawn)),
+      own: now.findIndex(is),
+    });
+    return to === null ? place : { at: `[name="${cellsOf(now[to])[at].getAttribute("name")}"]`, nth: 0 };
   }
 
   /**

@@ -12,7 +12,7 @@ import { registerCarousel } from "./dashboard/carousel.mjs";
 import { registerIcons } from "./sheet/icons.mjs";
 import { registerLocks } from "./locks.mjs";
 import { registerImporter } from "./importer/open.mjs";
-import { registerPageLinks } from "./importer/page-links.mjs";
+import { registerPageLinks } from "./page-links.mjs";
 import { registerRules } from "./rules/rules.mjs";
 import { registerRail } from "./rail.mjs";
 import { registerReferences } from "./rules/references.mjs";

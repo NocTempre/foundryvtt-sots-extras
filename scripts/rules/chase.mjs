@@ -370,8 +370,6 @@ function otherThing(message) {
 
 /** @typedef {{c: Contest, r: Row, user: any, data: any}} Asked what a player asks of a row, on the GM's client */
 
-const owns = (/** @type {any} */ user, /** @type {Row|undefined} */ r) => Boolean(r && user && actorOf(r)?.testUserPermission(user, "OWNER"));
-
 /** What becomes of one left behind by those they went with. */
 const whyLeft = (/** @type {Contest} */ c, /** @type {Row} */ r) => (c.both && r.side === "b" ? "left" : whyOut(c, r));
 
@@ -384,15 +382,15 @@ const pointOn = (/** @type {any} */ test) =>
  * @type {Partial<Record<string, (asked: Asked) => Promise<void>|undefined>>}
  */
 const ASKED = {
-  leave: ({ c, r, user }) => (r.ride && owns(user, c.rows.find((x) => x.id === r.ride)) ? save((now) => placed(now, r.id, whyLeft(now, r))) : undefined),
-  ability: ({ r, user, data }) => (actorOf(r)?.type === "pc" && owns(user, r) ? switchTo(r.id, String(data.key)) : undefined),
-  choose: ({ r, user, data }) => (actorOf(r)?.type === "pc" && owns(user, r) ? save((now) => chose(now, r.id, String(data.what))) : undefined),
+  leave: ({ r }) => (r.ride ? save((now) => placed(now, r.id, whyLeft(now, r))) : undefined),
+  ability: ({ r, data }) => (actorOf(r)?.type === "pc" ? switchTo(r.id, String(data.key)) : undefined),
+  choose: ({ r, data }) => (actorOf(r)?.type === "pc" ? save((now) => chose(now, r.id, String(data.what))) : undefined),
   // the test is the player's own, rolled for this hero
   test: ({ r, user, data }) => {
     const test = /** @type {any} */ (game.messages?.get(String(data.test)));
     const base = test?.system?.difficulty?.base;
     const item = /** @type {any} */ (foundry.utils.fromUuidSync(String(test?.system?.abilityUuid ?? "")));
-    if (!owns(user, r) || !answersFor(user, test) || item?.parent?.uuid !== actorOf(r)?.uuid || typeof base !== "number") return undefined;
+    if (!answersFor(user, test) || item?.parent?.uuid !== actorOf(r)?.uuid || typeof base !== "number") return undefined;
     return count(r.id, int(test.rolls[0]?.total) - base, { test: test.id, point: pointOn(test)?.name ?? "" });
   },
 };
@@ -423,9 +421,15 @@ export function registerPursuit() {
   onBest((test, n) => {
     void save((now) => raised(now, test, n));
   });
-  onRelay(KIND, (/** @type {any} */ data, /** @type {string} */ userId) => {
+  // whoever goes along is left behind by the one they went with; anything else is asked for one's own row
+  onRelay(KIND, (data) => {
+    const rows = pursuit()?.rows ?? [];
+    const r = rows.find((x) => x.id === data?.row);
+    const by = data?.do === "leave" ? rows.find((x) => x.id === r?.ride) : r;
+    return by && actorOf(by);
+  }, (data, user) => {
     const c = pursuit();
-    const r = c?.rows.find((x) => x.id === data?.row);
-    return c && r ? ASKED[String(data.do)]?.({ c, r, user: game.users?.get(userId), data }) : undefined;
+    const r = c?.rows.find((x) => x.id === data.row);
+    return c && r ? ASKED[String(data.do)]?.({ c, r, user, data }) : undefined;
   });
 }

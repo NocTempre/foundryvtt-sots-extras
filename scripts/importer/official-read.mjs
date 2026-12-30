@@ -4,26 +4,26 @@
  * cells. It lists what that says and the hero has not, each to tick and
  * change, and nothing is written until the button is pressed.
  */
-import { ability } from "./abilities.mjs";
-import { abilityOf, groupColor, itemColor } from "./ability-groups.mjs";
+import { ability } from "../sheet/abilities.mjs";
+import { abilityOf, groupColor, itemColor } from "../sheet/ability-groups.mjs";
 import { applySheet, heroOnSheet, levelOf } from "./official-hero.mjs";
-import { pipsHtml } from "./pips.mjs";
-import { CIRCLES } from "./layout.mjs";
-import { heroes, makeHero, mayMake, newHeroData } from "./own-heroes.mjs";
-import { readCode } from "../importer/hero-code.mjs";
-import { cellsOf, readKeeper } from "../importer/hero-keeper.mjs";
-import { openSheets } from "../importer/sheet-read.mjs";
-import { review } from "../importer/sheet-review.mjs";
+import { pipsHtml } from "../sheet/pips.mjs";
+import { CIRCLES } from "../sheet/layout.mjs";
+import { heroes, makeHero, mayMake, newHeroData } from "../sheet/own-heroes.mjs";
+import { readCode } from "./hero-code.mjs";
+import { cellsOf, readKeeper } from "./hero-keeper.mjs";
+import { openSheets } from "./sheet-read.mjs";
+import { review } from "./sheet-review.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
 import { esc, listOf, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { opensAt } from "../window-size.mjs";
-import { isPaste } from "../importer/paste-app.mjs";
-import { partsOf, RedrawsParts } from "./parts.mjs";
+import { isPaste } from "./paste-app.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-/** @typedef {import("../importer/sheet-review.mjs").Row} Row */
+/** @typedef {import("./sheet-review.mjs").Row} Row */
 
 const t = words("Official");
 /** How far round a place its frame stands, in points. */
@@ -86,8 +86,8 @@ function wasHtml(/** @type {any} */ actor, /** @type {Row} */ row) {
 
 const shown = (/** @type {any} */ v) => (typeof v === "boolean" ? t(v ? "Yes" : "No") : String(v === "" ? t("Blank") : v ?? ""));
 
-/** @typedef {{how: string, values: Record<string, any>, unsure: Record<string, number[]>, layout: import("../importer/sheet-places.mjs").Layout}} TextRead */
-/** @typedef {import("../importer/sheet-read.mjs").Read|TextRead} AnyRead */
+/** @typedef {{how: string, values: Record<string, any>, unsure: Record<string, number[]>, layout: import("./sheet-places.mjs").Layout}} TextRead */
+/** @typedef {import("./sheet-read.mjs").Read|TextRead} AnyRead */
 /** @typedef {{width: number, height: number|"auto"}} Size */
 /** @type {Size} the window's while it asks for a file */
 const ASKS = opensAt("note");
@@ -97,8 +97,8 @@ const SHOWS = opensAt("broad", "tall");
 const SHOWS_TEXT = opensAt("page", "tall");
 /** The hero not made yet, among those to pick. */
 const NEW = "new";
-/** A file of a spreadsheet's cells. */
-const CELLS = /\.csv$/iu;
+/** Whether a file is a spreadsheet's cells. */
+const isCells = (/** @type {File} */ file) => file.name.toLowerCase().endsWith(".csv");
 
 /**
  * A hero given as text, as if read off a sheet with no page.
@@ -129,12 +129,12 @@ export class OfficialRead extends RedrawsParts(HandlebarsApplicationMixin(Applic
   /** Whether the hero is picked here. */
   #picks;
   #code = "";
-  /** @type {import("../importer/sheet-read.mjs").Opened|null} */
+  /** @type {import("./sheet-read.mjs").Opened|null} */
   #file = null;
   /** @type {AnyRead|null} */
   #read = null;
   #n = 0;
-  /** @type {import("../importer/sheet-review.mjs").Review} */
+  /** @type {import("./sheet-review.mjs").Review} */
   #review = { rows: [], same: [], absent: [] };
   #status = "";
   /** The hero as the list was made beside them. */
@@ -364,7 +364,7 @@ export class OfficialRead extends RedrawsParts(HandlebarsApplicationMixin(Applic
 
   /** Reads a file. */
   async #open(/** @type {File} */ file) {
-    if (CELLS.test(file.name)) {
+    if (isCells(file)) {
       await this.#take(await file.text());
       return;
     }

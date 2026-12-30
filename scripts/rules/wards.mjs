@@ -148,10 +148,6 @@ export function registerWards() {
     if (button.dataset.sotsWeave) void weaveWard(sync(button.dataset.sotsWeave));
     else void foresee();
   });
-  onRelay("ward", (/** @type {any} */ data, /** @type {string} */ userId) => {
-    // a player weaves with their own hero; the uses left are the GM's to set
-    const user = game.users?.get(userId);
-    if (!user || data?.kind !== "weave" || !sync(String(data.by))?.testUserPermission(user, "OWNER")) return undefined;
-    return write({ ...data, far: [] });
-  });
+  // a player weaves with their own hero; the uses left are the GM's to set
+  onRelay("ward", (data) => (data?.kind === "weave" ? sync(String(data.by)) : null), (data) => write({ ...data, far: [] }));
 }

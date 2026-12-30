@@ -7,7 +7,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
-import { onRelay, relay } from "../relay.mjs";
+import { ANYONE, onRelay, relay } from "../relay.mjs";
 import { bandNames, fight } from "./field.mjs";
 import { apart, back, meet, move, standWith, takeAlong, toggleLink } from "./range-math.mjs";
 import { aroundOf, RANGES, rangesOf } from "./ranges.mjs";
@@ -92,11 +92,12 @@ export function registerRangeMoves() {
     if (!change.flags?.[MODULE_ID]?.begun || !n || !game.users?.activeGM?.isSelf) return;
     void inTurn(combat, () => combat.setFlag(MODULE_ID, RANGES, apart(rangesOf(combat), aroundOf(combat), n)));
   });
-  onRelay("ranges", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  // which of two coins a change is about says whose it is: mayChange
+  onRelay("ranges", ANYONE, (data, user) => {
     const combat = fight();
     if (!combat || combat.id !== data?.combat) return undefined;
     return inTurn(combat, async () => {
-      if (mayChange(game.users?.get(userId), combat, data.change)) await combat.setFlag(MODULE_ID, RANGES, after(combat, data.change));
+      if (mayChange(user, combat, data.change)) await combat.setFlag(MODULE_ID, RANGES, after(combat, data.change));
     });
   });
   // one copied from another, as a group's rest come late, stands where that one does

@@ -6,13 +6,13 @@
  * made, so one that was fought or deleted does not come back. The people and
  * foes of no fight stand on it hidden too (who.mjs).
  */
-import { fieldsOf } from "../importer/keep.mjs";
-import { bookIn } from "../importer/scope.mjs";
+import { fieldsOf } from "./keep.mjs";
+import { bookIn } from "../adventure/scope.mjs";
 import { MANY, WAITS } from "../rules/muster-math.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { againOn, broughtAgain } from "./fight-kept.mjs";
-import { scenesOf } from "./scenes.mjs";
-import { placesOn, writePeople } from "./who.mjs";
+import { againOn, broughtAgain } from "../adventure/fight-kept.mjs";
+import { scenesOf } from "../adventure/scenes.mjs";
+import { placesOn, writePeople } from "../adventure/who.mjs";
 import { words } from "../text.mjs";
 
 /** @typedef {{key: string, name: string, foes: {uuid: string, name: string, many: import("../rules/muster-math.mjs").Many|null, waits?: boolean}[]}} Fight name of a foe: as its token has it; waits: it comes into the fight later, when the GM shows it */
@@ -29,7 +29,7 @@ const tokenFields = (/** @type {Fight["foes"][number]} */ foe) =>
  * @param {any} journal the adventure's
  * @param {{n: number, fights?: Fight[], cast?: string[], foes?: string[]}[]} typed the scenes as the importer read them
  * @param {Set<string>} skip review keys left unchecked
- * @param {import("../importer/keep.mjs").Keeper} keeper
+ * @param {import("./keep.mjs").Keeper} keeper
  */
 export async function writeFights(book, journal, typed, skip, keeper) {
   const scenes = new Map(scenesOf(journal).map((s) => [s.n, /** @type {any} */ (game.scenes?.get(s.scene))]));

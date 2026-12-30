@@ -3,7 +3,7 @@
  * alone, with the book's word put over what the GM changed. The report keeps
  * the GM's words, so its Put mine back still has them until the next import.
  */
-import { registers } from "./book-pages.mjs";
+import { registers } from "../registers.mjs";
 import { everything, runImport, running } from "./import-run.mjs";
 import { importOf } from "./keep.mjs";
 import { report, swapKept } from "./report.mjs";

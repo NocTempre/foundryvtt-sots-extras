@@ -1,0 +1,140 @@
+/**
+ * What may go wrong around a clue its finders keep back, tried on an adventure
+ * made up here: the switches turned while clues are kept, a clue's own answer,
+ * one for certain heroes, one that hurts, two who show it at once, a player of
+ * two heroes, and long names on the smallest screen. Everything is deleted after.
+ */
+import { expect, test } from "./fixtures.mjs";
+import { clearMade, makeAdventure } from "./made.mjs";
+
+const NAME = "sots-extras kept cases";
+const MINE = "sots-extras case mine";
+const SECOND = "sots-extras case second hero of the same player, with a very long name";
+const THEIRS = "sots-extras case theirs";
+const HEROES = [MINE, SECOND, THEIRS];
+const KEYS = ["early", "open", "yes", "no", "hurt", "twice", "second", "long", "meant"];
+const MORE = /** @type {Record<string, any>} */ ({ yes: { showFound: true }, no: { showFound: false }, hurt: { costs: { health: "1", morale: "" } } });
+
+test("a kept clue stays its finders' whatever is turned, and is shown once", async ({ gm, player }) => {
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), board: g.settings.get("sots-extras", "board"), active: g.scenes.active?.id };
+  });
+  const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
+  const said = (/** @type {string} */ key) => `Made-up ${key} answer.`;
+  const card = (/** @type {import("@playwright/test").Page} */ seat, /** @type {string} */ key) => seat.locator(".sots-board .sots-board-card").filter({ hasText: said(key) });
+  const give = (/** @type {string} */ key, /** @type {string} */ name) => gm.evaluate(async ([title, hero]) => {
+    const g = /** @type {any} */ (game);
+    const { giveClue } = await import(new URL("/modules/sots-extras/scripts/adventure/found.mjs", location.href).href);
+    await giveClue(g.items.getName(title), [g.actors.getName(hero)]);
+  }, /** @type {const} */ ([`${NAME} ${key}`, name]));
+  const turn = async (/** @type {"keep"|"give"} */ field, /** @type {boolean} */ on) => {
+    const button = gm.locator(`.sots-board [data-field=${field}]`);
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", String(on));
+  };
+  /** A clue given after it, which everyone sees, shows that the board has caught up. */
+  const hidden = async (/** @type {string} */ key) => {
+    await expect.poll(() => gm.evaluate((words) => {
+      const { boards, run } = /** @type {any} */ (game).settings.get("sots-extras", "board");
+      return JSON.stringify(boards[run]).includes(words);
+    }, said(key))).toBe(false);
+    await expect(card(player, key)).toHaveCount(0);
+  };
+  try {
+    for (const hero of HEROES) await clearMade(gm, NAME, hero);
+    const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up quay", clues: KEYS.map((key) => ({ key, text: said(key), abilities: ["charm"], ...MORE[key] })) }]);
+    await gm.evaluate(async ([names, id, journal, scene, title]) => {
+      const g = /** @type {any} */ (game);
+      for (const name of names) await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 0, [id]: name === names[2] ? 0 : 3 } });
+      await g.items.getName(`${title} meant`).update({ "system.meant": [g.actors.getName(names[0]).id] });
+      await g.users.get(id).update({ character: g.actors.getName(names[0]).id });
+      await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: journal, mode: "stage" });
+      await g.scenes.get(scene).activate();
+    }, /** @type {const} */ ([HEROES, playerId, made.journal, made.scenes[0], NAME]));
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "board").run)).toBe(made.journal);
+    await gm.locator('button.tool[data-tool="board"]').click();
+    await player.locator('button.tool[data-tool="board"]').click();
+
+    // the switch counts for what is found while it is on, no more
+    await turn("keep", true);
+    await give("early", THEIRS);
+    await expect(card(gm, "early")).toHaveClass(/is-kept/u);
+    await turn("keep", false);
+    await give("open", THEIRS);
+    await expect(card(player, "open")).toHaveClass(/is-clue/u);
+    await hidden("early");
+
+    // a clue's own answer beats the switch both ways, and turned later it changes nothing found
+    await give("no", THEIRS);
+    await expect(card(gm, "no")).toHaveClass(/is-kept/u);
+    await give("meant", MINE);
+    await expect(card(player, "meant")).toHaveClass(/is-kept/u);
+    await turn("keep", true);
+    await give("yes", THEIRS);
+    await expect(card(player, "yes")).toHaveClass(/is-clue/u);
+    await expect(card(player, "open")).toHaveClass(/is-clue/u);
+    await gm.evaluate((title) => /** @type {any} */ (game).items.getName(title).update({ "system.showFound": true }).then(() => undefined), `${NAME} no`);
+    await expect(card(gm, "no")).toHaveClass(/is-kept/u);
+    await hidden("no");
+
+    // found clues off the board: nothing kept is told, and it is all there when they are back
+    await turn("give", false);
+    await expect(gm.locator(".sots-board [data-field=keep]")).toBeDisabled();
+    await expect(gm.locator(".sots-board-switches")).toContainText("wait until found clues go on the board");
+    await expect(card(player, "meant")).toHaveCount(0);
+    await hidden("early");
+    await turn("give", true);
+    await expect(card(player, "meant")).toHaveClass(/is-kept/u);
+    await expect(card(gm, "early")).toHaveClass(/is-kept/u);
+    await hidden("early");
+
+    // one that hurts names itself to nobody
+    await give("hurt", THEIRS);
+    const cards = () => player.evaluate(() => JSON.stringify(/** @type {any} */ (game).messages.contents.slice(-6).filter((/** @type {any} */ m) => m.visible).map((/** @type {any} */ m) => [m.flavor, m.content, m.flags])));
+    await expect.poll(cards).toContain("Finding something hurts");
+    for (const words of [said("hurt"), `${NAME} hurt`]) expect(await cards()).not.toContain(words);
+
+    // a player of two heroes sees what either keeps, and whose it is
+    await give("second", SECOND);
+    await expect(card(player, "second")).toContainText(`Only ${SECOND} and the GM`);
+
+    // two who show it at the same moment show it once
+    await give("twice", MINE);
+    await expect(card(player, "twice")).toContainText("Only you see this");
+    const show = (/** @type {import("@playwright/test").Page} */ seat) => seat.evaluate(async () => {
+      const { ask } = await import(new URL("/modules/sots-extras/scripts/dashboard/board.mjs", location.href).href);
+      await Promise.all([1, 2].map(() => ask({ do: "show", id: "twice" })));
+    });
+    await Promise.all([show(gm), show(player)]);
+    await expect(card(player, "twice")).toHaveClass(/is-clue/u);
+    await expect(card(gm, "twice")).toHaveClass(/is-clue/u);
+    // the next one shown comes after all four asked
+    for (const seat of [gm, player]) await seat.setViewportSize({ width: 1366, height: 768 });
+    for (const hero of [MINE, SECOND]) await give("long", hero);
+    const long = card(player, "long");
+    await expect(long.locator("footer small")).toHaveAttribute("data-tooltip", new RegExp(`${MINE}.*${SECOND}`, "u"));
+    const button = long.locator("[data-action=boardShow]");
+    await button.focus();
+    const fits = await button.evaluate((el) => {
+      const [a, b] = [el, /** @type {HTMLElement} */ (el.closest(".sots-board-card"))].map((x) => x.getBoundingClientRect());
+      return a.bottom <= b.bottom && a.right <= b.right && a.bottom <= innerHeight;
+    });
+    expect(fits, "the button stands whole in its card, on the screen").toBe(true);
+    await player.screenshot({ path: "aia-tmp/shots/kept-small.png" });
+    await player.keyboard.press("Enter");
+    await expect(long).toHaveClass(/is-clue/u);
+    await expect(long.locator(".sots-board-pin")).toBeVisible();
+    await expect.poll(() => gm.evaluate((words) => /** @type {any} */ (game).messages.contents.filter((/** @type {any} */ m) => m.content.includes("now for everyone") && m.content.includes(words)).length, said("long"))).toBe(1);
+    expect(await gm.evaluate((words) => /** @type {any} */ (game).messages.contents.filter((/** @type {any} */ m) => m.content.includes("now for everyone") && m.content.includes(words)).length, said("twice"))).toBe(1);
+  } finally {
+    for (const hero of HEROES) await clearMade(gm, NAME, hero);
+    await gm.evaluate(async ([w, id]) => {
+      const g = /** @type {any} */ (game);
+      await g.users.get(id).update({ character: null });
+      await g.settings.set("sots-extras", "stage", w.stage);
+      await g.settings.set("sots-extras", "board", w.board);
+      await g.scenes.get(w.active)?.activate();
+    }, /** @type {const} */ ([was, playerId]));
+  }
+});

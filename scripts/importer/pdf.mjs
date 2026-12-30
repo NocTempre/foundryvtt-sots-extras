@@ -9,6 +9,8 @@ import { blobOf } from "../picture.mjs";
 const RGBA = 4;
 const RGB = 3;
 const SOLID = 255;
+/** Drawn as for a printer: pdf.js draws for the screen only while the browser shows the page, and waits for as long as another tab is in front. */
+const DRAWN = { intent: "print" };
 /** How much of a picture of a page, or of two, is kept. */
 const LARGE = 0.85;
 
@@ -117,7 +119,7 @@ async function drawn(doc, n, scale) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(viewport.width);
   canvas.height = Math.ceil(viewport.height);
-  await page.render({ canvas, viewport }).promise;
+  await page.render({ canvas, viewport, ...DRAWN }).promise;
   return { canvas, viewport };
 }
 
@@ -164,7 +166,7 @@ export async function pageCut(doc, n, box, scale = 3, bare = false) {
   canvas.height = Math.ceil((box.y1 - box.y0) * scale);
   // pdf.js would ask for a canvas that can't be seen through; the first asking counts
   if (bare) canvas.getContext("2d");
-  await page.render({ canvas, viewport, ...(bare ? await linesAlone() : {}) }).promise;
+  await page.render({ canvas, viewport, ...DRAWN, ...(bare ? await linesAlone() : {}) }).promise;
   return blobOf(canvas);
 }
 

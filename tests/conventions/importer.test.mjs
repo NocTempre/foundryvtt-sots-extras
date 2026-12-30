@@ -79,3 +79,13 @@ void test("what an import makes is made by Keeper.bring, with a steady id and it
   }).filter(([, kinds]) => kinds.length));
   assert.deepEqual(made, MAKERS);
 });
+
+void test("a page is drawn as for a printer: pdf.js draws for the screen only while the browser shows it, so an import would wait on a hidden tab", () => {
+  const forScreen = (/** @type {ts.Node} */ node) => {
+    const asked = ts.isCallExpression(node) && node.expression.getText().endsWith(".render") ? node.arguments.at(0) : undefined;
+    if (!asked || !ts.isObjectLiteralExpression(asked)) return false;
+    const said = asked.properties.map((p) => p.getText());
+    return said.some((p) => p.startsWith("viewport")) && !said.includes("...DRAWN");
+  };
+  assert.deepEqual(breaches(filesIn("scripts", ".mjs"), forScreen), []);
+});

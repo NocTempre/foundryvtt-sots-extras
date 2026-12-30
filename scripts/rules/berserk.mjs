@@ -7,6 +7,7 @@ import { postCard } from "../chat.mjs";
 import { fight } from "./field.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { int } from "../numbers.mjs";
+import { trackItem } from "../sheet/tracks.mjs";
 
 /** @typedef {import("./frenzy.mjs").Asks} Asks */
 
@@ -14,7 +15,7 @@ const t = words("Frenzy");
 
 export const FLAG = "frenzy";
 
-export const moraleOf = (/** @type {any} */ actor) => actor?.items?.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "morale");
+export const moraleOf = (/** @type {any} */ actor) => trackItem(actor, "morale");
 
 /** The weapon that would drive a hero berserk. */
 export const rageOf = (/** @type {any} */ actor) => actor?.items?.find((/** @type {any} */ i) => tagNumber([...(i.system?.tags ?? [])], "berserk") > 0) ?? null;

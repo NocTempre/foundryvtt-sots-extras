@@ -130,10 +130,10 @@ void test("a clue says what it lacks", () => {
   assert.deepEqual(gapsOf(clue({ text: "a", abilities: ["luck", "taunt"], core: true }), { ...at, heroes: [{ ...HEROES[1], ratings: {} }] }), ["noOne"]);
 });
 
-void test("free leads are given once, and never with a condition or nothing to say", () => {
+void test("a free lead is there to give until it is found, and never with a condition or nothing to say", () => {
   const clues = [clue({ id: "1", general: true, text: "a" }), clue({ id: "2", general: true, text: "a", note: "after dark" }), clue({ id: "3", general: true }), clue({ id: "4", text: "a" }), clue({ id: "5", general: true, text: "a" })];
-  assert.deepEqual(freeLeads(clues, {}, ["5"]).map((c) => c.id), ["1"]);
-  assert.deepEqual(freeLeads(clues, { 1: {} }, []).map((c) => c.id), ["5"]);
+  assert.deepEqual(freeLeads(clues, {}).map((c) => c.id), ["1", "5"]);
+  assert.deepEqual(freeLeads(clues, { 1: {} }).map((c) => c.id), ["5"]);
 });
 
 void test("a look gives what the hero reaches alone, and leaves the rest to the GM", () => {
@@ -161,8 +161,8 @@ void test("a clue meant for one hero is theirs alone to find, and stays off what
   assert.equal(reachable({ ...own, meant: ["a"], abilities: ["taunt"] }, HEROES), false);
   assert.equal(reachable({ ...own, meant: ["b"], abilities: [], allegiances: ["bakers"] }, HEROES), false);
   assert.deepEqual(tries([{ title: "", clues: [own] }], {}, HEROES, NAMES).tries.map((x) => x.who), ["Bo"]);
-  assert.deepEqual(freeLeads([clue({ id: "2", general: true, text: "x", meant: ["b"] })], {}, []), []);
-  assert.deepEqual(writtenLeads([own], {}, {}, []), []);
+  assert.deepEqual(freeLeads([clue({ id: "2", general: true, text: "x", meant: ["b"] })], {}), []);
+  assert.deepEqual(writtenLeads([own], {}, {}), []);
   assert.deepEqual(playersLines([{ title: "", clues: [own] }], {}, {}, () => ""), []);
   // once it has been shown to everyone, it is theirs as any other
   assert.equal(playersLines([{ title: "", clues: [own] }], { 1: {} }, {}, () => "").length, 1);

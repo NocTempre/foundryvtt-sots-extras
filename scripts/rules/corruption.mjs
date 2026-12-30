@@ -22,15 +22,9 @@ import { messageOf, onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { myHero } from "../sheet/my-hero.mjs";
 import { docAt, messageAt } from "../find.mjs";
+import { trackItem } from "../sheet/tracks.mjs";
 
 const t = words("Corruption");
-
-/**
- * A hero's track ability.
- * @param {any} actor
- * @param {"health"|"morale"} track
- */
-const trackItem = (actor, track) => actor?.items?.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === track);
 
 /** @typedef {{inward: number, outward: number, loss: number}} Ways the inward test's Difficulty, the allies' test's, and what failing that costs */
 

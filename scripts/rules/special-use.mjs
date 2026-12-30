@@ -11,19 +11,18 @@ import { ability } from "../sheet/abilities.mjs";
 import { attackOf, isAbilityItem, isSpecial } from "../sheet/ability-item.mjs";
 import { boardAsked } from "../sheet/board.mjs";
 import { boardHead, pointsRow, stackField } from "../sheet/board-parts.mjs";
-import { actorOf, current } from "../sheet/tracks.mjs";
+import { actorOf, current, heal } from "../sheet/tracks.mjs";
 import { attackTotal, cardOf, noteCard, targetsNow } from "../sheet/card-store.mjs";
 import { hitTargets, mayStandIn } from "../sheet/card-hits.mjs";
 import { standIn } from "../sheet/stand-in.mjs";
 import { trackTest } from "../sheet/track-test.mjs";
 import { keyOf, lacksTrack } from "../sheet/layout.mjs";
-import { read, update } from "../sheet/lists.mjs";
+import { read } from "../sheet/lists.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { ask } from "../sheet/ask.mjs";
 import { rollDamage, rollOf } from "../sheet/damage-roll.mjs";
 import { rollFoeAttack } from "../sheet/foe-rolls.mjs";
 import { toldField, toldOf } from "../sheet/told.mjs";
-import { inTurn } from "../sheet/writes.mjs";
 import { allowedOf, doesOf, isOff, standingOn } from "./does.mjs";
 import { CALLED as FLAG, postCalled } from "./called-test.mjs";
 import { byTheOne, held, howOf, lentOf, losses, numbered, rowChanges, standing, whomOf } from "./does-math.mjs";
@@ -33,11 +32,11 @@ import { answersFor, onFollowed } from "./follow.mjs";
 import { formsOf, turnTo } from "./foe-forms.mjs";
 import { harmId, putHarm } from "./harm-effect.mjs";
 import { secondTurn } from "./initiative.mjs";
-import { malusOf } from "./malus.mjs";
+import { fillPool, malusOf, spendMalus, spendPool } from "./malus.mjs";
 import { playersSee } from "./sees.mjs";
 import { isFoe, seenName } from "./sides.mjs";
 import { paletteColor, paletteIcon } from "./table-store.mjs";
-import { change, onTurnBack, rowChange, tell } from "./undo.mjs";
+import { change, onTurnBack, tell } from "./undo.mjs";
 import { usesOf } from "./worn.mjs";
 import { messageOf, onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
@@ -51,7 +50,6 @@ const MOST = 99;
 /** @typedef {"health"|"morale"} Track */
 /** @typedef {{uuid: string, name: string}} Who */
 
-const POOLS = `flags.${MODULE_ID}.foe.pools`;
 const TRACK = /** @type {Record<string, Track>} */ ({ testHealth: "health", testMorale: "morale", giveHealth: "health", giveMorale: "morale", healHealth: "health", healMorale: "morale" });
 const t = words("Special");
 const does = (/** @type {string} */ stat) => t(`Does.${stat}`);
@@ -116,37 +114,6 @@ function blowAt(/** @type {any} */ actor, /** @type {any} */ who) {
   return null;
 }
 
-/** A track as it stands, and where its value is kept. */
-function trackOf(/** @type {any} */ actor, /** @type {Track} */ track) {
-  const { item, value } = current(actor, track);
-  return item ? { value, max: int(item.system.rating), doc: item, path: "system.pool" } : { value, max: int(actor.system.resources?.[track]?.max), doc: actor, path: `system.resources.${track}.value` };
-}
-
-/** Raises a track, no higher than its most. */
-async function raise(/** @type {any} */ actor, /** @type {Track} */ track, /** @type {number} */ n) {
-  const now = trackOf(actor, track);
-  const next = Math.min(Math.max(now.max, now.value), now.value + n);
-  return next === now.value ? { n: 0, changes: [] } : { n: next - now.value, changes: await change(now.doc, { [now.path]: next }) };
-}
-
-/** Adds points to one of a foe's pools, and says what its Undo takes back: those points, whatever else the pool has done since. */
-const addTo = (/** @type {any} */ actor, /** @type {string} */ id, /** @type {number} */ n) => inTurn(actor, async () => {
-  const pools = actor.getFlag(MODULE_ID, "foe")?.pools;
-  const was = read("pools", pools).find((p) => p.id === id)?.value ?? 0;
-  await actor.update({ [POOLS]: update("pools", pools, id, { value: was + n }) });
-  return [rowChange(actor, POOLS, id, "value", { was, now: was + n })];
-});
-
-/** Gives an ally points of its own pool back, no more than its most. */
-export async function refill(/** @type {any} */ ally, /** @type {number} */ n) {
-  const pool = malusOf(ally);
-  const up = Math.min(n, Math.max(0, int(pool?.max) - int(pool?.value)));
-  return !pool || !up ? { n: 0, changes: [] } : { n: up, changes: await addTo(ally, pool.id, up) };
-}
-
-/** Takes points out of one of a foe's pools. */
-const pay = (/** @type {any} */ actor, /** @type {string} */ id, /** @type {number} */ n) => addTo(actor, id, -n);
-
 /** The foe's best attack with one of some abilities. */
 const bestWith = (/** @type {any} */ actor, /** @type {string[]} */ keys) => /** @type {any[]} */ (actor.items.contents).filter((i) => isAbilityItem(i, "attack") && keys.includes(i.system.ability)).sort((a, b) => b.system.bonus - a.system.bonus)[0];
 
@@ -163,7 +130,7 @@ const pickedRow = (/** @type {Does[]} */ rows) => rows.find((r) => whomOf(r.stat
 function standsAt(/** @type {any} */ who, /** @type {string} */ stat) {
   if (aims(stat) || stat === "guard" || lentOf(stat)) return "";
   const malus = stat === "giveMalus" ? malusOf(who) : null;
-  const now = stat === "giveMalus" ? malus : trackOf(who, TRACK[stat]);
+  const now = stat === "giveMalus" ? malus : current(who, TRACK[stat]);
   return now ? ` (${t("Stands", { what: stat === "giveMalus" ? (malus?.name ?? "") : t(`Track.${TRACK[stat]}`), n: now.value, max: now.max })})` : "";
 }
 
@@ -357,8 +324,8 @@ function unpaidOf(/** @type {any} */ actor, /** @type {any} */ item, /** @type {
 
 /** Takes what a special costs, from its foe and those who pay with it, and one of its uses. */
 async function payUse(/** @type {Use} */ { actor, item, cost, pool, payers, changes, lines }) {
-  if (cost && pool) changes.push(...(await pay(actor, pool.id, cost)));
-  if (cost) for (const x of payers) changes.push(...(await pay(x.who, String(malusOf(x.who)?.id), cost)));
+  if (cost && pool) changes.push(...(await spendPool(actor, pool.id, cost)).changes);
+  if (cost) for (const x of payers) changes.push(...(await spendMalus(x.who, cost)).changes);
   if (payers.length) lines.push(t("PaidWith", { names: payers.map((x) => x.name).join(", "), n: cost }));
   if (usesOf(item)) changes.push(...(await change(item, { [`flags.${MODULE_ID}.used`]: int(usesOf(item)?.used) + 1 })));
   if (isOff(item)) await item.setFlag(MODULE_ID, "off", false);
@@ -394,7 +361,7 @@ async function give(/** @type {Use} */ { item, whom, times, changes, made, lines
   }
   const malus = r.stat === "giveMalus";
   const n = int(r.n) * times;
-  const up = malus ? await refill(whom, n) : await raise(whom, TRACK[r.stat], n);
+  const up = malus ? await fillPool(whom, malusOf(whom)?.id ?? "", n) : await heal(whom, TRACK[r.stat], n);
   changes.push(...up.changes);
   lines.push(t("Gave", { name: whom.name, n: up.n, what: malus ? (malusOf(whom)?.name ?? "") : t(`Track.${TRACK[r.stat]}`) }));
 }
@@ -538,7 +505,7 @@ const everyFoe = () => new Set([...(game.actors ?? []), ...[...(game.scenes ?? [
  */
 async function moved(lasts, combat) {
   const foes = combat ? new Set(combat.combatants.map((/** @type {any} */ c) => c.actor).filter((/** @type {any} */ a) => a?.type === "npc")) : everyFoe();
-  const stood = (/** @type {any} */ actor) => ({ health: trackOf(actor, "health").value, morale: trackOf(actor, "morale").value });
+  const stood = (/** @type {any} */ actor) => ({ health: current(actor, "health").value, morale: current(actor, "morale").value });
   // a token with no number of its own shows its sidebar entry's, and has healed once that has
   const was = new Map([...foes].map((actor) => [actor, stood(actor)]));
   for (const actor of foes) {
@@ -555,7 +522,7 @@ async function moved(lasts, combat) {
     for (const { item, rows } of standingOn(actor)) {
       for (const r of rows) {
         if (r.lasts !== when || !r.n || lacksTrack(actor, TRACK[r.stat]) || now[TRACK[r.stat]] !== was.get(actor)?.[TRACK[r.stat]]) continue;
-        const up = await raise(actor, TRACK[r.stat], r.n);
+        const up = await heal(actor, TRACK[r.stat], r.n);
         if (up.n) await tell(actor, `<p>${esc(t("Regained", { name: seenName(actor), special: item.name, n: up.n, track: t(`Track.${TRACK[r.stat]}`) }))}</p>`, { changes: up.changes, gm: String(actor.name) });
       }
     }

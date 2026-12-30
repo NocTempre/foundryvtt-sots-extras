@@ -9,7 +9,7 @@ import { boardHead } from "../sheet/board-parts.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { seatName } from "../adventure/scene-names.mjs";
-import { CLUE, keyOf } from "../adventure/clue.mjs";
+import { CLUE, clueBy } from "../adventure/clue.mjs";
 import { allKept, copiesOf, heldClues, isKept } from "../adventure/copies.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
 import { ANYONE, onRelay, relay } from "../relay.mjs";
@@ -28,6 +28,19 @@ export const boardNow = () => boards().boards?.[String(boards().run)] ?? {};
 /** The changes wait for one another here. */
 const DESK = {};
 
+const inWorld = (/** @type {string} */ id) => Boolean(game.journal?.has(id));
+
+/** The boards but those of adventures deleted from the world. */
+const stillHere = (/** @type {Record<string, Board>} */ all = {}) => Object.fromEntries(Object.entries(all).filter(([id]) => inWorld(id)));
+
+/** Drops the boards of adventures deleted from the world. */
+export const clearBoards = () => inTurn(DESK, async () => {
+  const was = boards();
+  const left = stillHere(was.boards);
+  if (!game.user?.isGM || Object.keys(left).length === Object.keys(was.boards ?? {}).length) return;
+  await /** @type {any} */ (game.settings).set(MODULE_ID, BOARD, { ...(was.run && inWorld(was.run) ? { run: was.run } : {}), boards: left });
+});
+
 /**
  * Makes one change to the running adventure's board, on the GM's seat.
  * @param {(board: Board) => Board|null} make
@@ -39,9 +52,7 @@ const change = (make, run) => inTurn(DESK, async () => {
   const at = run ?? was.run;
   const next = at && make(was.boards?.[at] ?? {});
   if (!at || !next) return;
-  // an adventure deleted from the world takes its board with it
-  const own = Object.fromEntries(Object.entries(was.boards ?? {}).filter(([id]) => game.journal?.has(id)));
-  const all = { ...own, [at]: next };
+  const all = { ...stillHere(was.boards), [at]: next };
   if (at === was.run && JSON.stringify(all) === JSON.stringify(was.boards)) return;
   await /** @type {any} */ (game.settings).set(MODULE_ID, BOARD, { run: at, boards: all });
 });
@@ -128,7 +139,7 @@ function keptHere() {
  */
 async function show(id, user) {
   const books = new Set(scenesNow().map(({ a }) => String(a.book)));
-  const world = game.items?.find((/** @type {any} */ i) => i.type === CLUE && books.has(i.system.book) && keyOf(i) === id);
+  const world = [...books].map((book) => clueBy(book, id)).find(Boolean);
   const copies = copiesOf(world);
   if (!copies.length || !allKept(copies, []) || !(user.isGM || copies.some((i) => i.parent.testUserPermission(user, "OWNER")))) return;
   const { showClue } = await import("../adventure/found.mjs");

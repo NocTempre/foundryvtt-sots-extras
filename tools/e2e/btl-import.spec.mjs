@@ -197,9 +197,8 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
       await gm.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas.loading));
       await app.locator("[data-action=takeOut][data-source=btl]").click();
       const list = gm.locator(".sots-take-out");
-      await expect(list.locator("li input").first()).toBeAttached();
+      await expect(list.locator("[data-line]").first()).toBeVisible();
       await gm.screenshot({ path: `${SHOTS}/take-out.png` });
-      await expect(list.locator("li input:not(:checked)")).toHaveCount(0);
       await list.locator("button[data-action=ok]").click();
       await expect(app.locator("[data-action=takeOut][data-source=btl]")).toHaveCount(0, { timeout: 120_000 });
       const left = await held(gm);

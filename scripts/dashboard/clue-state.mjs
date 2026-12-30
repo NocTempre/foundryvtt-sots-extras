@@ -226,12 +226,11 @@ export function gapsOf(clue, { all, names, placed, heroes }) {
 
 /**
  * The leads the table has for nothing: those anyone finds, with something to
- * say and no condition on it, each given once, so one the GM takes back stays back.
+ * say and no condition on it.
  * @param {Clue[]} clues the clues showing in the beats the table is at
  * @param {Found} found
- * @param {string[]} given the ids given before
  */
-export const freeLeads = (clues, found, given) => clues.filter((c) => allLead(c) && !c.meant?.length && c.showFound !== false && !c.note && c.text.trim() && !(c.id in found) && !given.includes(c.id));
+export const freeLeads = (clues, found) => clues.filter((c) => allLead(c) && !c.meant?.length && c.showFound !== false && !c.note && c.text.trim() && !(c.id in found));
 
 /**
  * What a hero's look with one ability or Allegiance finds: clues to give, and

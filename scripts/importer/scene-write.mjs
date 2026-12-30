@@ -3,7 +3,7 @@ import { asksFrom } from "../rules/group-ask-math.mjs";
 import { beatsOf, waysIn, listOf } from "../adventure/beats.mjs";
 import { Keeper, itemFields, fieldsOf } from "./keep.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { CLUE, clueName, finderName } from "../adventure/clue.mjs";
+import { CLUE, clueName, cluesOf, finderName, keyOf } from "../adventure/clue.mjs";
 import { links, kindOf } from "../adventure/scene-flag.mjs";
 import { montagePick } from "../adventure/montage-math.mjs";
 import { words } from "../text.mjs";
@@ -79,9 +79,7 @@ export async function writeScenes(book, journal, typed, skip, keeper = new Keepe
   const folder = await folderFor("Scene", book.id, t("Folder", { book: book.label }));
   const clueRoot = await folderFor("Item", book.id, game.i18n?.format("SOTS-EXTRAS.Clue.Folder", { book: book.label }) ?? book.label, { kind: "clues" });
   const had = new Map(sceneDocs(journal).map((s) => [Number(s.getFlag(MODULE_ID, "adventure").n), s]));
-  /** @type {Map<string, any>} */
-  const items = new Map();
-  for (const item of /** @type {any[]} */ (game.items?.contents ?? [])) if (item.type === CLUE && item.system.book === book.id) items.set(String(item.system.key), item);
+  const items = new Map(cluesOf(book.id).map((item) => [keyOf(item), item]));
   /** @type {import("./keep.mjs").Entry[]} */
   const clueEntries = [];
   /** @type {import("./keep.mjs").Entry[]} */

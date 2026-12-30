@@ -23,7 +23,7 @@ import { onNow } from "../rules/effects.mjs";
 import { effectChoices } from "../rules/effect-form.mjs";
 import { inEffect } from "../rules/in-effect.mjs";
 import { optionOn } from "../rules/option-on.mjs";
-import { malusOf } from "../rules/malus.mjs";
+import { malusOf, setPool } from "../rules/malus.mjs";
 import { boostsOn } from "../rules/boost.mjs";
 import { groupColor, placeOf } from "./ability-groups.mjs";
 import { pipsHtml } from "./pips.mjs";
@@ -34,15 +34,15 @@ import { spendFoePoints } from "./malus-spend.mjs";
 import { attackOf, clickUses, isAbilityItem, sourceOf, useDots } from "./ability-item.mjs";
 import { isLit, useSpecial } from "../rules/special-use.mjs";
 import { THRESHOLD } from "./damage-math.mjs";
-import { read, update } from "./lists.mjs";
+import { read } from "./lists.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { rollDamage } from "./damage-roll.mjs";
 import { rollFoeAttack } from "./foe-rolls.mjs";
-import { inTurn } from "./writes.mjs";
 import { endsView, markEnds } from "../rules/foe-ends.mjs";
 import { formsView, turnTo } from "../rules/foe-forms.mjs";
 import { int } from "../numbers.mjs";
 import { signed } from "./how-math.mjs";
+import { current, setTrack, trackFrom } from "./tracks.mjs";
 
 const FOE = "foe";
 /** The effects that are someone's cover, by their keys. */
@@ -291,19 +291,6 @@ export function marksOf(actor, seen) {
 }
 
 /**
- * Sets one of the foe's tracks, never under its low end.
- * @param {any} actor
- * @param {string} key
- * @param {number} n
- */
-export async function setTrack(actor, key, n) {
-  const r = actor?.system.resources?.[key];
-  if (!r) return;
-  const min = Number(r.min ?? CIRCLES.foeMin);
-  await actor.update({ [`system.resources.${key}`]: { min, max: int(r.max), value: Math.max(min, n) } });
-}
-
-/**
  * A number typed where the card has none yet: a track starts full.
  * @param {any} actor
  * @param {string} key a track's or a stat's
@@ -318,13 +305,6 @@ async function fillIn(actor, key, typed) {
     [`flags.${MODULE_ID}.unfilled.${key}`]: false,
   });
 }
-
-/**
- * Changes the foe's pools, after any change before it is saved.
- * @param {any} actor
- * @param {(pools: any[]) => any[]} change
- */
-export const changePools = (actor, change) => inTurn(actor, () => actor.setFlag(MODULE_ID, FOE, { pools: change(actor.getFlag(MODULE_ID, FOE)?.pools) }));
 
 /** The id of the row a control is in. */
 export const entryOf = (/** @type {HTMLElement} */ target) => target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
@@ -347,10 +327,10 @@ const PLAY = {
   openItem: (actor, target) => actor.items.get(entryOf(target))?.sheet?.render(true),
   // the last pip there takes its point back, as on the hero's sheet
   track: (actor, target) => {
-    const key = target.closest("[data-what]")?.getAttribute("data-what") ?? "";
-    return setTrack(actor, key, clickValue(int(target.dataset.n), int(actor.system.resources?.[key]?.value)));
+    const key = trackFrom(target.closest("[data-what]")?.getAttribute("data-what"));
+    return setTrack(actor, key, clickValue(int(target.dataset.n), current(actor, key).value));
   },
-  pool: (actor, target) => changePools(actor, (pools) => update("pools", pools, entryOf(target), { value: clickValue(int(target.dataset.n), int(read("pools", pools).find((p) => p.id === entryOf(target))?.value)) })),
+  pool: (actor, target) => setPool(actor, entryOf(target), clickValue(int(target.dataset.n), int(read("pools", actor.getFlag(MODULE_ID, FOE)?.pools).find((p) => p.id === entryOf(target))?.value))),
   spend: (actor) => spendFoePoints(actor),
   defeated: (actor) => awardRefresh(actor),
   resetRefresh: (actor) => takeBackRefresh(actor),
@@ -386,7 +366,7 @@ export async function playFoe(actor, target, event) {
 export function foeField(actor, el) {
   const { field, trackValue, track, unfilled } = el?.dataset ?? {};
   if (unfilled !== undefined) return fillIn(actor, unfilled, el.value);
-  if (trackValue !== undefined) return setTrack(actor, el.closest("[data-what]")?.getAttribute("data-what") ?? "", int(el.value));
+  if (trackValue !== undefined) return setTrack(actor, trackFrom(el.closest("[data-what]")?.getAttribute("data-what")), int(el.value));
   if (field === "cover") return Promise.resolve(setCover(actor, track, Number(el.value)));
   if (field === "ward") return Promise.resolve(changeWard({ kind: "left", id: String(el.dataset.ward), n: Number(el.value) }));
   if (field === "aid") return Promise.resolve(setAid(combatantOf(actor), String(el.dataset.aid), Number(el.value)));

@@ -42,6 +42,13 @@ export function heldClues() {
 export const copiesOf = (worldClue) => (worldClue?.uuid && heldClues().get(worldClue.uuid)) || [];
 
 /**
+ * The copies heroes hold of some adventures' clues.
+ * @param {(scope: string) => boolean} of whether an adventure is one of them, by the name its clues go by
+ * @returns {any[]}
+ */
+export const copiesIn = (of) => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc").flatMap(foundClues).filter((c) => of(String(c.system.book)));
+
+/**
  * The actors holding a copy of a world Clue, in the actors directory's order.
  * @param {any} worldClue
  * @returns {any[]}

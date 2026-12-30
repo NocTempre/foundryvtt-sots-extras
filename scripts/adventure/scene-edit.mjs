@@ -9,13 +9,14 @@
  * adventure, so a GM can build by hand anything the import builds.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { CLUE } from "./clue.mjs";
-import { adventures, besides, folderFor, sceneDocs } from "./scenes.mjs";
+import { CLUE, cluesOf, keyOf } from "./clue.mjs";
+import { adventures, besides, sceneDocs } from "./scenes.mjs";
 import { beatsOf } from "./beats.mjs";
 import { findersOf } from "./copies.mjs";
 import { montagePick } from "./montage-math.mjs";
 import { montageKinds, montageSelect } from "./montage-pick.mjs";
-import { kindOf, kindsOf, links, withClue, withoutClue } from "./scene-flag.mjs";
+import { kindOf, kindsOf, links } from "./scene-flag.mjs";
+import { placeClue } from "./scene-record.mjs";
 import { adoptHtml, FLAG, linksHtml, listHtml, numberHtml } from "./scene-parts.mjs";
 import { newTitle, titleScene } from "./title.mjs";
 import { esc, words } from "../text.mjs";
@@ -32,10 +33,10 @@ const t = words("Scene");
 function cluesIn(a) {
   const order = beatsOf(a).flatMap((s) => s.clues);
   const at = (/** @type {any} */ item) => {
-    const i = order.indexOf(String(item.system.key || item.id));
+    const i = order.indexOf(keyOf(item));
     return i === -1 ? Infinity : i;
   };
-  return (game.items?.contents ?? []).filter((/** @type {any} */ i) => i.type === CLUE && i.system.book === a.book && i.system.scene === Number(a.n)).sort((/** @type {any} */ x, /** @type {any} */ y) => at(x) - at(y));
+  return cluesOf(String(a.book)).filter((i) => i.system.scene === Number(a.n)).sort((x, y) => at(x) - at(y));
 }
 
 /**
@@ -47,20 +48,9 @@ const cluesHtml = (a, pen) =>
   listHtml(cluesIn(a).map((c) => {
     const found = findersOf(c).map((f) => String(f.name));
     const who = found.length ? t("FoundBy", { names: found.join(", ") }) : t("NotFound");
-    const beat = beatsOf(a).find((b) => b.clues.includes(String(c.system.key || c.id)))?.title ?? "";
+    const beat = beatsOf(a).find((b) => b.clues.includes(keyOf(c)))?.title ?? "";
     return { uuid: String(c.uuid), name: String(c.name), tag: [beat, c.system.core ? t("Core") : "", who].filter(Boolean).join(" · ") };
   }), pen);
-
-/**
- * The scene's clue folder, made once, inside its book's.
- * @param {any} scene
- * @param {any} a its flag
- */
-async function clueFolder(scene, a) {
-  const label = String(game.journal?.contents.find((j) => j.id === a.journal)?.name ?? a.book);
-  const root = await folderFor("Item", a.book, game.i18n?.format("SOTS-EXTRAS.Clue.Folder", { book: label }) ?? label, { kind: "clues" });
-  return { root, scene: await folderFor("Item", a.book, String(scene.name), { scene: Number(a.n), parent: root, kind: "clues" }) };
-}
 
 /**
  * A Clue item found in this scene from now on.
@@ -70,50 +60,24 @@ async function clueFolder(scene, a) {
 async function assignClue(scene, item) {
   const a = flagOf(scene);
   if (!a || item?.type !== CLUE) return;
-  const system = { book: a.book, scene: Number(a.n) };
+  const n = Number(a.n);
   // one from a compendium stays there: the scene takes a copy
   if (item.pack) {
-    const { scene: folder } = await clueFolder(scene, a);
     const copy = game.items?.fromCompendium(item);
-    const made = /** @type {any} */ (await foundry.documents.Item.create(/** @type {any} */ ({ ...copy, system: { ...copy?.system, ...system }, folder: folder.id, ownership: { default: 0 } })));
-    await followClue(made);
-  } else await item.update({ system });
-}
-
-/**
- * A clue taken out of its scene: it stays in the book, in no scene.
- * @param {any} item
- */
-async function releaseClue(item) {
-  if (item?.type === CLUE) await item.update({ system: { scene: null } });
-}
-
-/**
- * A clue's scene changed, here or on its sheet: the scene screen's sections
- * and the clue's folder follow, so the clue is found where its item says.
- * @param {any} item
- */
-async function followClue(item) {
-  const key = String(item.system.key || item.id);
-  const now = item.system.scene;
-  /** @type {any} */
-  let home = null;
-  for (const scene of /** @type {any[]} */ (game.scenes?.contents ?? [])) {
-    const a = flagOf(scene);
-    if (!a || a.book !== item.system.book) continue;
-    const sections = beatsOf(a);
-    const n = Number(a.n);
-    const has = sections.some((s) => s.clues.includes(key));
-    if (n === now) home = scene;
-    if (n === now && !has) await scene.setFlag(MODULE_ID, "adventure.sections", withClue(sections, key, "", String(scene.name), () => foundry.utils.randomID()));
-    else if (n !== now && has) await scene.setFlag(MODULE_ID, "adventure.sections", withoutClue(sections, key));
+    const made = await foundry.documents.Item.create(/** @type {any} */ ({ ...copy, system: { ...copy?.system, book: a.book, scene: n }, ownership: { default: 0 } }));
+    await placeClue(made);
+    return;
   }
-  const any = home ?? (game.scenes?.contents ?? []).find((/** @type {any} */ s) => flagOf(s)?.book === item.system.book);
-  if (!any) return;
-  const folders = await clueFolder(any, flagOf(any));
-  const folder = home ? folders.scene : folders.root;
-  if (item.folder?.id !== folder.id) await item.update({ folder: folder.id });
+  // one of another adventure is this one's from now on
+  if (item.system.book !== a.book) {
+    await placeClue(item, { n: null });
+    await item.update({ "system.book": a.book });
+  }
+  await placeClue(item, { n });
 }
+
+/** A clue taken out of its scene: it stays in the book, in no scene. */
+const releaseClue = (/** @type {any} */ item) => placeClue(item, { n: null });
 
 /**
  * A clue dropped on the scene's list is found there.
@@ -302,7 +266,7 @@ export function registerSceneEdit() {
   // a clue's scene changed: the scenes' sections follow, on the client that changed it
   Hooks.on("updateItem", (/** @type {any} */ item, /** @type {any} */ change, /** @type {any} */ _options, /** @type {string} */ userId) => {
     // a hero's copy of a clue moves nothing: only the world's clue says where it is found
-    if (item.type === CLUE && !item.parent && userId === game.user?.id && change.system && "scene" in change.system) void followClue(item);
+    if (item.type === CLUE && !item.parent && userId === game.user?.id && change.system && "scene" in change.system) void placeClue(item);
     if (item.type === CLUE) refresh();
   });
   for (const hook of ["createItem", "deleteItem"]) {

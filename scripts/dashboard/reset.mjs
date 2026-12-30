@@ -3,8 +3,8 @@
  * parts the GM ticks. The parts play alone changes are ticked as the window
  * opens; what somebody wrote, the heroes and the book's own text are not.
  */
-import { CLUE } from "../adventure/clue.mjs";
-import { foundClues } from "../adventure/copies.mjs";
+import { cluesOf, keyOf } from "../adventure/clue.mjs";
+import { copiesIn, sourceOf } from "../adventure/copies.mjs";
 import { fightsPlayed, resetFights } from "../adventure/fight-kept.mjs";
 import { cluesHad, freshFoe, freshProgress, freshUses } from "../adventure/reset-math.mjs";
 import { questionsOf } from "../adventure/scene-flag.mjs";
@@ -25,7 +25,7 @@ import { removal } from "../sheet/writes.mjs";
 import { esc, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { wipe, writtenOn } from "./board.mjs";
-import { progressOf, running, saveProgress, setStage } from "./table-record.mjs";
+import { editProgress, progressOf, running, setStage } from "./table-record.mjs";
 
 const t = words("Reset");
 
@@ -39,7 +39,7 @@ const TICKED = new Set(["clues", "places", "foes", "fights", "answers", "montage
 const scenesIn = (/** @type {number} */ n) => t(n === 1 ? "Scene" : "Scenes", { n: String(n) });
 
 /** The copies of an adventure's clues the world's heroes hold. */
-const copiesOf = (/** @type {any} */ journal) => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc").flatMap(foundClues).filter((c) => c.system.book === String(journal.getFlag(MODULE_ID, "adventure")));
+const copiesOf = (/** @type {any} */ journal) => copiesIn((scope) => scope === String(journal.getFlag(MODULE_ID, "adventure")));
 
 /** The tokens in its scenes of anyone but a hero. */
 const tokensOf = (/** @type {any} */ scene) => /** @type {any[]} */ (scene.tokens.contents).filter((x) => /** @type {any} */ (game.actors?.get(x.actorId))?.type === "npc");
@@ -106,7 +106,7 @@ async function linesOf(journal) {
   const progress = progressOf(idOf(journal));
   const fights = fightLine(journal, scenes);
   const counts = {
-    clues: cluesHad(progress, copiesOf(journal).map((c) => String(c.system.key))),
+    clues: cluesHad(progress, copiesOf(journal).map((c) => keyOf(sourceOf(c) ?? c))),
     places: beenTo(progress),
     foes: metIn(scenes),
     fights: fights.n,
@@ -160,13 +160,14 @@ async function resetCast(/** @type {any[]} */ scenes) {
 /** Forgets what was found, and where the party went. */
 async function resetProgress(/** @type {any} */ journal, /** @type {any[]} */ scenes, /** @type {{clues: boolean, places: boolean}} */ parts) {
   if (parts.clues) for (const copy of copiesOf(journal)) await copy.delete();
-  await saveProgress(idOf(journal), /** @type {import("./table-record.mjs").Progress} */ (freshProgress(progressOf(idOf(journal)), parts)));
+  await editProgress(idOf(journal), (progress) => /** @type {import("./table-record.mjs").Progress} */ (freshProgress(progress, parts)));
   if (parts.places) for (const scene of scenes) if (["away", "unseen"].some((k) => scene.getFlag(MODULE_ID, k))) await scene.update({ [`flags.${MODULE_ID}.away`]: removal(), [`flags.${MODULE_ID}.unseen`]: removal() });
   if (journal.id !== running()?.id) return;
   await setStage({ ...(parts.clues ? { tries: [], hints: {}, leads: { open: [], known: [] } } : {}), ...(parts.places ? { presented: null, speaker: null, shown: [], trail: [], picture: null, places: null } : {}) });
   const [first] = scenes;
   // the table goes back to where the adventure begins, unless it plays something else just now
   if (parts.places && first && scenes.some((s) => s.active && s !== first)) await first.activate();
+  if (parts.clues) Hooks.callAll(/** @type {any} */ (`${MODULE_ID}.forgotten`));
 }
 
 /** The heroes as they were before they spent and lost anything. */
@@ -183,7 +184,7 @@ async function resetHeroes(/** @type {any} */ journal) {
 const partsIn = (/** @type {any} */ journal, /** @type {any[]} */ scenes) => [
   journal,
   ...scenes,
-  .../** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && i.system.book === String(journal.getFlag(MODULE_ID, "adventure"))),
+  ...cluesOf(String(journal.getFlag(MODULE_ID, "adventure"))),
   ...new Set(scenes.flatMap(tokensOf).map((x) => game.actors?.get(x.actorId))),
 ];
 

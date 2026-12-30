@@ -9,7 +9,6 @@
 import { cardOf } from "../sheet/card-store.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { ability as registered } from "../sheet/abilities.mjs";
-import { read, update } from "../sheet/lists.mjs";
 import { rollFoeTest } from "../sheet/foe-rolls.mjs";
 import { signed } from "../sheet/how-math.mjs";
 import { inTurn } from "../sheet/writes.mjs";
@@ -21,13 +20,12 @@ import { SIDES, ruleFor } from "./chase-rules.mjs";
 import { MALUS, abilityName, abilityOf, actorOf, boughtPoint, goingCosts, isHero, pays, pointsOf, poolOf, specialsFor, synced, testsWith, wordsFor } from "./chase-people.mjs";
 import { fieldPenalty } from "./field.mjs";
 import { answersFor, followTest, isFollowed, onFollowed } from "./follow.mjs";
-import { malusGives, malusOf, malusUsed, spendMalus } from "./malus.mjs";
+import { fillPool, malusGives, malusOf, malusUsed, setPool, spendMalus, spendPool } from "./malus.mjs";
 import { optionOn } from "./option-on.mjs";
 import { rulesValues } from "./rules.mjs";
 import { playersSee } from "./sees.mjs";
 import { boostChange, boostOf, setBoost } from "./boost.mjs";
-import { change, rowChange, tell } from "./undo.mjs";
-import { refill } from "./special-use.mjs";
+import { change, tell } from "./undo.mjs";
 import { useUp } from "./uses.mjs";
 import { usesOf } from "./worn.mjs";
 import { esc, words } from "../text.mjs";
@@ -170,7 +168,7 @@ async function rollFoe(/** @type {any} */ actor, /** @type {Row} */ r, /** @type
   const meet = sum.meet - sum.held.reduce((n, x) => n + int(x.n), 0);
   const total = await rollFoeTest({ actor, name: abilityName(r.key, actor), ability: r.key, difficulty: meet, on: { label, rows }, flags: { [KIND]: r.id }, typed: { pool: poolOf(actor, r.key)?.id ?? "", spend: String(sum.own) } });
   if (total === null) return;
-  const paid = special?.cost ? await payPool(actor, special.poolId, special.cost) : [];
+  const paid = special?.cost ? (await spendPool(actor, special.poolId, special.cost)).changes : [];
   if (point) paid.push(...(await spendMalus(actor, point.cost)).changes);
   const used = special ? actor.items.get(special.id) : null;
   if (usesOf(used)) await useUp(used);
@@ -195,28 +193,6 @@ export async function rollFor(id, turn) {
 /** @type {Map<string, string>} the abilities this seat rolls for it, by uuid, each with the row it is for */
 const rolled = new Map();
 
-/**
- * Takes points from one of a foe's pools.
- * @param {any} actor
- * @param {string} id
- * @param {number} n
- * @returns {Promise<import("./undo.mjs").Change[]>}
- */
-async function payPool(actor, id, n) {
-  if (malusOf(actor)?.id === id) return (await spendMalus(actor, n)).changes;
-  /** @type {import("./undo.mjs").Change[]} */
-  const changes = [];
-  await inTurn(actor, async () => {
-    const pools = actor.getFlag(MODULE_ID, "foe")?.pools;
-    const pool = read("pools", pools).find((p) => p.id === id);
-    if (!pool) return;
-    const now = Math.max(0, pool.value - n);
-    await actor.setFlag(MODULE_ID, "foe", { pools: update("pools", pools, id, { value: now }) });
-    if (now !== pool.value) changes.push(rowChange(actor, `flags.${MODULE_ID}.foe.pools`, id, "value", { was: pool.value, now }));
-  });
-  return changes;
-}
-
 /** @typedef {{r: Row, n: number, changes: import("./undo.mjs").Change[]}} Paid what a test took of someone */
 
 /** The points a test gives back to whoever made it: to a foe's own pool, to a hero's ability. */
@@ -225,7 +201,7 @@ async function comesBack(/** @type {Row} */ r, /** @type {number} */ n) {
   const item = abilityOf(actor, r.key);
   const up = item ? Math.min(n, int(item.system.rating) - int(item.system.pool)) : n;
   if (up <= 0) return;
-  const got = item ? { n: up, changes: await change(item, { "system.pool": int(item.system.pool) + up }) } : await refill(actor, up);
+  const got = item ? { n: up, changes: await change(item, { "system.pool": int(item.system.pool) + up }) } : await fillPool(actor, malusOf(actor)?.id ?? "", up);
   if (got.n) await tell(actor, `<p>${esc(t("GotBack", { name: r.name, n: got.n, pool: item?.name ?? malusOf(actor)?.name ?? "" }))}</p>`, { changes: got.changes, gm: item || playersSee("malus") ? "" : r.name });
 }
 
@@ -255,7 +231,7 @@ export async function setPoints(r, key, typed) {
   const pool = poolOf(actor, key);
   const extra = key === MALUS ? 0 : boostOf(actor, key);
   const kept = pool ? Math.max(0, n - extra) : 0;
-  if (pool) await inTurn(actor, () => actor.setFlag(MODULE_ID, "foe", { pools: update("pools", actor.getFlag(MODULE_ID, "foe")?.pools, String(pool.id), { value: kept }) }));
+  if (pool) await setPool(actor, String(pool.id), kept);
   if (key !== MALUS && n - kept !== extra) await setBoost(actor, key, n - kept);
 }
 
@@ -276,7 +252,7 @@ async function fareOf(/** @type {Row} */ r, /** @type {number} */ n) {
   const item = abilityOf(actor, r.key);
   if (item) return [...changes, ...(await change(item, { "system.pool": int(item.system.pool) - own }))];
   const pool = poolOf(actor, r.key);
-  return pool ? [...changes, ...(await payPool(actor, String(pool.id), own))] : changes;
+  return pool ? [...changes, ...(await spendPool(actor, String(pool.id), own)).changes] : changes;
 }
 
 /** Says what a test took: the heroes' line is for everyone, a foe's for those who may see its points. */
@@ -330,7 +306,7 @@ export async function boost(r, asked) {
   // no more than buys a whole point
   const n = malusUsed(asked, "general");
   if (!n || r.key === MALUS) return;
-  const { spent, changes } = await spendMalus(actor, n);
+  const { n: spent, changes } = await spendMalus(actor, n);
   const got = malusGives(spent, "general");
   if (!spent) return;
   await setBoost(actor, r.key, boostOf(actor, r.key) + got);

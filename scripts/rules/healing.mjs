@@ -22,13 +22,14 @@ import { healWorking } from "./heal-math.mjs";
 import { isSuffocating } from "./air.mjs";
 import { hallChange, hallNote, isHallChange, payWith, poolWith } from "./sanctum.mjs";
 import { partyActor } from "../party.mjs";
-import { change, pendUndo, tell } from "./undo.mjs";
+import { pendUndo, tell } from "./undo.mjs";
 import { nowOf } from "./effects.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { ask } from "../sheet/ask.mjs";
 import { docAt } from "../find.mjs";
+import { current, heal } from "../sheet/tracks.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 const t = words("Heal");
@@ -60,17 +61,6 @@ export function healsTrack(item) {
 }
 
 /**
- * The patient's track: a hero's track item, else a foe's resource; `doc` and
- * `path` say where its value is kept.
- * @param {any} actor
- * @param {"health"|"morale"} track
- */
-function trackOf(actor, track) {
-  const item = actor?.items?.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === track);
-  return item ? { value: int(item.system.pool), max: int(item.system.rating), doc: item, path: "system.pool" } : { value: int(actor?.system?.resources?.[track]?.value), max: int(actor?.system?.resources?.[track]?.max), doc: actor, path: `system.resources.${track}.value` };
-}
-
-/**
  * Raises the patient's track, no higher than its rating, and says so.
  * @param {any} healer
  * @param {any} patient
@@ -79,10 +69,8 @@ function trackOf(actor, track) {
  * @param {{spent: import("./undo.mjs").Change[], working: string}} how the points the healer paid, and how it came to that
  */
 async function restore(healer, patient, track, n, { spent, working }) {
-  const now = trackOf(patient, track);
-  const next = Math.min(Math.max(now.max, now.value), now.value + n);
-  const healed = await change(now.doc, { [now.path]: next });
-  await tell(healer, `<p>${esc(t("Done", { healer: healer.name, patient: patient.name, n: next - now.value, track: t(track) }))}</p>${working ? `<p>${esc(working)}</p>` : ""}`, { changes: [...spent, ...healed] });
+  const healed = await heal(patient, track, n);
+  await tell(healer, `<p>${esc(t("Done", { healer: healer.name, patient: patient.name, n: healed.n, track: t(track) }))}</p>${working ? `<p>${esc(working)}</p>` : ""}`, { changes: [...spent, ...healed.changes] });
 }
 
 /**
@@ -128,7 +116,7 @@ async function bolster(item, patients, { pool, skill, cost, work }) {
   }
   for (const r of rows) {
     const typed = Math.max(0, int(got[`amount${r.i}`]));
-    const now = trackOf(r.patient, "morale");
+    const now = current(r.patient, "morale");
     const n = Math.min(typed, Math.max(0, now.max - now.value));
     // points that would restore nothing stay unspent
     if (n <= 0) continue;
@@ -219,7 +207,7 @@ function workingFor(facts) {
     const points = Math.max(0, Math.min(pool, int(answers.points)));
     const full = Boolean(skill && answers.full && bandOf(patient, track) >= 2);
     const band = full || byPoint ? 0 : bandOf(patient, track);
-    const sum = healWorking({ points, self: patient?.uuid === healer.uuid, talent, band, at: trackOf(patient, track).value }, rates);
+    const sum = healWorking({ points, self: patient?.uuid === healer.uuid, talent, band, at: patient ? current(patient, track).value : 0 }, rates);
     const says = t(worksBy(sum), { ...sum, slow: sum.points - sum.full, track: t(track) });
     // a poison that keeps wounds from closing (core p. 90; rounded down: an inference), by nothing while the value is blank
     const { healsLess, healsNone } = nowOf(patient);
@@ -325,7 +313,7 @@ async function payFull(/** @type {any} */ skill, /** @type {number} */ cost) {
  */
 async function healBy({ item, healer, track, skill, cost }, got, { patient, points, full, sum, says }) {
   if (!patient || !points) return;
-  const now = trackOf(patient, track);
+  const now = current(patient, track);
   const amount = got.amount === "" ? sum.n : Math.max(0, int(got.amount));
   const n = Math.min(amount, Math.max(0, now.max - now.value));
   // points that would restore nothing stay unspent

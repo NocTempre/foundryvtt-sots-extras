@@ -17,6 +17,7 @@ import { PRESET } from "../gumshoe/preset.mjs";
 import { boardHead } from "./board-parts.mjs";
 import { ask } from "./ask.mjs";
 import { esc, words } from "../text.mjs";
+import { trackItem } from "./tracks.mjs";
 
 const t = words("Walk.Copy");
 const isAbility = (/** @type {any} */ i) => i.type === "investigativeAbility" || i.type === "generalAbility";
@@ -119,7 +120,7 @@ export async function copyHero(actor, from) {
     const system = from.toObject().system;
     const rules = rulesValues();
     for (const { key, threshold } of TRACKS) {
-      const rank = Number(from.items.find((/** @type {any} */ i) => i.type === "generalAbility" && i.system.linkToResource && i.system.resourceId === key)?.system.rating) || 0;
+      const rank = Number(trackItem(from, key)?.system.rating) || 0;
       system.stats = { ...system.stats, [threshold]: Number(system.stats?.[threshold]) || thresholdFor(rank, rules) || 0 };
     }
     // what only the hero it is copied onto has goes

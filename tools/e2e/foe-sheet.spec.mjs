@@ -177,7 +177,7 @@ test("without Edit pressed a foe is only played, and still written to", async ({
     await expect(foe.locator(".sots-in-effect [data-action=endEffect]")).toHaveCount(0);
     // damage, and a number changed by what is not the sheet
     await gm.evaluate(async (x) => {
-      const { hurt } = await import(new URL("/modules/sots-extras/scripts/sheet/track-test.mjs", location.href).href);
+      const { hurt } = await import(new URL("/modules/sots-extras/scripts/sheet/tracks.mjs", location.href).href);
       const a = /** @type {any} */ (game).actors.get(x);
       await hurt(a, "health", 3);
       await a.update({ "system.stats.hitThreshold": 6 });

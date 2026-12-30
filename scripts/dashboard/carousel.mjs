@@ -25,6 +25,7 @@ import { rollTest } from "../sheet/test-roll.mjs";
 import { useAny } from "../sheet/rolls.mjs";
 import { boardAsked, planShown } from "../sheet/board.mjs";
 import { itemColor } from "../sheet/ability-groups.mjs";
+import { setPool } from "../rules/malus.mjs";
 import { onRules } from "../rules/table-store.mjs";
 import { setCover, setSurprised, standing } from "../rules/field.mjs";
 import { aidFor, setAid } from "../rules/teamwork.mjs";
@@ -37,9 +38,8 @@ import { change as changeWard, loreOf, weaveWard } from "../rules/weave.mjs";
 import { wardsOf } from "../rules/wards.mjs";
 import { effectField, setEffect } from "../rules/in-effect.mjs";
 import { seesFoe } from "../rules/sees.mjs";
-import { update } from "../sheet/lists.mjs";
 import { takeShown, takeToken } from "../rules/refresh.mjs";
-import { changePools, foeCard, foeField, marksOf, playFoe, thresholdSaid, trackColor } from "../sheet/foe-card.mjs";
+import { foeCard, foeField, marksOf, playFoe, thresholdSaid, trackColor } from "../sheet/foe-card.mjs";
 import { wornNow } from "../rules/round-boost.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { said } from "../style/style.mjs";
@@ -48,6 +48,7 @@ import { int } from "../numbers.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 import { closestTo, mayHold } from "../find.mjs";
 import { SOON } from "../soon.mjs";
+import { current, heal, hurt } from "../sheet/tracks.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -85,9 +86,9 @@ function cardOf(c, now, turns) {
   /** @type {any[]} */
   const items = actor.items.contents;
   const tracks = /** @type {const} */ (["health", "morale"]).filter((key) => !lacksTrack(actor, key)).map((key) => {
-    const { value, max } = actor.system.resources?.[key] ?? {};
+    const { value, max } = current(actor, key);
     const label = t(key === "health" ? "Health" : "Morale");
-    return { key, label, color: said(trackColor(key, int(value))), value: int(value), max: int(max), down: t("Down", { track: label }), up: t("Up1", { track: label }) };
+    return { key, label, color: said(trackColor(key, value)), value, max, down: t("Down", { track: label }), up: t("Up1", { track: label }) };
   });
   const attacks = items.filter((i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).hurts.length).map((i) => ({ id: i.id, name: i.name, color: itemColor(i), pool: String(int(i.system.pool)), take: takeShown(i), plan: planShown(i, `data-action="act" data-item="${i.id}"`) }));
   const targets = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));
@@ -172,7 +173,7 @@ export async function carouselOf(combat, { large = false, open = "", seat = newS
 function changed(actor, el) {
   const { poolField, altField } = el.dataset;
   const at = el.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-  if (poolField === "value") return changePools(actor, (pools) => update("pools", pools, at, { value: Math.max(0, int(el.value)) }));
+  if (poolField === "value") return setPool(actor, at, int(el.value));
   if (altField === "on") return actor.update({ [`flags.${MODULE_ID}.foe.alt.${at}.on`]: el.checked });
   return effectField({ document: actor, isEditable: true }, el) ?? foeField(actor, el);
 }
@@ -342,7 +343,7 @@ export class CarouselApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   }
 
   /**
-   * A click on a circle sets the track to it, and on the last filled one takes it down by one, as the sheet's do; − and + step it.
+   * − and + step a track.
    * @param {Event} _event
    * @param {HTMLElement} target
    */
@@ -350,14 +351,7 @@ export class CarouselApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     const actor = CarouselApp.#ours(target)?.actor;
     const track = target.dataset.track === "morale" ? "morale" : "health";
     if (!actor) return;
-    const now = int(actor.system.resources[track]?.value);
-    const n = Number(target.dataset.n);
-    const nextValue = () => {
-      if (target.dataset.step) return Math.min(now + Number(target.dataset.step), int(actor.system.resources[track]?.max));
-      return n === now ? n - 1 : n;
-    };
-    const to = nextValue();
-    await actor.update({ [`system.resources.${track}.value`]: to });
+    await (target.dataset.step === "1" ? heal : hurt)(actor, track, 1);
   }
 
   /**

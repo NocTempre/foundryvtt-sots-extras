@@ -19,10 +19,10 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
 import { allegianceName } from "../adventure/allegiances.mjs";
 import { coreOwed, freeLeads, halves, lookWith } from "./clue-state.mjs";
-import { recordFor, stateOf as clueState, withFacts, writtenLeads } from "./clue-flow.mjs";
+import { recordFor, stateOf as clueState, withFacts, withFound, withLeads, withoutFound, writtenLeads } from "./clue-flow.mjs";
 import { crossOver, haunt, lookOf } from "./spirit.mjs";
 import { ask, boardNow, boardView, flip, mayErase, registerBoard } from "./board.mjs";
-import { CLUE, openClue } from "../adventure/clue.mjs";
+import { clueBy, openClue } from "../adventure/clue.mjs";
 import { allKept, copiesOf, findersOf, openly } from "../adventure/copies.mjs";
 import { threadEnds, threadKey } from "./board-math.mjs";
 import { actorWith } from "../find.mjs";
@@ -30,7 +30,7 @@ import { gmHere, onRelay, relay } from "../relay.mjs";
 import { heroesHere, isUnseen } from "../party.mjs";
 import { art, castCards, heardAs, initial, leave, place, turnEye, wireBar } from "./cast-bar.mjs";
 import { placeCarousel } from "./carousel.mjs";
-import { DASHBOARD, STAGE, adventures, atHand, isApart, onScreen, prepare, progressOf, running, saveProgress, scenesOf, setStage, stageNow, tableOn } from "./table-record.mjs";
+import { DASHBOARD, STAGE, adventures, atHand, editProgress, isApart, onScreen, prepare, progressOf, running, scenesOf, setStage, stageNow, tableOn } from "./table-record.mjs";
 import { abilityNames, heroes, looksOf, tokensOf } from "./table-heroes.mjs";
 import { dropHint } from "../frame.mjs";
 import { gmMap, playerMap, told, toldBeat, trailOf, viewedOf } from "./screen-map.mjs";
@@ -463,6 +463,13 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** @type {Promise<void>} */
   #finds = Promise.resolve();
 
+  /**
+   * The leads that were there for the table, or had already, when they were last handed out, each with its adventure.
+   * Only one that is new since is given: neither one the GM took back, nor one a reload finds. Undefined until the first look.
+   * @type {Set<string>|undefined}
+   */
+  #seen;
+
   /** @param {() => Promise<void>} work */
   #inTurn(work) {
     this.#finds = this.#finds.then(work, work);
@@ -492,14 +499,20 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** Gives the table the leads of the beats it is at, said in chat, unless the GM keeps them back: a clue anyone finds, or the lead written on one still to find. */
   async #giveFree() {
     const at = this.#atTable();
-    if (!at || at.journal.getFlag(MODULE_ID, "holdFree")) return;
+    if (!at || at.journal.getFlag(MODULE_ID, "holdFree")) {
+      this.#seen = new Set();
+      return;
+    }
     const { id, progress, known, scene, pick } = at;
-    const free = freeLeads(at.clues, known, progress.given ?? []);
-    const written = writtenLeads(at.clues, known, progress.led ?? {}, progress.given ?? []);
+    const there = [freeLeads(at.clues, known), writtenLeads(at.clues, known, progress.led ?? {})];
+    const named = (/** @type {string} */ key) => `${id} ${key}`;
+    // the first look after a load gives nothing the table was there for; a scene it came to while no GM was here is new to it
+    const seen = this.#seen ?? new Set(progress.visited?.includes(scene.n) ? there.flat().map((c) => named(c.id)) : []);
+    this.#seen = new Set([...there.flat().map((c) => c.id), ...Object.keys(progress.found), ...Object.keys(progress.led ?? {})].map(named));
+    const [free, written] = there.map((list) => list.filter((c) => !seen.has(named(c.id))));
     if (!free.length && !written.length) return;
-    const found = { ...progress.found, ...Object.fromEntries(free.map((c) => [c.id, {}])) };
     // the beat stays where it is, though its free leads are found
-    await saveProgress(id, { ...progress, found, led: { ...progress.led, ...Object.fromEntries(written.map((c) => [c.id, true])) }, given: [...(progress.given ?? []), ...[...free, ...written].map((c) => c.id)], focus: { ...progress.focus, [scene.n]: scene.sections[pick].id } });
+    await editProgress(id, (p) => ({ ...withLeads(p, free.map((c) => c.id), written.map((c) => c.id)), focus: { ...p.focus, [scene.n]: scene.sections[pick].id } }));
     await say(s("LooksFree", { scene: told(scene) }), at.clues.flatMap((c) => {
       if (free.includes(c)) return { text: c.text };
       return written.includes(c) ? { text: String(c.lead) } : [];
@@ -722,7 +735,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const left = progress.scene ?? scenesOf(journal)[0]?.n;
     const visited = [...new Set([...(progress.visited ?? []), left, n].filter((x) => x !== undefined))];
     // a new scene starts with an empty stage, and the players' map gains it
-    await Promise.all([saveProgress(id, { ...progress, scene: n, visited }), setStage({ presented: null, speaker: null, trail: trailOf(scenesOf(journal), visited) })]);
+    await Promise.all([editProgress(id, (p) => ({ ...p, scene: n, visited })), setStage({ presented: null, speaker: null, trail: trailOf(scenesOf(journal), visited) })]);
   }
 
   /**
@@ -1069,19 +1082,10 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     await Promise.all([run, journal?.id === a.journal && progressOf(idOf(journal)).scene !== n ? this.#setScene(journal, n) : null]);
   }
 
-  /**
-   * @param {string} clue
-   * @param {{by?: string}|null} mark
-   * @param {any} [journal] the adventure it is found in: the one on the screen unless named
-   */
-  async #mark(clue, mark, journal = this.#adventure()) {
-    if (!journal) return;
-    const id = idOf(journal);
-    const progress = progressOf(id);
-    const found = { ...progress.found };
-    if (mark) found[clue] = mark;
-    else Reflect.deleteProperty(found, clue);
-    await saveProgress(id, { ...progress, found });
+  /** After a reset the leads of the scene the table is in are there to be given again. */
+  async lookAgain() {
+    this.#seen = new Set();
+    await this.render();
   }
 
   /**
@@ -1132,15 +1136,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const { found, led } = recordFor(clue, state);
     if (found) await this.#reveal(id, finders);
     else await this.#takeBack(id);
-    const now = progressOf(key);
-    const kept = { ...now.led };
-    if (led) kept[id] = true;
-    // a lead the table has stays theirs while the clue is kept back from them
-    else if (!found) Reflect.deleteProperty(kept, id);
-    // one the GM set is not given again by itself
-    await saveProgress(key, { ...now, led: kept, given: [...new Set([...(now.given ?? []), id])] });
-    // one meant for some of the heroes is on no shared list: its lead is told to their players
     if (!led) return;
+    await editProgress(key, (p) => withLeads(p, [], [id]));
+    // one meant for some of the heroes is on no shared list: its lead is told to their players
     for (const hero of (clue.meant ?? []).map(actorWith).filter(Boolean)) await say(s("LeadFor", { name: hero.name }), [{ text: halves(clue).lead || s("FromScene") }], true, hero);
   }
 
@@ -1166,7 +1164,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const world = this.#worldClue(clue, journal);
     const { giveClue } = await import("../adventure/found.mjs");
     if (world && finders.length && (await giveClue(world, finders)).length) return;
-    await this.#mark(clue, by.length ? { by: by[0] } : {}, journal);
+    if (journal) await editProgress(idOf(journal), (p) => withFound(p, clue, by.length ? { by: by[0] } : {}));
   }
 
   /**
@@ -1177,7 +1175,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    */
   #worldClue(clue, journal = this.#adventure()) {
     const book = String(journal?.getFlag(MODULE_ID, "adventure") ?? "");
-    return book ? game.items?.find((/** @type {any} */ i) => i.type === CLUE && String(i.system.book) === book && String(i.system.key || i.id) === clue) : null;
+    return book ? clueBy(book, clue) : null;
   }
 
   /**
@@ -1324,7 +1322,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       const { takeClue } = await import("../adventure/found.mjs");
       for (const copy of copiesOf(world)) await takeClue(copy);
     }
-    await this.#mark(clue, null);
+    const journal = this.#adventure();
+    if (journal) await editProgress(idOf(journal), (p) => withoutFound(p, clue));
   }
 }
 
@@ -1371,6 +1370,9 @@ export function registerDashboard() {
     void drawAgain();
   };
   registerBoard(rerender);
+  Hooks.on(/** @type {any} */ (`${MODULE_ID}.forgotten`), () => {
+    void screen()?.lookAgain();
+  });
   // the kinds of montage are among the rules
   onRules(rerender);
   // Foundry's navigation lists the running adventure's scenes: one added to it joins them, and another adventure run brings its own

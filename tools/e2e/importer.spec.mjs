@@ -170,19 +170,16 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     const out = app.locator(".sots-importer-book", { hasText: "Losing Face" }).locator("[data-action=takeOut]");
     await gm.screenshot({ path: "aia-tmp/shots/importer-take-out.png" });
     await out.click();
-    // everything it brought stays for the rest of this spec: only the rules values go
+    // everything it brought stays for the rest of this spec: only the rules values go, by hand
     const taking = gm.locator(".sots-take-out");
-    await expect(taking.locator("li input").first()).toBeAttached();
-    for (const kind of await taking.locator("[data-sots-all]").all()) {
-      await kind.check();
-      await kind.uncheck();
-    }
-    await expect(taking.locator("li input:checked")).toHaveCount(0);
+    await expect(taking.locator("[data-line=rules]")).toBeVisible();
+    for (const line of await taking.locator("[data-line] summary").all()) await line.click();
     await gm.screenshot({ path: "aia-tmp/shots/importer-take-out-list.png" });
-    await taking.locator("button[data-action=ok]").click();
+    await taking.locator("button[data-action=cancel]").click();
+    await expect(taking).toHaveCount(0);
+    expect((await said()).kept, "nothing goes until it is pressed").toBe(true);
+    await gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href)).setBookRules("lf", null));
     await expect.poll(async () => (await said()).kept).toBe(false);
-    // the rest of it can still be taken out
-    await expect(out).toHaveCount(1);
     // a value another book gave the world too stays
     expect((await said()).crit).toBe(art.rules.critMargin ?? null);
     await gm.evaluate(async (/** @type {any} */ was) => {

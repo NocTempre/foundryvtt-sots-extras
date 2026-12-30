@@ -34,7 +34,7 @@ test("the GM picks what players see of a foe", async ({ gm, player }) => {
       const actor = /** @type {any} */ (game).actors.getName(name);
       const first = await spendMalus(actor, 3);
       const rest = await spendMalus(actor, 9);
-      return { first: first.spent, changed: first.changes.length, rest: rest.spent, left: malusOf(actor).value, other: actor.getFlag("sots-extras", "foe").pools[0].value };
+      return { first: first.n, changed: first.changes.length, rest: rest.n, left: malusOf(actor).value, other: actor.getFlag("sots-extras", "foe").pools[0].value };
     }, FOE);
     expect(spent).toEqual({ first: 3, changed: 1, rest: 2, left: 0, other: 2 });
 

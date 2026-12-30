@@ -23,7 +23,7 @@ import { askFor, onPaid, openFor } from "./spending.mjs";
 import { rulesValues, setRules, setTable } from "./rules.mjs";
 import { getTable, paletteIcon } from "./table-store.mjs";
 import { affliction, ails } from "../sheet/afflictions.mjs";
-import { actorOf, current, trackName } from "../sheet/tracks.mjs";
+import { actorOf, hurt, trackName } from "../sheet/tracks.mjs";
 import { trackTest } from "../sheet/track-test.mjs";
 import { ask } from "../sheet/ask.mjs";
 import { boardHead, sumRow, whoField } from "../sheet/board-parts.mjs";
@@ -445,9 +445,8 @@ async function airRound(actor, air) {
     await say(actor, `<p>${esc(t("Round", { name: actor.name, n: air.round }))}</p>${button(false)}${int(rules.airActive) ? button(true) : ""}${next()}`, air.round, { changes });
     return;
   }
-  const { item, value } = current(actor, "health");
   const roll = await new foundry.dice.Roll(`${Math.max(0, int(rules.airLoss))}d6`).evaluate();
-  changes.push(...(await change(item ?? actor, { [item ? "system.pool" : "system.resources.health.value"]: value - int(roll.total) })));
+  changes.push(...(await hurt(actor, "health", int(roll.total))).changes);
   await say(actor, `<p>${esc(t("Dying", { name: actor.name, n: int(roll.total) }))}</p>${await roll.render()}${next()}`, air.round, { changes, rolls: [roll] });
 }
 

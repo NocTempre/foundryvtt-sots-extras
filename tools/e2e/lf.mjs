@@ -233,7 +233,7 @@ export async function barePictures(gm, book) {
 }
 
 /**
- * Takes a book out as a GM does, from the importer's shelf, nothing of it kept.
+ * Takes a book out as a GM does, from the importer's shelf.
  * @param {import("@playwright/test").Page} gm
  * @param {string} book or what a site's articles are stamped with
  * @param {(name: string) => string} [shot] where a picture of each window goes
@@ -247,8 +247,7 @@ export async function takeOut(gm, book, shot) {
   if (shot) await gm.screenshot({ path: shot("take-out.png") });
   await button.click();
   const list = gm.locator(".sots-take-out");
-  await expect(list.locator("li input").first()).toBeAttached();
-  await expect(list.locator("li input:not(:checked)"), "nothing asks to stay").toHaveCount(0);
+  await expect(list.locator("[data-line]").first()).toBeVisible();
   if (shot) await gm.screenshot({ path: shot("take-out-list.png") });
   await list.locator("button[data-action=ok]").click();
   await expect(button).toHaveCount(0, { timeout: 120_000 });

@@ -1,5 +1,7 @@
 /** Keeps what a button does inside the game while the smoke presses it: pages of the web, files asked for, files saved. */
 
+import { unnamed } from "../seat.mjs";
+
 /** @typedef {import("@playwright/test").Page} Page */
 
 /**
@@ -18,7 +20,7 @@ export function keepIn({ page, problems }, log) {
     // a link's page does not know who opened it
     const detached = other.evaluate(() => Boolean(globalThis.opener)).catch(() => false);
     const say = async (/** @type {string} */ line) => {
-      if (await detached) problems.push(line);
+      if (await detached) problems.push(unnamed(line));
     };
     // where it broke tells the game's own from the module's and the tests'
     other.on("pageerror", (e) => {
@@ -32,7 +34,7 @@ export function keepIn({ page, problems }, log) {
     log(`${(await detached) ? "detached" : "a link opened"}: ${url}`);
     if (await detached) return;
     const status = await other.evaluate(() => /** @type {any} */ (performance.getEntriesByType("navigation")[0])?.responseStatus).catch(() => 0);
-    if (url.startsWith(`${origin}/`) && status >= 400) problems.push(`a link led nowhere: ${status} ${url}`);
+    if (url.startsWith(`${origin}/`) && status >= 400) problems.push(unnamed(`a link led nowhere: ${status} ${url}`));
     await other.close();
   };
   const listen = (/** @type {Page} */ other) => {

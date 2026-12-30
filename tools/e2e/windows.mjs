@@ -86,6 +86,11 @@ export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursui
   cast: { is: ["DashboardApp"], open: () => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").togglePane("cast") },
   pages: { is: ["DashboardApp"], open: () => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").togglePane("pages") },
   tableNotes: { is: ["DashboardApp"], player: true, open: () => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").togglePane("notes") },
+  // asks before a book goes; the made-up one is smoke/occasions.mjs's
+  takeOut: { open: async () => {
+    const { takeOut } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/importer/take-out.mjs"));
+    void takeOut("made-up", "Example book");
+  } },
   // under way (smoke/occasions.mjs), for the GM and for whoever plays a hero in it
   chaseOn: { is: ["PursuitApp"], player: true, pursuit: "chase", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit() },
   contestOn: { is: ["PursuitApp"], player: true, pursuit: "contest", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit(null, "contest") },

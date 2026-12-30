@@ -38,6 +38,10 @@ export async function makeOccasions(gm, actors, scenes) {
       sites: [{ id: "cellar", name: "Example cellar", here: [ids.hero] }, { id: "loft", name: "Example loft", here: [] }],
       abilities: [{ id: "e0", key: "warfare", name: "Warfare", kind: "general", ranks: 2, pool: 1, paid: 2, at: "cellar" }, { id: "e1", key: "charm", name: "Charm", kind: "investigative", pool: 1, places: [{ id: "p0", name: "Example room", paid: 3 }, { id: "p1", name: "Example cook", person: true, paid: 3 }], at: "cellar" }],
     });
+    // what a book brought, to be taken out
+    const by = { import: { id: "made-up.example", book: "made-up" } };
+    await g.actors.documentClass.create({ name: "Example guard", type: "npc", flags: { "sots-extras": by } });
+    await g.items.documentClass.create({ name: "Example words", type: "sots-extras.clue", system: { book: "made-up", scene: 1, key: "example", text: "Example words." }, flags: { "sots-extras": by } });
     if (!first) return;
     const scene = g.scenes.get(first);
     const page = g.journal.getName(`${name} journal`).pages.contents[0].uuid;
@@ -57,7 +61,7 @@ export async function makeOccasions(gm, actors, scenes) {
     await scene.createEmbeddedDocuments("Token", [ids.foe, ids.second].map((actorId, i) => ({ actorId, name: g.actors.get(actorId).name, x: 100 + 150 * i, y: 100 })));
     for (const key of ["one", "two", "three"]) await g.items.getName(`${name} adventure ${key}`).update({ "system.text": `Example answer ${key}.`, "system.lead": `Example lead ${key}.` });
     // found, for the table's own board to have cards to tie
-    await g.settings.set("sots-extras", "dashboard", { ...g.settings.get("sots-extras", "dashboard"), [journal]: { scene: 1, found: { one: { by: ids.hero } } } });
+    await g.settings.set("sots-extras", "dashboard", { ...g.settings.get("sots-extras", "dashboard"), [journal]: { scene: 1, found: { [g.items.getName(`${name} adventure one`).id]: { by: ids.hero } } } });
     await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: journal, presented: page, shown: [page] });
   }, /** @type {const} */ ([NAME, actors, scenes]));
 }

@@ -14,7 +14,7 @@ import path from "node:path";
 import { expect, test } from "../fixtures.mjs";
 import { stageFight } from "../fight-stage.mjs";
 import { makeAdventure } from "../made.mjs";
-import { blocked } from "../seat.mjs";
+import { blocked, unnamed } from "../seat.mjs";
 import { NAME, OTHERS, WINDOWS, makeWindowDocs } from "../windows.mjs";
 import { keepIn } from "./keep-in.mjs";
 import { pressAll } from "./press.mjs";
@@ -174,7 +174,7 @@ function report(/** @type {Kept[]} */ runs) {
   const bad = rows.filter((p) => p.said.length);
   const table = (/** @type {typeof rows} */ list) => ["| Window | On | Button | Mouse | Console |", "| --- | --- | --- | --- | --- |", ...list.map((p) => `| ${[p.from, p.on, p.button, p.byMouse ? p.how : `${p.how}, covered`, p.said.join("; ") || "clean"].map(cell).join(" | ")} |`)];
   const list = (/** @type {string} */ title, /** @type {string[]} */ lines) => [`## ${title}: ${lines.length}`, "", ...lines.map((l) => `- ${cell(l)}`), ""];
-  fs.writeFileSync(path.join(OUT, "report.md"), [
+  fs.writeFileSync(path.join(OUT, "report.md"), unnamed([
     "# Every button pressed", "", `${rows.length} presses on ${new Set(rows.map((p) => p.on)).size} windows, cards and menus; ${bad.length} said something.`, "",
     "## What the console said", "", ...table(bad), "",
     ...list("Said while a window opened or closed", runs.flatMap((r) => r.said.map((s) => `${r.window}, ${r.seat}: ${s}`))),
@@ -183,7 +183,7 @@ function report(/** @type {Kept[]} */ runs) {
     ...list("Still to press when it was last written", runs.flatMap((r) => r.waiting.map((s) => `${r.window}, ${r.seat}: ${s}`))),
     ...list("Only ever greyed out", runs.flatMap((r) => r.greyed.map((s) => `${r.window}, ${r.seat}: ${s}`))),
     "## Every press", "", ...table(rows), "",
-  ].join("\n"));
+  ].join("\n")));
 }
 
 for (const [window, { open, is = [], player, fight, pursuit }] of Object.entries(EVERY)) {
@@ -196,7 +196,7 @@ for (const [window, { open, is = [], player, fight, pursuit }] of Object.entries
       const file = path.join(OUT, `${window}-${who}`);
       fs.rmSync(`${file}.log`, { force: true });
       const log = (/** @type {string} */ line) => {
-        fs.appendFileSync(`${file}.log`, `${line}\n`);
+        fs.appendFileSync(`${file}.log`, `${unnamed(line)}\n`);
       };
       const free = Object.values(seats).map((s) => keepIn(s, log));
       const elsewhere = new Set(Object.values(EVERY).flatMap((w) => w.is ?? []).filter((cls) => !is.includes(cls)));
@@ -208,7 +208,7 @@ for (const [window, { open, is = [], player, fight, pursuit }] of Object.entries
         const world = { now: await stage(seats, { fight, pursuit }) };
         let shots = 0;
         const keep = (/** @type {Awaited<ReturnType<typeof pressAll>>} */ sofar) => {
-          fs.writeFileSync(`${file}.json`, JSON.stringify({ window, seat: who, from: process.env.SMOKE_FROM, ...sofar }));
+          fs.writeFileSync(`${file}.json`, unnamed(JSON.stringify({ window, seat: who, from: process.env.SMOKE_FROM, ...sofar })));
           report(kept());
         };
         let n = 0;

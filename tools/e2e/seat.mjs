@@ -33,6 +33,13 @@ export function machine() {
   return { origin: origin.replace(/\/$/u, ""), gm: process.env.SEAT_GM || "Gamemaster", player: process.env.SEAT_PLAYER || "Player" };
 }
 
+/** What a test writes down or says, without the server's address: logs and reports are passed on. */
+export function unnamed(/** @type {string} */ text) {
+  const { origin } = machine();
+  const { host, hostname } = new URL(origin);
+  return [origin, host, hostname].reduce((said, name) => said.replaceAll(new RegExp(name.replaceAll(/[.[\]]/gu, String.raw`\$&`), "giu"), name === origin ? "" : "the server"), text);
+}
+
 /**
  * Join the world as `user` and return the seat once its page has settled:
  * `{ name, page, problems, close }`. `problems` collects every page error and
@@ -51,12 +58,12 @@ export async function openSeat(browser, { name, user }) {
     const page = await context.newPage();
     page.on("pageerror", (e) => {
       // with where it came from: one that comes and goes is seldom seen twice
-      problems.push(`pageerror: ${e.message}\n${e.stack ?? "no stack"}`);
-      console.error("PAGEERROR", name, e.stack);
+      problems.push(unnamed(`pageerror: ${e.message}\n${e.stack ?? "no stack"}`));
+      console.error("PAGEERROR", name, unnamed(e.stack ?? ""));
     });
     page.on("console", (m) => {
-      if (m.type() === "error" || m.type() === "warning") problems.push(`${m.type()}: ${m.text()}${m.text().startsWith("Failed to load resource") ? ` ${m.location().url}` : ""}`);
-      if (process.env.SOTS_SEAT_LOG) console.error("CONSOLE", name, m.type(), m.text().slice(0, 200));
+      if (m.type() === "error" || m.type() === "warning") problems.push(unnamed(`${m.type()}: ${m.text()}${m.text().startsWith("Failed to load resource") ? ` ${m.location().url}` : ""}`));
+      if (process.env.SOTS_SEAT_LOG) console.error("CONSOLE", name, m.type(), unnamed(m.text()).slice(0, 200));
     });
     await page.goto(`${origin}/join`);
     // A new world starts Foundry's welcome tours, whose overlay takes every click: mark them done first.

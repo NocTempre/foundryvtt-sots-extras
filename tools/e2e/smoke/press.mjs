@@ -25,6 +25,8 @@
 const MOST = 3000;
 /** How long a press may wait for its button to be free. */
 const REACH = 1500;
+/** How long a window may take to stand in a browser window of its own. */
+const POPS = 5000;
 /** The rank of what closes its window and does nothing else. */
 const CLOSES = 4;
 /** From this rank on, a button may take its window away. */
@@ -361,12 +363,16 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
       for (const type of ["input", "change"]) el.dispatchEvent(new Event(type, { bubbles: true }));
       return true;
     });
+    // a window detaches a while after the press: what is pressed on it meanwhile would be lost
+    const detaches = b.action === "detach" && how === "left";
+    const popped = detaches ? page.context().waitForEvent("page", { timeout: POPS }).catch(() => null) : null;
     const byMouse = picks || (await handle.click({ button: how, timeout: REACH }).then(() => true, () => false));
     // covered, or gone from under the mouse: pressed as the keyboard would
     if (!byMouse) await handle.evaluate((el, type) => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true })), how === "left" ? "click" : "contextmenu").catch(() => undefined);
     await page.evaluate(() => {
       for (const el of document.querySelectorAll(".sots-hover")) el.classList.remove("sots-hover");
     });
+    if (await popped) await page.waitForFunction(() => [.../** @type {any} */ (globalThis).foundry.applications.instances.values()].some((app) => app.element && app.element.ownerDocument !== document), null, { timeout: POPS }).catch(() => undefined);
     let restless = await settle(page);
     // a sheet detached into a window of its own can close only once that has loaded
     const apart = page.context().pages().filter((other) => other !== page && !seats.some((s) => s.page === other));

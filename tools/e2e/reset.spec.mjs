@@ -240,6 +240,17 @@ test("with every line in it the window stands whole on the smallest screen, and 
       await expect(list.locator("[data-action=ok]")).toBeInViewport({ ratio: 1 });
       await expect(list.locator(".sots-reset-all")).toBeInViewport({ ratio: 1 });
       expect(await list.locator(".window-content").evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+      // the line that can't be ticked stands as the others: box and name where theirs are, the reason at the end
+      const [ticked, locked] = await list.locator(".sots-reset-list").evaluate((ul) => ["foes", "book"].map((part) => {
+        const label = /** @type {HTMLElement} */ (ul.querySelector(`[name=${part}]`)?.closest("label"));
+        const words = document.createRange();
+        words.selectNodeContents(/** @type {Node} */ ([...label.childNodes].find((x) => x.nodeType === Node.TEXT_NODE && x.textContent?.trim())));
+        const end = /** @type {Element} */ (label.querySelector(".sots-lock small") ?? label.querySelector(":scope > span"));
+        return [/** @type {Element} */ (label.querySelector("input")).getBoundingClientRect().left, words.getBoundingClientRect().left, end.getBoundingClientRect().right].map(Math.round);
+      }));
+      expect(locked).toEqual(ticked);
+      // the pointer off the button that opened it, whose tooltip lies over the name
+      await list.locator(".sots-reset-list").hover();
       await list.screenshot({ path: `${SHOTS}/every-line.png` });
       await tickOnly(list, ["fights"]);
       await list.locator("[data-action=ok]").click();

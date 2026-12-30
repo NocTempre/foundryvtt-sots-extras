@@ -268,6 +268,10 @@ export function registerMuster() {
   Hooks.on("updateCombat", (/** @type {any} */ combat, /** @type {any} */ changes) => {
     if (changes.round === 1 && game.users?.activeGM?.isSelf) void muster(combat);
   });
+  // a reset sets a fight up again under the id it had, to be brought together anew
+  Hooks.on("deleteCombat", (/** @type {any} */ combat) => {
+    mustered.delete(String(combat.id));
+  });
   Hooks.on("createCombatant", onJoin);
   Hooks.on("renderTokenConfig", manyField);
   Hooks.on("renderCombatTracker", fightHead);

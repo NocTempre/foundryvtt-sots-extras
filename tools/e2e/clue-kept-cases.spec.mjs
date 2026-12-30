@@ -165,6 +165,8 @@ test("a kept clue stays its finders' whatever is turned, and is shown once", { t
     await card(player, "twice").locator("[data-action=boardShow]").click();
     await expect(player.locator("#notifications .notification.warning")).toHaveCount(1);
     await gmGone(false);
+    // the notice was for a GM only made to look gone: it goes from the pictures after it
+    await player.evaluate(() => /** @type {any} */ (ui).notifications.clear());
     await expect(card(player, "twice")).toHaveClass(/is-kept/u);
     const show = (/** @type {import("@playwright/test").Page} */ seat) => seat.evaluate(async () => {
       const { ask } = await import(new URL("/modules/sots-extras/scripts/dashboard/board.mjs", location.href).href);

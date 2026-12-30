@@ -92,3 +92,38 @@ test("a document nobody worked on takes all of the book's words, marked or not",
     }, NAME);
   }
 });
+
+test("new documents come in one go, with steady ids and their marks, and an id in use is left to whoever has it", async ({ gm }) => {
+  try {
+    const got = await gm.evaluate(async (name) => {
+      const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/${file}`, location.href).href);
+      const [{ fieldsOf, Keeper }, { fixedId }] = await Promise.all([at("importer/keep.mjs"), at("rules/effect-math.mjs")]);
+      const { Actor } = /** @type {any} */ (foundry).documents;
+      const others = await Actor.create({ _id: fixedId("made-up.three"), name, type: "npc" }, { keepId: true });
+      const calls = /** @type {number[]} */ ([]);
+      /** @type {boolean[]} */
+      const marked = [];
+      const hook = Hooks.on(/** @type {any} */ ("preCreateActor"), (/** @type {any} */ actor) => {
+        marked.push(Boolean(actor.getFlag("sots-extras", "said")?.length));
+      });
+      /** @type {Map<string, any>} */
+      let had = new Map();
+      const bring = async (/** @type {string} */ word) => {
+        const keeper = new Keeper();
+        had = await keeper.bring(Actor, ["one", "two", "three"].map((key) => ({ stamp: `made-up.${key}`, known: had.get(`made-up.${key}`), data: () => ({ name, type: "npc", flags: { "sots-extras": { foe: { tagline: word } } } }), fields: fieldsOf({ "flags.sots-extras.foe.tagline": word }) })));
+        calls.push(keeper.kept.length);
+        return [...had.values()].map((a) => a.getFlag("sots-extras", "foe").tagline);
+      };
+      const first = await bring("one");
+      Hooks.off(/** @type {any} */ ("preCreateActor"), hook);
+      const ids = [...had].map(([stamp, a]) => a.id === fixedId(stamp));
+      await had.get("made-up.two").setFlag("sots-extras", "foe", { tagline: "by hand" });
+      return { first, ids, marked, second: await bring("two"), kept: calls, left: others.getFlag("sots-extras", "foe")?.tagline ?? null };
+    }, NAME);
+    expect(got).toEqual({ first: ["one", "one", "one"], ids: [true, true, false], marked: [true, true, true], second: ["two", "by hand", "two"], kept: [0, 1], left: null });
+  } finally {
+    await gm.evaluate(async (name) => {
+      for (const a of /** @type {any} */ (game).actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
+    }, NAME);
+  }
+});

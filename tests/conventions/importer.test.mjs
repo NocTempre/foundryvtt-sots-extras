@@ -58,3 +58,24 @@ void test("a document just made is told by its key, never by its place: Foundry 
   const byPlace = (/** @type {ts.Node} */ node) => ts.isElementAccessExpression(node) && node.expression.getText() === "made" && !ts.isNumericLiteral(node.argumentExpression);
   assert.deepEqual(breaches(filesIn("scripts/importer", ".mjs"), byPlace), []);
 });
+
+/** What else the importer makes, by file: what no import finds again by its stamp, or a person asked for. */
+const MAKERS = {
+  "book-docs.mjs": ["Folder", "Folder", "Folder"], // folders, told by their own flags
+  "bring-in.mjs": ["JournalEntry", "JournalEntryPage", "TableResult", "RollTable"], // one table or page a person pasted
+  "fights.mjs": ["Token", "Combat", "Combatant"], // nothing links to a fight by its id
+  "foe-window.mjs": ["Actor"], // one foe a person pasted
+  "makers.mjs": ["Item", "Item"], // a hero's own things, one by one
+  "official-hero.mjs": ["Item"], // a character sheet read into a hero
+  "stand-in.mjs": ["Item"], // a foe's own things
+  "take-out.mjs": ["ChatMessage"],
+};
+
+void test("what an import makes is made by Keeper.bring, with a steady id and its marks", () => {
+  const made = Object.fromEntries(code.filter((f) => f !== "keep.mjs").map((file) => {
+    const source = fs.readFileSync(`scripts/importer/${file}`, "utf8");
+    const kinds = [...source.matchAll(/\.create(?<how>EmbeddedDocuments|Documents)?\(/gu)].filter(({ index }) => !source.slice(0, index).endsWith("PDFDocument")).map(({ index, groups }) => (groups?.how === "EmbeddedDocuments" ? /\("(?<kind>\w+)"/u.exec(source.slice(index))?.groups?.kind : /(?<kind>\w+?)(?:\.documentClass)?$/u.exec(source.slice(0, index))?.groups?.kind));
+    return [file, kinds];
+  }).filter(([, kinds]) => kinds.length));
+  assert.deepEqual(made, MAKERS);
+});

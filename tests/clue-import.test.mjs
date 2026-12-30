@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fightsOf, typedScenes } from "../scripts/importer/clues.mjs";
+import { fightsOf, overrun, typedScenes } from "../scripts/importer/clues.mjs";
 import { runOp } from "../scripts/importer/register.mjs";
 
 const ABILITIES = [
@@ -112,4 +112,25 @@ void test("a clue may be named by its beat and its place in that beat's list", {
   const blocks = [[1, "Part 1"], [2, "Oven"], [0, "One."], [0, "Two."], [0, "It runs on."], [0, "Charm says he means it."]].map(([level, text], i) => ({ level: Number(level), text: String(text), page: 1, x: 50, y: i * 20, ...([3, 5].includes(i) ? { bullet: "\u2022" } : {}) }));
   const [scene] = typedScenes(blocks, rows, (_row, own) => (op) => runOp(op, [], undefined, own), ABILITIES);
   assert.deepEqual(scene.sections.map((x) => [x.note, x.clues.map((c) => [c.id, c.abilities, c.text])]), [["One.\n\n\u2022 Two.\n\nIt runs on.", [["c1", ["charm"], "he means it."]]]]);
+});
+
+void test("a beat's prose goes on after a sidebar, a stat block or a clue, and one that takes too much is named", () => {
+  /** @type {Line[]} */
+  const lines = [
+    SCENE,
+    [2, "Oven", { is: "beat", key: "b1" }], [0, "It is hot."],
+    [3, "A sidebar", { is: "skip", key: "k1", takes: 1 }], [0, "The sidebar's."], [0, "He may run.", { is: "text", key: "t1" }],
+    [3, "Ogre", { is: "foe", key: "f1", foe: "foe1", takes: 0 }], [0, "Charm: He blinks.", { is: "clue", key: "c1", finders: [at("name", 0)], text: at("text", [1, -1]) }, true], [0, "Then he sleeps."],
+    [3, "The party", { is: "beat", key: "b2" }], [0, "All dance."], [0, "He wakes.", { is: "text", key: "t2", back: "b1" }, true], [0, "He yawns."],
+    [2, "Yard", { is: "beat", key: "b3" }], [0, "It rains."],
+  ];
+  assert.deepEqual(read(lines)[0].sections.map(({ id, note, clues }) => [id, note, clues.length]), [
+    ["b1", "It is hot.\n\nHe may run.\n\nThen he sleeps.\n\n\u2022 He wakes.\n\nHe yawns.", 1],
+    ["b2", "All dance.", 0],
+    ["b3", "It rains.", 0],
+  ]);
+  const over = (/** @type {Line[]} */ some) => overrun(some.map(([level, text], i) => ({ level, text, page: 1, x: 50, y: i * 20 })), some.flatMap(([, , row], i) => (row ? [/** @type {Row} */ ({ key: `row${i}`, page: 1, x: 50, y: i * 20, ...row })] : [])));
+  assert.deepEqual(over(lines), []);
+  // without the row that says where the prose goes on, the sidebar takes it too
+  assert.deepEqual(over(lines.map((line) => (line[2]?.key === "t1" ? [line[0], line[1]] : line))), ["k1"]);
 });

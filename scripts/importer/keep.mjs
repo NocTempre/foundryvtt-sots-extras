@@ -11,7 +11,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { blank, judge, steadyIds } from "./keep-math.mjs";
 import { print } from "../print.mjs";
 import { keepAwake } from "./pack-awake.mjs";
-import { runMake } from "./makers.mjs";
+import { runMake, together } from "./makers.mjs";
 import { isMarkOf, mark, untouched, updateOf, wayBack } from "./report-math.mjs";
 import { rulesNames, rulesValues, setRules } from "../rules/rules.mjs";
 import { storedTables } from "../rules/table-store.mjs";
@@ -342,7 +342,7 @@ async function write(list) {
   for (const { doc, fields } of list) {
     const items = fields.flatMap((f) => f.items ?? []).filter((i) => doc.items?.has(i._id));
     if (items.length) await doc.updateEmbeddedDocuments("Item", items);
-    for (const f of fields) if (f.make) await runMake(doc, f.make);
+    for (const make of together(fields.flatMap((f) => (f.make ? [f.make] : [])))) await runMake(doc, make);
   }
 }
 

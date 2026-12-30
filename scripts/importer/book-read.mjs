@@ -3,7 +3,7 @@
  */
 import { ABILITIES } from "../sheet/abilities.mjs";
 import { chaptersOf, flowOf } from "./adventure.mjs";
-import { rowsAt, typedScenes } from "./clues.mjs";
+import { overrun, rowsAt, typedScenes } from "./clues.mjs";
 import { foeFields } from "./foe.mjs";
 import { foeAt } from "./foes.mjs";
 import { awayFrom, tablesFrom } from "./parts.mjs";
@@ -15,7 +15,7 @@ import { heroPlan } from "./hero.mjs";
 import { readings } from "../imported.mjs";
 import { typedIn } from "./readings.mjs";
 import { placesOf } from "./setting.mjs";
-import { pagePicture, pageRuns } from "./pdf.mjs";
+import { pagePicture } from "./pdf.mjs";
 import { effectsFrom } from "./effect-list.mjs";
 import { montagesFrom } from "./montage-list.mjs";
 import { printedPages } from "./rules-fields.mjs";
@@ -219,10 +219,11 @@ export async function readTables(/** @type {Reading} */ job, /** @type {Entry} *
   return tablesFrom(rows, await readerOf(job, { page: entry.page, rows }));
 }
 
-/** The keys of an adventure's rows nothing stands at. */
+/** The keys of an adventure's rows nothing stands at, and of the sidebars and stat blocks that run on into the scene's own text. */
 export const unread = (/** @type {Entry} */ entry, /** @type {import("./adventure.mjs").Block[]} */ blocks) => {
-  const found = new Set([...rowsAt(blocks, /** @type {import("./clues.mjs").Row[]} */ (entry.rows ?? [])).values()].map((r) => r.key));
-  return (entry.rows ?? []).filter((r) => !found.has(String(r.key))).map((r) => String(r.key));
+  const rows = /** @type {import("./clues.mjs").Row[]} */ (entry.rows ?? []);
+  const found = new Set([...rowsAt(blocks, rows).values()].map((r) => r.key));
+  return [...rows.filter((r) => !found.has(r.key)).map((r) => r.key), ...overrun(blocks, rows)];
 };
 
 /**
@@ -278,6 +279,43 @@ function opsOf(reg, entry, runs) {
 }
 
 /**
+ * What a field entry's page says, read once while the book is open: a hero's dots are read off a drawing of the page, which takes a second.
+ * @param {Reading} job
+ * @param {string} key
+ * @param {Entry} entry
+ */
+async function printedValues(job, key, entry) {
+  const { reg, pdf, pages } = job;
+  const { values: known } = /** @type {import("./pdf.mjs").Found} */ (pdf.found);
+  const had = known.get(key);
+  if (had !== undefined) return had;
+  const ops = opsOf(reg, entry, await runsOf(job, entry.page));
+  if (!ops) {
+    known.set(key, null);
+    return null;
+  }
+  // ink is read off a picture of the page, drawn only for the entries that look at it
+  const picture = Object.values(ops).some((op) => ["dots", "rings", "ring"].includes(op.op)) ? await pagePicture(pdf.doc, entry.page) : undefined;
+  /** @type {Record<string, any>} */
+  const read = {};
+  for (const [field, op] of Object.entries(ops)) {
+    // a list with a place for each of its entries
+    if (Array.isArray(op)) {
+      const found = await readerOf(job, { page: entry.page, op });
+      read[field] = op.map(found).filter((v) => v !== null);
+      continue;
+    }
+    // an op may read another page than its entry's
+    const at = Number(/** @type {any} */ (op).page ?? entry.page);
+    for (const page of [at, ...(op.boxes ?? []).flatMap((/** @type {any} */ b) => b.page ?? [])]) await runsOf(job, page);
+    read[field] = runOp(op, pages.get(at) ?? [], at === entry.page ? picture : undefined, "", (page) => pages.get(page) ?? []);
+  }
+  const got = { read, ops };
+  known.set(key, got);
+  return got;
+}
+
+/**
  * Reads a field entry's values off its page, as the import writes them.
  * @param {Reading} job
  * @param {string} key
@@ -285,27 +323,8 @@ function opsOf(reg, entry, runs) {
  * @returns {Promise<{values: Record<string, any>, read: Record<string, any>, ops: Record<string, any>}|null>} read: the page's own word, without what the GM typed over it; null when the page does not hold what the entry reads
  */
 export async function readValues(job, key, entry) {
-  const { reg, pdf, pages } = job;
-  if (!pages.has(entry.page)) pages.set(entry.page, await pageRuns(pdf.doc, entry.page));
-  const ops = opsOf(reg, entry, pages.get(entry.page) ?? []);
-  if (!ops) return null;
-  // ink is read off a picture of the page, drawn only for the entries that look at it
-  const picture = Object.values(ops).some((op) => ["dots", "rings", "ring"].includes(op.op)) ? await pagePicture(pdf.doc, entry.page) : undefined;
-  /** @type {Record<string, any>} */
-  const values = {};
-  for (const [field, op] of Object.entries(ops)) {
-    // a list with a place for each of its entries
-    if (Array.isArray(op)) {
-      const found = await readerOf(job, { page: entry.page, op });
-      values[field] = op.map(found).filter((v) => v !== null);
-      continue;
-    }
-    // an op may read another page than its entry's
-    const at = Number(/** @type {any} */ (op).page ?? entry.page);
-    for (const page of [at, ...(op.boxes ?? []).flatMap((/** @type {any} */ b) => b.page ?? [])]) if (!pages.has(page)) pages.set(page, await pageRuns(pdf.doc, page));
-    values[field] = runOp(op, pages.get(at) ?? [], at === entry.page ? picture : undefined, "", (page) => pages.get(page) ?? []);
-  }
-  return { values: { ...values, ...typedFor(reg, key) }, read: values, ops };
+  const got = await printedValues(job, key, entry);
+  return got && { values: { ...got.read, ...typedFor(job.reg, key) }, ...got };
 }
 
 /**

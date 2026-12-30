@@ -9,8 +9,12 @@ import { blobOf } from "../picture.mjs";
 const RGBA = 4;
 const RGB = 3;
 const SOLID = 255;
+/** Drawn as for a printer: pdf.js draws for the screen only while the browser shows the page, and waits for as long as another tab is in front. */
+const DRAWN = { intent: "print" };
 /** How much of a picture of a page, or of two, is kept. */
 const LARGE = 0.85;
+
+/** @typedef {{runs: Map<number, import("./register.mjs").Run[]>, values: Map<string, {read: Record<string, any>, ops: Record<string, any>}|null>}} Found what has been read of a PDF while it is open, so the check before an import and the import itself read it once; runs: of each page; values: of each entry of fields, by its key */
 
 /** @returns {Promise<any>} Foundry's pdf.js, its worker wired by absolute URL */
 async function pdfjs() {
@@ -22,7 +26,7 @@ async function pdfjs() {
 
 /**
  * @param {Blob|undefined|null} file the PDF the user picked
- * @returns {Promise<{doc: any, pages: number, version: string, release: () => Promise<void>}>}
+ * @returns {Promise<{doc: any, pages: number, version: string, found: Found, release: () => Promise<void>}>} found: what has been read of it
  */
 export async function openPdf(file) {
   if (!file) throw new Error("no file");
@@ -30,7 +34,7 @@ export async function openPdf(file) {
   const task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
   const doc = await task.promise;
   // released through its loading task: that frees the worker's copy too
-  return { doc, pages: doc.numPages, version: String(lib.version), release: () => task.destroy() };
+  return { doc, pages: doc.numPages, version: String(lib.version), found: { runs: new Map(), values: new Map() }, release: () => task.destroy() };
 }
 
 /**
@@ -117,7 +121,7 @@ async function drawn(doc, n, scale) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(viewport.width);
   canvas.height = Math.ceil(viewport.height);
-  await page.render({ canvas, viewport }).promise;
+  await page.render({ canvas, viewport, ...DRAWN }).promise;
   return { canvas, viewport };
 }
 
@@ -164,7 +168,7 @@ export async function pageCut(doc, n, box, scale = 3, bare = false) {
   canvas.height = Math.ceil((box.y1 - box.y0) * scale);
   // pdf.js would ask for a canvas that can't be seen through; the first asking counts
   if (bare) canvas.getContext("2d");
-  await page.render({ canvas, viewport, ...(bare ? await linesAlone() : {}) }).promise;
+  await page.render({ canvas, viewport, ...DRAWN, ...(bare ? await linesAlone() : {}) }).promise;
   return blobOf(canvas);
 }
 

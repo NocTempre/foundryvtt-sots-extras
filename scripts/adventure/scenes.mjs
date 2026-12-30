@@ -106,9 +106,21 @@ export function scenesOf(journal) {
  * @returns {Promise<any>}
  */
 export async function folderFor(type, book, name, at = {}) {
-  const found = game.folders?.find((/** @type {any} */ f) => f.type === type && f.getFlag(MODULE_ID, "book") === book && (f.getFlag(MODULE_ID, "scene") ?? null) === (at.scene ?? null) && (f.getFlag(MODULE_ID, "kind") ?? null) === (at.kind ?? null));
-  if (found) return found;
-  return foundry.documents.Folder.create(/** @type {any} */ ({ name, type, folder: at.parent?.id ?? null, flags: { [MODULE_ID]: { book, ...(at.scene != null ? { scene: at.scene } : {}), ...(at.kind ? { kind: at.kind } : {}) } } }));
+  return (await foldersFor(type, book, [{ name, ...at }]))[0];
+}
+
+/**
+ * Several folders for a book's documents of one type, those not there yet made in one save.
+ * @param {string} type
+ * @param {string} book
+ * @param {{name: string, scene?: number, parent?: any, kind?: string}[]} list
+ * @returns {Promise<any[]>} in the order of the list
+ */
+export async function foldersFor(type, book, list) {
+  const find = (/** @type {{scene?: number, kind?: string}} */ at) => game.folders?.find((/** @type {any} */ f) => f.type === type && f.getFlag(MODULE_ID, "book") === book && (f.getFlag(MODULE_ID, "scene") ?? null) === (at.scene ?? null) && (f.getFlag(MODULE_ID, "kind") ?? null) === (at.kind ?? null));
+  const fresh = list.filter((at) => !find(at)).map(({ name, scene, parent, kind }) => ({ name, type, folder: parent?.id ?? null, flags: { [MODULE_ID]: { book, ...(scene != null ? { scene } : {}), ...(kind ? { kind } : {}) } } }));
+  if (fresh.length) await foundry.documents.Folder.createDocuments(/** @type {any} */ (fresh));
+  return list.map(find);
 }
 
 /**

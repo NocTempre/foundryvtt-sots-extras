@@ -170,7 +170,7 @@ test("players who look at a book's things while it is taken out are left with no
     // the hero keeps the Ally and its ranks; the page they stood for is gone, and its icon does no harm
     expect(await uuidOf()).toEqual(before);
     const sheet = player.locator(".sots-hero", { hasText: `${NAME} hero` });
-    await toTab(sheet, "general");
+    await toTab(sheet, "abilities");
     const box = sheet.locator(".sots-allegiances");
     await expect(box.locator("[data-field=name]")).toHaveValue("Lamp Wardens");
     await box.locator("[data-action=openLink]").first().click();

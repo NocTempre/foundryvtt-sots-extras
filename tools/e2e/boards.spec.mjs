@@ -116,7 +116,7 @@ test("each value on a board can be changed for the roll, and saved where it live
     });
     expect(thrown[0]).toBe(thrown[1] + 1);
     // a click asks nothing: the same icon by the result then opens the same menu, and the pick goes on the roll
-    await player.evaluate(async (id) => (await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href)).rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics")), ids.actors.hero);
+    await player.evaluate(async (id) => (await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href)).rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { difficulty: 1 }), ids.actors.hero);
     const after = player.locator("#sidebar .chat-message").last();
     await after.locator("[data-sots-best]").click();
     await expect(menu).toHaveText(["A quiet stair"]);

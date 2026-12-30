@@ -49,7 +49,7 @@ and a value typed over keeps a way back. Right click what is locked to change it
 
 ## End a chase early
 
-1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **Example foe**. Press **Pursuers**. Press **Example hero**. Press **Pursuers**.
+1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **One side**. Press **Example foe**. Press **Everyone**. Press **Example hero**. Press **Everyone**.
 2. Open the **Rules** tab. Press **Round limit**. Press **Everyone**. Type `3` under **Rounds**. Press **Start**.
 3. Press **End the chase**. Press **Close the chase**.
 
@@ -57,7 +57,7 @@ and a value typed over keeps a way back. Right click what is locked to change it
 
 In a race everyone is on one side, and the highest total lead wins (SotS p. 59).
 
-1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **Example foe**. Press **Pursuers**. Press **Example hero**. Press **Pursuers**.
+1. Open the **Stage Manager** scene controls. Press the **Chase** tool. Press **One side**. Press **Example foe**. Press **Everyone**. Press **Example hero**. Press **Everyone**.
 2. Open the **Rules** tab. Press **Round limit**. Press **Everyone**. Type `2` under **Rounds**. Press **Start**.
 3. Press **Roll**.
 

@@ -108,12 +108,12 @@ async function addPoints(message, ability) {
     ...(own ? await change(ability, { "system.pool": pool - own }) : []),
     ...(wealth ? await change(hero, { [`flags.${MODULE_ID}.sheet.wealth`]: wealthLeft(hero) - wealth }) : []),
   ];
-  // the card names what Wealth paid
+  // the card names what Wealth paid; a best thing in life may have changed the roll while this was asked
   const how = message.getFlag(MODULE_ID, "how");
   await message.update({
     [`flags.${MODULE_ID}.added`]: n,
     ...(row ? { [`flags.${MODULE_ID}.how`]: { ...how, line: how?.line ?? row.text, rows: [...(how?.rows ?? []), row] } } : {}),
-    ...(n ? { "rolls": [withTerm(roll, n)], "system.spend": int(message.system.spend) + n, ...paidMore(message, paid) } : {}),
+    ...(n ? { "rolls": [withTerm(message.rolls[0], n)], "system.spend": int(message.system.spend) + n, ...paidMore(message, paid) } : {}),
   });
 }
 

@@ -28,12 +28,5 @@
     {{/each}}
     <button type="button" class="sots-add" data-action="addEntry" data-list="spheres" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
   </div>
-  <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Sheet.Languages"}} {{> sotsCount languageCount}}</h2>
-  <div class="sots-box sots-notes sots-list sots-languages" data-list-name="languages">
-    {{#each languages}}
-    {{#> sotsEntry this list="languages" label=(localize "SOTS-EXTRAS.Sheet.Language")}}{{#if short}}<i class="fa-solid fa-triangle-exclamation sots-short" role="img" aria-label="{{short}}" data-tooltip></i>{{/if}}{{/sotsEntry}}
-    {{/each}}
-    <button type="button" class="sots-add" data-action="addEntry" data-list="languages" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
-  </div>
   {{> sotsChanges}}
 </div>

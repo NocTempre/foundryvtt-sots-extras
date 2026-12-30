@@ -51,6 +51,20 @@
   color-scheme: var(--sots-extras-shape-scheme);
 }
 
+/* an open list has a ground and words of its own, wherever it opens: Foundry leaves the ground out in its dark interface and has a light one in its light, whichever paper the style has */
+.sots-extras :where(select) {
+  color-scheme: var(--sots-extras-shape-scheme);
+}
+
+.sots-extras :where(option, optgroup) {
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-c-text);
+}
+
+.sots-extras :where(option:disabled, optgroup:disabled) {
+  color: var(--sots-extras-c-quiet);
+}
+
 /* with the pen off a field is words on the page: no box says it can be typed in */
 .sots-extras.application:is(.sots-clue, .sots-design) > .window-content :is(input:not([type="checkbox"]), select, textarea):disabled {
   border-color: transparent;

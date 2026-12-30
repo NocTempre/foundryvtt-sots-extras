@@ -46,6 +46,12 @@ export async function pen(/** @type {Locator} */ app, /** @type {boolean} */ on)
   await expect(button).toHaveAttribute("aria-pressed", String(on));
 }
 
+/** Sets it up for everyone on one side, as in a race, or for two. */
+export async function sides(/** @type {Locator} */ app, /** @type {"one"|"two"} */ of) {
+  await app.locator(`[name=sides][value=${of}]`).check();
+  await expect(app.locator("[data-side=a]")).toHaveCount(of === "one" ? 0 : 1);
+}
+
 /** Picks someone up and puts them in a side's box, or out of it. */
 export async function put(/** @type {Locator} */ app, /** @type {string} */ name, /** @type {string} */ side) {
   await toTab(app, "who");

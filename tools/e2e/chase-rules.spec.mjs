@@ -7,7 +7,7 @@
  * bar. All it made is deleted.
  */
 import { cardsIn, expect, test } from "./fixtures.mjs";
-import { away, begin, goes, kept, light, openBoard, pen, put, putOn, rowOf, rule, say, toTab, typed } from "./chase-board.mjs";
+import { away, begin, goes, kept, light, openBoard, pen, put, putOn, rowOf, rule, say, sides, toTab, typed } from "./chase-board.mjs";
 import { asParty } from "./made.mjs";
 
 const NAME = "sots-extras chase rules check";
@@ -149,6 +149,7 @@ test("a chase takes any ability, other things done count, and leads add up", { t
 
     // a race of two rounds, a Difficulty for each: everyone is on one side
     await openBoard(gm);
+    await sides(app, "one");
     for (const name of ["Runner", "Ada"]) await put(app, name, "b");
     await rule(app, "key", "all", { key: "burglary" });
     // no book gives a number of rounds: it starts once the GM has said one

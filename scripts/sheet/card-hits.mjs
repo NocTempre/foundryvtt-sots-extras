@@ -21,6 +21,7 @@ import { guarded } from "../rules/options.mjs";
 import { alsoNear } from "../rules/teamwork.mjs";
 import { enemyFields } from "./enemy-point.mjs";
 import { unratedLoss } from "../rules/unrated.mjs";
+import { seesFoe } from "../rules/sees.mjs";
 
 /** @typedef {import("./card-store.mjs").Card} Card */
 /** @typedef {import("./card-store.mjs").Spot} Spot */
@@ -232,6 +233,12 @@ export function hitTargets(message, card) {
     const actor = actorOf(target.uuid);
     return actor && tracks.some((track) => !lacksTrack(actor, track) && hits(total, thresholdOf(card, actor, track)));
   });
+}
+
+/** How far an attack that missed fell short of the nearest target; 0 where this user may not see a Threshold it met. */
+export function missedBy(/** @type {any} */ message, /** @type {Card} */ card) {
+  const met = card.targets.map((x) => actorOf(x.uuid)).filter(Boolean).flatMap((actor) => tracksOf(card).filter((track) => !lacksTrack(actor, track)).map((track) => ({ sees: seesFoe(actor, "threshold"), n: thresholdOf(card, actor, track) - attackTotal(message, card) })));
+  return met.length && met.every((x) => x.sees) ? Math.max(0, Math.min(...met.map((x) => x.n))) : 0;
 }
 
 /**

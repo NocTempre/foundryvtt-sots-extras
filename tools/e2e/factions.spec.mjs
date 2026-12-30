@@ -44,7 +44,7 @@ test("the GM's list says which factions the sheet suggests", { tag: ["@core.220.
     await expect(table).toHaveCount(0);
     await expect.poll(offers).toEqual(["Lamplighters"]);
 
-    await toTab(sheet, "general");
+    await toTab(sheet, "abilities");
     const box = sheet.locator(".sots-allegiances");
     await box.locator("[data-action=addEntry]").click();
     const field = box.locator("[data-field=name]");

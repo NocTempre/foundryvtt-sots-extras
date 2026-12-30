@@ -184,7 +184,7 @@ test("Health past the printed circles still shows where it stands, and so does a
     await expect.poll(pool).toBe(18);
     await expect(track.locator(".sots-tpip.current")).toHaveText("18");
 
-    await toTab(sheet, "general");
+    await toTab(sheet, "abilities");
     await expect(sheet.locator(".sots-allegiances [data-action=allegiance].filled")).toHaveCount(6);
   } finally {
     await finish(gm, player, was);

@@ -90,7 +90,7 @@ export function fieldsOf(actor, check, lines) {
       const at = whole(sheet.lifestyleLevel);
       return [{ fields: [
         { name: "wealth", label: t("Fixed.wealth"), tip: fixedTip("wealth"), value: wealthOf(sheet.wealth), number: true },
-        ...(levels.length ? [{ name: "lifestyle", label: t("Pick.lifestyle"), tip: boxTip("lifestyle"), value: at, options: [{ id: "0", name: t("None"), on: !at }, ...levels.map((l, i) => ({ id: String(i + 1), name: String(l.name), on: at === i + 1, tip: numbersTip("lifestyle", l, ["cost", "repute"]) }))] }] : []),
+        ...(levels.length ? [{ name: "lifestyle", label: t("Pick.lifestyle"), tip: boxTip("lifestyle"), value: at, options: [{ id: "0", name: t("None"), tip: boxTip("lifestyle"), on: !at }, ...levels.map((l, i) => ({ id: String(i + 1), name: String(l.name), on: at === i + 1, tip: numbersTip("lifestyle", l, ["cost", "repute"]) }))] }] : []),
       ] }];
     }
     case "heroName": return [{ fields: [{ name: "name", label: t("Pick.name"), tip: boxTip("name"), value: String(actor.name) }] }];

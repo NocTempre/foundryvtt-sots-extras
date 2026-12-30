@@ -16,7 +16,7 @@ import { OPTION_HOOK, optionOn } from "../rules/option-on.mjs";
 import { pickedTracks } from "../rules/sorcery-track.mjs";
 import { advanced, buildOf, sorceryRanks, sphereRanks, countsOf, factsOf, occupation, professionOf, sorceryOf, started, typeProfession } from "./hero-build.mjs";
 import { copyHero } from "./hero-copy.mjs";
-import { boxTip, fixedTip, itemTip, lineTip, numbersTip, originTip, pageTip, plain, rowTip } from "./hero-tips.mjs";
+import { abilityTip, boxTip, customTip, fixedTip, itemTip, lineTip, numbersTip, originTip, pageTip, plain, rowTip } from "./hero-tips.mjs";
 import { readyHeroes } from "./ready-heroes.mjs";
 import { fieldsOf, resetOf, resetStep, writeField } from "./hero-fields.mjs";
 import { noteStart } from "./hero-start.mjs";
@@ -101,8 +101,8 @@ function picks({ name, label, tip, list, uuid = "", own = "", rating = null }) {
   const at = uuid || own;
   const typed = own ? CUSTOM : OFF;
   const now = at && list.some((x) => x.uuid === at) ? at : typed;
-  const options = [{ id: OFF, name: t("None"), group: "", tip: "" }, ...list.map((x) => ({ id: x.uuid, name: x.name, group: x.group ?? "", tip: x.tip })), { id: CUSTOM, name: t("Custom"), group: "", tip: "" }].map((o) => ({ ...o, on: o.id === now }));
-  return { name, label, tip, now: tipNow(options, tip), rating, own, options, runs: runsOf(options) };
+  const options = [{ id: OFF, name: t("None"), group: "", tip }, ...list.map((x) => ({ id: x.uuid, name: x.name, group: x.group ?? "", tip: x.tip })), { id: CUSTOM, name: t("Custom"), group: "", tip: customTip() }].map((o) => ({ ...o, on: o.id === now }));
+  return { name, label, tip, now: now === CUSTOM ? tip : tipNow(options, tip), rating, own, options, runs: runsOf(options) };
 }
 
 /** What a list says while it is shut: what the choice picked says of itself, else what is picked there. */
@@ -209,7 +209,7 @@ async function sorceryStep(hero, lines) {
   const row = (/** @type {any} */ s, /** @type {number} */ i) => picks({ name: `sphere.${s?.id ?? `new${i}`}`, label: t("Pick.sphere"), tip: boxTip("sphere"), list, uuid: s?.uuid, own: s?.name });
   const sorcery = sorceryOf(hero);
   const picked = sorcery ? pickedTracks(sorcery) : [];
-  const hurts = sorcery && { name: "hurts", label: t("Pick.hurts"), tip: boxTip("hurts"), now: boxTip("hurts"), options: [{ id: OFF, name: t("None"), on: picked.length !== 1 }, ...TRACKS.map(({ key, name }) => ({ id: key, name, on: picked.length === 1 && picked[0] === key }))] };
+  const hurts = sorcery && { name: "hurts", label: t("Pick.hurts"), tip: boxTip("hurts"), now: boxTip("hurts"), options: [{ id: OFF, name: t("None"), tip: boxTip("hurts"), on: picked.length !== 1 }, ...TRACKS.map(({ key, name }) => ({ id: key, name, tip: abilityTip(hero.items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === key)), on: picked.length === 1 && picked[0] === key }))] };
   const learned = ranks || sheet.learned ? [picks({ name: "learned", label: t("Pick.learned"), tip: boxTip("learned"), list: namesOf("sorcerySources"), own: String(sheet.learned ?? "") })] : [];
   const blank = Array.from({ length: Math.max(0, Number(countsOf(hero).spheres.of) - has.length) }, (_, i) => row(null, i));
   return { lines, note: needs, picks: [...(hurts && ranks ? [hurts] : []), ...learned, ...has.map(row), ...blank] };
@@ -412,7 +412,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     const source = String(now?.getFlag(MODULE_ID, "source") ?? "");
     // the hero keeps one that is not to be picked any more
     const gone = now && !list.some((x) => x.uuid === source) ? [{ uuid: source || String(now.uuid), name: String(now.name), group: "", tip: originTip(now.system) }] : [];
-    const options = [{ uuid: OFF, name: t("Human"), group: "", tip: "" }, ...gone, ...list].map((x) => ({ id: x.uuid, name: x.name, group: x.group, tip: x.tip, on: now ? x.uuid === (source || String(now.uuid)) : x.uuid === OFF }));
+    const options = [{ uuid: OFF, name: t("Human"), group: "", tip: boxTip("ancestry") }, ...gone, ...list].map((x) => ({ id: x.uuid, name: x.name, group: x.group, tip: x.tip, on: now ? x.uuid === (source || String(now.uuid)) : x.uuid === OFF }));
     return { runs: runsOf(options), tip: boxTip("ancestry"), now: tipNow(options, boxTip("ancestry")), locked: this.#heldAncestry(), forced: this.#forced, off: OFF, gives: now ? givenBy(hero, now.system) : [], design: this.#editing && this.#designs() };
   }
 
@@ -777,6 +777,12 @@ export function registerHeroWalk() {
     Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ item) => {
       // the hero's own, or an origin to pick
       if (walk()?.on && (item.parent ? item.parent.id === walk()?.hero?.id : isOrigin(item))) void walk()?.render();
+    });
+  }
+  // a hover reads the page its ability, faction or origin links to
+  for (const hook of ["createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage"]) {
+    Hooks.on(/** @type {any} */ (hook), () => {
+      if (walk()?.on) void walk()?.render();
     });
   }
   Hooks.on(/** @type {any} */ (OPTION_HOOK), () => {

@@ -27,15 +27,16 @@ const read = (/** @type {Page} */ page) => page.evaluate(() => {
 async function putBack(was) {
   const g = /** @type {any} */ (game);
   const { deepClone, equals } = /** @type {any} */ (foundry).utils;
+  const STAMPED = ["_stats", "_movementHistory"];
   /**
-   * Without what Foundry stamps itself, and whatever order documents within one stand in: one made again comes last.
+   * Without what Foundry stamps itself, where a token has moved among it, and whatever order documents within one stand in: one made again comes last.
    * @param {any} x
    * @returns {any}
    */
   const plain = (x) => {
     if (Array.isArray(x)) return x.map(plain).sort((a, b) => String(a?._id ?? "").localeCompare(String(b?._id ?? "")));
     if (typeof x !== "object" || x === null) return x;
-    return Object.fromEntries(Object.entries(x).filter(([k]) => k !== "_stats").map(([k, v]) => [k, k === "fog" ? { ...v, reset: null } : plain(v)]));
+    return Object.fromEntries(Object.entries(x).filter(([k]) => !STAMPED.includes(k)).map(([k, v]) => [k, k === "fog" ? { ...v, reset: null } : plain(v)]));
   };
   const same = (/** @type {any} */ a, /** @type {any} */ b) => equals(plain(a), plain(b));
   let changed = false;
@@ -54,8 +55,14 @@ async function putBack(was) {
       const doc = docs.get(source._id);
       if (!doc || same(doc.toObject(), source)) continue;
       changed = true;
+      // what a token's own actor has in effect is ended first: put back with the token, Foundry would go on waiting for its end, and write to it when a fight goes
+      if (doc.documentName === "Token" && !doc.actorLink) {
+        const held = new Set((source.delta?.effects ?? []).map((/** @type {any} */ e) => e._id));
+        const over = doc.delta._source.effects.map((/** @type {any} */ e) => e._id).filter((/** @type {string} */ id) => !held.has(id) && doc.actor?.effects.has(id));
+        if (over.length) await doc.actor.deleteEmbeddedDocuments("ActiveEffect", over, { animate: false });
+      }
       const within = Object.keys(doc.collections ?? {});
-      const own = Object.fromEntries(Object.entries(deepClone(source)).filter(([k]) => k !== "_stats" && !within.includes(k)));
+      const own = Object.fromEntries(Object.entries(deepClone(source)).filter(([k]) => !STAMPED.includes(k) && !within.includes(k)));
       await doc.update(own, { diff: false, recursive: false });
       for (const k of within) if (!same(doc.toObject()[k], source[k])) await level(doc.collections[k], source[k] ?? [], doc);
     }

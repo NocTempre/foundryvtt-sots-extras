@@ -16,6 +16,7 @@ import { stageFight } from "../fight-stage.mjs";
 import { makeAdventure } from "../made.mjs";
 import { blocked } from "../seat.mjs";
 import { NAME, OTHERS, WINDOWS, makeWindowDocs } from "../windows.mjs";
+import { keepIn } from "./keep-in.mjs";
 import { pressAll } from "./press.mjs";
 import { OUT } from "./start.mjs";
 
@@ -129,31 +130,6 @@ const whole = (/** @type {Page} */ page, /** @type {string[]} */ ids) => page.ev
   return all.every((id) => g.actors.has(id)) && ["clue", "attack", "owlfolk"].every((x) => g.items.getName(`${name} ${x}`)) && g.journal.getName(`${name} journal`) && g.actors.some((/** @type {any} */ a) => a.type === "party") && Boolean(g.scenes.active);
 }, /** @type {const} */ ([NAME, ids]));
 
-/** Lets nothing a button does leave the game: a page of the web, a file asked for, a file saved. */
-function keepIn(/** @type {Page} */ page) {
-  const away = (/** @type {Page} */ other) => {
-    void other.close();
-  };
-  const saved = (/** @type {import("@playwright/test").Download} */ file) => {
-    void file.cancel();
-  };
-  // listened to, no window of the system's opens
-  const asked = () => undefined;
-  const stay = (/** @type {import("@playwright/test").Dialog} */ dialog) => {
-    void dialog.dismiss();
-  };
-  page.context().on("page", away);
-  page.on("download", saved);
-  page.on("filechooser", asked);
-  page.on("dialog", stay);
-  return () => {
-    page.context().off("page", away);
-    page.off("download", saved);
-    page.off("filechooser", asked);
-    page.off("dialog", stay);
-  };
-}
-
 const kept = () => fs.readdirSync(OUT).filter((f) => f.endsWith(".json")).map((f) => /** @type {Kept} */ (JSON.parse(fs.readFileSync(path.join(OUT, f), "utf8"))));
 
 /** What no press came to, on either seat. */
@@ -194,7 +170,7 @@ for (const [window, { open, is = [], player, fight = false }] of Object.entries(
       const until = Date.now() + LONGEST - ENDING;
       const seat = seats[who];
       const from = Object.values(seats).map((s) => s.problems.length);
-      const free = Object.values(seats).map((s) => keepIn(s.page));
+      const free = Object.values(seats).map((s) => keepIn(s));
       const elsewhere = new Set(Object.values(EVERY).flatMap((w) => w.is ?? []).filter((cls) => !is.includes(cls)));
       try {
         const world = new Map(Object.entries(await stage(seats, fight)));
@@ -231,7 +207,7 @@ for (const [window, { open, is = [], player, fight = false }] of Object.entries(
         expect.soft(got.waiting, "buttons still to press when the time was up").toEqual([]);
         expect.soft(got.left, "buttons that were gone before they could be pressed").toEqual([]);
       } finally {
-        for (const done of free) done();
+        for (const done of free) await done();
       }
     });
   }

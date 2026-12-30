@@ -152,7 +152,12 @@ const settle = (/** @type {Page} */ page) => page.evaluate(async () => {
     last = `${at?.closest("[id]")?.id} ${at?.className}`;
   });
   watch.observe(document.body, { childList: true, subtree: true });
-  const busy = () => [...instances.values()].some((/** @type {any} */ a) => a.state !== RENDERED && a.state !== NONE);
+  // one that never got to its end is said once, and not waited for again
+  const g = /** @type {any} */ (globalThis);
+  g.__sotsStuck ??= new WeakSet();
+  const stuck = /** @type {WeakSet<object>} */ (g.__sotsStuck);
+  const unready = () => [...instances.values()].filter((/** @type {any} */ a) => a.state !== RENDERED && a.state !== NONE && !stuck.has(a));
+  const busy = () => unready().length > 0;
   const moves = () => busy() || performance.now() - moved < STILL;
   while (performance.now() - from < LONGEST && moves()) {
     await new Promise((r) => {
@@ -160,7 +165,10 @@ const settle = (/** @type {Page} */ page) => page.evaluate(async () => {
     });
   }
   watch.disconnect();
-  return moves() ? last || "a window opening or closing" : "";
+  const late = unready();
+  for (const app of late) stuck.add(app);
+  if (late.length) return `never done opening or closing: ${late.map((app) => app.id).join(", ")}`;
+  return moves() ? last : "";
 });
 
 /**
@@ -257,7 +265,13 @@ export async function pressAll({ seat, seats, open, literal, mine, seen = () => 
     const byMouse = await handle.click({ button: how, timeout: REACH }).then(() => true, () => false);
     // covered, or gone from under the mouse: pressed as the keyboard would
     if (!byMouse) await handle.evaluate((el, type) => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true })), how === "left" ? "click" : "contextmenu").catch(() => undefined);
-    const restless = await settle(page);
+    let restless = await settle(page);
+    // a sheet detached into a window of its own can close only once that has loaded
+    const apart = page.context().pages().filter((other) => other !== page && !seats.some((s) => s.page === other));
+    if (apart.length) {
+      await Promise.all(apart.map((other) => other.waitForLoadState().catch(() => undefined)));
+      restless = await settle(page);
+    }
     const said = heard();
     done.add(`${how} ${b.key}`);
     waits.delete(`${how} ${b.key}`);

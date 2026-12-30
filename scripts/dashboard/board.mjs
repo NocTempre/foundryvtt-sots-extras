@@ -183,6 +183,7 @@ export function boardView({ tie, thread }) {
         written: c.kind === "note",
         kept: c.kind === "kept",
         foot: footOf(),
+        hint: c.loose ? `${footOf()}. ${b("TieLater")}` : footOf(),
         armed: c.id === armed,
         pin: b("Pin", { name: named.get(c.id) }),
       });

@@ -10,6 +10,7 @@
  * browser every document.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { keptBack } from "../dashboard/clue-state.mjs";
 import { CLUE } from "./clue.mjs";
 
 /** The flag on a copy that names its world Clue. */
@@ -48,17 +49,18 @@ export const copiesOf = (worldClue) => (worldClue?.uuid && heldClues().get(world
 export const findersOf = (worldClue) => copiesOf(worldClue).map((i) => i.parent);
 
 /** The world Clue a copy names. */
-const sourceOf = (/** @type {any} */ copy) => /** @type {any} */ (foundry.utils.fromUuidSync(String(copy.getFlag(MODULE_ID, SOURCE) ?? "")));
+export const sourceOf = (/** @type {any} */ copy) => /** @type {any} */ (foundry.utils.fromUuidSync(String(copy.getFlag(MODULE_ID, SOURCE) ?? "")));
 
 /** Whether a copy is kept back. */
 export const isKept = (/** @type {any} */ copy) => Boolean(copy.getFlag(MODULE_ID, KEPT) ?? sourceOf(copy)?.system.meant.length);
 
 /**
- * Whether a clue is kept back, by its copies: all of them are, or it is for some of the heroes and none holds it.
+ * Whether a clue is kept back, by its copies, or with none left by the mark it was found with.
  * @param {any[]} copies
  * @param {string[]|undefined} meant
+ * @param {{kept?: boolean}} [mark]
  */
-export const allKept = (copies, meant) => (copies.length ? copies.every(isKept) : Boolean(meant?.length));
+export const allKept = (copies, meant, mark) => keptBack(copies.map(isKept), meant, mark);
 
 /**
  * What the whole table knows of what is found, or with a hero named, what that hero knows.
@@ -71,7 +73,7 @@ export function openly(clues, found, heroId = "") {
   const held = heldClues();
   const hidden = new Set(clues.filter((c) => {
     const copies = held.get(String(c.uuid)) ?? [];
-    return allKept(copies, c.meant) && !copies.some((i) => i.parent.id === heroId);
+    return allKept(copies, c.meant, found[c.id]) && !copies.some((i) => i.parent.id === heroId);
   }).map((c) => c.id));
   return Object.fromEntries(Object.entries(found).filter(([id]) => !hidden.has(id)));
 }

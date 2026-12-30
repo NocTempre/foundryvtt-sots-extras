@@ -132,8 +132,6 @@ export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       bringBack: TableSheet.#onBringBack,
       addRow: TableSheet.#onChange,
       removeRow: TableSheet.#onChange,
-      addEntry: TableSheet.#onChange,
-      removeEntry: TableSheet.#onChange,
     },
   });
 

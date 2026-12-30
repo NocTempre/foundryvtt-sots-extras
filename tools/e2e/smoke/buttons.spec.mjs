@@ -14,6 +14,7 @@ import path from "node:path";
 import { expect, test } from "../fixtures.mjs";
 import { stageFight } from "../fight-stage.mjs";
 import { makeAdventure } from "../made.mjs";
+import { makeSheet } from "../made-sheet.mjs";
 import { blocked, unnamed } from "../seat.mjs";
 import { NAME, OTHERS, WINDOWS, makeWindowDocs } from "../windows.mjs";
 import { keepIn } from "./keep-in.mjs";
@@ -25,7 +26,7 @@ import { keepWorld, stopImport } from "./world.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{gm: import("../fixtures.mjs").Seat, player: import("../fixtures.mjs").Seat}} Seats */
-/** @typedef {{fight?: boolean, pursuit?: "chase"|"contest", option?: string, bare?: boolean, at?: string}} Staged what goes on when a window opens: a fight, or a chase or contest, or an optional rule that is on, or an adventure without a scene; at: the moment it opens at; none where the adventure's first scene is up */
+/** @typedef {{fight?: boolean, pursuit?: "chase"|"contest", option?: string, bare?: boolean, blank?: boolean, at?: string}} Staged what goes on when a window opens: a fight, or a chase or contest, or an optional rule that is on, or an adventure without a scene, or a blank official sheet the GM lets everyone use; at: the moment it opens at; none where the adventure's first scene is up */
 /** @typedef {Awaited<ReturnType<typeof pressAll>> & {window: string, seat: string, from?: string}} Kept from: which run of the smoke it was pressed in */
 
 const EVERY = /** @type {Record<string, import("../windows.mjs").Opens & Staged>} */ ({ ...WINDOWS, ...OTHERS });
@@ -130,6 +131,19 @@ async function wipe(/** @type {Seats} */ { gm, player }) {
   }, null, { timeout: 120_000 });
 }
 
+/** Keeps a made-up blank sheet on the server, for every seat to fill in copies of. */
+async function keepBlank(/** @type {Page} */ gm) {
+  const file = path.join(OUT, "blank.pdf");
+  await makeSheet(file);
+  await gm.evaluate(async (bytes) => {
+    const [{ blankIn }, { saveSheet, shareSheets }] = await Promise.all(["sheet-read", "sheet-keep"].map((name) => import(new URL(`/modules/sots-extras/scripts/importer/${name}.mjs`, location.href).href)));
+    const page = await blankIn(new File([Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0))], "Example sheet.pdf", { type: "application/pdf" }));
+    if (!page) throw new Error("the made-up sheet was not known for one");
+    await saveSheet("Example sheet", page);
+    await shareSheets(true);
+  }, fs.readFileSync(file, "base64"));
+}
+
 /**
  * A world with something for every button: two heroes, one the player's with
  * one of everything (rich.mjs), a ghost, two foes, a party, an adventure of
@@ -138,7 +152,7 @@ async function wipe(/** @type {Seats} */ { gm, player }) {
  * @param {Staged} on
  * @returns {Promise<{ids: import("../windows.mjs").Ids, back: () => Promise<string[]>}>} back: puts it all as it was made
  */
-async function stage(seats, { fight = false, pursuit, option, bare = false, at }) {
+async function stage(seats, { fight = false, pursuit, option, bare = false, blank = false, at }) {
   const [gm, player] = [seats.gm.page, seats.player.page];
   await wipe(seats);
   const { actors } = await stageFight(gm, player, NAME, [
@@ -185,6 +199,7 @@ async function stage(seats, { fight = false, pursuit, option, bare = false, at }
   await makeRich(gm, { hero: actors.hero, other: actors.other });
   await makeOccasions(gm, { hero: actors.hero, other: actors.other, foe: actors.foe, second: actors.second }, scenes);
   if (pursuit) await startPursuit(gm, pursuit);
+  if (blank) await keepBlank(gm);
   if (option) await gm.evaluate((key) => /** @type {any} */ (game).settings.set("sots-extras", key, true), option);
   await gm.waitForTimeout(500);
   return { ids: { hero: actors.hero, foe: actors.foe, at }, back: await keepWorld(gm, player) };
@@ -229,7 +244,7 @@ function report(/** @type {Kept[]} */ runs) {
   ].join("\n")));
 }
 
-for (const [window, { open, is = [], player, fight, pursuit, option, bare, at }] of Object.entries(EVERY)) {
+for (const [window, { open, is = [], player, fight, pursuit, option, bare, blank, at }] of Object.entries(EVERY)) {
   for (const who of /** @type {("gm"|"player")[]} */ (player ? ["gm", "player"] : ["gm"])) {
     test(`every button: ${window}, as the ${who === "gm" ? "GM" : "player"}`, async ({ seats }) => {
       test.setTimeout(LONGEST);
@@ -248,7 +263,7 @@ for (const [window, { open, is = [], player, fight, pursuit, option, bare, at }]
       const own = is.filter((cls) => !before.has(cls));
       const pressed = kept().filter((r) => r.seat === who && r.from === process.env.SMOKE_FROM).flatMap((r) => r.done).filter((id) => !own.includes(id.split(/[ |]/u)[1] ?? ""));
       try {
-        const world = { now: await stage(seats, { fight, pursuit, option, bare, at }) };
+        const world = { now: await stage(seats, { fight, pursuit, option, bare, blank, at }) };
         let shots = 0;
         const keep = (/** @type {Awaited<ReturnType<typeof pressAll>>} */ sofar) => {
           fs.writeFileSync(`${file}.json`, unnamed(JSON.stringify({ window, seat: who, from: process.env.SMOKE_FROM, ...sofar })));
@@ -268,7 +283,7 @@ for (const [window, { open, is = [], player, fight, pursuit, option, bare, at }]
             const left = await world.now.back().catch((/** @type {unknown} */ error) => [String(error).split("\n")[0] ?? ""]);
             if (left.length) {
               log(`made anew, since this did not go back: ${left.join(", ")}`);
-              Object.assign(world, { now: await stage(seats, { fight, pursuit, option, bare, at }) });
+              Object.assign(world, { now: await stage(seats, { fight, pursuit, option, bare, blank, at }) });
             }
             await seat.page.bringToFront();
             await lookAnew(seat.page);

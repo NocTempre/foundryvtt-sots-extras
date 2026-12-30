@@ -109,3 +109,40 @@ export async function walkAt(/** @type {Ids} */ { hero, at = "" }) {
   await until(() => app.hero?.id === hero && app.element.querySelector("[data-action=toStep][data-to='1']"));
   app.element.querySelector(`.sots-walk-line[data-action=toStep][data-to="${at}"]`)?.click();
 }
+
+/** The board of a new sanctum, with the open one kept: what to take out of it. */
+export async function sanctumMoves() {
+  const g = /** @type {any} */ (game);
+  const { moveSanctum } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/party-sanctum.mjs"));
+  void moveSanctum(g.actors.get(g.settings.get("sots-extras", "party")), "cellar");
+  const keep = () => /** @type {HTMLInputElement|null} */ (document.querySelector(".sots-hall-open [name=open][value=keep]"));
+  for (let i = 0; i < 50 && !keep(); i++) {
+    await new Promise((r) => {
+      setTimeout(r, 100);
+    });
+  }
+  keep()?.click();
+}
+
+/** What the heroes get as an adventure ends, which can be kept with it. */
+export async function grantsEnd() {
+  const { openGrants } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/grants.mjs"));
+  void openGrants();
+  const pick = (/** @type {string} */ name) => /** @type {HTMLSelectElement|null} */ (document.querySelector(`.sots-grant-top [name=${name}]`));
+  for (let i = 0; i < 50 && !pick("adventure"); i++) {
+    await new Promise((r) => {
+      setTimeout(r, 100);
+    });
+  }
+  for (const [name, value] of [["reason", "end"], ["adventure", pick("adventure")?.options[1]?.value ?? ""]]) {
+    const field = /** @type {HTMLSelectElement} */ (pick(name));
+    field.value = value;
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+}
+
+/** The scene is over with tokens left, and the GM is asked what becomes of them. */
+export async function sceneOver() {
+  const g = /** @type {any} */ (game);
+  await g.actors.get(g.settings.get("sots-extras", "party")).setFlag("sots-extras", "pools", [{ id: "refresh", value: 3, max: 6, ended: true }]);
+}

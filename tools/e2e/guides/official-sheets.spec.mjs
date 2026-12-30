@@ -25,7 +25,7 @@ test("official sheets: save a hero on one, and read it onto a hero", async ({ gm
     }
   });
   await rank(2);
-  const saved = gm.waitForEvent("download");
+  const saved = gm.waitForEvent("download", { timeout: 90_000 }); // the whole walk comes before it
   await walkGuide(gm, "official-sheets", "save-a-hero-on-an-official-sheet", { wait: 60_000, pdf: BLANK });
   await (await saved).saveAs(FILLED);
   await gm.evaluate(async () => {

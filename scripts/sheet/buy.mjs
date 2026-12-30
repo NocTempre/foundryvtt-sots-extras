@@ -14,19 +14,22 @@ import { foesHere, ignoredBy, isFrailty } from "../rules/frailty.mjs";
 import { animals } from "../rules/bond.mjs";
 import { actAgain, blowsFor, guard } from "../rules/bodyguard.mjs";
 import { CUSTOM, OFF } from "../pick-math.mjs";
-import { wakeUp } from "../rules/defeat.mjs";
-import { harmId, postHarm } from "../rules/harm.mjs";
+import { wakeUp } from "../rules/last-band.mjs";
+import { harmId } from "../rules/harm-effect.mjs";
+import { postHarm } from "../rules/harm.mjs";
 import { change, tell } from "../rules/undo.mjs";
 import { wealthOf } from "./homes.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { askButton, gmBlank, toldOf } from "./told.mjs";
 import { groupColor, itemColor, placeOf } from "./ability-groups.mjs";
-import { nameOf, waysOf } from "../rules/ranks.mjs";
+import { waysOf } from "../rules/ranks.mjs";
+import { coin } from "./bought.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { esc, words } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";
 import { actorWith } from "../find.mjs";
+import { followBuy } from "./buy-picks.mjs";
 
 /** @typedef {import("../rules/effects.mjs").Ready} Ready */
 /** @typedef {import("../rules/ranks.mjs").Way} Way */
@@ -38,15 +41,6 @@ const t = words("Buy");
 /** The other heroes at the table; a player's point reaches someone else's only while a GM is here to write it. */
 const others = (/** @type {any} */ actor) => heroes().filter((h) => h.id !== actor?.id && (gmHere() || actorWith(h.id)?.isOwner));
 
-/**
- * A point spent of an Ally or an Enemy, a Favor or a Grudge: a line that says so, with a blank for what it does.
- * @param {any} actor
- * @param {{name: string, side: "for"|"against"}} entry
- * @param {import("../rules/undo.mjs").Change[]} [changes] what it took, for the Undo
- * @param {{once?: boolean, secret?: boolean}} [how] once: a Favor or a Grudge; secret: told to the GMs alone, as an Enemy's point spent from the sheet is
- */
-export const sayFaction = (actor, { name, side }, changes = [], { once = false, secret = false } = {}) => tell(actor, `<p>${esc(t("SpentFaction", { who: actor.name, side: t(`side.${once ? "once" : "rank"}.${side}`), name: name || "…" }))}</p>`, { changes, told: { blank: true }, ...(secret ? { gm: String(actor.name) } : {}) });
-
 /** What goes on hurting this hero or another, which an antidote may end. */
 const harmed = (/** @type {any} */ actor) => [actor, ...others(actor).map((h) => game.actors?.get(h.id))].filter(Boolean).flatMap((a) => effectsOn(a).filter((e) => e.getFlag(MODULE_ID, "goes") && String(e.getFlag(MODULE_ID, "effect")) !== harmId("burns")).map((e) => ({ actor: a, id: String(e.getFlag(MODULE_ID, "effect")), name: `${a.name}: ${e.name}` })));
 
@@ -55,9 +49,6 @@ const asleep = (/** @type {any} */ actor) => /** @type {any[]} */ ([...others(ac
 
 /** The colour of the group of what a point is spent as. */
 const colorFor = (/** @type {any} */ item, /** @type {Way} */ way) => groupColor(placeOf(way.key)?.group ?? "") || itemColor(item);
-
-/** A colour as a style of its own, where there is one. */
-const coin = (/** @type {string} */ name, /** @type {string} */ color) => (/^#[\da-f]{6}$/iu.test(color) ? `style="--sots-extras-${name}: ${color}"` : "");
 
 /**
  * What a point of an ability buys here: what is lent against a foe only while
@@ -107,86 +98,6 @@ ${customFields(item.parent)}
 ${blows.length ? `<div class="form-group" hidden><label>${esc(guards("Attack"))}</label><div class="form-fields"><select name="blow">${blows.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}${b.far ? ` (${esc(guards("Far"))})` : ""}</option>`).join("")}</select></div></div>` : ""}
 ${buys.some((r) => r.stat === "bond") ? `<div class="form-group" hidden><label>${esc(game.i18n?.localize("SOTS-EXTRAS.Bond.Animal") ?? "")}</label><div class="form-fields"><select name="animal">${near.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select></div></div>` : ""}
 ${ally.length ? `<div class="form-group"><label>${esc(t("For"))}</label><div class="form-fields"><select name="for"><option value="">${esc(t("Self"))}</option>${ally.map((h) => `<option value="${esc(h.id)}">${esc(h.name)}</option>`).join("")}</select></div></div>` : ""}</fieldset>`;
-}
-
-/**
- * Fills the fields in from a new pick, and takes what it costs as far as the pool goes.
- * @param {HTMLFormElement} form
- * @param {HTMLInputElement} picked
- * @param {{stat: HTMLInputElement, how: HTMLInputElement, n: HTMLInputElement, lasts: HTMLInputElement}} fields
- */
-function fillBuy(form, picked, { stat, how, n, lasts }) {
-  if (picked.value !== OFF && picked.value !== CUSTOM) {
-    [stat.value, how.value, n.value, lasts.value] = [picked.dataset.stat ?? "", picked.dataset.how ?? "", picked.dataset.n ?? "", picked.dataset.lasts ?? ""];
-  }
-  const points = /** @type {HTMLInputElement|null} */ (form.elements.namedItem("spend"));
-  if (points) {
-    points.value = String(Math.min(Number(points.max), Number(picked.dataset.points ?? 1)));
-    points.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-  // what is lent against a foe is for someone else
-  const whose = /** @type {HTMLSelectElement|null} */ (form.elements.namedItem("for"));
-  if (whose && onFoe(stat.value) && !whose.value) whose.value = whose.options.item(1)?.value ?? "";
-  if (points && grows(stat.value)) n.value = String((Number(picked.dataset.n) || 1) * Number(points.value));
-}
-
-/** The book's range as a hint beside the number, as for any the GM settles. */
-function hintAt(/** @type {HTMLInputElement} */ n, /** @type {string} */ stat) {
-  const { poisonMoreLow, poisonMoreHigh } = rulesValues();
-  for (const [key, edge] of /** @type {const} */ ([["low", poisonMoreLow], ["high", poisonMoreHigh]])) {
-    if (stat === "more" && typeof edge === "number") n.dataset[key] = String(edge);
-    else Reflect.deleteProperty(n.dataset, key);
-  }
-  n.removeAttribute("data-outside");
-}
-
-/**
- * Shows the fields what is picked has, filled in from it.
- * @param {HTMLFormElement} form
- * @param {boolean} [fill] a new pick brings its own numbers
- */
-export function followBuy(form, fill = false) {
-  const picked = /** @type {HTMLInputElement|null} */ (form.querySelector("[name=boost]:checked"));
-  const field = (/** @type {string} */ name) => /** @type {HTMLInputElement|null} */ (form.elements.namedItem(name));
-  const [stat, how, n, lasts] = ["stat", "how", "n", "lasts"].map(field);
-  if (!picked || !stat || !how || !n || !lasts) return;
-  const [off, own] = [picked.value === OFF, picked.value === CUSTOM];
-  if (fill) fillBuy(form, picked, { stat, how, n, lasts });
-  followStat(form);
-  const onOne = "foe" in picked.dataset;
-  if (onOne) field("foe")?.closest(".form-group")?.toggleAttribute("hidden", false);
-  hintAt(n, stat.value);
-  showBuy(form, stat.value, { off, own, onOne, open: "open" in picked.dataset });
-  how.hidden = !own;
-  const label = n.closest(".form-group")?.querySelector("label");
-  if (label) label.textContent = own ? (game.i18n?.localize("SOTS-EXTRAS.Effects.Form.By") ?? "") : t(how.value === "least" ? "Least" : "Add", { what: game.i18n?.localize(`SOTS-EXTRAS.Rules.Choice.${stat.value}`) ?? "" });
-}
-
-/** What the pick decides on its own: it has no length to pick, and no one to pick it for. */
-const settled = (/** @type {string} */ stat) => stat === "cures" || isTold(stat);
-
-/** Whether what is picked can be for another hero: not what reaches many, a foe, an animal or the spirit world. */
-const forAnother = (/** @type {string} */ stat) => !settled(stat) && !reaches(stat) && !takesFoe(stat) && !spiritSide(stat);
-
-/**
- * Shows each field where the pick has a use for it.
- * @param {HTMLFormElement} form
- * @param {string} stat
- * @param {{off: boolean, own: boolean, onOne: boolean, open: boolean}} picked off: nothing; own: made up by the table; onOne: put on one foe; open: the table settles what it does
- */
-function showBuy(form, stat, { off, own, onOne, open }) {
-  const show = (/** @type {string} */ name, /** @type {boolean} */ on) => /** @type {HTMLElement|null} */ (form.elements.namedItem(name))?.closest(".form-group")?.toggleAttribute("hidden", !on);
-  const part = (/** @type {string} */ at, /** @type {boolean} */ on) => form.querySelector(at)?.toggleAttribute("hidden", !on);
-  for (const name of ["label", "stat"]) show(name, own);
-  if (off) for (const name of ["n", "of", "foe"]) show(name, false);
-  const ready = !own && !off;
-  part(".sots-buys-open", open);
-  part("[data-stage]", !off && Boolean(spiritSide(stat)));
-  for (const [at, is] of [["gaze", "gaze"], ["cures", "cures"], ["wakes", "wakes"], ["each-round", "hurts"]]) part(`[data-${at}]`, !off && stat === is);
-  show("lasts", !off && stat !== "hurts" && !settled(stat));
-  show("for", !off && forAnother(stat) && !(ready && stat === "bond") && !onOne);
-  show("animal", ready && stat === "bond");
-  show("blow", ready && stat === "guard");
 }
 
 /** @typedef {{changes?: import("../rules/undo.mjs").Change[], made?: string[], ended?: import("../rules/undo.mjs").Ended[], name?: string, on?: string}} Done what a purchase did: name: as its card says it; on: whom, in words */
@@ -323,22 +234,6 @@ function whomSays(/** @type {string} */ stat, /** @type {any} */ first, /** @typ
 const grown = (/** @type {Ready} */ ready, /** @type {any} */ before) => (before && grows(ready.stat) ? { ...ready, n: (ready.n ?? 0) + (numberOf(before) ?? 0) } : ready);
 
 const titled = (/** @type {Ready} */ { name, n, how }) => (n === null ? name : `${name} ${how === "add" && n > 0 ? "+" : ""}${n}`);
-
-/**
- * Who spent what, in words.
- * @param {any} item
- * @param {number} n
- * @param {Way} [way] what they are spent as, where an item lets them be another's
- * @param {{n: number, name: string}|null} [hall] how many of them are the sanctum's
- */
-export const spentHtml = (item, n, way, hall = null) =>
-  `<p>${t(`${n === 1 ? "SpentOne" : "Spent"}${way?.by ? "As" : ""}`, { who: `<b>${esc(item.parent?.name)}</b>`, n, ability: `<b>${esc(item.name)}</b>`, ...(way?.by ? { as: `<b>${esc(nameOf(item.parent, way.key))}</b>`, item: esc(way.by) } : {}) })}${hall ? ` ${esc(game.i18n?.format("SOTS-EXTRAS.Sanctum.From", hall))}` : ""}</p>`;
-
-/**
- * What was bought, as a line of the card.
- * @param {Bought} bought
- */
-export const boughtHtml = ({ name, img, color, on, ends }) => `<p class="sots-bought"><i class="sots-coin" ${coin("coin", color)}><img src="${esc(img)}" alt=""></i><span><b>${esc(name)}</b>${on ? ` ${esc(t("On", { name: on }))}` : ""}${ends ? `<small>${esc(game.i18n?.localize(`SOTS-EXTRAS.Effects.Until.${ends}`) ?? ends)}</small>` : ""}</span></p>`;
 
 /** Whether the table has this effect put on a foe. */
 const forFoe = (/** @type {string} */ id) => getTable("effects").some((r) => r.foe === true && String(r.key ?? r.name) === id);

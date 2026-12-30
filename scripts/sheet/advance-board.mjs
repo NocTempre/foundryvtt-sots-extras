@@ -5,7 +5,7 @@
  */
 import { boardHead, stackField } from "./board-parts.mjs";
 import { pipsHtml } from "./pips.mjs";
-import { ask } from "./rolls.mjs";
+import { ask } from "./ask.mjs";
 import { stackHtml } from "./stack.mjs";
 import { temporaryIcon } from "./temporary.mjs";
 import { paletteColor, paletteIcon } from "../rules/table-store.mjs";

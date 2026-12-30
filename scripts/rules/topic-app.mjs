@@ -4,11 +4,12 @@
  * own sheet (table-sheet.mjs), and single rules values in Rules values.
  */
 import { bringIn } from "../importer/bring-in.mjs";
+import { menuOf } from "../menu.mjs";
 import { partsOf, RedrawsParts, showPages } from "../sheet/parts.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { pageRead, readOn, referenceName, Toggled, topicId, topics, VALUES } from "./reference-group.mjs";
-import { needs, pageOf, RulesApp } from "./rules.mjs";
+import { needs, pageOf } from "./rules.mjs";
 import { askRow, isWide, noneOf, tableContent } from "./table-sheet.mjs";
 import { getTable, specOf } from "./table-store.mjs";
 
@@ -40,7 +41,7 @@ function contentOf(id) {
 const keysOf = (/** @type {string} */ id) => Object.values(VALUES[id]?.parts ?? {}).flatMap((lines) => Object.values(lines).flat());
 
 /** Opens Rules values at those a reference shows. */
-export const editValues = (/** @type {string} */ id) => RulesApp.openOn(keysOf(id)[0] ?? "");
+export const editValues = (/** @type {string} */ id) => menuOf("rules").openOn(keysOf(id)[0] ?? "");
 
 /** How wide a button's window opens, one width for all its pages: rows of words want the most, so that they stand whole on a small screen. */
 function widthFor(/** @type {import("./table-sheet.mjs").Content[]} */ contents, /** @type {number} */ pages) {

@@ -36,7 +36,7 @@ test("Spot Frailty ignores Armor and Grit by its ranks, and a point lends it aga
     const strike = async (/** @type {string} */ who, /** @type {string} */ ability) => {
       const before = await player.evaluate(() => /** @type {any} */ (game).messages.size);
       await player.evaluate(async ([id, name]) => {
-        const { rollDamage } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const { rollDamage } = await import(new URL("/modules/sots-extras/scripts/sheet/damage-roll.mjs", location.href).href);
         const actor = /** @type {any} */ (game).actors.get(id);
         void rollDamage({ actor, name, ability: name.toLowerCase(), board: true });
       }, /** @type {const} */ ([ids.actors[who], ability]));
@@ -82,7 +82,7 @@ test("Spot Frailty ignores Armor and Grit by its ranks, and a point lends it aga
     await strike("friend", "Warfare");
     await says("health", 5, null);
     await player.evaluate(async (id) => {
-      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
       void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Spot Frailty"), { board: true });
     }, ids.actors.hero);
     await expect(dialog.locator("[name=foe]")).toBeHidden();

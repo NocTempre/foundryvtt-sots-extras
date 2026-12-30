@@ -9,52 +9,16 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { bandNames, fight } from "./field.mjs";
-import { actsWith, againOf } from "./initiative.mjs";
-import { apart, back, fieldOf, meet, metresOf, move, standWith, takeAlong, toggleLink } from "./range-math.mjs";
-import { rulesValues } from "./rules.mjs";
+import { apart, back, meet, move, standWith, takeAlong, toggleLink } from "./range-math.mjs";
+import { aroundOf, RANGES, rangesOf } from "./ranges.mjs";
 import { mayUndo } from "./undo.mjs";
-import { isFoe } from "./sides.mjs";
-import { getTable } from "./table-store.mjs";
 import { esc } from "../text.mjs";
-import { int } from "../numbers.mjs";
 
 /** @typedef {import("./range-math.mjs").Field} Field */
 /** @typedef {{do: "move", map: string, tok: string, n: number, only?: boolean} | {do: "meet", map: string, tok: string, onto: string} | {do: "link"|"along", id: string} | {do: "apart", n: number} | {do: "undo"}} Change */
 
-const FLAG = "field";
 /** How far off a saved fight's foes start, by its band; 0 leaves it to be said when the fight opens. */
 const STARTS = "startsAt";
-
-/**
- * The ranges of a fight, whole.
- * @param {any} combat
- * @returns {Field}
- */
-export const rangesOf = (combat) => fieldOf(combat?.getFlag(MODULE_ID, FLAG));
-
-/**
- * Who is in a fight and what its ranges are measured by.
- * @param {any} combat
- * @returns {import("./range-math.mjs").Around}
- */
-export function aroundOf(combat) {
-  return {
-    people: combat.combatants.filter((/** @type {any} */ c) => c.actor).map((/** @type {any} */ c) => {
-      const whichSide = () => {
-        if (c.actor.type === "pc") return "hero";
-        return isFoe(c) ? "foe" : "ally";
-      };
-      return ({ id: String(c.id), side: whichSide() });
-    }),
-    up: String(combat.combatant?.id ?? ""),
-    also: actsWith(combat.combatant).slice(1).map((/** @type {any} */ c) => String(c.id)),
-    at: `${combat.round}.${combat.turn}${againOf(combat) ? `.${againOf(combat)}` : ""}`,
-    placing: !combat.combatant && Number(combat.round) <= 1,
-    bands: bandNames().length,
-    metres: metresOf(getTable("ranges").map((r) => /** @type {number|null} */ (r.distance))),
-    far: int(rulesValues().moveFar),
-  };
-}
 
 /**
  * Whether a user may make a change.
@@ -126,13 +90,13 @@ export function registerRangeMoves() {
   Hooks.on("updateCombat", (/** @type {any} */ combat, /** @type {any} */ change) => {
     const n = Number(combat.getFlag(MODULE_ID, STARTS)) || 0;
     if (!change.flags?.[MODULE_ID]?.begun || !n || !game.users?.activeGM?.isSelf) return;
-    void inTurn(combat, () => combat.setFlag(MODULE_ID, FLAG, apart(rangesOf(combat), aroundOf(combat), n)));
+    void inTurn(combat, () => combat.setFlag(MODULE_ID, RANGES, apart(rangesOf(combat), aroundOf(combat), n)));
   });
   onRelay("ranges", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const combat = fight();
     if (!combat || combat.id !== data?.combat) return undefined;
     return inTurn(combat, async () => {
-      if (mayChange(game.users?.get(userId), combat, data.change)) await combat.setFlag(MODULE_ID, FLAG, after(combat, data.change));
+      if (mayChange(game.users?.get(userId), combat, data.change)) await combat.setFlag(MODULE_ID, RANGES, after(combat, data.change));
     });
   });
   // one copied from another, as a group's rest come late, stands where that one does
@@ -140,6 +104,6 @@ export function registerRangeMoves() {
     const combat = c.parent;
     const from = c.getFlag(MODULE_ID, "from");
     if (!from || !combat?.started || !game.users?.activeGM?.isSelf) return;
-    void inTurn(combat, () => combat.setFlag(MODULE_ID, FLAG, { ranges: standWith(rangesOf(combat), aroundOf(combat), String(c.id), String(from)).ranges }));
+    void inTurn(combat, () => combat.setFlag(MODULE_ID, RANGES, { ranges: standWith(rangesOf(combat), aroundOf(combat), String(c.id), String(from)).ranges }));
   });
 }

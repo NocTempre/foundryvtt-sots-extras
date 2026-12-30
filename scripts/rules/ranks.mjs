@@ -9,7 +9,7 @@ import { ability, abilityKey } from "../sheet/abilities.mjs";
 import { abilityOf, groupOf, placeOf } from "../sheet/ability-groups.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { groupIn, reckon, takes } from "./ranks-math.mjs";
-import { hallRanks } from "./sanctum.mjs";
+import { hallRanks } from "./halls.mjs";
 import { isWorn, ranksOn } from "./worn.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";

@@ -69,7 +69,7 @@ test("rows move by their buttons and by the arrow keys on their grip", { tag: ["
 
     // a value in Rules values: the row's words go with it, and the window counts it as a change to save
     await gm.evaluate(async () => {
-      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
       await new RulesApp().render({ force: true });
     });
     const rules = gm.locator("#sots-extras-rules");

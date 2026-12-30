@@ -177,7 +177,7 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
 
     await test.step("140.19 and 140.20: a poison keeps the lower of two dice on what it names, and nothing else", async () => {
       await gm.evaluate(async (id) => {
-        const { putHarm } = await import(new URL("/modules/sots-extras/scripts/rules/harm.mjs", location.href).href);
+        const { putHarm } = await import(new URL("/modules/sots-extras/scripts/rules/harm-effect.mjs", location.href).href);
         await putHarm(/** @type {any} */ (game).actors.get(id), { from: "shakes", name: "Shaking hands", harm: { formula: "", rounds: null, more: 0, lower: ["Athletics"], adds: 0, long: true } });
       }, ids.actors.mira);
       await player.waitForFunction((id) => /** @type {any} */ (game).actors.get(id).flags["sots-extras"]?.now?.lower?.athletics, ids.actors.mira);

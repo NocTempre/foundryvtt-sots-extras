@@ -4,7 +4,14 @@
     <b role="status">{{headline}}</b>
     {{#if running}}
     <span class="sots-importer-percent">{{percent}}%</span>
-    <button type="button" name="stop" data-action="stop" {{#if stopping}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.Run.Stop"}}</button>
+    <span class="sots-importer-hold">
+      {{#if paused}}
+      <button type="button" class="is-main" name="resume" data-action="resume" {{#if waits}}disabled{{/if}}><i class="fa-solid fa-play" inert></i> {{localize "SOTS-EXTRAS.Import.Run.Resume"}}</button>
+      <button type="button" name="stop" data-action="stop" {{#if waits}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.Run.Stop"}}</button>
+      {{else}}
+      <button type="button" name="pause" data-action="pause" {{#if waits}}disabled{{/if}}><i class="fa-solid fa-pause" inert></i> {{localize "SOTS-EXTRAS.Import.Run.Pause"}}</button>
+      {{/if}}
+    </span>
     <div class="sots-importer-track" role="progressbar" aria-label="{{localize 'SOTS-EXTRAS.Import.Run.Progress'}}" aria-valuenow="{{percent}}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{percent}}%"></i></div>
     {{else if stopped}}
     <button type="button" data-action="goOn">{{localize "SOTS-EXTRAS.Import.Run.GoOn"}}</button>

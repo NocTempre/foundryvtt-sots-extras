@@ -115,13 +115,14 @@ export function noteUnder(item, name) {
 
 /**
  * Links every hero ability that has a key and no page it can reach to the
- * imported page of its key. Run by the GM's load and by each import.
+ * imported page of its key. Run by the GM's load, by each import and for a ready-made hero dragged in.
+ * @param {any[]} [actors] the world's, unless it says
  */
-export async function linkNotes() {
+export async function linkNotes(actors = game.actors?.contents ?? []) {
   if (!game.user?.isGM) return;
   const pages = notePages();
   if (!pages.size) return;
-  for (const actor of game.actors.contents) {
+  for (const actor of actors) {
     const changes = /** @type {any[]} */ (actor.items.contents)
       .filter((i) => (i.type === "investigativeAbility" || i.type === "generalAbility") && !pageOf(i) && pages.has(i.getFlag(MODULE_ID, "key")))
       .map((i) => ({ _id: i.id, [`flags.${MODULE_ID}.ref`]: pages.get(i.getFlag(MODULE_ID, "key")) }));

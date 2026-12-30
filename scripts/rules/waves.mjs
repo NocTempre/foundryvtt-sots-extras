@@ -5,7 +5,7 @@
  * each hero: once the rules say how many, that is the number offered.
  */
 import { fight } from "./field.mjs";
-import { together } from "./initiative.mjs";
+import { together } from "./turn-groups.mjs";
 import { isMook } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";

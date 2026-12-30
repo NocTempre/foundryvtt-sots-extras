@@ -107,7 +107,7 @@ test("an adventure gives its own rewards, and lends points for one use", { tag: 
     await sheet.locator(".sots-good").scrollIntoViewIfNeeded();
     await sheet.screenshot({ path: `${SHOTS}/lent-hero.png` });
     await gm.evaluate(async (id) => {
-      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
       void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Mill songs"), { board: true });
     }, ids[0]);
     const board = gm.locator(".sots-roll-dialog");

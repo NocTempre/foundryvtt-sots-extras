@@ -145,7 +145,7 @@ test("while one GM imports, another cannot start a second import", { tag: ["@ant
     const app = await openImporter(gm);
     await app.locator("[data-action=tab][data-tab=articles]").click();
     await app.locator(`[data-action=importOne][data-source=${SITE}]`).click();
-    await expect(app.locator("[data-action=stop]")).toBeVisible();
+    await expect(app.locator("[data-action=pause]")).toBeVisible();
     const second = await openImporter(other);
     // it may open on the report of the import that runs
     await second.locator("[data-action=tab][data-tab=books]").click();

@@ -109,7 +109,7 @@ test("ranks, points and Repute follow what a hero has on, and are their own agai
   const spend = async (/** @type {string} */ name) => {
     await expect(roll).toHaveCount(0);
     await player.evaluate(async ([i, n]) => {
-      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
       void spendInvestigative(/** @type {any} */ (game).actors.get(i).items.getName(n), { board: true });
     }, /** @type {const} */ ([id, name]));
     await expect(roll).toBeVisible();

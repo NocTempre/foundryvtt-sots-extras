@@ -2,6 +2,7 @@
  * One listener for the module's chat cards and one for the buttons on them.
  * A card is drawn anew on every seat, in the log, a popout or a notification.
  */
+import { cardOf } from "./sheet/card-store.mjs";
 import { MODULE_ID } from "./sheet/pack.mjs";
 import { closestTo } from "./find.mjs";
 import { seenName } from "./rules/sides.mjs";
@@ -103,7 +104,7 @@ export const gmIds = () => foundry.documents.ChatMessage.getWhisperRecipients("G
  * Draws the last cards again, for a setting or a sheet that changes what they show.
  * @param {(message: any) => unknown} [shows] which of them: those of an attack, where it is left out
  */
-export function redrawCards(shows = (message) => message.getFlag(MODULE_ID, "card")) {
+export function redrawCards(shows = (message) => cardOf(message)) {
   for (const message of /** @type {any[]} */ (game.messages?.contents ?? []).slice(-LAST)) if (shows(message)) void /** @type {any} */ (ui).chat?.updateMessage(message);
 }
 

@@ -10,7 +10,7 @@ import { relay } from "../relay.mjs";
 import { followTest, onFollowed } from "./follow.mjs";
 import { change as changeOn, tell } from "./undo.mjs";
 import { harmOf } from "./harm-math.mjs";
-import { harmId, putHarm } from "./harm.mjs";
+import { harmId, putHarm } from "./harm-effect.mjs";
 import { swap } from "./effects.mjs";
 import { esc, words } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";

@@ -29,7 +29,7 @@ test("ranks count with an empty pool, and points help where the book says", { ta
   const dialog = player.locator(".sots-roll-dialog").last();
   const ask = async (/** @type {string} */ ability) => {
     void player.evaluate(async ([id, name]) => {
-      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
       void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true });
     }, /** @type {const} */ ([ids.actors.hero, ability]));
     await expect(dialog.locator("[name=final]")).toBeVisible();
@@ -117,7 +117,7 @@ test("ranks count with an empty pool, and points help where the book says", { ta
     await expect(dialog.locator(".form-group", { has: player.locator("[name=notice]") }).locator("label")).toHaveText("Noticing something (+4 Alertness)");
     await close();
     void player.evaluate(async (id) => {
-      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/spend-board.mjs", location.href).href);
       void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Vigilance"), { board: true });
     }, ids.actors.hero);
     await dialog.locator(".sots-buys label", { hasText: "Made-up keen ears" }).click();

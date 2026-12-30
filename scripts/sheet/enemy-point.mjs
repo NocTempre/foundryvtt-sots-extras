@@ -6,7 +6,7 @@
  */
 import { rulesValues } from "../rules/rules.mjs";
 import { change } from "../rules/undo.mjs";
-import { sayFaction } from "./buy.mjs";
+import { sayFaction } from "./faction-line.mjs";
 import { read, update } from "./lists.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { esc, words } from "../text.mjs";

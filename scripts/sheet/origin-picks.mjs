@@ -8,7 +8,7 @@ import { ability } from "./abilities.mjs";
 import { groupColor, groupOf } from "./ability-groups.mjs";
 import { linkName, ORIGIN, swapsOf } from "./origin.mjs";
 import { MODULE_ID, PROFESSIONS } from "./pack.mjs";
-import { optionOn } from "../rules/options.mjs";
+import { optionOn } from "../rules/option-on.mjs";
 import { itemsFor } from "../rules/option-items.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
 import { linkTip, originTip } from "./hero-tips.mjs";

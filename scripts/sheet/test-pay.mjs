@@ -2,16 +2,16 @@
  * What a test's window was left with, paid for and put into words: every point
  * taken, every value that moves the Difficulty, and what the card says of both.
  */
-import { readPuts } from "./maneuver-effects.mjs";
+import { readPuts } from "./maneuver-fields.mjs";
 import { hallPays } from "../rules/sanctum.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { targetsNow } from "./cards.mjs";
+import { targetsNow } from "./card-store.mjs";
 import { readPieces } from "./pieces.mjs";
 import { finalOf, signed, split, sumLine } from "./how-math.mjs";
 import { spendLent, usesOf } from "../rules/worn.mjs";
 import { sayUse, useUp } from "../rules/uses.mjs";
-import { goBerserk, opened } from "../rules/frenzy.mjs";
-import { addressCorruption, isCorruption } from "../rules/corruption.mjs";
+import { goBerserk, opened } from "../rules/berserk.mjs";
+import { addressCorruption, isCorruption } from "../rules/corruption-cost.mjs";
 import { change, noted } from "../rules/undo.mjs";
 import { blindPick } from "../rules/blind.mjs";
 import { endStat } from "../rules/effects.mjs";
@@ -255,7 +255,7 @@ export function meetsNow(at, { weapon, track, over }, got, paid) {
  * What the card of an attack is told of it.
  * @param {Facts} at
  * @param {Made} made
- * @returns {Parameters<typeof import("./cards.mjs").pendAttack>[1]}
+ * @returns {Parameters<typeof import("./card-store.mjs").pendAttack>[1]}
  */
 export function attackMade(at, { got, pick, paid, met, ready }) {
   const { weapon, track, sphere, ownSphere, aid } = pick;

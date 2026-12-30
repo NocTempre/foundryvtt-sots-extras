@@ -1,14 +1,19 @@
 /**
  * Writes a ready-made hero, keeping what the table has changed or spent since.
  */
-import { MODULE_ID } from "../sheet/pack.mjs";
-import { sheetAbilities, CIRCLES, roleFrom } from "../sheet/layout.mjs";
+import { MODULE_ID, PACK } from "../sheet/pack.mjs";
+import { bornAs } from "../sheet/ability-birth.mjs";
+import { giveTableBlanks } from "../sheet/ability-groups.mjs";
+import { heroesIn, heroPackName } from "../sheet/ready-heroes.mjs";
+import { CIRCLES, roleFrom } from "../sheet/layout.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
 import { add, read } from "../sheet/lists.mjs";
 import { ORIGIN } from "../sheet/origin.mjs";
 import { fieldsOf, shown } from "./keep.mjs";
 import { abilityName } from "../adventure/clue.mjs";
-import { stamped, allegianceUuid, bookAbility, figureOf } from "./book-docs.mjs";
+import { allegianceUuid, bookAbility, figureOf, GM_ONLY } from "./book-docs.mjs";
+import { steadyIds } from "./keep-math.mjs";
+import { keepAwake } from "./pack-awake.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");
@@ -20,22 +25,7 @@ const t = words("Import");
 /** @typedef {import("./hero.mjs").HeroPlan} HeroPlan */
 /** @typedef {{origin: any, ability: any}|null} Kin the imported Ancestry a hero is of, and the ability of its own */
 
-/**
- * A hero's abilities arrive from the sheet's compendium a moment after the
- * actor: wait for them before setting their ratings.
- * @param {any} actor
- */
-async function abilitiesOf(actor) {
-  const count = () => actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" || i.type === "generalAbility").length;
-  // as many as the sheet's compendium holds
-  const all = sheetAbilities(MODULE_ID).length;
-  for (let i = 0; i < 100 && count() < all; i++) {
-    await new Promise((r) => {
-      setTimeout(r, 100);
-    });
-  }
-  return actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" || i.type === "generalAbility");
-}
+const abilitiesOf = (/** @type {any} */ actor) => /** @type {any[]} */ (actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" || i.type === "generalAbility"));
 
 /** @returns {string} an id for a new line of a list */
 const newId = () => foundry.utils.randomID();
@@ -86,10 +76,10 @@ async function listFields(reg, actor, plan) {
  * @param {any} actor
  * @param {HeroPlan} plan
  * @param {boolean} fresh whether the hero was made just now: a new one's pools are full
- * @returns {Promise<Field[]>}
+ * @returns {Field[]}
  */
-async function ratingFields(actor, plan, fresh) {
-  const abilities = await abilitiesOf(actor);
+function ratingFields(actor, plan, fresh) {
+  const abilities = abilitiesOf(actor);
   /** @type {Field[]} */
   const fields = [];
   for (const item of abilities) {
@@ -203,6 +193,35 @@ function weaponField(actor, w) {
 }
 
 /**
+ * The heroes an entry wrote before: those played in the world, and the one in
+ * the source's compendium. With neither, a new one in the compendium, with
+ * the blank sheet's abilities and those the GM added to it.
+ * @param {Source} reg
+ * @param {string} key
+ * @param {string} name
+ * @returns {Promise<{actor: any, fresh: boolean}[]>}
+ */
+async function heroesOf(reg, key, name) {
+  const id = `${reg.book.id}.${key}`;
+  const isIt = (/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.id === id;
+  const { CompendiumCollection } = /** @type {any} */ (foundry).documents.collections;
+  const had = /** @type {any} */ (game.packs?.get(`world.${heroPackName(reg.book.id)}`));
+  const found = [...(game.actors?.contents ?? []), ...(had ? await heroesIn(had) : [])].filter(isIt);
+  if (found.length) return found.map((actor) => ({ actor, fresh: false }));
+  const pack = had ?? (await CompendiumCollection.createCompendium({ type: "Actor", label: t("HeroesPack", { book: reg.book.label }), name: heroPackName(reg.book.id), ownership: GM_ONLY }));
+  const blank = /** @type {any[]} */ (await /** @type {any} */ (game.packs?.get(`${MODULE_ID}.${PACK}`))?.getDocuments() ?? []);
+  // Foundry tells nobody of the items an actor is made with, so they are given here what each gets as a hero gains it
+  const items = blank.map((d) => {
+    const data = /** @type {any} */ (game.items)?.fromCompendium(d);
+    return foundry.utils.mergeObject(data, bornAs(data) ?? {});
+  });
+  const made = /** @type {any} */ (await foundry.documents.Actor.create(/** @type {any} */ ({ ...steadyIds([id], (x) => pack.index.has(x))[0], name, type: "pc", items, flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }), { keepId: true, pack: pack.collection }));
+  const actor = await pack.getDocument(made?.id);
+  await giveTableBlanks(actor, new Set());
+  return [{ actor, fresh: true }];
+}
+
+/**
  * Writes a hero a source was read for, a book's or an article's.
  * @param {Writing} job
  * @param {string} key
@@ -211,18 +230,22 @@ function weaponField(actor, w) {
  * @returns {Promise<Result>}
  */
 export async function putHero({ reg, keeper, art = [] }, key, plan, kin = null) {
-  const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "pc", /** @type {string|undefined} */ (plan.update.name) ?? key);
-  if (!actor) return { name: key, misses: plan.misses };
-  /** @type {Field[]} */
-  const fields = [
-    ...fieldsOf({ ...plan.update, ...figureOf(art, key, actor), ...(plan.ancestry ? { [`flags.${MODULE_ID}.sheet.origin`]: "ancestry" } : {}) }),
-    ...(await listFields(reg, actor, plan)),
-    ...(await ratingFields(actor, plan, fresh)),
-    ...originFields(actor, plan, kin),
-    ...(plan.sorcery ? [await sorceryField(actor, plan.sorcery)] : []),
-    ...plan.gear.map((name, n) => gearField(name, n)),
-    ...plan.weapons.map((w) => weaponField(actor, w)),
-  ];
-  await keeper.keep([{ doc: actor, fresh, fields }]);
+  const heroes = await heroesOf(reg, key, /** @type {string|undefined} */ (plan.update.name) ?? key);
+  for (const { actor, fresh } of heroes) {
+    keepAwake(actor);
+    /** @type {Field[]} */
+    const fields = [
+      ...fieldsOf({ ...plan.update, ...figureOf(art, key, actor), ...(plan.ancestry ? { [`flags.${MODULE_ID}.sheet.origin`]: "ancestry" } : {}) }),
+      ...(await listFields(reg, actor, plan)),
+      ...ratingFields(actor, plan, fresh),
+      ...originFields(actor, plan, kin),
+      ...(plan.sorcery ? [await sorceryField(actor, plan.sorcery)] : []),
+      ...plan.gear.map((name, n) => gearField(name, n)),
+      ...plan.weapons.map((w) => weaponField(actor, w)),
+    ];
+    // one at a time: they stand in two places
+    await keeper.keep([{ doc: actor, fresh, fields }]);
+  }
+  const { actor } = heroes[heroes.length - 1];
   return { name: String(actor.name), uuid: actor.uuid, misses: plan.misses };
 }

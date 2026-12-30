@@ -11,8 +11,7 @@
  * they did.
  */
 
-import { TRIAL, keepTimes, ready } from "./probe.mjs";
-import { workDone } from "./work.mjs";
+import { watchWork, workDone } from "./work.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{page: Page, problems: string[], name: string}} Seat */
@@ -20,14 +19,14 @@ import { workDone } from "./work.mjs";
 /** @typedef {{key: string, base: string, surface: string, action: string, marks: string[], label: string, of: string, off: boolean, rank: number, part: string, pages: string[], again: boolean}} Button again: pressed in each window's turn anew, since what comes after it differs */
 /** @typedef {{name: string, cls: string, app: string, keep: boolean, foreign: boolean, actions: string[]}} Surface */
 /** @typedef {{on: string, button: string, how: "left"|"right", said: string[], byMouse: boolean, ms: number, restless: string}} Press restless: what still moved when the wait for it ended */
-/** @typedef {{presses: Press[], done: string[], came: string[], said: string[], left: {id: string, says: string}[], waiting: string[], greyed: string[], windows: Record<string, string[]>, pressed: Record<string, string[]>, marks: string[]}} Record_ */
+/** @typedef {{presses: Press[], done: string[], came: string[], said: string[], left: {id: string, says: string}[], waiting: string[], greyed: string[], windows: Record<string, string[]>, pressed: Record<string, string[]>, marks: string[], ways: Ways}} Record_ */
 /** @typedef {{key: string, how: "left"|"right", turns?: boolean, pick?: string}} Step turns: whether it may have changed its whole window; pick: what was picked of a list */
-/** @typedef {Button & {how: "left"|"right", way: Step[], trail: Step[], born: number}} Waiting born: after how many presses it was first seen; way: the presses that showed it, one from another; trail: all of them since the world was put back */
+/** @typedef {Button & {how: "left"|"right", way: Step[], trail: Step[], isCut?: boolean, born: number}} Waiting isCut: of a longer trail, only what matters most is left; born: after how many presses it was first seen; way: the presses that showed it, one from another; trail: all of them since the world was put back */
+
+/** @typedef {{steps: Step[], buttons: {id: string, button: Button, how: "left"|"right", way: number[], trail: number[], isCut: boolean}[]}} Ways how each button that was seen is come to, each step by its place in the list of steps */
 
 /** The most presses on one window: more is a loop. */
 const MOST = 3000;
-/** How long a press may wait for its button to be free. */
-const REACH = 1500;
 /** How long a window may take to stand in a browser window of its own. */
 const POPS = 5000;
 /** The rank of what closes its window and does nothing else. */
@@ -45,7 +44,7 @@ const LAST = 8;
 /**
  * Everything that can be pressed now, on what is the module's. Runs in the page, and leaves the elements in `__sotsPress`.
  * @param {string[]} literal the attributes the module's own files write out whole, as `name=value`: only these values, and a few names', tell buttons apart
- * @returns {{surfaces: Surface[], buttons: Button[]}}
+ * @returns {{surfaces: Surface[], buttons: Button[], frames: string[]}} frames: the ids of all windows, Foundry's too
  */
 function look(literal) {
   const g = /** @type {any} */ (globalThis);
@@ -187,7 +186,7 @@ function look(literal) {
     buttons[n] = { key, base, surface: at.name, action, marks: data, of: header?.cls ?? "", label: `${action || data.at(0) || el.tagName.toLowerCase()} "${words.trim().replaceAll(/\s+/gu, " ").slice(0, 50)}"`, off, rank: last(), part, pages, again: el.matches("select, .form-footer *, [type=submit], [data-tab], .window-header *") && action !== "close" };
   }
   document.documentElement.classList.remove("sots-hover-all");
-  return { surfaces: [...surfaces.values()].toSorted((a, b) => b.level - a.level).map(({ level: _level, ...s }) => s), buttons };
+  return { surfaces: [...surfaces.values()].toSorted((a, b) => b.level - a.level).map(({ level: _level, ...s }) => s), buttons, frames: [...instances.values()].filter((app) => app.hasFrame).map((app) => String(app.id)) };
 }
 
 /** Runs in the page: what the module's styles show under the pointer alone also shows for a class, so that `look` sees it and a press can reach it. */
@@ -236,9 +235,43 @@ function watchLoads(page) {
   });
 }
 
+/** The trail a last try goes over: the whole of a short one; of a longer one what changed its window, and its last presses. */
+const shorten = (/** @type {Waiting} */ { trail, isCut = false }) => {
+  if (trail.length <= LONG) return { trail, isCut };
+  return { trail: [...trail.slice(0, -LAST).filter((step) => step.turns).slice(-LAST), ...trail.slice(-LAST)], isCut: true };
+};
+
+/** What was seen and how it is come to, small enough to keep: a run of named buttons goes straight to them. */
+const packWays = (/** @type {Map<string, Waiting>} */ met) => {
+  /** @type {Map<Step, number>} */
+  const at = new Map();
+  const place = (/** @type {Step} */ step) => {
+    if (!at.has(step)) at.set(step, at.size);
+    return at.get(step) ?? 0;
+  };
+  const buttons = [...met.entries()].map(([id, { how, way, trail, isCut, born: _born, ...button }]) => {
+    const short = shorten({ ...button, how, way, trail, isCut, born: 0 });
+    return { id, button, how, way: way.map(place), trail: short.trail.map(place), isCut: short.isCut };
+  });
+  return { steps: [...at.keys()], buttons };
+};
+
+/**
+ * The buttons of an earlier run that go by a name, each with its way.
+ * @param {Ways|undefined} ways
+ * @param {(says: string) => boolean} isNamed
+ * @returns {Waiting[]}
+ */
+export function named(ways, isNamed) {
+  const steps = (/** @type {number[]} */ list) => list.flatMap((n) => ways?.steps[n] ?? []);
+  return (ways?.buttons ?? []).filter((b) => isNamed(saysOf(b.button, b.how))).map(({ button, how, way, trail, isCut }) => ({ ...button, how, way: steps(way), trail: steps(trail), isCut, born: 0 }));
+}
+
+/** How the report writes a button. */
+const saysOf = (/** @type {Button} */ b, /** @type {string} */ how) => `${b.surface}: ${b.label}, ${how}`;
+
 /** Waits until a press has had its effect, by what the page still has to do. */
 const settle = async (/** @type {Page} */ page) => {
-  if (!TRIAL.has("fast")) return settleByStillness(page);
   const under = LOADS.get(page);
   let restless = await page.evaluate(workDone);
   for (let i = 0; i < 100 && under?.size; i++) {
@@ -257,6 +290,7 @@ const aim = async (/** @type {{n: number, wanted: string}} */ { n, wanted }) => 
   const HIDDEN = 250;
   const g = /** @type {any} */ (globalThis);
   const el = /** @type {HTMLElement} */ (g.__sotsPress[n]);
+  g.__sotsWork?.often.clear();
   g.foundry.applications.instances.get(el.closest(".application")?.id)?.bringToFront?.();
   // as the pointer would, it brings up what waits for it
   for (let at = /** @type {Element|null} */ (el); at; at = at.parentElement) at.classList.add("sots-hover");
@@ -328,39 +362,12 @@ const landed = (/** @type {{n: number, type: string}} */ { n, type }) => {
   return hasGot || !type;
 };
 
-/** Waits until a press has had its effect: no window opening or closing, and the page still for a moment. Says what still moved, if it gave up. */
-const settleByStillness = (/** @type {Page} */ page) => page.evaluate(async () => {
-  const STILL = 120;
-  const LONGEST = 2000;
-  const { instances, api } = /** @type {any} */ (foundry).applications;
-  const { RENDERED, NONE } = api.ApplicationV2.RENDER_STATES;
-  const from = performance.now();
-  let moved = from;
-  let last = "";
-  const watch = new MutationObserver(([{ target }]) => {
-    moved = performance.now();
-    const at = target instanceof Element ? target : target.parentElement;
-    last = `${at?.closest("[id]")?.id} ${at?.className}`;
-  });
-  watch.observe(document.body, { childList: true, subtree: true });
-  // one that never got to its end is said once, and not waited for again
-  const g = /** @type {any} */ (globalThis);
-  g.__sotsStuck ??= new WeakSet();
-  const stuck = /** @type {WeakSet<object>} */ (g.__sotsStuck);
-  const unready = () => [...instances.values()].filter((/** @type {any} */ a) => a.state !== RENDERED && a.state !== NONE && !stuck.has(a));
-  const busy = () => unready().length > 0;
-  const moves = () => busy() || performance.now() - moved < STILL;
-  while (performance.now() - from < LONGEST && moves()) {
-    await new Promise((r) => {
-      setTimeout(r, 20);
-    });
-  }
-  watch.disconnect();
-  const late = unready();
-  for (const app of late) stuck.add(app);
-  if (late.length) return `never done opening or closing: ${late.map((app) => app.id).join(", ")}`;
-  return moves() ? last : "";
-});
+/** Runs in the page: clicks what turns a window to where a button stands, whatever lies over it, since that is not the press on trial. Says how many there were. */
+const turnTo = (/** @type {string} */ which) => {
+  const all = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(which)]);
+  for (const el of all) el.click();
+  return all.length;
+};
 
 /**
  * Closes windows, by their id: the ones given, or every one with a frame.
@@ -387,15 +394,16 @@ const shut = (page, ids) => page.evaluate(async (only) => {
  * @param {string[]} how.literal see `look`
  * @param {(cls: string) => boolean} how.mine whether a window that comes up is pressed too: one that has a turn of its own is only closed
  * @param {string[]} [how.pressed] what an earlier window's turn pressed already, as its `done` says: not pressed again
+ * @param {Waiting[]} [how.only] presses these alone, and goes straight to each (see `named`)
  * @param {(surface: string) => Promise<void>} [how.seen] called at each window's first sight
  * @param {(sofar: () => Record_, press: Press) => void} [how.note] called after each press, to keep what is known if the run is cut off
  * @param {number} [how.until] when to stop, as Date.now() counts
  * @returns {Promise<Record_>}
  */
-export async function pressAll({ seat, seats, open, literal, mine, pressed = [], seen = () => Promise.resolve(), note = () => undefined, until = Infinity }) {
+export async function pressAll({ seat, seats, open, literal, mine, pressed = [], only, seen = () => Promise.resolve(), note = () => undefined, until = Infinity }) {
   const { page } = seat;
   /** @type {Record_} */
-  const out = { presses: [], done: [], came: [], said: [], left: [], waiting: [], greyed: [], windows: {}, pressed: {}, marks: [] };
+  const out = { presses: [], done: [], came: [], said: [], left: [], waiting: [], greyed: [], windows: {}, pressed: {}, marks: [], ways: { steps: [], buttons: [] } };
   const read = seats.map((s) => s.problems.length);
   /** What the consoles said since this was last asked. */
   const heard = () => seats.flatMap((s, i) => {
@@ -407,8 +415,13 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
   const done = new Set(pressed);
   /** @type {Map<string, Waiting>} what was seen and not pressed yet */
   const waits = new Map();
+  /** @type {Map<string, Waiting>} all that was seen */
+  const known = new Map();
+  for (const w of only ?? []) waits.set(`${w.how} ${w.key}`, w);
+  const wanted = only && new Set(waits.keys());
   /** @type {Map<string, string[]>} the pages each button stands on, also once it is pressed */
   const pagesOf = new Map();
+  for (const w of only ?? []) pagesOf.set(w.key, w.pages);
   /** @type {Set<string>} the windows seen */
   const met = new Set();
   /** @type {Map<string, number>} */
@@ -424,23 +437,19 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
   /** @type {Step[]} every press since the world was put back */
   let trail = [];
 
-  /** How long the last look at the page took. */
-  let looked = 0;
-
   /** All that is known by now. */
   const sofar = () => ({
     ...out,
     done: [...settled],
+    ways: packWays(known),
     came: [...done],
-    waiting: [...waits.values()].map((w) => `${w.surface}: ${w.label}, ${w.how}`),
+    waiting: [...waits.values()].map((w) => saysOf(w, w.how)),
     greyed: [...greyed.entries()].filter(([base]) => ![...done].some((k) => k.slice(k.indexOf(" ") + 1).startsWith(`${base}|`))).map(([, says]) => says),
   });
 
   /** Looks at the page, and notes what is new on it. */
   const now = async () => {
-    const from = Date.now();
-    const { surfaces, buttons } = await page.evaluate(look, literal);
-    looked = Date.now() - from;
+    const { surfaces, buttons, frames } = await page.evaluate(look, literal);
     const own = surfaces.filter((s) => mine(s.cls));
     for (const s of own) {
       if (met.has(s.name)) continue;
@@ -459,20 +468,17 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
       for (const how of /** @type {("left"|"right")[]} */ (b.base.split("|")[1] === "SELECT" ? ["left"] : ["left", "right"])) {
         const id = `${how} ${b.key}`;
         const seenAt = waits.get(id) ?? { way, trail, born: out.presses.length };
-        if (!done.has(id)) waits.set(id, { ...b, how, way: seenAt.way, trail: seenAt.trail, born: seenAt.born });
+        if (!known.has(id)) known.set(id, { ...b, how, way, trail, born: 0 });
+        if (!done.has(id) && (!wanted || wanted.has(id))) waits.set(id, { ...seenAt, ...b, how, way: seenAt.way, trail: seenAt.trail, born: seenAt.born });
       }
     }
-    return { surfaces, own, buttons };
+    return { surfaces, own, buttons, frames };
   };
 
-  /** Presses one button by the shortest way, and keeps what was said. */
-  const pressFast = async (/** @type {Button} */ b, /** @type {"left"|"right"} */ how, /** @type {number} */ n, /** @type {boolean} */ again, /** @type {string} */ wanted) => {
+  /** Presses one button, and keeps what was said. */
+  const pressOne = async (/** @type {Button} */ b, /** @type {"left"|"right"} */ how, /** @type {number} */ n, again = false, /** @type {string} */ wanted = "") => {
     const from = Date.now();
-    await page.evaluate(() => {
-      /** @type {any} */ (globalThis).__sotsWork?.often.clear();
-    });
     const [{ pick, at }] = await Promise.all([page.evaluate(aim, { n, wanted }), ...seats.map((s) => s.page.evaluate(loadDice, `${how} ${b.key}`))]);
-    const aimed = Date.now();
     const step = { key: b.key, how, turns: !b.again && b.rank >= LEAVES && b.rank < CLOSES, ...(pick ? { pick } : {}) };
     trail = [...trail, step];
     if (pick && way.at(-1)?.key === b.key) way = [...way.slice(0, -1), step];
@@ -480,58 +486,6 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     if (at) await page.mouse.click(at.x, at.y, { button: how });
     const type = how === "left" ? "click" : "contextmenu";
     const isGot = await page.evaluate(landed, { n, type: pick === null ? type : "" });
-    const clicked = Date.now();
-    await rest(b, how, again, { from, aimed, clicked, isByMouse: isGot, popped });
-  };
-
-  /** Presses one button, and keeps what was said. */
-  const pressOne = async (/** @type {Button} */ b, /** @type {"left"|"right"} */ how, /** @type {number} */ at, again = false, /** @type {string} */ wanted = "") => {
-    const from = Date.now();
-    if (TRIAL.has("fast")) {
-      await pressFast(b, how, at, again, wanted);
-      return;
-    }
-    const handle = (await page.evaluateHandle((n) => /** @type {any} */ (globalThis).__sotsPress[n], at)).asElement();
-    if (!handle) return;
-    await handle.evaluate((el) => {
-      const root = /** @type {Element} */ (el).closest(".application");
-      /** @type {any} */ (foundry).applications.instances.get(root?.id)?.bringToFront?.();
-    });
-    await Promise.all(seats.map((s) => s.page.evaluate(loadDice, `${how} ${b.key}`)));
-    // as the pointer would, it brings up what waits for it
-    await handle.evaluate((el) => {
-      for (let at = /** @type {Element|null} */ (el); at; at = at.parentElement) at.classList.add("sots-hover");
-    });
-    // of a list, the last one that is not picked yet; on a way gone over again, what was picked then
-    const pick = await handle.evaluate((el, before) => {
-      if (!(el instanceof HTMLSelectElement)) return null;
-      const says = (/** @type {HTMLOptionElement} */ o) => o.text.replaceAll(/\d+/gu, "#").trim();
-      const free = [...el.options].filter((o) => !o.disabled && !o.hidden && o.value);
-      const other = free.find((o) => before && says(o) === before) ?? free.findLast((o) => !o.selected);
-      if (other) el.value = other.value;
-      for (const type of ["input", "change"]) el.dispatchEvent(new Event(type, { bubbles: true }));
-      return other ? says(other) : "";
-    }, wanted);
-    const picks = pick !== null;
-    const step = { key: b.key, how, turns: !b.again && b.rank >= LEAVES && b.rank < CLOSES, ...(pick ? { pick } : {}) };
-    trail = [...trail, step];
-    if (pick && way.at(-1)?.key === b.key) way = [...way.slice(0, -1), step];
-    // a window detaches a while after the press: what is pressed on it meanwhile would be lost
-    const detaches = b.action === "detach" && how === "left";
-    const popped = detaches ? page.context().waitForEvent("page", { timeout: POPS }).catch(() => null) : null;
-    const aimed = Date.now();
-    const byMouse = picks || (await handle.click({ button: how, timeout: REACH }).then(() => true, () => false));
-    // covered, or gone from under the mouse: pressed as the keyboard would
-    if (!byMouse) await handle.evaluate((el, type) => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true })), how === "left" ? "click" : "contextmenu").catch(() => undefined);
-    const clicked = Date.now();
-    await page.evaluate(() => {
-      for (const el of document.querySelectorAll(".sots-hover")) el.classList.remove("sots-hover");
-    });
-    await rest(b, how, again, { from, aimed, clicked, isByMouse: byMouse, popped });
-  };
-
-  /** Waits for what a press does, and writes it down. */
-  const rest = async (/** @type {Button} */ b, /** @type {"left"|"right"} */ how, /** @type {boolean} */ again, /** @type {{from: number, aimed: number, clicked: number, isByMouse: boolean, popped: Promise<Page|null>|null}} */ { from, aimed, clicked, isByMouse: byMouse, popped }) => {
     const other = await popped;
     // closed before its letters are in, it says that they failed
     await other?.waitForLoadState().then(() => other.evaluate(() => document.fonts.ready.then(() => undefined))).catch(() => undefined);
@@ -547,35 +501,31 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     done.add(`${how} ${b.key}`);
     if (!b.again) settled.add(`${how} ${b.key}`);
     waits.delete(`${how} ${b.key}`);
-    const kept = { on: b.surface, button: b.label, how, said, byMouse, ms: Date.now() - from, restless };
+    const kept = { on: b.surface, button: b.label, how, said, byMouse: isGot, ms: Date.now() - from, restless };
     if (!again || said.length) out.presses.push(kept);
     const cls = b.of || b.surface.split(" ")[0];
     out.pressed[cls] = [...new Set([...(out.pressed[cls] ?? []), b.action])];
     out.marks = [...new Set([...out.marks, ...b.marks])];
     note(sofar, kept);
-    await keepTimes(page, seat.name, { on: b.surface, button: b.label, how, byMouse, again, aim: aimed - from, click: clicked - aimed, wait: from + kept.ms - clicked, looked });
   };
 
   /** Finds a button on what is open: where it stands, on another page of its window, or once its pen is down. */
-  const find = async (/** @type {string} */ key) => {
+  const find = async (/** @type {string} */ key, /** @type {Button[]|null} */ shown = null) => {
     const seek = async () => (await page.evaluate(look, literal)).buttons;
-    let buttons = await seek();
+    let buttons = shown ?? await seek();
     const at = () => buttons.findIndex((b) => b.key === key && !b.off);
     const turn = async () => {
       const wanted = pagesOf.get(key) ?? [];
       for (const tab of wanted) {
         // two sheets of a kind may be open
-        for (const one of await page.locator(`.sots-tabs ${tab}, nav ${tab}`).all()) await one.click({ timeout: REACH }).catch(() => undefined);
+        await page.evaluate(turnTo, `.sots-tabs ${tab}, nav ${tab}`);
         await settle(page);
       }
       buttons = await seek();
     };
     if (at() < 0) await turn();
     if (at() < 0) {
-      const pens = await page.locator(".application.sots-extras .window-header > [aria-pressed=false]").all();
-      // from the last: each one pressed is off the list
-      for (const pen of pens.reverse()) await pen.click({ timeout: REACH }).catch(() => undefined);
-      if (pens.length) {
+      if (await page.evaluate(turnTo, ".application.sots-extras .window-header > [aria-pressed=false]")) {
         await settle(page);
         await turn();
       }
@@ -592,18 +542,18 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     [way, trail] = [[], []];
     await open();
     await page.evaluate(hoverless);
-    for (const s of seats) await ready(s.page, s.name);
+    await page.evaluate(watchWork);
     await settle(page);
     out.said.push(...heard());
-    await now();
+    let { buttons } = await now();
     for (const step of steps) {
-      const on = await find(step.key);
+      const on = await find(step.key, buttons);
       // of a trail cut short, what is not there is passed over
       if (!on && isCut) continue;
       if (!on) return;
       way = [...way, step];
       await pressOne(on.b, step.how, on.n, true, step.pick);
-      await now();
+      ({ buttons } = await now());
     }
   };
 
@@ -630,9 +580,8 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
   watchLoads(page);
   await reach([]);
   while (out.presses.length < MOST && Date.now() < until) {
-    const { surfaces, own, buttons } = await now();
+    const { surfaces, own, buttons, frames } = await now();
     // what has a turn of its own, or is Foundry's, is only closed; and so is what has nothing left
-    const frames = await page.evaluate(() => [.../** @type {any} */ (foundry).applications.instances.values()].filter((a) => a.hasFrame).map((a) => String(a.id)));
     for (const id of stay) if (!frames.includes(id)) stay.delete(id);
     const spent = surfaces.filter((s) => !s.keep && !stay.has(s.app) && ![...waits.values()].some((w) => w.surface === s.name) && !needed(s.name));
     const others = frames.filter((id) => !own.some((s) => s.app === id));
@@ -670,7 +619,7 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     if (tried > TRIES) {
       waits.delete(id);
       // the same button was pressed in another state: this one was only passing
-      if (![...done].some((k) => k.startsWith(`${lost.how} ${lost.base}|`))) out.left.push({ id: `${lost.how} ${lost.base}`, says: `${lost.surface}: ${lost.label}, ${lost.how}` });
+      if (![...done].some((k) => k.startsWith(`${lost.how} ${lost.base}|`))) out.left.push({ id: `${lost.how} ${lost.base}`, says: saysOf(lost, lost.how) });
       continue;
     }
     // the button that showed it may still be there: one press, where all the way from the start takes many
@@ -685,8 +634,8 @@ export async function pressAll({ seat, seats, open, literal, mine, pressed = [],
     if (!on) {
       // the last try goes the whole way it came, where one press alone does not show it
       const by = tried === TRIES ? "trail" : "way";
-      const isCut = by === "trail" && lost.trail.length > LONG;
-      await reach(isCut ? [...lost.trail.slice(0, -LAST).filter((step) => step.turns).slice(-LAST), ...lost.trail.slice(-LAST)] : lost[by], isCut);
+      const short = shorten(lost);
+      await (by === "trail" ? reach(short.trail, short.isCut) : reach(lost.way));
       await missed(lost, by, tried);
       on = await find(lost.key);
     }

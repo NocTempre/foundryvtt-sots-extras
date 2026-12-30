@@ -1,5 +1,5 @@
 /**
- * One worker, no retry, the machine's Edge or the browser CAPTURE_BROWSER
+ * One worker for each server CAPTURE_ORIGIN names, no retry, the machine's Edge or the browser CAPTURE_BROWSER
  * names. Results and traces go to aia-tmp/e2e, which git ignores: a trace
  * holds page text.
  */
@@ -19,7 +19,7 @@ export default defineConfig({
   testMatch: "**/*.spec.mjs",
   testIgnore: ["**/guides/**", "**/smoke/**"], // each has a playwright.config.mjs of its own
   outputDir: path.join(ROOT, "aia-tmp", "e2e"),
-  workers: 1,
+  workers: (process.env.CAPTURE_ORIGIN ?? "").split(",").length,
   retries: 0,
   forbidOnly: true,
   timeout: 300_000,

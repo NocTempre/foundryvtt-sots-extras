@@ -4,13 +4,12 @@
  * effect is, and no fixed wait stands in for that.
  */
 
-/** @typedef {{open: Map<string, number>, timers: Map<number, number>, often: Map<string, number>, last: number, what: string, later: typeof setTimeout, log: any[][]}} Work open: what is under way, and since when; last, what: the last change, and what it was; later: a timer that is not counted */
+/** @typedef {{open: Map<string, number>, timers: Map<number, number>, often: Map<string, number>, last: number, what: string, later: typeof setTimeout}} Work open: what is under way, and since when; last, what: the last change, and what it was; later: a timer that is not counted */
 
 /**
  * Runs in the page, once.
- * @param {boolean} isKept whether each thing is written down with its time too
  */
-export function watchWork(isKept) {
+export function watchWork() {
   const g = /** @type {any} */ (globalThis);
   if (g.__sotsWork) return;
   /** A timer longer than this is a clock's, not a press's. */
@@ -20,21 +19,16 @@ export function watchWork(isKept) {
   const later = g.setTimeout.bind(g);
   const stop = g.clearTimeout.bind(g);
   /** @type {Work} */
-  const work = { open: new Map(), timers: new Map(), often: new Map(), last: performance.now(), what: "", later, log: [] };
+  const work = { open: new Map(), timers: new Map(), often: new Map(), last: performance.now(), what: "", later };
   g.__sotsWork = work;
-  const say = (/** @type {any[]} */ ...what) => {
-    if (isKept) work.log.push([Math.round(performance.now() * 10) / 10, ...what]);
-  };
   let n = 0;
   const begin = (/** @type {string} */ what) => {
     const id = `${++n} ${what}`;
     work.open.set(id, performance.now());
-    say("begin", id);
     return () => {
       work.open.delete(id);
       work.last = performance.now();
       work.what = what;
-      say("end", id);
     };
   };
 
@@ -67,15 +61,13 @@ export function watchWork(isKept) {
     work.often.set(by, times);
     const id = later(() => {
       work.timers.delete(id);
-      say("rang", id);
       fn(...args);
     }, ms);
     if (times <= OFTEN) work.timers.set(id, performance.now());
-    if (isKept) say("timer", id, ms, String(new Error("x").stack).split("\n").slice(2, 4).map((l) => l.trim().replace(/^at /u, "").replace(/https?:\/\/[^/]+/u, "")).join(" < "));
     return id;
   };
   g.clearTimeout = (/** @type {number} */ id) => {
-    if (work.timers.delete(id)) say("cleared", id);
+    work.timers.delete(id);
     stop(id);
   };
 
@@ -84,15 +76,7 @@ export function watchWork(isKept) {
     const at = target instanceof Element ? target : target.parentElement;
     work.last = performance.now();
     work.what = `${at?.closest("[id]")?.id} ${at?.className}`;
-    say("changed", all.length, work.what.slice(0, 60));
   }).observe(document.body, { childList: true, subtree: true });
-  if (!isKept) return;
-  new PerformanceObserver((list) => {
-    for (const e of list.getEntries()) work.log.push([Math.round(e.startTime), "long", Math.round(e.duration)]);
-  }).observe({ entryTypes: ["longtask"] });
-  new PerformanceObserver((list) => {
-    for (const e of list.getEntries()) work.log.push([Math.round(e.startTime), "load", Math.round(e.duration), new URL(e.name).pathname.slice(-60)]);
-  }).observe({ entryTypes: ["resource"] });
 }
 
 /**

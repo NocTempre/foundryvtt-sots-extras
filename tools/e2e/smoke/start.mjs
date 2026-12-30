@@ -1,12 +1,12 @@
-/** A whole smoke starts with an empty folder, so that nothing an older build passed counts for this one; one window's joins what is there. */
+/** A whole smoke starts with an empty folder, so that nothing an older build passed counts for this one; one window's, or some buttons', joins what is there. */
 import fs from "node:fs";
 
 /** Where the smoke leaves its pictures and its report. */
-export const OUT = process.env.SMOKE_OUT ?? "aia-tmp/smoke";
+export const OUT = "aia-tmp/smoke";
 
 /** Runs once, before the first test. */
 export default function start() {
-  const isWhole = !process.argv.some((a) => /^(?:-g|--grep(?:=.*)?)$/u.test(a));
+  const isWhole = !process.env.SMOKE_BUTTONS && !process.argv.some((a) => /^(?:-g|--grep(?:=.*)?)$/u.test(a));
   if (isWhole) {
     fs.rmSync(OUT, { recursive: true, force: true });
     process.env.SMOKE_WHOLE = "1";

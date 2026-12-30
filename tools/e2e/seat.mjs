@@ -3,6 +3,9 @@
  * server; the values come from the environment:
  *
  *   CAPTURE_ORIGIN        the test server, such as http://localhost:30000
+ *                         several, with commas between, share the tests out,
+ *                         one worker to each; the names below may then be as
+ *                         many, in the same order, or one for all
  *   SEAT_GM, SEAT_PLAYER  the user names of the Gamemaster's seat and a player's
  *   CAPTURE_BROWSER       a browser executable, in place of the machine's Edge
  *   E2E_SHOTS             set to take the user guide's pictures (guide.mjs), at twice the pixels
@@ -26,11 +29,17 @@ export function blocked(reason) {
   throw new Error(`BLOCKED: ${reason}`);
 }
 
+/** This worker's part of a value that may be a list, one for each server. */
+export const ownOf = (/** @type {string} */ name) => {
+  const all = (process.env[name] ?? "").split(",").map((v) => v.trim());
+  return all[Number(process.env.TEST_PARALLEL_INDEX ?? 0) % all.length] ?? "";
+};
+
 /** The server and seat names, read from the environment. */
 export function machine() {
-  const origin = process.env.CAPTURE_ORIGIN;
+  const origin = ownOf("CAPTURE_ORIGIN");
   if (!origin) blocked("CAPTURE_ORIGIN is not set");
-  return { origin: origin.replace(/\/$/u, ""), gm: process.env.SEAT_GM || "Gamemaster", player: process.env.SEAT_PLAYER || "Player" };
+  return { origin: origin.replace(/\/$/u, ""), gm: ownOf("SEAT_GM") || "Gamemaster", player: ownOf("SEAT_PLAYER") || "Player" };
 }
 
 /** What a test writes down or says, without the server's address: logs and reports are passed on. */

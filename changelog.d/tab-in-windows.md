@@ -1,0 +1,1 @@
+- Tab and Shift+Tab move through a window's tabs, buttons and fields while a scene is on view, once the keys are in the window; Foundry took them to step through the tokens.

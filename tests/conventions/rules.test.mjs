@@ -3,9 +3,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import ts from "typescript";
 import { RULES } from "../../scripts/rules/schema.mjs";
-import { columnProblems, columnsOf } from "../../scripts/rules/table-schema.mjs";
+import { columnsOf } from "../../scripts/rules/table-schema.mjs";
 import { docIdOf, isDoc } from "../../scripts/rules/table-docs.mjs";
 import { TABLES } from "../../scripts/rules/table-store.mjs";
+import { columnProblems } from "./columns.mjs";
 import { bare, breaches, filesIn, LANG, parse, read, walk } from "./source.mjs";
 
 const SCRIPTS = filesIn("scripts", ".mjs");

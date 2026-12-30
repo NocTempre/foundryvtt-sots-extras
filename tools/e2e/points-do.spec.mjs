@@ -125,7 +125,7 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
     // a poison goes on each round until its antidote
     await gm.evaluate(async (id) => {
       const [item] = await /** @type {any} */ (game).actors.get(id).createEmbeddedDocuments("Item", [{ name: "Bog Tea", type: "equipment", system: { categoryId: "poison", fields: { minor: "It burns.", minorHarm: "2", minorRounds: 5, minorMore: 1, antidotes: 1 } }, flags: { "sots-extras": { taken: true, effect: "minor" } } }]);
-      const [{ harmOf }, { putHarm }] = await Promise.all(["harm-math", "harm"].map((m) => import(new URL(`/modules/sots-extras/scripts/rules/${m}.mjs`, location.href).href)));
+      const [{ harmOf }, { putHarm }] = await Promise.all(["harm-math", "harm-effect"].map((m) => import(new URL(`/modules/sots-extras/scripts/rules/${m}.mjs`, location.href).href)));
       await putHarm(item.parent, { from: item.id, name: item.name, harm: harmOf(item.system.fields, "minor"), bare: true });
     }, ids.actors.hero);
     await gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).nextRound(), ids.combat);

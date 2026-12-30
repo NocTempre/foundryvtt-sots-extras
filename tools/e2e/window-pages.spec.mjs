@@ -60,6 +60,8 @@ test.describe("the rules values", () => {
     const app = await openRules(gm);
     const side = app.locator(".sots-tabs.is-side [role=tab]").nth(1);
     await expect(side).toHaveAttribute("aria-selected", "false");
+    // with a scene drawn and nothing focused, Tab is Foundry's own key for the tokens: it turns the pages from inside the window
+    await app.locator(".window-header [data-action=close]").focus();
     for (let n = 0; n < 40 && !await side.evaluate((el) => el === document.activeElement); n++) await gm.keyboard.press("Tab");
     await expect(side).toBeFocused();
     await gm.keyboard.press("Enter");

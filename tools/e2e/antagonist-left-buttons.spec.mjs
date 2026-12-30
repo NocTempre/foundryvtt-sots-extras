@@ -10,6 +10,7 @@ import { setting } from "./integration/page.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 
+const SCENE = "sots-extras left buttons scene";
 const TESTS = "topic-tests-and-injury";
 const FIGHTING = "topic-fighting";
 const TABLES = {
@@ -23,17 +24,45 @@ const TABLES = {
 const tool = (/** @type {Page} */ page, /** @type {string} */ id) => page.locator(`#scene-controls-tools [data-tool="${id}"]`);
 const win = (/** @type {Page} */ page, /** @type {string} */ id) => page.locator(`[id="sots-extras-reference-${id}"]`);
 
-/** Runs with a world's rules of our own, on a scene, with the quick references' buttons out on both seats. */
+/** Opens the quick references' group, so that its buttons are out. */
+async function openGroup(/** @type {Page} */ page) {
+  const group = page.locator('#scene-controls [data-control="sotsReferences"]');
+  if ((await group.getAttribute("aria-pressed")) !== "true") await group.click();
+  await expect(tool(page, TESTS)).toBeVisible();
+}
+
+/** Runs with a world's rules of our own, on a scene of our own, with the quick references' buttons out on both seats. */
 async function withRules(/** @type {Page} */ gm, /** @type {Page} */ player, /** @type {object} */ rules, /** @type {() => Promise<void>} */ run) {
   const [was, books] = await Promise.all([setting(gm, "rules"), setting(gm, "rulesBooks")]);
   const put = (/** @type {string} */ key, /** @type {unknown} */ value) => gm.evaluate(([k, v]) => /** @type {any} */ (game).settings.set("sots-extras", k, v), /** @type {const} */ ([key, value]));
+  const from = await gm.evaluate(() => /** @type {any} */ (game).scenes.active?.id ?? "");
   try {
+    // Foundry's scene controls answer only with a scene on view, and a world may have none
+    await gm.evaluate(async (name) => {
+      await (await /** @type {any} */ (foundry).documents.Scene.create({ name, width: 1000, height: 800, tokenVision: false })).activate();
+    }, SCENE);
+    for (const page of [gm, player]) {
+      await expect.poll(() => page.evaluate((name) => {
+        const c = /** @type {any} */ (globalThis).canvas;
+        return Boolean(c.ready && !c.loading && c.scene?.name === name);
+      }, SCENE), { timeout: 30_000 }).toBe(true);
+    }
     await put("rulesBooks", {});
     await put("rules", rules);
-    for (const page of [gm, player]) await page.locator('#scene-controls [data-control="sotsReferences"]').click();
+    for (const page of [gm, player]) await openGroup(page);
     await run();
   } finally {
-    for (const page of [gm, player]) await closeReferences(page);
+    for (const page of [gm, player]) {
+      await closeReferences(page);
+      await page.evaluate(async () => {
+        if (/** @type {any} */ (globalThis).canvas.ready) await /** @type {any} */ (globalThis).ui.controls.activate({ control: "tokens" });
+      });
+    }
+    await gm.evaluate(async ([name, before]) => {
+      const g = /** @type {any} */ (game);
+      if (before) await g.scenes.get(before)?.activate();
+      for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === name)) await s.delete();
+    }, /** @type {const} */ ([SCENE, from]));
     await put("rulesBooks", books);
     await put("rules", was);
   }

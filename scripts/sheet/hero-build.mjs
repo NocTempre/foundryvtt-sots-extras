@@ -13,7 +13,7 @@ import { TRACKS, keyOf } from "./layout.mjs";
 import { counted, read } from "./lists.mjs";
 import { changedInto, grantedBy, originOf } from "./origin.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { allegianceKey } from "../importer/allegiance.mjs";
+import { allegianceKey } from "./allegiance-key.mjs";
 import { temporaryOf } from "./temporary.mjs";
 import { PRESET } from "../gumshoe/preset.mjs";
 import { rulesValues } from "../rules/rules.mjs";

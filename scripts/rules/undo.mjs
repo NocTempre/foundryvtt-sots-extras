@@ -9,7 +9,7 @@
  * what paid them, and the roll stays as it fell. Deleting the roll gives them
  * back as well, unless its damage was applied, which is taken back first.
  */
-import { print } from "../importer/keep-math.mjs";
+import { print } from "../print.mjs";
 import { cardOf } from "../sheet/card-store.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { toldBlank, toldHtml } from "../sheet/told-line.mjs";

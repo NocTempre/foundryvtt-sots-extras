@@ -3,7 +3,7 @@
  * Favors and Grudges, a row a faction, and each hero's Repute, as the hero
  * sheets hold them. Pure, so the unit tests check it without Foundry.
  */
-import { allegianceKey } from "../importer/allegiance.mjs";
+import { allegianceKey } from "./allegiance-key.mjs";
 import { read, update } from "./lists.mjs";
 
 /** @typedef {"ally"|"favor"|"enemy"|"grudge"|"high"|"low"} Kind favor and grudge: one-use points, which come with no rank; high and low: Repute */

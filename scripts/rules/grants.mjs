@@ -5,12 +5,12 @@
  * One card says what was given, its Undo takes it back, and what a hero
  * gained is noted in the hero's journal.
  */
-import { linkPages } from "../importer/page-links.mjs";
+import { linkPages } from "../page-links.mjs";
 import { adventures } from "../adventure/scenes.mjs";
 import { partyActor, partyHeroes, setMember } from "../party.mjs";
 import { CUSTOM } from "../pick-math.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { allegianceKey } from "../importer/allegiance.mjs";
+import { allegianceKey } from "../sheet/allegiance-key.mjs";
 import { groupColor, groupOf } from "../sheet/ability-groups.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { granted } from "../sheet/hero-journal.mjs";

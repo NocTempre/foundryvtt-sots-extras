@@ -7,8 +7,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { putBack, useBook } from "./keep.mjs";
 import { replaced } from "./report-math.mjs";
-
-export const REPORT = "importReport";
+import { REPORT } from "../imported.mjs";
 
 /** @typedef {"wait"|"now"|"done"|"failed"|"skipped"} State wait: not begun, or stopped before its end */
 /** @typedef {{id: string, label: string, state: State, n: number, why: string, done?: string[], skip?: string[]}} SourceRow n: how many entries it brought; why: what went wrong; done: of one cut short, the entries behind it, by key; skip: those the GM left unticked */
@@ -65,10 +64,4 @@ export async function dropSource(/** @type {string} */ id) {
   const now = report();
   const others = (/** @type {{source: string}} */ row) => row.source !== id;
   await save({ ...now, sources: now.sources.filter((s) => s.id !== id), kept: now.kept.filter(others), left: now.left.filter(others) });
-}
-
-export function registerReport() {
-  Hooks.once("init", () => {
-    game.settings?.register(MODULE_ID, REPORT, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {} }));
-  });
 }

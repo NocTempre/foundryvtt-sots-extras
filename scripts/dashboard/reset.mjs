@@ -10,8 +10,7 @@ import { cluesHad, freshFoe, freshProgress, freshUses } from "../adventure/reset
 import { questionsOf } from "../adventure/scene-flag.mjs";
 import { idOf, sceneDocs } from "../adventure/scenes.mjs";
 import { setQuestions } from "../adventure/title.mjs";
-import { asPrinted, readable } from "../importer/again.mjs";
-import { openImporter } from "../importer/open.mjs";
+import { fromBook, openImporter } from "../importer/open.mjs";
 import { lockHtml } from "../locks.mjs";
 import { partyHeroes } from "../party.mjs";
 import { keep as keepPursuit, pursuit } from "../rules/chase.mjs";
@@ -117,7 +116,7 @@ async function linesOf(journal) {
     notes: notesOf(journal),
     heroes: partyHeroes().length,
   };
-  const book = await readable(journal);
+  const book = await (await fromBook())?.readable(journal) ?? "byHand";
   /** @type {Line[]} */
   const lines = [];
   for (const part of PARTS) {
@@ -219,7 +218,7 @@ async function askParts(journal, lines) {
  * @param {any[]} scenes
  */
 async function readAgain(journal, scenes) {
-  const reading = asPrinted(journal, partsIn(journal, scenes));
+  const reading = (await fromBook())?.asPrinted(journal, partsIn(journal, scenes));
   await openImporter();
   return reading;
 }

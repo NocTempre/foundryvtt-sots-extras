@@ -14,7 +14,8 @@ export function keepIn({ page, problems }) {
   const { origin } = new URL(page.url());
   const isOurs = (/** @type {Page} */ other) => other.url() === "about:blank" || other.url().startsWith(`${origin}/`);
   const opened = async (/** @type {Page} */ other) => {
-    other.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+    // where it broke tells the game's own from the module's and the tests'
+    other.on("pageerror", (e) => problems.push(`pageerror in a detached window: ${e.message} ${/\bat .*/u.exec(e.stack ?? "")?.[0] ?? ""}`));
     other.on("console", (m) => {
       if (isOurs(other) && ["error", "warning"].includes(m.type())) problems.push(`${m.type()}: ${m.text()}`);
     });

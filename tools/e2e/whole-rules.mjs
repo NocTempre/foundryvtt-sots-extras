@@ -12,6 +12,8 @@
  * @param {Record<string, unknown>[]} effects the made-up ones (made-effects.mjs)
  */
 export function wholeRules(effects) {
+  // a window a sheet is detached into runs this too, but the game is not loaded there: its modules would break on what is missing
+  if (globalThis.opener) return;
   const NAME = "sots-extras";
   const ours = (/** @type {string} */ scope, /** @type {string} */ key) => scope === NAME && key === "rules" && !new Error("who asks").stack?.includes(`/modules/${NAME}/`);
   const script = (/** @type {string} */ file) => import(new URL(`/modules/${NAME}/scripts/rules/${file}`, location.href).href);

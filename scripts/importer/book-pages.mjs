@@ -34,7 +34,7 @@ export async function recognise(file) {
   for (const reg of await registers()) {
     if (reg.schema !== SCHEMA) continue;
     // a map with no word on it is told by the PDF's own fingerprint
-    if (!(reg.book.print ? pdf.doc.fingerprints[0] === reg.book.print : await isBook(reg.book, pdf.pages, (n) => pageRuns(pdf.doc, n)))) continue;
+    if (!(reg.book.print ? pdf.doc.fingerprints[0] === reg.book.print : await isBook(reg.book, pdf.pages, (n) => runsOf({ pdf, pages: pdf.found.runs }, n)))) continue;
     if (reg.pdfjs !== pdf.version) {
       await pdf.release();
       return { problem: t("Version", { book: reg.book.label, want: reg.pdfjs, have: pdf.version }) };
@@ -100,4 +100,4 @@ export async function pictureOf({ pdf }, entry, scale) {
 }
 
 /** The text printed with an art entry's picture, in one line. */
-export const captionOf = async (/** @type {Pick<Reading, "pdf">} */ { pdf }, /** @type {Entry} */ entry) => (entry.caption ? linesIn(await pageRuns(pdf.doc, entry.page), entry.caption).join(" ") : "");
+export const captionOf = async (/** @type {Pick<Reading, "pdf"|"pages">} */ job, /** @type {Entry} */ entry) => (entry.caption ? linesIn(await runsOf(job, entry.page), entry.caption).join(" ") : "");

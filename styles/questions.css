@@ -298,11 +298,11 @@
 /* one the GM alone sees has the dark strip of a clue kept back */
 .sots-extras.sots-dashboard .sots-question-strip {
   display: flex;
-  gap: var(--sots-extras-space-4);
+  gap: var(--sots-extras-space-2);
   align-items: center;
   justify-content: space-between;
   margin: var(--sots-extras-space-4) calc(-1 * var(--sots-extras-space-6)) calc(-1 * var(--sots-extras-space-2));
-  padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-4);
   background: var(--sots-extras-night);
   color: var(--sots-extras-on-night);
 }
@@ -315,6 +315,7 @@
   border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
+  font-size: var(--sots-extras-text-13);
   white-space: nowrap;
 }
 

@@ -33,6 +33,14 @@ async function onAdventure(/** @type {Page} */ gm, /** @type {Page} */ player, /
     const made = await makeAdventure(gm, NAME, SCENES);
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).update({ "flags.sots-extras.adventure.start": [] }), made.scenes[0]);
     await enter(gm, made.scenes[0]);
+    // a test before may have left a seat on the board, and Foundry opens a player with no hero on their own settings
+    for (const page of [gm, player]) {
+      await page.evaluate(async () => {
+        const all = /** @type {any} */ (foundry).applications.instances;
+        for (const app of [...all.values()]) if (app.id.startsWith("UserConfig")) await app.close({ animate: false });
+        await all.get("sots-extras-dashboard").setView("stage");
+      });
+    }
     await work(made);
   } finally {
     await gm.evaluate(async (w) => {
@@ -136,7 +144,10 @@ test("long words show whole, and a crowd of questions fits the smallest screen",
     for (const page of [gm, player]) {
       await expect(seen(page)).toHaveValue(LONG);
       expect(await whole(seen(page)), "in the title scene").toBe(true);
-      await rail(page, "board");
+    }
+    // the GM's board opens for all
+    await rail(gm, "board");
+    for (const page of [gm, player]) {
       const card = page.locator(`.sots-board-card[data-asked="${told}"]`);
       await expect(card).toBeVisible();
       expect(await whole(card.locator("textarea")), "on the board").toBe(true);

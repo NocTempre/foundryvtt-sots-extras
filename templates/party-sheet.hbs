@@ -19,7 +19,7 @@
       <tr {{#if none}}class="is-uncovered"{{/if}}>
         <th scope="row" {{#if none}}data-tooltip="{{localize 'SOTS-EXTRAS.Party.Uncovered'}}"{{/if}}>{{name}}</th>
         {{#each cells}}
-        <td>{{#if rating}}<button type="button" data-action="openAbility" data-hero="{{hero}}" data-item="{{item}}" aria-label="{{localize 'SOTS-EXTRAS.Party.Left' name=by ability=../name n=pool of=rating}}" data-tooltip>{{{pips}}}</button>{{/if}}</td>
+        <td>{{#if rating}}{{#if own}}<button type="button" data-action="useAbility" data-hero="{{hero}}" data-item="{{item}}" aria-label="{{localize 'SOTS-EXTRAS.Party.Left' name=by ability=../name n=pool of=rating}}" data-tooltip>{{{pips}}}</button>{{else}}<div class="sots-party-pips">{{{pips}}}</div>{{/if}}{{/if}}</td>
         {{/each}}
       </tr>
       {{/each}}
@@ -45,7 +45,7 @@
           <small>{{#if each}}{{localize "SOTS-EXTRAS.Temporary.Each" n=ranks}}{{else}}{{localize "SOTS-EXTRAS.Temporary.LeftOf" n=left of=ranks}}{{/if}}{{#unless ../shapes}}{{#if good}} {{localize "SOTS-EXTRAS.Temporary.GoodFor" what=good}}{{/if}}{{/unless}}</small>
         </th>
         {{#each cells}}
-        <td>{{#if rating}}<button type="button" data-action="openAbility" data-hero="{{hero}}" data-item="{{item}}" aria-label="{{localize 'SOTS-EXTRAS.Party.Left' name=by ability=../name n=pool of=rating}}" data-tooltip>{{{pips}}}</button>{{/if}}</td>
+        <td>{{#if rating}}{{#if own}}<button type="button" data-action="useAbility" data-hero="{{hero}}" data-item="{{item}}" aria-label="{{localize 'SOTS-EXTRAS.Party.Left' name=by ability=../name n=pool of=rating}}" data-tooltip>{{{pips}}}</button>{{else}}<div class="sots-party-pips">{{{pips}}}</div>{{/if}}{{/if}}</td>
         {{/each}}
       </tr>
       {{/each}}

@@ -88,6 +88,35 @@ test("a hero with no ranks attacks at a loss, and goes when the GM says", { tag:
     await dialog.locator("[data-action=close]").first().click();
     await expect(dialog).toHaveCount(0);
 
+    // where the GM has the system forbid a test without ranks, nothing opens and nothing is posted
+    const forbid = (/** @type {boolean} */ on) => gm.evaluate(async (needsRating) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("investigator", "zeroRatedTests", { ...g.settings.get("investigator", "zeroRatedTests"), needsRating });
+    }, on);
+    if (await gm.evaluate(() => /** @type {any} */ (game).settings.settings.has("investigator.zeroRatedTests"))) {
+      const posted = () => gm.evaluate(() => /** @type {any} */ (game).messages.size);
+      const before = await posted();
+      await forbid(true);
+      try {
+        expect(await player.evaluate(async (id) => {
+          const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
+          return rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true });
+        }, ids.actors.green)).toBe(false);
+        await expect(dialog).toHaveCount(0);
+        expect(await posted()).toBe(before);
+      } finally {
+        await forbid(false);
+      }
+    }
+    // points lent for a spend the system refuses do not stay in the pool
+    expect(await player.evaluate(async (id) => {
+      const { lending } = await import(new URL("/modules/sots-extras/scripts/sheet/writes.mjs", location.href).href);
+      const item = /** @type {any} */ (game).actors.get(id).items.getName("Warfare");
+      const was = item.system.pool;
+      await lending(item, 2, () => Promise.resolve(false));
+      return item.system.pool - was;
+    }, ids.actors.able)).toBe(0);
+
     // the sheet's own damage button takes the loss too
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true }), ids.actors.green);
     const sheet = player.locator(".sots-hero:not(.sots-foe)");

@@ -20,11 +20,12 @@ void test("a world still on ours gets a newer version, and not the same one twic
 void test("a world at a released version only gets the equipment categories", () => {
   assert.equal(presetAction(4, PRESET_ID), "categories");
   assert.equal(presetAction(5, PRESET_ID), "categories");
+  assert.equal(presetAction(6, PRESET_ID), "categories");
 });
 
 void test("a changed preset has a new version, or worlds that exist never get the change", () => {
   const print = createHash("sha256").update(JSON.stringify(PRESET)).digest("hex").slice(0, 12);
-  assert.deepEqual([PRESET_VERSION, print], [6, "12b34ba541c3"], "raise PRESET_VERSION in scripts/gumshoe/preset.mjs, then write the new pair here");
+  assert.deepEqual([PRESET_VERSION, print], [7, "6b41847a6313"], "raise PRESET_VERSION in scripts/gumshoe/preset.mjs, then write the new pair here");
 });
 
 void test("other games' packs are the system's own, minus the generic ones", () => {

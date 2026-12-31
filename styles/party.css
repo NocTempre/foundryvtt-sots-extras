@@ -88,7 +88,8 @@
   padding-block: var(--sots-extras-space-3);
 }
 
-.sots-extras .sots-party-page td button {
+.sots-extras .sots-party-page td button,
+.sots-extras .sots-party-pips {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;

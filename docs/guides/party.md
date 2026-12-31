@@ -14,7 +14,7 @@ take their heroes from it.
    ![](shots/party-sheet.png)
 
 Every ability has a pip for each rank, with a dot in it once spent. A row nobody
-covers is shaded. Press a hero's name or their pips to open their sheets.
+covers is shaded. Press a hero's name to open their sheet, or their pips to roll or spend them.
 
 ## See where the heroes stand
 

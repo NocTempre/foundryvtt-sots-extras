@@ -5,7 +5,8 @@
  *
  * Every preset-controlled setting is named here, so applying the preset turns
  * off everything SotS does not use (Stability, Sanity, Bonds, Trauma, Network
- * contacts, cards, Dying Earth abilities, Fall of DELTA GREEN gunfire rules).
+ * contacts, cards, Dying Earth abilities, Fall of DELTA GREEN gunfire rules,
+ * and what 10.135 added for Trail of Cthulhu; an older system skips those).
  * Names are the ones the blank character sheet prints, or GUMSHOE SRD terms
  * (docs/IP.md); no value read off a page: Thresholds and Grit start at 0 until
  * imported or typed.
@@ -17,7 +18,7 @@ import { CATEGORIES } from "./categories.mjs";
 import { THEME_ID } from "./theme.mjs";
 
 export const PRESET_ID = "sotsExtrasPreset";
-export const PRESET_VERSION = 6;
+export const PRESET_VERSION = 7;
 
 /** @type {Record<string, unknown> & {schemaVersion: "v1", displayName: string}} */
 export const PRESET = {
@@ -84,6 +85,25 @@ export const PRESET = {
   useNetworkContacts: false,
   useCards: false,
   cardCategories: [],
+  // none of these is a rule of this game: its own are in the module (Surprise, the bands, Talents, Thresholds, Refresh tokens)
+  useExhaustion: false,
+  useHurtPenalties: false,
+  useSurprise: false,
+  useDarkness: false,
+  useMastery: false,
+  useConsciousnessTests: false,
+  useCalledShots: false,
+  useStayDown: false,
+  useEmptyGuns: false,
+  useTwoPistols: false,
+  useKillingFever: false,
+  npcsDieBelowZero: false,
+  hitThresholdAbility: "",
+  havenRefreshCount: 0,
+  usePillarsOfSanity: false,
+  useRevelationLosses: false,
+  useSourcesOfStability: false,
+  useSourceTests: false,
 };
 
 /** The system's compendia that are not another game's: they stay where the system puts them. */
@@ -98,7 +118,7 @@ export function otherGamePacks(packIds, systemId = "investigator") {
   return packIds.filter((id) => id.startsWith(`${systemId}.`) && !GENERIC_PACKS.includes(id.slice(systemId.length + 1)));
 }
 
-/** The first preset version that differs from today's only in its equipment categories. */
+/** The first preset version that differs from today's only in its equipment categories, and in naming rules that are off unless a GM turned them on. */
 const ONLY_CATEGORIES_SINCE = 4;
 
 /**

@@ -125,9 +125,14 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     await quiet();
     await gm.screenshot({ path: "aia-tmp/shots/party/small-screen.png" });
 
-    // the ability a cell shows opens from it
+    // a cell's pips open the module's own window to roll them, with nothing spent yet
     await row("Athletics").locator("button").first().click();
-    await expect.poll(() => gm.evaluate(([id]) => Boolean(/** @type {any} */ (game).actors.get(id).items.getName("Athletics").sheet.rendered), [ids[1]])).toBe(true);
+    const board = gm.locator(".sots-roll-dialog");
+    await expect(board).toContainText("Athletics");
+    expect(await gm.evaluate((id) => Boolean(/** @type {any} */ (game).actors.get(id).items.getName("Athletics").sheet.rendered), ids[1])).toBe(false);
+    expect(await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Athletics").system.pool, ids[1])).toBe(1);
+    await board.locator("[data-action=close]").first().click();
+    await expect(board).toHaveCount(0);
   } finally {
     await gm.setViewportSize({ width: 1600, height: 1000 });
     await gm.evaluate(async () => {

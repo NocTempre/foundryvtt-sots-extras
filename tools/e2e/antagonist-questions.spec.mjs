@@ -74,7 +74,7 @@ test("a secret question gives nothing away, and an answer is the GM's own words,
     const secret = await makeQuestion(gm, journal, "SECRET made-up traitor?", { who: "gm", critical: true, options: [{ name: "SECRET mate", uuid: "" }, { name: "SECRET cook", uuid: "" }], returns: [{ uuid: `Scene.${scenes[1]}`, beat: "" }, { uuid: clue, beat: "" }] });
     const did = await makeQuestion(gm, journal, "SECRET what did the made-up heroes burn?", { who: "heroes", critical: true, asked: `Scene.${scenes[1]}` });
     const opening = gm.locator("#sots-extras-dashboard .sots-screen-opening");
-    await expect(opening.locator(".sots-question-left"), "what the heroes will do is not due yet").toContainText("1 critical question still blank");
+    await expect(opening.locator(".sots-question-left"), "what the heroes will do is not due yet").toContainText("1 core question still blank");
     await expect(opening.locator(".sots-question-left")).toContainText("Only you");
     await expect(opening).toContainText("Nothing for the table to answer yet. Turn on the pen");
     const theirs = player.locator("#sots-extras-dashboard .sots-screen-opening");
@@ -108,7 +108,7 @@ test("a secret question gives nothing away, and an answer is the GM's own words,
     for (const page of [gm, player]) await rail(page, "board");
     await expect(player.locator(".sots-board-card", { hasText: "Made-up clue 0." })).toBeVisible();
     await expect(player.locator("body")).not.toContainText("SECRET");
-    await expect(player.locator("body")).not.toContainText("critical question");
+    await expect(player.locator("body")).not.toContainText("core question");
 
     // one press on its name opens the window that changes it
     await needed.locator("[data-action=question]").click();

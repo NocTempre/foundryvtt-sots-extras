@@ -802,7 +802,14 @@
         "good": "Good news: a die that makes it, a found clue, a raised number",
         "link": "Links to a page of the book",
         "sanctum": "The party's sanctum",
-        "bar": "Windows about nothing else in this list"
+        "bar": "Windows about nothing else in this list",
+        "core": "A core clue, and all the adventure needs",
+        "reward": "What an adventure gives",
+        "clue": "A clue, in the headings’ colour",
+        "askGm": "An open question the GM answers, in the headings’ colour",
+        "askTable": "An open question the table answers, in the headings’ colour",
+        "askHeroes": "An open question about what the heroes did, in the headings’ colour",
+        "critical": "A core question, in the core clue’s colour"
       },
       "BookSays": "Changed. The book: {value}.",
       "TableChanged": "Changed from the book.",

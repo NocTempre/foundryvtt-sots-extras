@@ -34,6 +34,8 @@
   --sots-extras-c-good: #526e57;
   --sots-extras-c-link: #144356;
   --sots-extras-c-bar: #2c3536;
+  --sots-extras-c-core: #c2440a;
+  --sots-extras-c-reward: #192553;
 
   /* the same on a pip, a coin or a track, which keep their colour in a style that leaves it on those alone */
   --sots-extras-pip-health: var(--sots-extras-c-health);
@@ -61,6 +63,8 @@
   --sots-extras-pip-hero: var(--sots-extras-c-hero);
   --sots-extras-pip-turn: var(--sots-extras-c-turn);
   --sots-extras-pip-good: var(--sots-extras-c-good);
+  --sots-extras-pip-core: var(--sots-extras-c-core);
+  --sots-extras-pip-reward: var(--sots-extras-c-reward);
 
   /* Paper, and the words on it */
   --sots-extras-c-paper: #ede6da; /* sheets and boards */
@@ -209,6 +213,21 @@
   --sots-extras-shape-banner: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%, 0.5rem 50%);
   --sots-extras-shape-cross: polygon(20% 0, 50% 30%, 80% 0, 100% 20%, 70% 50%, 100% 80%, 80% 100%, 50% 70%, 20% 100%, 0 80%, 30% 50%, 0 20%);
   --sots-extras-shape-frame: 3px double;
+  --sots-extras-shape-clue-bend: 0.75rem; /* a clue's card on the Adventure board, then a question's and a reward's */
+  --sots-extras-shape-clue-inner: 0;
+  --sots-extras-shape-clue-foot: 2px;
+  --sots-extras-shape-clue-gap: dashed;
+  --sots-extras-shape-clue-wide: 1;
+  --sots-extras-shape-question-bend: 0;
+  --sots-extras-shape-question-inner: 1px;
+  --sots-extras-shape-question-foot: 2px;
+  --sots-extras-shape-question-gap: solid;
+  --sots-extras-shape-question-wide: 0;
+  --sots-extras-shape-reward-bend: 0;
+  --sots-extras-shape-reward-inner: 0;
+  --sots-extras-shape-reward-foot: 0.5rem;
+  --sots-extras-shape-reward-gap: dashed;
+  --sots-extras-shape-reward-wide: 1;
   --sots-extras-shape-scheme: light; /* which of the browser's own fields and scroll bars go with the page */
 
   /* A window's frame: how much of its subject's colour it takes, whether its title is in the letters of the text (empty) or not (initial), and its corner */

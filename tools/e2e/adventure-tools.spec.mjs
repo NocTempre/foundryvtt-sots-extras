@@ -104,6 +104,23 @@ test("an adventure gives its own rewards, and lends points for one use", { tag: 
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true, position: { left: 20, top: 20, width: 900, height: 900 } }), ids[0]);
     const sheet = gm.locator(".sots-hero");
     await expect(sheet.locator(".sots-good")).toHaveText("Good for: wards at the mill.");
+    // a sheet being opened as the list changes shows the change
+    await gm.evaluate(async (id) => {
+      const g = /** @type {any} */ (game);
+      const party = g.actors.find((/** @type {any} */ a) => a.type === "party" && a.getFlag("sots-extras", "temporary")?.length);
+      const [hero, list] = [g.actors.get(id), party.getFlag("sots-extras", "temporary")];
+      const says = (/** @type {string} */ good) => party.setFlag("sots-extras", "temporary", list.map((/** @type {any} */ e) => ({ ...e, good })));
+      await hero.sheet.close({ animate: false });
+      const drawn = hero.sheet.render({ force: true });
+      await says("the made-up weir");
+      await drawn;
+    }, ids[0]);
+    await expect(sheet.locator(".sots-good")).toHaveText("Good for: the made-up weir.");
+    await gm.evaluate(async () => {
+      const party = /** @type {any} */ (game).actors.find((/** @type {any} */ a) => a.type === "party" && a.getFlag("sots-extras", "temporary")?.length);
+      await party.setFlag("sots-extras", "temporary", party.getFlag("sots-extras", "temporary").map((/** @type {any} */ e) => ({ ...e, good: "wards at the mill" })));
+    });
+    await expect(sheet.locator(".sots-good")).toHaveText("Good for: wards at the mill.");
     await sheet.locator(".sots-good").scrollIntoViewIfNeeded();
     await sheet.screenshot({ path: `${SHOTS}/lent-hero.png` });
     await gm.evaluate(async (id) => {

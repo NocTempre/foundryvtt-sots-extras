@@ -1,5 +1,5 @@
 /**
- * The players' clue board, on a small adventure made up here, from both
+ * The players' Adventure board, on a small adventure made up here, from both
  * seats: what is found shows by scene, nothing unfound reaches the player's
  * seat in any form, and the players tie, note and cut threads and write cards
  * of their own. The GM's two switches put found clues on it and draw the

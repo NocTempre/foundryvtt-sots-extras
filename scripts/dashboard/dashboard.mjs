@@ -12,7 +12,7 @@
  * Seats read different things. The GM's seat reads the adventure journal and
  * the table's progress, and keeps the stage: a world setting holding only what
  * the GM put in front of the table. A player's seat reads that, the shared
- * clue board, the heroes and the tokens players can see, never the
+ * Adventure board, the heroes and the tokens players can see, never the
  * adventure journal.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
@@ -21,7 +21,7 @@ import { allegianceName } from "../adventure/allegiances.mjs";
 import { coreOwed, freeLeads, halves, lookWith } from "./clue-state.mjs";
 import { recordFor, stateOf as clueState, withFacts, withFound, withLeads, withoutFound, writtenLeads } from "./clue-flow.mjs";
 import { crossOver, haunt, lookOf } from "./spirit.mjs";
-import { ask, boardNow, boardView, flip, mayErase, registerBoard } from "./board.mjs";
+import { ask, boardNow, boardView, flip, giveRewards, mayErase, registerBoard, turnPromise } from "./board.mjs";
 import { clueBy, openClue } from "../adventure/clue.mjs";
 import { allKept, copiesOf, findersOf, openly } from "../adventure/copies.mjs";
 import { threadEnds, threadKey } from "./board-math.mjs";
@@ -80,7 +80,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const s = words("Screen");
 
-/** What the middle shows: the stage, unless told the map or the clue board. */
+/** What the middle shows: the stage, unless told the map or the Adventure board. */
 const modeOf = (/** @type {string|null|undefined} */ mode) => (mode === "map" || mode === "board" ? mode : "stage");
 
 /** Fits the screen to its room once Foundry's sidebar and list of scenes stand still: a busy machine slides them for longer than it says. */
@@ -233,6 +233,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       question: openQuestion,
       questions: DashboardApp.#onQuestions,
       boardAsk: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void showQuestion(questionAt(target)); },
+      boardGive: () => { void giveRewards(); },
+      boardPromise: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void turnPromise(String(target.closest("[data-entry]")?.getAttribute("data-entry"))); },
       boardPin: DashboardApp.#onBoardPin,
       boardThread: DashboardApp.#onBoardThread,
       boardCut: DashboardApp.#onBoardCut,
@@ -331,7 +333,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * Switches what this seat looks at. Stage, Map and Clue board are the table's when the GM picks them, a player's only their own; the canvas is each seat's own.
+   * Switches what this seat looks at. Stage, Map and Adventure board are the table's when the GM picks them, a player's only their own; the canvas is each seat's own.
    * @param {string} view
    */
   async setView(view) {
@@ -350,7 +352,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** Whether the screen is stepped aside so the canvas is played on. */
   #board = !onScreen(/** @type {any} */ (globalThis).canvas?.scene) && Boolean(/** @type {any} */ (globalThis).canvas?.scene);
 
-  /** The card on the clue board whose pin this seat picked first, and the thread it picked, or "". */
+  /** The card on the Adventure board whose pin this seat picked first, and the thread it picked, or "". */
   #tie = "";
   #thread = "";
 
@@ -636,10 +638,10 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     table?.addEventListener("change", () => {
       void ask({ do: "table", text: table.value });
     });
-    // the clue board made smaller, by the window or what stands under it, keeps in sight what the keyboard is on
+    // the Adventure board made smaller, by the window or what stands under it, keeps in sight what the keyboard is on
     const wall = part.querySelector(".sots-board-wall");
     if (wall) new ResizeObserver(() => wall.querySelector(":focus")?.scrollIntoView({ block: "nearest", inline: "nearest" })).observe(wall);
-    // the clue board: a card the players wrote, and the note on a thread
+    // the Adventure board: a card the players wrote, and the note on a thread
     for (const card of /** @type {NodeListOf<HTMLTextAreaElement>} */ (part.querySelectorAll("textarea[name=card]"))) {
       card.addEventListener("change", () => {
         void ask({ do: "edit", id: String(card.closest("[data-entry]")?.getAttribute("data-entry")), text: card.value });

@@ -4,14 +4,14 @@
 {{#*inline "icon"}}<button type="button" class="sots-style-icon" id="sots-style-{{key}}-icon" data-action="icon" data-icon="{{key}}" data-tooltip aria-label="{{localize 'SOTS-EXTRAS.Style.PickIcon' name=name}}">{{#if icon}}{{{icon}}}{{else}}<span class="sots-style-noicon"></span>{{/if}}</button>{{/inline}}
 {{#*inline "row"}}
 <div class="sots-style-row {{#unless icons}}is-plain{{/unless}} {{#if changed}}is-changed{{/if}}" data-row="{{key}}" style="--sots-extras-dot: {{value}}">
-  {{> color}}{{#if icons}}{{> icon}}{{/if}}
+  {{#if alone}}<span></span>{{else}}{{> color}}{{/if}}{{#if icons}}{{> icon}}{{/if}}
   <span>{{name}}{{#if warning}} <i class="fa-solid fa-triangle-exclamation" data-tooltip aria-label="{{warning}}"></i>{{/if}}</span>
-  {{> code}}{{> restore}}
+  {{#if alone}}<span></span>{{else}}{{> code}}{{/if}}{{> restore}}
 </div>
 {{/inline}}
 {{#*inline "line"}}
 <div class="sots-style-line {{#if changed}}is-changed{{/if}}" data-row="{{key}}">
-  <span>{{name}}</span>
+  <span>{{name}}{{#if warning}} <i class="fa-solid fa-triangle-exclamation" data-tooltip aria-label="{{warning}}"></i>{{/if}}</span>
   {{#if options}}
   <div class="sots-style-switch" role="group" aria-label="{{name}}">{{#each options}}<button type="button" id="sots-style-{{../key}}-{{id}}" data-action="shape" data-shape="{{../key}}" data-value="{{id}}" aria-pressed="{{on}}">{{label}}</button>{{/each}}</div>
   {{else}}
@@ -40,6 +40,11 @@
     {{/each}}
   </div>
   {{> sides ../marks}}
+  {{else if (eq id "board")}}
+  {{#with ../board}}
+  <fieldset><legend>{{marks.title}}</legend>{{#each marks.rows}}{{> row}}{{/each}}</fieldset>
+  <fieldset><legend>{{frames.title}}</legend>{{#each frames.rows}}{{> line}}{{/each}}</fieldset>
+  {{/with}}
   {{else if (eq id "paper")}}
   {{> sides ../pages}}
   {{else if (eq id "pictures")}}

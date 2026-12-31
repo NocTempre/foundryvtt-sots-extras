@@ -1,5 +1,5 @@
 /**
- * Paths for the threads of a clue board: square-cornered, round the cards and
+ * Paths for the threads of a Adventure board: square-cornered, round the cards and
  * round each other. Two threads share no stretch; where no way round is left
  * they cross once, square on, and the level one takes a bump over the other.
  * Pure, so every seat and the unit tests draw the same.

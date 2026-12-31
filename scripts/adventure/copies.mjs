@@ -2,7 +2,7 @@
  * The clues heroes hold, and who may know of them. Each hero who found a clue
  * has a copy of the world's Clue, which names its original in a flag. A copy
  * may be kept back: then its hero's players and the GM alone see it, on the
- * clue board and on the sheet, until one of them shows it. One copy shown is
+ * Adventure board and on the sheet, until one of them shows it. One copy shown is
  * the clue shown. A clue for some of the heroes is kept back unless a flag or
  * the clue itself says otherwise.
  *

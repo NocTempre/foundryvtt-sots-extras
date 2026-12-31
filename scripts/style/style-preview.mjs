@@ -7,6 +7,7 @@ import { pointsRow } from "../sheet/board-parts.mjs";
 import { iconHtml } from "../sheet/icons.mjs";
 import { pipsHtml } from "../sheet/pips.mjs";
 import { faceVars } from "../fonts.mjs";
+import { wornBy } from "../rules/table-store.mjs";
 import { esc, words } from "../text.mjs";
 import { faceFor, frameVars, markVars, styleVars, wholeStyle } from "./style-math.mjs";
 
@@ -74,6 +75,17 @@ const bar = (/** @type {string} */ title, { who = "", icon = "" } = {}) => `<div
 
 /** A face on the scene screen: a letter in a ring. */
 const face = (/** @type {string} */ name, /** @type {"hero"|"foe"} */ side, turn = false) => `<span class="sots-style-face ${turn ? "is-turn" : ""}" data-side="${side}">${esc(name.slice(0, 1))}</span>`;
+
+/**
+ * The Adventure board's cards in the draft's frames, colours and icons: one the table has, and three it does not have yet.
+ * @param {Draft} draft
+ */
+export function previewBoard(draft) {
+  const row = words("Style.Row");
+  const mark = (/** @type {string} */ key) => `<span class="sots-mark">${iconHtml(draft[`icon-${key}`], draft[key] || draft[wornBy(key)], wholeStyle(draft))}</span>`;
+  const card = (/** @type {string} */ cls, /** @type {string} */ name, /** @type {string[]} */ ...marks) => `<article class="sots-board-card ${cls}">${marks.map(mark).join("")}<p>${esc(row(name))}</p></article>`;
+  return `<div class="sots-extras sots-dashboard sots-style-board" style="${lettered(draft, "clues")}">${card("is-clue", "clue", "clue")}${card("is-lead is-needed", "core", "clue", "core")}${card("is-question is-blank is-needed", "critical", "askGm", "critical")}${card("is-reward is-blank", "reward", "reward")}</div>`;
+}
 
 /**
  * The preview's markup.

@@ -150,7 +150,7 @@ void test("the plain style's colours can be read and stand clear of those that m
 });
 
 const icons = [
-  ...[...read("scripts/rules/table-store.mjs").matchAll(/^ {2}\["(?<name>\w+)", "#\w+"(?:, "(?<icon>[^"]*)")?/gmu)].map(({ groups: row }) => ({ name: String(row?.name), icon: row?.icon ?? "" })).filter(({ name }) => !SHADE.test(`c-${name}`)),
+  ...[...read("scripts/rules/table-store.mjs").matchAll(/^ {2}\["(?<name>\w+)", "(?:#\w+)?"(?:, "(?<icon>[^"]*)")?/gmu)].map(({ groups: row }) => ({ name: String(row?.name), icon: row?.icon ?? "" })).filter(({ name }) => !SHADE.test(`c-${name}`)),
   ...groupRows().map(({ key, icon }) => ({ name: key, icon })),
 ];
 

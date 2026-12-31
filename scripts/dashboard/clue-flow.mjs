@@ -218,19 +218,22 @@ export function playersView(sections, found, led, show) {
  * @param {S[]} scenes
  * @param {Found} found
  * @param {Led} led
- * @param {{from: (clue: Clue, title: string, scene: S) => string, who: (id: string, clue: Clue) => string}} say
- * @returns {{cards: import("./board-math.mjs").Card[], links: [string, string][]}}
+ * @param {{core: boolean, from: (clue: Clue, title: string, scene: S) => string, who: (id: string, clue: Clue) => string}} say core: whether the players may know a core clue, where the clue itself says nothing
+ * @returns {{cards: import("./board-math.mjs").Card[], links: [string, string][], cores: string[]}} cores: the cards with a core clue behind them, for the GM's eyes
  */
-export function boardOf(scenes, found, led, { from, who }) {
+export function boardOf(scenes, found, led, { core, from, who }) {
   /** @type {Map<string, string>} each clue's card */
   const on = new Map();
+  /** @type {string[]} */
+  const cores = [];
   const cards = scenes.flatMap((x) => playersLines(x.sections, found, led, (c, title) => from(c, title, x)).map(({ text, known, clues }) => {
     const id = clues[0].id;
     // a lead that stands for several says nothing of which is linked
     if (known || clues.length === 1) on.set(id, id);
     const by = found[id]?.by;
-    return { id, scene: x.n, text, by: by ? who(by, clues[0]) : "", known };
+    if (clues.some((c) => c.core)) cores.push(id);
+    return { id, scene: x.n, text, by: by ? who(by, clues[0]) : "", known, ...(clues.some((c) => c.core && (c.showCore ?? core)) ? { core: true } : {}) };
   }));
   const links = scenes.flatMap((x) => x.sections.flatMap((y) => y.clues)).filter((c) => on.has(c.id)).flatMap((c) => openers(c).filter((id) => on.has(id)).map((id) => /** @type {[string, string]} */ ([id, c.id])));
-  return { cards, links };
+  return { cards, links, cores };
 }

@@ -60,7 +60,7 @@
   grid-column: 1 / -1;
 }
 
-.sots-extras.sots-grants .sots-grant-says {
+.sots-extras.sots-grants :is(.sots-grant-says, .sots-grant-had) {
   grid-column: 1 / 4;
 }
 
@@ -154,6 +154,6 @@
   flex: 1;
 }
 
-.sots-extras.sots-grants .sots-grant-list:has([data-reward]) .sots-grant-says {
+.sots-extras.sots-grants .sots-grant-list:has([data-reward]) :is(.sots-grant-says, .sots-grant-had) {
   grid-column: 2 / -2;
 }

@@ -59,10 +59,31 @@ export function iconHtml(icon, color, style) {
   return `<span class="sots-extras-icon ${disc ? "is-disc" : ""}" style="${disc}--sots-extras-icon: url('${esc(url)}')" aria-hidden="true"></span>`;
 }
 
-/** The sheet's helper: {{sotsIcon palette="health"}} or {{sotsIcon group="Social"}}; with bare=true, no disc. */
+/** What stands in for a mark's icon while the icons' module is off, so what it says is still there. */
+const PLAIN = /** @type {Record<string, string>} */ ({ clue: "fa-shoe-prints", core: "fa-diamond", critical: "fa-diamond", reward: "fa-gift", askGm: "fa-feather", askTable: "fa-users", askHeroes: "fa-person-running" });
+
+/**
+ * What a clue, an open question or a reward is, as an icon that says so; one switched off is a dashed ring.
+ * @param {string} key its row in the palette
+ * @param {string} label
+ * @param {boolean} [off]
+ */
+export function markHtml(key, label, off = false) {
+  const said = label ? `role="img" aria-label="${esc(label)}" data-tooltip` : 'aria-hidden="true"';
+  const src = iconSrc(paletteIcon(key));
+  const style = src ? `${discStyle(paletteColor(key))}--sots-extras-icon: url('${esc(new URL(src, document.baseURI).href)}')` : `color: ${paletteColor(key)}`;
+  return `<span class="sots-mark ${src ? "sots-extras-icon is-disc" : `fa-solid ${PLAIN[key] ?? "fa-circle"}`} ${off ? "is-off" : ""}" data-mark="${esc(key)}" style="${style}" ${said}></span>`;
+}
+
+/** The sheet's helper: {{sotsIcon palette="health"}} or {{sotsIcon group="Social"}}; with bare=true, no disc. And {{sotsMark "core" label="..." off=true}} (markHtml). */
 export function registerIcons() {
   Hooks.once("ready", wearIcons);
-  Hooks.on(/** @type {any} */ (STYLE_HOOK), wearIcons);
+  Hooks.on(/** @type {any} */ (STYLE_HOOK), () => {
+    wearIcons();
+    // a mark is drawn with its colour: a window that shows one is drawn again, but not a dialog, which would lose its answers
+    for (const app of foundry.applications.instances.values()) if (!(app instanceof foundry.applications.api.DialogV2) && app.element.querySelector("[data-mark]")) void app.render();
+  });
+  hbs().registerHelper("sotsMark", (/** @type {string} */ key, /** @type {any} */ options) => new (hbs().SafeString)(markHtml(key, String(options?.hash?.label ?? ""), Boolean(options?.hash?.off))));
   hbs().registerHelper("sotsIcon", (/** @type {any} */ options) => {
     const { palette, group, bare } = options?.hash ?? {};
     const row = palette ? { icon: paletteIcon(String(palette)), color: paletteColor(String(palette)) } : groupRowsNow().find((r) => r.name === group);

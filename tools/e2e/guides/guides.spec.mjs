@@ -85,7 +85,12 @@ test("style window: change the look", async ({ gm }) => {
 test("style window: wear another style", async ({ gm }) => {
   await walkGuide(gm, "style-window", "wear-another-style");
   await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "style"))).toEqual({ used: "foundry" });
-  await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "style", {}));
+  // and the style of one's own the step before made goes with the walk
+  await gm.evaluate(async () => {
+    const g = /** @type {any} */ (game);
+    await g.settings.set("sots-extras", "style", {});
+    for (const x of g.tables.filter((/** @type {any} */ t) => t.getFlag("sots-extras", "table") === "style" && t.name.startsWith("Swords of the Serpentine, changed"))) await x.delete();
+  });
 });
 
 test("hero sheets: link the actors of one person", { tag: ["@core.217.2"] }, async ({ gm }) => {

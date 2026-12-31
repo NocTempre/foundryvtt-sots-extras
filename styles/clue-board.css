@@ -1,4 +1,4 @@
-/* The players' clue board, in the middle of the scene screen */
+/* The Adventure board,  in the middle of the scene screen */
 .sots-extras.sots-dashboard .sots-board {
   /* its own choice of font, apart from the screen around it */
   font-family: var(--sots-extras-serif);
@@ -123,16 +123,71 @@
   padding: var(--sots-extras-space-14) var(--sots-extras-space-10) var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
   border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-paper-deep);
+}
+
+/* what is no player's own card has the frame of its kind, as the Style window has it: a dashed line is what the table does not have yet, and the colour says whether the adventure needs it */
+.sots-extras.sots-dashboard .sots-board-card:not(.is-note) {
+  --sots-extras-card-line: var(--sots-extras-ink);
+  --sots-extras-card-bend: var(--sots-extras-shape-clue-bend);
+  --sots-extras-card-inner: var(--sots-extras-shape-clue-inner);
+  --sots-extras-card-foot: var(--sots-extras-shape-clue-foot);
+  --sots-extras-card-gap: var(--sots-extras-shape-clue-gap);
+  --sots-extras-card-wide: var(--sots-extras-shape-clue-wide);
+
+  /* the dark strip under it reaches a single line, and stays inside a second one */
+  --sots-extras-strip-side: calc(-1 * var(--sots-extras-space-6) - 0.5rem * var(--sots-extras-card-wide));
+  --sots-extras-strip-under: calc(-0.125rem - 0.5rem * var(--sots-extras-card-wide));
+  --sots-extras-strip-bend: calc((var(--sots-extras-card-bend) - 2px) * var(--sots-extras-card-wide));
+
+  padding: var(--sots-extras-space-18) var(--sots-extras-space-14) var(--sots-extras-space-10);
+  border: 2px solid var(--sots-extras-card-line);
+  border-bottom-width: var(--sots-extras-card-foot);
+  border-radius: var(--sots-extras-card-bend);
+  outline: var(--sots-extras-card-inner) solid var(--sots-extras-card-line);
+  outline-offset: -0.4375rem;
   background: var(--sots-extras-c-field);
 }
 
-.sots-extras.sots-dashboard .sots-board-card.is-lead {
-  border: var(--sots-extras-size-line-thin) dashed var(--sots-extras-muted);
+.sots-extras.sots-dashboard .sots-board-card.is-question {
+  --sots-extras-card-bend: var(--sots-extras-shape-question-bend);
+  --sots-extras-card-inner: var(--sots-extras-shape-question-inner);
+  --sots-extras-card-foot: var(--sots-extras-shape-question-foot);
+  --sots-extras-card-gap: var(--sots-extras-shape-question-gap);
+  --sots-extras-card-wide: var(--sots-extras-shape-question-wide);
+}
+
+.sots-extras.sots-dashboard .sots-board-card.is-reward {
+  --sots-extras-card-line: var(--sots-extras-c-reward);
+  --sots-extras-card-bend: var(--sots-extras-shape-reward-bend);
+  --sots-extras-card-inner: var(--sots-extras-shape-reward-inner);
+  --sots-extras-card-foot: var(--sots-extras-shape-reward-foot);
+  --sots-extras-card-gap: var(--sots-extras-shape-reward-gap);
+  --sots-extras-card-wide: var(--sots-extras-shape-reward-wide);
+}
+
+.sots-extras.sots-dashboard .sots-board-card.is-needed {
+  --sots-extras-card-line: var(--sots-extras-c-core);
+}
+
+.sots-extras.sots-dashboard .sots-board-card:is(.is-lead, .is-blank) {
+  border-style: var(--sots-extras-card-gap);
+  outline-style: dashed;
   background: var(--sots-extras-paper);
 }
 
-.sots-extras.sots-dashboard .sots-board-card.is-note {
-  background: var(--sots-extras-paper-deep);
+.sots-extras.sots-dashboard .sots-board-card > .sots-mark {
+  --sots-extras-disc-size: 1.875rem;
+
+  position: absolute;
+  top: -0.9375rem;
+  left: -0.8125rem;
+  margin: 0;
+}
+
+.sots-extras.sots-dashboard .sots-board-card > .sots-mark ~ .sots-mark {
+  right: -0.8125rem;
+  left: auto;
 }
 
 .sots-extras.sots-dashboard .sots-board-card p,
@@ -175,8 +230,9 @@
   flex-direction: column;
   align-items: stretch;
   gap: var(--sots-extras-space-4);
-  margin: var(--sots-extras-space-4) calc(-1 * var(--sots-extras-space-10)) calc(-1 * var(--sots-extras-space-6));
+  margin: var(--sots-extras-space-4) var(--sots-extras-strip-side) var(--sots-extras-strip-under);
   padding: var(--sots-extras-space-4) var(--sots-extras-space-10) var(--sots-extras-space-6);
+  border-radius: 0 0 var(--sots-extras-strip-bend) var(--sots-extras-strip-bend);
   background: var(--sots-extras-night);
   color: var(--sots-extras-on-night);
 }

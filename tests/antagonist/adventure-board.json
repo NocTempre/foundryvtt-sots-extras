@@ -1,0 +1,151 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "A player can work out which clue or question is core, or that a hidden reward exists, from a trace the board leaves although the orange mark is gone.",
+    "state": "holds",
+    "tried": "tools/e2e/board-cards.spec.mjs: a player's core clue has no second mark and no orange frame, and the board's setting never says core. tools/e2e/antagonist-board.spec.mjs: the column of a scene that holds only a secret reward is gone."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "The same reward is given twice, by a double click, by two GMs, or after a reload halfway.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-board.spec.mjs",
+    "failed": "The reward given before stood ticked in the giving window, and one more press gave it again. It is unticked now and says who had it. Two GMs pressing in the same second would still give it twice, each on a card with its Undo."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "A given reward is undone, but the board and the heroes disagree afterwards.",
+    "state": "holds",
+    "tried": "tools/e2e/board-cards.spec.mjs: Undo on the card takes the reward back and the board says not given, on both seats."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A reward given to only part of the party looks as finished as one given to everybody.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-board.spec.mjs",
+    "failed": "The window ticked both heroes for the second giving, and the card would then have named the second alone. It picks those who have not had it now, and the card names both."
+  },
+  {
+    "n": 5,
+    "kind": "misread",
+    "case": "The drawer says the table can move on while another core clue in the same scene is still not found.",
+    "state": "declined",
+    "reason": "It is the drawer's message as it was, about the scene and not the clue: one core clue found is enough for the table to go on. Nothing of this work changed it."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "The Style window lets two kinds of card end up with the same frame, so a frame no longer means one thing.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-board.spec.mjs",
+    "failed": "No warning came for a frame two kinds share."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "The core or reward colour can be set to one that clashes with another meaning or that cannot be read on the card.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-board.spec.mjs",
+    "failed": "A core colour as pale as the paper was not warned of."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Two kinds can be given the same icon in the Style window, which removes the only thing that separates a core clue from a core question or the three ways a question is answered.",
+    "state": "holds",
+    "tried": "The Style window names the other one that has the icon, as for every meaning (tools/e2e/style.spec.mjs); like every warning there it never stops the GM."
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "A changed colour, icon or frame does not reach every place that draws it, or not until a reload.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-board.spec.mjs",
+    "failed": "After another style was saved the discs on the open board kept their old colour."
+  },
+  {
+    "n": 10,
+    "kind": "misread",
+    "case": "On the Adventure board tab the GM changes a frame or colour and sees nothing change, because the preview shows a hero sheet, a roll and a turn row but no board card.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-board.spec.mjs",
+    "failed": "The preview had no card of the board: 0 of 4."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "Show everyone on a core GM question reveals more than the GM meant: the answer typed in advance, the suggestions or the book reference.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-questions.spec.mjs: the button's hint says the players read the question and its answer, and the suggestions stay with the GM."
+  },
+  {
+    "n": 12,
+    "kind": "misread",
+    "case": "The control for who sees a card has three forms, and the state and the button are hard to tell apart.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-board.spec.mjs",
+    "failed": "The eye on a reward the players see was crossed out, and its hint said only Hide from the players."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "The kept-clue bar cuts off the finder's name and the rest of its sentence, so the GM cannot read who has the clue.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept.spec.mjs: the hint has the whole line; the clue's words and the button stay clear of it."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "The finder and the GM act on a kept clue at once, or the finder is renamed or deleted, and the clue is stuck or shown to the wrong people.",
+    "state": "holds",
+    "tried": "tools/e2e/clue-kept-cases.spec.mjs: a kept clue is shown once. Whose it is is read from the heroes' own copies each time, so a new name or owner counts at once."
+  },
+  {
+    "n": 15,
+    "kind": "misread",
+    "case": "The board tells people to click a pin to tie cards, but some cards have no pin and nothing says why.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-board.spec.mjs",
+    "failed": "The Only you of a secret question had no hint; it says now that the card can be tied once it is shown. A reward has no pin at all: threads tie what the table knows."
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "A reward made by hand cannot reach the board, or an unusual one breaks its card.",
+    "state": "declined",
+    "reason": "A reward is written by hand in the giving window, with Keep, from the kinds the heroes can be given; its number cannot be under 1 there and give anything. One with only words is a journal's text, not something to give."
+  },
+  {
+    "n": 17,
+    "kind": "misread",
+    "case": "The unit on a reward is not steady, so the GM cannot tell a share from a total.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-board.spec.mjs",
+    "failed": "Advancement points: 2 did not say each."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "Changing who answers, or unticking Core, on a question that is already answered and shown leaves the board, the threads or the answer in the old state.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-board.spec.mjs: who answers, core and the answer are changed while both boards are open."
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "With a full adventure the board cannot be worked at 1366 by 768: the cards under the first row and the columns past the fourth are hard to reach.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-questions.spec.mjs plays a crowd of questions at 1366 by 768; the wall scrolls both ways and keeps its place."
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "A scene that is renamed, moved or deleted leaves its clues, questions and rewards in a wrong column or loses them.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-board.spec.mjs: a scene renamed and one deleted, on both seats."
+  }
+]

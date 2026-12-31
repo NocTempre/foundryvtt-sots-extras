@@ -8,7 +8,7 @@
     <tbody>
     {{#each rows}}
     <tr data-item="{{uuid}}" data-clue="{{id}}" class="{{#if gaps.length}}has-gaps{{/if}}">
-      <td><button type="button" class="sots-manage-core" data-action="core" aria-pressed="{{core}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Manage.CoreHint"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Manage.CoreHint"}}"><i class="{{#if core}}fa-solid{{else}}fa-regular{{/if}} fa-diamond"></i></button></td>
+      <td><button type="button" class="sots-manage-core" data-action="core" aria-pressed="{{core}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Manage.CoreHint"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Manage.CoreHint"}}">{{sotsMark "core" off=(not core)}}</button></td>
       <td class="{{#if open.title}}is-editing{{/if}}" data-open="title">
         {{#if open.title}}
         <label><span>{{localize "SOTS-EXTRAS.Clue.Name"}}</span><input type="text" id="{{at}}-name" name="name" value="{{editing.name}}"></label>

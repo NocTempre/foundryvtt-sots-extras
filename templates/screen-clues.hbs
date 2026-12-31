@@ -10,7 +10,7 @@
         {{#each states}}<button type="button" id="{{../at}}-{{key}}" data-action="state" data-state="{{key}}" aria-pressed="{{on}}" aria-label="{{label}}" data-tooltip="{{label}}" {{#if off}}disabled{{/if}}><i class="{{icon}}"></i></button>{{/each}}
       </div>
       <div class="sots-clue-row">
-        <button type="button" class="sots-clue-name" id="{{at}}-name" data-action="clueRead" aria-expanded="{{reading}}">{{name}}{{#if core}} <i class="fa-solid fa-diamond" role="img" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Core"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Core"}}"></i>{{/if}}</button>
+        <button type="button" class="sots-clue-name" id="{{at}}-name" data-action="clueRead" aria-expanded="{{reading}}">{{sotsMark "clue"}} {{#if core}}{{sotsMark "core" label=(localize "SOTS-EXTRAS.Dashboard.Core")}} {{/if}}{{name}}</button>
         <span class="sots-clue-sub">{{sub}}{{#if note}} <em>({{note}})</em>{{/if}}{{> sotsClueAble able=able}}</span>
         {{#each told}}<span class="sots-clue-told">{{name}} <b>{{#if answered}}{{answer}}{{else}}{{localize "SOTS-EXTRAS.Question.Blank"}}{{/if}}</b></span>{{/each}}
         {{#if reading}}

@@ -55,3 +55,23 @@
   width: 6.5rem;
   white-space: nowrap;
 }
+
+/* what a clue, an open question or a reward is (`markHtml` in scripts/sheet/icons.mjs), as tall as the line it stands in */
+.sots-extras .sots-mark {
+  --sots-extras-disc-size: 1.375rem;
+}
+
+/* one switched off is the ring alone */
+.sots-extras .sots-mark.is-disc.is-off {
+  border-style: dashed;
+  border-color: var(--sots-extras-c-quiet);
+  background: none;
+}
+
+.sots-extras .sots-mark.is-disc.is-off::before {
+  background: var(--sots-extras-c-quiet);
+}
+
+.sots-extras .sots-mark:not(.is-disc).is-off {
+  opacity: var(--sots-extras-shape-off);
+}

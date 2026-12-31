@@ -1,6 +1,6 @@
 /**
  * The clue guide walked as written, on a small adventure made up here: the
- * GM's seat sets clues up follows them, and a player's finds one and ties the clue board.
+ * GM's seat sets clues up follows them, and a player's finds one and ties the Adventure board.
  */
 import { makeAdventure, makeQuestion } from "../made.mjs";
 import { expect, test as base, tidy, walkGuide } from "./page.mjs";
@@ -74,7 +74,7 @@ const progress = (/** @type {Page} */ page) => page.evaluate(() => {
 /** An example clue's own data, by its name. */
 const clue = (/** @type {Page} */ page, /** @type {string} */ name) => page.evaluate((t) => /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.name === t)?.system.toObject(), name);
 
-/** The example adventure's clue board. */
+/** The example adventure's Adventure board. */
 const board = (/** @type {Page} */ page) => page.evaluate(() => {
   const x = /** @type {any} */ (game).settings.get("sots-extras", "board");
   return x.boards?.[x.run] ?? {};
@@ -164,8 +164,8 @@ test("clues: look for clues as a player", async ({ gm, player }) => {
   await expect.poll(() => progress(gm)).toHaveProperty("found.porter");
 });
 
-test("clues: write a card on the clue board", async ({ gm, player }) => {
-  await walkGuide(player, "clues", "write-a-card-on-the-clue-board");
+test("clues: write a card on the Adventure board", async ({ gm, player }) => {
+  await walkGuide(player, "clues", "write-a-card-on-the-adventure-board");
   await expect.poll(async () => Object.values((await board(gm)).notes ?? {})).toEqual([{ scene: 1, text: "Example question", by: HERO }]);
 });
 
@@ -184,7 +184,13 @@ test("clues: take a thread or a card away", async ({ gm, player }) => {
   }).toEqual({ threads: {}, notes: {} });
 });
 
-test("clues: choose what goes on the clue board", async ({ gm }) => {
-  await walkGuide(gm, "clues", "choose-what-goes-on-the-clue-board");
+test("clues: choose what goes on the Adventure board", async ({ gm }) => {
+  await walkGuide(gm, "clues", "choose-what-goes-on-the-adventure-board");
   await expect.poll(() => board(gm)).toMatchObject({ auto: true, give: false, cards: [] });
+});
+
+test("clues: show the players a reward", async ({ gm, player }) => {
+  await gm.evaluate(() => /** @type {any} */ (game).journal.getName("Example adventure").setFlag("sots-extras", "rewards", { page: "", rows: [{ kind: "wealth", all: false, who: [], n: 3, when: "" }] }));
+  await walkGuide(gm, "clues", "show-the-players-a-reward");
+  await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).journal.getName("Example adventure").getFlag("sots-extras", "rewards").rows[0].shown)).toBe(true);
 });

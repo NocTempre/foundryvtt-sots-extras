@@ -52,7 +52,7 @@ A clue opens once every **Mandatory** link to it is found, and enough of the **O
 
 ## Keep track of open questions
 
-An open question is what one scene leaves open and another needs: a secret you decide, an answer of the table’s, or what the heroes did. A **Critical** one has to be answered before the scene it returns in, which asks you for it.
+An open question is what one scene leaves open and another needs: a secret you decide, an answer of the table’s, or what the heroes did. A **Core** one has to be answered before the scene it returns in, which asks you for it.
 
 1. Open the **Stage Manager** scene controls. Press **Clue manager**. Press **Questions**.
 2. Press **Add a question**.
@@ -60,13 +60,13 @@ An open question is what one scene leaves open and another needs: a secret you d
 
    ![](shots/clue-question.png)
 
-Drag a scene or a clue from the sidebar onto **Returns in** to say where the answer is needed. **Suggestions** are answers to pick from. An import brings the book’s own questions. The table answers the questions it is asked in the title scene, a scene’s **Table** tab or on the Clue board, where a question has a frame of its own once you reach its scene. The rest only you see, until you press **Only you**. It is hidden in the players’ windows, not from someone who digs in Foundry’s data.
+Drag a scene or a clue from the sidebar onto **Returns in** to say where the answer is needed. **Suggestions** are answers to pick from. An import brings the book’s own questions. The table answers the questions it is asked in the title scene, a scene’s **Table** tab or on the Adventure board, where a question has a frame of its own once you reach its scene. The rest only you see, until you press **Only you**. It is hidden in the players’ windows, not from someone who digs in Foundry’s data.
 
 ## Answer an open question
 
 1. Open the **Stage Manager** scene controls. Press **Clue manager**. Press **Questions**.
 2. Type `Example aunt` under **Example traitor**.
-3. You see **Every critical question has an answer**.
+3. You see **Every core question has an answer**.
 
 ## Follow clues in play
 
@@ -98,10 +98,10 @@ To say where a clue belongs, drag a journal page onto **The place it is about** 
 
 A clue then stays on its finders' board and the GM's until one of them shows it; **Once found** in the Clue manager decides for one clue. It is hidden in the players' windows, not from someone who digs in Foundry's data.
 
-1. Open the **Stage Manager** scene controls. Press the **Clue board** tool.
+1. Open the **Stage Manager** scene controls. Press the **Adventure board** tool.
 2. Press **Finders show their own clues**. Press the **Stage** tool.
 3. Open the **Clues** tab. Press **Example hero**. Press **Clue found** on **Example porter**. You see **not shown to the others yet**.
-4. Press the **Clue board** tool. Press **Show everyone**.
+4. Press the **Adventure board** tool. Press **Show everyone**.
 
 ## Look for clues as a player
 
@@ -113,18 +113,18 @@ A player's hero looks with an Investigative ability or an Allegiance. A clue wit
 
    ![](shots/clue-leads.png)
 
-## Write a card on the clue board
+## Write a card on the Adventure board
 
-The Clue board shows what the table has found. Your own card holds a guess.
+The Adventure board shows what the table has found, the open questions and the rewards. A round frame is a clue, a double one a question, a heavy foot a reward. A dashed line is what you do not have yet. Your own card holds a guess.
 
-1. Open the **Stage Manager** scene controls. Press the **Clue board** tool.
+1. Open the **Stage Manager** scene controls. Press the **Adventure board** tool.
 2. Press **Write a card**. Type `Example question` under **Write here**.
 
 The whole table sees the board and may change it. **Notes** holds longer notes.
 
 ## Tie two cards together
 
-1. Open the **Stage Manager** scene controls. Press the **Clue board** tool.
+1. Open the **Stage Manager** scene controls. Press the **Adventure board** tool.
 2. Press **Pin of “Example question”**. Press **Pin of “Example quiet porter”**.
 3. Press **Thread between “Example question” and “Example quiet porter”**. Type `Example hunch` under **What ties them**.
 
@@ -132,13 +132,22 @@ The whole table sees the board and may change it. **Notes** holds longer notes.
 
 ## Take a thread or a card away
 
-1. Open the **Stage Manager** scene controls. Press the **Clue board** tool.
+1. Open the **Stage Manager** scene controls. Press the **Adventure board** tool.
 2. Press **Thread between “Example question” and “Example quiet porter”**. Press **Cut the thread**.
 3. Press **Throw this card away**.
 
-## Choose what goes on the clue board
+## Choose what goes on the Adventure board
 
 When the GM opens the board, it opens for all. **Draw the links for the players** shows your links once both clues are found.
 
-1. Open the **Stage Manager** scene controls. Press the **Clue board** tool.
+1. Open the **Stage Manager** scene controls. Press the **Adventure board** tool.
 2. Press **Draw the links for the players**. Press **Put found clues on the board**.
+
+## Show the players a reward
+
+The rewards an adventure keeps, typed under **Give** or brought by an import, stand in its last scene. Only you see them, until you give them or show one ahead. Orange marks a core clue or a core question; players see it on a clue once you show **Core**.
+
+1. Open the **Stage Manager** scene controls. Press the **Adventure board** tool.
+2. Press **Show everyone** on **Wealth: 3**.
+
+   ![](shots/clue-reward.png)

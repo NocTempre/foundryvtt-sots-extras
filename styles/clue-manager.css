@@ -197,11 +197,6 @@
   background: none;
 }
 
-.sots-extras.sots-clue-manager td .sots-manage-core {
-  color: var(--sots-extras-focus);
-  font-size: var(--sots-extras-text-18);
-}
-
 .sots-extras.sots-clue-manager td .sots-manage-see {
   display: block;
   padding: 0;
@@ -229,7 +224,7 @@
   height: 100%;
 }
 
-/* the Chains: every clue as a card in its scene, drawn in the clue board's way, in a sixteenth of Foundry's font size */
+/* the Chains: every clue as a card in its scene, drawn in the Adventure board's way, in a sixteenth of Foundry's font size */
 .sots-extras.sots-clue-manager .sots-chains-key {
   display: flex;
   flex-wrap: wrap;

@@ -1,2 +1,2 @@
-{{!-- What the players do not see: the eye and the word, wherever it stands. --}}
-<small class="sots-unseen"><i class="fa-solid fa-eye-slash" inert></i> {{localize "SOTS-EXTRAS.Frame.Unseen"}}</small>
+{{!-- What the players do not see: the eye and the word, wherever it stands; says: another word for it, tip: its hint. --}}
+<small class="sots-unseen"{{#if tip}} data-tooltip="{{tip}}"{{/if}}><i class="fa-solid fa-eye-slash" inert></i> {{#if says}}{{says}}{{else}}{{localize "SOTS-EXTRAS.Frame.Unseen"}}{{/if}}</small>

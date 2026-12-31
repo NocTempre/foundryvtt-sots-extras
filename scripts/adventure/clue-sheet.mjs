@@ -41,7 +41,7 @@ export class ClueSheet extends WithItemPen(KeepsTyping(RedrawsParts(HandlebarsAp
   /** What its title bar shows (scripts/bar.mjs). */
   get bar() {
     const { name, system } = /** @type {any} */ (this.document);
-    return { name, typed: this.editing, who: system.scene ? t("InScene", { n: system.scene }) : "" };
+    return { name, typed: this.editing, marks: [{ key: "clue", label: "" }, ...(game.user?.isGM && system.core ? [{ key: "core", label: t("Core") }] : [])], who: system.scene ? t("InScene", { n: system.scene }) : "" };
   }
 
   /** A world clue's "Give to…", for the GM: a copy on each hero chosen (found.mjs). */

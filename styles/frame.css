@@ -273,7 +273,8 @@
   clip-path: inset(50%);
 }
 
-.sots-extras.application > .window-header:has(> .sots-bar > .sots-bar-picture)::before {
+.sots-extras.application > .window-header:has(> .sots-bar > .sots-bar-picture, > .sots-bar > .sots-mark)::before,
+.sots-extras.application > .window-header:has(> .sots-bar > .sots-mark) > .window-icon {
   display: none;
 }
 

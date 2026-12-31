@@ -11,18 +11,22 @@
         {{#each board.threads}}<g class="{{#if mine}}is-mine{{/if}} {{#if picked}}is-picked{{/if}}"><path d="{{d}}"></path>{{#if mine}}<path class="sots-board-grab" d="{{d}}" data-action="boardThread" data-thread="{{key}}"></path>{{/if}}</g>{{/each}}
       </svg>
       {{#each board.cards}}
-      <article class="sots-board-card is-{{kind}}{{#if question}}{{#unless question.answered}} is-blank{{/unless}}{{#if secret}} is-secret{{/if}}{{/if}}" {{#if question}}data-asked="{{question.uuid}}"{{/if}} data-entry="{{id}}" style="left: calc({{x}} * var(--sots-extras-unit)); top: calc({{y}} * var(--sots-extras-unit)); width: calc({{w}} * var(--sots-extras-unit)); height: calc({{h}} * var(--sots-extras-unit))">
+      <article class="sots-board-card is-{{kind}}{{#if need}} is-needed{{/if}}{{#if open}} is-blank{{/if}}{{#if question}}{{#unless question.answered}} is-blank{{/unless}}{{/if}}{{#if secret}} is-secret{{/if}}" {{#if question}}data-asked="{{question.uuid}}"{{/if}} data-entry="{{id}}" style="left: calc({{x}} * var(--sots-extras-unit)); top: calc({{y}} * var(--sots-extras-unit)); width: calc({{w}} * var(--sots-extras-unit)); height: calc({{h}} * var(--sots-extras-unit))">
+        {{#if mark}}{{sotsMark mark.key label=mark.label}}{{/if}}{{#if need}}{{sotsMark need.key label=need.label}}{{/if}}
         {{#unless loose}}<button type="button" class="sots-board-pin" id="sots-board-pin-{{id}}" data-action="boardPin" aria-pressed="{{armed}}" aria-label="{{pin}}" data-tooltip="{{pin}}"></button>{{/unless}}
         {{#if question}}
-        <h4>{{#if @root.isGM}}<button type="button" data-action="question">{{#if question.critical}}<i class="fa-solid fa-diamond" role="img" aria-label="{{localize "SOTS-EXTRAS.Question.Critical"}}" data-tooltip="{{localize "SOTS-EXTRAS.Question.Critical"}}"></i> {{/if}}{{text}}</button>{{else}}{{text}}{{/if}}</h4>
+        <h4>{{#if @root.isGM}}<button type="button" data-action="question">{{text}}</button>{{else}}{{text}}{{/if}}</h4>
         {{#if field}}{{#with question}}{{> sotsAnswer}}{{/with}}{{else}}<p>{{answer}}</p>{{/if}}
-        <footer>{{#if foot}}<small>{{foot}}</small>{{/if}}{{#if returns}}<small data-tooltip-text="{{returns}}">{{returns}}</small>{{/if}}{{#if secret}}<div class="sots-question-strip"><small><i class="fa-solid fa-eye-slash" inert></i> {{localize "SOTS-EXTRAS.Question.OnlyYou"}}</small><button type="button" data-action="boardAsk" data-tooltip="{{localize "SOTS-EXTRAS.Board.ShowAsk"}}"><i class="fa-solid fa-eye" inert></i> {{localize "SOTS-EXTRAS.Board.Show"}}</button></div>{{/if}}</footer>
+        <footer>{{#if foot}}<small>{{foot}}</small>{{/if}}{{#if returns}}<small data-tooltip-text="{{returns}}">{{returns}}</small>{{/if}}{{#if secret}}<div class="sots-question-strip">{{> sotsUnseen tip=hint says=(localize "SOTS-EXTRAS.Question.OnlyYou")}}<button type="button" data-action="boardAsk" data-tooltip="{{localize "SOTS-EXTRAS.Board.ShowAsk"}}"><i class="fa-solid fa-eye" inert></i> {{localize "SOTS-EXTRAS.Board.Show"}}</button></div>{{/if}}</footer>
         {{else if written}}
         <textarea name="card" maxlength="{{@root.board.most.card}}" aria-label="{{localize "SOTS-EXTRAS.Board.CardText"}}" placeholder="{{localize "SOTS-EXTRAS.Board.CardText"}}">{{text}}</textarea>
         <footer><small>{{foot}}</small><button type="button" data-action="boardErase" aria-label="{{localize "SOTS-EXTRAS.Board.Erase"}}" data-tooltip="{{localize "SOTS-EXTRAS.Board.Erase"}}"><i class="fa-solid fa-trash"></i></button></footer>
         {{else if kept}}
         <p>{{text}}</p>
         <footer><small data-tooltip="{{hint}}"><i class="fa-solid fa-eye-slash" inert></i> {{foot}}</small><button type="button" data-action="boardShow"><i class="fa-solid fa-eye" inert></i> {{localize "SOTS-EXTRAS.Board.Show"}}</button></footer>
+        {{else if reward}}
+        <p>{{#if @root.isGM}}<button type="button" class="sots-board-name" data-action="boardGive" data-tooltip="{{localize "SOTS-EXTRAS.Board.RewardGive"}}">{{text}}</button>{{else}}{{text}}{{/if}}</p>
+        <footer><small>{{foot}}</small>{{#if secret}}<div class="sots-question-strip">{{> sotsUnseen says=(localize "SOTS-EXTRAS.Question.OnlyYou")}}<button type="button" data-action="boardPromise"><i class="fa-solid fa-eye" inert></i> {{localize "SOTS-EXTRAS.Board.Show"}}</button></div>{{else if (and open @root.isGM)}}<button type="button" data-action="boardPromise" aria-label="{{localize "SOTS-EXTRAS.Board.Hide"}}" data-tooltip="{{localize "SOTS-EXTRAS.Board.Hide"}}"><i class="fa-solid fa-eye" inert></i></button>{{/if}}</footer>
         {{else}}
         <p>{{text}}</p>
         <footer><small>{{foot}}</small></footer>

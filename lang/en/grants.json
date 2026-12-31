@@ -19,6 +19,8 @@
       "Whose": "Whose points they are",
       "Good": "Good for",
       "If": "If",
+      "Had": "Given already to {who}. Not given now unless you tick it.",
+      "HadAll": "Given already. Not given now unless you tick it.",
       "Happened": "{name}: it happened",
       "Which": "Which adventure",
       "NoAdventure": "No adventure",

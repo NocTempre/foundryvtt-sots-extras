@@ -12,7 +12,11 @@
         "track": "what it hurts",
         "freeTrack": "the free choice",
         "who": "who is in reach",
-        "leave": "a roll with no ranks"
+        "leave": "a roll with no ranks",
+        "modifier": "the Damage Modifier",
+        "tags": "what else it does",
+        "armor": "the Armor",
+        "swim": "the swimming"
       },
       "Why": {
         "reload": "to reload",
@@ -37,7 +41,10 @@
         "beside": "always holds",
         "setUp": "until it starts",
         "over": "it is over",
-        "leave": "the GM’s to allow"
+        "leave": "the GM’s to allow",
+        "size": "from the size",
+        "kind": "from the kind",
+        "tags": "the GM’s to add"
       }
     }
   }

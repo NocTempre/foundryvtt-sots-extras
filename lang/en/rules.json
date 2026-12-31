@@ -191,6 +191,9 @@
         "buildDrives": "Best things in life a hero has, unless the hero's own sheet says another number",
         "buildGear": "Iconic items a new hero starts with, at least",
         "buildGrit": "Grit a new hero starts with",
+        "weaponSmall": "Damage Modifier of a small weapon of one's own",
+        "weaponMedium": "Damage Modifier of a medium weapon of one's own",
+        "weaponLarge": "Damage Modifier of a large weapon of one's own",
         "buildWealth": "Wealth a new hero starts with",
         "buildRepute": "Repute a new hero starts their first adventure with (0: no Lifestyle level yet)",
         "languageBorn": "Languages every hero speaks",
@@ -809,7 +812,8 @@
         "askGm": "An open question the GM answers, in the headings’ colour",
         "askTable": "An open question the table answers, in the headings’ colour",
         "askHeroes": "An open question about what the heroes did, in the headings’ colour",
-        "critical": "A core question, in the core clue’s colour"
+        "critical": "A core question, in the core clue’s colour",
+        "iconic": "Iconic gear, in the colour of Wealth and items"
       },
       "BookSays": "Changed. The book: {value}.",
       "TableChanged": "Changed from the book.",

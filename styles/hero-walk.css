@@ -160,6 +160,23 @@
   height: 1.5rem;
 }
 
+.sots-extras.sots-walk .sots-walk-row,
+.sots-extras.sots-walk .sots-walk-make {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+}
+
+.sots-extras.sots-walk .sots-walk-make {
+  flex-wrap: wrap;
+  margin-top: var(--sots-extras-space-4);
+}
+
+.sots-extras.sots-walk .sots-walk-make select {
+  flex: 1 1 9rem;
+  width: auto;
+}
+
 /* the hero to make; the ways to start one, and under the one picked what there is to start from */
 .sots-extras .sots-walk-way label {
   display: flex;
@@ -167,6 +184,11 @@
   align-items: center;
   line-height: 1.25;
   cursor: pointer;
+}
+
+.sots-extras.sots-walk .sots-walk-row > label {
+  flex: 1;
+  min-width: 0;
 }
 
 /* a rank over its limit says so on a line below */

@@ -21,7 +21,7 @@ from the shared parts below.
 | `social` `sentinel` `thief` `sorcerer` `warrior` `general` | The ability groups, in the ability groups table |
 | `corruption` `ancestry` `talent` `advance` `temporary` `spirit` `sanctum` | Corruption, what an Ancestry gives, the Talent ring, Advancement points, temporary ranks and the hourglass that marks them, a spirit (the frame), the spirit world (the name band) and what a ghost carries, the party's sanctum: its points, and the ring round those it lends |
 | `wealth` `lifestyle` `refresh` `uses` | Wealth and items; the points that pay for a Lifestyle; Refresh tokens; anything with a number of uses, What is Best in Life? included |
-| `core` `reward` | What the adventure needs: a core clue, a core question; what an adventure gives. `critical` `clue` `askGm` `askTable` `askHeroes` have an icon alone, on the disc of `core` or `ink` |
+| `core` `reward` | What the adventure needs: a core clue, a core question; what an adventure gives. `critical` `clue` `askGm` `askTable` `askHeroes` have an icon alone, on the disc of `core` or `ink`; so has `iconic`, the star left of iconic gear, on the disc of `wealth` |
 | `turn` `ink` `good` `link` `bar` | Whose turn it is and what is live on the stage; headings, borders and main buttons; good news; a page of the book; a window about nothing else here |
 
 ## Shared parts

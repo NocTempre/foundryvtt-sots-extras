@@ -60,10 +60,10 @@ export function iconHtml(icon, color, style) {
 }
 
 /** What stands in for a mark's icon while the icons' module is off, so what it says is still there. */
-const PLAIN = /** @type {Record<string, string>} */ ({ clue: "fa-shoe-prints", core: "fa-diamond", critical: "fa-diamond", reward: "fa-gift", askGm: "fa-feather", askTable: "fa-users", askHeroes: "fa-person-running" });
+const PLAIN = /** @type {Record<string, string>} */ ({ clue: "fa-shoe-prints", core: "fa-diamond", critical: "fa-diamond", reward: "fa-gift", askGm: "fa-feather", askTable: "fa-users", askHeroes: "fa-person-running", iconic: "fa-star" });
 
 /**
- * What a clue, an open question or a reward is, as an icon that says so; one switched off is a dashed ring.
+ * What a clue, an open question or a reward is, or that gear is iconic, as an icon that says so; one switched off is a dashed ring.
  * @param {string} key its row in the palette
  * @param {string} label
  * @param {boolean} [off]

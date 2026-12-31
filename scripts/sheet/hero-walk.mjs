@@ -40,6 +40,7 @@ import { LOCK_EVENT } from "../locks.mjs";
 import { whole } from "../numbers.mjs";
 import { sheetOf } from "./homes.mjs";
 import { opensAt } from "../window-size.mjs";
+import { effectOf, isArmor, isExample, shelfOf, signatureArmor, signatureWeapon, takeExample } from "./signature.mjs";
 import { partsOf, RedrawsParts } from "./parts.mjs";
 import { trackItem } from "./tracks.mjs";
 
@@ -85,14 +86,15 @@ const walk = () => /** @type {HeroWalk|undefined} */ (foundry.applications.insta
  * The world's own items and the imported ones that something keeps.
  * @param {RegExp} packs the compendiums to look in
  * @param {(item: any) => boolean} keep
- * @returns {Promise<{name: string, uuid: string, tip: string}[]>}
+ * @returns {Promise<{name: string, uuid: string, tip: string, doc: any}[]>} doc: it, or its line in the index
  */
 async function itemsOf(packs, keep) {
-  const lists = await Promise.all(/** @type {any[]} */ (game.packs?.contents ?? []).filter((p) => packs.test(p.collection) && p.visible).map(async (p) => [...(await p.getIndex({ fields: ["system.kind", "system.categoryId", "system.notes"] }))].filter(keep).map((e) => ({ name: String(e.name), uuid: String(p.getUuid(e._id)), tip: itemTip(e) }))));
-  const own = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.visible && keep(i)).map((i) => ({ name: String(i.name), uuid: String(i.uuid), tip: itemTip(i) }));
+  const lists = await Promise.all(/** @type {any[]} */ (game.packs?.contents ?? []).filter((p) => packs.test(p.collection) && p.visible).map(async (p) => [...(await p.getIndex({ fields: ["system.kind", "system.categoryId", "system.notes", "system.note", "system.fields", "system.price", "system.damage"] }))].filter(keep).map((e) => ({ name: String(e.name), uuid: String(p.getUuid(e._id)), tip: itemTip(e), doc: e }))));
+  const own = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.visible && keep(i)).map((i) => ({ name: String(i.name), uuid: String(i.uuid), tip: itemTip(i), doc: i }));
   return [...lists.flat(), ...own].sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
 }
-const spheres = () => itemsOf(/^world\.sots-.+-equipment$/u, (i) => i.type === "equipment" && i.system?.categoryId === "sphere");
+const EQUIPMENT = /^world\.sots-.+-equipment$/u;
+const spheres = () => itemsOf(EQUIPMENT, (i) => i.type === "equipment" && i.system?.categoryId === "sphere");
 
 /**
  * A pick list: nothing first, what the world has, and Custom last with a name of its own.
@@ -218,10 +220,21 @@ async function sorceryStep(hero, lines) {
 }
 
 /**
+ * The gear step: its lines, and under them the ways to add what does something.
+ * @param {any} hero
+ * @param {LineShown[]} lines
+ */
+async function gearStep(hero, lines) {
+  const list = (await itemsOf(EQUIPMENT, isExample)).map((x) => ({ id: x.uuid, name: [x.name, effectOf(x.doc)].filter(Boolean).join(" · "), group: shelfOf(x.doc), tip: x.tip }));
+  const runs = runsOf(list.toSorted((a, b) => a.group.localeCompare(b.group, game.i18n?.lang)));
+  return { lines, fields: fieldsOf(hero, "gear", lines), make: { runs, tip: boxTip("gear") } };
+}
+
+/**
  * The steps with more than the sheet's own fields, by what each checks.
  * @type {Partial<Record<string, (hero: any, lines: LineShown[]) => any>>}
  */
-const INSIDE = { profession: professionStep, investigative: investigativeStep, allegiances: allegiancesStep, sorcery: sorceryStep };
+const INSIDE = { profession: professionStep, investigative: investigativeStep, allegiances: allegiancesStep, sorcery: sorceryStep, gear: gearStep };
 
 /** The walk's window. */
 export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))), "editWalk") {
@@ -230,7 +243,7 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     classes: ["sots-extras", "sots-frame", "sots-reference", "sots-walk"],
     window: { resizable: true, minimizable: true, title: `SOTS-EXTRAS.Reference.${WALK}.Title`, icon: "fa-solid fa-list-ol" },
     position: opensAt("slim"),
-    actions: { toStep: HeroWalk.#onStep, pickWho: HeroWalk.#onWho, startWay: HeroWalk.#onStart, openSheet: HeroWalk.#onSheet, resetStep: HeroWalk.#onReset, fillIn: HeroWalk.#onFill, endWalk: HeroWalk.#onEnd, design: HeroWalk.#onDesign, editWalk: HeroWalk.#onEdit, portrait: HeroWalk.#onPortrait },
+    actions: { toStep: HeroWalk.#onStep, pickWho: HeroWalk.#onWho, startWay: HeroWalk.#onStart, openSheet: HeroWalk.#onSheet, resetStep: HeroWalk.#onReset, fillIn: HeroWalk.#onFill, endWalk: HeroWalk.#onEnd, design: HeroWalk.#onDesign, signature: HeroWalk.#onSignature, editWalk: HeroWalk.#onEdit, portrait: HeroWalk.#onPortrait },
   });
 
   static PARTS = partsOf("hero-walk", ["who", "nav", "steps", "missing", "end"], { steps: [""] });
@@ -633,6 +646,16 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
   }
 
   /**
+   * A weapon or armor of the player's own, for the hero's gear.
+   * @this {HeroWalk}
+   */
+  static async #onSignature(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const { hero } = this;
+    if (!hero) return;
+    await this.#kept(target.dataset.kind === "armor" ? signatureArmor(hero, await itemsOf(EQUIPMENT, isArmor)) : signatureWeapon(hero));
+  }
+
+  /**
    * A pregen is copied whole, and the hero is made; a template leaves the rest of the steps to walk.
    * @this {HeroWalk}
    */
@@ -669,6 +692,14 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     await change(hero, Object.fromEntries(step.stands.fill.flatMap(written)));
   }
 
+  /** Whom the walk is for, and what they start from. */
+  async #onBegin(/** @type {HTMLInputElement|HTMLSelectElement} */ el) {
+    if (el.name === "who") this.#who = el.value;
+    else if (el.name === "way") [this.#way, this.#start] = [el.value, ""];
+    else this.#start = el.value;
+    await this.render();
+  }
+
   /**
    * Something was picked or typed: it goes to the sheet.
    * @param {HTMLInputElement|HTMLSelectElement} el
@@ -676,14 +707,11 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
   async #onChange(el) {
     const { hero } = this;
     if (["who", "way", "start"].includes(el.name)) {
-      if (el.name === "who") this.#who = el.value;
-      else if (el.name === "way") [this.#way, this.#start] = [el.value, ""];
-      else this.#start = el.value;
-      await this.render();
+      await this.#onBegin(el);
       return;
     }
     if (!hero || !el.name) return;
-    const wrote = writeField(hero, el.name, el.value, /** @type {HTMLInputElement} */ (el).checked);
+    const wrote = el.name === "example" ? takeExample(hero, el.value) : writeField(hero, el.name, el.value, /** @type {HTMLInputElement} */ (el).checked);
     if (wrote) {
       await this.#kept(wrote);
       return;
@@ -697,16 +725,12 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
       /** @type {HTMLElement|null} */ (el.parentElement?.querySelector(".sots-pick-own"))?.focus();
       return;
     }
-    if (what === "tier") {
-      await hero.setFlag(MODULE_ID, "sheet", { tier: el.value });
+    if (what === "tier" || what === "learned") {
+      await hero.setFlag(MODULE_ID, "sheet", { [what]: el.value.trim() });
       return;
     }
     if (what === "hurts") {
       await sorceryOf(hero)?.update({ [`flags.${MODULE_ID}.role.track`]: el.value });
-      return;
-    }
-    if (what === "learned") {
-      await hero.setFlag(MODULE_ID, "sheet", { learned: el.value.trim() });
       return;
     }
     if (what === "profession" || what === "ancestry") {

@@ -122,10 +122,13 @@ const PALETTE = [
   ["askTable", "", "round-table"],
   ["askHeroes", "", "three-friends"],
   ["critical", "", "crossroad"],
+  ["iconic", "", "flat-star"],
 ];
 
-/** The row whose colour a meaning takes that has an icon alone: the headings', but for what the adventure needs. */
-export const wornBy = (/** @type {string} */ key) => (key === "critical" ? "core" : "ink");
+const WORN_BY = new Map([["critical", "core"], ["iconic", "wealth"]]);
+
+/** The row whose colour a meaning takes that has an icon alone: the headings', but for what the adventure needs and what marks a thing the hero owns. */
+export const wornBy = (/** @type {string} */ key) => WORN_BY.get(key) ?? "ink";
 
 seedTable("palette", () => PALETTE.map(([key, color, icon]) => ({ key, label: game.i18n?.localize(`SOTS-EXTRAS.Rules.Palette.${key}`) ?? key, color, icon })));
 

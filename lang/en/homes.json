@@ -19,6 +19,8 @@
       "Worn": "Worn or held",
       "IconicCount": "{n} marked as iconic gear",
       "IconicGrit": "{n} marked as iconic gear: Grit {grit}",
+      "IconicRule": "Iconic gear gives Grit",
+      "IconicNeed": "from this many",
       "Advance": {
         "Short": "Advancement",
         "Ready": "{n} Investigative rank ready",

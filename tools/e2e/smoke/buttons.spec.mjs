@@ -15,48 +15,37 @@ import { expect, test } from "../fixtures.mjs";
 import { stageFight } from "../fight-stage.mjs";
 import { makeAdventure } from "../made.mjs";
 import { makeSheet } from "../made-sheet.mjs";
-import { blocked, unnamed } from "../seat.mjs";
-import { NAME, OTHERS, WINDOWS, makeWindowDocs } from "../windows.mjs";
+import { keepWorld, lookAnew, shutAll, stopImport } from "../put-back.mjs";
+import { blocked, ownOf, unnamed } from "../seat.mjs";
+import { NAME, makeWindowDocs } from "../windows.mjs";
 import { keepIn } from "./keep-in.mjs";
-import { pressAll } from "./press.mjs";
+import { named, pressAll } from "./press.mjs";
 import { makeOccasions, startPursuit } from "./occasions.mjs";
 import { makeRich } from "./rich.mjs";
+import { EVERY, LITERAL, keepRun, kept, report } from "./report.mjs";
 import { OUT } from "./start.mjs";
-import { keepWorld, noteBreaks, stopImport, watchWrites } from "./world.mjs";
+import { noteBreaks, watchWrites } from "./world.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{gm: import("../fixtures.mjs").Seat, player: import("../fixtures.mjs").Seat}} Seats */
-/** @typedef {{fight?: boolean, pursuit?: "chase"|"contest", option?: string, bare?: boolean, blank?: boolean, at?: string}} Staged what goes on when a window opens: a fight, or a chase or contest, or an optional rule that is on, or an adventure without a scene, or a blank official sheet the GM lets everyone use; at: the moment it opens at; none where the adventure's first scene is up */
-/** @typedef {Awaited<ReturnType<typeof pressAll>> & {window: string, seat: string, from?: string}} Kept from: which run of the smoke it was pressed in */
+/** @typedef {import("./report.mjs").Staged} Staged */
+/** @typedef {{ids: import("../windows.mjs").Ids, back: () => Promise<string[]>}} World back: puts it all as it was made, and says what would not */
 
-const EVERY = /** @type {Record<string, import("../windows.mjs").Opens & Staged>} */ ({ ...WINDOWS, ...OTHERS });
 /** How long one window may take, and what is kept of that to end in good order. */
 const LONGEST = 1_800_000;
 const ENDING = 120_000;
-/** The report is written anew after this many presses. */
-const OFTEN = 10;
-const HERO = { min: 0, value: 6, max: 8 };
-
-/** The module's templates and scripts, as text. */
-const SOURCE = ["scripts", "templates"].flatMap((dir) => fs.readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => /\.(?:mjs|hbs)$/u.test(f)).map((f) => fs.readFileSync(path.join(dir, f), "utf8"))).join("\n");
-const LITERAL = [...new Set([...SOURCE.matchAll(/\b(?:data-)?(?<name>[a-z-]+)="(?<value>[^"{}$<>]+)"/gu)].map((m) => `${m[1]}=${m[2]}`))];
-/** What marks a button that no window's list of actions names: on a card, in a menu, in a part drawn by hand. */
-const MARKS = [...new Set([...SOURCE.matchAll(/<button\b[^>]*?\sdata-(?<name>[a-z-]+)/gu)].map((m) => m[1]).filter((n) => !/^(?:action|tooltip)/u.test(n)))];
-
-/** Puts a seat's own view back, which no document keeps: the stage, the drawer it opens with, and the module's first group of tools. */
-const lookAnew = async (/** @type {Page} */ page) => {
-  // resting on a fighter's row as the fight goes, the pointer breaks Foundry's tracker
-  await page.mouse.move(0, 0);
-  await page.evaluate(async () => {
-    const g = /** @type {any} */ (game);
-    const screen = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
-    await screen?.setView("stage");
-    const pane = g.user.isGM && !g.combat?.started ? "clues" : "";
-    if (screen && screen.pane !== pane) await screen.togglePane(pane);
-    const w = /** @type {any} */ (globalThis);
-    if (w.canvas.ready && w.ui.controls.controls.sotsScreen) await w.ui.controls.activate({ control: "sotsScreen", tool: "stage" });
-  });
+/** What is known is written down this often, in thousandths of a second, and at once when a console spoke. */
+const OFTEN = 5000;
+/** The buttons to press, by what the report calls them: any part of `window: button, left`, several with a bar between. None: all. */
+const NAMED = (process.env.SMOKE_BUTTONS ?? "").split("|").map((x) => x.trim().toLowerCase()).filter(Boolean);
+/** Which buttons alone to press: those named, or what an earlier run found wrong with the window, which spoke, was gone or never got its turn. None is all of it. */
+const pickOf = (/** @type {import("./report.mjs").Kept|undefined} */ run) => {
+  if (NAMED.length) return (/** @type {string} */ says) => NAMED.some((x) => says.toLowerCase().includes(x));
+  if (process.env.SOTS_STEPS !== "failed") return null;
+  const says = run && new Set([...run.presses.filter((p) => p.said.length).map((p) => `${p.on}: ${p.button}, ${p.how}`), ...run.left.map((x) => x.says), ...run.waiting]);
+  return says?.size ? (/** @type {string} */ x) => says.has(x) : null;
 };
+const HERO = { min: 0, value: 6, max: 8 };
 
 /**
  * The chat cards a seat still shows long after their messages went, taken off
@@ -84,23 +73,34 @@ const strays = async (/** @type {Page} */ page) => {
   });
 };
 
-/** Empties the world and puts the module's settings at their start. */
-async function wipe(/** @type {Seats} */ { gm, player }) {
-  const world = await gm.page.evaluate(() => /** @type {any} */ (game).world.id);
-  if (!process.env.SMOKE_WORLD || process.env.SMOKE_WORLD !== world) blocked("the smoke empties the world it runs in: set SMOKE_WORLD to the id of a throwaway world, and run that one");
+/** Ends an import, closes every window of both seats, and puts their views back. */
+async function clear(/** @type {Seats} */ { gm, player }) {
   await stopImport(gm.page);
   for (const { page } of [player, gm]) {
     // the last window may have turned the screen to the map, or put it away
     await lookAnew(page);
-    await page.evaluate(async () => {
-      const open = [.../** @type {any} */ (foundry).applications.instances.values()].filter((app) => app.hasFrame);
-      // one that asks before it closes goes unanswered
-      await Promise.race([Promise.allSettled(open.map((app) => app.close({ animate: false }))), new Promise((r) => {
-        setTimeout(r, 500);
-      })]);
-      for (const t of /** @type {any} */ (game).user.targets) t.setTarget(false, { releaseOthers: false });
-    });
+    await shutAll(page);
   }
+}
+
+/** Loads the player's page anew. */
+async function rejoin(/** @type {Page} */ player) {
+  await player.reload();
+  await player.waitForFunction(() => {
+    const w = /** @type {any} */ (globalThis);
+    return w.game?.ready && (w.canvas?.ready || !w.game.scenes.viewed);
+  }, null, { timeout: 120_000 });
+}
+
+/** The player's pages that were loaded with an empty chat. */
+const fresh = /** @type {WeakSet<Page>} */ (new WeakSet());
+
+/** Empties the world and puts the module's settings at their start. */
+async function wipe(/** @type {Seats} */ seats) {
+  const { gm, player } = seats;
+  const world = await gm.page.evaluate(() => /** @type {any} */ (game).world.id);
+  if (!ownOf("SMOKE_WORLD") || ownOf("SMOKE_WORLD") !== world) blocked("the smoke empties the world it runs in: set SMOKE_WORLD to the id of a throwaway world, and run that one");
+  await clear(seats);
   await gm.page.evaluate(async () => {
     const g = /** @type {any} */ (game);
     for (const c of g.combats.contents) await c.delete();
@@ -125,11 +125,55 @@ async function wipe(/** @type {Seats} */ { gm, player }) {
   expect.soft(await strays(gm.page), "cards the GM's seat still shows of messages that are gone").toEqual([]);
   // Foundry 14.371's own: where the oldest message a joining player's chat loads is hidden from them, the log keeps its id once it is
   // deleted, and draws the cards after it twice; loaded anew it does not
-  await player.page.reload();
-  await player.page.waitForFunction(() => {
-    const w = /** @type {any} */ (globalThis);
-    return w.game?.ready && (w.canvas?.ready || !w.game.scenes.viewed);
-  }, null, { timeout: 120_000 });
+  // once it was, no older message is hidden from it any more
+  if (!fresh.has(player.page) || (await strays(player.page)).length) await rejoin(player.page);
+  fresh.add(player.page);
+  await gm.page.bringToFront();
+}
+
+/** What a world put back must hold besides what `keepWorld` keeps: what an import or a drop leaves. */
+const besides = (/** @type {Page} */ gm) => gm.evaluate(() => {
+  const g = /** @type {any} */ (game);
+  const packs = g.packs.filter((/** @type {any} */ p) => p.metadata.packageType === "world").map((/** @type {any} */ p) => `${p.collection} ${p.index.size}`);
+  return JSON.stringify([packs.sort(), ...["macros", "playlists", "cards"].map((k) => g[k].map((/** @type {any} */ d) => d.id).sort())]);
+});
+
+/** @type {WeakMap<Page, {key: string, besides: string, world: World}>} the world a GM's page made last */
+const standing = new WeakMap();
+
+/**
+ * A world for a window: the last one, where it was made alike and is truly as it was made, or a new one.
+ * @param {Seats} seats
+ * @param {Staged} on
+ * @param {(line: string) => void} log
+ * @returns {Promise<World>}
+ */
+async function worldFor(seats, on, log) {
+  const from = Date.now();
+  const { at, ...rest } = on;
+  const key = JSON.stringify(rest);
+  const gm = seats.gm.page;
+  const last = standing.get(gm);
+  standing.delete(gm);
+  if (last?.key === key) {
+    await clear(seats);
+    const left = await last.world.back().catch((/** @type {unknown} */ error) => [String(error).split("\n")[0] ?? ""]);
+    if (await besides(gm) !== last.besides) left.push("a compendium, macro, playlist or card more or less");
+    if (!left.length) {
+      await gm.evaluate(() => /** @type {any} */ (game).messages.documentClass.deleteDocuments([], { deleteAll: true }));
+      for (const page of [seats.player.page, gm]) if ((await strays(page)).length) left.push("cards of messages that are gone");
+    }
+    if (!left.length) {
+      standing.set(gm, last);
+      log(`the last window's world, put back in ${Date.now() - from} ms`);
+      return { ...last.world, ids: { ...last.world.ids, at } };
+    }
+    log(`a new world, since the last one did not go back: ${left.join(", ")}`);
+  }
+  const world = await stage(seats, on);
+  standing.set(gm, { key, besides: await besides(gm), world });
+  log(`world made in ${Date.now() - from} ms`);
+  return world;
 }
 
 /** Keeps a made-up blank sheet on the server, for every seat to fill in copies of. */
@@ -151,7 +195,7 @@ async function keepBlank(/** @type {Page} */ gm) {
  * two scenes with clues, and rules of our own.
  * @param {Seats} seats
  * @param {Staged} on
- * @returns {Promise<{ids: import("../windows.mjs").Ids, back: () => Promise<string[]>}>} back: puts it all as it was made
+ * @returns {Promise<World>}
  */
 async function stage(seats, { fight = false, pursuit, option, bare = false, blank = false, at }) {
   const [gm, player] = [seats.gm.page, seats.player.page];
@@ -206,46 +250,9 @@ async function stage(seats, { fight = false, pursuit, option, bare = false, blan
   return { ids: { hero: actors.hero, foe: actors.foe, at }, back: await keepWorld(gm, player) };
 }
 
-const kept = () => fs.readdirSync(OUT).filter((f) => f.endsWith(".json")).map((f) => /** @type {Kept} */ (JSON.parse(fs.readFileSync(path.join(OUT, f), "utf8"))));
-
-/** What went away before it could be pressed, and was not pressed by the same seat in another window's turn of the same run. */
-const gone = (/** @type {Pick<Kept, "seat"|"from"|"left">} */ run, /** @type {Kept[]} */ runs) => {
-  const came = runs.filter((r) => r.seat === run.seat && r.from === run.from).flatMap((r) => r.came);
-  return run.left.filter(({ id }) => !came.some((k) => k.startsWith(`${id}|`))).map(({ says }) => says);
-};
-
-/** What no press came to, on either seat. */
-function never(/** @type {Kept[]} */ runs) {
-  const all = (/** @type {"windows"|"pressed"} */ of, /** @type {string} */ cls) => new Set(runs.flatMap((r) => r[of][cls] ?? []));
-  const seen = new Set(runs.flatMap((r) => Object.keys(r.windows)));
-  const marks = new Set(runs.flatMap((r) => r.marks.map((m) => m.split("=")[0])));
-  return [
-    ...[...new Set(Object.values(EVERY).flatMap((w) => w.is ?? []))].filter((cls) => !seen.has(cls)).map((cls) => `${cls}: never on the screen`),
-    ...[...seen].flatMap((cls) => [...all("windows", cls)].filter((a) => !all("pressed", cls).has(a)).map((a) => `${cls}: ${a}`)),
-    ...MARKS.filter((m) => !marks.has(m)).map((m) => `a button marked data-${m}`),
-  ];
-}
-
-/** Writes all that was pressed as one table, what went wrong first. */
-function report(/** @type {Kept[]} */ runs) {
-  const cell = (/** @type {string} */ s) => s.replaceAll("|", "\\|").replaceAll(/\s+/gu, " ");
-  const rows = runs.flatMap((r) => r.presses.map((p) => ({ ...p, from: `${r.window}, ${r.seat}` })));
-  const bad = rows.filter((p) => p.said.length);
-  const table = (/** @type {typeof rows} */ list) => ["| Window | On | Button | Mouse | Console |", "| --- | --- | --- | --- | --- |", ...list.map((p) => `| ${[p.from, p.on, p.button, p.byMouse ? p.how : `${p.how}, covered`, p.said.join("; ") || "clean"].map(cell).join(" | ")} |`)];
-  const list = (/** @type {string} */ title, /** @type {string[]} */ lines) => [`## ${title}: ${lines.length}`, "", ...lines.map((l) => `- ${cell(l)}`), ""];
-  fs.writeFileSync(path.join(OUT, "report.md"), unnamed([
-    "# Every button pressed", "", `${rows.length} presses on ${new Set(rows.map((p) => p.on)).size} windows, cards and menus; ${bad.length} said something.`, "",
-    "## What the console said", "", ...table(bad), "",
-    ...list("Said while a window opened or closed", runs.flatMap((r) => r.said.map((s) => `${r.window}, ${r.seat}: ${s}`))),
-    ...list("Never pressed", never(runs)),
-    ...list("Gone before it could be pressed", runs.flatMap((r) => gone(r, runs).map((s) => `${r.window}, ${r.seat}: ${s}`))),
-    ...list("Still to press when it was last written", runs.flatMap((r) => r.waiting.map((s) => `${r.window}, ${r.seat}: ${s}`))),
-    ...list("Only ever greyed out", runs.flatMap((r) => r.greyed.map((s) => `${r.window}, ${r.seat}: ${s}`))),
-    "## Every press", "", ...table(rows), "",
-  ].join("\n")));
-}
-
-for (const [window, { open, is = [], player, fight, pursuit, option, bare, blank, at }] of Object.entries(EVERY)) {
+for (const [window, { open, is = [], player, ...rest }] of Object.entries(EVERY)) {
+  const { fight, pursuit, option, bare, blank, at } = rest;
+  const on = { fight, pursuit, option, bare, blank, at };
   for (const who of /** @type {("gm"|"player")[]} */ (player ? ["gm", "player"] : ["gm"])) {
     test(`every button: ${window}, as the ${who === "gm" ? "GM" : "player"}`, async ({ seats }) => {
       test.setTimeout(LONGEST);
@@ -253,6 +260,10 @@ for (const [window, { open, is = [], player, fight, pursuit, option, bare, blank
       const seat = seats[who];
       const from = Object.values(seats).map((s) => s.problems.length);
       const file = path.join(OUT, `${window}-${who}`);
+      const earlier = kept().find((run) => run.window === window && run.seat === who);
+      const isNamed = pickOf(earlier);
+      const only = isNamed ? named(earlier?.ways, isNamed) : undefined;
+      test.skip(only?.length === 0, "no earlier run in aia-tmp/smoke came to such a button here: press the whole window for it");
       fs.rmSync(`${file}.log`, { force: true });
       const log = (/** @type {string} */ line) => {
         fs.appendFileSync(`${file}.log`, `${unnamed(line)}\n`);
@@ -265,35 +276,44 @@ for (const [window, { open, is = [], player, fight, pursuit, option, bare, blank
       const own = is.filter((cls) => !before.has(cls));
       const pressed = kept().filter((r) => r.seat === who && r.from === process.env.SMOKE_FROM).flatMap((r) => r.done).filter((id) => !own.includes(id.split(/[ |]/u)[1] ?? ""));
       try {
-        const world = { now: await stage(seats, { fight, pursuit, option, bare, blank, at }) };
+        const world = { now: await worldFor(seats, on, log) };
         let shots = 0;
         const keep = (/** @type {Awaited<ReturnType<typeof pressAll>>} */ sofar) => {
-          fs.writeFileSync(`${file}.json`, unnamed(JSON.stringify({ window, seat: who, from: process.env.SMOKE_FROM, ...sofar })));
-          report(kept());
+          keepRun(`${file}.json`, { window, seat: who, from: process.env.SMOKE_FROM, ...sofar }, only && earlier);
         };
-        let n = 0;
+        let keptAt = Date.now();
         const got = await pressAll({
-          seat, seats: Object.values(seats), literal: LITERAL, until, pressed,
+          seat, seats: Object.values(seats), literal: LITERAL, until, only, pressed: only ? [] : pressed,
           note: (sofar, p) => {
-            n += 1;
             log(`${new Date().toISOString()} ${p.ms} ms, ${p.how}${p.byMouse ? "" : ", covered"}${p.restless ? `, still moving: ${p.restless}` : ""} | ${p.on} | ${p.button}${p.said.map((x) => `\n    ${x}`).join("")}`);
-            if (n % OFTEN === 0 || p.said.length) keep(sofar());
+            if (Date.now() - keptAt < OFTEN && !p.said.length) return;
+            keep(sofar());
+            keptAt = Date.now();
           },
           mine: (cls) => !elsewhere.has(cls),
-          open: async () => {
+          mark: async () => ({ of: world.now, back: await keepWorld(seats.gm.page, seats.player.page) }),
+          open: async (at) => {
+            // kept of a world that was made anew since
+            if (at && at.of !== world.now) return false;
             const start = Date.now();
             // putting the world back ends its fight: a pointer left on a fighter's row then breaks Foundry's tracker
             for (const s of Object.values(seats)) await s.page.mouse.move(0, 0);
             for (const s of Object.values(seats)) await s.page.evaluate(watchWrites);
-            const left = await world.now.back().catch((/** @type {unknown} */ error) => [String(error).split("\n")[0] ?? ""]);
+            const left = await (at ?? world.now).back().catch((/** @type {unknown} */ error) => [String(error).split("\n")[0] ?? ""]);
+            if (left.length && at) {
+              log(`what was kept on the way did not come back: ${left.join(", ")}`);
+              return false;
+            }
             if (left.length) {
               log(`made anew, since this did not go back: ${left.join(", ")}`);
-              Object.assign(world, { now: await stage(seats, { fight, pursuit, option, bare, blank, at }) });
+              standing.delete(seats.gm.page);
+              Object.assign(world, { now: await worldFor(seats, on, log) });
             }
             await seat.page.bringToFront();
             await lookAnew(seat.page);
             await seat.page.evaluate(open, world.now.ids);
-            log(`put back and opened in ${Date.now() - start} ms`);
+            log(`put back${at ? " as kept on the way" : ""} and opened in ${Date.now() - start} ms`);
+            return true;
           },
           seen: async () => {
             await seat.page.screenshot({ path: path.join(OUT, `${window}-${who}-${++shots}.png`) });
@@ -308,17 +328,13 @@ for (const [window, { open, is = [], player, fight, pursuit, option, bare, blank
         expect.soft(got.waiting, "buttons still to press when the time was up").toEqual([]);
         // in a whole run a later window may still bring them: the last test asks
         if (!process.env.SMOKE_WHOLE) expect.soft(got.left.map(({ says }) => says), "buttons that were gone before they could be pressed").toEqual([]);
+        // the rest of the window was not looked at: the smoke's pass is a whole one
+        if (only) throw new Error(`partly: ${only.length} buttons of this window alone, which is no pass of it. Press the whole window for that.`);
       } finally {
+        report(kept());
         for (const stop of quiet) stop();
         for (const done of free) await done();
       }
     });
   }
 }
-
-test("no window and no button was left out", () => {
-  const runs = kept();
-  report(runs);
-  expect.soft(never(runs), "never pressed by either seat").toEqual([]);
-  expect.soft(runs.flatMap((r) => gone(r, runs).map((s) => `${r.window}, ${r.seat}: ${s}`)), "gone before they could be pressed").toEqual([]);
-});

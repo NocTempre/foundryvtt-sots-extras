@@ -64,7 +64,7 @@ async function dropOn(/** @type {import("@playwright/test").Locator} */ list, /*
   await list.dispatchEvent("drop", { dataTransfer });
 }
 
-test("an open question is written by hand, answered, and asked for where it is needed", async ({ gm, player }) => {
+test("an open question is written by hand, answered, and asked for where it is needed", async ({ gm, player, steps }) => {
   await onAdventure(gm, async ({ scenes }) => {
     await gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/dashboard/clue-manager.mjs", location.href).href)).openClueManager(null));
     const manager = gm.locator("#sots-extras-clue-manager");
@@ -106,14 +106,14 @@ test("an open question is written by hand, answered, and asked for where it is n
     await manager.screenshot({ path: `${SHOTS}/manager.png` });
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-clue-manager").close());
 
-    await test.step("the title scene counts it for the GM alone", async () => {
+    steps.step("the title scene counts it for the GM alone", async () => {
       await expect(gm.locator("#sots-extras-dashboard .sots-screen-opening")).toContainText("1 critical question still blank");
       await expect(player.locator("#sots-extras-dashboard .sots-screen-opening")).toBeVisible();
       await expect(player.locator("#sots-extras-dashboard")).not.toContainText("critical");
       await gm.screenshot({ path: `${SHOTS}/title.png` });
     });
 
-    await test.step("the scene that needs it asks for it, and takes the answer there", async () => {
+    steps.step("the scene that needs it asks for it, and takes the answer there", async () => {
       await enter(gm, scenes[2]);
       await drawer(gm, "clues");
       const needed = gm.locator("#sots-extras-dashboard .sots-needed");
@@ -129,6 +129,7 @@ test("an open question is written by hand, answered, and asked for where it is n
       await gm.screenshot({ path: `${SHOTS}/known.png` });
       await expect(player.locator("#sots-extras-dashboard")).not.toContainText("made-up rope");
     });
+    await steps.play();
   });
 });
 

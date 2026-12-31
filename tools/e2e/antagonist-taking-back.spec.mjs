@@ -8,7 +8,7 @@
 import { expect, test } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 
-test("a hit undone puts back what was there, once, and only from the GM's seat", async ({ gm, player }) => {
+test("a hit undone puts back what was there, once, and only from the GM's seat", async ({ gm, player, steps }) => {
   test.setTimeout(180_000);
   const got = await stageFight(gm, player, "sots-extras taking back", [
     { key: "hero", name: "Made-up hero", type: "pc", own: true, abilities: { Health: 8, Morale: 8 }, system: { stats: { hitThreshold: 3 } } },
@@ -30,7 +30,7 @@ test("a hit undone puts back what was there, once, and only from the GM's seat",
       return card;
     };
 
-    await test.step("over the rating, as typed, and below nothing", async () => {
+    steps.step("over the rating, as typed, and below nothing", async () => {
       await type("Health", 10);
       await type("Morale", -2);
       await expect.poll(pools).toEqual([10, -2]);
@@ -44,7 +44,7 @@ test("a hit undone puts back what was there, once, and only from the GM's seat",
       await expect.poll(pools).toEqual([10, -2]);
     });
 
-    await test.step("pressed twice it is undone once, and a later hit stays", async () => {
+    steps.step("pressed twice it is undone once, and a later hit stays", async () => {
       await type("Health", 8);
       await type("Morale", 8);
       const card = await strike(got.tokens.hero, "health", 3);
@@ -57,7 +57,7 @@ test("a hit undone puts back what was there, once, and only from the GM's seat",
       await expect(card.locator("[data-sots-undo=health]")).toHaveCount(0);
     });
 
-    await test.step("a foe it defeated stands again", async () => {
+    steps.step("a foe it defeated stands again", async () => {
       const foe = () => gm.evaluate(([uuid, combat]) => {
         const token = /** @type {any} */ (foundry).utils.fromUuidSync(uuid);
         return [token.actor.system.resources.health.value, /** @type {any} */ (game).combats.get(combat).combatants.find((/** @type {any} */ c) => c.tokenId === token.id).defeated];
@@ -68,6 +68,7 @@ test("a hit undone puts back what was there, once, and only from the GM's seat",
       await card.locator("[data-sots-undo=health]").click();
       await expect.poll(foe).toEqual([2, false]);
     });
+    await steps.play();
   } finally {
     await strikeFight(gm, player, got);
   }

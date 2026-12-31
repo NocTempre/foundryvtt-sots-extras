@@ -106,7 +106,7 @@ test("the setting imports as pages, maps, clues and people, and a second import 
   "@core.321.14", "@core.322.1", "@core.322.6", "@core.323.6", "@core.324.1", "@core.324.6", "@core.325.5", "@core.326.1", "@core.327.1",
   "@core.327.2", "@core.327.4", "@core.327.9", "@core.328.1", "@core.328.5", "@core.328.5.2", "@core.331.1", "@core.334.1", "@core.337.1.2",
   "@core.353.1",
-] }, async ({ gm, player }) => {
+] }, async ({ gm, player, steps }) => {
   test.skip(!file, "SOTS_PDF_CORE names the user's own core book PDF");
   test.setTimeout(2_700_000);
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -127,7 +127,7 @@ test("the setting imports as pages, maps, clues and people, and a second import 
     if (cityFirst) expect(await cityPins(), "the pins come with the book").toEqual(await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "import")?.id === "core.chapter2").notes.contents.map((/** @type {any} */ n) => n.page.uuid).sort()));
     const first = await made(gm);
 
-    await test.step("a page a place, listed in groups, each heading the register lists", () => {
+    steps.step("a page a place, listed in groups, each heading the register lists", () => {
       for (const [key, entry] of chapters) {
         const journal = first.journals[key];
         const want = entry.rows.filter((/** @type {any} */ r) => !r.of).map((/** @type {any} */ r) => r.key);
@@ -138,12 +138,12 @@ test("the setting imports as pages, maps, clues and people, and a second import 
       expect(first.journals.chapter2.groups).toBeGreaterThan(8);
     });
 
-    await test.step("every picture is where the register says, and shows something", async () => {
+    steps.step("every picture is where the register says, and shows something", async () => {
       expect(await lostPictures(gm, BOOK.id)).toEqual([]);
       expect(await barePictures(gm, BOOK.id)).toEqual([]);
     });
 
-    await test.step("a portrait shows its foe, and a journal of pictures wears no chapter's banner", async () => {
+    steps.step("a portrait shows its foe, and a journal of pictures wears no chapter's banner", async () => {
       const found = await gm.evaluate(async () => {
         const g = /** @type {any} */ (game);
         const packs = g.packs.filter((/** @type {any} */ p) => p.documentName === "Actor" && p.collection.startsWith("world.sots-core-"));
@@ -162,7 +162,7 @@ test("the setting imports as pages, maps, clues and people, and a second import 
       expect(found.banner).toBe("");
     });
 
-    await test.step("each map is a scene, every pin on a page", () => {
+    steps.step("each map is a scene, every pin on a page", () => {
       for (const [key, entry] of chapters.filter(([, e]) => e.map)) {
         const pins = [...entry.rows.flatMap((/** @type {any} */ r) => r.pins ?? []), ...(entry.map.also ?? [])].length;
         expect(first.maps[key].pins.length, key).toBe(pins);
@@ -171,7 +171,7 @@ test("the setting imports as pages, maps, clues and people, and a second import 
       }
     });
 
-    await test.step("each district's map is a scene, with the pins that fall on it", () => {
+    steps.step("each district's map is a scene, with the pins that fall on it", () => {
       const parts = Object.entries(register.entries).filter(([, e]) => e.map?.place);
       expect(parts.length).toBeGreaterThan(0);
       for (const [key, entry] of parts) {
@@ -181,7 +181,7 @@ test("the setting imports as pages, maps, clues and people, and a second import 
       }
     });
 
-    await test.step("each faction, level of danger and the spirit world has its picture", async () => {
+    steps.step("each faction, level of danger and the spirit world has its picture", async () => {
       const seen = await gm.evaluate(async () => {
         const g = /** @type {any} */ (game);
         const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
@@ -197,18 +197,18 @@ test("the setting imports as pages, maps, clues and people, and a second import 
       expect(seen.spirit).not.toBe("");
     });
 
-    await test.step("each hook names its place, and that place's page has it for the GM", () => {
+    steps.step("each hook names its place, and that place's page has it for the GM", () => {
       const pages = Object.values(first.journals).flatMap((/** @type {any} */ j) => j.pages);
       expect(first.hooks.length).toBeGreaterThan(0);
       for (const hook of first.hooks) expect(pages.find((p) => p.uuid === hook.place)?.secret, hook.id).toBe(true);
     });
 
-    await test.step("the people named are characters with the book's words as notes", () => {
+    steps.step("the people named are characters with the book's words as notes", () => {
       expect(first.people.length).toBe(chapters.flatMap(([, e]) => e.people ?? []).length);
       expect(first.people.every((/** @type {any} */ p) => p.named && p.notes > 0 && p.type === "npc")).toBe(true);
     });
 
-    await test.step("each paragraph of the setting on the rules list lands on something that holds it", () => {
+    steps.step("each paragraph of the setting on the rules list lands on something that holds it", () => {
       const hooks = new Map(chapters.flatMap(([, e]) => e.rows.filter((/** @type {any} */ r) => r.of).map((/** @type {any} */ r) => [r.key, r.of])));
       const pages = new Map(Object.values(first.journals).flatMap((/** @type {any} */ j) => j.pages.map((/** @type {any} */ p) => [p.key, p])));
       const holds = (/** @type {string} */ at) => {
@@ -222,7 +222,7 @@ test("the setting imports as pages, maps, clues and people, and a second import 
       expect(Object.entries(shows).filter(([, list]) => !list.every(holds)).map(([id]) => id)).toEqual([]);
     });
 
-    await test.step("a player sees a pin once its page is shown, and none of what is the GM's", async () => {
+    steps.step("a player sees a pin once its page is shown, and none of what is the GM's", async () => {
       const map = first.maps.chapter2;
       const page = first.journals.chapter2.pages.find((/** @type {any} */ p) => p.secret && map.pins.some((/** @type {any} */ n) => n.page === p.id));
       const seen = (/** @type {Page} */ seat) => seat.evaluate((id) => /** @type {any} */ (game).scenes.get(id)?.notes.contents.filter((/** @type {any} */ n) => n.object?.visible).length ?? 0, map.id);
@@ -253,12 +253,13 @@ test("the setting imports as pages, maps, clues and people, and a second import 
       await gm.screenshot({ path: `${SHOTS}/world-gm.png` });
     });
 
-    await test.step("a second import makes nothing twice", async () => {
+    steps.step("a second import makes nothing twice", async () => {
       await importBook(gm, BOOK);
       const again = await made(gm);
       const ids = (/** @type {typeof first} */ m) => ({ pages: Object.values(m.journals).flatMap((/** @type {any} */ j) => j.pages.map((/** @type {any} */ p) => p.id)).sort(), hooks: m.hooks.map((/** @type {any} */ h) => `${h.id} ${h.place}`).sort(), maps: Object.values(m.maps).map((/** @type {any} */ s) => `${s.id} ${s.pins.length}`).sort(), people: m.people.length });
       expect(ids(again)).toEqual(ids(first));
     });
+    await steps.play();
   } finally {
     await gm.evaluate(async (id) => {
       const g = /** @type {any} */ (game);

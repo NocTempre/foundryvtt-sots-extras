@@ -14,7 +14,7 @@ const HIT = 9;
 const resources = { health: { min: 0, value: 40, max: 40 }, morale: { min: 0, value: 40, max: 40 } };
 const stats = { hitThreshold: 5, armor: 0, moraleThreshold: 5, grit: 0, alertness: 0, stealth: 0 };
 
-test("a foe has a thing that ends it, and is easier for a hero who knows it", { tag: ["@pbos.11.14", "@pbos.84.23", "@pbos.158.10"] }, async ({ gm, player }) => {
+test("a foe has a thing that ends it, and is easier for a hero who knows it", { tag: ["@pbos.11.14", "@pbos.84.23", "@pbos.158.10"] }, async ({ gm, player, steps }) => {
   test.setTimeout(180_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const got = await stageFight(gm, player, "sots-extras foe ends", [
@@ -54,7 +54,7 @@ test("a foe has a thing that ends it, and is easier for a hero who knows it", { 
     await expect.poll(async () => (await ends()).found).toBe(true);
     await expect(cardOf(await strike(got.tokens.foe, HIT - 1)).locator("[data-sots-ends]")).toHaveCount(0);
 
-    await test.step("a hero who knows the foe meets lower Thresholds on it alone", async () => {
+    steps.step("a hero who knows the foe meets lower Thresholds on it alone", async () => {
       const met = async (/** @type {string} */ id) => {
         await expect(cardOf(id)).toHaveCount(1);
         return gm.evaluate((m) => /** @type {any} */ (game).messages.get(m).getFlag("sots-extras", "card").thresholds[0].health, id);
@@ -79,21 +79,24 @@ test("a foe has a thing that ends it, and is easier for a hero who knows it", { 
       await expect(cardOf(easy)).toContainText("knows this foe -2");
     });
 
-    const big = cardOf(await strike(got.tokens.foe, HIT));
-    await expect(big.locator("[data-sots-ends]")).toContainText(WHAT);
-    await big.screenshot({ path: `${SHOTS}/card.png` });
-    await big.locator("[data-sots-ends]").click();
-    await expect.poll(ends).toEqual({ name: WHAT, hit: HIT, maneuver: true, found: true, broken: true });
-    await expect.poll(out).toBe(true);
-    await expect(big.locator("[data-sots-ends]")).toHaveCount(0);
-    // taken back, it is whole again, and the hit can still break it
-    await gm.locator("#sidebar #chat .chat-message", { hasText: "that is the end of" }).last().getByRole("button", { name: "Undo" }).click();
-    await expect.poll(async () => Boolean((await ends()).broken)).toBe(false);
-    await expect.poll(out).toBe(false);
-    await expect(big.locator("[data-sots-ends]")).toHaveCount(1);
-    await big.locator("[data-sots-ends]").click();
-    await expect.poll(out).toBe(true);
-    await gm.screenshot({ path: `${SHOTS}/gm.png` });
+    steps.step("one hit big enough is the end of it, and an Undo makes it whole", async () => {
+      const big = cardOf(await strike(got.tokens.foe, HIT));
+      await expect(big.locator("[data-sots-ends]")).toContainText(WHAT);
+      await big.screenshot({ path: `${SHOTS}/card.png` });
+      await big.locator("[data-sots-ends]").click();
+      await expect.poll(ends).toEqual({ name: WHAT, hit: HIT, maneuver: true, found: true, broken: true });
+      await expect.poll(out).toBe(true);
+      await expect(big.locator("[data-sots-ends]")).toHaveCount(0);
+      // taken back, it is whole again, and the hit can still break it
+      await gm.locator("#sidebar #chat .chat-message", { hasText: "that is the end of" }).last().getByRole("button", { name: "Undo" }).click();
+      await expect.poll(async () => Boolean((await ends()).broken)).toBe(false);
+      await expect.poll(out).toBe(false);
+      await expect(big.locator("[data-sots-ends]")).toHaveCount(1);
+      await big.locator("[data-sots-ends]").click();
+      await expect.poll(out).toBe(true);
+      await gm.screenshot({ path: `${SHOTS}/gm.png` });
+    });
+    await steps.play();
   } finally {
     await gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u)?.actor?.sheet.close(), got.tokens.foe);
     await strikeFight(gm, player, got);

@@ -38,41 +38,46 @@ const held = (/** @type {Page} */ gm) => gm.evaluate((id) => {
   return { adventures, ids: [...actors, ...g.scenes, ...g.combats, ...journals, ...g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue")].map((/** @type {any} */ d) => d.uuid).sort() };
 }, SITE);
 
-test("the online articles' adventures come in as scenes, clues, foes and people", async ({ gm }, info) => {
+test("the online articles' adventures come in as scenes, clues, foes and people", async ({ gm, steps }, info) => {
   test.setTimeout(600_000);
   const stage = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage"));
   try {
     await importArticles(gm, (name) => info.outputPath(name));
     const first = await held(gm);
-    const whole = { loose: [], credited: true, hidden: true };
-    expect(first.adventures).toEqual([
-      { key: `${SITE}.adventure1`, scenes: [0, 1, 2, 3, 4, 5], clues: 14, fights: 3, people: 2, ...whole },
-      { key: `${SITE}.adventure2`, scenes: [0, 1, 2, 3, 4, 5, 6, 7, 8], clues: 29, fights: 2, people: 3, ...whole },
-      { key: `${SITE}.adventure3`, scenes: [0, 1, 2, 3, 4, 5], clues: 19, fights: 0, people: 5, ...whole },
-      { key: `${SITE}.adventure4`, scenes: [0, 1], clues: 0, fights: 0, people: 5, ...whole },
-    ]);
-
+    steps.step("every adventure has its scenes, clues, fights and people", () => {
+      const whole = { loose: [], credited: true, hidden: true };
+      expect(first.adventures).toEqual([
+        { key: `${SITE}.adventure1`, scenes: [0, 1, 2, 3, 4, 5], clues: 14, fights: 3, people: 2, ...whole },
+        { key: `${SITE}.adventure2`, scenes: [0, 1, 2, 3, 4, 5, 6, 7, 8], clues: 29, fights: 2, people: 3, ...whole },
+        { key: `${SITE}.adventure3`, scenes: [0, 1, 2, 3, 4, 5], clues: 19, fights: 0, people: 5, ...whole },
+        { key: `${SITE}.adventure4`, scenes: [0, 1], clues: 0, fights: 0, people: 5, ...whole },
+      ]);
+    });
     for (const n of [1, 2, 3, 4]) {
-      const scene = await gm.evaluate(async (key) => {
-        const g = /** @type {any} */ (game);
-        const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") === key);
-        await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: journal.id });
-        const one = g.scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.journal === journal.id && s.getFlag("sots-extras", "adventure").n === 1);
-        await one.view();
-        return one.id;
-      }, `${SITE}.adventure${n}`);
-      await gm.waitForFunction((id) => /** @type {any} */ (globalThis).canvas?.ready && !(/** @type {any} */ (globalThis).canvas.loading) && /** @type {any} */ (globalThis).canvas.scene?.id === id, scene, { timeout: 60_000 });
-      await expect(gm.locator("#sots-extras-dashboard .sots-screen")).toHaveAttribute("data-n", "1");
-      await gm.screenshot({ path: info.outputPath(`adventure-${n}.png`) });
+      steps.step(`adventure ${n} runs on the scene screen`, async () => {
+        const scene = await gm.evaluate(async (key) => {
+          const g = /** @type {any} */ (game);
+          const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") === key);
+          await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: journal.id });
+          const one = g.scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.journal === journal.id && s.getFlag("sots-extras", "adventure").n === 1);
+          await one.view();
+          return one.id;
+        }, `${SITE}.adventure${n}`);
+        await gm.waitForFunction((id) => /** @type {any} */ (globalThis).canvas?.ready && !(/** @type {any} */ (globalThis).canvas.loading) && /** @type {any} */ (globalThis).canvas.scene?.id === id, scene, { timeout: 60_000 });
+        await expect(gm.locator("#sots-extras-dashboard .sots-screen")).toHaveAttribute("data-n", "1");
+        await gm.screenshot({ path: info.outputPath(`adventure-${n}.png`) });
+      });
     }
-
-    await importArticles(gm, (name) => info.outputPath(`again-${name}`));
-    expect(await held(gm), "a second import makes nothing twice").toEqual(first);
-
-    // the GM takes them out, once Foundry has drawn the scene in view
-    await gm.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas.loading));
-    await takeOut(gm, SITE, (name) => info.outputPath(name));
-    expect(await held(gm)).toEqual({ adventures: [], ids: [] });
+    steps.step("a second import makes nothing twice", async () => {
+      await importArticles(gm, (name) => info.outputPath(`again-${name}`));
+      expect(await held(gm), "a second import makes nothing twice").toEqual(first);
+    });
+    steps.step("the GM takes them out, once Foundry has drawn the scene in view", async () => {
+      await gm.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas.loading));
+      await takeOut(gm, SITE, (name) => info.outputPath(name));
+      expect(await held(gm)).toEqual({ adventures: [], ids: [] });
+    });
+    await steps.play();
   } finally {
     await gm.evaluate(async (was) => {
       /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close();

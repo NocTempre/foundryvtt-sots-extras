@@ -198,7 +198,7 @@ async function checkPages(win, when) {
   }
 }
 
-test("every window wears the one frame, in the colour of what it is about", { tag: ["@antagonist.whole-pages.8"] }, async ({ gm, player }) => {
+test("every window wears the one frame, in the colour of what it is about", { tag: ["@antagonist.whole-pages.8"] }, async ({ gm, player, steps }) => {
   test.setTimeout(600_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   await gm.setViewportSize(SCREEN);
@@ -210,7 +210,7 @@ test("every window wears the one frame, in the colour of what it is about", { ta
   try {
     await makeWindowDocs(gm);
     for (const [name, { subject, open }] of Object.entries(WINDOWS)) {
-      await test.step(name, async () => {
+      steps.step(name, async () => {
         const before = await gm.evaluate(() => [.../** @type {any} */ (foundry).applications.instances.keys()]);
         await gm.evaluate(open, actors);
         const fresh = () => gm.evaluate((had) => [.../** @type {any} */ (foundry).applications.instances.keys()].find((k) => !had.includes(k) && document.getElementById(k)?.querySelector(":scope > .window-header")), before);
@@ -249,6 +249,7 @@ test("every window wears the one frame, in the colour of what it is about", { ta
         await gm.evaluate((k) => /** @type {any} */ (foundry).applications.instances.get(k)?.close({ animate: false }), id);
       });
     }
+    await steps.play();
   } finally {
     await gm.evaluate(async (name) => {
       for (const entry of /** @type {any} */ (game).journal.filter((/** @type {any} */ x) => x.name === name)) await entry.delete();

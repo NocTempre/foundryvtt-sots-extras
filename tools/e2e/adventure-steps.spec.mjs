@@ -127,29 +127,29 @@ async function to(/** @type {Page} */ gm, /** @type {Page} */ player, /** @type 
 
 const holds = (/** @type {Page} */ gm) => gm.evaluate(() => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure")));
 
-test("the core book's adventure: what its scenes ask beside clues and fights", { tag: ["@core.161.1.4", "@core.337.1", "@core.347.1"] }, async ({ gm, player }) => {
+test("the core book's adventure: what its scenes ask beside clues and fights", { tag: ["@core.161.1.4", "@core.337.1", "@core.347.1"] }, async ({ gm, player, steps }) => {
   test.skip(!PDF.core, "SOTS_PDF_CORE names the user's own core book PDF");
   test.skip(await holds(gm), "the world holds a book: these walks use its fights up");
   test.setTimeout(1_200_000);
   const [one, two] = await begin(gm, player, "core");
   const bar = gm.locator("#sots-extras-carousel");
-  const steps = bar.locator(".sots-opening");
+  const opened = bar.locator(".sots-opening");
   const dialog = player.locator(".sots-roll-dialog");
   const tokens = () => tokensNow(gm);
   try {
-    await test.step("scene 1: a saved fight starts with its steps, and with them alone", async () => {
+    steps.step("scene 1: a saved fight starts with its steps, and with them alone", async () => {
       await to(gm, player, 1);
       await sidebar(gm, "combat");
       await gm.locator("#sidebar #combat").getByRole("button", { name: "Start Combat" }).click();
       await useSums(gm);
-      await expect(steps).toBeVisible();
+      await expect(opened).toBeVisible();
       // three Mooks for each of the two heroes
       await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).combat.combatants.filter((/** @type {any} */ c) => /\(Mooks?\)/u.test(c.name)).length)).toBe(6);
       await gm.waitForTimeout(1500);
       await expect(gm.locator("#sidebar .sots-pass-card"), "the first turn is given in one place").toHaveCount(0);
       await shot(gm, player, "core-1-start");
     });
-    await test.step("scene 1: how far the foes start, and one of them moved", async () => {
+    steps.step("scene 1: how far the foes start, and one of them moved", async () => {
       await collapse(gm);
       // near enough for one strong hit to take more than one of them
       await gm.locator("[data-range-do=apart]", { hasText: "Close" }).click();
@@ -160,18 +160,18 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
       await dragCoin(gm, coin(2), map.locator("[data-map-zone][data-n='3']"));
       await expect(coin(3)).toHaveCount(1);
       await shot(gm, player, "core-1-ranges");
-    });
-    await test.step("scene 1: a hero's Stealth catches the foes unaware", async () => {
-      await steps.locator("[data-open-do=step][data-n='3']").first().click();
-      await steps.locator("[data-open-do=side][data-id=foes]").click();
-      await steps.locator("[data-lead]").selectOption({ label: ONE });
+    }, { needs: ["scene 1: a saved fight starts with its steps, and with them alone"] });
+    steps.step("scene 1: a hero's Stealth catches the foes unaware", async () => {
+      await opened.locator("[data-open-do=step][data-n='3']").first().click();
+      await opened.locator("[data-open-do=side][data-id=foes]").click();
+      await opened.locator("[data-lead]").selectOption({ label: ONE });
       const his = player.locator("#sots-extras-carousel .sots-opening");
       for (let i = 0; i < 6; i++) await his.locator(".sots-stack [data-stack='1']").first().click();
       await his.locator(".sots-opening-who > [data-open-do=roll]").first().click();
-      await expect.poll(() => steps.locator("[data-caught]").evaluateAll((all) => all.length > 0 && all.every((e) => /** @type {HTMLInputElement} */ (e).checked))).toBe(true);
+      await expect.poll(() => opened.locator("[data-caught]").evaluateAll((all) => all.length > 0 && all.every((e) => /** @type {HTMLInputElement} */ (e).checked))).toBe(true);
       await shot(gm, player, "core-1-surprise");
-    });
-    await test.step("scene 1: one strong hit takes two Mooks, a token for each, and more come", async () => {
+    }, { needs: ["scene 1: how far the foes start, and one of them moved"] });
+    steps.step("scene 1: one strong hit takes two Mooks, a token for each, and more come", async () => {
       await sidebar(gm, "chat");
       await giveFirst(gm, ONE);
       await collapse(gm);
@@ -204,8 +204,8 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
       await shot(gm, player, "core-1-wave");
       await gm.evaluate(() => /** @type {any} */ (game).combat.delete());
       await gm.waitForTimeout(1200);
-    });
-    await test.step("before scene 3: a refill leaves spent Investigative points spent", async () => {
+    }, { needs: ["scene 1: a hero's Stealth catches the foes unaware"] });
+    steps.step("before scene 3: a refill leaves spent Investigative points spent", async () => {
       await gm.evaluate((id) => {
         const a = /** @type {any} */ (game).actors.get(id);
         return a.updateEmbeddedDocuments("Item", [["Charm", 1], ["Health", 3]].map(([k, n]) => ({ "_id": a.items.getName(k).id, "system.pool": n })));
@@ -217,7 +217,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
       await expect.poll(async () => [await pool(gm, one, "Health"), await pool(gm, one, "Warfare"), await pool(gm, one, "Charm")]).toEqual([10, 12, 1]);
     });
     for (const n of [2, 4]) {
-      await test.step(`scene ${n}: a montage goes round the table`, async () => {
+      steps.step(`scene ${n}: a montage goes round the table`, async () => {
         await to(gm, player, n);
         const dash = gm.locator("#sots-extras-dashboard");
         const add = dash.getByRole("button", { name: "Add a round" });
@@ -228,7 +228,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
         await expect(last(player)).toContainText(await askedFirst(gm));
       });
     }
-    await test.step("scene 4: one hero leads the Stealth test, the other goes along", async () => {
+    steps.step("scene 4: one hero leads the Stealth test, the other goes along", async () => {
       const window = gm.locator(".sots-roll-dialog");
       await board(gm, two, "Stealth");
       await window.locator("button", { hasText: "Ask the others in" }).click();
@@ -240,10 +240,11 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
       await sidebar(gm, "chat");
       await last(gm).locator("[data-sots-assist=roll]").click();
       await expect(last(player)).toContainText("Difficulty 4");
-    });
-    await to(gm, player, 5);
+    }, { arrive: () => to(gm, player, 4) });
+    const inFive = { arrive: () => to(gm, player, 5) };
+    steps.step("scene 5: the table comes to it", () => to(gm, player, 5));
     for (const [name, n] of /** @type {[string, number][]} */ ([["Athletics", 5], ["Burglary", 6], ["Stealth", 6], ["Stealth", 8]])) {
-      await test.step(`scene 5: ${name} at Difficulty ${n}`, async () => {
+      steps.step(`scene 5: ${name} at Difficulty ${n}`, async () => {
         await expect(dialog).toHaveCount(0);
         await board(player, one, name);
         const start = dialog.locator("[name=difficulty]");
@@ -251,15 +252,15 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
         await start.press("Tab");
         await dialog.locator("button[data-action=ok]").click();
         await expect(last(player)).toContainText(`Difficulty ${n}`);
-      });
+      }, inFive);
     }
-    await test.step("scene 5: two heroes each give a point to win someone over", async () => {
+    steps.step("scene 5: two heroes each give a point to win someone over", async () => {
       const had = [await pool(gm, one, "Charm"), await pool(gm, two, "Trustworthy")];
       await spend(player, one, "Charm");
       await spend(gm, two, "Trustworthy");
       await expect.poll(async () => [await pool(gm, one, "Charm"), await pool(gm, two, "Trustworthy")]).toEqual(had.map((x) => x - 1));
-    });
-    await test.step("scene 5: a foe's special takes a set number of Morale, before any fight", async () => {
+    }, inFive);
+    steps.step("scene 5: a foe's special takes a set number of Morale, before any fight", async () => {
       // the import gave one foe a special that takes a set number of points
       const foe = await gm.evaluate(async (heroes) => {
         const g = /** @type {any} */ (game);
@@ -285,10 +286,11 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
       // the other believes it instead, and loses nothing
       expect(await pool(gm, two, "Morale")).toBe(10);
       await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), foe.id);
-    });
-    await test.step("the end: Wealth for each hero", async () => {
+    }, inFive);
+    steps.step("the end: Wealth for each hero", async () => {
       await reward(gm, one, 3);
     });
+    await steps.play();
   } finally {
     await end(gm, "core");
   }
@@ -309,16 +311,16 @@ async function reward(/** @type {Page} */ gm, /** @type {string} */ id, /** @typ
   await expect.poll(wealth).toBe(had + n);
 }
 
-test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14.1", "@lf.21.1", "@lf.28.1"] }, async ({ gm, player }) => {
+test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14.1", "@lf.21.1", "@lf.28.1"] }, async ({ gm, player, steps }) => {
   test.skip(!PDF.lf, "SOTS_PDF_LF names the user's own Losing Face PDF");
   test.skip(await holds(gm), "the world holds a book: these walks use its fights up");
   test.setTimeout(1_200_000);
   const [one, two] = await begin(gm, player, "lf");
-  const steps = gm.locator("#sots-extras-carousel .sots-opening");
+  const opened = gm.locator("#sots-extras-carousel .sots-opening");
   const had = await setRules(gm, RULES, RANGES);
   try {
     for (const n of [2, 3]) {
-      await test.step(`scene ${n}: its travel beat is a montage`, async () => {
+      steps.step(`scene ${n}: its travel beat is a montage`, async () => {
         await to(gm, player, n);
         const dash = gm.locator("#sots-extras-dashboard");
         await dash.locator("button", { hasText: new RegExp(`^\\W*${n}\\.2 `, "u") }).first().click();
@@ -331,7 +333,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
         await shot(gm, player, `lf-${n}-montage`);
       });
     }
-    await test.step("scene 3: the travel beat as an ambush, its foes scaled to the heroes", async () => {
+    steps.step("scene 3: the travel beat as an ambush, its foes scaled to the heroes", async () => {
       const leader = await gm.evaluate(async (heroes) => {
         const g = /** @type {any} */ (game);
         const scene = /** @type {any} */ (globalThis).canvas.scene;
@@ -347,7 +349,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
       await sidebar(gm, "combat");
       await gm.locator("#sidebar #combat").getByRole("button", { name: "Start Combat" }).click();
       await useSums(gm);
-      await expect(steps).toBeVisible();
+      await expect(opened).toBeVisible();
       // the leader's Health goes by the number of heroes, and the GM is told so
       await sidebar(gm, "chat");
       await expect(gm.locator("#sidebar .chat-message", { hasText: "for each hero, 10 in all" })).toHaveCount(1);
@@ -356,8 +358,8 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
       await shot(gm, player, "lf-3-ambush");
       await gm.evaluate(() => /** @type {any} */ (game).combat.delete());
       await gm.waitForTimeout(1200);
-    });
-    await test.step("scene 4: a chase run until the one who runs is caught, then blows", async () => {
+    }, { arrive: () => to(gm, player, 3) });
+    steps.step("scene 4: a chase run until the one who runs is caught, then blows", async () => {
       await to(gm, player, 4);
       const runner = await gm.evaluate(async (heroes) => {
         const g = /** @type {any} */ (game);
@@ -394,9 +396,10 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
       await expect.poll(seen).toEqual([1, true, 3]);
       await shot(gm, player, "lf-4-fight");
     });
-    await test.step("the end: Wealth for each hero", async () => {
+    steps.step("the end: Wealth for each hero", async () => {
       await reward(gm, one, 5);
     });
+    await steps.play();
   } finally {
     await setRules(gm, had.values, had.ranges);
     await end(gm, "lf");

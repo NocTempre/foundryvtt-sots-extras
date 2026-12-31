@@ -87,6 +87,8 @@ export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursui
   ghost: { is: ["HeroSheet"], open: () => /** @type {any} */ (game).actors.getName("sots-extras windows check ghost").sheet.render({ force: true }) },
   screen: { is: ["DashboardApp"], player: true, open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/dashboard/dashboard.mjs"))).openScreen() },
   managerAsks: { is: ["ClueManager"], open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/dashboard/clue-manager.mjs"))).openClueManager(null, "questions") },
+  // a question whose answer returns in a scene of several beats: the list of them is on no other's
+  questionReturns: { is: ["QuestionSheet"], open: () => /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.type === "sots-extras.question" && i.system.returns.length).sheet.render({ force: true }) },
   // the same screen, on what the scene controls turn it to
   board: { is: ["DashboardApp"], player: true, open: () => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").setView("board") },
   map: { is: ["DashboardApp"], player: true, open: () => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").setView("map") },

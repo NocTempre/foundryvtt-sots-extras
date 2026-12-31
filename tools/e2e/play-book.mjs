@@ -165,13 +165,12 @@ const setUp = (gm, user, { adventure, heroes = [] }) => gm.evaluate(async ([id, 
  * Plays an adventure from its first scene to its last on both seats, and
  * checks its end: every scene visited, every clue its finder's but for those
  * anyone sees, every foe's tokens the party's.
- * @param {Page} gm
- * @param {Page} player
+ * @param {{gm: Page, player: Page, steps: import("./steps.mjs").Steps}} table
  * @param {Adventure} what
  * @param {How} [how]
  * @returns {Promise<{free: number, shown: number}>} free: how many of its clues anyone sees; shown: the handouts and lines it showed
  */
-export async function playThrough(gm, player, what, { bands = false, opening, bring } = {}) {
+export async function playThrough({ gm, player, steps }, what, { bands = false, opening, bring } = {}) {
   // each scene on both seats, for review beside the design (local only)
   const shots = `aia-tmp/shots/play-${what.adventure}`;
   fs.mkdirSync(shots, { recursive: true });
@@ -191,23 +190,28 @@ export async function playThrough(gm, player, what, { bands = false, opening, br
     expect(await placesTwice(gm), "no scene has a place twice").toEqual([]);
     const blank = await gm.evaluate((key) => (/** @type {any} */ (game).journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") === key)?.getFlag("sots-extras", "rewards")?.rows ?? []).filter((/** @type {any} */ r) => !r.n).length, what.adventure);
     expect(blank, "every reward at its end has its number").toBe(0);
-    const played = await playScenes(gm, player, heroes[0], scenes, { opening: opening ?? asked(shots), shots, bands });
+    const played = playScenes({ gm, player, steps }, heroes[0], scenes, { opening: opening ?? asked(shots), shots, bands });
 
-    const end = await gm.evaluate(([ids, key]) => {
-      const g = /** @type {any} */ (game);
-      const progress = /** @type {any} */ (Object.values(g.settings.get("sots-extras", "dashboard")).find((/** @type {any} */ x) => x?.visited));
-      const isClue = (/** @type {any} */ x) => x.type === "sots-extras.clue";
-      return {
-        visited: [...progress.visited].sort((x, y) => Number(x) - Number(y)),
-        clues: Object.keys(progress.found).length,
-        free: g.items.filter((/** @type {any} */ x) => isClue(x) && x.system.book === key && x.system.general && !x.system.meant.length && (x.system.key || x.id) in progress.found).length,
-        own: ids.reduce((sum, id) => sum + Number(g.actors.get(id).items.filter(isClue).length), 0),
-      };
-    }, /** @type {const} */ ([heroes.map((h) => h.id), what.adventure]));
-    expect(end).toEqual({ visited: scenes.map((s) => s.n), clues: played.clues, free: end.free, own: played.clues - end.free });
-    expect(played.fights).toBe(scenes.reduce((sum, s) => sum + s.fights, 0));
-    expect(await tokensNow(gm)).toBe(played.refresh);
-    return { free: end.free, shown: played.shown };
+    let free = 0;
+    steps.step("the end: every scene visited, every clue its finder's, every token the party's", async () => {
+      const end = await gm.evaluate(([ids, key]) => {
+        const g = /** @type {any} */ (game);
+        const progress = /** @type {any} */ (Object.values(g.settings.get("sots-extras", "dashboard")).find((/** @type {any} */ x) => x?.visited));
+        const isClue = (/** @type {any} */ x) => x.type === "sots-extras.clue";
+        return {
+          visited: [...progress.visited].sort((x, y) => Number(x) - Number(y)),
+          clues: Object.keys(progress.found).length,
+          free: g.items.filter((/** @type {any} */ x) => isClue(x) && x.system.book === key && x.system.general && !x.system.meant.length && (x.system.key || x.id) in progress.found).length,
+          own: ids.reduce((sum, id) => sum + Number(g.actors.get(id).items.filter(isClue).length), 0),
+        };
+      }, /** @type {const} */ ([heroes.map((h) => h.id), what.adventure]));
+      expect(end).toEqual({ visited: scenes.map((s) => s.n), clues: played.clues, free: end.free, own: played.clues - end.free });
+      expect(played.fights).toBe(scenes.reduce((sum, s) => sum + s.fights, 0));
+      expect(await tokensNow(gm)).toBe(played.refresh);
+      free = end.free;
+    }, { whole: true });
+    await steps.play();
+    return { free, shown: played.shown };
   } finally {
     await back?.();
     await putBack(gm, player, was, user);
@@ -245,9 +249,9 @@ export function playEach(it, { id, name, bring, clear }, adventures) {
     }, was);
   });
   for (const [i, what] of adventures.entries()) {
-    it(`${name}, adventure ${i + 1}, plays from its first scene to its last`, async ({ gm, player }) => {
+    it(`${name}, adventure ${i + 1}, plays from its first scene to its last`, async ({ gm, player, steps }) => {
       it.setTimeout(LONG);
-      await playThrough(gm, player, what);
+      await playThrough({ gm, player, steps }, what);
     });
   }
 }

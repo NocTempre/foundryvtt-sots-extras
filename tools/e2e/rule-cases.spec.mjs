@@ -12,7 +12,7 @@ import { asParty } from "./made.mjs";
 
 const SHOTS = "aia-tmp/shots/rule-cases";
 const RULES = { spendPrepared: 5, poisonHarder: 3, gearTrackers: 2, internalBase: 2, internalStep: 1, externalBase: 1, externalStep: 1, externalLoss: 1, maneuverLoss: 2, trueNameTokens: 3, trueNameEase: 2 };
-test("what several heroes, a sorcerer, a relative, a true name, dogs and a poison do", { tag: ["@core.39.10", "@core.91.1", "@core.112.3", "@core.118.2", "@core.121.6", "@core.135.9", "@core.138.3"] }, async ({ gm, player }) => {
+test("what several heroes, a sorcerer, a relative, a true name, dogs and a poison do", { tag: ["@core.39.10", "@core.91.1", "@core.112.3", "@core.118.2", "@core.121.6", "@core.135.9", "@core.138.3"] }, async ({ gm, player, steps }) => {
   test.setTimeout(300_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras cases check", [
@@ -72,7 +72,7 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
       return [...(d.actor ?? d).effects].map((/** @type {any} */ e) => e.getFlag("sots-extras", "effect"));
     }, uuid);
 
-    await test.step("39.16, 39.19 and 91.1: one hero's Flashback, another's test and points, and the foe is already poisoned", async () => {
+    steps.step("39.16, 39.19 and 91.1: one hero's Flashback, another's test and points, and the foe is already poisoned", async () => {
       const had = await pool("mira", "Preparedness");
       await tests("mira", "Preparedness", "The dog's supper was dosed at noon");
       await tests("karla", "Burglary", "Karla slipped it into the bowl");
@@ -88,7 +88,7 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
       expect(await pool("mira", "Preparedness")).toBe(had);
     });
 
-    await test.step("112: sorcery in place of an act, a spend, a test and a Maneuver costs what the plain one does, and no Corruption", async () => {
+    steps.step("112: sorcery in place of an act, a spend, a test and a Maneuver costs what the plain one does, and no Corruption", async () => {
       // no point at all, for what anyone could do
       await says("mira", "Charm", "The tray floats around the room", "0");
       await says("mira", "Charm", "A love spell, in the voice of the tide");
@@ -109,7 +109,7 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
       await expect(player.locator("#sidebar .sots-corruption-card")).toHaveCount(0);
     });
 
-    await test.step("118.2: the Health test for Corruption taken in , and the spend, say that a relative takes it", async () => {
+    steps.step("118.2: the Health test for Corruption taken in , and the spend, say that a relative takes it", async () => {
       await spend("mira", "Corruption");
       await dialog.locator("[name=spend]").fill("1");
       await dialog.locator("[name=told]").fill("Her brother is to carry it");
@@ -125,7 +125,7 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
       await expect(player.locator("#sidebar .chat-message", { hasText: "It goes into her little brother" })).toHaveCount(1);
     });
 
-    await test.step("121.6, 121.7 and 122.1: a true name is divined for someone else, who says who knows it, or bargained for", async () => {
+    steps.step("121.6, 121.7 and 122.1: a true name is divined for someone else, who says who knows it, or bargained for", async () => {
       await says("mira", "Prophecy", "Divines Karla's true name");
       const names = async (/** @type {string} */ who, /** @type {Record<string, string>} */ typed) => {
         await player.evaluate(async (id) => {
@@ -157,7 +157,7 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
       await expect.poll(async () => (await eases()).map((parts) => parts.some((/** @type {string} */ p) => p.includes("true name")))).toEqual([true, false]);
     });
 
-    await test.step("135.9: a powder on the trail dulls the dog's nose and nobody else's, for one who sneaks past", async () => {
+    steps.step("135.9: a powder on the trail dulls the dog's nose and nobody else's, for one who sneaks past", async () => {
       const past = async (/** @type {string} */ who) => {
         await aimAt(player, ids.tokens[who]);
         await roll("mira", "Stealth");
@@ -175,7 +175,7 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
       expect([await past("dog"), await past("guard")]).toEqual([5, 5]);
     });
 
-    await test.step("140.19 and 140.20: a poison keeps the lower of two dice on what it names, and nothing else", async () => {
+    steps.step("140.19 and 140.20: a poison keeps the lower of two dice on what it names, and nothing else", async () => {
       await gm.evaluate(async (id) => {
         const { putHarm } = await import(new URL("/modules/sots-extras/scripts/rules/harm-effect.mjs", location.href).href);
         await putHarm(/** @type {any} */ (game).actors.get(id), { from: "shakes", name: "Shaking hands", harm: { formula: "", rounds: null, more: 0, lower: ["Athletics"], adds: 0, long: true } });
@@ -208,6 +208,7 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
         expect(total).toBe(Math.min(...dice));
       }
     });
+    await steps.play();
   } finally {
     await leave();
     await strikeFight(gm, player, ids);

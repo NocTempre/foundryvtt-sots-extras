@@ -17,7 +17,7 @@ const EFFECTS = [
   { ...blank, key: "", name: "Made-up insight", icon: "icons/svg/eye.svg", stat: "opensFoe", n: 2, lasts: "adventure" },
 ];
 
-test("a beat's effects: what comes with a loss leaves that loss alone, and nobody pays for nothing", { tag: ["@antagonist.beat-effects.1", "@antagonist.beat-effects.7", "@antagonist.beat-effects.12", "@antagonist.beat-effects.13", "@antagonist.beat-effects.15", "@antagonist.beat-effects.16"] }, async ({ gm, player }) => {
+test("a beat's effects: what comes with a loss leaves that loss alone, and nobody pays for nothing", { tag: ["@antagonist.beat-effects.1", "@antagonist.beat-effects.7", "@antagonist.beat-effects.12", "@antagonist.beat-effects.13", "@antagonist.beat-effects.15", "@antagonist.beat-effects.16"] }, async ({ gm, player, steps }) => {
   test.setTimeout(180_000);
   const was = await gm.evaluate(() => ({ stage: /** @type {any} */ (game).settings.get("sots-extras", "stage"), active: /** @type {any} */ (game).scenes.active?.id }));
   const user = await player.evaluate(() => /** @type {any} */ (game).user.id);
@@ -67,7 +67,7 @@ test("a beat's effects: what comes with a loss leaves that loss alone, and nobod
       await expect(card.locator(".sots-ask-head")).toHaveText(title);
     };
 
-    await test.step("the loss of the failed test itself is not raised by the effect that comes with it", async () => {
+    steps.step("the loss of the failed test itself is not raised by the effect that comes with it", async () => {
       await post(0, "Made-up hush");
       await button.click();
       await expect(card).toContainText("Made-up dread +2");
@@ -76,7 +76,7 @@ test("a beat's effects: what comes with a loss leaves that loss alone, and nobod
       expect(await pool("Morale")).toBe(5);
     });
 
-    await test.step("a card says each may pay, and follows the pool", async () => {
+    steps.step("a card says each may pay, and follows the pool", async () => {
       await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Charm").update({ "system.pool": 0 }), ids.hero);
       await post(1, "Made-up dream");
       await expect(card).toContainText("Any hero may pay 1 Charm for Made-up insight.");
@@ -85,28 +85,29 @@ test("a beat's effects: what comes with a loss leaves that loss alone, and nobod
       await expect(button).toBeVisible();
     });
 
-    await test.step("what a hero has already is not sold to them again", async () => {
+    steps.step("what a hero has already is not sold to them again", async () => {
       await button.click();
       await expect.poll(() => pool("Charm")).toBe(2);
       await pane.locator("[data-ask-do=post]").nth(1).click();
       await expect(card).toContainText("has it already");
       await expect(button).toHaveCount(0);
-    });
+    }, { needs: ["a card says each may pay, and follows the pool"] });
 
-    await test.step("with the foe gone nobody pays, and the GM is told", async () => {
+    steps.step("with the foe gone nobody pays, and the GM is told", async () => {
       await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).effects.contents.find((/** @type {any} */ e) => e.name.startsWith("Made-up insight")).delete(), ids.hero);
       await expect(button).toBeVisible();
       await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).delete(), ids.foe);
       await button.click();
       await expect(gm.locator("#notifications")).toContainText("which foe");
       expect(await pool("Charm")).toBe(2);
-    });
+    }, { needs: ["what a hero has already is not sold to them again"] });
 
-    await test.step("an effect gone from the rules values shows as gone in the editor", async () => {
+    steps.step("an effect gone from the rules values shows as gone in the editor", async () => {
       await stagePen(gm);
       await expect(pane.locator("fieldset[data-ask=three] [data-ask-set=leaves] option:checked")).toHaveText("Gone from the rules values");
       await stagePen(gm, false);
     });
+    await steps.play();
   } finally {
     await back?.();
     await gm.evaluate(async ([{ stage, active }, names, people]) => {

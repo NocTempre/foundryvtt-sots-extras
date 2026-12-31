@@ -27,7 +27,7 @@ const USES = /** @type {{tag: string, ability: string, key: string, cost: number
   { tag: "153.10", ability: "Wilderness Mastery", key: "tamed", cost: 1 },
 ]);
 
-test("each use of a point is on offer, told on its card and taken back, and a roll keeps its words", { tag: ["@core.24.9", "@core.25.6", "@core.27.12", "@core.28.5", "@core.28.8", "@core.29.9", "@core.30.8", "@core.31.13", "@core.39.10", "@core.41.14", "@core.73.2", "@core.73.5", "@core.73.6", "@core.85.11", "@core.90.4", "@core.95.15", "@core.103.7", "@core.112.3", "@core.153.6"] }, async ({ gm, player }) => {
+test("each use of a point is on offer, told on its card and taken back, and a roll keeps its words", { tag: ["@core.24.9", "@core.25.6", "@core.27.12", "@core.28.5", "@core.28.8", "@core.29.9", "@core.30.8", "@core.31.13", "@core.39.10", "@core.41.14", "@core.73.2", "@core.73.5", "@core.73.6", "@core.85.11", "@core.90.4", "@core.95.15", "@core.103.7", "@core.112.3", "@core.153.6"] }, async ({ gm, player, steps }) => {
   test.setTimeout(300_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const abilities = Object.fromEntries([...new Set(USES.map((u) => u.ability))].map((name) => [name, 6]));
@@ -66,7 +66,7 @@ test("each use of a point is on offer, told on its card and taken back, and a ro
     }, /** @type {const} */ ([ids.actors.hero, name, options]));
 
     for (const { tag, ability, key, cost, open } of USES) {
-      await test.step(`${tag}: ${key}`, async () => {
+      steps.step(`${tag}: ${key}`, async () => {
         const had = await pool(ability);
         await spend(ability, key);
         await expect(dialog.locator("[data-sots-ask-gm=spend]")).toBeVisible({ visible: Boolean(open) });
@@ -87,7 +87,7 @@ test("each use of a point is on offer, told on its card and taken back, and a ro
       });
     }
 
-    await test.step("27.12 and 85.11: each point eases the next test against a poison or a disease, once", async () => {
+    steps.step("27.12 and 85.11: each point eases the next test against a poison or a disease, once", async () => {
       await spend("Leechcraft", "cure");
       await dialog.locator("[name=spend]").fill("2");
       await expect(dialog.locator("[name=n]")).toHaveValue("8");
@@ -104,7 +104,7 @@ test("each use of a point is on offer, told on its card and taken back, and a ro
       await shut();
     });
 
-    await test.step("28.8: a point of Prophecy lends Flashback for the scene, or eases a Preparedness test", async () => {
+    steps.step("28.8: a point of Prophecy lends Flashback for the scene, or eases a Preparedness test", async () => {
       await spend("Prophecy", "flashback");
       await go();
       await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).statuses.has("sots-flashback"), ids.actors.hero)).toBe(true);
@@ -120,7 +120,7 @@ test("each use of a point is on offer, told on its card and taken back, and a ro
       await shut();
     });
 
-    await test.step("90.4: a point ends a poison, and Undo brings it back", async () => {
+    steps.step("90.4: a point ends a poison, and Undo brings it back", async () => {
       await gm.evaluate(async (id) => {
         const { putHarm } = await import(new URL("/modules/sots-extras/scripts/rules/harm-effect.mjs", location.href).href);
         await putHarm(/** @type {any} */ (game).actors.get(id), { from: "tea", name: "Bog Tea", harm: { formula: "2", rounds: null, more: 0, lower: [], adds: 0, long: false } });
@@ -134,7 +134,7 @@ test("each use of a point is on offer, told on its card and taken back, and a ro
       await expect.poll(on).toContain("harm-tea");
     });
 
-    await test.step("95.15: a sense of disaster helps a look for traps, and nothing else", async () => {
+    steps.step("95.15: a sense of disaster helps a look for traps, and nothing else", async () => {
       await roll("Burglary");
       await expect(dialog.locator("[name=traps]")).toHaveAttribute("data-adds", "4");
       await shut();
@@ -144,7 +144,7 @@ test("each use of a point is on offer, told on its card and taken back, and a ro
       await shut();
     });
 
-    await test.step("73.5 and 73.6: blinded and stunned make a test harder until the board says", async () => {
+    steps.step("73.5 and 73.6: blinded and stunned make a test harder until the board says", async () => {
       for (const key of ["blinded", "stunned"]) {
         await gm.evaluate(async ([id, k]) => {
           const m = await import(new URL("/modules/sots-extras/scripts/rules/effects.mjs", location.href).href);
@@ -162,7 +162,7 @@ test("each use of a point is on offer, told on its card and taken back, and a ro
       await expect.poll(async () => (await on()).filter((/** @type {string} */ x) => ["blinded", "stunned"].includes(x))).toEqual([]);
     });
 
-    await test.step("39.10, 41.14 and 112.3: the words typed on a roll are on its card", async () => {
+    steps.step("39.10, 41.14 and 112.3: the words typed on a roll are on its card", async () => {
       for (const name of ["Preparedness", "Stealth", "Sorcery"]) {
         await roll(name);
         const told = await bring(dialog, "told");
@@ -173,13 +173,14 @@ test("each use of a point is on offer, told on its card and taken back, and a ro
       }
     });
 
-    await test.step("73.2: a Maneuver against someone's will is reminded of its limit", async () => {
+    steps.step("73.2: a Maneuver against someone's will is reminded of its limit", async () => {
       await roll("Sway");
       await (await bring(dialog, "maneuver")).fill("does as they are told");
       await expect(dialog.locator("[data-limits=maneuver]", { hasText: "SotS p. 73" })).toBeVisible();
       await dialog.screenshot({ path: `${SHOTS}/mind.png` });
       await shut();
     });
+    await steps.play();
   } finally {
     await leave();
     await strikeFight(gm, player, ids);

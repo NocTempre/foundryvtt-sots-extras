@@ -45,7 +45,7 @@ const KINDS = {
   } },
 };
 
-test("a question, a reference and a tool have no frame, an x on hover, and move by any free space", async ({ gm }) => {
+test("a question, a reference and a tool have no frame, an x on hover, and move by any free space", async ({ gm, steps }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const rules = await setting(gm, "rules");
   try {
@@ -60,7 +60,7 @@ test("a question, a reference and a tool have no frame, an x on hover, and move 
       await made.items.getName("Athletics").update({ "system.rating": 5, "system.pool": 5 });
     }, NAME);
     for (const [kind, { win: selector, free, takes, open }] of Object.entries(KINDS)) {
-      await test.step(kind, async () => {
+      steps.step(kind, async () => {
         await open(gm);
         const win = gm.locator(selector);
         await expect(win).toBeVisible();
@@ -108,12 +108,14 @@ test("a question, a reference and a tool have no frame, an x on hover, and move 
         await expect(win).toHaveCount(0);
       });
     }
-    // an object beside them, for the eye
-    await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true }), NAME);
-    const hero = gm.locator(".sots-hero");
-    await expect(hero.locator(":scope > .window-resize-handle")).toBeVisible();
-    await expect(hero.locator(".window-header button:visible")).not.toHaveCount(1);
-    await hero.screenshot({ path: `${SHOTS}/object.png` });
+    steps.step("an object beside them, for the eye", async () => {
+      await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true }), NAME);
+      const hero = gm.locator(".sots-hero");
+      await expect(hero.locator(":scope > .window-resize-handle")).toBeVisible();
+      await expect(hero.locator(".window-header button:visible")).not.toHaveCount(1);
+      await hero.screenshot({ path: `${SHOTS}/object.png` });
+    });
+    await steps.play();
   } finally {
     await gm.evaluate(async (name) => {
       for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.hasFrame) await app.close({ animate: false });

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { KNOWN, partKnown, settingsIn, without } from "../tools/e2e/smoke/known.mjs";
+import { isFontLine, KNOWN, partKnown, settingsIn, without } from "../tools/e2e/smoke/known.mjs";
 
 const ID = "abcdefghij012345";
 const text = `User Someone lacks permission to update Setting [${ID}]`;
@@ -32,4 +32,10 @@ void test("anything else still counts: another button, mouse button, seat, setti
 void test("of all that was said, what is known goes as often as it was known", () => {
   assert.deepEqual(without(["a", "b", "a", "c"], ["a"]), ["b", "a", "c"]);
   assert.deepEqual(without(["a"], []), ["a"]);
+});
+
+void test("a font line is known for Foundry's four families, with nothing after it", () => {
+  const says = (/** @type {string} */ name) => `warning: Font family "${name}" failed to load.`;
+  for (const name of ["Amiri", "Bruno Ace", "Modesto Condensed", "Signika"]) assert.equal(isFontLine(says(name)), true);
+  for (const line of [says("Example Serif"), says("Amiri").replace("warning", "error"), `${says("Amiri").slice(0, -1)}: Error: gone`, `${says("Amiri")}\nmore`, `${says("Amiri")}\n`, `gm: ${says("Amiri")}`]) assert.equal(isFontLine(line), false);
 });

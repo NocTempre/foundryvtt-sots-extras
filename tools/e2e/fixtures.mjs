@@ -104,6 +104,14 @@ async function seated(gm) {
   });
 }
 
+/** Shows in the report and on the screen what Foundry said of its own fonts (smoke/known.mjs). */
+function tellFonts(/** @type {Seat} */ { name, fonts }, /** @type {import("@playwright/test").TestInfo} */ info) {
+  for (const line of fonts) {
+    info.annotations.push({ type: "Known, and Foundry's own", description: `${name}: ${line}` });
+    console.log(`Known, and Foundry's own: ${name}: ${line}`);
+  }
+}
+
 /** @type {import("@playwright/test").Fixtures<TestSeats, WorkerSeats, import("@playwright/test").PlaywrightTestArgs & import("@playwright/test").PlaywrightTestOptions, import("@playwright/test").PlaywrightWorkerArgs & import("@playwright/test").PlaywrightWorkerOptions>} */
 const fixtures = {
   seats: [async ({ browser }, use) => {
@@ -117,8 +125,9 @@ const fixtures = {
     await player.close();
     await gm.close();
   }, { scope: "worker" }],
-  gm: async ({ seats }, use) => {
+  gm: async ({ seats }, use, info) => {
     await drawn(seats);
+    seats.gm.begin();
     const from = seats.gm.problems.length;
     const chat = await seats.gm.page.evaluate(() => /** @type {any} */ (game).messages.map((/** @type {any} */ m) => m.id));
     const stood = await tableOn(seats.gm.page, "stage");
@@ -133,13 +142,16 @@ const fixtures = {
       if (left.length) await /** @type {any} */ (foundry).documents.ChatMessage.deleteDocuments(left);
     }, chat);
     await drawn(seats);
+    tellFonts(seats.gm, info);
     expect(seats.gm.problems.slice(from), "what the gm seat logged").toEqual([]);
   },
-  player: async ({ seats }, use) => {
+  player: async ({ seats }, use, info) => {
     await drawn(seats);
+    seats.player.begin();
     const from = seats.player.problems.length;
     await use(seats.player.page);
     await drawn(seats);
+    tellFonts(seats.player, info);
     expect(seats.player.problems.slice(from), "what the player seat logged").toEqual([]);
   },
   // the steps of a long test: listed with `steps.step`, then played with `await steps.play()`

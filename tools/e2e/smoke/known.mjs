@@ -1,12 +1,23 @@
 /**
- * The one thing a console may say after a press: an error of Foundry's own,
- * which a player's button to highlight matches in its text editor brings by
- * writing a setting only the GM may (owner, 2026-12-30: listed, in every report).
- * Nothing else is ever added here without the owner's word.
+ * What a console may say, both Foundry's own, and shown in every report. Nothing
+ * else is ever added here without the owner's word.
+ *
+ * After a press: the error a player's button to highlight matches in Foundry's
+ * text editor brings, by writing a setting only the GM may (owner, 2026-12-30).
+ *
+ * In a test that detached a window: that a font did not load. Foundry has four
+ * families twice, in its stylesheet and in its list of fonts, and asks whether
+ * one is ready while the stylesheet's copy is not. The letters show either way.
+ * (Owner, 2026-12-31.)
  */
 
 /** The button it comes from, by its action, and the setting it writes. */
 export const KNOWN = { action: "toggle-matches", setting: "core.pmHighlightDocumentMatches" };
+
+/** The four, and nothing after the sentence: a font that broke has its error there. */
+const FONT = /^warning: Font family "(?:Amiri|Bruno Ace|Modesto Condensed|Signika)" failed to load\.$/u;
+/** Whether a line, without its seat's name, is Foundry's own about a font. It is known only where a window was detached. */
+export const isFontLine = (/** @type {string} */ line) => FONT.test(line);
 
 /** Foundry logs the refusal once and throws it once. */
 const REFUSED = ["error: SocketError", "pageerror"].map((kind) => new RegExp(String.raw`^player: ${kind}: User [^\n]+ lacks permission to update Setting \[(?<id>\w{16})\]\s`, "u"));

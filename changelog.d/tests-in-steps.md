@@ -1,1 +1,0 @@
-- Long live tests go on after a failure and start again near it, and the smoke takes far less time over a press.

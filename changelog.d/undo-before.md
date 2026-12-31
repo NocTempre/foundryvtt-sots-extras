@@ -1,1 +1,0 @@
-An Undo puts back exactly what was there before that one action, whatever changed since, and a hit on a foe with numbers of its own for the fight never changes its sheet; cards from before this update have no Undo.

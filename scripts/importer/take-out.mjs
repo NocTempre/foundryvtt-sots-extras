@@ -8,6 +8,7 @@
  * then, so that the next import knows what has been worked on since.
  */
 import { CLUE } from "../adventure/clue.mjs";
+import { QUESTION } from "../adventure/question.mjs";
 import { SOURCE, copiesIn } from "../adventure/copies.mjs";
 import { clearBoards } from "../dashboard/board.mjs";
 import { boards, forgetAdventures, hasProgress, running } from "../dashboard/table-record.mjs";
@@ -31,7 +32,7 @@ import { opensAt } from "../window-size.mjs";
 
 const WHOLE = "whole";
 /** The order the list shows them in. */
-const KINDS = /** @type {const} */ (["fights", "scenes", "journals", "tables", "clues", "people", "origins", "abilities", "gear"]);
+const KINDS = /** @type {const} */ (["fights", "scenes", "journals", "tables", "clues", "questions", "people", "origins", "abilities", "gear"]);
 /** The order they are deleted in: what uses others goes before what it uses, and the journals, which tell the book's adventures, last. */
 const DELETED = [...KINDS.filter((k) => k !== "journals"), /** @type {const} */ ("journals")];
 const t = words("TakeOut");
@@ -83,7 +84,7 @@ const fits = (/** @type {any} */ doc) => {
   const mark = doc.getFlag(MODULE_ID, WHOLE);
   return Boolean(mark) && (mark === markOf(doc) || mark === oldMarkOf(doc));
 };
-const bookOf = (/** @type {any} */ doc) => String(doc.getFlag(MODULE_ID, "import")?.book ?? bookIn(doc.getFlag(MODULE_ID, "adventure")?.book ?? (doc.type === CLUE ? doc.system.book : "")));
+const bookOf = (/** @type {any} */ doc) => String(doc.getFlag(MODULE_ID, "import")?.book ?? bookIn(doc.getFlag(MODULE_ID, "adventure")?.book ?? ([CLUE, QUESTION].includes(doc.type) ? doc.system.book : "")));
 
 /** @returns {any[]} the world's own compendia, where an import keeps what is not in play yet */
 const packs = () => /** @type {any[]} */ ([...(game.packs ?? [])]).filter((p) => p.metadata.packageType === "world" && ["Actor", "Item", "JournalEntry"].includes(p.documentName));
@@ -163,12 +164,13 @@ function kindOf(doc) {
   if (doc.documentName === "RollTable") return "tables";
   if (doc.documentName === "Actor") return "people";
   if (doc.type === CLUE) return "clues";
+  if (doc.type === QUESTION) return "questions";
   if (doc.type === ORIGIN) return "origins";
   return doc.pack && ![ABILITY_ITEM, "investigativeAbility"].includes(doc.type) ? "gear" : "abilities";
 }
 
-/** Whether someone made a clue or a Scene by hand in a book's adventure: an import leaves a mark on its own. */
-const byHand = (/** @type {any} */ doc) => !doc.pack && (doc.documentName === "Scene" || doc.type === CLUE) && !["import", "said", WHOLE].some((flag) => doc.getFlag(MODULE_ID, flag));
+/** Whether someone made a clue, a question or a Scene by hand in a book's adventure: an import leaves a mark on its own. */
+const byHand = (/** @type {any} */ doc) => !doc.pack && (doc.documentName === "Scene" || [CLUE, QUESTION].includes(doc.type)) && !["import", "said", WHOLE].some((flag) => doc.getFlag(MODULE_ID, flag));
 
 /**
  * What the GM's own scenes and fights hold of those who go.

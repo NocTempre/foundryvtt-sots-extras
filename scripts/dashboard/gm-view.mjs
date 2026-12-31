@@ -11,6 +11,7 @@ import { shownWith } from "../adventure/handouts.mjs";
 import { montageView } from "../adventure/montage.mjs";
 import { montageKinds } from "../adventure/montage-pick.mjs";
 import { screenParts } from "../adventure/scene-edit.mjs";
+import { neededIn, askedIn, questionView, stillDue, tableAsks } from "../adventure/question.mjs";
 import { isPlace, stepBeat } from "../adventure/scene-flag.mjs";
 import { adventures as adventureJournals, idOf } from "../adventure/scenes.mjs";
 import { actorWith } from "../find.mjs";
@@ -30,6 +31,7 @@ import { isApart, progressOf, running, scenesOf, setStage, tableOn } from "./tab
 
 const t = words("Dashboard");
 const s = words("Screen");
+const q = words("Question");
 
 /** @typedef {import("./table-record.mjs").Stage} Stage */
 
@@ -138,13 +140,13 @@ const founderNames = (/** @type {Table} */ f, /** @type {any} */ c) => foundersO
 /** Where a clue came from, as the players read it. */
 const fromOf = (/** @type {any} */ x, /** @type {string} */ title) => (title.trim() && title !== x?.title ? s("FromBeat", { beat: title }) : s("FromScene"));
 
-/** What the players' seats read of a scene: its leads, what would find more, and the title scene's questions and answers. */
+/** What the players' seats read of a scene: its leads, what would find more, and whether it is the title scene. Its questions each seat reads from their items. */
 function seatsRead(/** @type {Table} */ f, /** @type {any} */ x) {
   const { progress, known, seen, names, showSkills, showCore } = f;
   const { open } = standingSeen(x, progress, { known, seen });
   const { tries: tried, hints } = tries(open.map((i) => ({ ...x.sections[i], clues: x.sections[i].clues.filter((/** @type {any} */ c) => c.showSkills ?? showSkills) })), seen, tableIn(x), names);
   const leads = playersView(x.sections, f.shared, ledOf(f), { skills: showSkills, core: showCore, from: (/** @type {any} */ _c, /** @type {string} */ title) => fromOf(x, title), nameOf: (k) => names[k] ?? k, who: (_by, c) => founderNames(f, c) });
-  return { scene: told(x), n: x.n, sceneId: x.scene, tries: tried, hints, leads, opening: x.titled ? { name: told(x), questions: x.questions } : null, asks: x.titled ? [] : x.questions };
+  return { scene: told(x), n: x.n, sceneId: x.scene, tries: tried, hints, leads, opening: x.titled ? { name: told(x) } : null };
 }
 
 /** The leads the table has whose answer it lacks, as every player knows it. */
@@ -153,7 +155,7 @@ const ledOf = (/** @type {Table} */ { progress, seen }) => Object.fromEntries(Ob
 /** The stage follows the table's scene, also while the GM looks at another; written only when it changed, so the re-render settles. */
 async function keepStage(/** @type {Table} */ f, /** @type {Stage} */ stage) {
   const want = seatsRead(f, f.current);
-  const had = { scene: stage.scene, n: stage.n, sceneId: stage.sceneId, tries: stage.tries, hints: stage.hints, leads: stage.leads, opening: stage.opening ?? null, asks: stage.asks ?? [] };
+  const had = { scene: stage.scene, n: stage.n, sceneId: stage.sceneId, tries: stage.tries, hints: stage.hints, leads: stage.leads, opening: stage.opening ?? null };
   if (JSON.stringify(want) !== JSON.stringify(had)) await setStage(want);
 }
 
@@ -212,13 +214,29 @@ function pagesView(/** @type {Table} */ { journal, scene }, /** @type {Stage} */
   };
 }
 
-/** The questions the table answers: the title scene's before the first scene, which the GM fills in; or any other scene's own, above its clues. */
-function questionsView(/** @type {any} */ scene) {
-  const questions = scene.questions.map((/** @type {any} */ q, /** @type {number} */ i) => ({ ...q, i }));
+/** The adventure's name in its clues and questions. */
+const bookOf = (/** @type {Table} */ { journal }) => String(journal.getFlag(MODULE_ID, "adventure"));
+
+/** The questions the table answers: the title scene's before the first scene, with how many critical ones of the adventure are blank; or any other scene's own, above its clues. */
+function questionsView(/** @type {Table} */ f) {
+  const { scene, doc } = f;
+  const book = bookOf(f);
+  const questions = tableAsks(doc).map((x) => questionView(x, book, "asked"));
+  const n = scene.titled ? stillDue(book) : 0;
+  const left = n === 1 ? q("LeftOne") : q("Left", { n });
   return {
-    opening: scene.titled ? { name: scene.title, scene: scene.scene, questions } : null,
-    asks: scene.titled ? null : { scene: scene.scene, questions },
+    opening: scene.titled ? { name: scene.title, questions, left: n ? left : "" } : null,
+    asks: scene.titled ? null : { questions },
   };
+}
+
+/** The answers a scene needs, and what is settled in it and never asked of the table; a clue's own stand on its row too. */
+function neededView(/** @type {Table} */ f) {
+  const { scene, doc } = f;
+  const book = bookOf(f);
+  const needs = neededIn(doc, new Set(cluesIn([scene]).map((c) => String(c.uuid))));
+  const settles = scene.titled ? [] : askedIn(doc).filter((x) => x.who !== "table" && needs.every((n) => n.uuid !== x.uuid));
+  return [...needs.map((x) => questionView(x, book, "needed")), ...settles.map((x) => ({ ...questionView(x, book, "needed"), settles: true, owed: false }))];
 }
 
 /** The scene's beats are its one list, over the stage and the map: each a button to read it, with its clues found so far. */
@@ -289,7 +307,8 @@ async function beatView(/** @type {Table} */ f) {
 /** The clues' drawer: the scene's by beat, whether the table can leave it, and those left open in the scenes before. */
 function cluesView(/** @type {Table} */ f) {
   const { scene, scenes, journal, visited, known, pick, seat } = f;
-  const row = (/** @type {any} */ c) => clueRow(f, c);
+  const needed = neededView(f);
+  const row = (/** @type {any} */ c) => ({ ...clueRow(f, c), told: needed.filter((x) => x.returns.some((r) => r.uuid === c.uuid)) });
   // a clue left open in a scene the table has been to can still be found
   const earlier = scenes
     .filter((x) => x !== scene && visited.includes(x.n))
@@ -308,6 +327,7 @@ function cluesView(/** @type {Table} */ f) {
       clueless: scene.sections.every((/** @type {any} */ x) => !x.clues.length),
       sections: scene.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({ index: i, open: i === pick, label: beatName(f, x), clues: x.clues.map(row) })).filter((/** @type {any} */ x) => x.clues.length),
     },
+    needed,
     way: wayOut(f),
     earlier: { open: seat.earlier, count: earlier.reduce((sum, x) => sum + x.clues.length, 0), scenes: seat.earlier ? earlier.map((x) => ({ title: x.title, clues: x.clues.map(row) })) : [] },
   };
@@ -334,7 +354,7 @@ export async function gmView(journal, stage, seat) {
     ...placeView(f),
     ...peopleView(f, stage, hints),
     ...pagesView(f, stage),
-    ...questionsView(f.scene),
+    ...questionsView(f),
     beats,
     ...pinsOf(f.scene, beats, f.progress),
     beat: await beatView(f),

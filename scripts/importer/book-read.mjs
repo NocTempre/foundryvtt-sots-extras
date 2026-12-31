@@ -7,6 +7,7 @@ import { overrun, rowsAt, typedScenes } from "./clues.mjs";
 import { foeFields } from "./foe.mjs";
 import { foeAt } from "./foes.mjs";
 import { awayFrom, tablesFrom } from "./parts.mjs";
+import { questionAt } from "./question-rows.mjs";
 import { listItem, sectionsOf, valuesOf } from "./sections.mjs";
 import { CATEGORIES } from "../gumshoe/categories.mjs";
 import { weaponAt } from "./weapon-list.mjs";
@@ -217,6 +218,16 @@ export async function readAway(/** @type {Reading} */ job, /** @type {Entry} */ 
 export async function readTables(/** @type {Reading} */ job, /** @type {Entry} */ entry) {
   const rows = entry.rows ?? [];
   return tablesFrom(rows, await readerOf(job, { page: entry.page, rows }));
+}
+
+/** A page of the book as a question's window names it. */
+export const printedOn = (/** @type {Register} */ { book }, /** @type {number} */ page) => `${book.short ?? book.label} p. ${page - (book.folio ?? 0)}`;
+
+/** The open questions of an adventure's entry, read. */
+export async function readQuestions(/** @type {Reading} */ job, /** @type {Entry} */ entry) {
+  const out = [];
+  for (const [i, row] of (entry.rows ?? []).entries()) out.push(questionAt(row, await readerOf(job, row), i, printedOn(job.reg, row.page)));
+  return out;
 }
 
 /** The keys of an adventure's rows nothing stands at, and of the sidebars and stat blocks that run on into the scene's own text. */

@@ -5,7 +5,7 @@
  */
 import { expect, stagePen, test, toPageOf } from "./fixtures.mjs";
 import { drawer } from "./lf.mjs";
-import { clearMade, makeAdventure, PARTS } from "./made.mjs";
+import { clearMade, makeAdventure, makeQuestion, PARTS } from "./made.mjs";
 
 const NAME = "sots-extras stage pen check";
 const OTHER = "sots-extras stage pen other";
@@ -19,19 +19,20 @@ test("the stage changes a scene with its pen on alone, and the settings lead to 
   const dash = gm.locator("#sots-extras-dashboard");
   const pen = dash.locator("[data-action=editStage]");
   const title = dash.locator("[data-beat-field=title]");
-  const changes = dash.locator("[data-beat-field], [data-montage-part], [data-opening=text], [data-path-set], [data-action=holdDrop], [data-action=beatMove], [data-action=beatPin], [data-action=beatAdd], [data-action=beatRemove], [data-action=questionAdd], [data-action=questionRemove], [data-action=montagePart], .sots-scene-linkedit, .sots-dashboard-kind, [data-sots-remove], [data-sots-drop]");
+  const changes = dash.locator("[data-beat-field], [data-montage-part], [data-ask-text], [data-path-set], [data-action=holdDrop], [data-action=beatMove], [data-action=beatPin], [data-action=beatAdd], [data-action=beatRemove], [data-action=questionAdd], [data-action=questionRemove], [data-action=montagePart], .sots-scene-linkedit, .sots-dashboard-kind, [data-sots-remove], [data-sots-drop]");
   try {
     await clearMade(gm, NAME);
     await clearMade(gm, OTHER);
-    const { scenes } = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up quay", clues: [{ key: "penrope", text: "Made-up rope", abilities: [] }] }, { n: 2, title: "Made-up loft", clues: [] }]);
+    const { journal, scenes } = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up quay", clues: [{ key: "penrope", text: "Made-up rope", abilities: [] }] }, { n: 2, title: "Made-up loft", clues: [] }]);
     const flag = (/** @type {number} */ i) => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure"), scenes[i]);
     await gm.evaluate(async ([ids, montageParts]) => {
       const g = /** @type {any} */ (game);
       const at = "flags.sots-extras.adventure";
-      await g.scenes.get(ids[0]).update({ [`${at}.start`]: [{ text: "Who has the rope?", answer: "" }], [`${at}.montage`]: "custom", [`${at}.montageParts`]: montageParts, [`${at}.kind`]: "Example type" });
+      await g.scenes.get(ids[0]).update({ [`${at}.montage`]: "custom", [`${at}.montageParts`]: montageParts, [`${at}.kind`]: "Example type" });
       await g.scenes.get(ids[1]).setFlag("sots-extras", "adventure.sections", []);
       await g.scenes.get(ids[0]).activate();
     }, /** @type {const} */ ([scenes, PARTS]));
+    const asked = await makeQuestion(gm, journal, "Who has the rope?", { who: "table", asked: `Scene.${scenes[0]}` });
     await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "1");
 
     steps.step("pen off: the scene is read and run, and nothing of it can be changed", async () => {
@@ -41,12 +42,12 @@ test("the stage changes a scene with its pen on alone, and the settings lead to 
       await expect(dash.locator("[data-pane=cast]")).toContainText("Example type");
       await expect(dash.locator("[data-pane=cast]")).toContainText("penrope");
       await drawer(gm, "clues");
-      const answer = dash.locator("[data-pane=clues] [data-opening=answer]");
+      const answer = dash.locator("[data-pane=clues] .sots-screen-asks textarea[data-answer]");
       await toPageOf(answer);
       await expect(dash.locator("[data-pane=clues]")).toContainText("Who has the rope?");
       await answer.fill("The made-up mate.");
       await answer.press("Tab");
-      await expect.poll(async () => (await flag(0)).start[0].answer).toBe("The made-up mate.");
+      await expect.poll(() => gm.evaluate((uuid) => /** @type {any} */ (globalThis).fromUuidSync(uuid).system.answer, asked)).toBe("The made-up mate.");
       await drawer(gm, "notes");
       await gm.screenshot({ path: `${SHOTS}/off.png` });
     });

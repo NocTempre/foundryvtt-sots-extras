@@ -1,0 +1,21 @@
+<div class="sots-part">
+{{#if questions.rows.length}}
+<table class="sots-manage-questions">
+  <thead><tr><th scope="col">{{localize "SOTS-EXTRAS.Question.ColCritical"}}</th><th scope="col">{{localize "SOTS-EXTRAS.Question.ColQuestion"}}</th><th scope="col">{{localize "SOTS-EXTRAS.Question.Answer"}}</th><th scope="col">{{localize "SOTS-EXTRAS.Question.WhoAnswers"}}</th><th scope="col">{{localize "SOTS-EXTRAS.Question.AskedIn"}}</th><th scope="col">{{localize "SOTS-EXTRAS.Question.ReturnsIn"}}</th><th scope="col">{{localize "SOTS-EXTRAS.Question.Sees"}}</th></tr></thead>
+  <tbody>
+  {{#each questions.rows}}
+  <tr data-asked="{{uuid}}" data-item-id="{{id}}" data-is="{{#if mine}}own{{else}}other{{/if}}" class="{{#if due}}has-gaps{{/if}}">
+    <td>{{#if moves}}<span class="sots-handle" draggable="true" aria-label="{{localize "SOTS-EXTRAS.Sheet.Reorder"}}"><i class="fa-solid fa-grip-vertical"></i></span>{{/if}}<button type="button" class="sots-manage-core" data-action="critical" aria-pressed="{{critical}}" aria-label="{{localize "SOTS-EXTRAS.Question.CriticalHint"}}" data-tooltip="{{localize "SOTS-EXTRAS.Question.CriticalHint"}}"><i class="{{#if critical}}fa-solid{{else}}fa-regular{{/if}} fa-diamond"></i></button></td>
+    <td><button type="button" class="sots-manage-cell" data-action="question"><strong>{{name}}</strong>{{#if due}}<em class="sots-manage-gap"><i class="fa-solid fa-triangle-exclamation"></i> {{neededIn}}</em>{{/if}}</button></td>
+    <td>{{> sotsAnswer}}</td>
+    <td>{{whoSays}}</td>
+    <td>{{askedAt}}</td>
+    <td>{{#each back}}<p class="sots-question-back">{{this}}</p>{{/each}}</td>
+    <td><button type="button" class="sots-manage-see" data-action="questionSeen" aria-pressed="{{shown}}"><i class="fa-solid {{#if shown}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i> {{#if shown}}{{localize "SOTS-EXTRAS.Question.Everyone"}}{{else}}{{localize "SOTS-EXTRAS.Question.OnlyYou"}}{{/if}}</button>{{#if mine}}<button type="button" class="sots-remove" data-action="questionRemove" aria-label="{{localize "SOTS-EXTRAS.Opening.Remove"}}" data-tooltip="{{localize "SOTS-EXTRAS.Opening.Remove"}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</td>
+  </tr>
+  {{/each}}
+  </tbody>
+</table>
+{{else}}<p>{{questions.none}}</p>{{/if}}
+<button type="button" class="sots-manage-ask" data-action="questionAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Question.Add"}}</button>
+</div>

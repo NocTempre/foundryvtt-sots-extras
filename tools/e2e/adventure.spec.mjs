@@ -32,15 +32,18 @@ async function opening(gm, player) {
       return c?.ready && !c.loading ? String(c.level?.background?.src ?? "") : "";
     }), { timeout: 30_000 }).toMatch(/lf-art1\.webp/u);
   }
-  // the table answers the book's questions before the first scene: the GM writes the answer, every seat reads it
+  // the table answers the book's questions before the first scene: the GM or a player writes the answer, every seat reads it
   const card = gm.locator("#sots-extras-dashboard .sots-screen-opening");
   await expect(card.locator(".sots-screen-questions li")).toHaveCount(8);
-  await card.locator("[data-question='0'] textarea[data-opening=answer]").fill("Late autumn, the canals half frozen");
-  await card.locator("[data-question='0'] textarea[data-opening=answer]").blur();
+  const asked = (/** @type {import("@playwright/test").Locator} */ list, /** @type {number} */ i) => list.locator(".sots-screen-questions li").nth(i);
+  await asked(card, 0).locator("textarea[data-answer]").fill("Late autumn, the canals half frozen");
+  await asked(card, 0).locator("textarea[data-answer]").blur();
   const seen = player.locator("#sots-extras-dashboard .sots-screen-opening");
-  await expect(seen.locator("[data-question='0'] .sots-screen-answer")).toHaveText("Late autumn, the canals half frozen");
-  await expect(seen.locator("[data-question='1'] .sots-screen-answer")).toHaveClass(/is-open/u);
-  await expect(seen.locator("textarea, input")).toHaveCount(0);
+  await expect(asked(seen, 0).locator("textarea[data-answer]")).toHaveValue("Late autumn, the canals half frozen");
+  await expect(asked(seen, 1).locator(".sots-answer")).toHaveClass(/is-blank/u);
+  await asked(seen, 1).locator("textarea[data-answer]").fill("Nobody dares");
+  await asked(seen, 1).locator("textarea[data-answer]").blur();
+  await expect(asked(card, 1).locator("textarea[data-answer]")).toHaveValue("Nobody dares");
   // the heroes line up along its foot, as portraits
   await expect(player.locator("#sots-extras-dashboard .sots-screen-foot.is-opening .sots-screen-tile.is-hero").first()).toBeVisible();
   for (const [page, who] of /** @type {const} */ ([[gm, "gm"], [player, "player"]])) {

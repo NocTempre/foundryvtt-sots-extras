@@ -72,6 +72,7 @@
     "by",
     "cap",
     "card",
+    "carried",
     "category",
     "changed",
     "charge",
@@ -210,6 +211,7 @@
     "HeroSheet",
     "OriginSheet",
     "PartySheet",
+    "QuestionSheet",
     "ReferenceSheet",
     "StyleSheet"
   ],

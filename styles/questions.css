@@ -1,0 +1,325 @@
+/* Open questions: the field that answers one, wherever it stands; its window; and its places in the clue tools and on the title scene */
+
+/* the answer: suggestions with one's own last, or plain words; blank while nobody has said */
+.sots-extras .sots-answer {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--sots-extras-space-4);
+  min-width: 0;
+}
+
+.sots-extras .sots-answer :is(select, textarea) {
+  width: 100%;
+  min-height: 1.75rem;
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-text);
+  font-family: inherit;
+  font-size: var(--sots-extras-text-16);
+}
+
+.sots-extras .sots-answer textarea {
+  field-sizing: content;
+  resize: vertical;
+}
+
+.sots-extras .sots-answer.is-blank :is(select, textarea) {
+  border-color: var(--sots-extras-muted);
+  border-style: dashed;
+  background: none;
+}
+
+.sots-extras .sots-answer:has(option:not([value="*"]):checked) .sots-answer-own {
+  display: none;
+}
+
+/* in the Clue manager */
+.sots-extras.sots-clue-manager .sots-manage-questions th:nth-child(1) {
+  width: 5.5rem;
+}
+
+.sots-extras.sots-clue-manager .sots-manage-questions th:nth-child(4) {
+  width: 8rem;
+}
+
+.sots-extras.sots-clue-manager .sots-manage-questions th:nth-child(7) {
+  width: 10rem;
+}
+
+.sots-extras.sots-clue-manager .sots-manage-ask {
+  margin-top: var(--sots-extras-space-8);
+}
+
+/* its own window: what each thing is, and the thing */
+.sots-extras.sots-question {
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-question .sots-question-body {
+  display: grid;
+  gap: var(--sots-extras-space-10);
+  padding-bottom: var(--sots-extras-space-16);
+  font-family: var(--sots-extras-serif);
+  font-size: var(--sots-extras-text-16);
+}
+
+.sots-extras.sots-question .sots-part {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: var(--sots-extras-space-10) var(--sots-extras-space-12);
+  align-items: start;
+}
+
+.sots-extras.sots-question .sots-part > b {
+  padding-top: var(--sots-extras-space-4);
+  color: var(--sots-extras-ink);
+  font-weight: var(--sots-extras-weight-half);
+}
+
+.sots-extras.sots-question .sots-part :is(select, input[type="text"]) {
+  width: 100%;
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-text);
+  font-family: inherit;
+  font-size: var(--sots-extras-text-16);
+}
+
+.sots-extras.sots-question .sots-question-list {
+  display: grid;
+  gap: var(--sots-extras-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-question .sots-question-list li {
+  display: flex;
+  gap: var(--sots-extras-space-8);
+  align-items: center;
+  margin: 0;
+}
+
+.sots-extras.sots-question .sots-question-list li > :is(span:not(.sots-does-handle, .sots-moves), input, select) {
+  flex: 1;
+  min-width: 0;
+}
+
+.sots-extras.sots-question .sots-does-handle {
+  opacity: 0.6;
+  cursor: grab;
+}
+
+.sots-extras.sots-question .sots-part button {
+  width: auto;
+}
+
+.sots-extras.sots-question [data-drop] > button {
+  margin-top: var(--sots-extras-space-4);
+}
+
+.sots-extras.sots-question .sots-question-drop {
+  margin: var(--sots-extras-space-4) 0 0;
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-10);
+  border: var(--sots-extras-size-line-thin) dashed var(--sots-extras-muted);
+  border-radius: var(--sots-extras-corner-4);
+  color: var(--sots-extras-muted);
+}
+
+.sots-extras.sots-question .sots-question-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-4) var(--sots-extras-space-14);
+}
+
+.sots-extras.sots-question :is(.sots-question-who label, .sots-question-critical) {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+}
+
+.sots-extras.sots-question .sots-question-see {
+  border: 0;
+  background: none;
+  color: var(--sots-extras-ink);
+}
+
+/* what a scene needs to know, over its clues */
+.sots-extras.sots-dashboard .sots-needed {
+  margin: 0 0 var(--sots-extras-space-8);
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-8);
+  border-left: 4px solid var(--sots-extras-muted);
+  background: var(--sots-extras-paper-deep);
+  font-size: var(--sots-extras-text-14);
+}
+
+.sots-extras.sots-dashboard .sots-needed.is-known {
+  border-left-color: var(--sots-extras-found);
+}
+
+.sots-extras.sots-dashboard .sots-needed.is-owed {
+  border-left-color: var(--sots-extras-foe);
+}
+
+.sots-extras.sots-dashboard .sots-needed p {
+  margin: 0 0 var(--sots-extras-space-2);
+}
+
+.sots-extras.sots-dashboard .sots-needed.is-owed p {
+  color: var(--sots-extras-foe);
+}
+
+.sots-extras.sots-dashboard .sots-needed small {
+  color: var(--sots-extras-muted);
+}
+
+.sots-extras.sots-dashboard :is(.sots-needed-name, .sots-board-card.is-question h4 button) {
+  display: inline;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--sots-extras-weight-half);
+  text-align: left;
+  white-space: normal;
+}
+
+.sots-extras.sots-dashboard :is(.sots-needed-name, .sots-board-card.is-question h4 button):hover {
+  text-decoration: underline;
+}
+
+.sots-extras.sots-dashboard :is(.sots-needed-name, .sots-board-card.is-question h4) .fa-diamond,
+.sots-extras.sots-question .sots-question-critical i {
+  color: var(--sots-extras-c-focus);
+}
+
+.sots-extras.sots-dashboard .sots-clue-told {
+  color: var(--sots-extras-text);
+  font-size: var(--sots-extras-text-14);
+}
+
+/* on the title scene: how many critical ones are blank, for the GM */
+.sots-extras.sots-dashboard .sots-question-left {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-4) var(--sots-extras-space-12);
+  align-items: center;
+  margin-top: var(--sots-extras-space-12);
+  padding: var(--sots-extras-space-6) var(--sots-extras-space-12);
+  border-left: 4px solid var(--sots-extras-foe);
+  background: var(--sots-extras-paper-deep);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-dashboard .sots-question-left button {
+  width: auto;
+  margin-left: auto;
+}
+
+/* on the clue board: a square double frame and a question mark, so nobody takes one for a clue; the inner line is dashed while it is blank */
+.sots-extras.sots-dashboard .sots-board-card.is-question {
+  padding: var(--sots-extras-space-16) var(--sots-extras-space-14) var(--sots-extras-space-10);
+  border: 2px solid var(--sots-extras-ink);
+  border-radius: 0;
+  outline: 1px solid var(--sots-extras-ink);
+  outline-offset: -0.4375rem;
+}
+
+.sots-extras.sots-dashboard .sots-board-card.is-question.is-blank {
+  outline-style: dashed;
+  background: var(--sots-extras-paper);
+}
+
+.sots-extras.sots-dashboard .sots-board-card.is-question::after {
+  content: "?";
+  position: absolute;
+  top: -0.8125rem;
+  left: -0.8125rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
+  font: var(--sots-extras-weight-half) var(--sots-extras-text-18)/1.75rem var(--sots-extras-serif);
+  text-align: center;
+}
+
+.sots-extras.sots-dashboard .sots-board-card.is-question h4 {
+  margin: 0 0 var(--sots-extras-space-4);
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.sots-extras.sots-dashboard .sots-board-card.is-question > p {
+  font-weight: var(--sots-extras-weight-half);
+}
+
+.sots-extras.sots-dashboard .sots-board-card.is-question .sots-answer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sots-extras.sots-dashboard .sots-board-card.is-question .sots-answer :is(select, textarea) {
+  flex: 0 0 1.875rem;
+  padding: 0 var(--sots-extras-space-6);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  background: var(--sots-extras-c-field);
+  font-size: var(--sots-extras-text-14);
+}
+
+/* words of the table's own show whole, as the card grows with them */
+.sots-extras.sots-dashboard .sots-board-card.is-question .sots-answer textarea {
+  flex: 0 1 auto;
+  min-height: 1.875rem;
+  padding-block: var(--sots-extras-space-4);
+}
+
+.sots-extras.sots-dashboard .sots-board-card.is-question footer {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.sots-extras.sots-dashboard .sots-board-card.is-question footer small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* one the GM alone sees has the dark strip of a clue kept back */
+.sots-extras.sots-dashboard .sots-question-strip {
+  display: flex;
+  gap: var(--sots-extras-space-2);
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--sots-extras-space-4) calc(-1 * var(--sots-extras-space-6)) calc(-1 * var(--sots-extras-space-2));
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-4);
+  background: var(--sots-extras-night);
+  color: var(--sots-extras-on-night);
+}
+
+.sots-extras.sots-dashboard .sots-board-card .sots-question-strip button {
+  width: auto;
+  height: 1.5rem;
+  padding: 0 var(--sots-extras-space-4);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  border-radius: var(--sots-extras-corner-4);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-text);
+  font-size: var(--sots-extras-text-13);
+  white-space: nowrap;
+}
+
+/* the places an answer returns in, a line each in the Clue manager */
+.sots-extras .sots-question-back {
+  margin: 0 0 var(--sots-extras-space-2);
+}

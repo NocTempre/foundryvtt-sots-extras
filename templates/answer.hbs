@@ -1,0 +1,5 @@
+{{!-- The field that answers an open question: what the book or the GM suggests, with one's own last, or plain words. Drawn inside its question's [data-asked]. --}}
+<span class="sots-answer {{#unless answered}}is-blank{{/unless}}">
+  {{#if picks}}<select id="{{field}}" data-answer="pick" aria-label="{{name}}">{{#each picks}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select>{{/if}}
+  <textarea id="{{field}}-own" class="{{#if picks}}sots-answer-own{{/if}}" data-answer="own" rows="1" aria-label="{{name}}" placeholder="{{localize "SOTS-EXTRAS.Question.Blank"}}">{{#if picks}}{{own}}{{else}}{{answer}}{{/if}}</textarea>
+</span>

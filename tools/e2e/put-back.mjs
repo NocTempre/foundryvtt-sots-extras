@@ -14,7 +14,7 @@ const read = (/** @type {Page} */ page, /** @type {boolean} */ isPlay) => page.e
   const linked = new Set(g.scenes.contents.flatMap((/** @type {any} */ s) => s.tokens.filter((/** @type {any} */ t) => t.actorLink).map((/** @type {any} */ t) => t.actorId)));
   // a book's own people change only where they stand in a scene
   const isPlayed = (/** @type {any} */ a) => a.type !== "npc" || !a.getFlag("sots-extras", "import") || linked.has(a.id);
-  const isKept = (/** @type {string} */ kind, /** @type {any} */ d) => !only || ["scenes", "combats"].includes(kind) || (kind === "actors" && isPlayed(d));
+  const isKept = (/** @type {string} */ kind, /** @type {any} */ d) => !only || ["scenes", "combats"].includes(kind) || (kind === "actors" && isPlayed(d)) || d.type === "sots-extras.question";
   const settings = [...g.settings.settings.values()].filter((s) => s.namespace === "sots-extras" && (s.scope !== "world" || g.user.isGM));
   return {
     docs: Object.fromEntries(kinds.map((k) => [k, g[k].filter((/** @type {any} */ d) => isKept(k, d)).map((/** @type {any} */ d) => d.toObject())])),

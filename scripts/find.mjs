@@ -40,3 +40,6 @@ export const messageAt = (id) => game.messages?.get(String(id));
  * @returns {T[K]|undefined}
  */
 export const mayHold = (from, key) => from[key];
+
+/** Which row of a list something happened on, as the list numbers them. */
+export const rowAt = (/** @type {Event} */ event) => closestTo(event.target, "[data-does]")?.getAttribute("data-does") ?? null;

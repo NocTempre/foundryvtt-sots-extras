@@ -20,6 +20,7 @@ import { ancestryValues, typedAncestry } from "./ancestry.mjs";
 import { articleAt, fetchPosts, reachOf, readerOf, WEB_SCHEMA } from "./article.mjs";
 import { reviewKey } from "../adventure/scope.mjs";
 import { storyAt } from "./story.mjs";
+import { putQuestions } from "./questions.mjs";
 import { writeTable } from "./roll-table.mjs";
 import { extraValues, numbersKey, pageOf, typedExtra, typedNumbers } from "./extras.mjs";
 import { foeFields } from "./foe.mjs";
@@ -135,7 +136,7 @@ function storyItems(source, { key, title, article: { adventure }, story }) {
   const own = (/** @type {string} */ id, /** @type {string} */ label) => ({ ...blankItem(id, label, key, "ink"), article: key });
   const at = new Map(adventure.rows.map((r) => [reviewKey(source, adventure.key, r.is === "scene" ? `scene:${r.n}` : `clue:${r.id ?? r.key}`), r.block]));
   return [
-    { ...own(adventure.key, title), lines: [t("Scenes", { n: String(story.scenes.length) })], misses: story.unread, low: story.unread.length > 0, blocks: adventure.text },
+    { ...own(adventure.key, title), lines: [t("Scenes", { n: String(story.scenes.length) }), ...story.questions.map((q) => q.name)], misses: story.unread, low: story.unread.length > 0, blocks: adventure.text },
     ...story.people.map((read) => {
       const said = typedPerson(source, read);
       const misses = ["name", "biography"].filter((k) => !(/** @type {any} */ (said)[k]));
@@ -432,7 +433,8 @@ async function putStory({ site, source, skip, keeper }, a, adventure, story) {
   if (!journal) return results;
   if (story.rewards.length && journal.getFlag(MODULE_ID, "rewards") === undefined) await journal.setFlag(MODULE_ID, "rewards", { page: "", rows: story.rewards });
   // every adventure opens on its title scene; an article prints no questions for it
-  if (!titleScene(journal)) await writeTitle(journal, { id: String(journal.getFlag(MODULE_ID, "adventure")), label: String(journal.name) }, { title: String(journal.name), questions: [], cover: "" });
+  if (!titleScene(journal)) await writeTitle(journal, { id: String(journal.getFlag(MODULE_ID, "adventure")), label: String(journal.name) }, { title: String(journal.name), cover: "" });
+  await putQuestions({ id: String(journal.getFlag(MODULE_ID, "adventure")), label: String(journal.name) }, [{ book: String(journal.getFlag(MODULE_ID, "adventure")), rows: adventure.rows }], story.questions, keeper);
   return results;
 }
 

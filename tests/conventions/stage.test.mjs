@@ -9,7 +9,7 @@ const RUNS = new Set(`
   action:castOpen action:castAdd action:unseat action:eye action:spirit action:cross action:endEffect
   action:state action:clueRead action:clueOpen action:earlier action:look action:lookWith action:hints action:cores action:freeLeads
   action:montageAdd action:montageRemove action:montageAsk action:scarEnter action:scarCleanse
-  action:picture action:show action:unshow action:say action:speak action:speakAs action:page
+  action:picture action:questions action:show action:unshow action:say action:speak action:speakAs action:page
   opening:answer
 `.trim().split(/\s+/u));
 

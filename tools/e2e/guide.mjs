@@ -177,7 +177,8 @@ async function shot(page, file, at) {
     const tip = document.querySelector("#tooltip");
     return !tip?.checkVisibility() || getComputedStyle(tip).opacity === "0";
   })).toBe(true);
-  await where.screenshot({ path: file, animations: "disabled" });
+  // what the step typed saves, and the window is drawn anew: a picture begun before that is taken again
+  await expect(() => where.screenshot({ path: file, animations: "disabled", timeout: 5000 })).toPass({ timeout: 20_000 });
 }
 
 /**

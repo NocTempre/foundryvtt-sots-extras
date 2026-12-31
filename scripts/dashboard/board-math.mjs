@@ -27,6 +27,7 @@ import { textOf } from "../text.mjs";
  * @property {string} [table] the table's own notes
  */
 /** @typedef {{id: string, scene: number, text: string, by: string}} Kept a clue this seat sees and the table does not: `by` names those who hold it */
+/** @typedef {{id: string, scene: number, text: string, answer: string, field: boolean, own: boolean, typed: boolean, returns: string, secret: boolean, view?: any}} Asked an open question this seat sees: whether it has a field to answer in here, and one for words of one's own; typed: whether its answer stands in that one; returns: where its answer does, for the GM; secret: whether the GM alone sees it; view: how a seat draws it */
 /** @typedef {{x: number, y: number, w: number, h: number}} Box */
 
 /** The most a card, a thread's note and the table's notes hold, and the most cards the players may write. */
@@ -52,20 +53,22 @@ const without = (record, key) => Object.fromEntries(Object.entries(record).filte
 /** Whether a clue found from now on waits for its finder to show it: moot while found clues are off the board. */
 export const keepsFound = (/** @type {Board} */ board) => Boolean(board.keep) && board.give !== false;
 
-/** @typedef {{id: string, scene: number, text: string, by: string, kind: "clue"|"lead"|"note"|"kept", loose?: boolean}} Standing a card as it stands: a loose one no thread can tie, since the table has no card for it */
+/** @typedef {{id: string, scene: number, text: string, by: string, kind: "clue"|"lead"|"note"|"kept"|"question", loose?: boolean}} Standing a card as it stands: a loose one no thread can tie, since the table has no card for it */
 
 /**
- * What stands on the board: the found clues while they are given, and the written cards. A clue kept back
+ * What stands on the board: the open questions, the found clues while they are given, and the written cards. A clue kept back
  * takes the place of its lead on the seats that see it, or stands last in its scene.
  * @param {Board} board
  * @param {Kept[]} [kept] what this seat sees and the table does not
- * @returns {Standing[]}
+ * @param {Asked[]} [asked]
+ * @returns {(Standing & Partial<Asked>)[]}
  */
-export function standing(board, kept = []) {
+export function standing(board, kept = [], asked = []) {
   const own = new Map(board.give === false ? [] : kept.map((c) => [c.id, { ...c, kind: /** @type {const} */ ("kept") }]));
   const found = (board.give === false ? [] : (board.cards ?? [])).map((c) => (c.known ? undefined : own.get(c.id)) ?? { id: c.id, scene: c.scene, text: c.text, by: c.by, kind: /** @type {"clue"|"lead"} */ (c.known ? "clue" : "lead") });
   const on = new Set(found.map((c) => c.id));
   return [
+    ...asked.map((x) => ({ ...x, by: "", kind: /** @type {const} */ ("question"), ...(x.secret ? { loose: true } : {}) })),
     ...found,
     ...Object.entries(board.notes ?? {}).map(([id, n]) => ({ id, ...n, kind: /** @type {const} */ ("note") })),
     ...[...own.values()].filter((c) => !on.has(c.id)).map((c) => ({ ...c, loose: true })),
@@ -76,10 +79,11 @@ export function standing(board, kept = []) {
  * The threads to draw: the players', then the GM's links no player has drawn.
  * One whose card is off the board for now is kept, not drawn.
  * @param {Board} board
+ * @param {string[]} [asked] the open questions the table sees, by id
  * @returns {{key: string, ends: [string, string], note: string, mine: boolean}[]}
  */
-export function threadsOf(board) {
-  const on = new Set(standing(board).map((c) => c.id));
+export function threadsOf(board, asked = []) {
+  const on = new Set([...asked, ...standing(board).map((c) => c.id)]);
   const drawn = Object.entries(board.threads ?? {}).map(([key, x]) => ({ key, ends: threadEnds(key), note: x.note, mine: true }));
   const given = (board.auto ? (board.links ?? []) : []).map((ends) => ({ key: threadKey(...ends), ends, note: "", mine: false })).filter((x) => !(x.key in (board.threads ?? {})));
   return [...drawn, ...given].filter((x) => x.ends.every((id) => on.has(id)));
@@ -99,11 +103,11 @@ export function threadsOf(board) {
 const cut = (/** @type {unknown} */ text, /** @type {number} */ most) => textOf(text).trim().slice(0, most);
 
 /** What a seat may change, and what it makes of the board: null when it cannot be made. */
-const CHANGES = /** @type {Partial<Record<string, (board: Board, change: any, as: {id: string, by: string}) => Board|null>>} */ ({
-  tie(board, { a, b }) {
+const CHANGES = /** @type {Partial<Record<string, (board: Board, change: any, as: {id: string, by: string, asked?: string[]}) => Board|null>>} */ ({
+  tie(board, { a, b }, { asked = [] }) {
     const threads = board.threads ?? {};
     const key = threadKey(String(a), String(b));
-    const on = new Set(standing(board).map((c) => c.id));
+    const on = new Set([...asked, ...standing(board).map((c) => c.id)]);
     const may = String(a) !== String(b) && on.has(String(a)) && on.has(String(b)) && !Object.hasOwn(threads, key);
     return may ? { ...board, threads: { ...threads, [key]: { note: "" } } } : null;
   },
@@ -138,7 +142,7 @@ const CHANGES = /** @type {Partial<Record<string, (board: Board, change: any, as
  * What a seat sends is taken as text of a length, about cards that are there.
  * @param {Board} board
  * @param {any} change a Change, as sent
- * @param {{id: string, by: string}} as the id a new card gets, and who is writing
+ * @param {{id: string, by: string, asked?: string[]}} as the id a new card gets, who is writing, and the open questions the table sees
  * @returns {Board|null}
  */
 export function changed(board, change, as) {
@@ -149,13 +153,26 @@ export function changed(board, change, as) {
 /** What a card needs over and under its text, for each line of it, and how many letters a line holds; and the strip with the button on one kept back. */
 const LINES = { over: 46, each: 19, holds: 23, strip: 50 };
 
+/** The same of an open question, whose double frame leaves its lines less room; each field, and the strip of one the GM alone sees. */
+const ASKED = { over: 62, each: 19, holds: 21, field: 36, strip: 38 };
+
+/** How tall an open question must be to show it, its answer or the fields for one, and what stands under them. */
+function askedTall(/** @type {Partial<Asked>} */ { text = "", answer = "", field, own, typed, returns, secret }) {
+  const lines = (/** @type {string} */ words) => ASKED.each * Math.max(1, Math.ceil(words.length / ASKED.holds));
+  // a field grows with the words typed in it
+  const said = field ? ASKED.field * (own ? 2 : 1) + (typed ? lines(answer) - ASKED.each : 0) : lines(answer);
+  return Math.min(SIZE.most, ASKED.over + lines(text) + said + (returns ? ASKED.each : 0) + (secret ? ASKED.strip : 0));
+}
+
 /** How tall a card must be to show its text: a found one grows with it, up to a point; one the players write stays as it is while they type. */
-const tall = (/** @type {{kind?: string, text?: string}} */ { kind, text = "" }) => (kind === "note" ? SIZE.h : Math.min(SIZE.most, Math.max(SIZE.h, LINES.over + LINES.each * Math.ceil(text.length / LINES.holds)) + (kind === "kept" ? LINES.strip : 0)));
+const cardTall = (/** @type {{kind?: string, text?: string}} */ { kind, text = "" }) => (kind === "note" ? SIZE.h : Math.min(SIZE.most, Math.max(SIZE.h, LINES.over + LINES.each * Math.ceil(text.length / LINES.holds)) + (kind === "kept" ? LINES.strip : 0)));
+
+const tall = (/** @type {{kind?: string, text?: string} & Partial<Asked>} */ card) => (card.kind === "question" ? askedTall(card) : cardTall(card));
 
 /**
  * Where each card sits: a band for each scene, left to right, its cards down
  * and then across in the order given. The same on every seat, but for a clue kept back.
- * @param {{id: string, scene: number, kind?: string, text?: string}[]} cards
+ * @param {({id: string, scene: number, kind?: string, text?: string} & Partial<Asked>)[]} cards
  * @returns {{w: number, h: number, bands: {scene: number, x: number, w: number}[], boxes: Box[]}}
  */
 export function layout(cards) {

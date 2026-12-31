@@ -677,6 +677,11 @@
      {"kind":"wealth","block":8,"n":{"op":"number","word":87},"when":{"op":"text","word":[60,65]}},
      {"kind":"enemy","block":41,"n":{"op":"number","word":38},"name":{"op":"name","word":37},"when":{"op":"text","word":[0,18]}},
      {"kind":"grudge","block":41,"n":{"op":"number","word":52},"name":{"op":"name","word":51},"when":{"op":"text","word":[39,46]}}
+    ],
+    "questions":[
+     {"key":"question1","block":36,"name":{"op":"text","word":[5,8]},"asked":"scene3","returns":["scene4","scene5"],"critical":true},
+     {"key":"question2","block":7,"name":{"op":"text","word":[11,17]},"returns":["scene1","scene3"]},
+     {"key":"question3","block":63,"name":{"op":"text","word":[23,30]},"returns":["scene5"]}
     ]
    }
   },
@@ -1194,7 +1199,13 @@
      {"key":"person4","scene":6,"block":74,"fields":{"name":{"op":"name","word":38},"biography":[{"op":"text","block":75},{"op":"text","block":76},{"op":"text","block":77}]}},
      {"key":"person5","scene":8,"block":7,"fields":{"name":{"op":"name","word":[3,4]},"biography":[{"op":"text","block":7},{"op":"text","block":102}]}}
     ],
-    "away":[{"key":"standin6","block":77,"of":"core.foes1.1w4ztey","name":{"op":"name","word":[4,5]}},{"key":"standin2","block":77,"of":"core.foes1.ahcf23","name":{"op":"name","word":10}}]
+    "away":[{"key":"standin6","block":77,"of":"core.foes1.1w4ztey","name":{"op":"name","word":[4,5]}},{"key":"standin2","block":77,"of":"core.foes1.ahcf23","name":{"op":"name","word":10}}],
+    "questions":[
+     {"key":"question4","block":14,"name":{"op":"text","word":[0,5]},"returns":["scene1"]},
+     {"key":"question5","block":31,"name":{"op":"text","word":[41,45]},"returns":["scene2"]},
+     {"key":"question6","block":17,"name":{"op":"text","word":[56,62]},"returns":["scene7","scene8"]},
+     {"key":"question7","block":76,"name":{"op":"text","word":[40,44]},"who":"heroes","asked":"scene6","returns":["scene7"]}
+    ]
    }
   },
   "article8":{
@@ -3742,6 +3753,13 @@
      {"key":"person8","scene":5,"block":55,"fields":{"name":{"op":"name","word":[0,1]},"biography":[{"op":"text","block":55},{"op":"text","block":56}]}},
      {"key":"person9","scene":5,"block":57,"fields":{"name":{"op":"name","word":[0,1]},"biography":[{"op":"text","block":57},{"op":"text","block":58}]}},
      {"key":"person10","scene":5,"block":59,"fields":{"name":{"op":"name","word":[0,1]},"biography":[{"op":"text","block":59},{"op":"text","block":60}]}}
+    ],
+    "questions":[
+     {"key":"question8","block":2,"name":{"op":"text","word":[5,11]},"returns":["scene4","scene5"],"critical":true},
+     {"key":"question9","block":2,"name":{"op":"text","word":[12,19]},"returns":["scene4","scene5"],"critical":true},
+     {"key":"question10","block":16,"name":{"op":"text","word":[9,18]},"returns":["scene2"]},
+     {"key":"question11","block":43,"name":{"op":"text","word":[6,13]},"who":"heroes","asked":"scene3","returns":["scene4","scene5"]},
+     {"key":"question12","block":41,"name":{"op":"text","word":[29,33]},"who":"heroes","asked":"scene4","returns":["scene5"]}
     ]
    }
   },
@@ -3774,7 +3792,17 @@
      {"key":"person14","scene":1,"block":42,"fields":{"name":{"op":"name","word":[5,9]},"biography":[{"op":"text","block":42},{"op":"text","block":49}]}},
      {"key":"person15","scene":1,"block":45,"fields":{"name":{"op":"name","word":26},"biography":[{"op":"text","block":45},{"op":"text","block":47},{"op":"text","block":48}]}}
     ],
-    "away":[{"key":"standin7","block":32,"of":"core.foes1.1mn1bra","name":{"op":"name","word":[9,10]}},{"key":"standin4","block":33,"of":"core.foes1.9fu5kw","name":{"op":"name","word":[5,6]}}]
+    "away":[{"key":"standin7","block":32,"of":"core.foes1.1mn1bra","name":{"op":"name","word":[9,10]}},{"key":"standin4","block":33,"of":"core.foes1.9fu5kw","name":{"op":"name","word":[5,6]}}],
+    "questions":[
+     {
+      "key":"question13",
+      "block":50,
+      "name":{"op":"text"},
+      "options":[{"op":"text","block":52},{"op":"text","block":53},{"op":"text","block":54,"word":[0,2]},{"op":"text","block":55,"word":[0,3]},{"op":"text","block":56,"word":[0,1]}],
+      "returns":["scene1"],
+      "critical":true
+     }
+    ]
    },
    "extras":[{"key":"gear1","kind":"gear","block":57,"name":{"op":"name","word":1},"text":[{"op":"text","block":58},{"op":"text","block":59},{"op":"text","block":60}]}]
   }

@@ -232,6 +232,7 @@
       "OnlyMe": "Only you and the GM see this",
       "OnlyThey": "Only {name} and the GM",
       "Show": "Show everyone",
+      "ShowAsk": "The players then read the question and its answer.",
       "Shown": "Found by {name}, now for everyone:",
       "Open": "Still to look into",
       "OnlyYou": "Only you see these:",

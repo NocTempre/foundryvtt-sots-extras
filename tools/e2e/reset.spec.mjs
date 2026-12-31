@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import { each, expect, test } from "./fixtures.mjs";
 import { addPdf, cleanup, importBook, openImporter, shutImporter } from "./lf.mjs";
-import { clearMade, makeAdventure, PARTS } from "./made.mjs";
+import { clearMade, makeAdventure, makeQuestion, PARTS } from "./made.mjs";
 import { stillCanvas } from "./play.mjs";
 import { notWhole } from "./whole.mjs";
 
@@ -38,7 +38,7 @@ const state = (/** @type {Page} */ gm, /** @type {{journal: string, scenes: stri
     foe: g.actors.get(foe).system.resources.health.value,
     effects: g.actors.get(foe).effects.size,
     refreshed: Boolean(flag(g.actors.get(foe), "foe")?.refreshed),
-    answers: (flag(scene, "adventure").start ?? []).map((/** @type {any} */ q) => q.answer),
+    answers: g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.question" && i.system.book === journal).map((/** @type {any} */ i) => i.system.answer),
     montage: (flag(scene, "montage") ?? []).length,
     notes: Object.values(flag(g.journal.get(journal), "notes") ?? {}),
     board: [Object.keys(board.notes ?? {}).length, board.table ?? ""],
@@ -63,7 +63,6 @@ async function prepare(/** @type {Page} */ gm) {
     const pc = await Actor.create({ name: hero, type: "pc", items: [{ name: "sots-extras reset Skill", type: "generalAbility", system: { rating: 5, pool: 5 } }] });
     const npc = await Actor.create({ name: foe, type: "npc", system: { resources: { health: { min: 0, value: 6, max: 6 } } } });
     const scene = /** @type {any} */ (game).scenes.get(scenes[0]);
-    await scene.update({ "flags.sots-extras.adventure.start": [{ text: "Who sent you?", answer: "" }] });
     const token = async (/** @type {any} */ more) => (await npc.getTokenDocument({ hidden: true, x: 200, y: 200, ...more })).toObject();
     const tokens = await scene.createEmbeddedDocuments("Token", [await token({ actorLink: false, flags: { "sots-extras": { many: { n: 2, perHero: false } } } }), await token({ x: 600, actorLink: true })]);
     const one = tokens.find((/** @type {any} */ x) => !x.actorLink);
@@ -71,6 +70,7 @@ async function prepare(/** @type {Page} */ gm) {
     await combat.createEmbeddedDocuments("Combatant", [{ actorId: npc.id, tokenId: one.id, sceneId: scene.id, hidden: true }]);
     return { hero: pc.id, foe: npc.id };
   }, /** @type {const} */ ([made.scenes, HERO, FOE]));
+  await makeQuestion(gm, made.journal, "Who sent you?", { who: "table", asked: `Scene.${made.scenes[0]}` });
   return { ...made, ...who };
 }
 
@@ -106,7 +106,8 @@ async function play(/** @type {Page} */ gm, /** @type {Page} */ player, /** @typ
     await g.actors.get(hero).items.getName("sots-extras reset Skill").update({ "system.pool": 1 });
     const { giveClue } = await load("adventure/found.mjs");
     await giveClue(g.items.find((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === journal), [g.actors.get(hero)]);
-    await scene.update({ "flags.sots-extras.adventure.start": [{ text: "Who sent you?", answer: "The miller" }], "flags.sots-extras.montage": [{ beat: "", parts, who: [], said: [] }] });
+    await g.items.getName("Who sent you?").update({ "system.answer": "The miller" });
+    await scene.update({ "flags.sots-extras.montage": [{ beat: "", parts, who: [], said: [] }] });
     await g.journal.get(journal).setFlag("sots-extras", "notes", { 1: "Owes a favour" });
     const board = g.settings.get("sots-extras", "board");
     await g.settings.set("sots-extras", "board", { ...board, boards: { ...board.boards, [journal]: { ...board.boards?.[journal], notes: { n1: { scene: 1, text: "Ask the miller", by: "Ash" } }, table: "Fire first" } } });

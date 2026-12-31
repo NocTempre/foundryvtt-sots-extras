@@ -106,9 +106,9 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
       expect([first.blank, first.bare]).toEqual(core ? [0, 0] : [1, 1]);
     });
 
-    await test.step("clues meant for a hero, their costs, and the opening questions", () => {
+    await test.step("clues meant for a hero, their costs, and the scenes that ask the table something", () => {
       expect(first.adventures.map((/** @type {any} */ a) => [a.meant, a.strangers, a.costs])).toEqual([[0, 0, 0], [0, 0, 1], [0, 0, 0], [24, 0, 1]]);
-      expect(first.adventures.map((/** @type {any} */ a) => a.asks)).toEqual([[0, 1], [0], [0], [0]]);
+      expect(first.adventures.map((/** @type {any} */ a) => a.asks)).toEqual([[0, 1, 2], [0, 2], [0, 2], [0, 1]]);
     });
 
     await test.step("a ward to blunder into and to disarm, and a fear that leaves its effect", () => {

@@ -40,7 +40,8 @@ import { LOCK_EVENT } from "../locks.mjs";
 import { whole } from "../numbers.mjs";
 import { sheetOf } from "./homes.mjs";
 import { opensAt } from "../window-size.mjs";
-import { effectOf, isArmor, isExample, shelfOf, signatureArmor, signatureWeapon, takeExample } from "./signature.mjs";
+import { doesSays } from "./item-does.mjs";
+import { isArmor, isExample, shelfOf, signatureArmor, signatureWeapon, takeExample } from "./signature.mjs";
 import { partsOf, RedrawsParts } from "./parts.mjs";
 import { trackItem } from "./tracks.mjs";
 
@@ -225,7 +226,7 @@ async function sorceryStep(hero, lines) {
  * @param {LineShown[]} lines
  */
 async function gearStep(hero, lines) {
-  const list = (await itemsOf(EQUIPMENT, isExample)).map((x) => ({ id: x.uuid, name: [x.name, effectOf(x.doc)].filter(Boolean).join(" · "), group: shelfOf(x.doc), tip: x.tip }));
+  const list = (await itemsOf(EQUIPMENT, isExample)).map((x) => ({ id: x.uuid, name: [x.name, doesSays(x.doc)].filter(Boolean).join(" · "), group: shelfOf(x.doc), tip: x.tip }));
   const runs = runsOf(list.toSorted((a, b) => a.group.localeCompare(b.group, game.i18n?.lang)));
   return { lines, fields: fieldsOf(hero, "gear", lines), make: { runs, tip: boxTip("gear") } };
 }

@@ -10,7 +10,7 @@ import { abilityOf, groupOf, placeOf } from "../sheet/ability-groups.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { groupIn, reckon, takes } from "./ranks-math.mjs";
 import { hallRanks } from "./halls.mjs";
-import { isWorn, ranksOn } from "./worn.mjs";
+import { ranksOn, rowsOn } from "./worn.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
@@ -22,8 +22,8 @@ const t = words("Ranks");
 const isInvestigative = (/** @type {any} */ item) => item?.type === "investigativeAbility";
 const itemsOf = (/** @type {any} */ actor) => /** @type {any[]} */ ([...(actor?.items ?? [])]);
 
-/** The rows of what an actor has on. */
-const rowsNow = (/** @type {any} */ actor) => itemsOf(actor).filter(isWorn).flatMap((i) => ranksOn(i).map((r) => ({ ...r, by: String(i.name) })));
+/** The rows of an actor's items that count now. */
+const rowsNow = (/** @type {any} */ actor) => itemsOf(actor).flatMap((i) => rowsOn(i).map((r) => ({ ...r, by: String(i.name) })));
 
 /**
  * What each of an actor's Investigative abilities comes to now, by key.
@@ -81,23 +81,28 @@ export const wayTo = (/** @type {any} */ item, /** @type {string} */ key) => way
 
 /** The Repute an item gives while it is on, whatever the hero's Lifestyle; null without one. */
 export function reputeWorn(/** @type {any} */ actor) {
-  for (const item of itemsOf(actor).filter(isWorn)) {
-    const row = ranksOn(item).find((r) => r.kind === "repute");
+  for (const item of itemsOf(actor)) {
+    const row = rowsOn(item).find((r) => r.kind === "repute");
     if (row) return { item, n: row.n };
   }
   return null;
 }
 
 /**
- * What an item changes for as long as it is on, in words; "" where that is nothing.
+ * What one of an item's rows changes, in words; "" for the kinds a use does.
+ * @param {any} item
+ * @param {import("./ranks-math.mjs").Row} r
+ */
+export function rowSays(item, r) {
+  const name = (/** @type {string} */ key) => nameOf(item.parent, key);
+  const from = groupIn(r.from) ? t("Any", { group: groupIn(r.from) }) : name(r.from);
+  if (r.kind === "counts" || r.kind === "spends") return t(`Says.${r.kind}`, { from, to: name(r.to) });
+  if (r.kind === "rank") return t("Says.rank", { to: name(r.to), n: r.n });
+  return r.kind === "repute" ? t(r.n < 0 ? "Says.low" : "Says.high", { n: Math.abs(r.n) }) : "";
+}
+
+/**
+ * What an item changes now, in words; "" where that is nothing. What a point may be spent as shows where it is spent.
  * @param {any} item
  */
-export function wornSays(item) {
-  const name = (/** @type {string} */ key) => nameOf(item.parent, key);
-  const from = (/** @type {string} */ key) => (groupIn(key) ? t("Any", { group: groupIn(key) }) : name(key));
-  return ranksOn(item).flatMap((r) => {
-    if (r.kind === "counts") return [t("Says.counts", { from: from(r.from), to: name(r.to) })];
-    if (r.kind === "rank") return [t("Says.rank", { to: name(r.to), n: r.n })];
-    return r.kind === "repute" ? [t(r.n < 0 ? "Says.low" : "Says.high", { n: Math.abs(r.n) })] : [];
-  }).join(", ");
-}
+export const wornSays = (item) => rowsOn(item).filter((r) => r.kind !== "spends").map((r) => rowSays(item, r)).filter(Boolean).join(", ");

@@ -15,7 +15,7 @@ import { DOES } from "../scripts/rules/does-math.mjs";
 import { RULES as CHASE_RULES, rulesFrom } from "../scripts/rules/chase-rules.mjs";
 import { RULES } from "../scripts/rules/schema.mjs";
 import { ASK_KINDS, ASK_LEAVES } from "../scripts/rules/group-ask-math.mjs";
-import { groupKey, NEEDS } from "../scripts/rules/ranks-math.mjs";
+import { groupKey, NEEDS, OPENS } from "../scripts/rules/ranks-math.mjs";
 import { columnsOf } from "../scripts/rules/table-schema.mjs";
 import { ABILITIES } from "../scripts/sheet/abilities.mjs";
 import { INVESTIGATIVE, TRACKS } from "../scripts/sheet/layout.mjs";
@@ -480,14 +480,23 @@ const ownFieldsOk = (where, row, e) => {
     for (const op of [value].flat()) if (op !== 0) opOk(`${where}.${field}`, op, opsOf());
   }
 };
-/** What a thing does to a hero's ranks. */
+/** What a thing puts on or opens is named, not read: an effect of the registers, or something the module opens. */
+const whatOk = (/** @type {string} */ where, /** @type {any} */ r) => {
+  if (!(r.kind === "opens" ? /** @type {readonly string[]} */ (OPENS).includes(r.what) : given.effects.some((e) => e.key === r.what))) problems.push(`${where}: nothing called ${r.what}`);
+  if (r.test && !ABILITIES.some((a) => a.key === r.test && a.kind === "general")) problems.push(`${where}: no General ability ${r.test}`);
+};
+/** What a thing does beyond its numbers. */
 const ranksOk = (/** @type {string} */ where, /** @type {any} */ r) => {
   const needs = /** @type {Partial<Record<string, string[]>>} */ (NEEDS)[r.kind];
   if (!needs) {
     problems.push(`${where}: no kind ${r.kind}`);
     return;
   }
-  only(where, r, ["kind", ...needs], r.kind === "repute" ? ["low"] : []);
+  only(where, r, ["kind", ...needs], { repute: ["low"], self: ["test"], target: ["test"], opens: ["test"] }[/** @type {string} */ (r.kind)] ?? []);
+  if (needs.includes("what")) {
+    whatOk(where, r);
+    return;
+  }
   for (const key of needs) opOk(where, r[key], [key === "n" ? "number" : "pick"]);
   for (const key of needs.filter((k) => k !== "n")) if (!ABILITIES.some((a) => a.key === r[key]?.key) && !(key === "from" && INVESTIGATIVE.some((g) => groupKey(g.group) === r[key]?.key))) problems.push(`${where}: no ability ${r[key]?.key}`);
 };

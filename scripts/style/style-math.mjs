@@ -87,7 +87,7 @@ export const FOUNDRY = /** @type {Style} */ ({
   "ink": "#efe6d8", "bar": "#060509", "link": "#ee9b3a", "turn": "#ee9b3a",
   "health": "#da594f", "health1": "#c2433d", "health2": "#955547", "health3": "#815248",
   "morale": "#4d7fc6", "morale1": "#456dbf", "morale2": "#536497", "morale3": "#4b5c8f",
-  "ally": "#2c7f67", "enemy": "#8f496d", "corruption": "#774a9e", "talent": "#3f57be", "foe": "#bf5f91", "good": "#67865c", "hero": "#596a26", "core": "#f9ca94", "reward": "#80b5ff",
+  "ally": "#2c7f67", "enemy": "#8f496d", "corruption": "#774a9e", "talent": "#3f57be", "foe": "#bf5f91", "good": "#67865c", "hero": "#596a26", "defense": "#858aa6", "offense": "#a67478", "cover": "#a6a085", "core": "#f9ca94", "reward": "#80b5ff",
   "group-warrior": "#635e5e", "group-general": "#8c5004",
   "box": "round", "cut": 8, "banner": "straight", "tint": "tokens", "titles": "foundry", "frame": "single", "journals": "none", "window": "round", "pictures": "plain",
   "line": 1, "edge": 1,

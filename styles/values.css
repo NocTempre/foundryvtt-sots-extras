@@ -36,6 +36,9 @@
   --sots-extras-c-bar: #2c3536;
   --sots-extras-c-core: #c2440a;
   --sots-extras-c-reward: #192553;
+  --sots-extras-c-defense: #475e66;
+  --sots-extras-c-offense: #593f2d;
+  --sots-extras-c-cover: #d9b582;
 
   /* the same on a pip, a coin or a track, which keep their colour in a style that leaves it on those alone */
   --sots-extras-pip-health: var(--sots-extras-c-health);
@@ -65,6 +68,9 @@
   --sots-extras-pip-good: var(--sots-extras-c-good);
   --sots-extras-pip-core: var(--sots-extras-c-core);
   --sots-extras-pip-reward: var(--sots-extras-c-reward);
+  --sots-extras-pip-defense: var(--sots-extras-c-defense);
+  --sots-extras-pip-offense: var(--sots-extras-c-offense);
+  --sots-extras-pip-cover: var(--sots-extras-c-cover);
 
   /* Paper, and the words on it */
   --sots-extras-c-paper: #ede6da; /* sheets and boards */

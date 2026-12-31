@@ -1,6 +1,7 @@
 /**
- * What gear does while it is on: Armor on the sheet, the fight card and a
- * hit, one thing in one place, a dodge that need only meet, harder swimming,
+ * What the gear on the list does, with nothing to put on: Armor on the sheet, the fight card and a
+ * hit, the best
+ * of two coats, a dodge that need only meet, harder swimming,
  * lent Corruption and help with a Maneuver. Made-up values; all it made is
  * deleted.
  */
@@ -10,7 +11,7 @@ import { stageFight, strikeFight } from "./fight-stage.mjs";
 
 const gear = (/** @type {string} */ name, /** @type {string} */ categoryId, /** @type {any} */ fields) => ({ name, type: "equipment", system: { categoryId, fields } });
 
-test("gear that is worn counts, and gear taken off does not", { tag: ["@core.37.12", "@core.75.10", "@core.136.2", "@core.137.5"] }, async ({ gm, player }) => {
+test("gear on the list counts, the best of a kind, and its boxes stand under its name", { tag: ["@core.37.12", "@core.75.10", "@core.136.2", "@core.137.5"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/gear", { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras gear check", [
     {
@@ -42,18 +43,10 @@ test("gear that is worn counts, and gear taken off does not", { tag: ["@core.37.
     const sheet = player.locator(".sots-hero").first();
     await sheet.locator("[data-action=tab][data-tab=inventory]").first().click();
     const line = (/** @type {string} */ name) => sheet.locator("[data-gear]", { has: player.locator(`input[value="${name}"]`) });
-    await expect(line("Plain lamp").locator("[data-action=wear]")).toHaveCount(0);
-    await line("Wicker coat").locator("[data-action=wear]").click();
-    await expect.poll(() => flag("Wicker coat", "worn")).toBe(true);
-    // the other coat takes its place
-    await line("Bark coat").locator("[data-action=wear]").click();
-    await expect.poll(() => flag("Bark coat", "worn")).toBe(true);
-    await expect.poll(() => flag("Wicker coat", "worn")).toBe(false);
-    for (const name of ["Pot lid", "Damp almanac", "Lucky button"]) {
-      await line(name).locator("[data-action=wear]").click();
-      await expect.poll(() => flag(name, "worn")).toBe(true);
-    }
-    expect(await flag("Bark coat", "worn")).toBe(true);
+    await expect(line("Plain lamp").locator(".sots-does")).toHaveCount(0);
+    await expect(line("Bark coat").locator(".sots-does")).toHaveText("Armor 4");
+    const [name, does] = [await line("Bark coat").locator("input[type=text]").boundingBox(), await line("Bark coat").locator(".sots-does").boundingBox()];
+    expect(Number(does?.y)).toBeGreaterThanOrEqual(Number(name?.y) + Number(name?.height) - 1);
     await player.screenshot({ path: "aia-tmp/shots/gear/list.png" });
     // the sheet keeps the hero's own number and says what it comes to; the fight card shows that
     await sheet.locator("[data-action=tab][data-tab=abilities]").first().click();

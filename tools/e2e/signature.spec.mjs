@@ -10,6 +10,7 @@ import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 
 const NAME = "sots-extras signature check";
+const SCENE = "sots-extras signature scene";
 const SHOTS = "aia-tmp/shots/signature";
 const RULES = { weaponSmall: -1, weaponMedium: 2, weaponLarge: 4, buildGear: 5, buildGrit: 1, tables: { heroSteps: [{ step: "1.", text: "Made-up words for gear.", check: "gear" }] } };
 
@@ -17,11 +18,14 @@ test("a signature weapon, signature armor and an example go into the hero's gear
   test.setTimeout(180_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const user = await player.evaluate(() => /** @type {any} */ (game).user.id);
-  const made = await gm.evaluate(async ([name, owner, rules]) => {
+  const made = await gm.evaluate(async ([name, owner, rules, scene]) => {
     const g = /** @type {any} */ (game);
     const was = g.settings.get("sots-extras", "rules");
     await g.settings.set("sots-extras", "rules", rules);
-    const { Actor, Item } = /** @type {any} */ (foundry).documents;
+    const { Actor, Item, Scene } = /** @type {any} */ (foundry).documents;
+    const before = g.scenes.active?.id ?? "";
+    // the reference buttons, like all of Foundry's, open with a scene alone
+    await (await Scene.create({ name: scene, width: 1000, height: 800, tokenVision: false })).activate();
     const hero = await Actor.create({ name, type: "pc", ownership: { default: 0, [String(owner)]: 3 } });
     const ownership = { default: 2 };
     const items = await Item.createDocuments([
@@ -30,13 +34,17 @@ test("a signature weapon, signature armor and an example go into the hero's gear
       { name: `${name} dear lantern`, type: "equipment", ownership, system: { categoryId: "general", fields: { cost: "Wealth 2" } } },
       { name: `${name} club`, type: "sots-extras.ability", ownership, system: { kind: "attack", ability: "warfare", damage: { modifier: 1, fixed: 0 }, tracks: ["health"], dodgeable: true } },
     ]);
-    return { was, hero: hero.id, items: items.map((/** @type {any} */ i) => i.id) };
-  }, /** @type {const} */ ([NAME, user, RULES]));
-  const gear = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.filter((/** @type {any} */ i) => i.type === "equipment" || i.type === "sots-extras.ability").map((/** @type {any} */ i) => ({ name: i.name, iconic: i.getFlag("sots-extras", "iconic") === true, worn: i.getFlag("sots-extras", "worn") === true, modifier: i.system.damage?.modifier, armor: i.system.fields?.armor, swim: i.system.fields?.swim })), made.hero);
+    return { was, before, hero: hero.id, items: items.map((/** @type {any} */ i) => i.id) };
+  }, /** @type {const} */ ([NAME, user, RULES, SCENE]));
+  const gear = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.filter((/** @type {any} */ i) => i.type === "equipment" || i.type === "sots-extras.ability").map((/** @type {any} */ i) => ({ name: i.name, iconic: i.getFlag("sots-extras", "iconic") === true, modifier: i.system.damage?.modifier, armor: i.system.fields?.armor, swim: i.system.fields?.swim })), made.hero);
   const walk = player.locator("#sots-extras-reference-heroSteps");
   const here = walk.locator("tr.is-here");
   const board = player.locator(".sots-signature");
   try {
+    await expect.poll(() => player.evaluate((name) => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return Boolean(c.ready && !c.loading && c.scene?.name === name);
+    }, SCENE), { timeout: 30_000 }).toBe(true);
     await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").weaponLarge)).toBe(4);
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true, position: { left: 130, top: 80, width: 900, height: 800 } }), made.hero);
     const sheet = player.locator(".sots-hero").first();
@@ -51,6 +59,9 @@ test("a signature weapon, signature armor and an example go into the hero's gear
     await expect(board).toBeVisible();
     await board.locator("[name=name]").fill("Grandmother's hook");
     await expect(board.locator("[name=modifier]")).toHaveValue("-1");
+    // the whole name shows
+    const [says, size] = [await board.locator("[name=name]").boundingBox(), await board.locator("[name=size]").boundingBox()];
+    expect(Math.abs(Number(says?.width) - Number(size?.width))).toBeLessThan(2);
     await board.locator("[name=size]").selectOption("large");
     await expect(board.locator("[name=modifier]")).toHaveValue("4");
     await expect(board.locator("[name=modifier]")).toBeDisabled();
@@ -59,9 +70,9 @@ test("a signature weapon, signature armor and an example go into the hero's gear
     await board.locator("button[data-action=ok]").click();
     await expect(board).toHaveCount(0);
     await expect.poll(gear).toEqual([expect.objectContaining({ name: "Grandmother's hook", iconic: true, modifier: 4 })]);
-    await expect(here.locator(".sots-effect")).toHaveText(["Damage +4"]);
+    await expect(here.locator(".sots-does")).toHaveText(["Damage +4"]);
 
-    // armor: a kind says its numbers, and it is on at once
+    // armor: a kind says its numbers, and it counts at once
     await here.locator('[data-action=signature][data-kind="armor"]').click();
     await board.locator("[name=name]").fill("Moth-eaten coat");
     await board.locator("[name=kind]").selectOption({ label: `${NAME} bark coat` });
@@ -69,7 +80,7 @@ test("a signature weapon, signature armor and an example go into the hero's gear
     await expect(board.locator("[name=armor]")).toBeDisabled();
     await player.screenshot({ path: `${SHOTS}/armor.png` });
     await board.locator("button[data-action=ok]").click();
-    await expect.poll(async () => (await gear()).find((i) => i.name === "Moth-eaten coat")).toMatchObject({ iconic: true, worn: true, armor: 3, swim: 5 });
+    await expect.poll(async () => (await gear()).find((i) => i.name === "Moth-eaten coat")).toMatchObject({ iconic: true, armor: 3, swim: 5 });
 
     // the list has what is free, and not what costs Wealth
     const examples = here.locator("[name=example]");
@@ -90,7 +101,7 @@ test("a signature weapon, signature armor and an example go into the hero's gear
     const row = (/** @type {string} */ name) => sheet.locator("[data-gear]", { has: player.locator(`input[value="${name}"]`) });
     await expect(row(`${NAME} lantern`).locator("[data-action=iconic]")).toHaveAttribute("aria-pressed", "false");
     await expect(row("Moth-eaten coat").locator("[data-action=iconic]")).toHaveAttribute("aria-pressed", "true");
-    await expect(row("Moth-eaten coat").locator(".sots-effect")).toHaveText("Armor 3");
+    await expect(row("Moth-eaten coat").locator(".sots-does")).toHaveText("Armor 3");
     const [star, box] = [await row("Moth-eaten coat").locator(".sots-star").boundingBox(), await row("Moth-eaten coat").locator("input[type=text]").boundingBox()];
     expect(Number(star?.x)).toBeLessThan(Number(box?.x));
     await sheet.screenshot({ path: `${SHOTS}/sheet.png` });
@@ -129,6 +140,8 @@ test("a signature weapon, signature armor and an example go into the hero's gear
       await g.actors.get(m.hero)?.delete();
       await /** @type {any} */ (foundry).documents.Item.deleteDocuments(m.items.filter((/** @type {string} */ i) => g.items.has(i)));
       await g.settings.set("sots-extras", "rules", m.was);
-    }, made);
+      if (m.before) await g.scenes.get(m.before)?.activate();
+      for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === m.scene)) await s.delete();
+    }, { ...made, scene: SCENE });
   }
 });

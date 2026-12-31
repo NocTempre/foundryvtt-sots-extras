@@ -272,11 +272,11 @@ test("the small view over the hotbar is all on the screen, and its keys stay whe
 });
 
 test("the keys stay where they are pressed on the sheet and in the view it shrinks to", { tag: ["@antagonist.herosheet.15", "@antagonist.herosheet.20"] }, async ({ gm, player }) => {
-  const { ids: [id], was } = await start(gm, [{ name: "keys", ranks: { Health: [10, 10] }, items: [{ type: "equipment", name: "A made-up coat", system: { categoryId: "protective", fields: { location: "Body", armor: 3 } } }] }]);
+  const { ids: [id], was } = await start(gm, [{ name: "keys", ranks: { Health: [10, 10] }, items: [{ type: "equipment", name: "A made-up coat", system: { categoryId: "protective", fields: { location: "Body", armor: 3 } }, flags: { "sots-extras": { ranks: [{ kind: "repute", n: 2 }] } } }] }]);
   try {
     const sheet = await openSheet(gm, id, "");
     await toTab(sheet, "inventory");
-    const wear = sheet.getByRole("button", { name: "Worn or held" });
+    const wear = sheet.locator("[data-action=turnOn]");
     await wear.focus();
     await gm.keyboard.press("Enter");
     await expect(wear).toHaveAttribute("aria-pressed", "true");

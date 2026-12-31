@@ -93,29 +93,23 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
     await expect(told(player)).toHaveCount(seen[1]);
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), ids.actors.hero);
 
-    // gear: two things for one hand, a badge's Favor, a whistle
+    // gear: two shields and the best of them, a badge's Favor, a whistle
     const gear = await gm.evaluate(async (id) => {
       const actor = /** @type {any} */ (game).actors.get(id);
       const made = await actor.createEmbeddedDocuments("Item", [
         { name: "Buckler", type: "equipment", system: { categoryId: "protective", fields: { location: "Off Hand", armor: 1 } } },
-        { name: "Lantern shield", type: "equipment", system: { categoryId: "protective", fields: { location: "Off-hand", armor: 1 } } },
+        { name: "Lantern shield", type: "equipment", system: { categoryId: "protective", fields: { location: "Off-hand", armor: 2 } } },
         { name: "Great cloak", type: "equipment", system: { categoryId: "protective", fields: { location: "Primary and Off Hand", grit: 1 } } },
         { name: "Porter's badge", type: "equipment", system: { categoryId: "general", fields: { favor: 2 } } },
         { name: "Tin whistle", type: "equipment", system: { categoryId: "general", fields: { rolls: "1-6 minutes" } } },
       ]);
-      const { wear } = await import(new URL("/modules/sots-extras/scripts/rules/worn.mjs", location.href).href);
-      const by = (/** @type {string} */ name) => made.find((/** @type {any} */ i) => i.name === name);
-      const on = () => actor.items.filter((/** @type {any} */ i) => i.getFlag("sots-extras", "worn")).map((/** @type {any} */ i) => i.name);
-      const seen = [];
-      for (const name of ["Buckler", "Lantern shield", "Great cloak"]) {
-        await wear(by(name));
-        seen.push(on());
-      }
+      const { withWorn } = await import(new URL("/modules/sots-extras/scripts/rules/worn.mjs", location.href).href);
+      const armor = withWorn(actor, "armor");
       await actor.sheet.render(true);
       actor.sheet.changeTab("inventory", "primary");
-      return seen;
+      return { made: made.length, armor };
     }, ids.actors.hero);
-    expect(gear).toEqual([["Buckler"], ["Lantern shield"], ["Great cloak"]]);
+    expect(gear).toEqual({ made: 5, armor: 2 });
     const row = (/** @type {string} */ name) => gm.locator(".sots-extras.sheet [data-gear]", { has: gm.locator(`input[value="${name}"]`) });
     await row("Porter's badge").locator("[data-action=use]").click();
     const last = gm.locator("#sidebar .chat-message").last();

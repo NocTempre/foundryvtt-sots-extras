@@ -31,12 +31,10 @@ import { setFree, trackChoice } from "../rules/sorcery-track.mjs";
 import { swap } from "../rules/effects.mjs";
 import { harmId } from "../rules/harm-effect.mjs";
 import { effectField, setEffect } from "../rules/in-effect.mjs";
-import { givenBy } from "../rules/ranks.mjs";
-import { rollsOf, usesOf, wear } from "../rules/worn.mjs";
 import { resistAffliction, takeAntidote } from "../rules/ailments.mjs";
 import { command } from "../rules/diseases.mjs";
 import { sayFaction } from "./faction-line.mjs";
-import { giveBack, recharge, sayUse, useUp } from "../rules/uses.mjs";
+import { recharge } from "../rules/uses.mjs";
 import { callName } from "../rules/names.mjs";
 import { addLine, changePage, makeJournal, removeLine } from "./hero-journal.mjs";
 import { add, isList, read, remove, update } from "./lists.mjs";
@@ -51,7 +49,9 @@ import { boardAsked } from "./board.mjs";
 import { hideWeapon, pickPocket } from "./rolls.mjs";
 import { rollTest } from "./test-roll.mjs";
 import { rollDamage } from "./damage-roll.mjs";
-import { spendInvestigative, usePoints } from "./spend-board.mjs";
+import { spendInvestigative } from "./spend-board.mjs";
+import { takeCover, useItem } from "../rules/item-acts.mjs";
+import { turnOn } from "../rules/worn.mjs";
 import { healWith } from "../rules/healing.mjs";
 import { onRules } from "../rules/table-store.mjs";
 import { spendAdvance } from "./advance.mjs";
@@ -296,8 +296,9 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
       antidote: HeroSheet.guard(HeroSheet.#onAntidote),
       reload: HeroSheet.guard(HeroSheet.#onReload),
       hide: HeroSheet.guard(HeroSheet.#onHide),
-      wear: HeroSheet.guard(HeroSheet.#onWear),
+      turnOn: HeroSheet.guard(HeroSheet.#onTurn),
       use: HeroSheet.guard(HeroSheet.#onUse),
+      cover: HeroSheet.guard(HeroSheet.#onCover),
       recharge: HeroSheet.guard(HeroSheet.#onRecharge),
       removeOrigin: HeroSheet.shape(HeroSheet.#onRemoveOrigin),
       callName: HeroSheet.guard(HeroSheet.#onCallName),
@@ -820,37 +821,24 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     await /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "")?.setFlag(MODULE_ID, "taken", true);
   }
 
-  /** Gear is put on or taken off; what it does counts while it is on. */
+  /** What an item does only at times is pressed on or off. */
   /** @this {HeroSheet} */
-  static async #onWear(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+  static async #onTurn(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
-    if (item) await wear(item);
+    if (item) await turnOn(item);
   }
 
-  /** One use of what runs out; a right-click gives it back. */
+  /** A use of what it does; a right-click gives it back. */
   /** @this {HeroSheet} */
   static async #onUse(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
     const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
-    const u = usesOf(item);
-    const gives = item && givenBy(item).length > 0;
-    if (!u) {
-      if (gives) await usePoints(item);
-      else if (rollsOf(item)) await sayUse(item);
-      return;
-    }
-    if (refill(event)) {
-      await giveBack(item);
-      return;
-    }
-    if (!u.ready) {
-      void ui.notifications?.info(game.i18n?.format(`SOTS-EXTRAS.Uses.${u.left ? "Rests" : "Spent"}`, { item: item.name }) ?? "");
-      return;
-    }
-    if (gives) {
-      await usePoints(item);
-      return;
-    }
-    await sayUse(item, "", await useUp(item));
+    if (item) await useItem(item, { row: target.dataset.row === undefined ? null : int(target.dataset.row), back: refill(event) });
+  }
+
+  /** A shield's tokens of cover: how strong it is now. */
+  /** @this {HeroSheet} */
+  static async #onCover(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await takeCover(this.document, int(target.dataset.n));
   }
 
   /** Refresh tokens, or Wealth given away, recharge it. */

@@ -28,7 +28,7 @@ import { isBerserk } from "./berserk.mjs";
 import { airOffered, isAirless, startAir } from "./air.mjs";
 import { mostOf } from "./power-math.mjs";
 import { sayUse, useUp } from "./uses.mjs";
-import { isWorn, readyFor, usesOf, wornFor } from "./worn.mjs";
+import { readyFor, usesOf, wornFor } from "./worn.mjs";
 import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
 import { paletteColor } from "./table-store.mjs";
 import { onCard, onPress, postCard } from "../chat.mjs";
@@ -49,7 +49,7 @@ const tagsOf = (/** @type {Card} */ card) => card.route?.tags ?? [];
 const weaponIn = (/** @type {any} */ message, /** @type {Card} */ card) => (card.weapon ? (attackerOf(message)?.items?.get(card.weapon) ?? null) : null);
 const shatters = (/** @type {any} */ item) => tagNumber([...(item.system?.tags ?? [])], "shatters");
 /** What a target holds that breaks the weapon that struck it, while it has the points for it. */
-const breakerOf = (/** @type {any} */ actor) => actor?.items?.find((/** @type {any} */ i) => shatters(i) > 0 && isWorn(i) && (usesOf(i)?.left ?? 0) >= shatters(i)) ?? null;
+const breakerOf = (/** @type {any} */ actor) => actor?.items?.find((/** @type {any} */ i) => shatters(i) > 0 && (usesOf(i)?.left ?? 0) >= shatters(i)) ?? null;
 
 /** @typedef {{what: string, at: number, id: string, label: string, may: boolean}} Offer */
 /** @typedef {{formula: string, total: number, crit?: {formula: string, total: number}}} Damage */

@@ -205,7 +205,7 @@
         "Over": "over {n}",
         "Name": "Name of {name}"
       },
-      "ByItem": "By {item}, while worn",
+      "ByItem": "By {item}",
       "CountsAs": "as {ability}"
     },
     "Roll": {
@@ -683,9 +683,6 @@
       "Weapons": "Weapons",
       "Armors": "Armor",
       "Others": "Other gear",
-      "Damage": "Damage {n}",
-      "Armor": "Armor {n}",
-      "Grit": "Grit {n}",
       "name": "Name",
       "ability": "Attacks with",
       "size": "Size",
@@ -1012,7 +1009,7 @@
       "Now": "{n} for now",
       "End": "End: {what}",
       "Reward": "Refresh tokens if beaten, times",
-      "Worn": "while worn"
+      "Worn": "while carried"
     },
     "How": {
       "Words": "{track} Threshold: {than}",

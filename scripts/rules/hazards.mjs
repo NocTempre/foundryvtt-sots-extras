@@ -326,14 +326,42 @@ function hazardOn(list, got) {
   return int(row.each) ? { ...hurts, each: int(got.each) } : { ...hurts, modifier: int(got.modifier), least: int(got.least) };
 }
 
-/** The GM picks a hazard and who is in it. */
-export async function openHazards() {
-  if (!game.user?.isGM || !hazardsOffered()) return;
+/** @typedef {{fire: "damp"|"burn", name: string, on: string[]}} Start what an item was used for: a fire made weaker, or one started, by its name, on the tokens targeted */
+
+/**
+ * The board as an item's use opens it. A thing that starts a fire is a hazard of its own, a die a round, for as long as the first burn that ends by itself.
+ * @param {HTMLFormElement} form
+ * @param {Start} start
+ */
+function startAt(form, { fire, name }) {
+  const pick = (/** @type {string} */ field, /** @type {string} */ value) => {
+    const el = inputOf(form, field);
+    el.value = value;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  const stone = /** @type {HTMLInputElement|null} */ (form.elements.namedItem("stone"));
+  if (fire === "damp") {
+    if (stone && !stone.checked) stone.click();
+    return;
+  }
+  pick("what", "custom");
+  pick("name", name);
+  const burns = burnsOf(getTable("burns")).findIndex((b) => b.rounds);
+  if (burns >= 0) pick("goes", String(burns));
+}
+
+/**
+ * The GM picks a hazard and who is in it.
+ * @param {Start|null} [start]
+ */
+export async function openHazards(start = null) {
+  if (!game.user?.isGM || !(start || hazardsOffered())) return;
   const list = rows();
-  const all = people();
+  const all = people().map((p) => (start?.on.length ? { ...p, picked: start.on.includes(p.uuid) } : p));
   const rowOf = (/** @type {Record<string, any>} */ got) => hazardOn(list, got);
   const follow = (/** @type {HTMLFormElement} */ form) => {
     followHazard(form, { list, all, rowOf });
+    if (start) startAt(form, start);
   };
   const got = /** @type {any} */ (await ask(t("Title"), hazardBoard(list, all), t("Go"), {}, { cls: "sots-hazard-dialog", many: ["who"], follow, savers: (now) => saveHazard(now, list, rowOf(now)) }));
   if (!got) return;

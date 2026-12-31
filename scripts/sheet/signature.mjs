@@ -6,16 +6,14 @@
  */
 import { ABILITIES, defaultRole } from "./abilities.mjs";
 import { ABILITY_ITEM, copyOf } from "./ability-item.mjs";
-import { ask, field } from "./ask.mjs";
+import { ask } from "./ask.mjs";
 import { boardHead } from "./board-parts.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { isOpen, lockHtml } from "../locks.mjs";
 import { int } from "../numbers.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { getTable, paletteColor, paletteIcon } from "../rules/table-store.mjs";
-import { isWorn, placesOf } from "../rules/worn.mjs";
 import { esc, textOf, words } from "../text.mjs";
-import { signed } from "./how-math.mjs";
 
 const t = words("Signature");
 const locks = words("Lock.Why");
@@ -28,17 +26,6 @@ const WORN = "protective";
 const FREE = new Set(["general", WORN]);
 
 /** @typedef {{name: string, uuid: string, doc: any}} Found an item, or its line in a compendium's index */
-
-/**
- * What an item gives in a word or two, as "Damage +1" or "Armor 2"; "" for one that gives no number.
- * @param {any} item it, or its line in a compendium's index
- */
-export function effectOf(item) {
-  if (item?.type === ABILITY_ITEM) return item.system?.kind === "attack" ? t("Damage", { n: signed(int(item.system.damage?.modifier)) }) : "";
-  if (item?.type !== "equipment") return "";
-  const { armor, grit } = item.system?.fields ?? {};
-  return [int(armor) > 0 ? t("Armor", { n: int(armor) }) : "", int(grit) > 0 ? t("Grit", { n: int(grit) }) : ""].filter(Boolean).join(", ");
-}
 
 /** Whether a price says that a thing is free: none, or nothing but a zero. */
 const isFree = (/** @type {unknown} */ price) => /^0?$/u.test(textOf(price).trim());
@@ -60,7 +47,7 @@ const option = (/** @type {string|number} */ value, /** @type {string} */ name, 
 const number = (/** @type {string} */ name, /** @type {number} */ value, least = "") => `<input type="number" step="1" ${least} name="${name}" value="${value}" aria-label="${esc(t(name))}">`;
 
 /** The board's title bar and its first line. */
-const head = (/** @type {string} */ what, /** @type {any} */ hero) => boardHead({ name: t(what), who: String(hero.name), color: paletteColor("iconic"), icon: paletteIcon("iconic") }) + field(t("name"), "name", "", { type: "text", required: "", autofocus: "" });
+const head = (/** @type {string} */ what, /** @type {any} */ hero) => boardHead({ name: t(what), who: String(hero.name), color: paletteColor("iconic"), icon: paletteIcon("iconic") }) + group(t("name"), `<input type="text" name="name" value="" required autofocus aria-label="${esc(t("name"))}">`);
 
 /** Keeps locked numbers at what a pick gives, until the GM has unlocked them. */
 function follows(/** @type {string} */ pick, /** @type {(value: string) => Record<string, number>} */ given) {
@@ -77,11 +64,9 @@ function follows(/** @type {string} */ pick, /** @type {(value: string) => Recor
   };
 }
 
-/** An item of the hero's own, iconic from the start; armor is on at once, unless something is in its place. */
+/** An item of the hero's own, iconic from the start. */
 function keep(/** @type {any} */ hero, /** @type {any} */ data) {
-  const places = placesOf(data);
-  const worn = data.type === "equipment" && int(data.system.fields?.armor) > 0 && ![...hero.items].some((i) => isWorn(i) && placesOf(i).some((p) => places.includes(p)));
-  return hero.createEmbeddedDocuments("Item", [{ ...data, flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], iconic: true, ...(worn ? { worn } : {}) } } }]);
+  return hero.createEmbeddedDocuments("Item", [{ ...data, flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], iconic: true } } }]);
 }
 
 /**

@@ -50,7 +50,7 @@
             {{#if options}}<select name="{{name}}">{{#each options}}<option value="{{id}}" {{> sotsTip side="LEFT"}} {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
             {{else if number}}<input type="number" min="0" step="1" name="{{name}}" value="{{value}}">{{#if over}}<em class="sots-over">{{over}}</em>{{/if}}
             {{else}}<input type="text" name="{{name}}" value="{{value}}">{{/if}}
-            {{#if effect}}<span class="sots-effect">{{effect}}</span>{{/if}}</label>{{#if tick}}</div>{{/if}}{{/each}}
+            {{{does}}}</label>{{#if tick}}</div>{{/if}}{{/each}}
         </div>{{/each}}
         {{#with inside.after}}<div class="sots-walk-fields" data-part="languages">
           {{#if line}}{{#with line}}<h4 class="sots-build-line {{#if over}}is-over{{/if}}" data-line="{{key}}" {{> sotsTip}}><b>{{have}}</b> / {{of}} {{label}}</h4>{{/with}}{{else}}<h4 {{> sotsTip}}>{{title}}</h4>{{/if}}

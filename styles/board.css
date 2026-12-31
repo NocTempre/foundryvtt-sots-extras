@@ -228,6 +228,11 @@
   color: var(--sots-extras-text);
 }
 
+/* a thing's name is as wide as the lists under it */
+.sots-extras.sots-signature .form-group input[name="name"] {
+  max-width: none;
+}
+
 /* who is in it: a portrait each, ringed when picked */
 .sots-extras.sots-board .sots-who {
   display: flex;

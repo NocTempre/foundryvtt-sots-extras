@@ -18,7 +18,7 @@ import { CATEGORIES } from "./categories.mjs";
 import { THEME_ID } from "./theme.mjs";
 
 export const PRESET_ID = "sotsExtrasPreset";
-export const PRESET_VERSION = 7;
+export const PRESET_VERSION = 8;
 
 /** @type {Record<string, unknown> & {schemaVersion: "v1", displayName: string}} */
 export const PRESET = {

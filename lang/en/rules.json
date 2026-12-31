@@ -813,7 +813,10 @@
         "askTable": "An open question the table answers, in the headings’ colour",
         "askHeroes": "An open question about what the heroes did, in the headings’ colour",
         "critical": "A core question, in the core clue’s colour",
-        "iconic": "Iconic gear, in the colour of Wealth and items"
+        "iconic": "Iconic gear, in the colour of Wealth and items",
+        "defense": "What protects a hero",
+        "offense": "What works against a foe",
+        "cover": "Cover, a token for each point of it"
       },
       "BookSays": "Changed. The book: {value}.",
       "TableChanged": "Changed from the book.",
@@ -1249,7 +1252,6 @@
       "Spent": "{item} has no use left.",
       "Used": "{name} uses {item}. Uses left: {n}.",
       "UsedPlain": "{name} uses {item}.",
-      "Rolls": "Use {item} and roll",
       "UsedOn": "{name} uses {item} on {on}. Uses left: {n}.",
       "Recharge": "Recharge {name}",
       "RechargeHint": "Recharge {item} with Refresh tokens ({n})",
@@ -1259,7 +1261,10 @@
       "Plain": "Use {item}",
       "RechargeWealth": "Recharge {item} by giving away {n} Wealth",
       "RechargedWealth": "{name} gives away {n} Wealth and recharges {item}.",
-      "NoWealth": "{name} doesn't have {n} Wealth to give away."
+      "NoWealth": "{name} doesn't have {n} Wealth to give away.",
+      "PutsOn": "{name} uses {item}. {effect}: {on}.",
+      "NoTarget": "Target who it is for first.",
+      "NoNumber": "The rules values hold no number for this yet."
     },
     "Frenzy": {
       "Calls": "{name} is hurt, and {item} calls for blood.",
@@ -1357,7 +1362,7 @@
       "Hint": "Bonded animal: {n} (SotS p. 32)."
     },
     "Ranks": {
-      "Title": "Ranks and points",
+      "Title": "What it does",
       "Add": "Add",
       "Any": "Any {group}",
       "ReputeHint": "Below 0 for low Repute",
@@ -1365,21 +1370,56 @@
         "kind": "What it does",
         "from": "Ability it changes",
         "to": "Ability it gives",
-        "n": "How much"
+        "n": "How much",
+        "what": "Which one",
+        "test": "Test to make first"
       },
       "Kind": {
         "counts": "Ranks count as",
         "spends": "Points may be spent as",
         "rank": "Lends ranks",
         "points": "A use gives points",
-        "repute": "Repute while worn"
+        "repute": "Repute while on",
+        "self": "Puts on me",
+        "target": "Puts on my targets",
+        "opens": "Opens"
       },
       "Says": {
         "counts": "{from} as {to}",
         "rank": "{to} +{n}",
         "low": "low Repute {n}",
-        "high": "high Repute {n}"
-      }
+        "high": "high Repute {n}",
+        "spends": "{from} spent as {to}"
+      },
+      "Opens": {
+        "cover": "Full Cover",
+        "damp": "A fire, dampened",
+        "burn": "A fire, started"
+      },
+      "NoTest": "No test first",
+      "After": "After {ability}"
+    },
+    "GearDoes": {
+      "damage": "Damage {n}",
+      "armor": "Armor {n}",
+      "grit": "Grit {n}",
+      "meets": "Dodge on a tie",
+      "half": "Halves a hit",
+      "recoil": "Recoil {n}",
+      "cures": "Resist disease",
+      "maneuver": "Harder Maneuvers +{n}",
+      "spheres": "Opens Spheres",
+      "corruption": "Corruption +{n}",
+      "pool": "Sorcery points",
+      "eases": "Easier Maneuvers against me −{n}",
+      "sway": "Answers Sway",
+      "favor": "Favor",
+      "exposed": "Health Threshold −{n}",
+      "TurnOn": "Not in effect: press to turn it on",
+      "TurnOff": "In effect: press to turn it off",
+      "cover": "Full Cover",
+      "damp": "Dampen a fire",
+      "burn": "Start a fire"
     }
   }
 }

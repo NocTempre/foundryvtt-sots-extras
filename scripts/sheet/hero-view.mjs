@@ -11,10 +11,10 @@ import { outOfPlay } from "../rules/options.mjs";
 import { otherTalent } from "../rules/option-play.mjs";
 import { effectChoices } from "../rules/effect-form.mjs";
 import { inEffect } from "../rules/in-effect.mjs";
-import { givenBy, nameOf, ranksNow } from "../rules/ranks.mjs";
-import { effectOf } from "./signature.mjs";
+import { nameOf, ranksNow } from "../rules/ranks.mjs";
+import { doesHtml, showsUses } from "./item-does.mjs";
 import { iconicGrit, iconicOf, iconicRule, statNow, wornNow } from "../rules/round-boost.mjs";
-import { isWorn, rollsOf, spheresLent, usesOf, wearable } from "../rules/worn.mjs";
+import { spheresLent, usesOf } from "../rules/worn.mjs";
 
 import { glyphsOf } from "../rules/curses.mjs";
 import { namesView } from "../rules/names.mjs";
@@ -430,19 +430,17 @@ function printedBoxes(actor, sheet, { originItem, became, ancestry }) {
  */
 function gearRow(actor, i) {
   const attack = isAbilityItem(i, "attack");
-  const gives = Boolean(rollsOf(i)) || givenBy(i).length > 0;
   return {
     id: i.id, name: i.name, uuid: i.uuid,
     unloaded: toLoad(i) > 0,
     obvious: attack && hasTag([...i.system.tags], "obvious") && Boolean(stealthOf(actor)),
-    wearable: wearable(i) || isWorn(i),
-    worn: isWorn(i),
     told: Boolean(attack || i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)),
     poison: i.system.categoryId === "poison",
     uses: usesView(i),
-    rolls: !usesOf(i) && gives ? game.i18n?.format(`SOTS-EXTRAS.Uses.${rollsOf(i) ? "Rolls" : "Plain"}`, { item: i.name }) : "",
+    // the uses stand in the box of what they are for
+    inBox: showsUses(i),
     iconic: Boolean(i.getFlag(MODULE_ID, "iconic")),
-    effect: effectOf(i),
+    does: doesHtml(i),
   };
 }
 

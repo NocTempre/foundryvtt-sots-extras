@@ -60,7 +60,7 @@
         "Kind": "Kind",
         "Does": "What it does",
         "Spends": "{name} spends {n} {kind}.",
-        "By": "By {item}, while worn",
+        "By": "By {item}",
         "Road": {
           "high": "In the wild these are resources: spend one to get past a hazard.",
           "low": "In the wild you are short of resources: the GM spends these."

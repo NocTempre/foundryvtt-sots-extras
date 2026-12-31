@@ -48,9 +48,9 @@ async function begin(gm, player, items) {
       const { heroes } = await import(new URL("/modules/sots-extras/scripts/dashboard/table-heroes.mjs", location.href).href);
       return heroes().find((/** @type {any} */ h) => h.id === i)?.ratings;
     }, id),
-    async wear(/** @type {string} */ name, on = true) {
-      await line(name).locator("[data-action=wear]").click();
-      await expect(line(name).locator("[data-action=wear]")).toHaveAttribute("aria-pressed", String(on));
+    async turn(/** @type {string} */ name, on = true) {
+      await line(name).locator("[data-action=turnOn]").first().click();
+      await expect(line(name).locator("[data-action=turnOn]").first()).toHaveAttribute("aria-pressed", String(on));
     },
   };
 }
@@ -104,9 +104,9 @@ test("the list on an item is filled in by hand, and does what the same rows alre
   }
 });
 
-test("ranks, points and Repute follow what a hero has on, and are their own again without it", { tag: ["@core.142.14", "@core.145.11"] }, async ({ gm, player }) => {
+test("ranks, points and Repute follow what a hero carries and has turned on, and are their own again without it", { tag: ["@core.142.14", "@core.145.11"] }, async ({ gm, player }) => {
   const at = await begin(gm, player, [gear("Tin crown", CROWN), gear("Odd glove", [{ kind: "rank", from: "", to: "liars-tell", n: 1 }]), blade("Mirror spade", MIRROR), gear("Cracked marble", [{ kind: "points", from: "", to: "ridiculous-luck", n: 2 }], { wealth: 3 })]);
-  const { ids, id, sheet, row, line, roll, pool, flag, ratings, open, tab, wear } = at;
+  const { ids, id, sheet, row, line, roll, pool, flag, ratings, open, tab, turn } = at;
   const spend = async (/** @type {string} */ name) => {
     await expect(roll).toHaveCount(0);
     await player.evaluate(async ([i, n]) => {
@@ -122,11 +122,11 @@ test("ranks, points and Repute follow what a hero has on, and are their own agai
   const said = (/** @type {string} */ text) => player.locator("#sidebar .chat-message", { hasText: text }).last();
   try {
     await open();
-    expect(await ratings()).toMatchObject({ "nobility": 2, "servility": 1, "liars-tell": 0 });
+    expect(await ratings()).toMatchObject({ "nobility": 2, "servility": 1, "liars-tell": 1 });
     await tab("inventory");
-    // what only gives points when used is not put on
-    await expect(line("Cracked marble").locator("[data-action=wear]")).toHaveCount(0);
-    for (const name of ["Tin crown", "Odd glove", "Mirror spade"]) await wear(name);
+    // only what would make the hero someone else is turned on: the rest of the list counts as it is
+    for (const name of ["Odd glove", "Mirror spade", "Cracked marble"]) await expect(line(name).locator("[data-action=turnOn]")).toHaveCount(0);
+    await turn("Tin crown");
     await player.screenshot({ path: `${SHOTS}/gear.png` });
 
     // the marks on the sheet, and what a clue asks for
@@ -161,7 +161,7 @@ test("ranks, points and Repute follow what a hero has on, and are their own agai
 
     // the crown's Repute, whatever the hero's life
     await tab("lifestyle");
-    await expect(sheet.locator(".sots-life")).toContainText("By Tin crown, while worn");
+    await expect(sheet.locator(".sots-life")).toContainText("By Tin crown");
     await player.screenshot({ path: `${SHOTS}/repute.png` });
 
     // a use pays with the item; its Undo gives the use back, and Wealth given away recharges it
@@ -182,11 +182,12 @@ test("ranks, points and Repute follow what a hero has on, and are their own agai
     await expect.poll(() => flag("Cracked marble", "used")).toBe(0);
     expect(await gm.evaluate((i) => Number(/** @type {any} */ (game).actors.get(i).getFlag("sots-extras", "sheet").wealth), id)).toBe(1);
 
-    // off again, all of it is the hero's own
-    for (const name of ["Tin crown", "Odd glove"]) await wear(name, false);
-    expect(await ratings()).toMatchObject({ "nobility": 2, "servility": 1, "liars-tell": 0 });
+    // off again, only what lasts is left
+    await turn("Tin crown", false);
+    expect(await ratings()).toMatchObject({ "nobility": 2, "servility": 1, "liars-tell": 1 });
     await tab("abilities");
-    await expect(sheet.locator(".sots-as, .is-lent")).toHaveCount(0);
+    await expect(sheet.locator(".sots-as")).toHaveCount(0);
+    await expect(sheet.locator(".sots-pip.is-lent")).toHaveCount(1);
   } finally {
     await strikeFight(gm, player, ids);
   }

@@ -26,7 +26,7 @@
     </div>
     </div>
     {{#each card.cover}}
-    <p class="sots-carousel-field"><b>{{label}}</b><select data-field="cover" data-track="{{track}}" aria-label="{{label}}">{{#each options}}<option value="{{n}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select></p>
+    <p class="sots-carousel-field"><b>{{label}}</b><select data-field="cover" data-track="{{track}}" aria-label="{{label}}">{{#each options}}<option value="{{n}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select>{{{pips}}}</p>
     {{/each}}
     {{#if card.surprise}}<p class="sots-carousel-field"><label><input type="checkbox" data-field="surprised" {{#if card.surprise.on}}checked{{/if}}> {{localize "SOTS-EXTRAS.Field.Surprised"}}</label></p>{{/if}}
     {{#each card.wards}}

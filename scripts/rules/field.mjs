@@ -7,6 +7,7 @@
  * names, the most cover gives, what surprise costs), so a world without them
  * shows nothing.
  */
+import { pipsHtml } from "../sheet/pips.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { SOAK, THRESHOLD } from "../sheet/damage-math.mjs";
 import { onRelay, relay } from "../relay.mjs";
@@ -19,7 +20,7 @@ import { againstFoe } from "./sides.mjs";
 import { statNow } from "./round-boost.mjs";
 import { rulesValues } from "./rules.mjs";
 import { inTurn } from "../sheet/writes.mjs";
-import { getTable } from "./table-store.mjs";
+import { getTable, paletteColor } from "./table-store.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { signed } from "../sheet/how-math.mjs";
@@ -197,6 +198,9 @@ export function fieldPenalty(actor, tracks, ability = "") {
  */
 export const soakAgainst = (target, track, tags, ability) => Math.max(0, statNow(target, SOAK[track], { ability, tags }) - tagNumber(tags, PIERCES[track]));
 
+/** Cover as its tokens, one for each point of it; "" for none, or in the open. */
+export const coverPips = (/** @type {number} */ n) => (n > 0 ? pipsHtml({ rating: Math.max(n, int(rulesValues().coverMost)), pool: n, color: paletteColor("cover"), label: coverSays(n) }) : "");
+
 /**
  * What the fight screen offers to set for the combatant whose card is open:
  * its cover on each track and whether it was surprised.
@@ -210,7 +214,7 @@ export function standing(combat, c) {
     return coverEntries().map(({ n }) => ({ n, label: coverSays(n), on: n === now }));
   };
   return {
-    cover: int(rules.coverMost) ? /** @type {Track[]} */ (["health", "morale"]).map((track) => ({ track, label: t(`Cover.${track}`), options: options(track) })) : [],
+    cover: int(rules.coverMost) ? /** @type {Track[]} */ (["health", "morale"]).map((track) => ({ track, label: t(`Cover.${track}`), options: options(track), pips: coverPips(int(nowOf(c.actor).cover?.[track])) })) : [],
     surprise: rules.surpriseRaise && int(combat.round) <= 1 ? { on: int(nowOf(c.actor).surprised) > 0 } : null,
   };
 }

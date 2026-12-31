@@ -78,12 +78,13 @@ export function report(/** @type {Kept[]} */ runs) {
   const cell = (/** @type {string} */ s) => s.replaceAll("|", "\\|").replaceAll(/\s+/gu, " ");
   const rows = runs.flatMap((r) => r.presses.map((p) => ({ ...p, from: `${r.window}, ${r.seat}` })));
   const bad = rows.filter((p) => p.said.length);
-  const table = (/** @type {typeof rows} */ list) => ["| Window | On | Button | Mouse | Console |", "| --- | --- | --- | --- | --- |", ...list.map((p) => `| ${[p.from, p.on, p.button, p.byMouse ? p.how : `${p.how}, covered`, p.said.join("; ") || "clean"].map(cell).join(" | ")} |`)];
+  const table = (/** @type {typeof rows} */ list) => ["| Window | On | Button | Mouse | Console |", "| --- | --- | --- | --- | --- |", ...list.map((p) => `| ${[p.from, p.on, p.button, p.byMouse ? p.how : `${p.how}, covered`, p.said.join("; ") || (p.known ? "Foundry's own error, known" : "clean")].map(cell).join(" | ")} |`)];
   const list = (/** @type {string} */ title, /** @type {string[]} */ lines) => [`## ${title}: ${lines.length}`, "", ...lines.map((l) => `- ${cell(l)}`), ""];
   fs.writeFileSync(path.join(OUT, "report.md"), unnamed([
     "# Every button pressed", "", `${rows.length} presses on ${new Set(rows.map((p) => p.on)).size} windows, cards and menus; ${bad.length} said something.`, "",
     "## What the console said", "", ...table(bad), "",
     ...list("Said while a window opened or closed", runs.flatMap((r) => r.said.map((s) => `${r.window}, ${r.seat}: ${s}`))),
+    ...list("Known, and Foundry's own: the player's highlight button in the text editor", rows.flatMap((p) => (p.known ?? []).map((s) => `${p.from}, ${p.on}: ${s}`))),
     ...list("Never pressed", never(runs)),
     ...list("Gone before it could be pressed", runs.flatMap((r) => gone(r, runs).map((s) => `${r.window}, ${r.seat}: ${s}`))),
     ...list("Still to press when it was last written", runs.flatMap((r) => r.waiting.map((s) => `${r.window}, ${r.seat}: ${s}`))),

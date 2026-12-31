@@ -286,13 +286,18 @@ const AT_ONCE = 4;
  * The pictures an import is to take, a few of them ahead of their turn.
  * @param {Pick<Job, "reg"|"pdf"|"pages">} job
  * @param {string[]} keys those not in the world yet, in the order they are written
+ * @param {Job["unlisted"]} unlisted gets each as it comes in: an import that ends first has still put it in the world
  */
-function picturesOf(job, keys) {
+function picturesOf(job, keys, unlisted) {
   // what one picture leaves unpacked of its page goes once it is taken, so another of that page waits for it
   const onPage = byPage();
   return ahead(keys, AT_ONCE, (key) => {
     const entry = job.reg.entries[key];
-    return onPage([entry.page, ...(entry.spread ? [entry.page + 1] : [])], () => takePicture(job, key, entry));
+    return onPage([entry.page, ...(entry.spread ? [entry.page + 1] : [])], async () => {
+      const taken = await takePicture(job, key, entry);
+      if (taken) unlisted.push({ path: taken.path, book: job.reg.book.id, label: job.reg.book.label, use: String(entry.use) });
+      return taken;
+    });
   });
 }
 
@@ -307,12 +312,11 @@ function picturesOf(job, keys) {
  * @returns {Promise<Result|Result[]>}
  */
 async function writeArt(job, key, entry) {
-  const { reg, art } = job;
+  const { art } = job;
   const use = String(entry.use);
   const taken = await job.pictures.get(key);
   if (!taken) return { name: key, misses: ["picture"] };
   const { path, caption } = taken;
-  job.unlisted.push({ path, book: reg.book.id, label: reg.book.label, use });
   art.push(artOf(key, entry, path, caption));
   const on = entry.look ?? use;
   if (!entry.spare && SHEET_ART.some((x) => x === on) && !sheetArt()[on]) await setSheetArt({ ...sheetArt(), [on]: path });
@@ -460,9 +464,11 @@ export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper
   let worked = await workedOn(reg.book.id, keeper.asLeft);
   const rank = (/** @type {Entry} */ e) => (ORDER.indexOf(e.kind) + ORDER.length + 1) % (ORDER.length + 1);
   const entries = Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b));
-  const pictures = picturesOf({ reg, pdf, pages: pdf.found.runs }, entries.filter(([key, e]) => e.kind === "art" && !skip.has(key) && !before.has(key)).map(([key]) => key));
+  /** @type {Job["unlisted"]} */
+  const unlisted = [];
+  const pictures = picturesOf({ reg, pdf, pages: pdf.found.runs }, entries.filter(([key, e]) => e.kind === "art" && !skip.has(key) && !before.has(key)).map(([key]) => key), unlisted);
   /** @type {Job} */
-  const job = { reg, pdf, pages: pdf.found.runs, art: [], pictures, unlisted: [], lines: [], skip, keeper };
+  const job = { reg, pdf, pages: pdf.found.runs, art: [], pictures, unlisted, lines: [], skip, keeper };
   // the whole list is saved each time, so once for many pictures
   const listArt = () => addToLibrary(...job.unlisted.splice(0));
   /** @type {Result[]} */
@@ -472,6 +478,8 @@ export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper
     done: [],
     results,
     settle: async () => {
+      // those begun ahead come in while it waits, and the page may not be there to list them
+      await pictures.rest();
       await listArt();
       await stampBook(reg.book.id, worked);
     },

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
-import { answerFrom, isDue, isOut, isOwed, isSeen, mayAnswer, movedRow, pickedOf, returnsTo } from "../scripts/adventure/question-math.mjs";
+import { answerFrom, changedRows, isDue, isOut, isOwed, isSeen, mayAnswer, movedRow, pickedOf, returnsTo } from "../scripts/adventure/question-math.mjs";
 import { asked, listedAt, questionAt, targetOf } from "../scripts/importer/question-rows.mjs";
 
 /** @typedef {import("../scripts/adventure/question-math.mjs").Question} Question */
@@ -35,10 +35,10 @@ void test("only a critical blank is owed, and what this adventure's heroes will 
 
 void test("an answer is one that was offered, or the table's own words; nothing takes it back", () => {
   const q = question({ options: [{ name: "The mayor", uuid: "Actor.a" }, { name: "A cook", uuid: "" }] });
-  assert.deepEqual([{ pick: "0" }, { pick: "1" }, { text: "  A goat " }, {}, { pick: "" }].map((said) => answerFrom(q, said)), [
+  assert.deepEqual([{ pick: { name: "The mayor", uuid: "Actor.a" } }, { pick: { name: "A cook", uuid: "" } }, { text: "  A goat " }, {}, { text: "" }].map((said) => answerFrom(q, said)), [
     { answer: "The mayor", about: "Actor.a" }, { answer: "A cook", about: "" }, { answer: "A goat", about: "" }, { answer: "", about: "" }, { answer: "", about: "" },
   ]);
-  assert.deepEqual([{ pick: "2" }, { pick: "-1" }, { pick: "x" }].map((said) => answerFrom(q, said)), [null, null, null]);
+  assert.deepEqual([{ pick: { name: "A baker", uuid: "" } }, { pick: { name: "The mayor", uuid: "" } }, { pick: { name: "", uuid: "" } }].map((said) => answerFrom(q, said)), [null, null, null]);
   assert.deepEqual([pickedOf({ ...q, answer: "The mayor", about: "Actor.a" }), pickedOf({ ...q, answer: "A goat" })], [0, -1]);
 });
 
@@ -49,6 +49,18 @@ void test("an answer returns to its scene, and to the scene its clue is found in
 
 void test("a row moves onto another's place, and nowhere past an end", () => {
   assert.deepEqual([[0, 2], [2, 0], [0, 3], [3, 0]].map(([from, to]) => movedRow(["a", "b", "c"], from, to).join("")), ["bca", "cab", "abc", "abc"]);
+});
+
+void test("a change to a list finds the row it was meant for, wherever another GM has put it, and touches no other", () => {
+  const rows = ["a", "b", "c"].map((name) => ({ name, uuid: "" }));
+  const [a, b, c] = rows;
+  const seen = { at: 0, row: b };
+  const says = (/** @type {import("../scripts/adventure/question-math.mjs").RowChange} */ change) => changedRows(rows, change).map((r) => r.name).join("");
+  assert.deepEqual([says({ does: "set", ...seen, to: { name: "x" } }), says({ does: "remove", ...seen }), says({ does: "move", ...seen, onto: { at: 1, row: c } }), says({ does: "add", row: a })], ["axc", "ac", "acb", "abca"]);
+  const gone = { at: 1, row: { name: "gone", uuid: "" } };
+  assert.deepEqual([says({ does: "set", ...gone, to: { name: "x" } }), says({ does: "remove", ...gone }), says({ does: "move", ...gone, onto: { at: 0, row: a } }), says({ does: "move", at: 0, row: a, onto: gone })], ["abc", "abc", "abc", "abc"]);
+  const back = [{ uuid: "Scene.a", beat: "one" }];
+  assert.equal(changedRows(back, { does: "add", row: { uuid: "Scene.a", beat: "" } }).length, 1);
 });
 
 void test("a phrase out of a sentence is a question's name without the sentence's marks", () => {

@@ -26,6 +26,14 @@ const held = (/** @type {Page} */ gm) => gm.evaluate(async (book) => {
   };
 }, BOOK.id);
 
+/** The book's picture files in the world's folder that the picker's list does not name. */
+const unlisted = (/** @type {Page} */ gm) => gm.evaluate(async (book) => {
+  const { ART_FOLDER, library } = await import(new URL("/modules/sots-extras/scripts/sheet/art.mjs", location.href).href);
+  const { files } = await /** @type {any} */ (foundry).applications.apps.FilePicker.implementation.browse("data", ART_FOLDER());
+  const names = new Set(library().map((/** @type {any} */ e) => e.path.split("/").at(-1)));
+  return files.map((/** @type {string} */ f) => String(f.split("/").at(-1))).filter((/** @type {string} */ f) => f.startsWith(`${book}-`) && !names.has(f));
+}, BOOK.id);
+
 /** Asks for a pause once so many of the book's things are in the world, and waits until it has one. */
 async function pauseAt(/** @type {Page} */ gm, /** @type {import("@playwright/test").Locator} */ app) {
   await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === id).length, BOOK.id), { timeout: LONG, intervals: [100] }).toBeGreaterThan(1);
@@ -130,6 +138,7 @@ test("a paused import can end there, and is offered to go on with", async ({ gm 
     await app.locator("[data-action=stop]").click();
     await expect(app.locator(".sots-importer-progress [data-action=goOn]")).toBeEnabled({ timeout: LONG });
     expect((await held(gm)).worked).toEqual([changed]);
+    expect(await unlisted(gm), "every picture it put in the world is in the picker's list").toEqual([]);
     await app.locator(".sots-importer-progress [data-action=goOn]").click();
     await finished(app);
     expect(await notesOf(gm, changed)).toContain("Written while it waited.");

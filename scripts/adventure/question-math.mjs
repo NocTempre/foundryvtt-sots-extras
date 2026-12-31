@@ -51,19 +51,43 @@ export const isDue = (/** @type {Pick<Question, "critical"|"answer"|"who"|"book"
 /** Whether an answer returns to a scene, to a part of it, or to a clue found in it. */
 export const returnsTo = (/** @type {Pick<Question, "returns">} */ q, /** @type {string} */ scene, /** @type {Set<string>} */ clues) => q.returns.some((r) => r.uuid === scene || clues.has(r.uuid));
 
+/** @typedef {Record<string, string>} Row a suggestion, or where an answer returns */
+/** @typedef {{at: number, row: Row}} Seen a row as whoever changes it saw it, and its place then */
+/** @typedef {{does: "add", row: Row}|({does: "set", to: Row}|{does: "move", onto: Seen}|{does: "remove"}) & Seen} RowChange */
+
+const same = (/** @type {Row} */ a, /** @type {Row} */ b) => Object.keys(a).every((k) => a[k] === b[k]);
+
+/** Where a row someone saw is now: another GM may have moved it since; -1 where it is gone. */
+export const rowNow = (/** @type {Row[]} */ rows, /** @type {Seen} */ { at, row }) => (at in rows && same(rows[at], row) ? at : rows.findIndex((r) => same(r, row)));
+
+/**
+ * One of a question's lists with a change made to the very row it was meant for, or as it is where that row is gone.
+ * @param {Row[]} rows
+ * @param {RowChange} change
+ * @returns {Row[]}
+ */
+export function changedRows(rows, change) {
+  // a scene or a clue is told of once
+  if (change.does === "add") return change.row.uuid && rows.some((r) => r.uuid === change.row.uuid) ? rows : [...rows, change.row];
+  const at = rowNow(rows, change);
+  if (at < 0) return rows;
+  if (change.does === "set") return rows.with(at, { ...rows[at], ...change.to });
+  if (change.does === "remove") return rows.toSpliced(at, 1);
+  return movedRow(rows, at, rowNow(rows, change.onto));
+}
+
 /** Which of the answers offered is the one given: its place, or -1 for one of the table's own. */
 export const pickedOf = (/** @type {Pick<Question, "options"|"answer"|"about">} */ q) => q.options.findIndex((o) => o.name === q.answer && (o.uuid === q.about || !q.about));
 
 /**
  * What a question holds once it is answered.
  * @param {Pick<Question, "options">} q
- * @param {{pick?: unknown, text?: unknown}} said the place of an answer offered, or words of one's own; neither takes the answer back
- * @returns {{answer: string, about: string}|null} null for an answer that was never offered
+ * @param {{pick?: Said, text?: unknown}} said the answer offered that was picked, or words of one's own; neither takes the answer back
+ * @returns {{answer: string, about: string}|null} null for an answer that is not offered
  */
 export function answerFrom({ options }, { pick, text }) {
-  if (pick === undefined || pick === "") return { answer: trimmed(text), about: "" };
-  const at = Number(pick);
-  const one = Number.isInteger(at) && at >= 0 ? options.at(at) : undefined;
+  if (!pick) return { answer: trimmed(text), about: "" };
+  const one = options.find((o) => same(o, pick));
   return one ? { answer: one.name, about: one.uuid } : null;
 }
 

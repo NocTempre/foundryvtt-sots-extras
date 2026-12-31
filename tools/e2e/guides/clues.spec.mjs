@@ -192,5 +192,5 @@ test("clues: choose what goes on the Adventure board", async ({ gm }) => {
 test("clues: show the players a reward", async ({ gm, player }) => {
   await gm.evaluate(() => /** @type {any} */ (game).journal.getName("Example adventure").setFlag("sots-extras", "rewards", { page: "", rows: [{ kind: "wealth", all: false, who: [], n: 3, when: "" }] }));
   await walkGuide(gm, "clues", "show-the-players-a-reward");
-  await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).journal.getName("Example adventure").getFlag("sots-extras", "rewards").rows[0].shown)).toBe(true);
+  await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).journal.getName("Example adventure").getFlag("sots-extras", "rewards").had?.reward1?.shown)).toBe(true);
 });

@@ -213,16 +213,17 @@ test("a player whose hero is taken from them meanwhile is told so, and nothing i
   expect(await adjectives(gm)).toBe("");
 });
 
-test("an Undo leaves what was changed after it", async ({ gm }) => {
+test("an Undo puts back what was there before the action, and leaves what the action did not touch", async ({ gm }) => {
   await hero(gm);
   const app = await readOnto(gm);
   await app.locator("[data-action=change]").click();
   await expect(app).toHaveCount(0);
-  await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).update({ "flags.sots-extras.sheet.adjectives": "Quiet" }), HERO);
+  await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).update({ "flags.sots-extras.sheet.adjectives": "Quiet", "flags.sots-extras.sheet.trueName": "Made-up name" }), HERO);
   await gm.locator("#sidebar-tabs [data-tab=chat]").click();
   await gm.locator("#sidebar .chat-message").last().getByRole("button", { name: "Undo" }).click();
   await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.name === "Charm").system.rating, HERO)).toBe(0);
-  expect(await adjectives(gm)).toBe("Quiet");
+  expect(await adjectives(gm), "typed over what the action wrote").toBe("");
+  expect(await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).flags["sots-extras"].sheet.trueName, HERO), "not the action's").toBe("Made-up name");
   await gm.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.toggleExpanded(false));
 });
 

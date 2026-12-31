@@ -11,6 +11,7 @@ import { groupColor, groupOf } from "./ability-groups.mjs";
 import { addLink, dropLink } from "./homes.mjs";
 import { linkName, ORIGIN, ORIGIN_KINDS, PIECES } from "./origin.mjs";
 import { checksOf, draftOf, fits, holds, offersOf, startedFrom, systemOf, toggled } from "./origin-math.mjs";
+import { isWindowGone } from "./leaving.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { RedrawsParts } from "./parts.mjs";
 import { CIRCLES } from "./layout.mjs";
@@ -503,12 +504,26 @@ export class OriginSheet extends WithItemPen(KeepsTyping(RedrawsParts(Handlebars
     await made.sheet.render({ force: true });
   }
 
+  /** The field typed in and not left yet: a browser window that closes doesn't say that it changed. */
+  get #halfTyped() {
+    const el = /** @type {HTMLInputElement|null} */ (this.element.ownerDocument.activeElement);
+    const isTyped = el?.matches("input:not([type=checkbox], [name^='show.']), textarea") && this.element.contains(el) && el.name && el.value !== el.defaultValue;
+    return isTyped ? el : null;
+  }
+
   /**
    * What is not saved is asked about before the window goes.
    * @override
    */
   async close(/** @type {any} */ options = {}) {
-    if (this.#changed && this.rendered && foundry.utils.fromUuidSync(this.document.uuid)) {
+    const gone = isWindowGone(this);
+    const typed = gone ? this.#halfTyped : null;
+    if ((this.#changed || typed) && this.rendered && foundry.utils.fromUuidSync(this.document.uuid)) {
+      if (gone) {
+        await super.close(options);
+        if (typed) await this.#onChange(typed);
+        await this.render({ force: true });
+      }
       const answer = await DialogV2.wait(/** @type {any} */ ({
         classes: ["sots-extras", "sots-roll-dialog", "sots-board"],
         window: { title: this.title },

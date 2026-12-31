@@ -44,22 +44,43 @@ export const reputeFrom = (repute) => {
   return ({ kind: highOrLow(), most: Math.abs(int(repute)), now: Math.abs(int(repute)) });
 };
 
+/** The Repute a level gives by its number: none for no level, and for a life the table does not name. */
+const givenBy = (/** @type {unknown} */ level, /** @type {Level[]} */ levels) => reputeFrom(levels.find((l) => l.n === int(level))?.repute ?? 0);
+
 /**
- * A hero's Repute. A sheet from before it had a place of its own has the level picked, and a mark for each point used.
+ * What a sheet keeps once a level is led: the level, and the Repute it brings.
+ * @template {string|number} N
+ * @param {N} level its number, 0 or OWN
+ * @param {Level[]} levels
+ */
+export const lifeAt = (level, levels) => ({ lifestyleLevel: level, repute: givenBy(level, levels) });
+
+/**
+ * What a form says of a hero's life, with the parts of the Repute it leaves
+ * out: a level brings its own, and one typed over keeps the rest as it was.
+ * @param {any} said what the form writes to the sheet flags
+ * @param {any} sheet the hero's sheet flags as they are
+ * @param {Level[]} levels
+ */
+export function filledIn(said, sheet, levels) {
+  if (said?.lifestyleLevel === undefined && !said?.repute) return said;
+  const was = said.lifestyleLevel === undefined ? { ...reputeOf(sheet, levels), ...sheet?.repute } : givenBy(said.lifestyleLevel, levels);
+  return { ...said, repute: { ...was, ...said.repute } };
+}
+
+/**
+ * A hero's Repute. A sheet from before it had a place of its own has the level
+ * picked, and a mark for each point used; one saved without all its parts takes the rest from the level.
  * @param {any} sheet the hero's sheet flags
  * @param {Level[]} levels
  * @returns {Repute}
  */
 export function reputeOf(sheet, levels) {
-  const own = sheet?.repute;
-  if (own && typeof own === "object") {
-    const kind = own.kind === "high" || own.kind === "low" ? own.kind : "";
-    const most = kind ? whole(own.most) : 0;
-    return { kind, most, now: Math.min(most, whole(own.now)) };
-  }
-  const all = reputeFrom(levels.find((l) => l.n === int(sheet?.lifestyleLevel))?.repute ?? 0);
+  const all = givenBy(sheet?.lifestyleLevel, levels);
   const used = Array.isArray(sheet?.lifestyleMarks) ? sheet.lifestyleMarks.slice(0, all.most).filter(Boolean).length : 0;
-  return { ...all, now: all.most - used };
+  const { kind, most, now } = { ...all, now: all.most - used, ...sheet?.repute };
+  if (kind !== "high" && kind !== "low") return { kind: "", most: 0, now: 0 };
+  return { kind, most: whole(most), now: Math.min(whole(most), whole(now)) };
 }
 
 /**

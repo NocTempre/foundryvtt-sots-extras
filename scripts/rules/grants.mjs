@@ -19,8 +19,7 @@ import { add, owe, read } from "../sheet/lists.mjs";
 import { ask } from "../sheet/ask.mjs";
 import { factionLink, factionsFor } from "../sheet/factions.mjs";
 import { finishedOf, wealthOf } from "../sheet/homes.mjs";
-import { reputeFrom } from "../sheet/life-math.mjs";
-import { ownRepute } from "../sheet/lifestyle.mjs";
+import { leading, ownRepute } from "../sheet/life.mjs";
 import { stackHtml } from "../sheet/stack.mjs";
 import { groupPick, TEMPORARY, temporaries, temporariesOf, temporaryItem, temporaryOf } from "../sheet/temporary.mjs";
 import { changeRefresh } from "../sheet/pools.mjs";
@@ -527,7 +526,7 @@ function renewAll(/** @type {Gift} */ gift) {
 /** What ends with an adventure: bonds, a Lifestyle, glyphs, or the abilities that were for it alone. */
 function endWith(/** @type {Gift} */ gift, /** @type {string|undefined} */ pick) {
   if (pick === "bonds") gift.bound = bondsOf([gift.actor]);
-  else if (pick === "lifestyle") putAll(gift, { lifestyleLevel: 0, lifestylePaid: [], repute: reputeFrom(0) });
+  else if (pick === "lifestyle") putAll(gift, { ...leading(0), lifestylePaid: [] });
   else gift.gone.push(...(pick === "glyphs" ? fading(gift.actor) : temporariesOf(gift.actor)));
 }
 

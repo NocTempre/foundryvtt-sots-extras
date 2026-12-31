@@ -30,7 +30,7 @@ const start = (/** @type {Page} */ gm, /** @type {string[]} */ names) => gm.eval
   const g = /** @type {any} */ (game);
   for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(prefix))) await a.delete();
   const before = { rules: foundry.utils.deepClone(g.settings.get("sots-extras", "rules")), sheets: g.settings.get("sots-extras", "officialSheets") };
-  await g.settings.set("sots-extras", "rules", { ...before.rules, tables: { ...before.rules?.tables, lifestyle: [{ name: "Level one" }, { name: "Level two" }] } });
+  await g.settings.set("sots-extras", "rules", { ...before.rules, tables: { ...before.rules?.tables, lifestyle: [{ name: "Level one" }, { name: "Level two", repute: 1 }] } });
   await g.settings.set("sots-extras", "officialSheets", { shared: false, list: [] });
   for (const name of all) {
     const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 3 } });
@@ -58,7 +58,7 @@ const madeOf = (/** @type {Page} */ page, /** @type {string} */ name) => page.ev
   const bare = (/** @type {any[]} */ list) => list.map((e) => ({ ...e, id: "" }));
   return {
     stats: a.system.stats,
-    sheet: { ...Object.fromEntries(["adjectives", "trueName", "wealth", "lifestyleLevel", "advanceEarned"].map((k) => [k, s[k]])), ...Object.fromEntries(["best", "allegiances", "spheres", "languages", "changes"].map((k) => [k, bare(s[k] ?? [])])) },
+    sheet: { ...Object.fromEntries(["adjectives", "trueName", "wealth", "lifestyleLevel", "repute", "advanceEarned"].map((k) => [k, s[k]])), ...Object.fromEntries(["best", "allegiances", "spheres", "languages", "changes"].map((k) => [k, bare(s[k] ?? [])])) },
     items: a.items.filter((/** @type {any} */ i) => i.type !== "equipment").map((/** @type {any} */ i) => [i.type, i.name, i.system.rating, i.system.pool, i.flags["sots-extras"]?.role?.track]).toSorted((/** @type {any[]} */ x, /** @type {any[]} */ y) => String(x[1]).localeCompare(y[1])),
     gear: a.items.filter((/** @type {any} */ i) => i.type === "equipment").map((/** @type {any} */ i) => [i.name, i.system.categoryId]),
   };

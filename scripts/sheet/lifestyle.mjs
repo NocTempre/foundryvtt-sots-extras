@@ -13,7 +13,8 @@ import { change, tell } from "../rules/undo.mjs";
 import { roleOf } from "./abilities.mjs";
 import { abilityOf, itemColor } from "./ability-groups.mjs";
 import { sheetOf, wealthOf } from "./homes.mjs";
-import { OWN, levelsOf, paidOf, prefill, reached, reputeFrom, reputeOf, sumOf } from "./life-math.mjs";
+import { leading, lifeLevels as levels, ownRepute } from "./life.mjs";
+import { OWN, paidOf, prefill, reached, reputeFrom, sumOf } from "./life-math.mjs";
 import { owe, read, update } from "./lists.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { pipsHtml, ringedPips } from "./pips.mjs";
@@ -40,11 +41,6 @@ function draftOf(app) {
   drafts.set(app, draft);
   return draft;
 }
-
-const levels = () => levelsOf(getTable("lifestyle"));
-
-/** The Repute a hero's life gave them. */
-export const ownRepute = (/** @type {any} */ actor) => reputeOf(sheetOf(actor), levels());
 
 /**
  * The Repute a hero has now: what an item they have on says, whatever their Lifestyle, else their own.
@@ -284,12 +280,12 @@ const lead = (actor, pick, level) =>
     const ally = by("ally") ? allies(actor).find((a) => a.id === pick.ally) : null;
     const grudge = ally ? whole(rulesValues().allyGrudge) : 0;
     const row = levels().find((l) => l.n === level);
-    const repute = reputeFrom(row?.repute ?? 0);
+    const life = leading(level);
+    const { repute } = life;
     const changes = await change(actor, {
-      [`${SHEET}.lifestyleLevel`]: level,
+      ...Object.fromEntries(Object.entries(life).map(([key, value]) => [`${SHEET}.${key}`, value])),
       [`${SHEET}.lifestylePaid`]: paid,
       [`${SHEET}.lifestyle`]: pick.lived.trim(),
-      [`${SHEET}.repute`]: repute,
       ...(by("wealth") ? { [`${SHEET}.wealth`]: wealthOf(sheet.wealth) - by("wealth") } : {}),
       ...(ally && grudge ? { [`${SHEET}.allegiances`]: owe(sheet.allegiances, foundry.utils.randomID(), { name: ally.name, side: "against", points: grudge, uuid: ally.uuid }, allegianceKey) } : {}),
     });
@@ -407,14 +403,6 @@ export function listenLife(app) {
       event.stopPropagation();
       // text is kept as it is typed, and redraws nothing; the rest once it is set
       if (event.type === "change" || ["what", "does", "lived"].includes(life)) follow(app, field);
-      return;
-    }
-    // a level picked by hand brings its Repute, which can be typed over
-    if (event.type !== "change" || field.name !== `${SHEET}.lifestyleLevel`) return;
-    const gives = reputeFrom(levels().find((l) => l.n === Number(field.value))?.repute ?? 0);
-    for (const key of /** @type {const} */ (["kind", "most", "now"])) {
-      const box = /** @type {HTMLInputElement|null} */ (field.form?.elements.namedItem(`${SHEET}.repute.${key}`));
-      if (box) box.value = String(gives[key]);
     }
   };
   for (const type of ["input", "change"]) app.element.addEventListener(type, heard, { capture: true });

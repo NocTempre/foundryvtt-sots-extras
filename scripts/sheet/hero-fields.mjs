@@ -17,6 +17,7 @@ import { groupAbilities } from "./groups.mjs";
 import { capOf, occupation, sorceryOf } from "./hero-build.mjs";
 import { sheetOf, wealthOf } from "./homes.mjs";
 import { TRACKS } from "./layout.mjs";
+import { leading } from "./life.mjs";
 import { add, read, remove, update } from "./lists.mjs";
 import { temporaryOf } from "./temporary.mjs";
 import { isOrigin } from "./origin.mjs";
@@ -115,7 +116,7 @@ export function writeField(actor, name, typed, on) {
   switch (what) {
     case "adjectives": return flag({ adjectives: value });
     case "wealth": return flag({ wealth: whole(value) });
-    case "lifestyle": return flag({ lifestyleLevel: whole(value) });
+    case "lifestyle": return flag(leading(whole(value)));
     // a hero always has a name
     case "name": return value ? actor.update({ name: value }) : Promise.resolve();
     case "stat": return actor.update(noteOwn(actor, { system: { stats: { [id]: whole(value) } } }));
@@ -190,7 +191,7 @@ export function resetOf(actor, check) {
       break;
     case "grit": all.push({ doc: actor, update: { "system.stats.grit": 0 } });
       break;
-    case "start": flags({ wealth: 0, lifestyleLevel: 0 });
+    case "start": flags(/** @type {Record<string, unknown>} */ (foundry.utils.flattenObject({ wealth: 0, ...leading(0) })));
       break;
     default:
   }

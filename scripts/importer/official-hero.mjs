@@ -10,6 +10,7 @@ import { isGear } from "../sheet/afflictions.mjs";
 import { factionLink } from "../sheet/factions.mjs";
 import { professionOf, sorceryOf, typeProfession } from "../sheet/hero-build.mjs";
 import { advancement, sheetOf, wealthOf } from "../sheet/homes.mjs";
+import { leading } from "../sheet/life.mjs";
 import { add, marked, read } from "../sheet/lists.mjs";
 import { noteOwn } from "../sheet/threshold.mjs";
 import { originOf } from "../sheet/origin.mjs";
@@ -180,7 +181,9 @@ function fieldChanges(actor, changes, said, aims) {
   if (said.get("name")) Object.assign(update, { "name": said.get("name"), "prototypeToken.name": said.get("name") });
   for (const key of ["adjectives", "trueName"]) if (said.has(key)) update[`${AT}.${key}`] = said.get(key);
   if (said.has("wealth")) update[`${AT}.wealth`] = whole(said.get("wealth"));
-  if (said.has("lifestyle")) update[`${AT}.lifestyleLevel`] = String(levelOf(said.get("lifestyle"))); // as the sheet's own list keeps it
+  const level = levelOf(said.get("lifestyle"));
+  // as the sheet's own list keeps it; the level they lead already leaves the Repute they have
+  if (said.has("lifestyle") && level !== whole(sheet.lifestyleLevel)) for (const [key, value] of Object.entries(leading(String(level)))) update[`${AT}.${key}`] = value;
   if (said.has("ap")) update[`${AT}.advanceEarned`] = whole(said.get("ap")) + advancement(sheet).earned - advancement(sheet).left;
   const stats = Object.fromEntries(STATS.filter((key) => said.has(key)).map((key) => [key, whole(said.get(key))]));
   if (Object.keys(stats).length) Object.assign(update, foundry.utils.flattenObject(noteOwn(actor, { system: { stats } })));

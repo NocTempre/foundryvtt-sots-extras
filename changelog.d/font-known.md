@@ -1,0 +1,1 @@
+- The live tests list a second thing of Foundry's own as known, and show it each time: that one of its four fonts did not load as a window was detached. The letters are there all the same.

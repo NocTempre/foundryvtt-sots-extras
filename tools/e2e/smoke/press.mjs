@@ -12,13 +12,14 @@
  */
 
 import { aim, hoverless, loadDice, look, turnTo } from "./in-page.mjs";
+import { partKnown, settingsIn } from "./known.mjs";
 import { watchWork, workDone } from "./work.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{page: Page, problems: string[], name: string}} Seat */
 /** @typedef {import("./in-page.mjs").Button} Button */
 /** @typedef {import("./in-page.mjs").Surface} Surface */
-/** @typedef {{on: string, button: string, how: "left"|"right", said: string[], byMouse: boolean, ms: number, restless: string}} Press restless: what still moved when the wait for it ended */
+/** @typedef {{on: string, button: string, how: "left"|"right", said: string[], known?: string[], byMouse: boolean, ms: number, restless: string}} Press known: what is Foundry's own (known.mjs); restless: what still moved when the wait for it ended */
 /** @typedef {{presses: Press[], done: string[], came: string[], said: string[], left: {id: string, says: string}[], waiting: string[], greyed: string[], windows: Record<string, string[]>, pressed: Record<string, string[]>, marks: string[], ways: Ways}} Record_ */
 /** @typedef {{key: string, how: "left"|"right", turns?: boolean, pick?: string}} Step turns: whether it may have changed its whole window; pick: what was picked of a list */
 /** @typedef {Button & {how: "left"|"right", way: Step[], trail: Step[], isCut?: boolean, born: number}} Waiting isCut: of a longer trail, only what matters most is left; born: after how many presses it was first seen; way: the presses that showed it, one from another; trail: all of them since the world was put back */
@@ -283,12 +284,15 @@ export async function pressAll({ seat, seats, open, mark, literal, mine, pressed
     }
     // what the server was told reaches the other seat too, and what that seat says of it belongs to this press
     if (isAsked) await Promise.all(seats.map((s) => s.page).filter((x) => x !== page).map((x) => settle(x)));
-    const said = heard();
+    const lines = heard();
+    const named = settingsIn(lines);
+    const keys = named.length ? await page.evaluate((ids) => Object.fromEntries(ids.map((id) => [id, String(/** @type {any} */ (game).settings.storage.get("world")?.get(id)?.key ?? "")])), named) : {};
+    const { said, known } = partKnown({ action: b.action, how }, lines, keys);
     done.add(`${how} ${b.key}`);
     if (!b.again) settled.add(`${how} ${b.key}`);
     waits.delete(`${how} ${b.key}`);
-    const kept = { on: b.surface, button: b.label, how, said, byMouse: isGot, ms: Date.now() - from, restless };
-    if (!again || said.length) out.presses.push(kept);
+    const kept = { on: b.surface, button: b.label, how, said, ...(known.length ? { known } : {}), byMouse: isGot, ms: Date.now() - from, restless };
+    if (!again || lines.length) out.presses.push(kept);
     const cls = b.of || b.surface.split(" ")[0];
     out.pressed[cls] = [...new Set([...(out.pressed[cls] ?? []), b.action])];
     out.marks = [...new Set([...out.marks, ...b.marks])];

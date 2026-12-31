@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import { chaseSays } from "./chase-board.mjs";
 import { expect, test } from "./fixtures.mjs";
-import { barePictures, cleanup, cluesTelling, importBook, lostPictures } from "./lf.mjs";
+import { addPdf, barePictures, cleanup, cluesTelling, importBook, lookAt, lostPictures, openImporter, shutImporter } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const BOOK = { id: "btl", label: "Brought to Light", file: process.env.SOTS_PDF_BTL };
@@ -90,6 +90,24 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
   const was = await gm.evaluate(() => Object.fromEntries(["stage", "art", "themeArt", "rules"].map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)])));
   const core = await gm.evaluate(() => /** @type {any} */ (game).packs.has("world.sots-core-foes"));
   try {
+    // each adventure's title scene stands under it, and a title typed over is what all of its adventure is called
+    const app = await openImporter(gm);
+    await addPdf(app, BOOK);
+    await lookAt(app, BOOK.id);
+    const own = app.locator(".sots-importer-group", { hasText: "Adventure" }).locator("xpath=following-sibling::li[position() <= 4]").locator(".sots-importer-label");
+    await expect(own).toHaveCount(4);
+    const title = String(await own.nth(0).textContent()).trim();
+    await expect(own.nth(1)).toContainText(title);
+    await own.nth(1).click();
+    const box = app.locator(".sots-importer-lands [data-reading=title]");
+    await box.fill("Typed over");
+    await box.press("Tab");
+    await expect(own).toContainText(["Typed over", "Typed over", "Typed over", "Typed over"]);
+    await box.fill("");
+    await box.press("Tab");
+    await expect(own.nth(0)).toHaveText(title);
+    await shutImporter(gm);
+
     await importBook(gm, BOOK);
     const first = await held(gm);
     fs.writeFileSync(`${SHOTS}/held.json`, JSON.stringify({ ...first, ids: first.ids.length }, null, 2));

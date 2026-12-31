@@ -258,16 +258,20 @@ export async function adventureText(job, entry) {
  * adventure, such as Losing Face, is titled by the book.
  * @param {Reading} job
  * @param {string} key the adventure's entry
- * @returns {Promise<string>}
+ * @returns {Promise<{title: string, printed: string}>} title: what the GM typed over the printed one, if they did
  */
-export async function adventureTitle(job, key) {
+export async function adventureTitles(job, key) {
   const { reg } = job;
-  const op = Object.values(reg.entries).find((e) => e.kind === "start" && e.adventure === key)?.fields?.title;
-  if (!op) return reg.book.label;
-  const page = Number(op.page);
-  const got = runOp(op, await runsOf(job, page));
-  return typeof got === "string" && got ? got : reg.book.label;
+  const [start, entry] = Object.entries(reg.entries).find(([, e]) => e.kind === "start" && e.adventure === key && e.fields?.title) ?? [];
+  const op = entry?.fields?.title;
+  if (!start || !op) return { title: reg.book.label, printed: reg.book.label };
+  const got = runOp(op, await runsOf(job, Number(op.page)));
+  const printed = typeof got === "string" && got ? got : reg.book.label;
+  return { title: String(typedFor(reg, start).title || printed), printed };
 }
+
+/** What an adventure is called. */
+export const adventureTitle = async (/** @type {Reading} */ job, /** @type {string} */ key) => (await adventureTitles(job, key)).title;
 
 /**
  * An entry's ops: its layout's, every box moved by how far the page's print

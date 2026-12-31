@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026.12.31.1
+
+Works with GUMSHOE 10.135, and a new hero can have a weapon or armor of their own
+that counts in play.
+
+Every world made since 2026.12.25 keeps working, with nothing you have to import
+again. Import the core book again if you want its examples of iconic gear and the
+Damage Modifier for each size of a weapon.
+
+**GUMSHOE 10.135**
+
+- Its contest and challenge buttons, status icons and item types for other games
+  no longer show, and its new rules stay off. 10.133 still works.
+- On the Party sheet, a click on a hero's points opens the window to roll or spend
+  them.
+- If GUMSHOE refuses a roll or a spend, nothing is paid.
+
+**Gear**
+
+- In Making a hero, the gear step has **Signature weapon**, whose size sets its
+  Damage Modifier, **Signature armor** of one of the book's kinds, and **From
+  examples**, with all your books have that costs nothing. Only the GM can change a
+  number that comes from the size or the kind. New armor is put on at once, unless
+  the hero wears some already.
+- What an item gives, such as Armor 2, stands in a box beside its name.
+- The star that marks iconic gear stands before the name, and has its own row in
+  the Style window.
+- **Edit the sheet** has the Grit that iconic gear gives and how many pieces it
+  takes, for each hero.
+
+**Rolls**
+
+- A General ability with no ranks is rolled only with the GM's leave, as the core
+  book has it: Roll is grey until the player checks off a best thing in life or the
+  GM right-clicks it. Attacks, and tests the GM asks for, are rolled as before.
+
+**For those who run the tests**
+
+- The live tests import each book once a run and wait for what happens, not for a
+  fixed time. They list a second thing of Foundry's own as known, and show it each
+  time: one of its four fonts did not load as a window was detached.
+
 ## 2026.12.31
 
 Open questions remind you of what one scene leaves open and another needs, the

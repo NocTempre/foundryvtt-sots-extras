@@ -23,12 +23,17 @@ async function still() {
   const from = performance.now();
   /** Something that never comes to rest is not waited for longer. */
   const LONGEST = 2000;
+  /** Words and numbers that rise from a token take two seconds, and Foundry breaks when the scene goes before they are gone. */
+  const RISEN = 5000;
   const { CanvasAnimation } = g.foundry.canvas.animation;
-  const moves = () => g.canvas?.loading || Object.keys(CanvasAnimation.animations).length
+  // most are named by a symbol, which Object.keys passes over
+  const drawn = () => Reflect.ownKeys(CanvasAnimation.animations).map((k) => CanvasAnimation.animations[k]);
+  const rises = () => drawn().some((a) => a.context === g.canvas.interface);
+  const moves = () => g.canvas?.loading || drawn().length
     // Foundry slides each new card in, and logs an error if the card is gone by then
     || document.querySelector("#chat-notifications :is(.spacer, .message[hidden])")
     || document.getAnimations().some((a) => a.playState === "running" && Number(a.effect?.getComputedTiming().endTime) <= LONGEST);
-  while (moves() && performance.now() - from < LONGEST) {
+  while (performance.now() - from < LONGEST ? moves() : rises() && performance.now() - from < RISEN) {
     await new Promise((r) => {
       setTimeout(r, 20);
     });

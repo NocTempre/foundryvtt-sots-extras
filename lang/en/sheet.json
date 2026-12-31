@@ -257,6 +257,12 @@
       "Best": "What is Best in Life? +{n}",
       "ReadyWith": "What is Best in Life? Ignore the drawbacks of no ranks this round",
       "Unrated": "No ranks in {name}: {n} less damage, and the GM picks when you go",
+      "Leave": {
+        "waits": "No ranks in {name}. The GM decides whether to allow the roll (SotS p. 35).",
+        "best": "No ranks in {name}. A best thing in life lets the hero try (SotS p. 17).",
+        "hand": "No ranks in {name}. Allowed by hand, for this roll (SotS p. 35).",
+        "points": "No ranks, so no points to spend"
+      },
       "UnratedReady": "No ranks, but the drawbacks are ignored this round",
       "NoCorruption": "No ranks in Corruption, or in an ability that gives Sorcery without it: Sorcery can't be used to attack (SotS p. 70)",
       "NoSorcery": "{name} has no rank in Corruption, or in anything that gives Sorcery without it, so nothing was rolled.",

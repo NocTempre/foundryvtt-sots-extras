@@ -19,7 +19,8 @@ import { save } from "./board-save.mjs";
 import { healWith } from "../rules/healing.mjs";
 import { askForHelp } from "../rules/assist.mjs";
 import { whole } from "../numbers.mjs";
-import { testFacts, poolNow } from "./test-facts.mjs";
+import { testFacts, poolNow, waitsForLeave } from "./test-facts.mjs";
+import { followLeave } from "./leave.mjs";
 import { optionOn } from "../rules/option-on.mjs";
 import { payersOf, testPaid } from "../rules/wealth-test.mjs";
 import { plan, boardAsked } from "./board.mjs";
@@ -74,6 +75,7 @@ async function askTest(at) {
   const savers = (/** @type {Record<string, any>} */ now) => testSavers(at, now);
   const follow = (/** @type {HTMLFormElement} */ form) => {
     if (any) followAny(form, any);
+    if (at.leave) followLeave(form);
   };
   const got = await ask(testTitle(at), testBoard(at), board("RollOnce"), otherWays(at), { board: options.board, typed: { ...options.typed, ...options.spell }, menu: options.menu, savers, follow });
   if (!got) return { done: false };
@@ -136,7 +138,7 @@ async function testWith(item, options) {
 
 /**
  * A test of an ability: rolled at once, or from the window a right click opens.
- * An attack with nobody to meet opens it on either click.
+ * An attack with nobody to meet, and a test that waits for the GM's leave, open it on either click.
  * @param {any} item a General ability
  * @param {import("./test-facts.mjs").TestOptions} [options]
  * @returns {Promise<boolean>} whether it was rolled, or will be once the others have answered
@@ -151,6 +153,6 @@ export async function rollTest(item, options = {}) {
   }
   const missing = typeof options.difficulty !== "number" && roleFor(item, options.any).hurts.length > 0 && noTarget();
   const out = !item.system.linkToResource && isPastLast(item.parent);
-  if (asBoard || missing || out) return testWith(item, { ...options, board: true, missing, out });
+  if (asBoard || missing || out || waitsForLeave(item, options)) return testWith(item, { ...options, board: true, missing, out });
   return whileRolling(item, () => testWith(item, { ...options, board: false }));
 }

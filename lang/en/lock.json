@@ -11,7 +11,8 @@
         "point": "the points",
         "track": "what it hurts",
         "freeTrack": "the free choice",
-        "who": "who is in reach"
+        "who": "who is in reach",
+        "leave": "a roll with no ranks"
       },
       "Why": {
         "reload": "to reload",
@@ -35,7 +36,8 @@
         "first": "nothing above it",
         "beside": "always holds",
         "setUp": "until it starts",
-        "over": "it is over"
+        "over": "it is over",
+        "leave": "the GM’s to allow"
       }
     }
   }

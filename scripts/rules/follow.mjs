@@ -58,7 +58,7 @@ export async function followTest(item, difficulty, what, options = {}) {
     return;
   }
   waiting.set(item.uuid, what);
-  if (!(await rollTest(item, { ...options, ...(difficulty === null ? { board: true, typed: { difficulty: "" } } : { difficulty }) })) && waiting.get(item.uuid) === what) waiting.delete(item.uuid);
+  if (!(await rollTest(item, { ...options, ...(difficulty === null ? { board: true, called: true, typed: { difficulty: "" } } : { difficulty }) })) && waiting.get(item.uuid) === what) waiting.delete(item.uuid);
 }
 
 /** Whether a followed test of this ability has not posted its result yet: what it loses until then is the test's own spend. */

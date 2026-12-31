@@ -212,7 +212,7 @@
         "malusAttack": "What one of a foe's own points adds to its attack",
         "malusInvestigative": "A foe's own points that make one Investigative point",
         "refreshTokens": "Refresh tokens a foe may give",
-        "unratedDamage": "An attack with an ability rated 0 does this much less damage",
+        "unratedDamage": "An attack with an ability rated 0 does this much less damage. Blank, any ability rated 0 is rolled freely",
         "rangeRaise": "An attack from out of its range raises the target's Threshold by",
         "moveRanges": "How many ranges someone may move in a turn",
         "moveFar": "How many moves it takes to cross into or out of the farthest range",

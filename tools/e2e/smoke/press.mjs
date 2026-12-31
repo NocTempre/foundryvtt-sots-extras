@@ -375,16 +375,17 @@ export async function pressAll({ seat, seats, open, mark, literal, mine, pressed
     for (const s of seats) await ready(s.page, literal);
     await settle(page);
     out.said.push(...heard());
-    let { buttons } = await now();
+    await now();
     for (const [i, step] of steps.entries()) {
       if (i === keepAt && mark) marks.add({ trail, at: await mark(), failed: new Set() });
-      const on = await findStep(step, buttons);
+      // looking for the step before may have changed the page, also where that one was passed over
+      const on = await findStep(step, shown.buttons);
       // of a trail cut short, what is not there is passed over
       if (!on && isCut) continue;
       if (!on) return true;
       way = [...way, step];
       await pressOne(on.b, step.how, on.n, true, step.pick);
-      ({ buttons } = await now());
+      await now();
     }
     return true;
   };

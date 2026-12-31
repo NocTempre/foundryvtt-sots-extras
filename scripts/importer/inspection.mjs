@@ -149,6 +149,8 @@ export class Inspection {
       item.misses = item.judge();
       item.low = item.misses.length > 0;
     }
+    // a title typed over is what everything of its adventure is called
+    for (const i of this.#items) if (i.retell) i.label = await i.retell();
   }
 
   /** How much of a list is ticked, for the box that ticks all of it. */

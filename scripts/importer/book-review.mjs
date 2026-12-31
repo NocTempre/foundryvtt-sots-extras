@@ -20,7 +20,7 @@ const t = words("Import");
 /** @typedef {import("./book-pages.mjs").Shelf} Shelf */
 /** @typedef {import("./book-pages.mjs").Register} Register */
 /** @typedef {import("./book-pages.mjs").Reading} Reading */
-/** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean, sub?: boolean, figure?: string, blocks?: [number, number], at?: string, fields?: ReviewField[], judge?: () => string[], heading?: string, article?: string}} ReviewItem heading: what its group is called; article: the one it was read from; figure: the row whose picture it shows; blocks: the first and last block of its article it was read from; at: the printed page, where the label needs one to tell it apart; fields: the readings the GM may type over; judge: what is still missed after they did */
+/** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean, sub?: boolean, figure?: string, blocks?: [number, number], at?: string, fields?: ReviewField[], judge?: () => string[], retell?: () => Promise<string>, heading?: string, article?: string}} ReviewItem heading: what its group is called; article: the one it was read from; figure: the row whose picture it shows; blocks: the first and last block of its article it was read from; at: the printed page, where the label needs one to tell it apart; fields: the readings the GM may type over; judge: what is still missed after they did; retell: what it is called after they did */
 /** @typedef {{key: string, label: string, kind: import("./readings.mjs").Kind, read: string, said: string, flag: boolean, long: boolean, type: string}} ReviewField read: the book's reading as text; said: the one the import will write */
 /** @typedef {Partial<ReviewItem> & {label: string, names?: [string, string][]}} Told what the review says of an entry, over what every item has; names: its rows', by their keys */
 
@@ -43,6 +43,7 @@ const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
   ability: { group: "items", colour: "var(--sots-extras-c-group-items)" },
   weapons: { group: "items", colour: "var(--sots-extras-c-group-items)" },
   adventure: { group: "adventure", colour: "var(--sots-extras-c-handout)" },
+  start: { group: "adventure", colour: "var(--sots-extras-c-handout)" },
   questions: { group: "adventure", colour: "var(--sots-extras-c-handout)" },
 });
 
@@ -115,7 +116,7 @@ export const tellingItems = (reg, key, scenes) => scenes.flatMap((scene) => {
 });
 
 /** The order the review leads in: what the GM checks most, the book's people and foes, then its art. */
-const REVIEW = ["foes", "standins", "tables", "hero", "npc", "readaloud", "art", "rules", "abilities", "specials", "allegiances", "chapter", "adventure", "questions"];
+const REVIEW = ["foes", "standins", "tables", "hero", "npc", "readaloud", "art", "rules", "abilities", "specials", "allegiances", "chapter", "adventure", "start", "questions"];
 
 /** The row of the rules table a picture goes in, such as `dangerLevels.2.img`, in words. */
 function rowOfCell(/** @type {string} */ cell) {
@@ -220,6 +221,7 @@ async function tellAdventure(job, key, entry) {
   const chapters = chaptersOf(blocks, label);
   return {
     label,
+    retell: () => adventureTitle(job, key),
     page: from,
     lines: [t("Pages", { from: String(from - folio), to: String(to - folio) }), ...(chapters.length ? [t("Chapters", { n: String(chapters.length) }), t("Scenes", { n: String(scenes.length) })] : [])],
     misses: [...(chapters.length ? [] : ["flow"]), ...unread(entry, blocks)],
@@ -262,6 +264,7 @@ async function tellFields(job, key, entry) {
     misses: missesOf(entry, values),
     fields: Object.entries(ops).map(([k, op]) => fieldFor(k, Array.isArray(op) ? "list" : kindOfOp(op.op), found[k], values[k])),
     judge: () => missesOf(entry, { ...found, ...typedFor(job.reg, key) }),
+    retell: () => fieldsLabel(job, key, entry, { ...found, ...typedFor(job.reg, key) }),
     box: round(boxes.filter((b) => Number(b.page) === entry.page)),
   };
 }
@@ -269,7 +272,8 @@ async function tellFields(job, key, entry) {
 /** @type {(job: Reading, key: string, entry: Entry) => Promise<Told>} */
 async function tellQuestions(job, _key, entry) {
   const found = await readQuestions(job, entry);
-  return { label: t("OpenQuestions", { adventure: await adventureTitle(job, String(entry.adventure)) }), misses: found.filter((q) => !q.name).map((q) => q.key), lines: found.map((q) => [q.name, ...q.options].join("; ")) };
+  const retell = async () => t("OpenQuestions", { adventure: await adventureTitle(job, String(entry.adventure)) });
+  return { label: await retell(), retell, misses: found.filter((q) => !q.name).map((q) => q.key), lines: found.map((q) => [q.name, ...q.options].join("; ")) };
 }
 
 /**
@@ -344,7 +348,12 @@ export async function reviewBook(reg, pdf, wordsOnly = false) {
   const sceneItems = [];
   /** @type {Map<string, string>} what a picture may show, by its key */
   const names = new Map();
-  for (const [key, entry] of Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b))) {
+  // an adventure's title scene and questions stand under it, before the next one
+  const keys = Object.keys(reg.entries);
+  const ofOne = (/** @type {Entry} */ e) => groupOf(e.kind).group === "adventure";
+  const place = (/** @type {string} */ key, /** @type {Entry} */ e) => (ofOne(e) ? keys.indexOf(e.kind === "adventure" ? key : String(e.adventure)) : 0);
+  const part = (/** @type {Entry} */ e) => (ofOne(e) ? REVIEW.indexOf("adventure") : rank(e));
+  for (const [key, entry] of Object.entries(reg.entries).sort(([k, a], [l, b]) => part(a) - part(b) || place(k, a) - place(l, b) || rank(a) - rank(b))) {
     /** @type {ReviewItem} */
     const plain = { key, ...groupOf(entry.kind), label: key, page: entry.page, box: null, thumb: "", lines: [], misses: [], low: false, fields: [] };
     if (entry.kind === "foes") items.push(...(await tellFoes(job, key, entry, plain)));

@@ -19,6 +19,7 @@ import { keepWorld, lookAnew, shutAll, stopImport } from "../put-back.mjs";
 import { blocked, ownOf, unnamed } from "../seat.mjs";
 import { NAME, makeWindowDocs } from "../windows.mjs";
 import { keepIn } from "./keep-in.mjs";
+import { without } from "./known.mjs";
 import { named, pressAll } from "./press.mjs";
 import { makeOccasions, startPursuit } from "./occasions.mjs";
 import { makeRich } from "./rich.mjs";
@@ -285,7 +286,7 @@ for (const [window, { open, is = [], player, ...rest }] of Object.entries(EVERY)
         const got = await pressAll({
           seat, seats: Object.values(seats), literal: LITERAL, until, only, pressed: only ? [] : pressed,
           note: (sofar, p) => {
-            log(`${new Date().toISOString()} ${p.ms} ms, ${p.how}${p.byMouse ? "" : ", covered"}${p.restless ? `, still moving: ${p.restless}` : ""} | ${p.on} | ${p.button}${p.said.map((x) => `\n    ${x}`).join("")}`);
+            log(`${new Date().toISOString()} ${p.ms} ms, ${p.how}${p.byMouse ? "" : ", covered"}${p.restless ? `, still moving: ${p.restless}` : ""} | ${p.on} | ${p.button}${p.said.map((x) => `\n    ${x}`).join("")}${p.known ? "\n    Foundry's own error, known" : ""}`);
             if (Date.now() - keptAt < OFTEN && !p.said.length) return;
             keep(sofar());
             keptAt = Date.now();
@@ -324,7 +325,7 @@ for (const [window, { open, is = [], player, ...rest }] of Object.entries(EVERY)
         if (!pressed.length) expect.soft(got.presses.length, "buttons were pressed").toBeGreaterThan(0);
         expect.soft(Object.keys(got.windows), "windows that came up").not.toEqual([]);
         expect.soft(got.presses.filter((p) => p.said.length).map((p) => `${p.on}: ${p.button}, ${p.how}: ${p.said.join("; ")}`), "what the console said after a press").toEqual([]);
-        expect.soft(Object.values(seats).flatMap((s, i) => s.problems.slice(from[i]).map((p) => `${s.name}: ${p}`)), "all the console said, making the world ready too").toEqual([]);
+        expect.soft(without(Object.values(seats).flatMap((s, i) => s.problems.slice(from[i]).map((p) => `${s.name}: ${p}`)), got.presses.flatMap((p) => p.known ?? [])), "all the console said, making the world ready too").toEqual([]);
         expect.soft(got.waiting, "buttons still to press when the time was up").toEqual([]);
         // in a whole run a later window may still bring them: the last test asks
         if (!process.env.SMOKE_WHOLE) expect.soft(got.left.map(({ says }) => says), "buttons that were gone before they could be pressed").toEqual([]);

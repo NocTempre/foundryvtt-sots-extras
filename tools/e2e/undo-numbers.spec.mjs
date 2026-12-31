@@ -7,7 +7,7 @@
  * Invented names and numbers; all it made is deleted.
  */
 import { stageFight, strikeFight } from "./fight-stage.mjs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { sidebar } from "./play.mjs";
 
 const NAME = "sots-extras numbers undone";
@@ -74,7 +74,7 @@ for (const [how, n] of /** @type {const} */ ([["a track per Hero", 1], ["coming 
       // the cover from before was for the fight too, and goes with it
       await expect.poll(stands).toEqual({ linked: true, sheet: [7, 7, 0], token: [7, 7, 0] });
       // Foundry writes to what waits for a fight's end a moment later; what breaks then fails the test by the console
-      await gm.waitForTimeout(1500);
+      await quiet();
     } finally {
       await strikeFight(gm, player, ids);
     }

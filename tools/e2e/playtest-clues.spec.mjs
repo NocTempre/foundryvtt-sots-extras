@@ -5,7 +5,7 @@
  * The GM's list of every clue says what each lacks, and mends it. Everything
  * the spec made is deleted after.
  */
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { expect, quiet, test, toPageOf } from "./fixtures.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
 
 const HERO = "sots-extras clue hero";
@@ -89,7 +89,7 @@ test("free leads are given, a look finds what it reaches, and the GM's list mend
     await toPageOf(pane.locator("li[data-clue=open]"));
     await pane.locator("li[data-clue=open] [data-state=none]").click();
     await expect(leads.locator(".sots-screen-leads")).not.toContainText("Made-up open.");
-    await gm.waitForTimeout(1500);
+    await quiet();
     await expect(leads.locator(".sots-screen-leads")).not.toContainText("Made-up open.");
     // the clue that follows one the adventure lacks shows, not dimmed
     await expect(pane.locator("li[data-clue=stray]")).not.toHaveClass(/is-gated/u);
@@ -145,7 +145,7 @@ test("free leads are given, a look finds what it reaches, and the GM's list mend
     await box("strict", "gm").click();
     const held = (/** @type {string} */ key) => gm.evaluate((k) => /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.system.key === k).system.gm, key);
     await expect.poll(() => held("hidden")).toBe("Made-up first note");
-    await gm.waitForTimeout(600);
+    await quiet();
     await expect(box("strict", "gm")).toBeFocused();
     await gm.keyboard.type("Made-up second");
     // another clue changes while this one is half typed

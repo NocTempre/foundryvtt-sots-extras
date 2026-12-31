@@ -137,19 +137,27 @@ export const dragHeroes = (gm, book) => gm.evaluate(async (name) => {
 }, `sots-${book}-heroes`);
 
 /**
- * Imports a book from the window, and drags its ready-made heroes in.
+ * Imports a book, all of it, low matches too, and drags its ready-made heroes
+ * in. For a test about the import: any other has the book by `haveBook`
+ * (books.mjs). Not by way of the Inspect tab, which reads the book for itself.
  * @param {import("@playwright/test").Page} gm
  * @param {{id: string, label: string, file: string|undefined}} [book]
  */
 export async function importBook(gm, book = { id: "lf", label: "Losing Face", file: pdf }) {
   const app = await openImporter(gm);
-  await addPdf(app, book);
-  await lookAt(app, book.id);
-  // the specs keep everything, low matches too
-  const every = app.locator(".sots-importer-all .sots-importer-check");
-  if ((await every.getAttribute("aria-pressed")) !== "true") await every.click();
-  await expect(every).toHaveAttribute("aria-pressed", "true");
-  await importTicked(app);
+  const run = (/** @type {boolean} */ isStart) => gm.evaluate(async ([id, starts]) => {
+    const { everything, picked, runImport } = await import(new URL("/modules/sots-extras/scripts/importer/import-run.mjs", location.href).href);
+    if (!starts) return picked.has(id);
+    const job = (await everything()).jobs.find((/** @type {any} */ j) => j.id === id);
+    const over = runImport([{ ...job, skip: new Set() }]);
+    /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer").changeTab("report", "primary");
+    await over;
+    return true;
+  }, /** @type {const} */ ([book.id, isStart]));
+  // one picked for an earlier import is there until the page goes
+  if (!(await run(false))) await addPdf(app, book);
+  await run(true);
+  await finished(app);
   await shutImporter(gm);
   await dragHeroes(gm, book.id);
   await runs(gm, book.id);

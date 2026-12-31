@@ -5,7 +5,7 @@
  * who fights on, a disease that is over, and a ghost with few ranks. Made-up
  * values; all it made is deleted.
  */
-import { cardsIn, each, expect, test } from "./fixtures.mjs";
+import { each, expect, quiet, test } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 import { asParty } from "./made.mjs";
 
@@ -104,7 +104,7 @@ test("a hit lands once, a poison adds to a fire, and a hazard says when nobody i
       button.click();
     });
     await expect(slate.locator(".sots-card-done")).toHaveText("3 applied to Health");
-    await cardsIn(gm);
+    await quiet();
     expect(await poolOf(gm, hero, "Health")).toBe(7);
 
     // a poison that makes the rest worse, and a fire, which is not that poison

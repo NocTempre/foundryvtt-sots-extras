@@ -6,7 +6,8 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { addPdf, cleanup, finished, importBook, lostPictures, openImporter, shutImporter } from "./lf.mjs";
+import { haveBook } from "./books.mjs";
+import { addPdf, cleanup, finished, lostPictures, openImporter, shutImporter } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const BOOK = { id: "lf", label: "Losing Face", file: process.env.SOTS_PDF_LF };
@@ -68,7 +69,7 @@ test.beforeEach(async ({ gm }) => {
 
 test("a paused import goes on where it was, and what the GM changed meanwhile is theirs", { tag: ["@antagonist.pause-reset.20", "@antagonist.pause-heroes.7"] }, async ({ gm }) => {
   try {
-    await importBook(gm, BOOK);
+    await haveBook(gm, BOOK);
     const whole = await held(gm);
     await cleanup(gm, BOOK.id);
 
@@ -105,7 +106,7 @@ test("a paused import goes on where it was, and what the GM changed meanwhile is
 
 test("a paused import that the page is reloaded on goes on with what was not in yet", async ({ gm }) => {
   try {
-    await importBook(gm, BOOK);
+    await haveBook(gm, BOOK);
     const whole = await held(gm);
     await cleanup(gm, BOOK.id);
 

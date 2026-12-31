@@ -343,9 +343,7 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero || x.name === foe)) await a.delete();
     // a card deleted while another seat still slides it in breaks core's notification
-    await new Promise((r) => {
-      setTimeout(r, 600);
-    });
+    await /** @type {any} */ (globalThis).__sotsQuiet();
     for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero || x.speaker?.alias === foe)) await m.delete();
     for (const j of g.journal.filter((/** @type {any} */ x) => x.name === faction)) await j.delete();
     const journal = await /** @type {any} */ (foundry.documents.JournalEntry).create({ name: faction });
@@ -367,9 +365,7 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
       const g = /** @type {any} */ (game);
       for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === heroName || x.speaker?.alias === foeName)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === heroName || x.name === foeName)) await a.delete();
       for (const j of g.journal.filter((/** @type {any} */ x) => x.name === factionName)) await j.delete();

@@ -6,6 +6,7 @@
  * make-adventure). Nothing of an article stands here, only its key.
  */
 import { expect, test } from "./fixtures.mjs";
+import { have } from "./books.mjs";
 import { cleanup, takeOut } from "./lf.mjs";
 import { SITE, clearSite, importArticles } from "./site.mjs";
 
@@ -42,7 +43,7 @@ test("the online articles' adventures come in as scenes, clues, foes and people"
   test.setTimeout(600_000);
   const stage = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage"));
   try {
-    await importArticles(gm, (name) => info.outputPath(name));
+    await have(gm, SITE, () => importArticles(gm, (name) => info.outputPath(name)));
     const first = await held(gm);
     steps.step("every adventure has its scenes, clues, fights and people", () => {
       const whole = { loose: [], credited: true, hidden: true };

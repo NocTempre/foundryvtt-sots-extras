@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import { chaseSays } from "./chase-board.mjs";
 import { expect, test } from "./fixtures.mjs";
+import { haveBook } from "./books.mjs";
 import { addPdf, barePictures, cleanup, cluesTelling, importBook, lookAt, lostPictures, openImporter, shutImporter } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -108,7 +109,7 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
     await expect(own.nth(0)).toHaveText(title);
     await shutImporter(gm);
 
-    await importBook(gm, BOOK);
+    await haveBook(gm, BOOK);
     const first = await held(gm);
     fs.writeFileSync(`${SHOTS}/held.json`, JSON.stringify({ ...first, ids: first.ids.length }, null, 2));
 

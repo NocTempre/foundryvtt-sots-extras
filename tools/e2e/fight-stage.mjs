@@ -145,9 +145,7 @@ export async function strikeFight(gm, player, ids) {
     for (const [k, v] of Object.entries(got.was.settings)) await g.settings.set("sots-extras", k, v);
     await g.combats.get(got.combat)?.delete();
     // each seat draws its tokens again without their turn marks: core breaks if the scene goes first
-    await new Promise((r) => {
-      setTimeout(r, 1000);
-    });
+    await /** @type {any} */ (globalThis).__sotsQuiet();
     if (got.was.scene) await g.scenes.get(got.was.scene)?.activate();
     else await g.scenes.active?.update({ active: false });
   }, ids);

@@ -7,7 +7,7 @@
  * and values; all it made is deleted.
  */
 import { begin, light, openBoard, pen, put } from "./chase-board.mjs";
-import { expect, test, toTab } from "./fixtures.mjs";
+import { expect, quiet, test, toTab } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 import { sidebar } from "./play.mjs";
@@ -81,7 +81,7 @@ test("Sorcery attacks only with a rank of Corruption", { tag: "@antagonist.fight
     await dialog.locator("[name=spend]").fill("2");
     await dialog.locator("button[data-action=ok]").click();
     await expect(dialog).toHaveCount(0);
-    await player.waitForTimeout(500);
+    await quiet();
     expect([await rolled(), await pool()]).toEqual([had, 5]);
     // with a rank it rolls
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "role")?.corruption).update({ "system.rating": 1, "system.pool": 1 }), ids.actors.hero);
@@ -207,7 +207,7 @@ test("Enemies and Grudges are the GM's to use, Favors the GM's to give, and five
     await player.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/sheet/party-sheet.mjs", location.href).href)).openParty("factions"));
     const favor = player.locator(`.sots-party-factions [data-hero="${hero}"][data-kind=favor]`);
     await favor.click({ button: "right" });
-    await player.waitForTimeout(300);
+    await quiet();
     expect((await line("a"))[1]).toBe(1);
 
     // four iconic things give nothing yet; the fifth gives Grit at once, and stops as it is taken off
@@ -277,9 +277,7 @@ test("foes who come later stay hidden as a fight begins, until the GM shows them
     await gm.evaluate(async ([name, scene]) => {
       const g = /** @type {any} */ (game);
       for (const c of g.combats.filter((/** @type {any} */ x) => x._source.name === "On deck")) await c.delete();
-      await new Promise((r) => {
-        setTimeout(r, 1000);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       if (scene) await g.scenes.get(scene)?.activate();
       else await g.scenes.active?.update({ active: false });
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) await a.delete();
@@ -378,7 +376,7 @@ test("a friendly bout defeats nobody, gives no tokens, and gives the points back
       await actor.items.getName("Athletics").update({ "system.pool": 2 });
       await /** @type {any} */ (foundry).utils.fromUuidSync(partner).actor.update({ "system.resources.health.value": 0 });
     }, /** @type {const} */ ([ids.actors.hero, ids.tokens.Partner]));
-    await gm.waitForTimeout(1000);
+    await quiet();
     expect(await gm.evaluate(([id, turn]) => {
       const c = /** @type {any} */ (game).combats.get(id).combatants.get(turn);
       return [Boolean(c.isDefeated), Boolean(c.actor.getFlag("sots-extras", "foe").refreshed)];

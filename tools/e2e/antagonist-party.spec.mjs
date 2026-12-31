@@ -76,9 +76,7 @@ async function staged(gm, player, heroes, run) {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "rules", had.rules);
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => !had.messages.includes(x.id))) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) {
         await g.journal.find((/** @type {any} */ j) => j.uuid === a.getFlag("sots-extras", "journal"))?.delete();

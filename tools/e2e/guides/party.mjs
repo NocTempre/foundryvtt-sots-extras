@@ -3,7 +3,7 @@
  * hero with a player and a foe, both on the example scene. page.mjs takes them away
  * with the rest of what is named an example; the cards posted since go here.
  */
-import { cardsIn } from "../fixtures.mjs";
+import { quiet } from "../fixtures.mjs";
 import { test as base, tidy } from "./page.mjs";
 
 export { expect, walkGuide } from "./page.mjs";
@@ -56,7 +56,7 @@ export const test = base.extend(/** @type {import("@playwright/test").Fixtures<{
     } finally {
       const said = await gm.evaluate(() => /** @type {any} */ (game).messages.size);
       await player.waitForFunction((n) => /** @type {any} */ (globalThis).game.messages.size >= n, said);
-      for (const page of [gm, player]) await cardsIn(page);
+      await quiet();
       // Foundry breaks on a state's words still rising from a token when the scene goes
       for (const page of [gm, player]) {
         await page.waitForFunction(() => {

@@ -6,7 +6,7 @@
  * row of people at the smallest screen. Made-up names and values; all it made
  * is deleted.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { onFaces } from "./layout.mjs";
 import { drawer } from "./lf.mjs";
 import { asParty, clearMade, makeAdventure, PARTS } from "./made.mjs";
@@ -142,7 +142,7 @@ test("a beat's cards never say the scene's printed name, and what several pay is
     await Promise.all([button(player, 0).dispatchEvent("click"), button(gm, 1).dispatchEvent("click")]);
     await expect(card(player).locator(".sots-ask-count")).toContainText("Done");
     await expect(card(gm).locator("[data-sots-group-ask]")).toHaveCount(0);
-    await gm.waitForTimeout(500);
+    await quiet();
     expect((await charm()).reduce((/** @type {number} */ a, /** @type {number} */ b) => a + b, 0)).toBe(1);
 
     const said = await player.evaluate(() => [...document.querySelectorAll("#sidebar #chat .chat-message")].map((el) => el.outerHTML).join(""));

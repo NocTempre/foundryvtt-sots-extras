@@ -3,7 +3,7 @@
  * control on the screen. `evaluate` is used here only to read, to open or
  * close a window, and to drop one document on another.
  */
-import { expect, penOn, toPageOf } from "../fixtures.mjs";
+import { expect, penOn, quiet, toPageOf } from "../fixtures.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
@@ -23,9 +23,7 @@ export function hands(/** @type {Page} */ gm) {
   const clear = () => gm.evaluate(async () => {
     // Foundry breaks on a journal closed before its list of pages has settled
     if (document.querySelector(".journal-sheet, .journal-entry")) {
-      await new Promise((r) => {
-        setTimeout(r, 300);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
     }
     for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.hasFrame && app.id !== "sots-extras-dashboard") await app.close({ animate: false });
   });
@@ -78,7 +76,8 @@ export function hands(/** @type {Page} */ gm) {
     await expect(async () => {
       await field.fill(String(value));
       await field.blur();
-      await gm.waitForTimeout(30);
+      // the sheet may be drawn again with it, and take the word back
+      await quiet();
       await expect(field).toHaveValue(String(value), { timeout: 100 });
     }).toPass({ timeout: 10_000 });
   };

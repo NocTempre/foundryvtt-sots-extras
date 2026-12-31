@@ -7,7 +7,7 @@
 /** @typedef {{docs: Record<string, any[]>, there: Record<string, string[]>, settings: Record<string, any>}} World there: every document's id, by kind, those not kept too */
 
 /** Runs in the page: the world's documents but for the chat, or those a table plays with; and this seat's own settings, or the GM's with the world's. */
-const read = (/** @type {Page} */ page, /** @type {boolean} */ isPlay) => page.evaluate((only) => {
+export const read = (/** @type {Page} */ page, /** @type {boolean} */ isPlay) => page.evaluate((only) => {
   const g = /** @type {any} */ (game);
   const { deepClone } = /** @type {any} */ (foundry).utils;
   const kinds = g.user.isGM ? ["folders", "actors", "items", "journal", "tables", "scenes", "combats"] : [];
@@ -89,7 +89,7 @@ export const shutAll = (page, but = []) => page.evaluate(async (stay) => {
  * @param {World} was
  * @returns {Promise<{changed: boolean, left: string[], at: Record<string, number>}>} at: when each actor last changed
  */
-async function putBack(was) {
+export async function putBack(was) {
   const g = /** @type {any} */ (game);
   const { deepClone, equals } = /** @type {any} */ (foundry).utils;
   const STAMPED = ["_stats", "_movementHistory"];

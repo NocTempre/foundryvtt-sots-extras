@@ -78,9 +78,7 @@ test("a hero with the Athletics Talent dodges a Warfare hit", { tag: ["@core.37.
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
       // a target's arrows still animating when its scene goes away break core's ticker
       for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
-      await new Promise((r) => {
-        setTimeout(r, 500);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       // core refuses a scene switch while the current one still loads
       for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) {
         await new Promise((r) => {
@@ -90,9 +88,7 @@ test("a hero with the Athletics Talent dodges a Warfare hit", { tag: ["@core.37.
       if (before.scene) await g.scenes.get(before.scene)?.view();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => [hero, foe].includes(x.speaker?.alias))) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => [hero, foe].includes(x.name))) await a.delete();
       await g.settings.set("sots-extras", "rules", before.rules);

@@ -5,7 +5,7 @@
  * A double click rolls once. Invented names and numbers.
  */
 import fs from "node:fs";
-import { expect, test, toTab } from "./fixtures.mjs";
+import { expect, quiet, test, toTab } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 import { undoLine } from "./undo-line.mjs";
 
@@ -100,7 +100,7 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     was = await posted();
     await row("Athletics").locator(".sots-name").dblclick();
     await expect.poll(posted).toBe(was + 1);
-    await player.waitForTimeout(1000);
+    await quiet();
     expect(await posted()).toBe(was + 1);
 
     // the right click opens the window, filled in with the number beside the ability, with what else can be done at its foot

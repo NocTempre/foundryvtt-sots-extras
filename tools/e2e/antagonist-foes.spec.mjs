@@ -5,7 +5,7 @@
  * that could not be reordered, and what a tip left out. And the largest foe on
  * the smallest screen. Made-up names and values; all it made is deleted.
  */
-import { cardsIn, expect, test, toPageOf } from "./fixtures.mjs";
+import { expect, quiet, test, toPageOf } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -85,7 +85,7 @@ test("a double click pays a special once, a cost of 0 is said, an ally's help co
     const act = (/** @type {string} */ name) => live(gm).locator("[data-action=special]", { hasText: name });
     await act("Made-up leap").dblclick();
     await expect(said(gm, "Made-up leap")).toHaveCount(1);
-    await cardsIn(gm);
+    await quiet();
     await expect(said(gm, "Made-up leap")).toHaveCount(1);
     expect(await malus()).toBe(17);
 

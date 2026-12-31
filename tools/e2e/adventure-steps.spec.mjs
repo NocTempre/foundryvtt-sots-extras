@@ -11,8 +11,9 @@
 import fs from "node:fs";
 import { begin as start, goes, kept, put, rule } from "./chase-board.mjs";
 import { dragCoin, giveFirst } from "./fight-stage.mjs";
-import { expect, test } from "./fixtures.mjs";
-import { cleanup, importBook, moveTo, rail } from "./lf.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
+import { haveBook } from "./books.mjs";
+import { cleanup, moveTo, rail } from "./lf.mjs";
 import { collapse, sidebar, useSums } from "./play.mjs";
 import { poolsBack, poolsNow, setPools, tokensNow } from "./pools.mjs";
 
@@ -63,7 +64,7 @@ let restore;
 async function begin(gm, player, book) {
   fs.mkdirSync(SHOTS, { recursive: true });
   await player.evaluate(() => Promise.all([.../** @type {any} */ (foundry).applications.instances.values()].filter((app) => app.document?.documentName === "User").map((app) => app.close())));
-  await importBook(gm, { id: book, label: LABEL[book], file: String(PDF[book]) });
+  await haveBook(gm, { id: book, label: LABEL[book], file: String(PDF[book]) });
   const user = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
   const was = await poolsNow(gm);
   restore = () => poolsBack(gm, was);
@@ -102,9 +103,7 @@ async function end(gm, book) {
     await g.settings.set("sots-extras", "contest", {});
     for (const c of [...g.combats]) await c.delete();
     // each seat draws its tokens again without their turn marks: core breaks if the scene goes first
-    await new Promise((r) => {
-      setTimeout(r, 1000);
-    });
+    await /** @type {any} */ (globalThis).__sotsQuiet();
     for (const a of g.actors.filter((/** @type {any} */ x) => names.includes(x.name))) await a.delete();
     await /** @type {any} */ (foundry).documents.ChatMessage.deleteDocuments([], { deleteAll: true });
   }, [ONE, TWO]);
@@ -145,7 +144,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
       await expect(opened).toBeVisible();
       // three Mooks for each of the two heroes
       await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).combat.combatants.filter((/** @type {any} */ c) => /\(Mooks?\)/u.test(c.name)).length)).toBe(6);
-      await gm.waitForTimeout(1500);
+      await quiet();
       await expect(gm.locator("#sidebar .sots-pass-card"), "the first turn is given in one place").toHaveCount(0);
       await shot(gm, player, "core-1-start");
     });
@@ -203,7 +202,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
       await expect.poll(async () => (await mooks()).length).toBe(before.length + n);
       await shot(gm, player, "core-1-wave");
       await gm.evaluate(() => /** @type {any} */ (game).combat.delete());
-      await gm.waitForTimeout(1200);
+      await quiet();
     }, { needs: ["scene 1: a hero's Stealth catches the foes unaware"] });
     steps.step("before scene 3: a refill leaves spent Investigative points spent", async () => {
       await gm.evaluate((id) => {
@@ -268,9 +267,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
         const a = g.actors.find((/** @type {any} */ x) => x.type === "npc" && x.items.some(takes));
         const scene = /** @type {any} */ (globalThis).canvas.scene;
         const made = await scene.createEmbeddedDocuments("Token", heroes.map((id, i) => ({ actorId: id, actorLink: true, name: g.actors.get(id).name, x: 200 + 150 * i, y: 200 })));
-        await new Promise((r) => {
-          setTimeout(r, 500);
-        });
+        await /** @type {any} */ (globalThis).__sotsQuiet();
         /** @type {any} */ (globalThis).canvas.tokens.setTargets(made.map((/** @type {any} */ t) => t.id));
         await a.sheet.render({ force: true });
         const special = a.items.find(takes);
@@ -357,7 +354,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
       await expect(player.locator("#sots-extras-carousel .is-card.is-now")).toContainText(ONE);
       await shot(gm, player, "lf-3-ambush");
       await gm.evaluate(() => /** @type {any} */ (game).combat.delete());
-      await gm.waitForTimeout(1200);
+      await quiet();
     }, { arrive: () => to(gm, player, 3) });
     steps.step("scene 4: a chase run until the one who runs is caught, then blows", async () => {
       await to(gm, player, 4);

@@ -207,9 +207,7 @@ test("what is in effect shows on the hero's sheet and on their tile on the scene
     await gm.evaluate(async (name) => {
       const map = await /** @type {any} */ (foundry).documents.Scene.create({ name, tokenVision: false });
       await map.activate();
-      await new Promise((r) => {
-        setTimeout(r, 1500);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
     }, `${NAME} map`);
     expect(await lasting(ids[1])).toEqual(["Grit 2"]);
     await gm.evaluate(async (n) => {

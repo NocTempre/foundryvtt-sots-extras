@@ -6,7 +6,8 @@
  */
 import fs from "node:fs";
 import { each, expect, test } from "./fixtures.mjs";
-import { addPdf, cleanup, importBook, openImporter, shutImporter } from "./lf.mjs";
+import { haveBook } from "./books.mjs";
+import { addPdf, cleanup, openImporter, shutImporter } from "./lf.mjs";
 import { clearMade, makeAdventure, makeQuestion, PARTS } from "./made.mjs";
 import { stillCanvas } from "./play.mjs";
 import { notWhole } from "./whole.mjs";
@@ -337,7 +338,7 @@ test("the book's own text comes back over the GM's, whose words the report keeps
     return { names: scenes.map((/** @type {any} */ s) => s.name), clues: g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === "lf").map((/** @type {any} */ i) => i.system.text).sort(), questions: g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.question" && i.system.book === "lf").map((/** @type {any} */ i) => i.name).sort(), fights: g.combats.filter((/** @type {any} */ c) => c.getFlag("sots-extras", "import")?.book === "lf").map((/** @type {any} */ c) => [c.name, c.combatants.size]).sort(), heroes: g.actors.filter((/** @type {any} */ a) => a.type === "pc").length };
   });
   try {
-    await importBook(gm);
+    await haveBook(gm);
     const printed = await texts();
     expect(printed.questions, "Losing Face asks something").not.toEqual([]);
     await gm.evaluate(async () => {

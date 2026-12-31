@@ -6,7 +6,7 @@
  * Made-up names; all it made is deleted.
  */
 import fs from "node:fs";
-import { each, expect, penOn, test } from "./fixtures.mjs";
+import { each, expect, penOn, quiet, test } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -152,7 +152,7 @@ test("a journal says its name once, in its title bar", async ({ gm }) => {
   const app = gm.locator(`[id="${window}"]`);
   await expect(app.locator(".window-header > .title")).toBeVisible();
   // Foundry watches the page's headings a moment after it opens, and fails where the window has gone by then
-  await gm.waitForTimeout(500);
+  await quiet();
   expect(await again(app)).toEqual([]);
   await app.screenshot({ path: `${SHOTS}/journal.png` });
   await penOn(app);
@@ -160,7 +160,7 @@ test("a journal says its name once, in its title bar", async ({ gm }) => {
   await gm.keyboard.press("Tab");
   await expect.poll(() => nameOf(gm, uuid)).toBe(`${NAME} typed`);
   // the new name draws the page again, and Foundry looks at its headings again
-  await gm.waitForTimeout(500);
+  await quiet();
 });
 
 test("a name half typed is kept when the window is closed, and an emptied one comes back", { tag: ["@antagonist.title-bars.2", "@antagonist.title-bars.8"] }, async ({ gm }) => {
@@ -269,13 +269,13 @@ test("what was only just made opens with the pen on, and anything else with it o
     const pen = bar(app).locator("[aria-pressed]");
     await expect(pen).toHaveAttribute("aria-pressed", "true");
     await expect(bar(app).locator("input:enabled")).toHaveCount(1);
-    await gm.waitForTimeout(500);
+    await quiet();
     await old(gm, window);
     await expect(pen).toHaveAttribute("aria-pressed", "false");
     await expect(bar(app).locator("input:enabled")).toHaveCount(0);
     const left = await app.locator(".window-content").evaluate((el) => [...el.querySelectorAll("[name^='system.'], [name^='own.'], [name^='piece.'], [name=note], [name=kind], [data-action=editPage], [data-action=createPage]")].filter((x) => !(/** @type {any} */ (x).disabled) && x.checkVisibility()).map((x) => x.outerHTML.slice(0, 90)));
     expect(left, "nothing on the page can be changed").toEqual([]);
-    await gm.waitForTimeout(500);
+    await quiet();
     await gm.evaluate((id) => /** @type {any} */ (foundry).applications.instances.get(id).close({ animate: false }), window);
   }
 });

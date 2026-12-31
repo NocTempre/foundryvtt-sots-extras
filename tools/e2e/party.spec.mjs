@@ -2,7 +2,7 @@
  * GUMSHOE's Party actor in the book's group tracker: pips for what is left and
  * spent, a row nobody covers shaded, and the same party on the scene screen.
  */
-import { each, expect, test } from "./fixtures.mjs";
+import { each, expect, quiet, test } from "./fixtures.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
 const NAME = "sots-extras party adventure";
@@ -122,7 +122,7 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     });
     await expect(sheet.locator("[data-action=dropHero], [name=name]")).toHaveCount(0);
     await gm.setViewportSize({ width: 1024, height: 768 });
-    await gm.waitForTimeout(500);
+    await quiet();
     await gm.screenshot({ path: "aia-tmp/shots/party/small-screen.png" });
 
     // the ability a cell shows opens from it

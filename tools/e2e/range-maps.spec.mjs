@@ -5,7 +5,7 @@
  * deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { aimAt, dragCoin, stageFight, strikeFight } from "./fight-stage.mjs";
 import { onFaces } from "./layout.mjs";
 
@@ -149,7 +149,7 @@ test("everyone's range from each hero is seen and moved on the maps", { tag: ["@
     for (const [page, name] of /** @type {const} */ ([[gm, "gm"], [player, "player"]])) {
       const was = page.viewportSize();
       await page.setViewportSize({ width: 1366, height: 768 });
-      await page.waitForTimeout(700);
+      await quiet();
       await page.screenshot({ path: `${SHOTS}/${name}-1366.png` });
       if (was) await page.setViewportSize(was);
     }

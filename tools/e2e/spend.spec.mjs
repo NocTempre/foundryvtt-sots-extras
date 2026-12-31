@@ -118,9 +118,7 @@ test("an Investigative point helps a General test, or stands firmer for a round"
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2 || app.options?.classes?.includes("sots-roll-dialog")) await app.close();
       if (id) await g.combats.get(id)?.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === name)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) await a.delete();
       for (const x of g.scenes.filter((/** @type {any} */ y) => y.name.startsWith(name))) await x.delete();

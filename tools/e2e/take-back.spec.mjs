@@ -4,7 +4,7 @@
  * and comes again when the party does, or after a reset. Two changes to what
  * the table found at once both stay. Everything the spec made is deleted after.
  */
-import { each, expect, test, toPageOf } from "./fixtures.mjs";
+import { each, expect, quiet, test, toPageOf } from "./fixtures.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
 import { stillCanvas } from "./play.mjs";
 
@@ -36,8 +36,6 @@ const cluesPane = async (/** @type {Page} */ gm) => {
   });
   return gm.locator(".sots-dashboard [data-pane=clues]");
 };
-/** Long enough for a lead given by itself to have come. */
-const settled = (/** @type {Page} */ gm) => gm.waitForTimeout(1500);
 
 test("a clue taken back leaves nothing, and a free lead comes again only when the party does", async ({ gm }) => {
   test.setTimeout(180_000);
@@ -60,11 +58,11 @@ test("a clue taken back leaves nothing, and a free lead comes again only when th
       await none.click();
       await expect(none).toHaveAttribute("aria-pressed", "true");
     }
-    await settled(gm);
+    await quiet();
     expect(await record(gm, journal)).toEqual([[], []]);
     await gm.reload();
     await ready(gm);
-    await settled(gm);
+    await quiet();
     expect(await record(gm, journal)).toEqual([[], []]);
 
     // the party leaves and comes back
@@ -84,7 +82,7 @@ test("a clue taken back leaves nothing, and a free lead comes again only when th
     await take(true);
     await expect.poll(() => record(gm, journal)).toEqual([["held", "later", "open"], ["held"]]);
     await take(false);
-    await settled(gm);
+    await quiet();
     expect(await record(gm, journal)).toEqual([["later", "open"], []]);
 
     // a clue given while the party moves: the record keeps both

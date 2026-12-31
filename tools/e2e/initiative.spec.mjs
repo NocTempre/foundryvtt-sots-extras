@@ -4,7 +4,7 @@
  * player whose hero has it passes it on, to anyone left to act, a foe too.
  * What the spec made is deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 
 const ONE = "sots-extras initiative one";
 const TWO = "sots-extras initiative two";
@@ -56,7 +56,7 @@ test("the player whose hero has the turn passes it to another", { tag: ["@core.6
     const first = player.locator("#chat .chat-message", { has: player.locator(".sots-pass-card") }).last();
     await expect(first).toContainText(ONE);
     // one card for the turn, however it was given
-    await gm.waitForTimeout(500);
+    await quiet();
     await expect(player.locator("#chat .chat-message", { has: player.locator(".sots-pass-card") })).toHaveCount(earlier + 1);
     await first.screenshot({ path: "aia-tmp/shots/turn-card.png" });
     const firstId = await first.getAttribute("data-message-id");
@@ -88,9 +88,7 @@ test("the player whose hero has the turn passes it to another", { tag: ["@core.6
       const g = /** @type {any} */ (game);
       if (id) await g.combats.get(id)?.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "pass")?.combat === id)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => [one, two].includes(x.name))) await a.delete();
     }, /** @type {const} */ ([ONE, TWO, combat]));
@@ -157,9 +155,7 @@ test("the one who has the turn is taken out of the fight: the GM passes it on fr
       const g = /** @type {any} */ (game);
       if (id) await g.combats.get(id)?.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "pass")?.combat === id)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => all.includes(x.name))) await a.delete();
     }, /** @type {const} */ ([names, combat]));

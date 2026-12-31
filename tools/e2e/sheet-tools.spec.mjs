@@ -6,7 +6,7 @@
  * mark Health. A shot of the sheet and the mini sheet goes to
  * aia-tmp/shots/session. What it made is deleted after.
  */
-import { expect, test, toTab, toPageOf } from "./fixtures.mjs";
+import { expect, quiet, test, toPageOf, toTab } from "./fixtures.mjs";
 
 const NAME = "sots-extras tools check";
 const SHOTS = "aia-tmp/shots/session";
@@ -255,17 +255,14 @@ test("an unimported ability says so; groups fold and stay folded, page tabs swit
     const slid = async (/** @type {"expand"|"collapse"} */ how) => {
       await gm.evaluate(async (to) => {
         /** @type {any} */ (globalThis).ui.sidebar[to]();
-        await new Promise((r) => {
-          setTimeout(r, 100);
-        });
-        await Promise.all(document.getAnimations().filter((x) => x instanceof CSSTransition && /** @type {any} */ (x.effect)?.target?.closest?.("#sidebar")).map((x) => x.finished));
+        await /** @type {any} */ (globalThis).__sotsQuiet();
       }, how);
       await expect.poll(async () => {
         const b = await mini.boundingBox();
         const s = await gm.locator("#sidebar").boundingBox();
         return Boolean(b && s && b.x >= 0 && b.x + b.width <= s.x);
       }).toBe(true);
-      await gm.waitForTimeout(300);
+      await quiet();
       return Number((await mini.boundingBox())?.width);
     };
     const narrow = await slid("expand");

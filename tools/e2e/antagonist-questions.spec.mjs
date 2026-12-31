@@ -7,6 +7,7 @@
  */
 import fs from "node:fs";
 import { expect, test, toPageOf } from "./fixtures.mjs";
+import { haveBook } from "./books.mjs";
 import { cleanup, drawer, importBook, pdf, rail } from "./lf.mjs";
 import { clearMade, makeAdventure, makeQuestion } from "./made.mjs";
 
@@ -235,7 +236,7 @@ test("the first adventure asks who and why, and a second import keeps what the G
   const one = async (/** @type {string} */ key) => (await all()).find((/** @type {any} */ q) => q.key === key);
   await cleanup(gm);
   try {
-    await importBook(gm);
+    await haveBook(gm);
     const target = await one("question1");
     expect(target).toMatchObject({ critical: true, options: 5, answer: "" });
     expect(target.back).toEqual(expect.arrayContaining([4, 5]));

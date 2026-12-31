@@ -4,6 +4,7 @@
  * points from the page's top left, baseline y, the shape register.mjs reads.
  */
 import { blobOf } from "../picture.mjs";
+import { inTurn } from "../sheet/writes.mjs";
 
 /** The numbers a pixel has, with and without how solid it is, and what is wholly solid. */
 const RGBA = 4;
@@ -38,6 +39,16 @@ export async function openPdf(file) {
 }
 
 /**
+ * Has pdf.js unpack one page of a document after the other: it keeps the
+ * pictures several pages share up to a limit, and warns when two pages reach
+ * that together. What is done with a page's pictures needs no turn.
+ * @template T
+ * @param {any} doc
+ * @param {() => Promise<T>} work
+ */
+const unpacked = (doc, work) => inTurn(doc, work);
+
+/**
  * The pictures a page paints, as the book stored them (not a render of the
  * page), each with its stored size in pixels: what an `art` entry names.
  * @param {any} doc
@@ -47,19 +58,24 @@ export async function openPdf(file) {
 export async function pageImages(doc, n) {
   const lib = await pdfjs();
   const page = await doc.getPage(n);
-  const ops = await page.getOperatorList();
-  /** @type {Set<string>} */
-  const names = new Set();
-  ops.fnArray.forEach((/** @type {number} */ fn, /** @type {number} */ i) => {
-    if (fn === lib.OPS.paintImageXObject) names.add(String(ops.argsArray[i][0]));
+  const there = await unpacked(doc, async () => {
+    const ops = await page.getOperatorList();
+    /** @type {Set<string>} */
+    const names = new Set();
+    ops.fnArray.forEach((/** @type {number} */ fn, /** @type {number} */ i) => {
+      if (fn === lib.OPS.paintImageXObject) names.add(String(ops.argsArray[i][0]));
+    });
+    return Promise.all([...names].map(async (name) => {
+      const store = name.startsWith("g_") ? page.commonObjs : page.objs;
+      /** @type {any} */
+      const img = await new Promise((resolve) => {
+        store.get(name, resolve);
+      });
+      return { name, img };
+    }));
   });
   const out = [];
-  for (const name of names) {
-    const store = name.startsWith("g_") ? page.commonObjs : page.objs;
-    /** @type {any} */
-    const img = await new Promise((resolve) => {
-      store.get(name, resolve);
-    });
+  for (const { name, img } of there) {
     if (!img?.width || !img?.height) continue;
     out.push({
       name,
@@ -121,7 +137,7 @@ async function drawn(doc, n, scale) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(viewport.width);
   canvas.height = Math.ceil(viewport.height);
-  await page.render({ canvas, viewport, ...DRAWN }).promise;
+  await unpacked(doc, () => page.render({ canvas, viewport, ...DRAWN }).promise);
   return { canvas, viewport };
 }
 
@@ -168,7 +184,8 @@ export async function pageCut(doc, n, box, scale = 3, bare = false) {
   canvas.height = Math.ceil((box.y1 - box.y0) * scale);
   // pdf.js would ask for a canvas that can't be seen through; the first asking counts
   if (bare) canvas.getContext("2d");
-  await page.render({ canvas, viewport, ...DRAWN, ...(bare ? await linesAlone() : {}) }).promise;
+  const only = bare ? await linesAlone() : {};
+  await unpacked(doc, () => page.render({ canvas, viewport, ...DRAWN, ...only }).promise);
   return blobOf(canvas);
 }
 

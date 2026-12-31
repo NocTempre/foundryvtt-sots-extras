@@ -26,7 +26,10 @@ export default defineConfig({
       description: "The user guide to Swords of the Serpentine: Extras, an unofficial Foundry VTT module on the GUMSHOE system.",
       logo: { src: "./src/assets/mark.svg", alt: "" },
       favicon: "/favicon.svg",
-      social: [{ icon: "github", label: "GitHub", href: REPO }],
+      social: [
+        { icon: "github", label: "GitHub", href: REPO },
+        { icon: "patreon", label: "Support on Patreon", href: "https://www.patreon.com/cw/NocTempre" },
+      ],
       customCss: ["./src/styles/module/fonts.css", "./src/styles/module/colours.css", "./src/styles/site.css"],
       // the groups and their order are those of the acks-extras site
       sidebar: [

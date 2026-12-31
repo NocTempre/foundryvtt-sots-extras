@@ -195,6 +195,7 @@ export const aim = async (/** @type {{n: number, wanted: string}} */ { n, wanted
   const el = /** @type {HTMLElement} */ (g.__sotsPress[n]);
   const work = g.__sotsWork;
   work.often.clear();
+  work.opened = [];
   work.isAsked = false;
   g.foundry.applications.instances.get(el.closest(".application")?.id)?.bringToFront?.();
   // as the pointer would, it brings up what waits for it

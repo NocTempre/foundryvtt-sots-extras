@@ -51,6 +51,9 @@ export async function makeOccasions(gm, actors, scenes) {
     await g.actors.documentClass.create({ name: "Example guard", type: "npc", flags: { "sots-extras": by } });
     await g.items.documentClass.create({ name: "Example words", type: "sots-extras.clue", system: { book: "made-up", scene: 1, key: "example", text: "Example words." }, flags: { "sots-extras": by } });
     // pictures to pick from, and an article to read
+    // an import lists a picture once it lies in the module's folder: that is there then; made before, it is refused
+    const { ART_FOLDER } = await script("sheet/art.mjs");
+    await /** @type {any} */ (foundry).applications.apps.FilePicker.implementation.createDirectory("data", ART_FOLDER()).catch(() => undefined);
     await g.settings.set("sots-extras", "library", [["foe", "house"], ["foe", "net"], ["cover", "castle"]].map(([use, file]) => ({ path: `icons/svg/${file}.svg`, book: `made-up-${use}`, label: `Example ${use} book`, use })));
     await g.journal.documentClass.create({ name: "Example article", pages: [{ name: "Example article", type: "text", text: { content: "<p>Example words.</p>" } }], flags: { "sots-extras": { import: { id: "web-pelgrane.article29", book: "web-pelgrane" } } } });
     // an Ancestry that links to things, and one to borrow from

@@ -4,7 +4,7 @@
  * effect is, and no fixed wait stands in for that.
  */
 
-/** @typedef {{open: Map<string, number>, timers: Map<number, number>, often: Map<string, number>, last: number, what: string, later: typeof setTimeout, isAsked: boolean, isNew: boolean, read: () => void, forget: () => void}} Work isAsked: whether the server was asked anything since the last press; isNew: whether the page changed since it was last looked at; read: takes in what changed by now; forget: passes over what the test itself just changed; open: what is under way, and since when; last, what: the last change, and what it was; later: a timer that is not counted */
+/** @typedef {{open: Map<string, number>, timers: Map<number, number>, often: Map<string, number>, last: number, what: string, later: typeof setTimeout, opened: Window[], isAsked: boolean, isNew: boolean, read: () => void, forget: () => void}} Work isAsked: whether the server was asked anything since the last press; isNew: whether the page changed since it was last looked at; read: takes in what changed by now; forget: passes over what the test itself just changed; open: what is under way, and since when; last, what: the last change, and what it was; later: a timer that is not counted; opened: the windows opened since the last press */
 
 /**
  * Runs in the page, once.
@@ -19,7 +19,7 @@ export function watchWork() {
   const later = g.setTimeout.bind(g);
   const stop = g.clearTimeout.bind(g);
   /** @type {Work} */
-  const work = { open: new Map(), timers: new Map(), often: new Map(), last: performance.now(), what: "", later, isAsked: false, isNew: true, read: () => undefined, forget: () => undefined };
+  const work = { open: new Map(), timers: new Map(), often: new Map(), last: performance.now(), what: "", later, opened: [], isAsked: false, isNew: true, read: () => undefined, forget: () => undefined };
   g.__sotsWork = work;
   let n = 0;
   const begin = (/** @type {string} */ what) => {
@@ -30,6 +30,13 @@ export function watchWork() {
       work.last = performance.now();
       work.what = what;
     };
+  };
+
+  const pop = g.open;
+  g.open = (/** @type {any[]} */ ...args) => {
+    const win = pop.apply(g, args);
+    if (win) work.opened.push(win);
+    return win;
   };
 
   const send = g.game.socket.emit;
@@ -113,7 +120,7 @@ export function watchWork() {
  * waits for something else, such as an answer from the other seat, and is not
  * waited for again.
  * @param {{n: number, type: string}|null} press the button that was just pressed, and what the mouse should have told it; no type for a list
- * @returns {Promise<{restless: string, isAsked: boolean, isGot: boolean}>} restless: what still moved, if it gave up; isAsked: whether the server was; isGot: whether the mouse reached the button
+ * @returns {Promise<{restless: string, isAsked: boolean, isGot: boolean, isApart: boolean}>} restless: what still moved, if it gave up; isAsked: whether the server was; isGot: whether the mouse reached the button; isApart: whether a window of the system's opened
  */
 export async function workDone(press) {
   const FRAMES = 2;
@@ -148,7 +155,7 @@ export async function workDone(press) {
     work.later(r, UNSEEN);
   });
   const from = performance.now();
-  const end = (/** @type {string} */ restless) => ({ restless, isAsked: work.isAsked, isGot });
+  const end = (/** @type {string} */ restless) => ({ restless, isAsked: work.isAsked, isGot, isApart: work.opened.length > 0 });
   let [quiet, last] = [0, work.last];
   for (;;) {
     await frame();
@@ -168,5 +175,36 @@ export async function workDone(press) {
     quiet = work.last !== last || late.length || work.open.size || work.timers.size ? 0 : quiet + 1;
     last = work.last;
     if (quiet >= FRAMES) return end("");
+  }
+}
+
+/**
+ * Runs in the page: waits until each window that was opened holds what was detached into it, with all its letters in.
+ * Foundry warns of every font it still fetches as such a window closes.
+ * @param {number} most how long it waits, in milliseconds
+ * @returns {Promise<string>} what was still missing, if it gave up
+ */
+export async function detachDone(most) {
+  const g = /** @type {any} */ (globalThis);
+  const work = /** @type {Work} */ (g.__sotsWork);
+  const families = Object.entries(g.CONFIG.fontDefinitions ?? {}).map(([name, font]) => ({ name, faces: font.fonts?.length ?? 0 }));
+  const missing = (/** @type {Window} */ win) => {
+    if (win.closed) return "";
+    if (![...g.foundry.applications.instances.values()].some((/** @type {any} */ app) => app.element?.ownerDocument === win.document)) return "its sheet";
+    const faces = [...win.document.fonts].map((face) => face.family.replaceAll(/["']/gu, ""));
+    const late = families.find(({ name, faces: all }) => faces.filter((f) => f === name).length < all);
+    if (late) return `the font ${late.name}`;
+    return win.document.fonts.status === "loaded" ? "" : "its fonts";
+  };
+  const from = performance.now();
+  for (;;) {
+    const left = work.opened.map(missing).find(Boolean) ?? "";
+    if (!left || performance.now() - from > most) {
+      work.opened = [];
+      return left && `a detached window without ${left}`;
+    }
+    await new Promise((r) => {
+      work.later(r, 50);
+    });
   }
 }

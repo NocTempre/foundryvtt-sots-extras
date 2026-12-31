@@ -14,6 +14,7 @@
  * with a message that opens `BLOCKED: `, which tells it from a failure.
  */
 import { madeEffects } from "./made-effects.mjs";
+import { isFontLine } from "./smoke/known.mjs";
 import { wholeRules } from "./whole-rules.mjs";
 
 /** How long a world may take to load. */
@@ -51,8 +52,10 @@ export function unnamed(/** @type {string} */ text) {
 
 /**
  * Join the world as `user` and return the seat once its page has settled:
- * `{ name, page, problems, close }`. `problems` collects every page error and
- * every console error or warning from before the page's first script.
+ * `{ name, page, problems, fonts, begin, close }`. `problems` collects every page error and
+ * every console error or warning from before the page's first script; `fonts` what
+ * Foundry says of its own fonts once this test detached a window (smoke/known.mjs).
+ * `begin` starts a test: no window was detached in it yet.
  * @param {import("@playwright/test").Browser} browser
  * @param {{name: string, user: string}} seat
  */
@@ -61,6 +64,13 @@ export async function openSeat(browser, { name, user }) {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: process.env.E2E_SHOTS ? 2 : 1, serviceWorkers: "block" });
   /** @type {string[]} */
   const problems = [];
+  /** @type {string[]} */
+  const fonts = [];
+  let hasDetached = false;
+  const begin = () => {
+    hasDetached = false;
+    fonts.length = 0;
+  };
   const close = () => context.close();
   try {
     await context.addInitScript(wholeRules, madeEffects());
@@ -70,8 +80,18 @@ export async function openSeat(browser, { name, user }) {
       problems.push(unnamed(`pageerror: ${e.message}\n${e.stack ?? "no stack"}`));
       console.error("PAGEERROR", name, unnamed(e.stack ?? ""));
     });
+    page.on("popup", (other) => {
+      const look = () => {
+        if (/\/detached\/index\.html(?:[?#]|$)/u.test(other.url())) hasDetached = true;
+      };
+      look();
+      other.on("framenavigated", look);
+    });
     page.on("console", (m) => {
-      if (m.type() === "error" || m.type() === "warning") problems.push(unnamed(`${m.type()}: ${m.text()}${m.text().startsWith("Failed to load resource") ? ` ${m.location().url}` : ""}`));
+      if (m.type() === "error" || m.type() === "warning") {
+        const line = unnamed(`${m.type()}: ${m.text()}${m.text().startsWith("Failed to load resource") ? ` ${m.location().url}` : ""}`);
+        (hasDetached && isFontLine(line) ? fonts : problems).push(line);
+      }
       if (process.env.SOTS_SEAT_LOG) console.error("CONSOLE", name, m.type(), unnamed(m.text()).slice(0, 200));
     });
     await page.goto(`${origin}/join`);
@@ -96,7 +116,7 @@ export async function openSeat(browser, { name, user }) {
       if (g.__sotsWindows?.count !== count) g.__sotsWindows = { count, at: performance.now() };
       return performance.now() - g.__sotsWindows.at > ms;
     }, SETTLE_MS, { polling: 250, timeout: 30_000 });
-    return { name, page, problems, close };
+    return { name, page, problems, fonts, begin, close };
   } catch (error) {
     await close();
     throw error;

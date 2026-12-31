@@ -259,6 +259,7 @@ for (const [window, { open, is = [], player, ...rest }] of Object.entries(EVERY)
       test.setTimeout(LONGEST);
       const until = Date.now() + LONGEST - ENDING;
       const seat = seats[who];
+      for (const s of Object.values(seats)) s.begin();
       const from = Object.values(seats).map((s) => s.problems.length);
       const file = path.join(OUT, `${window}-${who}`);
       const earlier = kept().find((run) => run.window === window && run.seat === who);
@@ -280,7 +281,7 @@ for (const [window, { open, is = [], player, ...rest }] of Object.entries(EVERY)
         const world = { now: await worldFor(seats, on, log) };
         let shots = 0;
         const keep = (/** @type {Awaited<ReturnType<typeof pressAll>>} */ sofar) => {
-          keepRun(`${file}.json`, { window, seat: who, from: process.env.SMOKE_FROM, ...sofar }, only && earlier);
+          keepRun(`${file}.json`, { window, seat: who, from: process.env.SMOKE_FROM, ...sofar, fonts: Object.values(seats).flatMap((s) => s.fonts.map((l) => `${s.name}: ${l}`)) }, only && earlier);
         };
         let keptAt = Date.now();
         const got = await pressAll({

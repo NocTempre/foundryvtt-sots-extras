@@ -6,7 +6,7 @@ import { OTHERS, WINDOWS } from "../windows.mjs";
 import { OUT } from "./start.mjs";
 
 /** @typedef {{fight?: boolean, pursuit?: "chase"|"contest", option?: string, bare?: boolean, blank?: boolean, at?: string}} Staged what goes on when a window opens: a fight, or a chase or contest, or an optional rule that is on, or an adventure without a scene, or a blank official sheet the GM lets everyone use; at: the moment it opens at; none where the adventure's first scene is up */
-/** @typedef {import("./press.mjs").Record_ & {window: string, seat: string, from?: string}} Kept from: which run of the smoke it was pressed in */
+/** @typedef {import("./press.mjs").Record_ & {window: string, seat: string, from?: string, fonts?: string[]}} Kept from: which run of the smoke it was pressed in; fonts: what Foundry said of its own fonts as a window was detached */
 
 const staging = (/** @type {[string, import("../windows.mjs").Opens & Staged]} */ [, { fight, pursuit, option, bare, blank }]) => JSON.stringify([fight, pursuit, option, bare, blank]);
 const all = Object.entries(/** @type {Record<string, import("../windows.mjs").Opens & Staged>} */ ({ ...WINDOWS, ...OTHERS }));
@@ -36,6 +36,7 @@ const joined = (was, now) => {
     ...was,
     presses: [...was.presses.filter((p) => !again.has(is(p))), ...now.presses],
     done: both("done"), came: both("came"), marks: both("marks"), said: both("said"),
+    fonts: [...was.fonts ?? [], ...now.fonts ?? []],
     windows: lists("windows"), pressed: lists("pressed"),
     left: was.left.filter(({ id }) => !now.came.some((k) => k.startsWith(`${id}|`))),
   };
@@ -85,6 +86,7 @@ export function report(/** @type {Kept[]} */ runs) {
     "## What the console said", "", ...table(bad), "",
     ...list("Said while a window opened or closed", runs.flatMap((r) => r.said.map((s) => `${r.window}, ${r.seat}: ${s}`))),
     ...list("Known, and Foundry's own: the player's highlight button in the text editor", rows.flatMap((p) => (p.known ?? []).map((s) => `${p.from}, ${p.on}: ${s}`))),
+    ...list("Known, and Foundry's own: a font, as a window was detached", runs.flatMap((r) => (r.fonts ?? []).map((s) => `${r.window}, ${r.seat}: ${s}`))),
     ...list("Never pressed", never(runs)),
     ...list("Gone before it could be pressed", runs.flatMap((r) => gone(r, runs).map((s) => `${r.window}, ${r.seat}: ${s}`))),
     ...list("Still to press when it was last written", runs.flatMap((r) => r.waiting.map((s) => `${r.window}, ${r.seat}: ${s}`))),

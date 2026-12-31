@@ -4,6 +4,30 @@ import { unnamed } from "../seat.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 
+/** How long a browser window may take to go, and Foundry to hear of it. */
+const GOES = 5000;
+
+/**
+ * Closes the browser windows beside the seats' as a person does: Foundry hears
+ * of a detached one only from `beforeunload`, which Playwright leaves out unless
+ * told, and a sheet it did not hear of stays behind in a window that is gone.
+ * @param {Page} page the seat's own
+ * @param {Page[]} others
+ */
+export async function closeApart(page, others) {
+  if (!others.length) return;
+  await Promise.all(others.map(async (other) => {
+    other.on("dialog", (dialog) => {
+      void dialog.accept();
+    });
+    const gone = other.waitForEvent("close", { timeout: GOES }).catch(() => undefined);
+    await other.close({ runBeforeUnload: true });
+    await gone;
+    if (!other.isClosed()) await other.close();
+  }));
+  await page.waitForFunction(() => /** @type {any} */ (foundry).applications.detached.windows.size === 0, null, { timeout: GOES }).catch(() => undefined);
+}
+
 /**
  * Lets nothing leave the game. A window Foundry detaches is the game's own: it
  * stays until its sheet is closed, since a sheet whose window went before it
@@ -57,6 +81,6 @@ export function keepIn({ page, problems }, log) {
     page.off("download", saved);
     page.off("filechooser", asked);
     page.off("dialog", stay);
-    for (const other of context.pages()) if (other !== page) await other.close();
+    await closeApart(page, context.pages().filter((other) => other !== page));
   };
 }

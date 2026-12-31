@@ -1,0 +1,1 @@
+- The smoke closes a detached window as a person does, so that its sheet does not stay behind, and knows a title bar's menu again after a press changed its lines.

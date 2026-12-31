@@ -19,7 +19,7 @@ test("a reward is given once unless the GM says again, and a card says who sees 
   for (const page of [gm, player]) await page.setViewportSize({ width: 1366, height: 768 });
   const was = await gm.evaluate(() => {
     const g = /** @type {any} */ (game);
-    return { set: ["stage", "board", "dashboard"].map((key) => [key, g.settings.get("sots-extras", key)]), active: g.scenes.active?.id };
+    return { set: ["stage", "board", "dashboard", "rules"].map((key) => [key, g.settings.get("sots-extras", key)]), active: g.scenes.active?.id };
   });
   await clearMade(gm, NAME);
   /** @type {(() => Promise<void>)|null} */
@@ -156,13 +156,19 @@ test("a reward is given once unless the GM says again, and a card says who sees 
     });
 
     steps.step("two windows open on one end give the rules' Advancement once, and one opened later may give it again", async () => {
+      // how many the rules give comes with a book, which this world may not have
+      const n = 2;
+      await gm.evaluate(async (advancePoints) => {
+        const { settings } = /** @type {any} */ (game);
+        await settings.set("sots-extras", "rules", { ...settings.get("sots-extras", "rules"), advancePoints });
+      }, n);
       // without an Advancement of its own, the adventure gives the rules'
       await gm.evaluate((id) => /** @type {any} */ (game).journal.get(id).setFlag("sots-extras", "rewards", { rows: [{ key: "reward1", kind: "wealth", all: true, who: [], n: 3, when: "" }] }), journal);
       const earned = () => gm.evaluate((ids) => ids.map((id) => Number(/** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "sheet")?.advanceEarned ?? 0)), heroes);
-      const open = (/** @type {number} */ n) => gm.evaluate(async ({ id, many }) => {
+      const open = (/** @type {number} */ many) => gm.evaluate(async ({ id, many }) => {
         const { openGrants } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href);
         for (let i = 0; i < many; i++) void openGrants({ reason: "end", adventure: id });
-      }, { id: journal, many: n });
+      }, { id: journal, many });
       const ok = () => gm.evaluate(() => {
         for (const el of document.querySelectorAll(".sots-grants button[data-action=ok]")) /** @type {HTMLElement} */ (el).click();
       });
@@ -170,8 +176,7 @@ test("a reward is given once unless the GM says again, and a card says who sees 
       const rule = grants.locator('.sots-grant[data-rule="end_advance"]');
       await open(2);
       await expect(rule).toHaveCount(2);
-      const n = Number(await rule.first().locator("[data-g=n]").inputValue());
-      expect(n).toBeGreaterThan(0);
+      await expect(rule.first().locator("[data-g=n]")).toHaveValue(String(n));
       await ok();
       await expect(grants).toHaveCount(0);
       const cards = gm.locator("#sidebar .sots-band-card", { hasText: "Advancement" });

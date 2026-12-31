@@ -17,8 +17,6 @@ Every cell opens where you read it. **Core** marks a clue the adventure moves on
 
 ## Find what a clue lacks
 
-The manager marks a clue with no text, nobody to find it, or no scene.
-
 1. Open the **Stage Manager** scene controls. Press **Clue manager**.
 2. Press **Only clues that need a look**. You see **Names nobody to find it: you reveal it by hand**.
 3. Press **Names nobody to find it** on **Example loose thread**. Tick **Anyone finds it**. Press **Done**.
@@ -119,8 +117,6 @@ The Adventure board shows what the table has found, the open questions and the r
 
 1. Open the **Stage Manager** scene controls. Press the **Adventure board** tool.
 2. Press **Write a card**. Type `Example question` under **Write here**.
-
-The whole table sees the board and may change it. **Notes** holds longer notes.
 
 ## Tie two cards together
 

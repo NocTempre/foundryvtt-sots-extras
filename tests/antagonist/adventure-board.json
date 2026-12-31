@@ -12,7 +12,7 @@
     "case": "The same reward is given twice, by a double click, by two GMs, or after a reload halfway.",
     "state": "flaw",
     "test": "tools/e2e/antagonist-board.spec.mjs",
-    "failed": "The reward given before stood ticked in the giving window, and one more press gave it again. It is unticked now and says who had it. Two GMs pressing in the same second would still give it twice, each on a card with its Undo."
+    "failed": "The reward given before stood ticked in the giving window, and one more press gave it again. It is unticked now and says who had it. Two windows open on it at once gave it twice too; one GM's client gives an adventure's end now, one after another."
   },
   {
     "n": 3,

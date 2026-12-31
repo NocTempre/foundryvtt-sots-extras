@@ -12,7 +12,8 @@ The GM sets the look of the module, and of GUMSHOE's own sheets, in one place.
    ![](shots/style-window.png)
 5. Press **Save for everyone**.
 
-Closing without saving drops the changes. A warning, such as colours too alike, never stops you. The arrow beside a value puts the original back. The **Adventure board** tab has the icons and frames of its clues, questions and rewards.
+Closing without saving drops the changes. A warning, such as colours too alike,
+never stops you. The arrow beside a value puts the original back. The **Adventure board** tab has the icons and frames of its clues, questions and rewards.
 
 ## Wear another style
 
@@ -20,4 +21,5 @@ Closing without saving drops the changes. A warning, such as colours too alike, 
 2. Open the **Swords of the Serpentine: Extras** tab. Press **Open the Style window**.
 3. Press **Foundry default**. Press **Save for everyone**.
 
-**Foundry default** is dark, like Foundry’s own windows, and keeps colour on tokens. Press or drag a style into the socket at the top right. A changed shipped one is saved as your own, a **Rollable Table** to copy, export or drop in.
+**Foundry default** is dark, like Foundry’s own windows, and keeps colour on tokens.
+Press or drag a style into the socket at the top right. A changed shipped one is saved as your own, a **Rollable Table** to copy, export or drop in.

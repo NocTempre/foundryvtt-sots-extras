@@ -1,4 +1,4 @@
-/* The Adventure board,  in the middle of the scene screen */
+/* The Adventure board, in the middle of the scene screen */
 .sots-extras.sots-dashboard .sots-board {
   /* its own choice of font, apart from the screen around it */
   font-family: var(--sots-extras-serif);

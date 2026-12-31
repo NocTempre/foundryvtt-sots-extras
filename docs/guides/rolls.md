@@ -76,9 +76,6 @@ Where only the GM knows a number, a player's board has a button beside it.
 
 ## Answer with a number
 
-The question opens on the GM's screen, and the answer fills in the player's
-board, where it can still be changed before the roll.
-
 1. Type `6` under **Difficulty**. Press **Send it**.
 
 ## Take a spent point back

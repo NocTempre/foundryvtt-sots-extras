@@ -17,7 +17,8 @@ import { writeTitle } from "./title.mjs";
 import { listedAt } from "./question-rows.mjs";
 import { putQuestions } from "./questions.mjs";
 import { readerOf } from "./book-pages.mjs";
-import { printedOn, readQuestions, readScenes, unread, adventureText, adventureTitle } from "./book-read.mjs";
+import { printedOn, readQuestions, readScenes, unread, adventureText, adventureTitle, adventureTitles } from "./book-read.mjs";
+import { fieldsOf } from "./keep.mjs";
 import { headWith, importedJournal, newJournal, writePages, allegiancePackName } from "./book-docs.mjs";
 import { words } from "../text.mjs";
 
@@ -263,9 +264,9 @@ export async function writeAdventure(job, key, entry) {
   for (const beat of scenes.flatMap((s) => s.sections)) beat.note = [beat.note, ...rolled(beat.tables).map((x) => `@UUID[${x.uuid}]{${x.name}}`)].filter(Boolean).join("\n\n");
   placeRooms(reg, entry, scenes, found);
   const [first, last] = entry.flow.pages;
-  const title = await adventureTitle(job, key);
+  const { title, printed: heading } = await adventureTitles(job, key);
   const own = art.filter((a) => !a.spare && (!["handout", "plot"].includes(a.use) || (a.page >= first && a.page <= last)));
-  const result = await putAdventure(reg, key, { title, blocks, links, scenes, foes, art: own, lines, wild: entry.wild, misses: unread(entry, blocks) }, skip, keeper);
+  const result = await putAdventure(reg, key, { title, printed: heading, blocks, links, scenes, foes, art: own, lines, wild: entry.wild, misses: unread(entry, blocks) }, skip, keeper);
   const journal = importedJournal(reg, key);
   if (!result.uuid || !journal) return result;
   await placeMaps(job, entry, journal, leftIn(reg, key, skip));
@@ -314,16 +315,23 @@ function adventurePages(chapters, art) {
 
 /**
  * The adventure's journal, made the first time; it is for the GM, and players see none of it unless the GM shares it.
- * @param {import("./book-pages.mjs").Writing} job
+ * One that is there takes the title, and its folders with it, unless the GM renamed it.
+ * @param {{reg: Shelf, keeper: Keeper}} job
  * @param {string} key
  * @param {string} title
+ * @param {string} printed
  * @returns {Promise<any>}
  */
-async function adventureJournal({ reg, keeper }, key, title) {
-  const journal = importedJournal(reg, key);
-  if (!journal) return newJournal({ reg, keeper }, key, { name: title });
-  // an adventure an earlier import named by its book takes its own title, unless the GM renamed it
-  if (journal.name === reg.book.label && title !== reg.book.label) await journal.update({ name: title });
+async function adventureJournal({ reg, keeper }, key, title, printed) {
+  const had = importedJournal(reg, key);
+  const journal = had ?? await newJournal({ reg, keeper }, key, { name: title });
+  const was = String(journal.name);
+  // an earlier import noted no name: it gave the book's, or the printed title
+  await keeper.keep([{ doc: journal, made: !had, fresh: [reg.book.label, printed].includes(was), fields: fieldsOf({ name: title }) }]);
+  // a folder with the book's own name may hold more than this adventure
+  if (journal.name === was || was === reg.book.label) return journal;
+  const named = (game.folders?.contents ?? []).filter((/** @type {any} */ f) => f.getFlag(MODULE_ID, "book") === scopeOf(reg, key) && f.name.includes(was));
+  await foundry.documents.Folder.updateDocuments(named.map((/** @type {any} */ f) => ({ _id: f.id, name: f.name.replace(was, () => title) })));
   return journal;
 }
 
@@ -331,17 +339,17 @@ async function adventureJournal({ reg, keeper }, key, title) {
  * Writes an adventure a source was read for, a book's or an article's.
  * @param {Shelf} reg
  * @param {string} key
- * @param {{title: string, blocks: import("./adventure.mjs").Block[], links: (import("./register.mjs").Spot & {uuid?: string, name?: string, html?: string})[], scenes: import("./clues.mjs").TypedScene[], foes: Foes, art?: Art[], lines?: Line[], wild?: string[], misses?: string[], credit?: string}} told credit: whose it is, over its first page
+ * @param {{title: string, printed?: string, blocks: import("./adventure.mjs").Block[], links: (import("./register.mjs").Spot & {uuid?: string, name?: string, html?: string})[], scenes: import("./clues.mjs").TypedScene[], foes: Foes, art?: Art[], lines?: Line[], wild?: string[], misses?: string[], credit?: string}} told printed: the title before the GM typed over it; credit: whose it is, over its first page
  * @param {Set<string>} unchecked
  * @param {Keeper} keeper
  * @returns {Promise<Result>}
  */
-export async function putAdventure(reg, key, { title, blocks, links, scenes, foes, art = [], lines = [], wild = [], misses = [], credit = "" }, unchecked, keeper) {
+export async function putAdventure(reg, key, { title, printed = title, blocks, links, scenes, foes, art = [], lines = [], wild = [], misses = [], credit = "" }, unchecked, keeper) {
   const chapters = chaptersOf(blocks, title, links);
   if (!chapters.length) return { name: key, misses: ["flow"] };
   chapters[0].html = credit + chapters[0].html;
   const { wanted, shownWith, chapterKeys } = adventurePages(chapters, art);
-  const journal = await adventureJournal({ reg, keeper }, key, title);
+  const journal = await adventureJournal({ reg, keeper }, key, title, printed);
   // a page whose kind changed (the map was a picture) is made again
   const stale = journal.pages.contents.filter((/** @type {any} */ p) => wanted.some((w) => keyOfPage(w) === keyOfPage(p) && w.type !== p.type)).map((/** @type {any} */ p) => p.id);
   if (stale.length) await journal.deleteEmbeddedDocuments("JournalEntryPage", stale);

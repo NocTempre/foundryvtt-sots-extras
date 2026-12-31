@@ -94,6 +94,66 @@ test("a reward is given once unless the GM says again, and a card says who sees 
       await grants.locator("button[data-action=dismiss], button[data-action=cancel], [data-action=close]").first().click();
       await expect(grants).toHaveCount(0);
     });
+    steps.step("a reward meant for all stays so, though the window picks the rest", async () => {
+      await gm.evaluate((id) => /** @type {any} */ (game).journal.get(id).update({ "flags.sots-extras.rewards.had": { reward1: { given: [/** @type {any} */ (game).actors.getName("Made-up Ana").id] } } }, { diff: false, recursive: true }), journal);
+      await card(gm, "Wealth").locator("[data-action=boardGive]").click();
+      await wealth.locator("[data-g=kind]").selectOption("advance");
+      const turned = grants.locator('.sots-grant[data-reward="reward1"]');
+      await expect(turned, "another kind still says who had it").toContainText("Given already to Made-up Ana");
+      await turned.locator("[data-g=kind]").selectOption("wealth");
+      await grants.locator("[data-grant-keep]").click();
+      await expect.poll(() => gm.evaluate((id) => {
+        const { all, who, key } = /** @type {any} */ (game).journal.get(id).getFlag("sots-extras", "rewards").rows[0];
+        return { all, who, key };
+      }, journal)).toEqual({ all: true, who: [], key: "reward1" });
+      await grants.locator("[data-action=close], button[data-action=cancel]").first().click();
+      await expect(grants).toHaveCount(0);
+    });
+
+    steps.step("two windows open on one reward give it once, and Undo of one reward leaves the other", async () => {
+      const wealthOf = () => gm.evaluate((ids) => ids.map((id) => /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "sheet")?.wealth ?? 0), heroes);
+      await gm.evaluate(async (id) => {
+        const { forgetRewards } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href);
+        await forgetRewards(/** @type {any} */ (game).journal.get(id));
+      }, journal);
+      await expect(card(gm, "Wealth")).toContainText("Not given yet");
+      const had = await wealthOf();
+      const give = (/** @type {string[]} */ kinds) => gm.evaluate(async ([id, ...on]) => {
+        const { openGrants } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href);
+        void openGrants({ reason: "end", adventure: id });
+        const el = await new Promise((ok) => {
+          const look = () => {
+            const all = [...document.querySelectorAll(".sots-grants:not([data-test])")];
+            if (all[0]?.querySelector("[data-reward]")) ok(all[0]);
+            else setTimeout(look, 50);
+          };
+          look();
+        });
+        /** @type {HTMLElement} */ (el).dataset.test = "yes";
+        for (const box of /** @type {NodeListOf<HTMLInputElement>} */ (/** @type {HTMLElement} */ (el).querySelectorAll("[data-reward] [data-g=on]"))) box.checked = on.includes(String(/** @type {HTMLElement} */ (box.closest(".sots-grant")).dataset.kind));
+      }, [journal, ...kinds]);
+      await give(["wealth"]);
+      await give(["wealth"]);
+      await expect(grants).toHaveCount(2);
+      await gm.evaluate(() => {
+        for (const el of document.querySelectorAll(".sots-grants button[data-action=ok]")) /** @type {HTMLElement} */ (el).click();
+      });
+      await expect(grants).toHaveCount(0);
+      await expect(card(gm, "Wealth")).toContainText("Made-up Ana and Made-up Berin");
+      await give(["advance"]);
+      await grants.locator("button[data-action=ok]").click();
+      await expect(card(gm, "Advancement")).toContainText("Made-up Ana and Made-up Berin");
+      expect((await wealthOf()).map((n, i) => n - (had[i] ?? 0))).toEqual([3, 3]);
+      // the first giving's Undo, with the second standing
+      await gm.evaluate(() => {
+        const { ui } = /** @type {any} */ (globalThis);
+        ui.sidebar.expand?.();
+        ui.sidebar.changeTab("chat", "primary");
+      });
+      await gm.locator("#sidebar .sots-band-card", { hasText: "Wealth: 3 each" }).last().getByRole("button", { name: "Undo" }).click();
+      await expect(card(gm, "Wealth")).toContainText("Not given yet");
+      await expect(card(gm, "Advancement")).toContainText("Given to Made-up Ana and Made-up Berin");
+    });
     await steps.play();
   } finally {
     await leave?.();

@@ -40,6 +40,7 @@ const state = (/** @type {Page} */ gm, /** @type {{journal: string, scenes: stri
     refreshed: Boolean(flag(g.actors.get(foe), "foe")?.refreshed),
     answers: g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.question" && i.system.book === journal).map((/** @type {any} */ i) => i.system.answer),
     montage: (flag(scene, "montage") ?? []).length,
+    rewards: Object.keys(flag(g.journal.get(journal), "rewards")?.had ?? {}).length,
     notes: Object.values(flag(g.journal.get(journal), "notes") ?? {}),
     board: [Object.keys(board.notes ?? {}).length, board.table ?? ""],
     pool: g.actors.get(hero).items.getName("sots-extras reset Skill").system.pool,
@@ -71,6 +72,8 @@ async function prepare(/** @type {Page} */ gm) {
     return { hero: pc.id, foe: npc.id };
   }, /** @type {const} */ ([made.scenes, HERO, FOE]));
   await makeQuestion(gm, made.journal, "Who sent you?", { who: "table", asked: `Scene.${made.scenes[0]}` });
+  await makeQuestion(gm, made.journal, "Who paid them?", { who: "gm" });
+  await makeQuestion(gm, made.journal, "Who did they spare?", { who: "heroes" });
   return { ...made, ...who };
 }
 
@@ -107,8 +110,11 @@ async function play(/** @type {Page} */ gm, /** @type {Page} */ player, /** @typ
     const { giveClue } = await load("adventure/found.mjs");
     await giveClue(g.items.find((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === journal), [g.actors.get(hero)]);
     await g.items.getName("Who sent you?").update({ "system.answer": "The miller" });
+    await g.items.getName("Who paid them?").update({ "system.answer": "The baker" });
+    await g.items.getName("Who did they spare?").update({ "system.answer": "The cook" });
     await scene.update({ "flags.sots-extras.montage": [{ beat: "", parts, who: [], said: [] }] });
     await g.journal.get(journal).setFlag("sots-extras", "notes", { 1: "Owes a favour" });
+    await g.journal.get(journal).setFlag("sots-extras", "rewards", { rows: [{ kind: "wealth", all: true, n: 3, when: "" }, { kind: "advance", all: true, n: 2, when: "" }], had: { reward1: { given: [hero] }, reward2: { shown: true } } });
     const board = g.settings.get("sots-extras", "board");
     await g.settings.set("sots-extras", "board", { ...board, boards: { ...board.boards, [journal]: { ...board.boards?.[journal], notes: { n1: { scene: 1, text: "Ask the miller", by: "Ash" } }, table: "Fire first" } } });
   }, /** @type {const} */ ([at, PARTS]));
@@ -178,7 +184,7 @@ test("Everything puts an adventure back to before it was played, and then nothin
     await expect(list).toContainText("All else stays as it is, also what you added.");
     const all = list.locator("[data-sots-all]");
     await expect(all).toHaveJSProperty("indeterminate", true);
-    for (const part of ["board", "notes", "heroes"]) await expect(list.locator(`[name=${part}]`)).not.toBeChecked();
+    for (const part of ["decided", "board", "notes", "heroes"]) await expect(list.locator(`[name=${part}]`)).not.toBeChecked();
     // of no book, so there is no book's text to put back
     await expect(list.locator("[name=book]")).toHaveCount(0);
     await all.click();
@@ -215,11 +221,13 @@ test("only what is ticked goes back, and Cancel changes nothing", async ({ gm, p
     await expect(dialog(gm)).toHaveCount(0);
     expect(await state(gm, at)).toEqual(was);
 
+    // the table's answers go, what the GM decided and the heroes did stays
     list = await openReset(gm);
-    await tickOnly(list, ["clues"]);
+    await tickOnly(list, ["clues", "answers"]);
     await list.locator("[data-action=ok]").click();
     await said(gm);
-    await expect.poll(() => state(gm, at)).toEqual({ ...was, found: [], copies: 1 });
+    expect([...was.answers].sort()).toEqual(["The baker", "The cook", "The miller"]);
+    await expect.poll(() => state(gm, at)).toEqual({ ...was, found: [], copies: 1, answers: was.answers.map((/** @type {string} */ x) => (x === "The miller" ? "" : x)) });
   });
 });
 
@@ -236,7 +244,7 @@ test("with every line in it the window stands whole on the smallest screen, and 
     await gm.setViewportSize({ width: 1366, height: 768 });
     try {
       let list = await openReset(gm);
-      await expect(list.locator("input[name]")).toHaveCount(10);
+      await expect(list.locator("input[name]")).toHaveCount(11);
       await expect(list).toContainText("1 fought before this version: only the book's next import sets up such a fight again.");
       await expect(list).toContainText("Only this can be undone: by the importer's report");
       await expect(list.locator("[data-action=ok]")).toBeInViewport({ ratio: 1 });

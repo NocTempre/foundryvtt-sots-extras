@@ -113,9 +113,7 @@ test("a hit drains a General pool first, and the GM can take it back", async ({ 
       const F = /** @type {any} */ (foundry);
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
       for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
-      await new Promise((r) => {
-        setTimeout(r, 500);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) {
         await new Promise((r) => {
           setTimeout(r, 100);
@@ -124,9 +122,7 @@ test("a hit drains a General pool first, and the GM can take it back", async ({ 
       if (previous) await g.scenes.get(previous)?.view();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => [hero, victim].includes(x.name))) await a.delete();
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero)) await m.delete();
       await g.settings.set("sots-extras", "rules", rules);
     }, /** @type {const} */ ([HERO, VICTIM, SCENE, was, rulesWas]));

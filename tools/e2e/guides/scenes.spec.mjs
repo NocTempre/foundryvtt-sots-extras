@@ -4,6 +4,7 @@
  */
 import { makeAdventure } from "../made.mjs";
 import { expect, test as base, walkGuide } from "./page.mjs";
+import { quiet } from "../quiet.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 
@@ -44,7 +45,7 @@ test("scenes: look at another scene", async ({ gm, player }) => {
   await expect.poll(() => where(gm)).toEqual({ table: "Example quay", seen: "Example attic" });
   await expect(gm.locator(".sots-scene-prep")).toContainText("The table is in Example quay.");
   // time for anything of it to reach the players, who are to see nothing
-  await player.waitForTimeout(1500);
+  await quiet();
   expect(await trail(player)).toEqual([1]);
   expect(await where(player)).toEqual({ table: "Example quay", seen: "Example quay" });
 });

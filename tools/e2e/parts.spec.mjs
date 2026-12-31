@@ -4,6 +4,7 @@
  * foe sheet and the scene screen.
  */
 import { expect, stagePen, test, toPageOf } from "./fixtures.mjs";
+import { drawer } from "./lf.mjs";
 
 const NAME = "sots-extras parts check";
 
@@ -126,7 +127,7 @@ test("the scene screen redraws a drawer alone, or what an edit shows in", async 
     await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "1", { timeout: 15_000 });
     await expect(dash.locator("[data-application-part=view]")).toBeVisible();
     const pane = (/** @type {string} */ p) => gm.evaluate((x) => /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard")).togglePane(x), p);
-    if (!(await dash.locator("[data-pane=notes]").isVisible())) await pane("notes");
+    await drawer(gm, "notes");
     await expect(dash.locator("[data-pane=notes]")).toBeVisible();
     await stagePen(gm);
     // another drawer opened is only a drawer shown: nothing is redrawn

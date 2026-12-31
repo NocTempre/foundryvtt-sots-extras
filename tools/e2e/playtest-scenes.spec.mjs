@@ -4,7 +4,7 @@
  * reload), the scene screen and the navigation say
  * the same. On two small adventures made up here, deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { activate as menuActivate } from "./lf.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
 
@@ -154,11 +154,14 @@ test("a scene opened while the table's move is still being saved stays the one b
     await gm.evaluate(() => {
       const w = /** @type {any} */ (globalThis);
       const save = w.game.settings.set;
+      w.sotsSaving = 0;
       w.game.settings.set = async function set(/** @type {any[]} */ ...args) {
         if (args[0] === "sots-extras") {
+          w.sotsSaving++;
           await new Promise((r) => {
             setTimeout(r, 1500);
           });
+          w.sotsSaving--;
         }
         return save.apply(this, args);
       };
@@ -180,7 +183,10 @@ test("a scene opened while the table's move is still being saved stays the one b
       const g = /** @type {any} */ (game);
       return { scene: g.settings.get("sots-extras", "dashboard")[id]?.scene, trail: g.settings.get("sots-extras", "stage").trail?.map((/** @type {any} */ x) => x.n) };
     }, [two.journal]), { timeout: 30_000 }).toEqual({ scene: 1, trail: [1] });
-    await gm.waitForTimeout(6000);
+    await expect.poll(async () => {
+      await quiet();
+      return gm.evaluate(() => /** @type {any} */ (globalThis).sotsSaving);
+    }, { timeout: 30_000 }).toBe(0);
     const right = `Preparing, not current. The table is in Made-up garden. ${HOW}`;
     const said = await gm.evaluate(() => /** @type {any} */ (globalThis).sotsSaid);
     await expect(banner).toHaveText(right);

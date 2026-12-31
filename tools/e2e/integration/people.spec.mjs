@@ -3,6 +3,7 @@
  * hand, and one the GM took out does not come back. Made-up people, no book.
  */
 import { expect, test } from "./page.mjs";
+import { quiet } from "../quiet.mjs";
 
 const NAME = "sots-extras stood";
 
@@ -18,7 +19,7 @@ test("an import's people stand in a scene as those added by hand do, and leave f
     // another scene stays in view: Foundry logs an error when a token goes while it is still drawn
     const held = await gm.evaluate(async (name) => (await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} in view`, tokenVision: false, navigation: false })).id, NAME);
     // with none in view Foundry opens it itself, and warns of a second ask
-    await gm.waitForTimeout(500);
+    await quiet();
     await gm.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas.loading));
     await gm.evaluate((id) => {
       const scene = /** @type {any} */ (game).scenes.get(id);

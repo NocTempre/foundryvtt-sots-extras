@@ -35,9 +35,7 @@ const people = (gm) => gm.evaluate(async ([hero, foe]) => {
 const clean = (/** @type {Page} */ gm) => gm.evaluate(async (names) => {
   const g = /** @type {any} */ (game);
   for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.options?.classes?.includes("sots-extras")) await app.close();
-  await new Promise((r) => {
-    setTimeout(r, 600);
-  });
+  await /** @type {any} */ (globalThis).__sotsQuiet();
   for (const m of g.messages.filter((/** @type {any} */ x) => names.includes(x.speaker?.alias))) await m.delete();
   for (const a of g.actors.filter((/** @type {any} */ x) => names.includes(x.name))) await a.delete();
 }, [HERO, FOE]);

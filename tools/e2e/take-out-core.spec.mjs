@@ -6,6 +6,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
+import { haveBook } from "./books.mjs";
 import { cleanup, cluesTelling, importBook, pdf } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -53,7 +54,7 @@ test("the core book taken out leaves the world as Losing Face alone had it", asy
   try {
     // a special left by an older run still names a core book long gone, and would be put right on the way
     for (const book of ["core", "lf"]) await cleanup(gm, book);
-    await importBook(gm);
+    await haveBook(gm);
     const alone = await held(gm);
     await importBook(gm, { id: "core", label: "Swords of the Serpentine", file: core });
     const both = await held(gm);

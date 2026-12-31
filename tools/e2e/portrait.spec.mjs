@@ -7,7 +7,8 @@
  * and the cropping go to aia-tmp/shots/session. What it made is deleted after.
  */
 import { expect, penOn, test, toPageOf } from "./fixtures.mjs";
-import { cleanup, importBook, pdf } from "./lf.mjs";
+import { haveBook } from "./books.mjs";
+import { cleanup, pdf } from "./lf.mjs";
 
 const SHOTS = "aia-tmp/shots/session";
 
@@ -17,7 +18,7 @@ test("a player cuts their hero's portrait from an imported picture", async ({ gm
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
   await cleanup(gm);
   try {
-    await importBook(gm);
+    await haveBook(gm);
     const heroId = await gm.evaluate(async (id) => {
       const g = /** @type {any} */ (game);
       const pc = g.actors.find((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "lf");

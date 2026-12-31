@@ -5,9 +5,10 @@
  * the adventure: one made by hand here, then Losing Face as imported. What it
  * made is deleted after. Shoots both seats to aia-tmp/shots/scene-names.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
-import { cleanup, importBook, pdf } from "./lf.mjs";
+import { haveBook } from "./books.mjs";
+import { cleanup, pdf } from "./lf.mjs";
 
 const NAME = "sots-extras names book";
 const HERO = "sots-extras names hero";
@@ -103,7 +104,7 @@ async function walk(gm, player, journal, shot) {
     await expect(player.locator(".sots-screen-graph")).toContainText(`Scene ${two.n}`, { timeout: 3000 });
   }).toPass({ timeout: 20_000 });
   await expect(gm.locator(".sots-screen-graph")).toBeVisible();
-  await gm.waitForTimeout(400);
+  await quiet();
   expect(await leaks(player, printed), "the map").toEqual([]);
   // the map leaves "Scene 2:" off a name, so what follows it is looked for too
   const drawn = String(await player.locator(".sots-screen-graph").textContent());
@@ -113,7 +114,7 @@ async function walk(gm, player, journal, shot) {
   for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (globalThis).ui.nav.toggleExpanded(true));
   await expect(nav(gm, one.id)).toHaveText(one.title);
   await expect(nav(player, one.id)).toHaveText(`Scene ${one.n}`);
-  await gm.waitForTimeout(500);
+  await quiet();
   await gm.screenshot({ path: `${SHOTS}/${shot}-gm.png` });
   await player.screenshot({ path: `${SHOTS}/${shot}-player.png` });
   expect(await leaks(player, printed), "the scene bar unfolded").toEqual([]);
@@ -198,7 +199,7 @@ test("an imported adventure: no printed scene name reaches a player", async ({ g
   const was = await before(gm);
   const had = await gm.evaluate(() => /** @type {any} */ (game).journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === "lf" && j.getFlag("sots-extras", "adventure"))?.id ?? "");
   try {
-    if (!had) await importBook(gm);
+    if (!had) await haveBook(gm);
     await hero(gm, player);
     const id = await gm.evaluate(() => {
       const g = /** @type {any} */ (game);

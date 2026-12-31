@@ -80,11 +80,6 @@ export function watchWork() {
     stop(id);
   };
 
-  // a movement that only closes or slides something takes no time, but still comes to its end as Foundry waits for it to
-  const swift = document.createElement("style");
-  swift.textContent = "*, ::before, ::after { transition-duration: 1ms !important; transition-delay: 0s !important; }";
-  document.head.append(swift);
-
   // Foundry's own meters, a card's age and the tooltip go on changing by themselves
   const PASSING = "#fps, #latency, #tooltip, .message-timestamp";
   const take = (/** @type {MutationRecord[]} */ all) => {
@@ -112,6 +107,15 @@ export function watchWork() {
       work.isNew = true;
     }, { capture: true });
   }
+}
+
+/** Runs in the page, once: a movement that only closes or slides something takes no time, but still comes to its end as Foundry waits for it to. */
+export function makeSwift() {
+  if (document.querySelector("#sots-swift")) return;
+  const swift = document.createElement("style");
+  swift.id = "sots-swift";
+  swift.textContent = "*, ::before, ::after { transition-duration: 1ms !important; transition-delay: 0s !important; }";
+  document.head.append(swift);
 }
 
 /**
@@ -186,8 +190,8 @@ export async function workDone(press) {
  */
 export async function detachDone(most) {
   const g = /** @type {any} */ (globalThis);
-  // outside the smoke nothing keeps which were opened: all there are, then
-  const work = /** @type {Work} */ (g.__sotsWork ?? { opened: [...g.foundry.applications.detached.windows.values()].map(({ window: win }) => win), later: setTimeout.bind(g) });
+  // outside the smoke nobody takes them off the list, and a page opened to read is on it too: all sheets that are apart, then
+  const work = /** @type {Work} */ (document.querySelector("#sots-swift") ? g.__sotsWork : { opened: [...g.foundry.applications.detached.windows.values()].map(({ window: win }) => win), later: setTimeout.bind(g) });
   const families = Object.entries(g.CONFIG.fontDefinitions ?? {}).map(([name, font]) => ({ name, faces: font.fonts?.length ?? 0 }));
   const missing = (/** @type {Window} */ win) => {
     if (win.closed) return "";

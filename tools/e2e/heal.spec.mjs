@@ -84,9 +84,7 @@ test("Bind Wounds heals the healer and, through the GM, another", { tag: ["@core
       if (before.scene) await g.scenes.get(before.scene)?.activate();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => [healer, patient].includes(x.speaker?.alias))) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => [healer, patient].includes(x.name))) await a.delete();
       await g.settings.set("sots-extras", "rules", before.rules);

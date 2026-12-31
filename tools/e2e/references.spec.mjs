@@ -7,8 +7,9 @@
  * without it, made-up rows.
  */
 import fs from "node:fs";
-import { closeReferences, expect, openReference, test } from "./fixtures.mjs";
-import { cleanup, importBook, pdf } from "./lf.mjs";
+import { closeReferences, expect, openReference, quiet, test } from "./fixtures.mjs";
+import { haveBook } from "./books.mjs";
+import { cleanup, pdf } from "./lf.mjs";
 
 const SCENE = "sots-extras references scene";
 const SHOTS = "aia-tmp/shots/references";
@@ -61,12 +62,13 @@ test("the quick references open as panels on both seats and follow the rules tab
     await expect(panel(gm, "difficulty").locator("a.sots-page-link")).toHaveText(/^LF p\. \d+$/u);
     if (pdf) {
       await cleanup(gm);
-      await importBook(gm);
+      await haveBook(gm);
     } else await set("rules", MADE_UP);
     await expect(panel(gm, "difficulty").locator("tbody tr").first()).toBeVisible();
 
     for (const page of [gm, player]) {
       await group(page);
+      await quiet();
       for (const id of [TESTS, SORCERY]) {
         if (!(await win(page, id).isVisible())) await tool(page, id).click();
         await expect(win(page, id)).toBeVisible();

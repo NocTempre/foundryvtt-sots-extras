@@ -11,7 +11,8 @@
  * What it made is deleted and the world put back after.
  */
 import { expect, test } from "./fixtures.mjs";
-import { cleanup, importBook, pdf } from "./lf.mjs";
+import { haveBook } from "./books.mjs";
+import { cleanup, pdf } from "./lf.mjs";
 import { playThrough } from "./play-book.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -59,7 +60,7 @@ test("Losing Face plays from its first scene to its last", { tag: ["@lf.10.1", "
   test.setTimeout(900_000);
   await cleanup(gm);
   try {
-    const { free, shown } = await playThrough({ gm, player, steps }, { adventure: "lf", scenes: 6, heroes: ["lf.hero1"] }, { bands: true, opening, bring: () => importBook(gm) });
+    const { free, shown } = await playThrough({ gm, player, steps }, { adventure: "lf", scenes: 6, heroes: ["lf.hero1"] }, { bands: true, opening, bring: () => haveBook(gm) });
     expect(shown).toBeGreaterThan(0);
     expect(free, "leads anyone sees are nobody's own").toBeGreaterThan(0);
   } finally {

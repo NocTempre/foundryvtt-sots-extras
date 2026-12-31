@@ -5,7 +5,7 @@
  * for, and a curse's window in another colour. Made-up names and values; all it
  * made is deleted.
  */
-import { cardsIn, expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -61,7 +61,7 @@ test("a spend of Corruption goes one way, and only the allies test", { tag: ["@a
       await expect(way(page, first, "inward")).toHaveAttribute("aria-pressed", "false");
       await expect(way(page, first, "inward")).toBeDisabled();
     }
-    for (const page of [gm, player]) await cardsIn(page);
+    await quiet();
     expect(await came(first)).toEqual({ chose: "outward", asked: before.asked + 1, tests: before.tests });
 
     // the sorcerer is no ally of their own; a friend is
@@ -91,7 +91,7 @@ test("a spend of Corruption goes one way, and only the allies test", { tag: ["@a
       return { chose: Boolean(chose), asked: asked - then.asked - Number(chose === "outward"), tests: tests - then.tests - Number(chose === "inward") };
     };
     await expect.poll(one).toEqual({ chose: true, asked: 0, tests: 0 });
-    for (const page of [gm, player]) await cardsIn(page);
+    await quiet();
     expect(await one()).toEqual({ chose: true, asked: 0, tests: 0 });
   } finally {
     await playAs(player, was);

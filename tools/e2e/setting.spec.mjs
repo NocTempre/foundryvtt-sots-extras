@@ -6,6 +6,7 @@
  */
 import fs from "node:fs";
 import { expect, penOn, test, toPageOf } from "./fixtures.mjs";
+import { haveBook } from "./books.mjs";
 import { barePictures, cleanup, importBook, lostPictures } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -120,11 +121,15 @@ test("the setting imports as pages, maps, clues and people, and a second import 
   const cityFirst = Boolean(CITY.file) && (await cityPins()) === null;
   try {
     if (cityFirst) {
+      // on its own once in this run, to be put beside the map
+      await haveBook(gm, BOOK);
+      await settled([gm]);
+      await cleanup(gm, BOOK.id);
       await importBook(gm, CITY);
       expect(await cityPins(), "no pin that opens nothing").toEqual([]);
     }
-    await importBook(gm, BOOK);
-    if (cityFirst) expect(await cityPins(), "the pins come with the book").toEqual(await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "import")?.id === "core.chapter2").notes.contents.map((/** @type {any} */ n) => n.page.uuid).sort()));
+    // its copy knows nothing of the map: the pins come with the import further down
+    await haveBook(gm, BOOK, cityFirst ? CITY.id : "");
     const first = await made(gm);
 
     steps.step("a page a place, listed in groups, each heading the register lists", () => {
@@ -253,8 +258,10 @@ test("the setting imports as pages, maps, clues and people, and a second import 
       await gm.screenshot({ path: `${SHOTS}/world-gm.png` });
     });
 
-    steps.step("a second import makes nothing twice", async () => {
+    steps.step("an import where the book is already makes nothing twice, and brings the pins of a map that came before it", async () => {
+      if (cityFirst) expect(await cityPins(), "none before it").toEqual([]);
       await importBook(gm, BOOK);
+      if (cityFirst) expect(await cityPins(), "the pins come with the book").toEqual(await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "import")?.id === "core.chapter2").notes.contents.map((/** @type {any} */ n) => n.page.uuid).sort()));
       const again = await made(gm);
       const ids = (/** @type {typeof first} */ m) => ({ pages: Object.values(m.journals).flatMap((/** @type {any} */ j) => j.pages.map((/** @type {any} */ p) => p.id)).sort(), hooks: m.hooks.map((/** @type {any} */ h) => `${h.id} ${h.place}`).sort(), maps: Object.values(m.maps).map((/** @type {any} */ s) => `${s.id} ${s.pins.length}`).sort(), people: m.people.length });
       expect(ids(again)).toEqual(ids(first));

@@ -42,9 +42,7 @@ test("a player's damage reaches a foe through the GM", async ({ gm, player }) =>
       await g.scenes.get(sceneId)?.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === foe)) await a.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "card")?.targets?.some((/** @type {any} */ t) => t.name === foe))) await m.delete();
     }, /** @type {const} */ ([FOE, ids.scene]));
   }

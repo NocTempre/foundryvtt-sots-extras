@@ -6,7 +6,7 @@
  * that differ, a pursuer who loses the trail, and a lead that wins a chase, as a
  * bar. All it made is deleted.
  */
-import { cardsIn, expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { away, begin, goes, kept, light, openBoard, pen, put, putOn, rowOf, rule, say, sides, toTab, typed } from "./chase-board.mjs";
 import { asParty } from "./made.mjs";
 
@@ -79,7 +79,7 @@ test("a chase takes any ability, other things done count, and leads add up", { t
       ui.sidebar.expand?.();
       ui.sidebar.changeTab("chat", "primary");
     });
-    await cardsIn(gm);
+    await quiet();
     await gm.locator("#sidebar #chat .chat-message", { has: gm.getByRole("button", { name: "Undo" }) }).last().getByRole("button", { name: "Undo" }).click();
     await expect.poll(pool, "the point comes back").toBe(left + 1);
     expect((await kept(gm)).round, "and the race stays where it was").toBe(2);
@@ -270,9 +270,7 @@ test("a chase takes any ability, other things done count, and leads add up", { t
       for (const c of g.combats.filter((/** @type {any} */ x) => x.scene?.id === got.scene)) await c.delete();
       if (got.was.scene) await g.scenes.get(got.was.scene)?.activate();
       else await g.scenes.active?.update({ active: false });
-      await new Promise((r) => {
-        setTimeout(r, 1000);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       await g.scenes.get(got.scene)?.delete();
       for (const id of [...got.heroes, got.foe]) await g.actors.get(id)?.delete();
     }, ids);

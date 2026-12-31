@@ -4,7 +4,7 @@
  * one up, and both seats looking at it with nothing over it. `strike` deletes
  * all of it and puts the settings back.
  */
-import { expect } from "./fixtures.mjs";
+import { expect, quiet } from "./fixtures.mjs";
 import { poolsBack, poolsNow } from "./pools.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -88,6 +88,8 @@ export async function giveFirst(gm, name) {
   const steps = gm.locator("#sots-extras-carousel .sots-opening");
   const card = gm.locator("#sidebar #chat .chat-message .sots-pass-card [data-sots-pass]:enabled", { hasText: name }).last();
   await expect(steps.or(card).first()).toBeAttached();
+  // the card may come before the steps
+  await quiet();
   if (!(await steps.count())) {
     await card.click();
     return;
@@ -145,9 +147,7 @@ export async function strikeFight(gm, player, ids) {
     for (const [k, v] of Object.entries(got.was.settings)) await g.settings.set("sots-extras", k, v);
     await g.combats.get(got.combat)?.delete();
     // each seat draws its tokens again without their turn marks: core breaks if the scene goes first
-    await new Promise((r) => {
-      setTimeout(r, 1000);
-    });
+    await /** @type {any} */ (globalThis).__sotsQuiet();
     if (got.was.scene) await g.scenes.get(got.was.scene)?.activate();
     else await g.scenes.active?.update({ active: false });
   }, ids);

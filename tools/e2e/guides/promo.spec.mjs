@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { begin, names, openBoard, put, rule } from "../chase-board.mjs";
 import { aimAt } from "../fight-stage.mjs";
-import { cardsIn, toTab } from "../fixtures.mjs";
+import { quiet, toTab } from "../fixtures.mjs";
 import { drawer, openImporter, rail, shutImporter } from "../lf.mjs";
 import { holdsNoBook } from "../guide.mjs";
 import { asParty, makeAdventure } from "../made.mjs";
@@ -70,7 +70,7 @@ const dash = (/** @type {Page} */ page) => page.locator("#sots-extras-dashboard"
 async function take(page, name, of) {
   const where = of ?? page.locator("body");
   await page.mouse.move(700, 4);
-  await cardsIn(page);
+  await quiet();
   await page.evaluate(async () => {
     /** @type {any} */ (globalThis).ui.notifications.clear();
     /** @type {any} */ (game).tooltip.deactivate();
@@ -192,9 +192,7 @@ const test = base.extend(/** @type {import("@playwright/test").Fixtures<{demo: D
         for (const [kind, ids] of Object.entries(had)) {
           // a seat draws its tokens again without their turn marks before their scene goes
           if (kind === "messages") {
-            await new Promise((r) => {
-              setTimeout(r, 1000);
-            });
+            await /** @type {any} */ (globalThis).__sotsQuiet();
           }
           if (kind === "scenes") await g.scenes.getName("Example scene")?.activate();
           for (const d of g[kind].filter((/** @type {any} */ x) => !ids.includes(x.id))) await d.delete();

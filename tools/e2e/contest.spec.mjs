@@ -249,9 +249,7 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
       await g.settings.set("sots-extras", "rules", got.was.rules);
       if (got.was.scene) await g.scenes.get(got.was.scene)?.activate();
       else await g.scenes.active?.update({ active: false });
-      await new Promise((r) => {
-        setTimeout(r, 1000);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       await g.scenes.get(got.scene)?.delete();
       for (const id of [...got.heroes, got.foe]) await g.actors.get(id)?.delete();
       await g.actors.getName(`${got.name} latecomer`)?.delete();

@@ -3,7 +3,7 @@
  * the scene looked at reaches the players' seat, and what the table finds
  * still does. On a small adventure made up here, deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
 
 const NAME = "sots-extras look ahead";
@@ -50,7 +50,7 @@ test("looking ahead at a scene shows the players nothing of it, and their own sc
     await gm.evaluate(() => /** @type {any} */ (globalThis).ui.nav.toggleExpanded(true));
     await gm.locator(`#scene-navigation [data-scene-id="${made.scenes[1]}"]`).first().click();
     await expect.poll(viewed).toEqual({ scene: made.scenes[1], prep: true });
-    await gm.waitForTimeout(1500);
+    await quiet();
     expect(await reads()).toEqual(here);
     // one of its people cannot be put before the players from here
     const face = gm.locator(`.sots-dashboard [data-actor="Actor.${who}"] [data-action=speak]`).first();
@@ -70,7 +70,7 @@ test("looking ahead at a scene shows the players nothing of it, and their own sc
     await player.evaluate(() => {
       for (const w of /** @type {any} */ (foundry).applications.instances.values()) if (w.id.startsWith("UserConfig") || w.constructor.name === "UserConfig") void w.close();
     });
-    await player.waitForTimeout(800);
+    await quiet();
     await player.screenshot({ path: "aia-tmp/shots/look-ahead-player.png" });
     await gm.screenshot({ path: "aia-tmp/shots/look-ahead-gm.png" });
     expect(await reads()).toEqual({ ...here, known: 1 });

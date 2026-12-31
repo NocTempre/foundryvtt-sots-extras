@@ -5,7 +5,7 @@
  * Hero, all in sight. Until then a player's seat shows nothing of either. A
  * second import keeps what the GM changed, and a deleted fight stays away.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
 import { rail } from "./lf.mjs";
 import { collapse, sidebar } from "./play.mjs";
@@ -161,7 +161,7 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
       await expect(player.locator("#sidebar #combat .combatant:visible, #sidebar #combat header:visible")).toHaveCount(0);
       expect(await player.evaluate(() => document.body.innerText.includes("Saved Thug") || document.body.innerText.includes("Saved Boss"))).toBe(false);
       // long enough for a token that is drawn late
-      await player.waitForTimeout(1000);
+      await quiet();
       const drawn = await player.evaluate(() => /** @type {any} */ (globalThis).sotsDrawn);
       expect(drawn.frames, "the player's map was drawn").toBeGreaterThan(0);
       expect(drawn.hidden, "hidden tokens in a frame the player's map drew").toEqual([]);
@@ -316,18 +316,20 @@ test("a fight deleted while Begin still brings its people leaves no error and no
       const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: n, active: false, tokenVision: false });
       // the hero's token takes its time, and the fight is deleted before it is there
       const make = scene.createEmbeddedDocuments;
-      const seen = { made: false };
+      const seen = { made: false, over: false };
       scene.createEmbeddedDocuments = async function createEmbeddedDocuments(/** @type {any[]} */ ...args) {
         const docs = await make.apply(this, args);
         seen.made = true;
         await later(2000);
+        seen.over = true;
         return docs;
       };
       const combat = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ name: n, type: "turnPassing", scene: scene.id });
       await combat.startCombat();
       for (let i = 0; i < 100 && !seen.made; i++) await later(50);
       await combat.delete();
-      await later(4000);
+      for (let i = 0; i < 100 && !seen.over; i++) await later(50);
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       return { made: seen.made, there: g.combats.has(combat.id), cards: g.messages.filter((/** @type {any} */ m) => m.getFlag("sots-extras", "pass")?.combat === combat.id).length };
     }, name);
     expect(left).toEqual({ made: true, there: false, cards: 0 });

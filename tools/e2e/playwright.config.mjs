@@ -11,6 +11,8 @@ const E2E = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(E2E, "..", "..");
 
 // a run that names no test is the whole suite: once a release, on the final build. The guide's own walk (guides/) is not held to it
+// a book is imported once in a run, and the workers find its copy by this name (books.mjs); one given goes on with that run's
+process.env.SOTS_RUN ??= String(Date.now());
 // what the last run left, step by step (steps.mjs), or whole where a test has none
 if (process.argv.includes("--last-failed")) process.env.SOTS_STEPS ??= "failed";
 if (process.env.SOTS_STEPS && process.env.SOTS_RELEASE) throw new Error("SOTS_STEPS plays some steps of a test, and a release's run is a whole one: take one of the two out.");

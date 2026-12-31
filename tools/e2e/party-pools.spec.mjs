@@ -4,7 +4,7 @@
  * in a Party of the spec's own, and made-up rules values; all of it is deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 import { closeParty, poolsNow, setPools, tokensNow } from "./pools.mjs";
 
@@ -71,9 +71,7 @@ async function staged(gm, player, run) {
       await g.settings.set("sots-extras", "contest", {});
       if (had.scene) await g.scenes.get(had.scene)?.activate();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === name)) await s.delete();
       for (const m of g.messages.filter((/** @type {any} */ x) => !had.messages.includes(x.id))) await m.delete();
       for (const id of made) await g.actors.get(id)?.delete();
@@ -236,7 +234,7 @@ test("two at once, two Parties, and an Undo pressed late", async ({ gm, player }
     }, ids);
     const points = () => gm.evaluate((all) => all.reduce((sum, id) => sum + /** @type {any} */ (game).actors.get(id).items.getName("Athletics").system.pool, 0), ids);
     await expect.poll(points).toBe(3);
-    await gm.waitForTimeout(500);
+    await quiet();
     expect([await points(), await tokensNow(gm)]).toEqual([3, 0]);
 
     // an award undone after some of it was used leaves the stack as before it

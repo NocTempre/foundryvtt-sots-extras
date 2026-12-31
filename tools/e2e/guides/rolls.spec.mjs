@@ -2,7 +2,7 @@
  * The guide's pages on rolls and hero sheets walked as written, on one example hero, with
  * the pools and the chat cards read back. The cards it posts are deleted after.
  */
-import { cardsIn } from "../fixtures.mjs";
+import { quiet } from "../fixtures.mjs";
 import { expect, test as base, walkGuide } from "./page.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -11,7 +11,7 @@ const HERO = "Example hero";
 const RATED = { "Athletics": 5, "Charm": 2, "Forgotten Lore": 2 };
 
 const test = base.extend(/** @type {import("@playwright/test").Fixtures<{hero: void}, Record<never, never>, {gm: Page, player: Page}>} */ ({
-  hero: [async ({ gm, player }, use) => {
+  hero: [async ({ gm }, use) => {
     const before = await gm.evaluate(async ({ name, rated }) => {
       const g = /** @type {any} */ (game);
       const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc" });
@@ -37,7 +37,7 @@ const test = base.extend(/** @type {import("@playwright/test").Fixtures<{hero: v
     try {
       await use();
     } finally {
-      for (const page of [gm, player]) await cardsIn(page);
+      await quiet();
       await gm.evaluate(async (/** @type {string[]} */ kept) => {
         const g = /** @type {any} */ (game);
         for (const m of g.messages.filter((/** @type {any} */ x) => !kept.includes(x.id) && x.speaker?.alias === "Example hero")) await m.delete();

@@ -7,7 +7,7 @@
  * deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { away, begin, goes, kept, light, listOf, names, openBoard, pen, put, putOn, rowOf, rule, say, sides, toTab } from "./chase-board.mjs";
 import { asParty } from "./made.mjs";
 
@@ -78,7 +78,7 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
               }
             }
           });
-          await page.waitForTimeout(450);
+          await quiet();
           const wide = await app.evaluate((el) => {
             const content = /** @type {HTMLElement} */ (el.querySelector(".window-content"));
             return { across: content.scrollWidth - content.clientWidth, down: Math.round(el.getBoundingClientRect().bottom - innerHeight) };
@@ -416,9 +416,7 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
       for (const c of g.combats.filter((/** @type {any} */ x) => x.scene?.id === got.scene)) await c.delete();
       if (got.was.scene) await g.scenes.get(got.was.scene)?.activate();
       else await g.scenes.active?.update({ active: false });
-      await new Promise((r) => {
-        setTimeout(r, 1000);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       await g.scenes.get(got.scene)?.delete();
       for (const id of [...got.heroes, ...got.foes]) await g.actors.get(id)?.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === got.late)) await a.delete();

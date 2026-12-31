@@ -35,10 +35,15 @@ test("a hero pays for a life, spends Wealth and Repute, and every number can be 
   };
   /** What the sheet's header turns: the hero typed over, or play. */
   const edit = (/** @type {string} */ what) => player.evaluate(([i, w]) => /** @type {any} */ (game).actors.get(i).sheet.edit(w), /** @type {const} */ ([id, what]));
-  const undo = async () => {
-    const buttons = gm.locator("#sidebar .sots-band-card").getByRole("button", { name: "Undo" });
-    await buttons.last().click();
+  const cards = () => gm.evaluate(() => /** @type {any} */ (game).messages.size);
+  /** The card a press posts, by its id: it comes after the hero has changed. */
+  const cardOf = async (/** @type {() => Promise<void>} */ press) => {
+    const had = await cards();
+    await press();
+    await expect.poll(cards).toBe(had + 1);
+    return gm.evaluate(() => String(/** @type {any} */ (game).messages.contents.at(-1).id));
   };
+  const undo = (/** @type {string} */ card) => gm.locator(`#sidebar [data-message-id="${card}"]`).getByRole("button", { name: "Undo" }).click();
   try {
     for (const p of [gm, player]) await p.setViewportSize({ width: 1366, height: 768 });
     await player.locator('#sidebar-tabs [data-tab="chat"]').click();
@@ -103,12 +108,12 @@ test("a hero pays for a life, spends Wealth and Repute, and every number can be 
     await expect(cost).toContainText("4 / 4");
     await shot("3-paying");
     const before = await now();
-    await tab.locator("[data-action=lifeLive]").click();
+    const byWealth = await cardOf(() => tab.locator("[data-action=lifeLive]").click());
     await expect.poll(now).toMatchObject({ wealth: 3, level: 4, repute: { kind: "high", most: 1, now: 1 } });
     await expect(field("lifestyle")).toHaveValue("A room above the harbour");
     await expect(cost.locator(".sots-pip.is-ringed.spent")).toHaveCount(4);
     await shot("4-lived");
-    await undo();
+    await undo(byWealth);
     await expect.poll(now).toEqual(before);
 
     // an ability the table lets pay does so, a point for a point (core p. 223)
@@ -120,9 +125,9 @@ test("a hero pays for a life, spends Wealth and Repute, and every number can be 
     await tab.locator(".sots-life-pays", { hasText: "Charm" }).locator("[data-stack='1']").click();
     await expect(tab.locator("[data-life=wealth]")).toHaveValue("2");
     await shot("5-ability");
-    await tab.locator("[data-action=lifeLive]").click();
+    const byAbility = await cardOf(() => tab.locator("[data-action=lifeLive]").click());
     await expect.poll(now).toMatchObject({ wealth: 4, level: 4, charm: 2 });
-    await undo();
+    await undo(byAbility);
     await expect.poll(now).toEqual(before);
 
     // an Ally pays, for a Grudge, and a free point goes on top
@@ -237,15 +242,10 @@ test("a hero pays for a life, spends Wealth and Repute, and every number can be 
     const grants = gm.locator(".sots-grants");
     await grants.locator("[name=reason]").selectOption("end");
     await expect(grants.locator('.sots-grant[data-kind="ends"] [data-g=pick]').first()).toHaveValue("lifestyle");
-    const cards = () => gm.evaluate(() => /** @type {any} */ (game).messages.size);
-    const had = await cards();
-    await grants.locator("button[data-action=ok]").click();
-    // its card is posted after the hero changes, and is the one to undo
-    await expect.poll(cards).toBe(had + 1);
+    const ended = await cardOf(() => grants.locator("button[data-action=ok]").click());
     await expect.poll(now).toMatchObject({ level: 0, repute: { kind: "", most: 0, now: 0 } });
     await expect(cost).toHaveCount(0);
-    const last = await gm.evaluate(() => /** @type {any} */ (game).messages.contents.at(-1).id);
-    await gm.locator(`#sidebar [data-message-id="${last}"]`).getByRole("button", { name: "Undo" }).click();
+    await undo(ended);
     await expect.poll(now).toMatchObject({ level: lived.level, repute: lived.repute });
   } finally {
     await strikeFight(gm, player, ids);

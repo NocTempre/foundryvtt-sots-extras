@@ -76,7 +76,10 @@ test("a secret question gives nothing away, and an answer is the GM's own words,
     const opening = gm.locator("#sots-extras-dashboard .sots-screen-opening");
     await expect(opening.locator(".sots-question-left"), "what the heroes will do is not due yet").toContainText("1 critical question still blank");
     await expect(opening.locator(".sots-question-left")).toContainText("Only you");
-    await expect(opening).toContainText("Nothing for the table to answer yet");
+    await expect(opening).toContainText("Nothing for the table to answer yet. Turn on the pen");
+    const theirs = player.locator("#sots-extras-dashboard .sots-screen-opening");
+    await expect(theirs).toContainText("Nothing for the table to answer yet.");
+    await expect(theirs, "a player has no pen here").not.toContainText("Turn on the pen");
     await gm.screenshot({ path: `${SHOTS}/opening.png` });
 
     await enter(gm, scenes[1]);

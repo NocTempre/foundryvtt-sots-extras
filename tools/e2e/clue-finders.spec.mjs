@@ -5,7 +5,8 @@
  * dropped journal entry, and lets the GM dismiss a name it could not link.
  */
 import { expect, penOn, test, toPageOf, toTab } from "./fixtures.mjs";
-import { cleanup, importBook, pdf } from "./lf.mjs";
+import { haveBook } from "./books.mjs";
+import { cleanup, pdf } from "./lf.mjs";
 
 const OLD = "sots-extras hand clue";
 const FACTION = "sots-extras dropped faction";
@@ -13,7 +14,7 @@ const FACTION = "sots-extras dropped faction";
 test("clue finders are picks: Allegiances are uuids, the sheet picks and takes drops", async ({ gm }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
   await cleanup(gm);
-  await importBook(gm);
+  await haveBook(gm);
 
   // every Allegiance an imported clue names is the imported entry's uuid
   const imported = await gm.evaluate(() => {

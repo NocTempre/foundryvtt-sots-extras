@@ -5,7 +5,7 @@
  * it on their screen but that the special is used. What it made is deleted after.
  */
 import fs from "node:fs";
-import { expect, penOn, test } from "./fixtures.mjs";
+import { expect, penOn, quiet, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const SHOTS = "aia-tmp/shots/special-uses";
@@ -143,7 +143,7 @@ test("a foe's specials do what their lists say", { tag: ["@core.160.6.2", "@core
     await expect.poll(async () => (await at("hero")).now.hitThreshold).toBe(-2);
     await act("Made-up swarm").click();
     await dialog.locator("button[data-action=ok]").click();
-    await gm.waitForTimeout(500);
+    await quiet();
     expect((await at("hero")).now.hitThreshold).toBe(-2);
 
     // to possess is a Maneuver with its best attack for it, filled in, where the table plays with Maneuvers
@@ -416,7 +416,7 @@ test("a foe lends an ally Armor for a while, and a place makes every loss of Mor
     // it holds through the round after this one
     const round = () => gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).nextRound(), got.combat);
     await round();
-    await gm.waitForTimeout(500);
+    await quiet();
     expect((await now("ally")).armor).toBe(6);
     await round();
     await expect.poll(async () => (await now("ally")).armor).toBeUndefined();

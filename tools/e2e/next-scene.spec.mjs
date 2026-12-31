@@ -48,9 +48,7 @@ test("the defeated are back as the next scene starts, and the dead are not", { t
     next = await gm.evaluate(async ([combat, from]) => {
       const g = /** @type {any} */ (game);
       await g.combats.get(combat).delete();
-      await new Promise((r) => {
-        setTimeout(r, 1000);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       const adventure = g.scenes.get(from).toObject().flags["sots-extras"].adventure;
       const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: "sots-extras next check two", tokenVision: false, flags: { "sots-extras": { adventure: { ...adventure, n: 2 } } } });
       await scene.activate();
@@ -66,9 +64,7 @@ test("the defeated are back as the next scene starts, and the dead are not", { t
   } finally {
     await gm.evaluate(async ([id, back]) => {
       await /** @type {any} */ (game).scenes.get(back)?.activate();
-      await new Promise((r) => {
-        setTimeout(r, 1500);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       await /** @type {any} */ (game).scenes.get(id)?.delete();
     }, [next, ids.scene]);
     await strikeFight(gm, player, ids);

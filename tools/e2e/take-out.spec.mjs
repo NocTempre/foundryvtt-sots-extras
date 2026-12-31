@@ -127,9 +127,7 @@ test("a book taken out takes all of its own and none of the GM's", async ({ gm, 
       const fights = g.combats.filter((/** @type {any} */ x) => x.scene?.name.startsWith(name));
       for (const c of fights) await c.delete();
       // a card deleted while a seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => fights.some((/** @type {any} */ c) => c.id === x.getFlag("sots-extras", "pass")?.combat))) await m.delete();
       for (const doc of [...g.scenes, ...g.journal, ...g.actors, ...g.items].filter((x) => x.name.startsWith(name))) await doc.delete();
       await g.settings.set("sots-extras", "board", was);

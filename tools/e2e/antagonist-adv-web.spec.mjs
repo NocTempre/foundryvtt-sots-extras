@@ -6,6 +6,7 @@
  * article stands here, only its keys; it leaves none of them in the world.
  */
 import { expect, test } from "./fixtures.mjs";
+import { have } from "./books.mjs";
 import { SITE, clearSite, importArticles } from "./site.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -30,7 +31,7 @@ test("the articles' adventures bring all that is played: answers, foes, endings 
     return { stage: g.settings.get("sots-extras", "stage"), core: g.packs.some((/** @type {any} */ p) => p.collection === "world.sots-core-foes") };
   });
   try {
-    await importArticles(gm);
+    await have(gm, SITE, () => importArticles(gm));
 
     steps.step("the main road to the last scene is a core clue, and no way leads to a scene that is not there", async () => {
       const scenes = await scenesOf(gm, 2);

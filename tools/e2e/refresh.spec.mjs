@@ -6,7 +6,7 @@
  * and pays its cost from the pool it names.
  */
 import fs from "node:fs";
-import { expect, test, toPageOf, toTab } from "./fixtures.mjs";
+import { expect, quiet, test, toPageOf, toTab } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 import { closeParty, poolsNow, setPools, tokensNow } from "./pools.mjs";
 import { undoLine } from "./undo-line.mjs";
@@ -261,9 +261,7 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
       if (sceneId) await g.scenes.get(sceneId)?.update({ active: true });
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === foe)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => [foe, hero, other].includes(x.name))) await a.delete();
       await g.settings.set("sots-extras", "rules", rules);
@@ -317,7 +315,7 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
     await expect(gm.locator("#chat .sots-special-card, #sidebar .sots-special-card").last()).toContainText("Glow: 2 from Reserve");
     // Reserve has 1 left: Glow cannot be paid, and nothing is taken
     await row(0).locator("[data-action=special]").click();
-    await gm.waitForTimeout(300);
+    await quiet();
     expect((await state()).pools).toEqual([9, 1]);
     // a free special only posts its card
     await row(1).locator("[data-action=special]").click();
@@ -380,9 +378,7 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
       const F = /** @type {any} */ (foundry);
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === foe)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === foe)) await a.delete();
       for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "Item" && x.getFlag("sots-extras", "abilities") === "special" && !x.getFlag("sots-extras", "book"))) await f.delete({ deleteSubfolders: true, deleteContents: true });

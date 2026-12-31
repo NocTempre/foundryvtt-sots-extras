@@ -34,11 +34,18 @@ export function look(literal) {
 
   /** The window whose title bar opened a menu, and what each line of it does by its words; null for any other menu. */
   const headerOf = (/** @type {Element} */ menu) => {
+    // a press of its own may change what its window would list now, while the menu is still on its way out
+    g.__sotsMenus ??= new WeakMap();
+    const had = g.__sotsMenus.get(menu.querySelector("li"));
+    if (had) return had;
     const lines = [...menu.querySelectorAll("li")].map((li) => li.textContent.trim());
     for (const app of [...instances.values()].reverse()) {
       if (!app.element?.matches?.(".sots-extras") || !app._headerControlButtons) continue;
       const does = new Map([...app._headerControlButtons()].map((c) => [String(g.game.i18n.localize(c.label)).trim(), String(c.action ?? "")]));
-      if (lines.length && lines.every((x) => does.has(x))) return { cls: classOf(app), does };
+      if (!lines.length || !lines.every((x) => does.has(x))) continue;
+      const own = { cls: classOf(app), does };
+      g.__sotsMenus.set(menu.querySelector("li"), own);
+      return own;
     }
     return null;
   };

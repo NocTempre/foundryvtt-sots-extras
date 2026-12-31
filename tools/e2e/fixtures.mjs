@@ -4,6 +4,7 @@
  * console is part of every pass.
  */
 import { test as base, expect } from "@playwright/test";
+import { quiet } from "./quiet.mjs";
 import { machine, openSeat } from "./seat.mjs";
 import { detachDone } from "./smoke/work.mjs";
 import { stepsOf } from "./steps.mjs";
@@ -30,21 +31,6 @@ export async function each(found) {
   await found.first().waitFor({ state: "attached" });
   return found.all();
 }
-
-/**
- * Foundry slides each new card in, and logs an error if the card is gone by
- * then. A card can still be on its way when the points it tells of have
- * changed, so none may have been sliding for a while.
- * @param {import("@playwright/test").Page} page
- */
-export const cardsIn = (page) => page.evaluate(async () => {
-  for (let still = 0; still < 6; still++) {
-    if (document.querySelector("#chat-notifications :is(.spacer, .message[hidden])")) still = -1;
-    await new Promise((r) => {
-      setTimeout(r, 50);
-    });
-  }
-});
 
 /**
  * Puts the table on the stage, the map or the board: a world may have been
@@ -149,7 +135,7 @@ const fixtures = {
     await use(seats.gm.page);
     await stand();
     await tableOn(seats.gm.page, stood);
-    for (const seat of Object.values(seats)) await cardsIn(seat.page);
+    await quiet();
     // the system reports a card whose actor is gone on every later load: a test leaves none behind
     await seats.gm.page.evaluate(async (had) => {
       const left = /** @type {any} */ (game).messages.filter((/** @type {any} */ m) => !had.includes(m.id)).map((/** @type {any} */ m) => m.id);
@@ -177,7 +163,7 @@ const fixtures = {
 };
 
 export const test = base.extend(fixtures);
-export { expect };
+export { expect, quiet };
 
 /**
  * A field of a roll's board, brought out from behind its link first where the board puts it away.
@@ -210,6 +196,8 @@ export async function penOn(window) {
 export async function stagePen(page, on = true) {
   const pen = page.locator("#sots-extras-dashboard [data-action=editStage]");
   await pen.waitFor();
+  // it goes off by itself as another scene is shown
+  await quiet();
   if (await pen.getAttribute("aria-pressed") !== String(on)) await pen.click();
   await expect(pen).toHaveAttribute("aria-pressed", String(on));
 }
@@ -278,8 +266,10 @@ export const toTab = (sheet, tab) => sheet.locator(`.sots-tabs [data-tab=${tab}]
  * @param {string} id what `detach` finds the sheet by
  */
 export async function detached(page, detach, id) {
+  const had = await page.evaluate(() => [...foundry.applications.detached.windows.keys()]);
   const [other] = await Promise.all([page.context().waitForEvent("page"), page.evaluate(detach, id)]);
-  await other.waitForLoadState();
+  // Foundry lists it only once it has loaded, and moves the sheet after that
+  await page.waitForFunction((was) => [...foundry.applications.detached.windows.keys()].some((key) => !was.includes(key)), had);
   expect(await page.evaluate(detachDone, 15_000)).toBe("");
   return other;
 }

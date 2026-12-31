@@ -26,9 +26,7 @@ const shot = async (/** @type {import("@playwright/test").Locator} */ where, /**
 const shut = (/** @type {Page} */ page) => page.evaluate(async () => {
   // Foundry breaks on a journal closed before its list of pages has settled
   if (document.querySelector(".journal-sheet, .journal-entry")) {
-    await new Promise((r) => {
-      setTimeout(r, 300);
-    });
+    await /** @type {any} */ (globalThis).__sotsQuiet();
   }
   for (const app of [...foundry.applications.instances.values()]) if (app.hasFrame) await app.close({ animate: false });
   /** @type {any} */ (ui).notifications.clear();

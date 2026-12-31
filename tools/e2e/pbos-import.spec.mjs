@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import { chaseSays } from "./chase-board.mjs";
 import { expect, test } from "./fixtures.mjs";
+import { haveBook } from "./books.mjs";
 import { barePictures, cleanup, cluesTelling, importBook, lostPictures, placesTwice, takeOut } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -89,7 +90,7 @@ test("Pillars Built on Sand brings five adventures with their maps, tables and r
   const was = await gm.evaluate(() => Object.fromEntries(["stage", "art", "themeArt", "rules"].map((k) => [k, /** @type {any} */ (globalThis).game.settings.get("sots-extras", k)])));
   const core = await gm.evaluate(() => /** @type {any} */ (globalThis).game.packs.has("world.sots-core-foes"));
   try {
-    await importBook(gm, BOOK);
+    await haveBook(gm, BOOK);
     const first = await held(gm);
     fs.writeFileSync(`${SHOTS}/held.json`, JSON.stringify({ ...first, ids: first.ids.length }, null, 2));
     const each = (/** @type {string} */ key) => first.adventures.map((/** @type {any} */ a) => a[key]);

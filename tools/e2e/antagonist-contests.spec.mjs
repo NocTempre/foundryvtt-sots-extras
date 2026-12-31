@@ -6,7 +6,7 @@
  * people and values; all it made is deleted.
  */
 import { begin, goes, kept, names, openBoard, pen, put, rowOf as line, rule, typed } from "./chase-board.mjs";
-import { cardsIn, expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -63,9 +63,7 @@ async function stage(gm, player, name, heroes, foes) {
       for (const c of g.combats.filter((/** @type {any} */ x) => x.scene?.id === got.scene)) await c.delete();
       if (got.was.scene) await g.scenes.get(got.was.scene)?.activate();
       else await g.scenes.active?.update({ active: false });
-      await new Promise((r) => {
-        setTimeout(r, 1000);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       await g.scenes.get(got.scene)?.delete();
       for (const id of Object.values(got.actors)) await g.actors.get(id)?.delete();
     }, made);
@@ -131,7 +129,7 @@ test("a used boost stays paid for, a hero's points are no foe's, and a side has 
     await expect(turn.locator(".sots-stack-n")).toHaveValue("3");
     await turn.locator(".sots-odds [data-action=roll]").click();
     await expect(line(chase, "Runner").locator(".sots-coin")).toHaveText(["2", "6"]);
-    await cardsIn(gm);
+    await quiet();
     // the board stands clear of the chat
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-chase").setPosition({ left: 20 }) && undefined);
     await gm.locator("#sidebar #chat .chat-message", { hasText: "to boost Athletics by 5" }).last().getByRole("button", { name: "Undo" }).click();
@@ -186,7 +184,7 @@ test("two tests of one turn count once, and one who is deleted on their turn hol
     }, tests);
     // the one that came too late gets its points back, and Bo paid once
     await expect.poll(() => poolOf(gm, actors.Ada)).toBe(4);
-    await cardsIn(gm);
+    await quiet();
     expect(await poolOf(gm, actors.Bo)).toBe(2);
     await expect(gm.locator("#sidebar .chat-message", { hasText: "Points spent on the chase: Bo (1)" })).toHaveCount(1);
     await expect(chase.locator(".sots-chase-who.is-up .sots-chase-name > b")).toHaveText("Runner");
@@ -216,7 +214,7 @@ test("one press too many sets up no second fight", { tag: "@antagonist.contests.
     await expect(chase).toHaveCount(0);
     const said = gm.locator("#sidebar .chat-message", { hasText: "Ada won the chase, so goes first." });
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).messages.contents.filter((/** @type {any} */ m) => String(m.content).includes("won the chase")).length)).toBeGreaterThan(0);
-    await cardsIn(gm);
+    await quiet();
     expect(await gm.evaluate((id) => /** @type {any} */ (game).combats.filter((/** @type {any} */ c) => c.scene?.id === id).map((/** @type {any} */ c) => c.combatants.size), scene)).toEqual([2]);
     await gm.evaluate(() => {
       /** @type {any} */ (globalThis).ui.sidebar.changeTab("chat", "primary");

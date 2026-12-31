@@ -9,9 +9,10 @@
  * aia-tmp/shots/session. What it made is deleted after.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { unreadable } from "./layout.mjs";
-import { begin, cleanup, drawer, goPart, importBook, moveTo, pdf, rail } from "./lf.mjs";
+import { haveBook } from "./books.mjs";
+import { begin, cleanup, drawer, goPart, moveTo, pdf, rail } from "./lf.mjs";
 import { giveFirst } from "./fight-stage.mjs";
 import { savedFight } from "./play.mjs";
 
@@ -34,7 +35,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
   }, playerId);
   await cleanup(gm);
   try {
-    await importBook(gm);
+    await haveBook(gm);
     await gm.setViewportSize({ width: 1366, height: 768 });
     await player.setViewportSize({ width: 1366, height: 768 });
     // the player takes a pregen
@@ -334,7 +335,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await expect(row).toHaveClass(/is-large/u);
     // a wide window gives the same layout room
     for (const page of [gm, player]) await page.setViewportSize({ width: 1920, height: 1080 });
-    await gm.waitForTimeout(400);
+    await quiet();
     expect(await unreadable(gm, fight), "what the GM cannot read at 1920").toEqual([]);
     const bottom = async (/** @type {string} */ q) => {
       const b = await gm.locator(q).boundingBox();

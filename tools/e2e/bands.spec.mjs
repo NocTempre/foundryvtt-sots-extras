@@ -167,9 +167,7 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
       const g = /** @type {any} */ (game);
       for (const c of g.combats.filter((/** @type {any} */ x) => x.name === fight)) await c.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === name)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
       await g.settings.set("sots-extras", "rules", rules);

@@ -75,9 +75,7 @@ test("a player plays their own hero and only looks at a foe", async ({ gm, playe
     await gm.evaluate(async ([hero, foe]) => {
       const g = /** @type {any} */ (game);
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero || x.name === foe)) await a.delete();
     }, /** @type {const} */ ([HERO, FOE]));

@@ -8,10 +8,10 @@
 import { WithItemPen } from "../pen.mjs";
 import { ABILITIES, ability } from "./abilities.mjs";
 import { groupColor, groupOf } from "./ability-groups.mjs";
+import { ClosesWithWindow, isWindowGone } from "./detached.mjs";
 import { addLink, dropLink } from "./homes.mjs";
 import { linkName, ORIGIN, ORIGIN_KINDS, PIECES } from "./origin.mjs";
 import { checksOf, draftOf, fits, holds, offersOf, startedFrom, systemOf, toggled } from "./origin-math.mjs";
-import { isWindowGone } from "./leaving.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { RedrawsParts } from "./parts.mjs";
 import { CIRCLES } from "./layout.mjs";
@@ -87,7 +87,7 @@ function saysOf(/** @type {Offer} */ { is, text, abilities }) {
 }
 
 /** The designer's window. */
-export class OriginSheet extends WithItemPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)))) {
+export class OriginSheet extends ClosesWithWindow(WithItemPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2))))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-design"],
     position: opensAt("broad", "tall"),

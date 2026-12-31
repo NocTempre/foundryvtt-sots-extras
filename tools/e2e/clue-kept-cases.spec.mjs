@@ -5,7 +5,7 @@
  * two heroes, threads, an open sheet, a hero who changes hands, no GM, and long
  * names on the smallest screen. Everything is deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
 
 const NAME = "sots-extras kept cases";
@@ -189,11 +189,7 @@ test("a kept clue stays its finders' whatever is turned, and is shown once", { t
     const tall = await wallNow();
     for (const seat of [gm, player]) await seat.setViewportSize({ width: 1366, height: 768 });
     await expect.poll(wallNow, "the board got smaller").toBeLessThan(tall - 100);
-    await expect.poll(async () => {
-      const was = await wallNow();
-      await player.waitForTimeout(500);
-      return await wallNow() - was;
-    }, "the board stands still").toBe(0);
+    await quiet();
     const under = await button.evaluate((el) => Math.max(0, Math.ceil(el.getBoundingClientRect().bottom - /** @type {HTMLElement} */ (el.closest(".sots-board-wall")).getBoundingClientRect().bottom)));
     expect.soft(under, "how much of the button is under the board's edge").toBe(0);
     const fits = await button.evaluate((el) => {

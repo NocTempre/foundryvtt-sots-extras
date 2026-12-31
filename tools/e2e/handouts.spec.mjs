@@ -6,6 +6,7 @@
  * page's sheet picks it.
  */
 import { expect, test } from "./fixtures.mjs";
+import { haveBook } from "./books.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
 
 const PICTURE = "sots-extras hand-made picture";
@@ -13,7 +14,7 @@ const PICTURE = "sots-extras hand-made picture";
 test("a scene's pictures follow its page by flag; the GM picks it on the image page's sheet", async ({ gm }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
   await cleanup(gm);
-  await importBook(gm);
+  await haveBook(gm);
 
   const journal = () => gm.evaluate(() => {
     const j = /** @type {any} */ (game).journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure") === "lf");

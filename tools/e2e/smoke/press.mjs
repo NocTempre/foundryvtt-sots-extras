@@ -12,8 +12,9 @@
  */
 
 import { aim, hoverless, loadDice, look, turnTo } from "./in-page.mjs";
+import { closeApart } from "./keep-in.mjs";
 import { partKnown, settingsIn } from "./known.mjs";
-import { detachDone, watchWork, workDone } from "./work.mjs";
+import { detachDone, makeSwift, watchWork, workDone } from "./work.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{page: Page, problems: string[], name: string}} Seat */
@@ -109,6 +110,7 @@ const saysOf = (/** @type {Button} */ b, /** @type {string} */ how) => `${b.surf
 /** Puts into a page what a press needs there, once in each. */
 const ready = async (/** @type {Page} */ page, /** @type {string[]} */ literal) => {
   await page.evaluate(watchWork);
+  await page.evaluate(makeSwift);
   // sent with each press, it would be read anew each time
   await page.evaluate(`globalThis.__sotsIn ??= { look: ${look.toString()}, literal: ${JSON.stringify(literal)}, shown: null }`);
 };
@@ -361,7 +363,13 @@ export async function pressAll({ seat, seats, open, mark, literal, mine, pressed
     await shut(page);
     stay.clear();
     // what was detached closes with its sheet; what did not is left over, and would go on in the next world
-    for (const other of page.context().pages()) if (other !== page && !seats.some((s) => s.page === other)) await other.close();
+    const apart = page.context().pages().filter((other) => other !== page && !seats.some((s) => s.page === other));
+    if (apart.length) {
+      await closeApart(page, apart);
+      // a sheet with changes comes back into the game, and asks
+      await settle(page);
+      await shut(page);
+    }
     [way, trail] = [[], []];
     if (!await open(from?.at)) {
       if (from) marks.delete(from);

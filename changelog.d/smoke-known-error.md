@@ -1,1 +1,0 @@
-- The smoke lists one error of Foundry's own as known, the player's highlight button in its text editor, and shows it in every report.

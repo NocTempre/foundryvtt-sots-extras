@@ -205,9 +205,7 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
     const next = await gm.evaluate(async ([combat, from]) => {
       const g = /** @type {any} */ (game);
       await g.combats.get(combat).delete();
-      await new Promise((r) => {
-        setTimeout(r, 1000);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       const adventure = g.scenes.get(from).toObject().flags["sots-extras"].adventure;
       const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: "sots-extras points check next", tokenVision: false, flags: { "sots-extras": { adventure: { ...adventure, n: 2 } } } });
       await scene.activate();
@@ -217,9 +215,7 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
     await expect.poll(() => pool("Morale", "pal")).toBe(-10);
     await gm.evaluate(async ([id, back]) => {
       await /** @type {any} */ (game).scenes.get(back)?.activate();
-      /* what lasted the scene is taken off its foes first */ await new Promise((r) => {
-        setTimeout(r, 1500);
-      });
+      /* what lasted the scene is taken off its foes first */ await /** @type {any} */ (globalThis).__sotsQuiet();
       await /** @type {any} */ (game).scenes.get(id).delete();
     }, [next, ids.scene]);
   } finally {

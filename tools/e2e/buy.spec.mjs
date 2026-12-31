@@ -176,9 +176,7 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
     await leave();
     await gm.evaluate(async ([rules, all]) => {
       const g = /** @type {any} */ (game);
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => all.includes(x.speaker?.actor))) await m.delete();
       for (const id of all) await g.actors.get(id)?.delete();
       await g.settings.set("sots-extras", "rules", rules);

@@ -5,7 +5,7 @@
  * roll stays as it fell, and nothing comes back twice. All it made is deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 import { undoLine } from "./undo-line.mjs";
 
@@ -112,13 +112,13 @@ test("a roll's points go back where they came from, once", async ({ gm, player }
     await struck.locator("[data-sots-apply]").first().click();
     await expect(struck).toContainText("Take its damage back to undo the points.");
     await gm.evaluate((id) => /** @type {any} */ (game).messages.get(id).delete(), await struck.getAttribute("data-message-id"));
-    await gm.waitForTimeout(1500);
+    await quiet();
     expect(await pool("Warfare")).toBe(5);
     await refill();
     await strike();
     await gm.evaluate(() => /** @type {any} */ (foundry).documents.ChatMessage.deleteDocuments([], { deleteAll: true }));
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).messages.size)).toBe(0);
-    await gm.waitForTimeout(1500);
+    await quiet();
     expect(await pool("Warfare")).toBe(5);
     await refill();
 

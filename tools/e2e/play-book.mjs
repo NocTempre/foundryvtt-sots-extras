@@ -96,9 +96,7 @@ async function putBack(gm, player, was, user) {
     const g = /** @type {any} */ (game);
     if (before.scene) await g.scenes.get(before.scene)?.activate();
     // a card deleted while another seat still slides it in breaks core's notification
-    await new Promise((r) => {
-      setTimeout(r, 600);
-    });
+    await /** @type {any} */ (globalThis).__sotsQuiet();
     for (const m of g.messages.filter((/** @type {any} */ x) => !before.messages.includes(x.id))) await m.delete();
     for (const [k, v] of Object.entries(before.kept)) await g.settings.set("sots-extras", k, v);
   }, was);

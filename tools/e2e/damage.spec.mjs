@@ -302,9 +302,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
       // a target's arrows still animating when its scene goes away break core's ticker
       for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
-      await new Promise((r) => {
-        setTimeout(r, 500);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       // core refuses a scene switch while the current one still loads
       for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) {
         await new Promise((r) => {
@@ -315,9 +313,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => [hero, foeName, far].includes(x.name))) await a.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero || x.speaker?.alias === foeName)) await m.delete();
       await g.settings.set("sots-extras", "rules", rules);
     }, /** @type {const} */ ([HERO, FOE, SCENE, was, FAR, rulesWas]));

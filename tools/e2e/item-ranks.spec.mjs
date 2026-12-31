@@ -39,7 +39,8 @@ async function begin(gm, player, items) {
     line,
     roll: player.locator(".sots-roll-dialog"),
     pool: (/** @type {string} */ name) => gm.evaluate(([i, n]) => /** @type {any} */ (game).actors.get(i).items.getName(n).system.pool, /** @type {const} */ ([id, name])),
-    flag: (/** @type {string} */ name, /** @type {string} */ key) => gm.evaluate(([i, n, k]) => /** @type {any} */ (game).actors.get(i).items.getName(n).getFlag("sots-extras", k), /** @type {const} */ ([id, name, key])),
+    // an Undo puts back a thing never used as it was: with no count at all
+    flag: (/** @type {string} */ name, /** @type {string} */ key) => gm.evaluate(([i, n, k]) => /** @type {any} */ (game).actors.get(i).items.getName(n).getFlag("sots-extras", k) ?? (k === "used" ? 0 : undefined), /** @type {const} */ ([id, name, key])),
     open: () => player.evaluate((i) => /** @type {any} */ (game).actors.get(i).sheet.render({ force: true, position: { left: 60, top: 10, width: 900, height: 740 } }), id),
     tab: (/** @type {string} */ name) => sheet.locator(`[data-action=tab][data-tab=${name}]`).first().click(),
     /** What the clues are checked against, on the GM's side. */

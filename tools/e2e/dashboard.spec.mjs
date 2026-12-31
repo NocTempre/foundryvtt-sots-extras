@@ -7,6 +7,7 @@
  */
 import fs from "node:fs";
 import { each, expect, test, toPageOf } from "./fixtures.mjs";
+import { haveBook } from "./books.mjs";
 import { begin, cleanup, drawer, goPart, importBook, moveTo, navTo, pdf, register } from "./lf.mjs";
 
 const PARTY = "sots-extras dashboard party";
@@ -18,7 +19,7 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
   const kept = await gm.evaluate(() => ({ dashboard: /** @type {any} */ (game).settings.get("sots-extras", "dashboard"), art: /** @type {any} */ (game).settings.get("sots-extras", "art"), theme: /** @type {any} */ (game).settings.get("sots-extras", "themeArt"), rules: /** @type {any} */ (game).settings.get("sots-extras", "rules"), party: /** @type {any} */ (game).settings.get("sots-extras", "party") }));
   await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "dashboard", {}));
   try {
-    await importBook(gm);
+    await haveBook(gm);
     // whom a book brings sits at no table until the GM picks them
     await gm.evaluate(async (name) => {
       const g = /** @type {any} */ (game);

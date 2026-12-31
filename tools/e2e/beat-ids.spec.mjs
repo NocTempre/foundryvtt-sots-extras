@@ -5,12 +5,13 @@
  * picks the clue it follows, retitling a beat on the stage keeps its clues, and removing one hands its clues to the beat before it.
  */
 import { expect, penOn, test, toPageOf } from "./fixtures.mjs";
-import { cleanup, goPart, importBook, pdf } from "./lf.mjs";
+import { haveBook } from "./books.mjs";
+import { cleanup, goPart, pdf } from "./lf.mjs";
 
 test("beats have ids: clues move by id, survive a retitle, and a removed beat's clues are kept", async ({ gm }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
   await cleanup(gm);
-  await importBook(gm);
+  await haveBook(gm);
 
   // a beat with a clue in it, and a beat after it
   const picked = await gm.evaluate(() => {

@@ -11,7 +11,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "../fixtures.mjs";
+import { expect, quiet, test } from "../fixtures.mjs";
 import { stageFight } from "../fight-stage.mjs";
 import { makeAdventure } from "../made.mjs";
 import { makeSheet } from "../made-sheet.mjs";
@@ -106,9 +106,7 @@ async function wipe(/** @type {Seats} */ seats) {
     const g = /** @type {any} */ (game);
     for (const c of g.combats.contents) await c.delete();
     // each seat draws its tokens again without their turn marks: core breaks if the scene goes first
-    await new Promise((r) => {
-      setTimeout(r, 1000);
-    });
+    await /** @type {any} */ (globalThis).__sotsQuiet();
     await g.scenes.active?.update({ active: false });
   });
   for (const { page } of [gm, player]) {
@@ -233,9 +231,7 @@ async function stage(seats, { fight = false, pursuit, option, bare = false, blan
     await gm.evaluate(async (id) => {
       const g = /** @type {any} */ (game);
       for (const c of g.combats.contents) await c.delete();
-      await new Promise((r) => {
-        setTimeout(r, 1000);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       // the fight's own scene is one of an adventure too
       if (!id) await g.scenes.documentClass.deleteDocuments([], { deleteAll: true });
       await g.scenes.get(id)?.activate();
@@ -247,7 +243,7 @@ async function stage(seats, { fight = false, pursuit, option, bare = false, blan
   if (pursuit) await startPursuit(gm, pursuit);
   if (blank) await keepBlank(gm);
   if (option) await gm.evaluate((key) => /** @type {any} */ (game).settings.set("sots-extras", key, true), option);
-  await gm.waitForTimeout(500);
+  await quiet();
   return { ids: { hero: actors.hero, foe: actors.foe, at }, back: await keepWorld(gm, player) };
 }
 

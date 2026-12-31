@@ -81,9 +81,7 @@ test("a running fight shows who is up across the top of every seat", async ({ gm
       const g = /** @type {any} */ (game);
       await g.combats.get(combat)?.delete();
       // each seat draws its tokens again without their turn marks: core breaks if the scene goes first
-      await new Promise((r) => {
-        setTimeout(r, 1000);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       if (was) await g.scenes.get(was)?.activate();
       await g.scenes.get(scene)?.delete();
       for (const id of actors) await g.actors.get(id)?.delete();

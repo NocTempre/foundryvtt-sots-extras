@@ -7,7 +7,7 @@
  * All it made is deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const bands = (/** @type {string} */ a) => [{}, { name: `${a} one`, edge: 2, penalty: 1 }, { name: `${a} two`, edge: 5, penalty: 2 }, { name: `${a} three`, edge: 8 }];
@@ -154,7 +154,7 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", {
     // and the four who came share a turn
     await expect.poll(() => gm.evaluate((c) => [.../** @type {any} */ (game).combats.get(c).groups].map((/** @type {any} */ g) => g.members.size), ids.combat)).toEqual([4]);
     await expect(player.locator("#sots-extras-carousel .sots-carousel-turn")).toHaveCount(8);
-    await gm.waitForTimeout(800);
+    await quiet();
     await gm.screenshot({ path: "aia-tmp/shots/injury/wave.png" });
     // each falls on its own
     await gm.evaluate(([c, t]) => {

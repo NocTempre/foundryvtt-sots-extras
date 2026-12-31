@@ -5,7 +5,7 @@
  * the book, and it leaves none.
  */
 import { test } from "./fixtures.mjs";
-import { importBook } from "./lf.mjs";
+import { haveBook } from "./books.mjs";
 import { playEach } from "./play-book.mjs";
 
 const file = process.env.SOTS_PDF_BTL;
@@ -15,7 +15,7 @@ const party = (/** @type {number} */ n) => Array.from({ length: HEROES }, (_, i)
 
 test.skip(!file, "SOTS_PDF_BTL names the user's own Brought to Light PDF");
 
-playEach(test, { id: "btl", name: "Brought to Light", bring: (gm) => importBook(gm, { id: "btl", label: "Brought to Light", file }) }, [
+playEach(test, { id: "btl", name: "Brought to Light", bring: (gm) => haveBook(gm, { id: "btl", label: "Brought to Light", file }) }, [
   { adventure: "btl.adventure1", scenes: 7, heroes: party(1) },
   { adventure: "btl.adventure2", scenes: 5, heroes: party(2) },
   { adventure: "btl.adventure3", scenes: 11, heroes: party(3) },

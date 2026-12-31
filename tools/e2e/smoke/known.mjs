@@ -8,6 +8,7 @@
  * In a test that detached a window: that a font did not load. Foundry has four
  * families twice, in its stylesheet and in its list of fonts, and asks whether
  * one is ready while the stylesheet's copy is not. The letters show either way.
+ * (Owner, 2026-12-31.)
  */
 
 /** The button it comes from, by its action, and the setting it writes. */

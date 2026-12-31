@@ -45,9 +45,7 @@ const inFight = party.extend(/** @type {import("@playwright/test").Fixtures<{fig
       await gm.evaluate(async (id) => {
         await /** @type {any} */ (game).combats.get(id)?.delete();
         // each seat draws its tokens again without their turn marks before the scene goes
-        await new Promise((r) => {
-          setTimeout(r, 1000);
-        });
+        await /** @type {any} */ (globalThis).__sotsQuiet();
       }, fight.combat);
     }
   },

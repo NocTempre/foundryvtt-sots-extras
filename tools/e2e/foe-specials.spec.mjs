@@ -6,7 +6,7 @@
  * shown what is in effect on a foe while the GM keeps it back. What it made is deleted after.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, quiet, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const SHOTS = "aia-tmp/shots/foe-specials";
@@ -91,7 +91,7 @@ test("what is in effect on a foe counts where the book says", { tag: ["@core.160
     };
     await type("health", 0);
     await expect.poll(async () => (await foe()).health).toBe(0);
-    await gm.waitForTimeout(800);
+    await quiet();
     expect((await foe()).out).toBe(false);
     await gm.screenshot({ path: `${SHOTS}/gm-linger.png` });
     // a player is told none of it, as the GM's setting starts out

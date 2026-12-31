@@ -4,7 +4,7 @@
  * stepped through and what they ask is answered, its clues found, its rooms
  * walked and its foes fought.
  */
-import { closeReferences, expect, openReference, toPageOf } from "./fixtures.mjs";
+import { closeReferences, expect, openReference, quiet, toPageOf } from "./fixtures.mjs";
 import { giveFirst } from "./fight-stage.mjs";
 import { drawer, goPart, moveTo, navTo, rail } from "./lf.mjs";
 import { closeParty, tokensNow } from "./pools.mjs";
@@ -410,7 +410,7 @@ export async function fight(gm, player, heroName, n, { shots, bands }) {
   // the first turn is given in one place: the screen's own steps, or the chat's card where no book has named the ranges
   const opening = gm.locator("#sots-extras-carousel .sots-opening");
   await expect.poll(async () => (await offers.count()) - had + (await opening.count())).toBeGreaterThan(0);
-  await gm.waitForTimeout(500);
+  await quiet();
   expect(await offers.count()).toBe(had + ((await gm.locator("#sots-extras-carousel .sots-opening").count()) ? 0 : 1));
 
   // the GM gives the hero the first turn, and the player aims and attacks from the hero's card

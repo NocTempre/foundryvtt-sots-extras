@@ -8,8 +8,9 @@
  * back into Warfare. What it made is deleted and the world put back after.
  */
 import fs from "node:fs";
-import { expect, test, toTab } from "./fixtures.mjs";
-import { begin, cleanup, goPart, importBook, moveTo, pdf } from "./lf.mjs";
+import { expect, quiet, test, toTab } from "./fixtures.mjs";
+import { haveBook } from "./books.mjs";
+import { begin, cleanup, goPart, moveTo, pdf } from "./lf.mjs";
 import { savedFight } from "./play.mjs";
 import { poolsBack, poolsNow, setPools, tokensNow } from "./pools.mjs";
 
@@ -34,7 +35,7 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
       await g.settings.set("sots-extras", "dashboard", {});
     });
     await setPools(gm, [{ id: "party", value: 0 }]);
-    await importBook(gm);
+    await haveBook(gm);
 
     // the player takes a pregen; the GM opens the dashboard on the title scene, and goes on to Scene 1
     const hero = await gm.evaluate(async (id) => {
@@ -156,10 +157,10 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
       return { id: j.id, chapter: /** @type {any} */ (game).modules.get("sots-extras").api.scenesOf(j).find((/** @type {any} */ x) => x.n === 1).page };
     }, foe.id);
     const sheetOf = gm.locator(".journal-entry, .journal-sheet").last();
-    await gm.waitForTimeout(800);
+    await quiet();
     await sheetOf.screenshot({ path: `${SHOTS}/scene-map.png` });
     await gm.evaluate(({ id, chapter }) => /** @type {any} */ (game).journal.get(id).sheet.goToPage(chapter), journal);
-    await gm.waitForTimeout(800);
+    await quiet();
     await sheetOf.screenshot({ path: `${SHOTS}/journal.png` });
     await gm.evaluate((id) => /** @type {any} */ (game).journal.get(id).sheet.close(), journal.id);
   } finally {
@@ -175,9 +176,7 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       for (const c of g.combats.filter((/** @type {any} */ x) => !before.combats.includes(x.id))) await c.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => {
-        setTimeout(r, 600);
-      });
+      await /** @type {any} */ (globalThis).__sotsQuiet();
       const lf = new Set(g.actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf").map((/** @type {any} */ a) => a.name));
       for (const m of g.messages.filter((/** @type {any} */ x) => lf.has(x.speaker?.alias))) await m.delete();
       const set = (/** @type {string} */ k, /** @type {unknown} */ v) => g.settings.set("sots-extras", k, v);

@@ -13,6 +13,8 @@
  * A run that cannot judge the surface (no world running, no such user) stops
  * with a message that opens `BLOCKED: `, which tells it from a failure.
  */
+import { quiet, seated } from "./quiet.mjs";
+import { watchWork } from "./smoke/work.mjs";
 import { madeEffects } from "./made-effects.mjs";
 import { isFontLine } from "./smoke/known.mjs";
 import { wholeRules } from "./whole-rules.mjs";
@@ -116,6 +118,10 @@ export async function openSeat(browser, { name, user }) {
       if (g.__sotsWindows?.count !== count) g.__sotsWindows = { count, at: performance.now() };
       return performance.now() - g.__sotsWindows.at > ms;
     }, SETTLE_MS, { polling: 250, timeout: 30_000 });
+    await context.exposeBinding("__sotsQuiet", quiet);
+    await page.evaluate(watchWork);
+    seated.add(page);
+    page.once("close", () => seated.delete(page));
     return { name, page, problems, fonts, begin, close };
   } catch (error) {
     await close();

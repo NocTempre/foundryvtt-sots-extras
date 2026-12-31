@@ -6,7 +6,7 @@ export const OUT = "aia-tmp/smoke";
 
 /** Runs once, before the first test. */
 export default function start() {
-  const isWhole = !process.env.SMOKE_BUTTONS && !process.argv.some((a) => /^(?:-g|--grep(?:=.*)?)$/u.test(a));
+  const isWhole = !process.env.SMOKE_BUTTONS && !process.env.SOTS_STEPS && !process.argv.some((a) => /^(?:-g|--grep(?:=.*)?)$/u.test(a));
   if (isWhole) {
     fs.rmSync(OUT, { recursive: true, force: true });
     process.env.SMOKE_WHOLE = "1";

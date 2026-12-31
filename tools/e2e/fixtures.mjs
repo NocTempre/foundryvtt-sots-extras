@@ -5,9 +5,10 @@
  */
 import { test as base, expect } from "@playwright/test";
 import { machine, openSeat } from "./seat.mjs";
+import { stepsOf } from "./steps.mjs";
 
 /** @typedef {Awaited<ReturnType<typeof openSeat>>} Seat */
-/** @typedef {{gm: import("@playwright/test").Page, player: import("@playwright/test").Page}} TestSeats */
+/** @typedef {{gm: import("@playwright/test").Page, player: import("@playwright/test").Page, steps: import("./steps.mjs").Steps}} TestSeats */
 /** @typedef {{seats: {gm: Seat, player: Seat}}} WorkerSeats */
 
 /**
@@ -153,6 +154,12 @@ const fixtures = {
     await use(seats.player.page);
     await drawn(seats);
     expect(seats.player.problems.slice(from), "what the player seat logged").toEqual([]);
+  },
+  // the steps of a long test: listed with `steps.step`, then played with `await steps.play()`
+  steps: async ({ seats }, use, info) => {
+    const steps = stepsOf(seats);
+    await use(steps);
+    if (!info.errors.length && info.status !== "skipped") expect(steps.isForgotten(), "steps listed and never played").toBe(false);
   },
 };
 

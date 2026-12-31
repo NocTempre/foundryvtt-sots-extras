@@ -119,7 +119,7 @@ test("a kind of montage typed by hand is what an import writes, and its parts ar
   }
 });
 
-test("a scene and a beat pick a kind, the same player solves, and Custom starts from the kind before", { tag: ["@core.215.6"] }, async ({ gm }) => {
+test("a scene and a beat pick a kind, the same player solves, and Custom starts from the kind before", { tag: ["@core.215.6"] }, async ({ gm, steps }) => {
   const shot = (/** @type {string} */ name) => gm.screenshot({ path: `aia-tmp/shots/montage-${name}.png` });
   fs.mkdirSync("aia-tmp/shots", { recursive: true });
   await onRoad(gm, async ({ scene, montage, pick }) => {
@@ -128,7 +128,7 @@ test("a scene and a beat pick a kind, the same player solves, and Custom starts 
     await expect(montage).toHaveCount(0);
     await shot("off");
 
-    await test.step("each player's own challenge: the same player solves it, and the next round is the next player's", async () => {
+    steps.step("each player's own challenge: the same player solves it, and the next round is the next player's", async () => {
       await pick.selectOption({ label: "Made-up pair" });
       await montage.locator("[data-action=montageAdd]").click();
       await montage.locator("[data-action=montageAdd]").click();
@@ -145,7 +145,7 @@ test("a scene and a beat pick a kind, the same player solves, and Custom starts 
       await shot("pair");
     });
 
-    await test.step("Custom has the kind's parts to begin with; a round told keeps its own", async () => {
+    steps.step("Custom has the kind's parts to begin with; a round told keeps its own", async () => {
       await pick.selectOption({ label: "Custom" });
       const parts = montage.locator(".sots-montage-parts > li");
       await expect(parts).toHaveCount(2);
@@ -164,9 +164,9 @@ test("a scene and a beat pick a kind, the same player solves, and Custom starts 
       await expect(montage.locator("fieldset").first().locator(".sots-montage-turn b")).toHaveText(["Bother", "Answer"]);
       // nothing of it runs out of the drawer
       expect(await montage.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-    });
+    }, { needs: ["each player's own challenge: the same player solves it, and the next round is the next player's"] });
 
-    await test.step("a kind no longer in the table says so, and leads to the importer", async () => {
+    steps.step("a kind no longer in the table says so, and leads to the importer", async () => {
       await pick.selectOption({ label: "Made-up round" });
       await withKinds(gm, []);
       // the open drawer follows the rules
@@ -184,6 +184,7 @@ test("a scene and a beat pick a kind, the same player solves, and Custom starts 
       await montage.locator("[data-action=montageAdd]").click();
       await expect(montage.locator("fieldset .sots-montage-turn b").last()).toHaveText("Made by hand");
     });
+    await steps.play();
   });
 });
 

@@ -76,7 +76,7 @@ const seen = (/** @type {Page} */ gm, /** @type {Ids} */ ids) => gm.evaluate(([x
   };
 }, /** @type {const} */ ([ids, BOOK]));
 
-test("a book taken out takes all of its own and none of the GM's", async ({ gm }) => {
+test("a book taken out takes all of its own and none of the GM's", async ({ gm, steps }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const [board, dashboard] = await Promise.all([setting(gm, "board"), setting(gm, "dashboard")]);
   try {
@@ -89,7 +89,7 @@ test("a book taken out takes all of its own and none of the GM's", async ({ gm }
     const list = gm.locator(".sots-take-out");
     const line = (/** @type {string} */ key) => list.locator(`[data-line=${key}]`);
 
-    await test.step("thought better of, nothing goes", async () => {
+    steps.step("thought better of, nothing goes", async () => {
       const asked = call(gm, "importer/take-out.mjs", "takeOut", BOOK, NAME);
       await expect(line("clues").locator("summary > span")).toHaveText("1");
       await expect(line("copies").locator("summary > span")).toHaveText("1");
@@ -113,12 +113,13 @@ test("a book taken out takes all of its own and none of the GM's", async ({ gm }
       expect(await seen(gm, ids)).toEqual(before);
     });
 
-    await test.step("pressed, all of it goes", async () => {
+    steps.step("pressed, all of it goes", async () => {
       const asked = call(gm, "importer/take-out.mjs", "takeOut", BOOK, NAME);
       await list.locator("button[data-action=ok]").click();
       expect(await asked).toBe(true);
       expect(await seen(gm, ids)).toEqual({ book: [false, false, false, false], own: [true, true, true, true, true, true], tokens: [true], fighters: [true], held: ["own clue"], gear: 1, up: true, special: [false, ["import"]], played: [false, false] });
     });
+    await steps.play();
   } finally {
     await gm.evaluate(async ([name, was, progress]) => {
       const g = /** @type {any} */ (game);

@@ -128,7 +128,7 @@ test("a player finds no plot map and no picture kept for the GM, and picks from 
   }
 });
 
-test("the list of pictures works by keyboard, and a second import leaves what the GM changed, showed or left out", { tag: ["@antagonist.book-art.10", "@antagonist.book-art.18"] }, async ({ gm, player }) => {
+test("the list of pictures works by keyboard, and a second import leaves what the GM changed, showed or left out", { tag: ["@antagonist.book-art.10", "@antagonist.book-art.18"] }, async ({ gm, player, steps }) => {
   const size = gm.viewportSize();
   const on = await wearing(gm, SHOWN);
   for (const [what, uuid] of Object.entries(on)) expect(uuid, what).not.toBe("");
@@ -146,14 +146,18 @@ test("the list of pictures works by keyboard, and a second import leaves what th
     await expect.poll(() => sees(shown)).toBe(true);
     expect(await sees(kept)).toBe(false);
     await gm.setViewportSize(SMALL);
-    const app = await openImporter(gm);
-    await addPdf(app, CORE);
-    await lookAt(app, CORE.id);
-    const every = app.locator(".sots-importer-all .sots-importer-check");
-    if ((await every.getAttribute("aria-pressed")) !== "true") await every.click();
-    // the list is drawn again with the click
-    await expect(every).toHaveAttribute("aria-pressed", "true");
-    await test.step("the last picture is reached and unticked by keyboard, with the import button on screen", async () => {
+    const app = gm.locator("#sots-extras-importer");
+    const listed = async () => {
+      await openImporter(gm);
+      await addPdf(app, CORE);
+      await lookAt(app, CORE.id);
+      const every = app.locator(".sots-importer-all .sots-importer-check");
+      if ((await every.getAttribute("aria-pressed")) !== "true") await every.click();
+      // the list is drawn again with the click
+      await expect(every).toHaveAttribute("aria-pressed", "true");
+    };
+    await listed();
+    steps.step("the last picture is reached and unticked by keyboard, with the import button on screen", async () => {
       const last = app.locator(".sots-importer-item[data-key^=art] .sots-importer-check").last();
       await last.focus();
       await expect(last).toBeInViewport();
@@ -165,21 +169,25 @@ test("the list of pictures works by keyboard, and a second import leaves what th
       await gm.screenshot({ path: `${SHOTS}/list.png` });
       await gm.keyboard.press("Space");
       await expect(last).toHaveAttribute("aria-pressed", "true");
-    });
-    // each picture's row says which one it is
-    const said = (await app.locator(".sots-importer-item[data-key^=art]").allTextContents()).map((x) => x.replace(/\s+/gu, " ").trim());
-    expect(said.filter((x, i) => said.indexOf(x) !== i), "no two rows read alike").toEqual([]);
-    await app.locator(`.sots-importer-item[data-key=${SHOWN.unticked}] .sots-importer-check`).click();
-    await importTicked(app);
-    // a picture the GM keeps shows as one, beside the book's
-    await expect(app.locator(`.sots-importer-own img[src$="${OWN}"]`).first()).toBeVisible();
-    await gm.screenshot({ path: `${SHOTS}/report.png` });
-    await shutImporter(gm);
+    }, { arrive: listed });
+    steps.step("each picture's row says which one it is", async () => {
+      const said = (await app.locator(".sots-importer-item[data-key^=art]").allTextContents()).map((x) => x.replace(/\s+/gu, " ").trim());
+      expect(said.filter((x, i) => said.indexOf(x) !== i), "no two rows read alike").toEqual([]);
+    }, { arrive: listed });
+    steps.step("a second import leaves what the GM changed, showed or left out", async () => {
+      await app.locator(`.sots-importer-item[data-key=${SHOWN.unticked}] .sots-importer-check`).click();
+      await importTicked(app);
+      // a picture the GM keeps shows as one, beside the book's
+      await expect(app.locator(`.sots-importer-own img[src$="${OWN}"]`).first()).toBeVisible();
+      await gm.screenshot({ path: `${SHOTS}/report.png` });
+      await shutImporter(gm);
 
-    expect(await read(gm, values), "what the GM changed").toEqual(changes.map(([, , value]) => value));
-    expect(await read(gm, [[on.unticked, "img"]]), "the picture left out stays as it was").toEqual(pictures);
-    expect(await sees(shown)).toBe(true);
-    expect(await sees(kept)).toBe(false);
+      expect(await read(gm, values), "what the GM changed").toEqual(changes.map(([, , value]) => value));
+      expect(await read(gm, [[on.unticked, "img"]]), "the picture left out stays as it was").toEqual(pictures);
+      expect(await sees(shown)).toBe(true);
+      expect(await sees(kept)).toBe(false);
+    }, { arrive: listed });
+    await steps.play();
   } finally {
     await write(gm, values.map(([uuid, at], i) => [uuid, at, was[i]]));
     await shutImporter(gm);

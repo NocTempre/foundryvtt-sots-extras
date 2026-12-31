@@ -332,6 +332,21 @@ export async function pressAll({ seat, seats, open, mark, literal, mine, pressed
     return findNow(key, (await see(true)).buttons);
   };
 
+  /**
+   * Finds the button of a step. A board that picks what it is for opens on another choice, with other fields, once
+   * the world moved on: its list is the same one, and what was picked of it leads on to the board that was meant.
+   * @param {Step} step
+   * @param {Button[]|null} [shown]
+   */
+  const findStep = async (step, shown = null) => {
+    const on = await find(step.key, shown);
+    if (on || !step.pick) return on;
+    const list = (/** @type {string} */ key) => key.replace(/ \([^|]*\)\|/u, "|");
+    const { buttons } = await see();
+    const n = buttons.findIndex((b) => !b.off && b.surface.startsWith("DialogV2") && list(b.key) === list(step.key));
+    return n < 0 ? null : { b: buttons[n], n };
+  };
+
   /** The world kept farthest along a trail. */
   const markOn = (/** @type {Step[]} */ steps) => [...marks].filter((m) => m.trail.length <= steps.length && m.trail.every((step, i) => isSame(step, steps[i]))).toSorted((a, b) => b.trail.length - a.trail.length).at(0);
 
@@ -359,7 +374,7 @@ export async function pressAll({ seat, seats, open, mark, literal, mine, pressed
     let { buttons } = await now();
     for (const [i, step] of steps.entries()) {
       if (i === keepAt && mark) marks.add({ trail, at: await mark(), failed: new Set() });
-      const on = await find(step.key, buttons);
+      const on = await findStep(step, buttons);
       // of a trail cut short, what is not there is passed over
       if (!on && isCut) continue;
       if (!on) return true;
@@ -463,7 +478,7 @@ export async function pressAll({ seat, seats, open, mark, literal, mine, pressed
       const from = lost.way.findLastIndex(isShown);
       for (const [i, step] of lost.way.entries()) {
         if (i < (from < 0 ? lost.way.length - 1 : from)) continue;
-        const at = await find(step.key);
+        const at = await findStep(step);
         if (!at) break;
         way = lost.way.slice(0, i + 1);
         await pressOne(at.b, step.how, at.n, true, step.pick);

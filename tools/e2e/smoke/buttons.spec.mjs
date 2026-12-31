@@ -15,6 +15,7 @@ import { expect, test } from "../fixtures.mjs";
 import { stageFight } from "../fight-stage.mjs";
 import { makeAdventure } from "../made.mjs";
 import { makeSheet } from "../made-sheet.mjs";
+import { keepWorld, lookAnew, shutAll, stopImport } from "../put-back.mjs";
 import { blocked, ownOf, unnamed } from "../seat.mjs";
 import { NAME, makeWindowDocs } from "../windows.mjs";
 import { keepIn } from "./keep-in.mjs";
@@ -23,7 +24,7 @@ import { makeOccasions, startPursuit } from "./occasions.mjs";
 import { makeRich } from "./rich.mjs";
 import { EVERY, LITERAL, keepRun, kept, report } from "./report.mjs";
 import { OUT } from "./start.mjs";
-import { keepWorld, noteBreaks, stopImport, watchWrites } from "./world.mjs";
+import { noteBreaks, watchWrites } from "./world.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{gm: import("../fixtures.mjs").Seat, player: import("../fixtures.mjs").Seat}} Seats */
@@ -37,30 +38,14 @@ const ENDING = 120_000;
 const OFTEN = 5000;
 /** The buttons to press, by what the report calls them: any part of `window: button, left`, several with a bar between. None: all. */
 const NAMED = (process.env.SMOKE_BUTTONS ?? "").split("|").map((x) => x.trim().toLowerCase()).filter(Boolean);
-const HERO = { min: 0, value: 6, max: 8 };
-
-/** Puts a seat's own view back, which no document keeps: the stage, the drawer it opens with, the pen put away, and the module's first group of tools. */
-const lookAnew = async (/** @type {Page} */ page) => {
-  // resting on a fighter's row as the fight goes, the pointer breaks Foundry's tracker
-  await page.mouse.move(0, 0);
-  await page.evaluate(async () => {
-    const g = /** @type {any} */ (game);
-    const screen = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
-    await screen?.setView("stage");
-    const pane = g.user.isGM && !g.combat?.started ? "clues" : "";
-    if (screen && screen.pane !== pane) await screen.togglePane(pane);
-    // with it on, the screen shows other buttons
-    const pen = () => screen?.element?.querySelector(".sots-stage-pen[aria-pressed=true]");
-    pen()?.click();
-    for (let i = 0; i < 100 && pen(); i++) {
-      await new Promise((r) => {
-        setTimeout(r, 20);
-      });
-    }
-    const w = /** @type {any} */ (globalThis);
-    if (w.canvas.ready && w.ui.controls.controls.sotsScreen) await w.ui.controls.activate({ control: "sotsScreen", tool: "stage" });
-  });
+/** Which buttons alone to press: those named, or what an earlier run found wrong with the window, which spoke, was gone or never got its turn. None is all of it. */
+const pickOf = (/** @type {import("./report.mjs").Kept|undefined} */ run) => {
+  if (NAMED.length) return (/** @type {string} */ says) => NAMED.some((x) => says.toLowerCase().includes(x));
+  if (process.env.SOTS_STEPS !== "failed") return null;
+  const says = run && new Set([...run.presses.filter((p) => p.said.length).map((p) => `${p.on}: ${p.button}, ${p.how}`), ...run.left.map((x) => x.says), ...run.waiting]);
+  return says?.size ? (/** @type {string} */ x) => says.has(x) : null;
 };
+const HERO = { min: 0, value: 6, max: 8 };
 
 /**
  * The chat cards a seat still shows long after their messages went, taken off
@@ -94,14 +79,7 @@ async function clear(/** @type {Seats} */ { gm, player }) {
   for (const { page } of [player, gm]) {
     // the last window may have turned the screen to the map, or put it away
     await lookAnew(page);
-    await page.evaluate(async () => {
-      const open = [.../** @type {any} */ (foundry).applications.instances.values()].filter((app) => app.hasFrame);
-      // one that asks before it closes goes unanswered
-      await Promise.race([Promise.allSettled(open.map((app) => app.close({ animate: false }))), new Promise((r) => {
-        setTimeout(r, 500);
-      })]);
-      for (const t of /** @type {any} */ (game).user.targets) t.setTarget(false, { releaseOthers: false });
-    });
+    await shutAll(page);
   }
 }
 
@@ -283,7 +261,8 @@ for (const [window, { open, is = [], player, ...rest }] of Object.entries(EVERY)
       const from = Object.values(seats).map((s) => s.problems.length);
       const file = path.join(OUT, `${window}-${who}`);
       const earlier = kept().find((run) => run.window === window && run.seat === who);
-      const only = NAMED.length ? named(earlier?.ways, (says) => NAMED.some((x) => says.toLowerCase().includes(x))) : undefined;
+      const isNamed = pickOf(earlier);
+      const only = isNamed ? named(earlier?.ways, isNamed) : undefined;
       test.skip(only?.length === 0, "no earlier run in aia-tmp/smoke came to such a button here: press the whole window for it");
       fs.rmSync(`${file}.log`, { force: true });
       const log = (/** @type {string} */ line) => {
@@ -349,6 +328,8 @@ for (const [window, { open, is = [], player, ...rest }] of Object.entries(EVERY)
         expect.soft(got.waiting, "buttons still to press when the time was up").toEqual([]);
         // in a whole run a later window may still bring them: the last test asks
         if (!process.env.SMOKE_WHOLE) expect.soft(got.left.map(({ says }) => says), "buttons that were gone before they could be pressed").toEqual([]);
+        // the rest of the window was not looked at: the smoke's pass is a whole one
+        if (only) throw new Error(`partly: ${only.length} buttons of this window alone, which is no pass of it. Press the whole window for that.`);
       } finally {
         report(kept());
         for (const stop of quiet) stop();

@@ -12,7 +12,7 @@ const HEALTH = 12;
 const ARMOR = 3;
 const UNKNOWN = ["?", "?", "?", "?"];
 
-test("a foe's numbers nobody filled in read as unknown, and are typed there", async ({ gm, player }) => {
+test("a foe's numbers nobody filled in read as unknown, and are typed there", async ({ gm, player, steps }) => {
   test.setTimeout(180_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const unfilled = Object.fromEntries(["health", "morale", "hitThreshold", "armor", "moraleThreshold", "grit", "alertness", "stealth"].map((k) => [k, true]));
@@ -37,7 +37,7 @@ test("a foe's numbers nobody filled in read as unknown, and are typed there", as
     }
     await gm.screenshot({ path: `${SHOTS}/fight.png` });
 
-    await test.step("on its turn the GM types them where they stand", async () => {
+    steps.step("on its turn the GM types them where they stand", async () => {
       await giveTurn(got.turns.blank);
       const card = gm.locator("#sots-extras-carousel .is-card .sots-foe-card");
       const theirs = player.locator("#sots-extras-carousel .is-card .sots-foe-card");
@@ -57,7 +57,7 @@ test("a foe's numbers nobody filled in read as unknown, and are typed there", as
       expect(await isOut()).toBe(false);
     });
 
-    await test.step("Edit has them empty, and saves only what is typed", async () => {
+    steps.step("Edit has them empty, and saves only what is typed", async () => {
       await gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u).actor.sheet.render({ force: true }), got.tokens.blank);
       const sheet = gm.locator(".application .sots-foe-card").filter({ has: gm.locator("[name='system.stats.armor']") });
       await expect(sheet.locator("[name='system.stats.armor']")).toHaveValue("0");
@@ -76,7 +76,8 @@ test("a foe's numbers nobody filled in read as unknown, and are typed there", as
       await morale.press("Tab");
       await expect(morale).toHaveValue("0");
       expect(await isOut()).toBe(false);
-    });
+    }, { needs: ["on its turn the GM types them where they stand"] });
+    await steps.play();
   } finally {
     await gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u)?.actor?.sheet?.close(), got.tokens.blank);
     await strikeFight(gm, player, got);

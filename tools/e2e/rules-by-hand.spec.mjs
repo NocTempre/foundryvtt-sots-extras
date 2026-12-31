@@ -11,7 +11,7 @@ import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 const NAME = "sots-extras by hand";
 const RULES = { talentRank: 5, maneuverLoss: 1 };
 
-test("a trap written by hand strikes, is dodged and is looked for, and a weapon helps a Maneuver", { tag: ["@core.38.9", "@core.52.12", "@core.72.6", "@core.94.5", "@core.96.20", "@core.132.15"] }, async ({ gm, player }) => {
+test("a trap written by hand strikes, is dodged and is looked for, and a weapon helps a Maneuver", { tag: ["@core.38.9", "@core.52.12", "@core.72.6", "@core.94.5", "@core.96.20", "@core.132.15"] }, async ({ gm, player, steps }) => {
   const ids = await stageFight(gm, player, NAME, [
     { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Warfare: 8, Athletics: 6, Burglary: 4, Health: 10 }, system: { stats: { hitThreshold: 1 } }, items: [
       { name: "Made-up cosh", type: "sots-extras.ability", system: { kind: "attack", ability: "warfare", tracks: ["health"], tags: ["Stun 2"], damage: { modifier: 0, fixed: 0 } } },
@@ -29,7 +29,7 @@ test("a trap written by hand strikes, is dodged and is looked for, and a weapon 
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
     await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").talentRank)).toBe(5);
 
-    await test.step("96.20 and 38.9: a trap is a foe with no tracks, its attacks, its Stealth and what stops it", async () => {
+    steps.step("96.20 and 38.9: a trap is a foe with no tracks, its attacks, its Stealth and what stops it", async () => {
       await gm.evaluate((u) => {
         void /** @type {any} */ (globalThis).fromUuidSync(u).actor.sheet.render({ force: true, position: { left: 20, top: 10, width: 900, height: 680 } });
       }, ids.tokens.trap);
@@ -53,7 +53,7 @@ test("a trap written by hand strikes, is dodged and is looked for, and a weapon 
       await expect.poll(trap).toEqual({ none: { health: true, morale: true }, stealth: -2, notes: "A rank of Skulduggery takes out its made-up pin.", attacks: ["sorcery", "sway", "warfare"] });
     });
 
-    await test.step("94.5 and 72.6: it uses a Maneuver against Health, which a hero may dodge", async () => {
+    steps.step("94.5 and 72.6: it uses a Maneuver against Health, which a hero may dodge", async () => {
       await aimAt(gm, ids.tokens.hero);
       await gm.locator(".sots-foe [data-action=toggleLock]").click();
       await gm.locator(".sots-foe [data-attack=warfare] [data-action=attack]").click({ button: "right" });
@@ -70,9 +70,9 @@ test("a trap written by hand strikes, is dodged and is looked for, and a weapon 
       await expect(kept.locator(".sots-card-done")).toHaveText("dodged");
       await expect(kept.locator("[data-sots-maneuver]")).toHaveCount(0);
       await gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u).actor.sheet.close(), ids.tokens.trap);
-    });
+    }, { needs: ["96.20 and 38.9: a trap is a foe with no tracks, its attacks, its Stealth and what stops it"] });
 
-    await test.step("52.12: the GM looks for it with the ability that hid it", async () => {
+    steps.step("52.12: the GM looks for it with the ability that hid it", async () => {
       await gm.evaluate(() => {
         for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
       });
@@ -85,9 +85,9 @@ test("a trap written by hand strikes, is dodged and is looked for, and a weapon 
       await dialog.locator("button[data-action=ok]").click();
       await expect(dialog).toHaveCount(0);
       await expect(gm.locator("#sidebar .chat-message", { hasText: "Falling pail in hiding" }).last()).toContainText("Burglary");
-    });
+    }, { needs: ["96.20 and 38.9: a trap is a foe with no tracks, its attacks, its Stealth and what stops it"] });
 
-    await test.step("132.15: a stunning weapon raises what a Maneuver sets", async () => {
+    steps.step("132.15: a stunning weapon raises what a Maneuver sets", async () => {
       await aimAt(player, ids.tokens.foe);
       void player.evaluate(async (id) => {
         const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
@@ -99,6 +99,7 @@ test("a trap written by hand strikes, is dodged and is looked for, and a weapon 
       await expect(theirs).toHaveCount(0);
       await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.getFlag("sots-extras", "card")?.maneuver === "Dazed")?.getFlag("sots-extras", "card").raised)).toBe(2);
     });
+    await steps.play();
   } finally {
     await gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u)?.actor.sheet.close(), ids.tokens.trap);
     await strikeFight(gm, player, ids);

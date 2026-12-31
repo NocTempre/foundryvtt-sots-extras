@@ -51,12 +51,12 @@ async function opening(gm, player) {
   }
 }
 
-test("Losing Face plays from its first scene to its last", { tag: ["@lf.10.1", "@lf.18.1", "@lf.30.1"] }, async ({ gm, player }) => {
+test("Losing Face plays from its first scene to its last", { tag: ["@lf.10.1", "@lf.18.1", "@lf.30.1"] }, async ({ gm, player, steps }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
   test.setTimeout(900_000);
   await cleanup(gm);
   try {
-    const { free, shown } = await playThrough(gm, player, { adventure: "lf", scenes: 6, heroes: ["lf.hero1"] }, { bands: true, opening, bring: () => importBook(gm) });
+    const { free, shown } = await playThrough({ gm, player, steps }, { adventure: "lf", scenes: 6, heroes: ["lf.hero1"] }, { bands: true, opening, bring: () => importBook(gm) });
     expect(shown).toBeGreaterThan(0);
     expect(free, "leads anyone sees are nobody's own").toBeGreaterThan(0);
   } finally {

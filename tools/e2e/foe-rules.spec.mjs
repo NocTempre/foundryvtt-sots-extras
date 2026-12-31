@@ -20,7 +20,7 @@ const foe = (/** @type {string} */ key, /** @type {string} */ name, /** @type {n
   flags: { "sots-extras": { foe: { locked: true, refresh: 1, pools: [{ id: "m", name: "Malus", value: malus, max: 30 }] } } },
 });
 
-test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.20", "@core.52.14", "@core.86.17", "@core.88.13", "@core.89.5", "@core.162.1.4", "@core.163.1.4", "@core.164.1.2", "@core.165.1", "@core.190.8", "@core.339.10", "@lf.22.10"] }, async ({ gm, player }) => {
+test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.20", "@core.52.14", "@core.86.17", "@core.88.13", "@core.89.5", "@core.162.1.4", "@core.163.1.4", "@core.164.1.2", "@core.165.1", "@core.190.8", "@core.339.10", "@lf.22.10"] }, async ({ gm, player, steps }) => {
   test.setTimeout(180_000);
   const stats = { hitThreshold: 4, moraleThreshold: 3, armor: 0, grit: 2 };
   const ids = await stageFight(gm, player, NAME, [
@@ -59,7 +59,7 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
     return { ...made, line: gm.locator(`#sidebar .chat-message[data-message-id="${made.id}"]`) };
   };
   try {
-    await test.step("164.1: a foe takes the turn when the GM says, whoever was to choose", async () => {
+    steps.step("164.1: a foe takes the turn when the GM says, whoever was to choose", async () => {
       await gm.locator(`#sots-extras-carousel .sots-carousel-turn:not(.is-card)[data-combatant-id="${ids.turns.foe}"] .sots-carousel-face`).click();
       await act("Made-up leap").click();
       await expect.poll(async () => (await at("foe")).malus).toBe(27);
@@ -68,7 +68,7 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       await expect(card.locator(".sots-foe-live.is-up")).toBeVisible();
     });
 
-    await test.step("162.1: points passed to another foe, Morale and Malus", async () => {
+    steps.step("162.1: points passed to another foe, Morale and Malus", async () => {
       const give = async (/** @type {string} */ name, /** @type {string} */ whom, /** @type {string} */ times) => {
         await act(name).click();
         await dialog(gm).locator("[name=whom]").selectOption({ label: whom });
@@ -80,9 +80,9 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       await expect.poll(async () => [(await at("ally")).morale, (await at("foe")).malus]).toEqual([6, 25]);
       await give("Made-up gift", "Captain (Malus 1 of 30)", "3");
       await expect.poll(async () => [(await at("ally")).malus, (await at("foe")).malus]).toEqual([4, 22]);
-    });
+    }, { needs: ["164.1: a foe takes the turn when the GM says, whoever was to choose"] });
 
-    await test.step("163.1: its attacks on Morale ignore Grit for the round, and no longer", async () => {
+    steps.step("163.1: its attacks on Morale ignore Grit for the round, and no longer", async () => {
       const morale = "[data-sots-apply=morale]:not([data-ward])";
       await expect((await hits("hero", "Whisper")).line.locator(morale)).toHaveText("Apply 5 to Morale");
       await act("Made-up coaxing").click();
@@ -91,9 +91,9 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
         return [f.pierce, f.malus];
       }).toEqual([3, 19]);
       await expect((await hits("hero", "Whisper")).line.locator(morale)).toHaveText("Apply 7 to Morale");
-    });
+    }, { needs: ["162.1: points passed to another foe, Morale and Malus"] });
 
-    await test.step("165.1: one click strikes every hero, with a roll for each", async () => {
+    steps.step("165.1: one click strikes every hero, with a roll for each", async () => {
       const had = (await cardsOf("Claw")).length;
       await act("Made-up whirl").click();
       await expect.poll(async () => (await at("foe")).malus).toBe(13);
@@ -105,9 +105,9 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       for (const { id } of (await cardsOf("Claw")).slice(had)) await expect(gm.locator(`#sidebar .chat-message[data-message-id="${id}"]`).locator("[data-sots-apply=health]:not([data-ward])")).toHaveText("Apply 7 to Health");
       await gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).nextRound(), ids.combat);
       await expect.poll(async () => (await at("foe")).pierce).toBe(0);
-    });
+    }, { needs: ["163.1: its attacks on Morale ignore Grit for the round, and no longer"] });
 
-    await test.step("339.10: what a foe is worse at is offered on that test alone", async () => {
+    steps.step("339.10: what a foe is worse at is offered on that test alone", async () => {
       const open = (/** @type {string} */ name, /** @type {Record<string, string>} */ typed = {}) => gm.evaluate(async ([u, n, filled]) => {
         const { rollFoeTest } = await import(new URL("/modules/sots-extras/scripts/sheet/foe-rolls.mjs", location.href).href);
         // a foe's test opens its board on a right click alone, as a contest's or a chase's button does
@@ -142,7 +142,7 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       })).toBe(-4);
     });
 
-    await test.step("52.14: the GM rolls for a hero, and no player reads against whom", async () => {
+    steps.step("52.14: the GM rolls for a hero, and no player reads against whom", async () => {
       void gm.evaluate(async (id) => {
         const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Stealth"), { board: true, difficulty: 4 });
@@ -160,7 +160,7 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       await expect(theirs).not.toContainText("Haunt");
     });
 
-    await test.step("89.5 and 88.13: a hazard the GM adds as a row is on the hazards' board, and one that would kill is taken back", async () => {
+    steps.step("89.5 and 88.13: a hazard the GM adds as a row is on the hazards' board, and one that would kill is taken back", async () => {
       await gm.evaluate(async () => {
         const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
         await new RulesApp().render({ force: true });
@@ -189,7 +189,7 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       await expect.poll(health).toBe(10);
     });
 
-    await test.step("190.8 and 22.10: a foe heals as the next scene starts", async () => {
+    steps.step("190.8 and 22.10: a foe heals as the next scene starts", async () => {
       await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("The wheezes").setFlag("sots-extras", "stage", 1), ids.actors.hero);
       const entry = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).system.resources.health.value, ids.actors.foe);
       // hurt in the sidebar, and on its token by that alone, it healed once as the stage's own scene began
@@ -205,7 +205,7 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       await expect(said(gm, "Haunt regains 3 Health")).toBeVisible();
     });
 
-    await test.step("86.17: a hero's bonus against a disease, typed by hand, helps the test it brings", async () => {
+    steps.step("86.17: a hero's bonus against a disease, typed by hand, helps the test it brings", async () => {
       await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true, position: { left: 20, top: 10, width: 900, height: 700 } }), ids.actors.hero);
       await toTab(gm.locator(".sots-hero:not(.sots-foe)"), "general");
       const effects = gm.locator(".sots-hero:not(.sots-foe) .sots-in-effect");
@@ -224,9 +224,9 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       await dialog(player).locator("button[data-action=ok]").click();
       await expect(tonic).toHaveCount(0);
       await expect(dialog(player)).toHaveCount(0);
-    });
+    }, { needs: ["190.8 and 22.10: a foe heals as the next scene starts"] });
 
-    await test.step("42.20: too much gear makes Athletics harder by the GM's number, and nothing else", async () => {
+    steps.step("42.20: too much gear makes Athletics harder by the GM's number, and nothing else", async () => {
       const effects = gm.locator(".sots-hero:not(.sots-foe) .sots-in-effect");
       await effects.locator("[data-add-effect]").selectOption({ label: "Custom" });
       await dialog(gm).locator("[name=label]").fill("Made-up load");
@@ -252,7 +252,8 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       expect(await meets("Athletics")).toEqual([3]);
       expect(await meets("Stealth")).toEqual([]);
       await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), ids.actors.hero);
-    });
+    }, { needs: ["86.17: a hero's bonus against a disease, typed by hand, helps the test it brings"] });
+    await steps.play();
   } finally {
     await gm.evaluate(async (scene) => {
       await /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules")?.close();

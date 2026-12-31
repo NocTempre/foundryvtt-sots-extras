@@ -11,7 +11,7 @@ const NAME = "sots-extras stage pen check";
 const OTHER = "sots-extras stage pen other";
 const SHOTS = "aia-tmp/shots/stage-pen";
 
-test("the stage changes a scene with its pen on alone, and the settings lead to it", async ({ gm, player }) => {
+test("the stage changes a scene with its pen on alone, and the settings lead to it", async ({ gm, player, steps }) => {
   const was = await gm.evaluate(() => {
     const g = /** @type {any} */ (game);
     return { set: ["stage", "dashboard"].map((key) => [key, g.settings.get("sots-extras", key)]), active: g.scenes.active?.id };
@@ -34,7 +34,7 @@ test("the stage changes a scene with its pen on alone, and the settings lead to 
     }, /** @type {const} */ ([scenes, PARTS]));
     await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "1");
 
-    await test.step("pen off: the scene is read and run, and nothing of it can be changed", async () => {
+    steps.step("pen off: the scene is read and run, and nothing of it can be changed", async () => {
       await expect(pen).toHaveAttribute("aria-pressed", "false");
       await expect(changes).toHaveCount(0);
       await drawer(gm, "cast");
@@ -51,7 +51,7 @@ test("the stage changes a scene with its pen on alone, and the settings lead to 
       await gm.screenshot({ path: `${SHOTS}/off.png` });
     });
 
-    await test.step("pen on: each is changed where it stands, and the players' seat is not drawn anew", async () => {
+    steps.step("pen on: each is changed where it stands, and the players' seat is not drawn anew", async () => {
       await player.evaluate(() => {
         /** @type {any} */ (globalThis).sotsDrawn = 0;
         /** @type {any} */ (globalThis).sotsWatch = new MutationObserver(() => {
@@ -81,7 +81,7 @@ test("the stage changes a scene with its pen on alone, and the settings lead to 
       await expect(dash.locator(".sots-screen-beat-text")).toHaveText("It turns at noon.");
     });
 
-    await test.step("the settings lead to another scene's beats, pen on, with the table where it was", async () => {
+    steps.step("the settings lead to another scene's beats, pen on, with the table where it was", async () => {
       await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).sheet.render({ force: true }), scenes[1]);
       const link = gm.locator(".sots-scene-beats button");
       await expect(gm.locator(".sots-scene-beats input, .sots-scene-beats textarea")).toHaveCount(0);
@@ -104,7 +104,7 @@ test("the stage changes a scene with its pen on alone, and the settings lead to 
       await expect(pen).toHaveAttribute("aria-pressed", "false");
     });
 
-    await test.step("a scene of another adventure is prepared the same way: the table's adventure still runs, and no player sees a change", async () => {
+    steps.step("a scene of another adventure is prepared the same way: the table's adventure still runs, and no player sees a change", async () => {
       const made = await makeAdventure(gm, OTHER, [{ n: 1, title: "Made-up attic", clues: [] }]);
       const stage = () => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage"));
       const before = await stage();
@@ -127,7 +127,10 @@ test("the stage changes a scene with its pen on alone, and the settings lead to 
       expect((await stage()).adventure).not.toBe(before.adventure);
     });
 
-    await expect(player.locator("#sots-extras-dashboard [data-action=editStage]")).toHaveCount(0);
+    steps.step("a player has no pen", async () => {
+      await expect(player.locator("#sots-extras-dashboard [data-action=editStage]")).toHaveCount(0);
+    });
+    await steps.play();
   } finally {
     await gm.evaluate(async (w) => {
       const g = /** @type {any} */ (game);

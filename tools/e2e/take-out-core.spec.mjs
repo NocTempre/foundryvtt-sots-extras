@@ -45,7 +45,7 @@ function added(/** @type {Held} */ before, /** @type {Held} */ after) {
   return n;
 }
 
-test("the core book taken out leaves the world as Losing Face alone had it", async ({ gm }) => {
+test("the core book taken out leaves the world as Losing Face alone had it", async ({ gm, steps }) => {
   test.skip(!pdf || !core, "SOTS_PDF_LF and SOTS_PDF_CORE name the user's own PDFs");
   test.skip(await gm.evaluate(() => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => j.getFlag("sots-extras", "import"))), "the world holds a book: this takes them out");
   test.setTimeout(1_800_000);
@@ -61,14 +61,16 @@ test("the core book taken out leaves the world as Losing Face alone had it", asy
     const brought = added(alone, both);
     fs.writeFileSync(`${SHOTS}/brought.json`, JSON.stringify(brought, null, 2));
 
-    await test.step("the core book brought something of each kind, and changed what the rules say", () => {
+    steps.step("the core book brought something of each kind, and changed what the rules say", () => {
       for (const kind of [/Actor npc$/u, /^compendium Item/u, /JournalEntry$/u, /Scene$/u, /Item sots-extras\.clue$/u, /Combat/u]) expect(Object.keys(brought).filter((k) => kind.test(k)), String(kind)).not.toEqual([]);
       expect(both.books).toEqual(["core", "lf"]);
       expect(both.rules).not.toEqual(alone.rules);
       expect(both.tables).not.toEqual(alone.tables);
     });
 
-    await test.step("the GM takes it out", async () => {
+    /** @type {Held} */
+    let after;
+    steps.step("the GM takes it out", async () => {
       await gm.evaluate(async () => {
         const { ImporterApp } = await import(new URL("/modules/sots-extras/scripts/importer/importer.mjs", location.href).href);
         await new ImporterApp().render({ force: true });
@@ -80,22 +82,23 @@ test("the core book taken out leaves the world as Losing Face alone had it", asy
       await list.locator("button[data-action=ok]").click();
       await expect(gm.locator("#sots-extras-importer [data-action=takeOut][data-source=core]")).toHaveCount(0, { timeout: 120_000 });
       await expect(gm.locator("#sots-extras-importer [data-action=takeOut][data-source=lf]")).toHaveCount(1);
+      after = await held(gm);
     });
 
-    const after = await held(gm);
-    await test.step("every document is Losing Face's, as it was", () => {
+    steps.step("every document is Losing Face's, as it was", () => {
       expect(Object.values(after.docs).filter((d, i) => !((Object.keys(after.docs)[i] ?? "") in alone.docs)).map((d) => `${d.kind}: ${d.name}`), "left over from the core book").toEqual([]);
       expect(Object.entries(alone.docs).filter(([id]) => !(id in after.docs)).map(([, d]) => `${d.kind}: ${d.name}`), "lost from Losing Face").toEqual([]);
       expect(Object.entries(alone.docs).filter(([id, d]) => id in after.docs && after.docs[id].data !== d.data).map(([, d]) => `${d.kind}: ${d.name}`), "changed in Losing Face").toEqual([]);
       expect(after.packs).toEqual(alone.packs);
       expect(after.shelf).toEqual(alone.shelf);
       expect(after.readings).toEqual(alone.readings);
-    });
-    await test.step("the rules values and tables are Losing Face's", () => {
+    }, { needs: ["the GM takes it out"] });
+    steps.step("the rules values and tables are Losing Face's", () => {
       expect(after.books).toEqual(["lf"]);
       expect(after.rules).toEqual(alone.rules);
       expect(after.tables).toEqual(alone.tables);
-    });
+    }, { needs: ["the GM takes it out"] });
+    await steps.play();
   } finally {
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
     await cleanup(gm, "core");

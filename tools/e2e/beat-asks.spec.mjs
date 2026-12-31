@@ -39,7 +39,7 @@ const WANT = [
   { ...PLAIN, kind: "chase", keys: [], chase: { one: false, rules: [...USUAL, ruled("fail", "all"), ruled("beat", "b", { n: 3 })], people: [stands("party", "b")] } },
   { ...PLAIN, name: "Made-up flight", kind: "chase", keys: [], chase: { one: false, rules: [...USUAL, ruled("lead", "a", { n: 12 }), ruled("pool", "b"), ruled("foe", "b", { n: 1 }), ruled("back", "a", { n: 8, tests: 6, times: 1 })], people: [stands("party", "b"), stands(FOE, "a", { skull: true })] } },
 ];
-test("a beat asks the heroes for tests and points, and one of two endings happens", { tag: ["@pbos.69.18", "@pbos.84.3", "@pbos.84.23", "@pbos.107.41", "@pbos.109.6", "@pbos.110.20", "@pbos.144.13", "@pbos.159.16", "@pbos.169.25", "@pbos.56.16", "@pbos.159.29", "@antagonist.chase-on-beat.1", "@antagonist.chase-on-beat.13", "@antagonist.chase-on-beat.19"] }, async ({ gm, player }) => {
+test("a beat asks the heroes for tests and points, and one of two endings happens", { tag: ["@pbos.69.18", "@pbos.84.3", "@pbos.84.23", "@pbos.107.41", "@pbos.109.6", "@pbos.110.20", "@pbos.144.13", "@pbos.159.16", "@pbos.169.25", "@pbos.56.16", "@pbos.159.29", "@antagonist.chase-on-beat.1", "@antagonist.chase-on-beat.13", "@antagonist.chase-on-beat.19"] }, async ({ gm, player, steps }) => {
   test.setTimeout(240_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const was = await gm.evaluate(() => ({ stage: /** @type {any} */ (game).settings.get("sots-extras", "stage"), active: /** @type {any} */ (game).scenes.active?.id }));
@@ -105,7 +105,8 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
     await drawer(gm, "notes");
     const pane = gm.locator("#sots-extras-dashboard [data-pane=notes]");
 
-    await test.step("typed by hand, the asks are what an import writes", async () => {
+    const typed = "typed by hand, the asks are what an import writes";
+    steps.step(typed, async () => {
       await stagePen(gm);
       for (const [i, want] of wanted.entries()) {
         await pane.locator("[data-ask-do=add]").click();
@@ -144,7 +145,7 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await expect(line(player, 0)).toBeVisible();
     };
 
-    await test.step("a failure costs damage and stuns until the test that ends it", async () => {
+    steps.step("a failure costs damage and stuns until the test that ends it", async () => {
       await post(0);
       await line(player, 0).click();
       await expect(card(player)).toContainText("Health, stunned");
@@ -155,9 +156,9 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await card(player).locator("[data-sots-group-free]").click();
       await expect.poll(effects).toBe(0);
       await expect(card(player)).toContainText("over it now");
-    });
+    }, { needs: [typed] });
 
-    await test.step("tests add up, from whoever rolls them", async () => {
+    steps.step("tests add up, from whoever rolls them", async () => {
       await post(1);
       await line(player, 0).click();
       await expect(card(player)).toContainText("1/2 passed");
@@ -165,9 +166,9 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await expect(card(player).locator(".sots-ask-count")).toContainText("Done");
       await expect(card(player).locator("[data-sots-group-ask]")).toHaveCount(0);
       await card(player).screenshot({ path: `${SHOTS}/sum.png` });
-    });
+    }, { needs: [typed] });
 
-    await test.step("points are paid a round at a time, another ability's at its own rate, and taken back", async () => {
+    steps.step("points are paid a round at a time, another ability's at its own rate, and taken back", async () => {
       await post(2);
       await line(player, 0).click();
       await expect(card(player)).toContainText("1/2 paid");
@@ -177,17 +178,17 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await card(gm).locator("[data-sots-group-round]").click();
       await line(player, 1).click();
       await expect(card(player).locator(".sots-ask-count")).toContainText("Done");
-    });
+    }, { needs: [typed] });
 
-    await test.step("a failure leaves an effect of the rules values, for as long as its row says", async () => {
+    steps.step("a failure leaves an effect of the rules values, for as long as its row says", async () => {
       await post(3);
       await line(player, 0).click();
       await expect(card(player)).toContainText("Made-up dread");
       expect(await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).effects.map((/** @type {any} */ e) => [e.name, e.duration.expiry]), ids[0])).toEqual([["Made-up dread +3", "sotsextras.scene"]]);
       await card(player).screenshot({ path: `${SHOTS}/leaves.png` });
-    });
+    }, { needs: [typed] });
 
-    await test.step("a hero buys an effect against one foe, once, and an Undo takes both back", async () => {
+    steps.step("a hero buys an effect against one foe, once, and an Undo takes both back", async () => {
       await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Charm").update({ "system.pool": 1 }), ids[0]);
       await post(4);
       await line(player, 0).click();
@@ -204,9 +205,9 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await gm.locator("#sidebar #chat .chat-message", { hasText: "pays 1 Charm: Made-up dream" }).last().getByRole("button", { name: "Undo" }).click();
       await expect.poll(lines).toEqual([5, 4]);
       await expect(line(player, 0)).toBeVisible();
-    });
+    }, { needs: [typed] });
 
-    await test.step("a chase opens its board filled in from the beat, and one from the rail is blank", async () => {
+    steps.step("a chase opens its board filled in from the beat, and one from the rail is blank", async () => {
       const button = pane.getByRole("button", { name: "Open the chase" });
       const says = async (/** @type {any} */ values) => {
         for (const [name, value] of Object.entries(values)) await expect(app.locator(`[name="${name}"]`)).toHaveValue(value);
@@ -261,9 +262,9 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await expect(names(app, "a")).toHaveCount(0);
       await app.locator(".window-header [data-action=close]").click();
       await expect(app).toHaveCount(0);
-    });
+    }, { needs: [typed] });
 
-    await test.step("a second ending happens in place of the first", async () => {
+    steps.step("a second ending happens in place of the first", async () => {
       await stagePen(gm);
       await pane.locator("[data-action=beatAdd]").click();
       await expect.poll(async () => (await sections()).length).toBe(2);
@@ -281,7 +282,8 @@ test("a beat asks the heroes for tests and points, and one of two endings happen
       await expect.poll(outs).toEqual([false, true]);
       await expect(strip.locator("[data-action=beatRead]").nth(1)).toHaveClass(/is-out/u);
       await gm.screenshot({ path: `${SHOTS}/endings.png` });
-    });
+    }, { needs: [typed] });
+    await steps.play();
   } finally {
     await back?.();
     await gm.evaluate(async ([{ stage, active }, people]) => {

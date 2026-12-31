@@ -4,7 +4,7 @@
  * stepped through and what they ask is answered, its clues found, its rooms
  * walked and its foes fought.
  */
-import { closeReferences, expect, openReference, test, toPageOf } from "./fixtures.mjs";
+import { closeReferences, expect, openReference, toPageOf } from "./fixtures.mjs";
 import { giveFirst } from "./fight-stage.mjs";
 import { drawer, goPart, moveTo, navTo, rail } from "./lf.mjs";
 import { closeParty, tokensNow } from "./pools.mjs";
@@ -95,8 +95,11 @@ export async function present(gm, player) {
       return p.update({ name: more ? `${p.name}${more}` : p.name.slice(0, -1) });
     }, /** @type {const} */ ([page, add]));
     await rename("*");
-    await expect(shown.locator("h3")).toHaveText(/\*$/u);
-    await rename("");
+    try {
+      await expect(shown.locator("h3")).toHaveText(/\*$/u);
+    } finally {
+      await rename("");
+    }
     await expect(shown.locator("h3")).not.toHaveText(/\*$/u);
   }
   const lines = await pane.locator("[data-action=say]").evaluateAll((all) => all.map((b) => String(b.getAttribute("data-line"))));
@@ -533,46 +536,79 @@ export async function fight(gm, player, heroName, n, { shots, bands }) {
 }
 
 /**
- * Plays the scenes in order, the table moving along the book's own leads.
+ * Waits until both seats' canvas show a scene of the adventure, and the screen is on it.
  * @param {Page} gm
  * @param {Page} player
+ * @param {number} n
+ */
+async function shows(gm, player, n) {
+  for (const page of [gm, player]) {
+    await expect.poll(() => page.evaluate(() => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return c?.ready && !c.loading ? Number(c.scene?.getFlag("sots-extras", "adventure")?.n) : -1;
+    }), { timeout: 30_000 }).toBe(n);
+  }
+  await expect(gm.locator("#sots-extras-dashboard .sots-screen")).toHaveAttribute("data-n", String(n));
+  await expect(player.locator("#sots-extras-dashboard .sots-screen")).toBeVisible();
+}
+
+/**
+ * Puts the table on a scene without its navigation, for a step whose way there was not played.
+ * @param {Page} gm
+ * @param {Page} player
+ * @param {number} n
+ */
+async function jumpTo(gm, player, n) {
+  await gm.evaluate(async (k) => {
+    const { running } = await import(new URL("/modules/sots-extras/scripts/dashboard/table-record.mjs", location.href).href);
+    const at = (/** @type {any} */ s) => s.getFlag("sots-extras", "adventure");
+    const scene = /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => at(s)?.journal === running()?.id && Number(at(s).n) === k);
+    await scene.activate();
+    // the GM may have been looking at another
+    await scene.view();
+  }, n);
+  await shows(gm, player, n);
+}
+
+/**
+ * Lists the steps that play the scenes in order, the table moving along the
+ * book's own leads: what each shows, its beats, clues, rooms and fights.
+ * @param {{gm: Page, player: Page, steps: import("./steps.mjs").Steps}} table
  * @param {{id: string, name: string}} hero
  * @param {Played[]} scenes
  * @param {FightHow & {opening: (gm: Page, player: Page, questions: number) => Promise<void>}} how opening: what the book's title scene asks
  */
-export async function playScenes(gm, player, hero, scenes, { opening, shots, bands }) {
+export function playScenes({ gm, player, steps }, hero, scenes, { opening, shots, bands }) {
   const played = { clues: 0, shown: 0, fights: 0, refresh: 0 };
   const dash = gm.locator("#sots-extras-dashboard");
+  const theirs = player.locator("#sots-extras-dashboard");
 
   for (const [i, scene] of scenes.entries()) {
-    await test.step(`scene ${scene.n}`, async () => {
+    const how = { arrive: () => jumpTo(gm, player, scene.n) };
+    steps.step(`scene ${scene.n}: the table comes to it`, async () => {
       // viewed first, as a GM prepares it, then activated: both in Foundry's navigation
       if (i) await navTo(gm, scene.n);
       await moveTo(gm, scene.n);
       await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", String(scene.n));
       await expect(dash.locator(".sots-scene-prep")).toHaveCount(0);
       // both seats' canvas follow the table to its scene
-      for (const page of [gm, player]) {
-        if (i) {
-          await expect.poll(() => page.evaluate(() => {
-            const c = /** @type {any} */ (globalThis).canvas;
-            return c?.ready && !c.loading ? Number(c.scene?.getFlag("sots-extras", "adventure")?.n) : 0;
-          }), { timeout: 30_000 }).toBe(scene.n);
-        }
-      }
-      const theirs = player.locator("#sots-extras-dashboard");
+      if (i) await shows(gm, player, scene.n);
       await expect(theirs.locator(".sots-screen")).toBeVisible();
-      if (scene.n === 0) {
-        await opening(gm, player, scene.questions);
-        return;
-      }
+      if (scene.n === 0) await opening(gm, player, scene.questions);
+    });
+    if (scene.n === 0) continue;
 
+    steps.step(`scene ${scene.n}: what it shows and who speaks`, async () => {
       played.shown += await present(gm, player);
-      if (scene.questions) {
+    }, how);
+    if (scene.questions) {
+      steps.step(`scene ${scene.n}: its questions`, async () => {
         for (const page of [gm, player]) await drawer(page, "clues");
         await answer(dash.locator(".sots-screen-asks"), theirs.locator(".sots-screen-asks"), scene.questions);
-      }
-      await stepThrough(gm, player, scene, shots);
+      }, how);
+    }
+    if (scene.beats.length) steps.step(`scene ${scene.n}: its beats`, () => stepThrough(gm, player, scene, shots), how);
+    steps.step(`scene ${scene.n}: its clues`, async () => {
       const found = await investigate(gm, hero.id, scene.clues);
       expect(found, "every clue the book gives the scene is on the screen").toBe(scene.clues.length);
       played.clues += found;
@@ -584,12 +620,14 @@ export async function playScenes(gm, player, hero, scenes, { opening, shots, ban
         await page.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
         await page.screenshot({ path: `${shots}/scene-${scene.n}-${who}.png` });
       }
-      if (scene.rooms) await walkRooms(gm, player, scene.rooms, `${shots}/scene-${scene.n}-rooms`);
-      for (let k = 0; k < scene.fights; k++) {
+    }, how);
+    if (scene.rooms) steps.step(`scene ${scene.n}: its rooms`, () => walkRooms(gm, player, scene.rooms, `${shots}/scene-${scene.n}-rooms`), how);
+    for (let k = 0; k < scene.fights; k++) {
+      steps.step(`scene ${scene.n}: ${scene.fights > 1 ? `fight ${k + 1}` : "its fight"}`, async () => {
         played.refresh += await fight(gm, player, hero.name, scene.n, { shots, bands });
         played.fights++;
-      }
-    });
+      }, how);
+    }
   }
   return played;
 }

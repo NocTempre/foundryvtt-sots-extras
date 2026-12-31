@@ -960,7 +960,13 @@ export async function openShares() {
 export function registerGrants() {
   onRelay(REWARDS, GM, ({ rows, heroes, reason, side, ended }) => inTurn(ENDINGS, () => {
     const all = heroes.map(actorWith).filter(Boolean);
-    return give({ rows: notSince(rows, all, ended), heroes: all, reason, side, ended: /** @type {any} */ (game.journal)?.get(ended) });
+    const journal = /** @type {any} */ (game.journal)?.get(ended);
+    const left = notSince(rows, all, ended);
+    if (givable(rows, all).length && !givable(left, all).length) {
+      void ui.notifications?.info(t("Since", { name: journal?.name ?? "" }));
+      return undefined;
+    }
+    return give({ rows: left, heroes: all, reason, side, ended: journal });
   }));
   Hooks.once("init", () => /** @type {any} */ (game.settings)?.register(MODULE_ID, SETUPS, { scope: "world", config: false, type: Object, default: {} }));
 }

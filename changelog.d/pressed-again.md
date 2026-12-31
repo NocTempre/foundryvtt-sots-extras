@@ -1,0 +1,1 @@
+- The live tests press three buttons again that the last whole smoke missed: a clue taken back on the hero's sheet, the core questions left at an adventure's opening, and a Profession of one's own in the walk through making a hero.

@@ -76,6 +76,12 @@ test("a secret question gives nothing away, and an answer is the GM's own words,
     const opening = gm.locator("#sots-extras-dashboard .sots-screen-opening");
     await expect(opening.locator(".sots-question-left"), "what the heroes will do is not due yet").toContainText("1 core question still blank");
     await expect(opening.locator(".sots-question-left")).toContainText("Only you");
+    // its button leads to where they are written
+    await opening.locator("[data-action=questions]").click();
+    const written = gm.locator("#sots-extras-clue-manager");
+    await expect(written).toContainText("SECRET made-up traitor?");
+    await written.locator(".window-header [data-action=close]").click();
+    await expect(written).toHaveCount(0);
     await expect(opening).toContainText("Nothing for the table to answer yet. Turn on the pen");
     const theirs = player.locator("#sots-extras-dashboard .sots-screen-opening");
     await expect(theirs).toContainText("Nothing for the table to answer yet.");

@@ -115,11 +115,17 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
     await expect(hero).not.toHaveClass(/is-mini/u);
 
     // the GM takes it back: the copy goes, the clue is found by nobody
-    await gm.evaluate(async (hero) => {
-      const { takeClue } = await import(new URL("/modules/sots-extras/scripts/adventure/found.mjs", location.href).href);
-      const copy = /** @type {any} */ (game).actors.get(hero).items.find((/** @type {any} */ i) => i.type === "sots-extras.clue");
-      await takeClue(copy);
+    await gm.evaluate(async (id) => {
+      const { sheet } = /** @type {any} */ (game).actors.get(id);
+      await sheet.render({ force: true });
+      if (sheet.element.querySelector("nav [data-group=primary][data-tab=inventory]")) sheet.changeTab("inventory", "primary");
     }, ids.hero);
+    const theirs = gm.locator(".sots-hero:not(.sots-foe)");
+    const row = theirs.locator(".sots-found-clue", { hasText: CLUE });
+    await expect(row.locator("[data-action=takeClue]"), "a locked sheet takes nothing off").toBeHidden();
+    await theirs.locator(".window-header [data-action=editCharacter]").click();
+    await row.hover();
+    await row.locator("[data-action=takeClue]").click();
     await expect(found.locator(".sots-found-clue")).toHaveCount(0);
     expect(await gm.evaluate(async (uuid) => (await import(new URL("/modules/sots-extras/scripts/adventure/found.mjs", location.href).href)).isFound(/** @type {any} */ (foundry.utils).fromUuidSync(uuid)), ids.uuid)).toBe(false);
   } finally {

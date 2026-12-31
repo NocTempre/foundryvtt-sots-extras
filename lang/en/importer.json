@@ -157,6 +157,7 @@
       "SaveFailed": "The server did not take the PDF of {book}. It can be read until you reload.",
       "ServerNote": "They go in the server's sots-extras-books folder, for every world on this server. To remove one, delete the file from that folder.",
       "TitleScene": "{adventure}: title scene",
+      "OpenQuestions": "{adventure}: open questions",
       "SceneAsks": "{adventure}: opening questions of scene {n}",
       "StandIn": {
         "Note": "The numbers of this foe are in {book}, {page}. Fill them in by hand, or import that book and they come in here. You need it for the complete experience.",

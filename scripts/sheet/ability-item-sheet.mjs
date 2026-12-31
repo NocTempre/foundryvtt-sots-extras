@@ -12,7 +12,7 @@ import { allowedOf, doesOf } from "../rules/does.mjs";
 import { BACK, DOES, forAbility, lastsOf, numbered, wholeRow } from "../rules/does-math.mjs";
 import { WEAPON_TAGS } from "../rules/weapon-tags.mjs";
 import { int } from "../numbers.mjs";
-import { closestTo } from "../find.mjs";
+import { rowAt } from "../find.mjs";
 import { ABILITY_ITEM, costFrom, sourceOf, useDots, clickUses } from "./ability-item.mjs";
 import { AbilityItemData, KINDS } from "./ability-data.mjs";
 import { words } from "../text.mjs";
@@ -202,7 +202,6 @@ export class AbilityItemSheet extends WithItemPen(KeepsTyping(RedrawsParts(Handl
   /** The rows of a special's list change places by their handles. */
   #dragRows() {
     const list = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-does"));
-    const rowAt = (/** @type {Event} */ event) => closestTo(event.target, "[data-does]")?.getAttribute("data-does") ?? null;
     list?.addEventListener("dragstart", (event) => event.dataTransfer?.setData("text/plain", JSON.stringify({ type: ROW_DRAG, at: int(rowAt(event)), item: this.document.uuid })));
     list?.addEventListener("dragover", (event) => {
       event.preventDefault();

@@ -118,6 +118,7 @@ const setUp = (gm, user, { adventure, heroes = [] }) => gm.evaluate(async ([id, 
   const g = /** @type {any} */ (game);
   const load = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/${file}`, location.href).href);
   const { idOf } = await load("rules/ask-test.mjs");
+  const { tableAsks } = await load("adventure/question.mjs");
   const book = g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure") === key);
   const list = g.modules.get("sots-extras").api.scenesOf(book);
   const pcs = wanted.map((x) => g.actors.find((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.id === x));
@@ -141,7 +142,7 @@ const setUp = (gm, user, { adventure, heroes = [] }) => gm.evaluate(async ([id, 
       n: s.n,
       beats: s.sections.map((/** @type {any} */ x) => ({ id: x.id, place: x.place, either: x.either, out: x.out, asks: x.asks.map((/** @type {any} */ a) => ({ id: a.id, kind: a.kind, ready: Boolean(a.keys.length && (a.kind === "points" || a.kind === "buy" || a.difficulty)) })) })),
       clues: s.sections.flatMap((/** @type {any} */ x) => x.clues.map((/** @type {any} */ c) => ({ id: c.id, fact: c.fact ?? "", meant: c.meant ?? [] }))),
-      questions: s.questions.length,
+      questions: tableAsks(scene).length,
       rooms: scene.getFlag("sots-extras", "picture")?.src ? s.sections.filter((/** @type {any} */ x) => x.spot).length : 0,
       // the import saves each of a scene's fights; foes who stand there with none make one
       fights: saved || Number(s.foes.length > 0),

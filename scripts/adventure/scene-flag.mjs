@@ -228,15 +228,3 @@ export const questionsOf = (list) =>
   (Array.isArray(list) ? list : Object.values(/** @type {Record<string, any>} */ (list ?? {})))
     .filter((q) => q && typeof q === "object")
     .map((q) => ({ text: String(q.text ?? ""), answer: String(q.answer ?? "") }));
-
-/**
- * The book's questions over what the table already answered: an answer stays
- * with its question, and a question the GM added by hand stays after the book's.
- * @param {string[]} book the questions as printed
- * @param {Question[]} had the title scene's questions before this import
- * @returns {Question[]}
- */
-export function mergeQuestions(book, had) {
-  const answer = new Map(had.map((q) => [q.text, q.answer]));
-  return [...book.map((text) => ({ text, answer: answer.get(text) ?? "" })), ...had.filter((q) => !book.includes(q.text))];
-}

@@ -1,0 +1,15 @@
+<div class="sots-part" data-asked="{{q.uuid}}">
+  {{#if (or editable q.options.length)}}
+  <b>{{localize "SOTS-EXTRAS.Question.Options"}}</b>
+  <div data-drop="options">
+    <ul class="sots-question-list">
+      {{#each q.options}}
+      <li data-does="{{@index}}">{{#if ../editable}}<span class="sots-does-handle" draggable="true" aria-label="{{localize "SOTS-EXTRAS.Sheet.Reorder"}}"><i class="fa-solid fa-grip-vertical"></i></span><input type="text" data-row-field="options.name" value="{{name}}" aria-label="{{localize "SOTS-EXTRAS.Question.Option"}}"><button type="button" class="sots-does-remove" data-action="removeRow" aria-label="{{localize "SOTS-EXTRAS.Sheet.Remove"}}"><i class="fa-solid fa-xmark"></i></button>{{else}}<span>{{name}}</span>{{/if}}</li>
+      {{/each}}
+    </ul>
+    {{#if editable}}<button type="button" data-action="addOption"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Question.AddOption"}}</button>{{/if}}
+  </div>
+  {{/if}}
+  <b>{{localize "SOTS-EXTRAS.Question.Answer"}}</b>
+  <div data-drop="answer">{{#if q.open}}{{> sotsAnswer q}}{{#if isGM}}<p class="sots-question-drop">{{localize "SOTS-EXTRAS.Question.AnswerDrop"}}</p>{{/if}}{{else}}<p>{{#if q.answered}}{{q.answer}}{{else}}{{localize "SOTS-EXTRAS.Question.Unknown"}}{{/if}}</p>{{/if}}</div>
+</div>

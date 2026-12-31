@@ -1,0 +1,1 @@
+Open questions have a list of their own in the Clue manager, a card with its own frame on the Clue board, and a place in each scene that needs their answer: what the table answers before play, what the GM decides, and what the heroes did. An import brings each book's; import a book again to get those of a world made before this update, where the answers already typed stay.

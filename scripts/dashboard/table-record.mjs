@@ -50,8 +50,7 @@ export const scenesOf = (journal) => settled(storedScenes(journal));
  * @property {TrailScene[]} [trail] the scenes the table has been to, for the players' map
  * @property {{src: string, spots: import("../adventure/picture.mjs").SpotView[]}|null} [picture] the open scene's picture and its found spots, for the players' map
  * @property {import("../adventure/ways.mjs").Told|null} [places] what the players know of the open scene's places, for their row and map
- * @property {{name: string, questions: import("../adventure/scene-flag.mjs").Question[]}|null} [opening] the title scene's name and its questions with the table's answers, while it is open
- * @property {import("../adventure/scene-flag.mjs").Question[]} [asks] the questions of any other scene, with the table's answers
+ * @property {{name: string}|null} [opening] the title scene's name, while it is open
  */
 
 /** @typedef {{n: number, title: string, outs: number[], ins: number[], leads: boolean, kind: string}} TrailScene */

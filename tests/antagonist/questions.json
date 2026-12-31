@@ -1,0 +1,148 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "The first adventure comes in without the target as a critical question tied to its last scenes.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-questions.spec.mjs: after an import it is critical, has its five suggestions and returns in the fourth and fifth scenes."
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "The GM cannot answer in their own words where a question has suggestions.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-questions.spec.mjs: the list's last choice opens a field, and the words typed there are the answer the scene shows."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "Who hired the assassin is offered with hirers of another target.",
+    "state": "declined",
+    "reason": "It is a question of its own that offers no hirer: the GM types one, so none stands there that belongs to another target. What the page says of each target stays on its page."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A player learns of a secret question somewhere else than on the board.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-questions.spec.mjs: with the clue it returns in found, a player's whole page holds neither the question, its answer nor the count."
+  },
+  {
+    "n": 5,
+    "kind": "misread",
+    "case": "Show everyone does not say that the answer goes out with the question.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-questions.spec.mjs",
+    "failed": "The button had no hint; it now says that the players read the question and its answer."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "A player cannot answer the table's question, or can answer one only shown to them.",
+    "state": "holds",
+    "tried": "tools/e2e/questions.spec.mjs: the table's takes the player's answer, a shown one of the GM's has no field on their seat, and a request typed by hand changes nothing."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "The GM and a player answer at once, and what one was typing is lost.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-questions.spec.mjs: half a word typed as the GM's answer came in stays, and both seats end with the same answer."
+  },
+  {
+    "n": 8,
+    "kind": "misread",
+    "case": "The title scene says there are no questions over the line that counts a blank one.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-questions.spec.mjs",
+    "failed": "It read that there were no questions yet; it now says there is nothing for the table to answer yet."
+  },
+  {
+    "n": 9,
+    "kind": "misread",
+    "case": "Hidden, beside the count, reads as a state of the question.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-questions.spec.mjs",
+    "failed": "It said Hidden where every other place says Only you; now it says that too."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "An answer cannot be changed or taken back from the scene that needs it.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-questions.spec.mjs: a press on the question's name opens its window; another answer and none at all both show in the scene at once."
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "With the clue drawer closed, the scene does not say that it needs an answer.",
+    "state": "declined",
+    "reason": "The drawing the GM approved puts it at the top of the scene's Clues drawer, where the GM runs a scene from; the title scene counts what is blank on the stage itself, before play."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "A second import writes over the GM's answers and changes, or doubles the questions.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-questions.spec.mjs: after a second import the answer, the new wording, the mark taken off and the question written by hand are all there, each once."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "What a question points at is deleted, and it names something false or cannot be settled.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-questions.spec.mjs",
+    "failed": "A question asked in a deleted scene showed the first scene of the list as if picked. It now asks to pick one, and what is gone reads as not in this world. An answer keeps the words it was given when someone is renamed: a suggestion may be words about them, not their name."
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "A question written by hand does not reach the scene, the reminder and the board.",
+    "state": "holds",
+    "tried": "tools/e2e/questions.spec.mjs: one written by hand is counted, asked for in the scene it returns in and answered there; a new one is named New question until it has a name."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "A long answer is cut off.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-questions.spec.mjs",
+    "failed": "The field on a board card was one line high whatever was in it; it now grows with the words, and the card with it."
+  },
+  {
+    "n": 16,
+    "kind": "misread",
+    "case": "Matters of taste count as critical.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-questions.spec.mjs: of the first adventure's questions two alone are critical: who, and who pays."
+  },
+  {
+    "n": 17,
+    "kind": "misread",
+    "case": "What the heroes did does not say who writes it down.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-questions.spec.mjs: the scene it is asked in shows it to the GM with a field, and says that this scene settles it; before that it is not counted as due."
+  },
+  {
+    "n": 18,
+    "kind": "breaks",
+    "case": "Many questions do not fit the smallest screen.",
+    "state": "holds",
+    "tried": "tools/e2e/antagonist-questions.spec.mjs: at 1366 by 768, twelve questions, five of them in one scene over ten clues: the manager, the board and the last clue can all be reached."
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "A question looks like a clue on the board, and the label beside Show everyone is cut off.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-questions.spec.mjs",
+    "failed": "Only you was cut short on the card; it now shows whole. A question has a double, square frame no clue has, dashed while it is blank."
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "A place an answer returns in cannot be added without dragging.",
+    "state": "declined",
+    "reason": "Every socket of the module, and of Foundry's own sheets, takes a scene, a clue or a person by a drop; the rest of the window works by key."
+  }
+]

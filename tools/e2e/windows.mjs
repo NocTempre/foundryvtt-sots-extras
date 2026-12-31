@@ -23,6 +23,7 @@ export const WINDOWS = /** @type {Record<string, Opens & {subject: string}>} */ 
   notes: { is: ["FoeSheet"], subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.open("notes") },
   party: { is: ["PartySheet"], player: true, subject: "frame-hero", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/party-sheet.mjs"))).openParty("pools") },
   clue: { is: ["ClueSheet"], subject: "c-bar", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check clue").sheet.render({ force: true }) },
+  question: { is: ["QuestionSheet"], subject: "c-bar", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check question").sheet.render({ force: true }) },
   item: { is: ["AbilityItemSheet"], subject: "c-bar", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check attack").sheet.render({ force: true }) },
   origin: { is: ["OriginSheet"], subject: "frame-ancestry", open: () => /** @type {any} */ (game).items.getName("sots-extras windows check owlfolk").sheet.render({ force: true }) },
   importer: { is: ["ImporterApp"], subject: "c-bar", open: async () => {
@@ -85,6 +86,7 @@ export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursui
   // the smoke's own (smoke/rich.mjs): a hero of no abilities who plays on dead
   ghost: { is: ["HeroSheet"], open: () => /** @type {any} */ (game).actors.getName("sots-extras windows check ghost").sheet.render({ force: true }) },
   screen: { is: ["DashboardApp"], player: true, open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/dashboard/dashboard.mjs"))).openScreen() },
+  managerAsks: { is: ["ClueManager"], open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/dashboard/clue-manager.mjs"))).openClueManager(null, "questions") },
   // the same screen, on what the scene controls turn it to
   board: { is: ["DashboardApp"], player: true, open: () => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").setView("board") },
   map: { is: ["DashboardApp"], player: true, open: () => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").setView("map") },
@@ -171,7 +173,7 @@ export async function makeWindowDocs(gm) {
   await gm.evaluate(async (name) => {
     const said = Array.from({ length: 30 }, () => "words of an example").join(" ");
     const its = name.replace(/ journal$/u, "");
-    await /** @type {any} */ (foundry).documents.Item.createDocuments([{ name: `${its} clue`, type: "sots-extras.clue" }, { name: `${its} attack`, type: "sots-extras.ability", system: { kind: "attack", ability: "warfare" } }, { name: `${its} owlfolk`, type: "sots-extras.origin", system: { kind: "ancestry", abilities: ["vigilance", "skulduggery"], stands: ["Ears that turn", ""], forbidden: ["servility"] } }]);
+    await /** @type {any} */ (foundry).documents.Item.createDocuments([{ name: `${its} clue`, type: "sots-extras.clue" }, { name: `${its} question`, type: "sots-extras.question", system: { critical: true, options: [{ name: "Example twin", uuid: "" }] } }, { name: `${its} attack`, type: "sots-extras.ability", system: { kind: "attack", ability: "warfare" } }, { name: `${its} owlfolk`, type: "sots-extras.origin", system: { kind: "ancestry", abilities: ["vigilance", "skulduggery"], stands: ["Ears that turn", ""], forbidden: ["servility"] } }]);
     await /** @type {any} */ (foundry).documents.JournalEntry.createDocuments([{ name, categories: [{ name: "Places" }], pages: ["Harbour", "Market"].map((page) => ({ name: `Example ${page}`, type: "text", text: { content: `<p>${said}</p><h2>Example heading</h2><table><thead><tr><th>Who</th><th>Rank</th></tr></thead><tbody><tr><td>Porter</td><td>2</td></tr><tr><td>Clerk</td><td>3</td></tr></tbody></table>` } })) }]);
   }, `${NAME} journal`);
 }

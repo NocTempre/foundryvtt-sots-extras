@@ -56,16 +56,17 @@
   </div>
 </section>
 {{else if opening}}
-<section class="sots-screen-opening" {{#if isGM}}data-opening-scene="{{opening.scene}}"{{/if}} aria-labelledby="sots-opening-title">
+<section class="sots-screen-opening" aria-labelledby="sots-opening-title">
   <h2 id="sots-opening-title" class="sots-screen-opening-name">{{opening.name}}</h2>
   <h3 class="sots-screen-opening-head">{{localize "SOTS-EXTRAS.Opening.Start"}}</h3>
   {{#if isGM}}<p class="sots-screen-opening-hint">{{localize "SOTS-EXTRAS.Opening.Hint"}}</p>{{/if}}
   {{#if opening.questions.length}}
   {{> "modules/sots-extras/templates/questions.hbs" questions=opening.questions}}
   {{else}}
-  <p class="sots-screen-opening-hint">{{localize "SOTS-EXTRAS.Opening.Empty"}}</p>
+  <p class="sots-screen-opening-hint">{{localize "SOTS-EXTRAS.Opening.Empty"}}{{#if isGM}} {{localize "SOTS-EXTRAS.Opening.EmptyGm"}}{{/if}}</p>
   {{/if}}
   {{#if editing}}<button type="button" class="sots-screen-question-add" data-action="questionAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Opening.Add"}}</button>{{/if}}
+  {{#if opening.left}}<div class="sots-question-left" role="status"><b>{{opening.left}}</b> <small><i class="fa-solid fa-eye-slash" inert></i> {{localize "SOTS-EXTRAS.Question.OnlyYou"}}</small><button type="button" data-action="questions">{{localize "SOTS-EXTRAS.Question.Open"}}</button></div>{{/if}}
 </section>
 {{else}}
 <p class="sots-screen-nothing">{{#if isGM}}{{localize "SOTS-EXTRAS.Screen.NothingGm"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Nothing"}}{{/if}}</p>

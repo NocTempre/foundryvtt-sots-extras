@@ -7,9 +7,8 @@ import { cluesOf, keyOf } from "../adventure/clue.mjs";
 import { copiesIn, sourceOf } from "../adventure/copies.mjs";
 import { fightsPlayed, resetFights } from "../adventure/fight-kept.mjs";
 import { cluesHad, freshFoe, freshProgress, freshUses } from "../adventure/reset-math.mjs";
-import { questionsOf } from "../adventure/scene-flag.mjs";
 import { idOf, sceneDocs } from "../adventure/scenes.mjs";
-import { setQuestions } from "../adventure/title.mjs";
+import { answersIn, clearAnswers } from "../adventure/question.mjs";
 import { fromBook, openImporter } from "../importer/open.mjs";
 import { lockHtml } from "../locks.mjs";
 import { partyHeroes } from "../party.mjs";
@@ -84,7 +83,7 @@ function beenTo(/** @type {import("./table-record.mjs").Progress} */ { visited =
   return !seen.length && been.size === 1 && first !== undefined && been.has(first) ? 0 : been.size;
 }
 
-const answered = (/** @type {any} */ scene) => questionsOf(scene.getFlag(MODULE_ID, "adventure")?.start).filter((q) => q.answer).length;
+const bookOf = (/** @type {any} */ journal) => String(journal.getFlag(MODULE_ID, "adventure"));
 const roundsOn = (/** @type {any} */ scene) => Object.keys(scene.getFlag(MODULE_ID, "montage") ?? {}).length;
 const notesOf = (/** @type {any} */ journal) => Object.values(journal.getFlag(MODULE_ID, "notes") ?? {}).filter(Boolean).length;
 const chaseOn = (/** @type {any} */ journal) => journal.id === running()?.id && pursuit() !== null;
@@ -114,7 +113,7 @@ async function linesOf(journal) {
     places: beenTo(progress, scenes.at(0)?.getFlag(MODULE_ID, "adventure")?.n),
     foes: metIn(scenes),
     fights: fights.n,
-    answers: scenes.reduce((n, x) => n + answered(x), 0),
+    answers: answersIn(bookOf(journal)),
     montage: scenes.reduce((n, x) => n + roundsOn(x), 0),
     board: writtenOn(String(journal.id)),
     notes: notesOf(journal),
@@ -238,9 +237,7 @@ const RESETS = {
     for (const scene of scenes) await resetFights(scene);
   },
   foes: (_journal, scenes) => resetCast(scenes),
-  answers: async (_journal, scenes) => {
-    for (const scene of scenes.filter(answered)) await setQuestions(scene, questionsOf(scene.getFlag(MODULE_ID, "adventure").start).map((q) => ({ ...q, answer: "" })));
-  },
+  answers: (journal) => clearAnswers(bookOf(journal)),
   montage: async (_journal, scenes) => {
     for (const scene of scenes.filter(roundsOn)) await scene.update({ [`flags.${MODULE_ID}.montage`]: removal() });
   },

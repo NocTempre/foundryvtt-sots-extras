@@ -6,6 +6,7 @@ import { filesIn, parse, walk } from "./source.mjs";
 
 /** Requests any user may make, with what the handler looks at in the document's place. */
 const ANYONES = {
+  "scripts/adventure/question.mjs": "every player at the table answers what the table is asked, where they see it",
   "scripts/dashboard/board.mjs": "every player writes on the board, and a clue is shown only by its finder",
   "scripts/rules/defeat.mjs": "whoever made the test may stop another's bleeding",
   "scripts/rules/diseases.mjs": "whoever made the test the card asked for",

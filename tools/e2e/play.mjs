@@ -132,11 +132,12 @@ export async function present(gm, player) {
 export async function answer(asks, seen, count) {
   await expect(asks.locator(".sots-screen-questions li")).toHaveCount(count);
   if (!count) return;
-  const field = asks.locator("[data-question='0'] textarea[data-opening=answer]");
+  const first = (/** @type {import("@playwright/test").Locator} */ list) => list.locator(".sots-screen-questions li").first().locator("textarea[data-answer]");
+  const field = first(asks);
   await toPageOf(field);
   await field.fill(ANSWER);
   await field.blur();
-  await expect(seen.locator("[data-question='0'] .sots-screen-answer")).toHaveText(ANSWER);
+  await expect(first(seen)).toHaveValue(ANSWER);
 }
 
 /**

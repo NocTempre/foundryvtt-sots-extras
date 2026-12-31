@@ -136,7 +136,8 @@ test("the table ties its clues together, and reads nothing it has not found", as
     // with found clues kept off it, the players' own cards are all there is, and their threads wait
     await own.locator("[data-field=give]").click();
     await expect(board.locator(".sots-board-card")).toHaveCount(1);
-    expect(JSON.stringify(await raw())).not.toContain("answer");
+    // this adventure's alone: what the world holds of others is not this test's
+    expect(JSON.stringify(await mine())).not.toContain("answer");
     await player.screenshot({ path: `${SHOTS}/board-player-own.png` });
     await own.locator("[data-field=give]").click();
     await expect(board.locator(".sots-board-card")).toHaveCount(4);

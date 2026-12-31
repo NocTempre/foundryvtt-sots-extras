@@ -67,7 +67,7 @@ export class QuestionSheet extends WithItemPen(KeepsTyping(RedrawsParts(Handleba
       editable: this.editing,
       who: WHO.map((id) => ({ id, label: t(`Who.${id}`), on: q.who === id })),
       asks: gm ? askedPicks(q) : [],
-      nowhere: !q.book,
+      nowhere: !q.book || Boolean(q.asked && !foundry.utils.fromUuidSync(q.asked, { strict: false })),
       returns: gm ? q.returns.map((r, i) => ({ i, name: view.back?.[i], beats: beatsOf(flagOf(foundry.utils.fromUuidSync(r.uuid, { strict: false }))).filter((b) => b.title).map((b) => ({ value: b.id, label: b.title, on: b.id === r.beat })) })) : [],
     });
   }

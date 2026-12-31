@@ -166,8 +166,9 @@ const askedOfAll = () => questionsNow().filter(({ q }) => isSeen(q)).map(({ q })
 const askedHere = () => questionsNow().filter(({ q }) => game.user?.isGM || isSeen(q)).map(({ q, book, n }) => {
   const view = questionView(q, book, "board");
   const own = Boolean(view.own);
+  const typed = own || !view.picks;
   const { shown, open, back = [] } = view;
-  return { view, id: q.id, scene: n, text: q.name, answer: q.answer || say("Unknown"), field: open && (q.who === "table" || !view.answered), own, returns: back.length ? say("CardReturns", { where: listOf(back) }) : "", secret: !shown };
+  return { view, id: q.id, scene: n, text: q.name, answer: q.answer || say("Unknown"), field: open && (q.who === "table" || !view.answered), own, typed, returns: back.length ? say("CardReturns", { where: listOf(back) }) : "", secret: !shown };
 });
 
 /** Who sees a clue kept back, as this seat reads it. */

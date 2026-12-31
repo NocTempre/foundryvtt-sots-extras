@@ -263,18 +263,25 @@
 }
 
 .sots-extras.sots-dashboard .sots-board-card.is-question .sots-answer {
+  display: flex;
   flex: 1;
-  align-content: start;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .sots-extras.sots-dashboard .sots-board-card.is-question .sots-answer :is(select, textarea) {
-  flex: none;
-  height: 1.875rem;
+  flex: 0 0 1.875rem;
   padding: 0 var(--sots-extras-space-6);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
   background: var(--sots-extras-c-field);
   font-size: var(--sots-extras-text-14);
-  line-height: 1.75rem;
+}
+
+/* words of the table's own show whole, as the card grows with them */
+.sots-extras.sots-dashboard .sots-board-card.is-question .sots-answer textarea {
+  flex: 0 1 auto;
+  min-height: 1.875rem;
+  padding-block: var(--sots-extras-space-4);
 }
 
 .sots-extras.sots-dashboard .sots-board-card.is-question footer {
@@ -291,7 +298,7 @@
 /* one the GM alone sees has the dark strip of a clue kept back */
 .sots-extras.sots-dashboard .sots-question-strip {
   display: flex;
-  gap: var(--sots-extras-space-8);
+  gap: var(--sots-extras-space-4);
   align-items: center;
   justify-content: space-between;
   margin: var(--sots-extras-space-4) calc(-1 * var(--sots-extras-space-6)) calc(-1 * var(--sots-extras-space-2));
@@ -303,7 +310,7 @@
 .sots-extras.sots-dashboard .sots-board-card .sots-question-strip button {
   width: auto;
   height: 1.5rem;
-  padding: 0 var(--sots-extras-space-6);
+  padding: 0 var(--sots-extras-space-4);
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
   border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-c-field);

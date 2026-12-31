@@ -27,7 +27,7 @@ import { textOf } from "../text.mjs";
  * @property {string} [table] the table's own notes
  */
 /** @typedef {{id: string, scene: number, text: string, by: string}} Kept a clue this seat sees and the table does not: `by` names those who hold it */
-/** @typedef {{id: string, scene: number, text: string, answer: string, field: boolean, own: boolean, returns: string, secret: boolean, view?: any}} Asked an open question this seat sees: whether it has a field to answer in here, and one for words of one's own; returns: where its answer does, for the GM; secret: whether the GM alone sees it; view: how a seat draws it */
+/** @typedef {{id: string, scene: number, text: string, answer: string, field: boolean, own: boolean, typed: boolean, returns: string, secret: boolean, view?: any}} Asked an open question this seat sees: whether it has a field to answer in here, and one for words of one's own; typed: whether its answer stands in that one; returns: where its answer does, for the GM; secret: whether the GM alone sees it; view: how a seat draws it */
 /** @typedef {{x: number, y: number, w: number, h: number}} Box */
 
 /** The most a card, a thread's note and the table's notes hold, and the most cards the players may write. */
@@ -157,9 +157,10 @@ const LINES = { over: 46, each: 19, holds: 23, strip: 50 };
 const ASKED = { over: 62, each: 19, holds: 21, field: 36, strip: 38 };
 
 /** How tall an open question must be to show it, its answer or the fields for one, and what stands under them. */
-function askedTall(/** @type {Partial<Asked>} */ { text = "", answer = "", field, own, returns, secret }) {
+function askedTall(/** @type {Partial<Asked>} */ { text = "", answer = "", field, own, typed, returns, secret }) {
   const lines = (/** @type {string} */ words) => ASKED.each * Math.max(1, Math.ceil(words.length / ASKED.holds));
-  const said = field ? ASKED.field * (own ? 2 : 1) : lines(answer);
+  // a field grows with the words typed in it
+  const said = field ? ASKED.field * (own ? 2 : 1) + (typed ? lines(answer) - ASKED.each : 0) : lines(answer);
   return Math.min(SIZE.most, ASKED.over + lines(text) + said + (returns ? ASKED.each : 0) + (secret ? ASKED.strip : 0));
 }
 

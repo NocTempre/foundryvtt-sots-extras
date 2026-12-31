@@ -36,7 +36,7 @@
       "InPart": "{scene}: {part}",
       "InClue": "{scene}: the clue “{clue}”",
       "TheClue": "The clue “{clue}”",
-      "NotHere": "An adventure not in this world yet",
+      "NotHere": "Not in this world",
       "Critical": "Critical",
       "CriticalHint": "A later scene needs it",
       "Sees": "Players see",

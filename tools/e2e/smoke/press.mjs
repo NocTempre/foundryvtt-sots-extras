@@ -13,7 +13,7 @@
 
 import { aim, hoverless, loadDice, look, turnTo } from "./in-page.mjs";
 import { partKnown, settingsIn } from "./known.mjs";
-import { watchWork, workDone } from "./work.mjs";
+import { detachDone, watchWork, workDone } from "./work.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {{page: Page, problems: string[], name: string}} Seat */
@@ -266,22 +266,19 @@ export async function pressAll({ seat, seats, open, mark, literal, mine, pressed
     const step = { key: b.key, how, turns: !b.again && b.rank >= LEAVES && b.rank < CLOSES, ...(pick ? { pick } : {}) };
     trail = [...trail, step];
     if (pick && way.at(-1)?.key === b.key) way = [...way.slice(0, -1), step];
-    const popped = b.action === "detach" && how === "left" ? page.context().waitForEvent("page", { timeout: POPS }).catch(() => null) : null;
     if (at) await page.mouse.click(at.x, at.y, { button: how });
     const type = how === "left" ? "click" : "contextmenu";
-    const { isAsked, isGot, ...first } = await settle(page, { n, type: pick === null ? type : "" });
+    const { isAsked, isGot, isApart, ...first } = await settle(page, { n, type: pick === null ? type : "" });
     let { restless } = first;
-    const other = await popped;
-    // closed before its letters are in, it says that they failed
-    await other?.waitForLoadState().then(() => other.evaluate(() => document.fonts.ready.then(() => undefined))).catch(() => undefined);
-    if (other) await page.waitForFunction(() => [.../** @type {any} */ (globalThis).foundry.applications.instances.values()].some((app) => app.element && app.element.ownerDocument !== document), null, { timeout: POPS }).catch(() => undefined);
-    if (popped) ({ restless } = await settle(page));
+    // whatever button detached it: a menu's line may not say that it does
+    const late = isApart ? await page.evaluate(detachDone, POPS) : "";
     // a sheet detached into a window of its own can close only once that has loaded
     const apart = page.context().pages().filter((other) => other !== page && !seats.some((s) => s.page === other));
     if (apart.length) {
       await Promise.all(apart.map((other) => other.waitForLoadState().catch(() => undefined)));
       ({ restless } = await settle(page));
     }
+    restless ||= late;
     // what the server was told reaches the other seat too, and what that seat says of it belongs to this press
     if (isAsked) await Promise.all(seats.map((s) => s.page).filter((x) => x !== page).map((x) => settle(x)));
     const lines = heard();
@@ -375,16 +372,17 @@ export async function pressAll({ seat, seats, open, mark, literal, mine, pressed
     for (const s of seats) await ready(s.page, literal);
     await settle(page);
     out.said.push(...heard());
-    let { buttons } = await now();
+    await now();
     for (const [i, step] of steps.entries()) {
       if (i === keepAt && mark) marks.add({ trail, at: await mark(), failed: new Set() });
-      const on = await findStep(step, buttons);
+      // looking for the step before may have changed the page, also where that one was passed over
+      const on = await findStep(step, shown.buttons);
       // of a trail cut short, what is not there is passed over
       if (!on && isCut) continue;
       if (!on) return true;
       way = [...way, step];
       await pressOne(on.b, step.how, on.n, true, step.pick);
-      ({ buttons } = await now());
+      await now();
     }
     return true;
   };

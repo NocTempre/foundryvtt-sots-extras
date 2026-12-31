@@ -838,7 +838,8 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
   /** A shield's tokens of cover: how strong it is now. */
   /** @this {HeroSheet} */
   static async #onCover(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    await takeCover(this.document, int(target.dataset.n));
+    const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
+    if (item) await takeCover(item, int(target.dataset.n));
   }
 
   /** Refresh tokens, or Wealth given away, recharge it. */

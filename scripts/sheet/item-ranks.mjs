@@ -11,6 +11,8 @@ import { isAbilityItem } from "./ability-item.mjs";
 import { inTurn } from "./writes.mjs";
 import { isCarried } from "../gumshoe/categories.mjs";
 import { givable, readyMades } from "../rules/effects.mjs";
+import { burnsOf } from "../rules/harm-effect.mjs";
+import { getTable } from "../rules/table-store.mjs";
 import { isTold, onAbility, onFoe, onPerson, spiritSide } from "../rules/effect-math.mjs";
 import { groupKey, KINDS, NEEDS, OPENS, wholeRow } from "../rules/ranks-math.mjs";
 import { esc, optionHtml, words } from "../text.mjs";
@@ -56,8 +58,15 @@ function abilityOptions(value, groups) {
 /** The effects someone may be given with nothing more asked: a hero's own, or a target's. */
 const effectsFor = (/** @type {string} */ kind) => (kind === "self" ? givable().filter((r) => !onFoe(r.stat)) : readyMades().filter(({ stat }) => stat !== "bond" && ![onAbility, onPerson, onFoe, isTold, spiritSide].some((is) => is(stat))));
 
+/** What a fire started burns as: a row of the GM's table, by its key. One the table no longer has stays to be seen. */
+function burnsHtml(/** @type {string} */ value, /** @type {string} */ off) {
+  const list = burnsOf(getTable("burns")).filter((b) => b.key);
+  const lost = value && !list.some((b) => b.key === value) ? optionHtml(value, value, value) : "";
+  return `<select data-ranks-field="fire" aria-label="${esc(t("Field.fire"))}" ${off}>${optionHtml("", t("NoFire"), value)}${lost}${list.map((b) => optionHtml(b.key, b.name, value)).join("")}</select>`;
+}
+
 /**
- * What a row puts on or opens, and the test that comes first.
+ * What a row puts on or opens, the test that comes first, and for a fire what burns.
  * @param {import("../rules/ranks-math.mjs").Row} row
  * @param {string} off
  */
@@ -66,7 +75,7 @@ function whatHtml(row, off) {
   // one the rules no longer have stays to be seen
   const lost = row.what && !list.some((x) => x.id === row.what) ? optionHtml(row.what, row.what, row.what) : "";
   const tests = row.kind === "opens" && row.what === "cover" ? "" : `<select data-ranks-field="test" aria-label="${esc(t("Field.test"))}" ${off}>${optionHtml("", t("NoTest"), row.test)}${abilityGroups("general").flatMap((g) => g.abilities).filter((a) => a.key).map((a) => optionHtml(a.key, t("After", { ability: a.name || a.key }), row.test)).join("")}</select>`;
-  return `<select data-ranks-field="what" aria-label="${esc(t("Field.what"))}" ${off}>${optionHtml("", "", row.what)}${lost}${list.map((x) => optionHtml(x.id, x.name, row.what)).join("")}</select>${tests}`;
+  return `<select data-ranks-field="what" aria-label="${esc(t("Field.what"))}" ${off}>${optionHtml("", "", row.what)}${lost}${list.map((x) => optionHtml(x.id, x.name, row.what)).join("")}</select>${tests}${row.what === "burn" ? burnsHtml(row.fire ?? "", off) : ""}`;
 }
 
 /**

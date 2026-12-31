@@ -28,7 +28,10 @@ test("a box on a piece of gear says what it does, and a press does it", { tag: [
     // the rules' numbers and two effects of the test's own: a world without a book has none
     const row = { icon: "", rule: null, lasts: "scene", by: null, points: null, ends: null, asks: false, open: false, foe: false };
     const [mine, theirs] = ["madeupDisguise", "madeupScent"];
-    await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), { coverMost: 3, coverHealth: 1, gearFire: 2, tables: { effects: [
+    await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), { coverMost: 3, coverHealth: 1, gearFire: 2, tables: { burns: [
+      { key: "madeupPitch", name: "Made-up pitch", difficulty: 4, rounds: "5" },
+      { key: "madeupTar", name: "Made-up tar", difficulty: 6, rounds: "2" },
+    ], effects: [
       { ...row, key: mine, name: "Made-up disguise", stat: "armor", how: "add", n: 2 },
       { ...row, key: theirs, name: "Made-up scent", stat: "hitThreshold", how: "less", n: 1 },
     ] } });
@@ -36,7 +39,7 @@ test("a box on a piece of gear says what it does, and a press does it", { tag: [
       gear("Turtle lid", "protective", { armor: 1, meets: true }, [{ kind: "opens", what: "cover" }, { kind: "points", to: "intimidation" }]),
       gear("Straw beard", "general", {}, [{ kind: "self", what: mine, test: "stealth" }]),
       gear("Sour bait", "general", { uses: 2 }, [{ kind: "target", what: theirs }]),
-      gear("Hot jar", "general", { uses: 1 }, [{ kind: "opens", what: "burn" }]),
+      gear("Hot jar", "general", { uses: 1 }, [{ kind: "opens", what: "burn", fire: "madeupTar" }]),
     ]]));
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true, position: { left: 60, top: 10, width: 900, height: 740 } }), hero);
     await sheet.locator("[data-action=tab][data-tab=inventory]").first().click();
@@ -82,6 +85,9 @@ test("a box on a piece of gear says what it does, and a press does it", { tag: [
     await line("Hot jar").locator("[data-action=use][data-row]").click();
     const hazards = gm.locator(".sots-hazard-dialog");
     await expect(hazards).toBeVisible();
+    // it burns as the row it names, wherever that stands in the table
+    await expect(hazards.locator("[name=goes] option:checked")).toContainText("Made-up tar");
+    await expect(hazards.locator("[name=goesRounds]")).toHaveValue("2");
     await gm.screenshot({ path: `${SHOTS}/hazards.png` });
     await hazards.locator('[data-action="close"]').click();
     await expect.poll(() => used("Hot jar")).toBe(1);

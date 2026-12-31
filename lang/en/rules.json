@@ -420,6 +420,7 @@
         },
         "burns": {
           "Title": "What keeps burning",
+          "key": "Key",
           "name": "What burns",
           "difficulty": "Athletics test to put it out",
           "rounds": "For how many rounds"
@@ -1372,7 +1373,8 @@
         "to": "Ability it gives",
         "n": "How much",
         "what": "Which one",
-        "test": "Test to make first"
+        "test": "Test to make first",
+        "fire": "What burns"
       },
       "Kind": {
         "counts": "Ranks count as",
@@ -1397,6 +1399,7 @@
         "burn": "A fire, started"
       },
       "NoTest": "No test first",
+      "NoFire": "Ask what burns",
       "After": "After {ability}"
     },
     "GearDoes": {
@@ -1418,6 +1421,7 @@
       "TurnOn": "Not in effect: press to turn it on",
       "TurnOff": "In effect: press to turn it off",
       "cover": "Full Cover",
+      "CoverTip": "Each filled token raises your Health Threshold by 1 and lowers your own attacks by 1. Click the last filled one to take it off.",
       "damp": "Dampen a fire",
       "burn": "Start a fire"
     }

@@ -3,6 +3,7 @@
  * (ranks-math.mjs): an effect on whoever has it or on whoever is targeted, a
  * fire the GM's hazards window opens on. Where the row names a test, it is made first.
  */
+import { MODULE_ID } from "../sheet/pack.mjs";
 import { targetsNow } from "../sheet/card-store.mjs";
 import { usePoints } from "../sheet/spend-board.mjs";
 import { inTurn } from "../sheet/writes.mjs";
@@ -11,7 +12,7 @@ import { docAt } from "../find.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
-import { nowOf, readyOf, swap } from "./effects.mjs";
+import { nowOf, onNow, readyOf, swap } from "./effects.mjs";
 import { setCover } from "./field.mjs";
 import { followTest, onFollowed } from "./follow.mjs";
 import { openHazards } from "./hazards.mjs";
@@ -35,6 +36,17 @@ const t = words("Uses");
 const rowOf = (item, at) => (at === null ? undefined : ranksOn(item)[int(at)]);
 
 /**
+ * Takes the use a press costs. Presses wait for each other on the item, so one that comes before the last is saved finds no use left.
+ * @param {any} item
+ * @returns {Promise<import("./undo.mjs").Change[]|null>} for an Undo; null when no use was left
+ */
+const takeUse = (item) => inTurn(item, async () => {
+  const u = usesOf(item);
+  if (!u) return [];
+  return u.ready ? useUp(item) : null;
+});
+
+/**
  * Puts a row's effect on some, with one card to undo it all by.
  * @param {any} item
  * @param {import("./ranks-math.mjs").Row} row
@@ -43,9 +55,10 @@ const rowOf = (item, at) => (at === null ? undefined : ranksOn(item)[int(at)]);
 async function putOnThem(item, row, actors) {
   const ready = readyOf(String(row.what));
   if (!ready || !actors.length) return;
+  const used = await takeUse(item);
+  if (!used) return;
   const done = [];
   for (const actor of actors) done.push(await swap(actor, [ready.id], ready, { item: item.uuid }));
-  const used = usesOf(item) ? await useUp(item) : [];
   await tell(item.parent, `<p>${esc(t("PutsOn", { name: item.parent.name, item: item.name, effect: ready.name, on: actors.map((a) => a.name).join(", ") }))}</p><p>@UUID[${item.uuid}]{${esc(item.name)}}</p>`, together(...done, { changes: used }));
 }
 
@@ -106,18 +119,27 @@ export async function useItem(item, { row = null, back = false } = {}) {
   const kind = rowOf(item, row)?.kind;
   if (kind === "points") await usePoints(item);
   else if (row !== null && kind) await useRow(item, row);
-  else await sayUse(item, "", u ? await useUp(item) : []);
+  else {
+    const used = await takeUse(item);
+    if (used) await sayUse(item, "", used);
+  }
 }
 
 /**
  * Sets how strong the cover someone takes behind a thing is: a click on the last token there takes it off.
  * Clicks wait for each other on the effects, since putting one on waits its turn on the actor.
- * @param {any} actor
+ * @param {any} item what the cover is taken behind
  * @param {number} n
  */
-export const takeCover = (actor, n) => inTurn(actor.effects, () => setCover(actor, "health", int(nowOf(actor).cover?.health) === n ? n - 1 : n));
+export const takeCover = ({ parent: actor, uuid }, n) => inTurn(actor.effects, () => setCover(actor, "health", int(nowOf(actor).cover?.health) === n ? n - 1 : n, { item: uuid }));
+
+/** Cover ends with the thing it was taken behind; cover set on the fight screen is of no thing, and stays. */
+function coverGone(/** @type {any} */ item, /** @type {any} */ _options, /** @type {string} */ userId) {
+  if (userId === game.user?.id && item.parent && onNow(item.parent, "cover")?.getFlag(MODULE_ID, "item") === item.uuid) void setCover(item.parent, "health", 0);
+}
 
 export function registerItemActs() {
+  Hooks.on("deleteItem", coverGone);
   onFollowed(KIND, (use, { passed }) => (passed ? carryOut(use) : undefined));
   onRelay(KIND, (use) => docAt(use.item)?.parent, async (/** @type {Use} */ use) => {
     const [item, row] = [/** @type {any} */ (docAt(use.item)), rowOf(docAt(use.item), use.row)];
@@ -127,8 +149,10 @@ export function registerItemActs() {
       return;
     }
     if (row?.kind !== "opens") return;
-    await sayUse(item, "", usesOf(item) ? await useUp(item) : []);
+    const used = await takeUse(item);
+    if (!used) return;
+    await sayUse(item, "", used);
     // the asker does not wait for the GM to be done with the window
-    void openHazards({ fire: row.what === "damp" ? "damp" : "burn", name: item.name, on: use.on });
+    void openHazards({ fire: row.what === "damp" ? "damp" : "burn", name: item.name, on: use.on, burns: row.fire ?? "" });
   });
 }

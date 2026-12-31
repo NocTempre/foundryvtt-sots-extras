@@ -32,12 +32,14 @@ export function printedPages(book, fields) {
 
 /**
  * The fields read, split into single values and table rows. A yes/no cell of a
- * row that nothing said yes to is No, as the rules window saves an empty tick.
+ * row that nothing said yes to is No, as the rules window saves an empty tick,
+ * and a row other things name by its key gets one by its place in the book.
  * @param {Record<string, number|string|boolean>} fields
  * @param {Record<string, string[]>} [ticks] each table's yes/no columns
+ * @param {string[]} [keyed] the tables whose rows need a key
  * @returns {{values: Record<string, number|string>, tables: Record<string, Record<string, number|string|boolean>[]>}}
  */
-export function splitFields(fields, ticks = {}) {
+export function splitFields(fields, ticks = {}, keyed = []) {
   /** @type {Record<string, number|string>} */
   const values = {};
   /** @type {Record<string, Record<string, number|string|boolean>[]>} */
@@ -57,5 +59,8 @@ export function splitFields(fields, ticks = {}) {
     /** @type {Record<string, number|string|boolean>} */ (rows[at])[column] = value;
   }
   for (const [id, rows] of Object.entries(tables)) for (const row of rows) for (const column of ticks[id] ?? []) row[column] ??= false;
+  for (const id of keyed) {
+    for (const [i, row] of (tables[id] ?? []).entries()) if (!("key" in row)) row.key = `${id}${i + 1}`;
+  }
   return { values, tables };
 }

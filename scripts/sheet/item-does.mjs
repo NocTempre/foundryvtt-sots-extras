@@ -75,7 +75,7 @@ function rowBox(item, r, row) {
   if (r.kind === "points") return { label: `${nameOf(item.parent, r.to)}${r.n > 1 ? ` ${r.n}` : ""}`, side: "ability", act: "use", row, holds: true, color: groupColor(placeOf(r.to)?.group ?? "") };
   if (r.kind === "self" || r.kind === "target") return { label: effectSays(what), side: r.kind === "self" ? "other" : "offense", act: "use", row, holds: true };
   if (r.kind !== "opens") return { label: rowSays(item, r), side: "other", ...(turns(r) ? { act: "turnOn", turns: true } : {}) };
-  if (what === "cover") return { label: t("cover"), side: "other", cover: true, color: paletteColor("cover") };
+  if (what === "cover") return { label: t("cover"), side: "other", cover: true, color: paletteColor("cover"), tip: t("CoverTip") };
   return { label: what === "damp" ? t("damp") + damps() : t("burn"), side: what === "damp" ? "other" : "offense", act: "use", row, holds: true };
 }
 

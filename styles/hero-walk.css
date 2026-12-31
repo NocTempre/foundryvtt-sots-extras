@@ -437,3 +437,10 @@
   contain: inline-size; /* its boxes wrap, and never widen the window */
   padding-left: calc(5rem + var(--sots-extras-space-6));
 }
+
+/* one without a star starts where those with one do */
+.sots-extras.sots-walk .sots-walk-fields:has(> .sots-walk-row) > label {
+  --sots-extras-disc-size: 1.375rem;
+
+  padding-left: calc(var(--sots-extras-disc-size) + var(--sots-extras-space-6));
+}

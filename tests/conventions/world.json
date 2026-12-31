@@ -121,6 +121,7 @@
     "imported",
     "inGear",
     "inPlay",
+    "item",
     "joined",
     "journal",
     "kept",
@@ -423,6 +424,7 @@
     ],
     "burns": [
       "difficulty:integer",
+      "key:string",
       "name:string",
       "rounds:string"
     ],

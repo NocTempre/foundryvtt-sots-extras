@@ -3,7 +3,7 @@
  * the walk that gives them (tests/antagonist/designers.json), a test each.
  * Made-up names; all it made is deleted and every switch is put back.
  */
-import { detached, expect, test } from "./fixtures.mjs";
+import { closeDetached, detached, expect, test } from "./fixtures.mjs";
 import { hands } from "./hand/hands.mjs";
 import { openWalk, stepRows } from "./walk.mjs";
 
@@ -315,9 +315,9 @@ test("a design left by closing its detached browser window comes back into the g
     await expect(form).toHaveCount(0);
     return other;
   };
-  await (await leave()).close();
+  await closeDetached(await leave());
   await expect(form.locator("[name=note]")).toHaveValue("Not saved yet.");
-  const asked = gm.locator(".sots-roll-dialog");
+  const asked = gm.locator("dialog.sots-roll-dialog");
   await asked.locator("[data-action=close]").click();
   await expect(asked).toHaveCount(0);
   await expect(form, "the question left alone leaves the design open").toBeVisible();
@@ -325,7 +325,7 @@ test("a design left by closing its detached browser window comes back into the g
   // half typed as the window goes, and saved from the question
   const other = await leave();
   await other.locator("[name=note]").fill("Half typed.");
-  await other.close();
+  await closeDetached(other);
   await expect(form.locator("[name=note]")).toHaveValue("Half typed.");
   await asked.locator("button[data-action=save]").click();
   await expect(form).toHaveCount(0);

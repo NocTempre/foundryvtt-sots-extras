@@ -6,27 +6,15 @@ export function mayLeave() {
   return foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: say("Leave") }, content: `<p>${say("LeaveSure")}</p>`, rejectClose: false }));
 }
 
-/** @type {WeakSet<Window>} the detached browser windows that are closing or gone */
-const going = new WeakSet();
-Hooks.on("openDetachedWindow", (/** @type {string} */ _id, /** @type {Window} */ win) => {
-  // a window opened under the same name again is the same object
-  going.delete(win);
-  // before Foundry's own listener, which closes the sheets in it
-  win.addEventListener("pagehide", () => {
-    going.add(win);
-  }, { capture: true });
-});
-
 /**
- * Whether the browser window an application was detached into is closed. The
+ * Whether the browser window an application was detached into is closed, as it
+ * is by the time Foundry closes what was in it, a second later. The
  * application can't stay in it then, whatever its user answers: it closes, and
  * opens again in the game, before it asks.
  */
 export function isWindowGone(/** @type {any} */ app) {
   const page = /** @type {Document|undefined} */ (app.element?.ownerDocument);
-  if (!page || page === document) return false;
-  const win = page.defaultView;
-  return !win || win.closed || going.has(win);
+  return Boolean(page) && page?.defaultView?.closed !== false;
 }
 
 /**

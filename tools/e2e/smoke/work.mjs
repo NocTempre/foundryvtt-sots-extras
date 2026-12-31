@@ -186,7 +186,8 @@ export async function workDone(press) {
  */
 export async function detachDone(most) {
   const g = /** @type {any} */ (globalThis);
-  const work = /** @type {Work} */ (g.__sotsWork);
+  // outside the smoke nothing keeps which were opened: all there are, then
+  const work = /** @type {Work} */ (g.__sotsWork ?? { opened: [...g.foundry.applications.detached.windows.values()].map(({ window: win }) => win), later: setTimeout.bind(g) });
   const families = Object.entries(g.CONFIG.fontDefinitions ?? {}).map(([name, font]) => ({ name, faces: font.fonts?.length ?? 0 }));
   const missing = (/** @type {Window} */ win) => {
     if (win.closed) return "";

@@ -33,6 +33,9 @@ export const isAnswered = (/** @type {Pick<Question, "answer">} */ q) => trimmed
 /** Whether the players see a question: as it says itself, else only one the table answers. */
 export const isSeen = (/** @type {Pick<Question, "seen"|"who">} */ q) => q.seen ?? q.who === "table";
 
+/** Whether the table's board shows it: one of a scene the table has yet to reach waits for that, or for the GM to show it. */
+export const isOut = (/** @type {Pick<Question, "seen"|"who">} */ q, /** @type {boolean} */ reached) => isSeen(q) && (reached || q.seen === true);
+
 /** Whether a player may answer it: one they can see, that is the table's to answer. */
 export const mayAnswer = (/** @type {Pick<Question, "seen"|"who">} */ q) => isSeen(q) && q.who === "table";
 

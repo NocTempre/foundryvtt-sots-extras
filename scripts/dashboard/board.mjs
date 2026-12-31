@@ -13,12 +13,12 @@ import { CLUE, clueBy } from "../adventure/clue.mjs";
 import { allKept, copiesOf, heldClues, isKept } from "../adventure/copies.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
 import { questionItems, questionOf, questionView } from "../adventure/question.mjs";
-import { isSeen } from "../adventure/question-math.mjs";
+import { isOut } from "../adventure/question-math.mjs";
 import { ANYONE, onRelay, relay } from "../relay.mjs";
 import { MOST, SIZE, changed, keepsFound, layout, standing, threadsOf } from "./board-math.mjs";
 import { route } from "./route-math.mjs";
 import { TITLE_N } from "../adventure/scene-flag.mjs";
-import { BOARD, boards } from "./table-record.mjs";
+import { BOARD, boards, stageNow } from "./table-record.mjs";
 import { esc, listOf, words, startOf } from "../text.mjs";
 
 /** @typedef {import("./board-math.mjs").Board} Board */
@@ -152,23 +152,28 @@ async function show(id, user) {
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({ content: `<div class="sots-extras sots-look"><p>${esc(b("Shown", { name: copies.map((i) => i.parent.name).join(", ") }))}</p><ul><li>${esc(String(text).trim() || String(lead))}</li></ul></div>` }));
 }
 
-/** The running adventure's open questions, each in the scene it is asked in; one from before play stands before them all. */
+/** The running adventure's open questions, each in the scene it is asked in; one from before play stands before them all. out: whether the whole table sees it here */
 function questionsNow() {
+  const { n: here, trail = [] } = stageNow();
+  const been = new Set([TITLE_N, Number(here), ...trail.map((/** @type {{n: number}} */ x) => x.n)]);
   const scenes = scenesNow();
   const n = new Map(scenes.map(({ doc, a }) => [String(doc.uuid), Number(a.n)]));
-  return [...new Set(scenes.map(({ a }) => String(a.book)))].flatMap((book) => questionItems(book).map(questionOf).map((q) => ({ q, book, n: n.get(q.asked) ?? TITLE_N })));
+  return [...new Set(scenes.map(({ a }) => String(a.book)))].flatMap((book) => questionItems(book).map(questionOf).map((q) => {
+    const at = n.get(q.asked) ?? TITLE_N;
+    return { q, book, n: at, out: isOut(q, been.has(at)) };
+  }));
 }
 
 /** Those the whole table sees, by id: what a thread may be tied to. */
-const askedOfAll = () => questionsNow().filter(({ q }) => isSeen(q)).map(({ q }) => q.id);
+const askedOfAll = () => questionsNow().filter(({ out }) => out).map(({ q }) => q.id);
 
 /** The questions this seat sees as the board's cards: every one for the GM. */
-const askedHere = () => questionsNow().filter(({ q }) => game.user?.isGM || isSeen(q)).map(({ q, book, n }) => {
+const askedHere = () => questionsNow().filter(({ out }) => game.user?.isGM || out).map(({ q, book, n, out }) => {
   const view = questionView(q, book, "board");
   const own = Boolean(view.own);
   const typed = own || !view.picks;
-  const { shown, open, back = [] } = view;
-  return { view, id: q.id, scene: n, text: q.name, answer: q.answer || say("Unknown"), field: open && (q.who === "table" || !view.answered), own, typed, returns: back.length ? say("CardReturns", { where: listOf(back) }) : "", secret: !shown };
+  const { open, back = [] } = view;
+  return { view, id: q.id, scene: n, text: q.name, answer: q.answer || say("Unknown"), field: open && (q.who === "table" || !view.answered), own, typed, returns: back.length ? say("CardReturns", { where: listOf(back) }) : "", secret: !out };
 });
 
 /** Who sees a clue kept back, as this seat reads it. */

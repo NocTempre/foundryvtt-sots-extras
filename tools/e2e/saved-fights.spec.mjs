@@ -340,7 +340,7 @@ test("a fight deleted while Begin still brings its people leaves no error and no
   }
 });
 
-test("an import cut short between a scene's tokens and its fights makes neither twice", async ({ gm }) => {
+test("an import cut short between a scene's tokens and its fights makes neither twice, nor one brought again after a reset", async ({ gm }) => {
   const name = `${NAME} broken off`;
   await clearMade(gm, name);
   try {
@@ -355,13 +355,25 @@ test("an import cut short between a scene's tokens and its fights makes neither 
       const Combat = /** @type {any} */ (globalThis).CONFIG.Combat.documentClass;
       const make = Combat.createDocuments;
       Combat.createDocuments = () => Promise.reject(new Error("cut short"));
-      const said = await write().then(() => "", (/** @type {Error} */ e) => e.message);
+      const cut = () => write().then(() => "", (/** @type {Error} */ e) => e.message);
+      const scene = g.scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.journal === j);
+      const stands = (/** @type {string} */ said) => ({ said, tokens: scene.tokens.size, fights: g.combats.filter((/** @type {any} */ c) => c.scene === scene).map((/** @type {any} */ c) => `${c._source.name}: ${c.combatants.size}`).sort() });
+      const first = await cut();
       Combat.createDocuments = make;
       await write();
-      const scene = g.scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.journal === j);
-      return { said, tokens: scene.tokens.size, fights: g.combats.filter((/** @type {any} */ c) => c.scene === scene).map((/** @type {any} */ c) => `${c._source.name}: ${c.combatants.size}`).sort() };
+      const once = stands(first);
+      // both fights gone, the reset has the next import bring them again, and that one is cut short too
+      for (const c of g.combats.filter((/** @type {any} */ x) => x.scene === scene)) await c.delete();
+      const { resetFights } = await import(/** @type {any} */ ("/modules/sots-extras/scripts/adventure/fight-kept.mjs"));
+      await resetFights(scene);
+      Combat.createDocuments = () => Promise.reject(new Error("cut short"));
+      const second = await cut();
+      Combat.createDocuments = make;
+      await write();
+      return [once, stands(second)];
     }, /** @type {const} */ ([name, journal]));
-    expect(got).toEqual({ said: "cut short", tokens: 3, fights: [`${name} 1: 2`, `${name} 2: 1`] });
+    const whole = { said: "cut short", tokens: 3, fights: [`${name} 1: 2`, `${name} 2: 1`] };
+    expect(got).toEqual([whole, whole]);
   } finally {
     await gm.evaluate(async (n) => {
       const g = /** @type {any} */ (game);

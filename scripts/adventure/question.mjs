@@ -177,6 +177,11 @@ export async function turnSeen(/** @type {any} */ item) {
   if (item) await item.update({ "system.seen": !isSeen(questionOf(item)) });
 }
 
+/** Shows the players a question, though the table has yet to reach its scene. */
+export async function showQuestion(/** @type {any} */ item) {
+  if (item) await item.update({ "system.seen": true });
+}
+
 /** The folder of an adventure's questions, made once. */
 export function questionFolder(/** @type {string} */ book, /** @type {string} */ label) {
   return folderFor("Item", book, t("Folder", { book: label }), { kind: "questions" });

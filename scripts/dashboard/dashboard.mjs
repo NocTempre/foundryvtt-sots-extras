@@ -46,7 +46,7 @@ import { partsFrom } from "../adventure/montage-math.mjs";
 import { onRules } from "../rules/table-store.mjs";
 import { moveRow, wireRows } from "../rules/table-grid.mjs";
 import { addRound, askTurn, dropRound, editParts, editTurn } from "../adventure/montage.mjs";
-import { dropQuestion, followQuestions, newQuestion, openQuestion, questionAt, questionView, tableAsks, turnSeen, wireAnswers } from "../adventure/question.mjs";
+import { dropQuestion, followQuestions, newQuestion, openQuestion, questionAt, questionView, showQuestion, tableAsks, wireAnswers } from "../adventure/question.mjs";
 import { FociHand } from "./foci-hand.mjs";
 import { placesSeen } from "./foci.mjs";
 import { handoutOf } from "../adventure/handouts.mjs";
@@ -232,7 +232,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       questionRemove: dropQuestion,
       question: openQuestion,
       questions: DashboardApp.#onQuestions,
-      boardAsk: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void turnSeen(questionAt(target)); },
+      boardAsk: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void showQuestion(questionAt(target)); },
       boardPin: DashboardApp.#onBoardPin,
       boardThread: DashboardApp.#onBoardThread,
       boardCut: DashboardApp.#onBoardCut,

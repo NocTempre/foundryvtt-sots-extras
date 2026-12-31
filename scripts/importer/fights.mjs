@@ -33,18 +33,18 @@ const tokenFields = (/** @type {Fight["foes"][number]} */ foe) =>
  * is gone on with.
  * @param {string} book its id
  * @param {any} scene
- * @param {{id: string, fight: Fight, anew: boolean}[]} list id: the import's; anew: brought again after a reset, whatever is there
+ * @param {{id: string, fight: Fight}[]} list id: the import's
  * @param {import("./keep.mjs").Keeper} keeper
  */
 async function makeFights(book, scene, list, keeper) {
   // each has its id before it is made: Foundry gives them back in any order
-  const combats = list.map(({ id, fight, anew }) => ({ id, fight, _id: String((anew ? null : fightOf(id))?.id ?? foundry.utils.randomID()) }));
+  const combats = list.map(({ id, fight }) => ({ id, fight, _id: String(fightOf(id)?.id ?? foundry.utils.randomID()) }));
   /** @type {{id: string, foe: Fight["foes"][number], _id: string}[]} */
   const rows = [];
   /** @type {any[]} */
   const fresh = [];
-  for (const { id, fight, anew } of list) {
-    const loose = anew ? [] : scene.tokens.filter((/** @type {any} */ x) => stampOf(x).id === id);
+  for (const { id, fight } of list) {
+    const loose = scene.tokens.filter((/** @type {any} */ x) => stampOf(x).id === id);
     const owed = [];
     for (const foe of fight.foes) {
       const at = loose.findIndex((/** @type {any} */ x) => stampOf(x).foe === foe.uuid);
@@ -88,7 +88,7 @@ export async function writeFights(book, journal, typed, skip, keeper) {
     const again = againOn(scene);
     const made = new Set(/** @type {string[]} */ scene.getFlag(MODULE_ID, "fights"));
     const all = fights.map((fight) => ({ id: `${book}.fight.${fight.key}`, fight }));
-    const owed = all.filter(({ id }) => !made.has(id) || again.has(id)).map((x) => ({ ...x, anew: again.has(x.id) }));
+    const owed = all.filter(({ id }) => !made.has(id) || again.has(id));
     // one under way is the table's
     const there = all.filter(({ id }) => made.has(id) && !again.has(id)).map((x) => ({ ...x, combat: fightOf(x.id) })).filter(({ combat }) => combat && !combat.started);
     await keeper.keep(there.map(({ fight, combat }) => ({ doc: combat, fields: fieldsOf({ name: fight.name }) })));

@@ -60,7 +60,7 @@ An open question is what one scene leaves open and another needs: a secret you d
 
    ![](shots/clue-question.png)
 
-Drag a scene or a clue from the sidebar onto **Returns in** to say where the answer is needed. **Suggestions** are answers to pick from. An import brings the book’s own questions. The table answers the questions it is asked in the title scene, a scene’s **Table** tab or on the Clue board, where a question has a frame of its own. The rest only you see, until you press **Only you**. It is hidden in the players’ windows, not from someone who digs in Foundry’s data.
+Drag a scene or a clue from the sidebar onto **Returns in** to say where the answer is needed. **Suggestions** are answers to pick from. An import brings the book’s own questions. The table answers the questions it is asked in the title scene, a scene’s **Table** tab or on the Clue board, where a question has a frame of its own once you reach its scene. The rest only you see, until you press **Only you**. It is hidden in the players’ windows, not from someone who digs in Foundry’s data.
 
 ## Answer an open question
 

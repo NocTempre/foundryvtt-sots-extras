@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
-import { answerFrom, isDue, isOwed, isSeen, mayAnswer, movedRow, pickedOf, returnsTo } from "../scripts/adventure/question-math.mjs";
+import { answerFrom, isDue, isOut, isOwed, isSeen, mayAnswer, movedRow, pickedOf, returnsTo } from "../scripts/adventure/question-math.mjs";
 import { asked, listedAt, questionAt, targetOf } from "../scripts/importer/question-rows.mjs";
 
 /** @typedef {import("../scripts/adventure/question-math.mjs").Question} Question */
@@ -20,6 +20,11 @@ void test("players see what the table answers, unless the GM says otherwise, and
     [{ who: "gm", seen: true }, true, false],
   ]);
   for (const [own, seen, may] of cases) assert.deepEqual([isSeen(question(own)), mayAnswer(question(own))], [seen, may], JSON.stringify(own));
+});
+
+void test("the board keeps a scene's question from the players until the table is there, or the GM shows it", () => {
+  const table = question({ who: "table" });
+  assert.deepEqual([isOut(table, false), isOut(table, true), isOut({ ...table, seen: true }, false), isOut({ ...table, seen: false }, true), isOut(question({ seen: true }), false), isOut(question(), true)], [false, true, true, false, true, false]);
 });
 
 void test("only a critical blank is owed, and what this adventure's heroes will do is not due before they do it", () => {

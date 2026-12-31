@@ -25,14 +25,13 @@ test("a box on a piece of gear says what it does, and a press does it", { tag: [
     return Number(nowOf(/** @type {any} */ (game).actors.get(id)).cover?.health ?? 0);
   }, hero);
   try {
-    // two effects the rules have a number for: one a hero may have, one a foe
-    const [mine, theirs] = await gm.evaluate(async () => {
-      await /** @type {any} */ (game).settings.set("sots-extras", "rules", { coverMost: 3, coverHealth: 1, gearFire: 2 });
-      const { readyMades } = await import(new URL("/modules/sots-extras/scripts/rules/effects.mjs", location.href).href);
-      const plain = readyMades().filter((/** @type {any} */ r) => ["hitThreshold", "armor", "moraleThreshold", "grit"].includes(r.stat));
-      return [plain[0]?.id ?? "", plain.at(-1)?.id ?? ""];
-    });
-    expect([mine, theirs].every(Boolean)).toBe(true);
+    // the rules' numbers and two effects of the test's own: a world without a book has none
+    const row = { icon: "", rule: null, lasts: "scene", by: null, points: null, ends: null, asks: false, open: false, foe: false };
+    const [mine, theirs] = ["madeupDisguise", "madeupScent"];
+    await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), { coverMost: 3, coverHealth: 1, gearFire: 2, tables: { effects: [
+      { ...row, key: mine, name: "Made-up disguise", stat: "armor", how: "add", n: 2 },
+      { ...row, key: theirs, name: "Made-up scent", stat: "hitThreshold", how: "less", n: 1 },
+    ] } });
     await gm.evaluate(([id, items]) => /** @type {any} */ (game).actors.get(id).createEmbeddedDocuments("Item", items), /** @type {const} */ ([hero, [
       gear("Turtle lid", "protective", { armor: 1, meets: true }, [{ kind: "opens", what: "cover" }, { kind: "points", to: "intimidation" }]),
       gear("Straw beard", "general", {}, [{ kind: "self", what: mine, test: "stealth" }]),

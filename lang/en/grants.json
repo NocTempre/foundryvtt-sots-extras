@@ -28,6 +28,7 @@
       "Kept": "The rewards of {name} are kept.",
       "Group": "Group",
       "NoParty": "There is no hero to give anything to yet.",
+      "Since": "The end of {name} has just been given from another window. Nothing is given twice.",
       "Nothing": "There is nothing to give: add a grant with a number, and a name where it needs one.",
       "HadIt": "Every hero already has what this button gives.",
       "Reasons": {

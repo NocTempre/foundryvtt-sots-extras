@@ -179,6 +179,7 @@ test("a reward is given once unless the GM says again, and a card says who sees 
       await expect(rule.first().locator("[data-g=n]")).toHaveValue(String(n));
       await ok();
       await expect(grants).toHaveCount(0);
+      await expect(gm.locator("#notifications"), "the second window's press says why it gave nothing").toContainText("has just been given from another window");
       const cards = gm.locator("#sidebar .sots-band-card", { hasText: "Advancement" });
       await expect.poll(earned).toEqual(was0.map((x) => x + n));
       const told = await cards.count();

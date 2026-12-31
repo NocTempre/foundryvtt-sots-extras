@@ -113,7 +113,7 @@ const CHASE = opens("chase", "Pursuit.Chase", "fa-person-running", () => openPur
 const CONTEST = opens("contest", "Pursuit.InContest.Tool", "fa-scale-balanced", () => openPursuit(null, "contest"));
 
 /**
- * The scene screen's group in Foundry's scene controls: Stage, Map, Clue board and Canvas, then a toggle for each
+ * The scene screen's group in Foundry's scene controls: Stage, Map, Adventure board and Canvas, then a toggle for each
  * drawer, and for a player the chase or contest under way; and the GM's group of what they set off in a scene.
  * @param {any} controls
  */

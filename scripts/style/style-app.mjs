@@ -8,14 +8,14 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { pickWorldArt } from "../sheet/art-picker.mjs";
 import { iconHtml } from "../sheet/icons.mjs";
 import { abilityGroups } from "../sheet/ability-groups.mjs";
-import { groupKey, seedOf } from "../rules/table-store.mjs";
+import { groupKey, seedOf, wornBy } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
 import { changedKeys, draftOf, restyles, saveDraft, startOf } from "./style-draft.mjs";
 import { baseOf, isGone, isStyle, ownStyles, SHIPPED, styleDoc, usedStyle, useStyle } from "./style-doc.mjs";
 import { STYLE_HOOK } from "./style.mjs";
 import { FACE_IDS, FONT_KINDS, PAGE, PICKS, SIZES, START, isColor, styleWarnings, twinOf, wholeStyle } from "./style-math.mjs";
 import { pickIcon } from "./icon-picker.mjs";
-import { previewHtml, previewVars } from "./style-preview.mjs";
+import { previewBoard, previewHtml, previewVars } from "./style-preview.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 import { AsksToClose, mayLeave } from "../sheet/leaving.mjs";
@@ -32,6 +32,8 @@ const MARKS = {
   points: ["corruption", "talent", "advance", "temporary", "wealth", "lifestyle", "refresh", "uses"],
   page: ["ink", "bar", "turn", "good", "link", "sanctum"],
 };
+/** The Adventure board has a tab of its own: what its cards are marked with, and their frames. */
+const BOARD = { adventure: ["core", "critical", "reward", "clue", "askGm", "askTable", "askHeroes"], cards: ["cardClue", "cardQuestion", "cardReward"] };
 const TRACKS = /** @type {const} */ (["health", "morale"]);
 const BANDS = ["", "1", "2", "3"];
 const ART = /** @type {const} */ (["logo", "paper", "backdrop", "spirit"]);
@@ -44,6 +46,7 @@ const SHAPES = [{ frames: ["tint", "titles", "frame", "edge", "window", "bend", 
  */
 function tabOf(/** @type {string} */ key) {
   if (["title", "pictures"].includes(key) || key.startsWith("art-")) return "pictures";
+  if (Object.values(BOARD).flat().includes(key.replace(/^icon-/u, ""))) return "board";
   if (Object.values(PAGE).some((group) => key in group)) return "paper";
   return key in START ? "shapes" : "colours";
 }
@@ -91,7 +94,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
 
   static PARTS = partsOf("style", ["tabs", "pane", "socket", "foot"], { pane: [""] });
 
-  static TABS = { primary: { initial: "colours", tabs: ["colours", "paper", "pictures", "shapes"].map((id) => ({ id, label: `SOTS-EXTRAS.Style.Tab.${id}` })) } };
+  static TABS = { primary: { initial: "colours", tabs: ["colours", "board", "paper", "pictures", "shapes"].map((id) => ({ id, label: `SOTS-EXTRAS.Style.Tab.${id}` })) } };
 
   /** The style in the window's socket: a shipped one's key or a table's id; for everyone once saved. */
   #style = usedStyle();
@@ -120,7 +123,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
 
   /** The keys of everything that has a colour and an icon. */
   #marks() {
-    return [...TRACKS, ...this.#groups().map((g) => g.key), ...Object.values(MARKS).flat()];
+    return [...TRACKS, ...this.#groups().map((g) => g.key), ...Object.values(MARKS).flat(), ...BOARD.adventure];
   }
 
   /** The name of the meaning that has an icon already, or empty. */
@@ -134,6 +137,12 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     const icon = String(this.#draft[`icon-${key}`] ?? "");
     const name = icon === this.#start[`icon-${key}`] ? "" : this.#twin(key, icon);
     return name ? t(inside ? "Inside.Same" : "Same", { name }) : "";
+  }
+
+  /** What is wrong with a changed frame of a card: another kind has the same. */
+  #frameSays(/** @type {string} */ key, inside = false) {
+    const other = this.#draft[key] === this.#start[key] ? undefined : BOARD.cards.find((k) => k !== key && this.#draft[k] === this.#draft[key]);
+    return other ? t(inside ? "Inside.Framed" : "Framed", { name: this.#nameOf(other) }) : "";
   }
 
   /** What is wrong with the draft's colours, by key. */
@@ -162,7 +171,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
   /** What the foot says of the unsaved changes, and the first of the warnings. */
   #foot() {
     const n = this.unsaved;
-    const said = [...Object.entries(this.#warnings()).map(([key, warning]) => [key, this.#says(warning, true)]), ...this.#marks().map((key) => [key, this.#iconSays(key, true)])];
+    const said = [...Object.entries(this.#warnings()).map(([key, warning]) => [key, this.#says(warning, true)]), ...this.#marks().map((key) => [key, this.#iconSays(key, true)]), ...BOARD.cards.map((key) => [key, this.#frameSays(key, true)])];
     const warned = said.filter(([, warning]) => warning).map(([key = "", warning = ""]) => t("Warned", { name: this.#nameOf(key), warning }));
     const [first = "", ...more] = warned;
     const says = n === 1 ? t("One") : t("Many", { n });
@@ -261,7 +270,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     const draft = this.#draft;
     const warnings = /** @type {Record<string, Warning>} */ (this.#warnings());
     const base = (/** @type {string} */ key, name = this.#nameOf(key)) => ({ key, name, value: draft[key], changed: this.#isChanged(key) });
-    const row = (/** @type {string} */ key, /** @type {boolean} */ icons) => ({ ...base(key), warning: [this.#says(warnings[key]), icons ? this.#iconSays(key) : ""].filter(Boolean).join(". "), icons, icon: iconHtml(draft[`icon-${key}`], draft[key], wholeStyle(draft)) });
+    const row = (/** @type {string} */ key, /** @type {boolean} */ icons) => ({ ...base(key), warning: [this.#says(warnings[key]), icons ? this.#iconSays(key) : ""].filter(Boolean).join(". "), icons, alone: icons && !draft[key], icon: iconHtml(draft[`icon-${key}`], draft[key] || draft[wornBy(key)], wholeStyle(draft)) });
     const shape = (/** @type {string} */ key) => {
       if (key in PICKS) return { ...base(key), options: PICKS[/** @type {keyof typeof PICKS} */ (key)].map((id) => ({ id, label: t(`Shape.${id}`), on: id === draft[key] })) };
       return { ...base(key), ...SIZES[/** @type {keyof typeof SIZES} */ (key)] };
@@ -278,6 +287,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
         [group("abilities", this.#groups().map((g) => g.key)), group("who", MARKS.who)],
         [group("points", MARKS.points), group("page", MARKS.page)],
       ],
+      board: { marks: group("adventure", BOARD.adventure), frames: { title: t("Group.cards"), rows: BOARD.cards.map((key) => ({ ...shape(key), warning: this.#frameSays(key) })) } },
       pages: [["pages", "words"], ["screen", "windows"]].map((side) => side.map((id) => group(id, Object.keys(PAGE[id] ?? {}), false))),
       title: row("title", false),
       under: shape("pictures"),
@@ -343,7 +353,7 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
     for (const el of /** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll(".sots-style-preview, .sots-style-pictures"))) for (const [name, value] of vars) el.style.setProperty(name, value);
     const fit = this.element.querySelector(".sots-style-fit");
     if (!fit?.parentElement) return;
-    fit.innerHTML = previewHtml(this.#draft, { groups: this.#groups(), health: t("Row.health"), morale: t("Row.morale") });
+    fit.innerHTML = this.tabGroups.primary === "board" ? previewBoard(this.#draft) : previewHtml(this.#draft, { groups: this.#groups(), health: t("Row.health"), morale: t("Row.morale") });
     fitPreview(fit.parentElement);
   }
 

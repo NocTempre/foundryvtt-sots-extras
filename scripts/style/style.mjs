@@ -43,14 +43,8 @@ export function registerStyle() {
     /** @type {any} */ (game.settings)?.register(MODULE_ID, STYLE, { scope: "world", config: false, type: Object, default: {} });
   });
   Hooks.once("ready", apply);
-  const changed = () => {
+  onRules(() => {
     apply();
     Hooks.callAll(/** @type {any} */ (STYLE_HOOK));
-  };
-  onRules(changed);
-  for (const hook of ["createSetting", "updateSetting", "deleteSetting"]) {
-    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {
-      if (setting.key === `${MODULE_ID}.${STYLE}`) changed();
-    });
-  }
+  });
 }

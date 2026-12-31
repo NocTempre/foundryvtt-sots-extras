@@ -13,7 +13,7 @@ The GM sets the look of the module, and of GUMSHOE's own sheets, in one place.
 5. Press **Save for everyone**.
 
 Closing without saving drops the changes. A warning, such as colours too alike,
-never stops you. The arrow beside a value puts the original back.
+never stops you. The arrow beside a value puts the original back. The **Adventure board** tab has the icons and frames of its clues, questions and rewards.
 
 ## Wear another style
 

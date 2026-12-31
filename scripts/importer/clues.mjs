@@ -79,7 +79,7 @@ import { joined, stands } from "./register.mjs";
  * @property {{health: string, morale: string}} [costs] what finding it does to the finder, as dice
  * @property {boolean|null} [showSkills] whether players see what finds it; null goes by the table's setting
  * @property {boolean|null} [showCore] whether players see it is core; null goes by the table's setting
- * @property {boolean|null} [showFound] whether players see it as soon as one of them finds it; null goes by the clue board's switch
+ * @property {boolean|null} [showFound] whether players see it as soon as one of them finds it; null goes by the Adventure board's switch
  */
 /** @typedef {{id?: string, title: string, clues: Clue[], n?: string, spot?: {x: number, y: number}, note?: string, place?: boolean, montage?: string, tables?: string[], either?: boolean, asks?: import("../rules/group-ask-math.mjs").Ask[]}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order; montage: the kind it is told as round the table; either: it happens in place of the beat before it; tables: those to roll on in it */
 /**

@@ -1,6 +1,6 @@
 {{!-- An open question a scene needs the answer of, over its clues: the answer, or where to give it. --}}
 <div class="sots-needed {{#if answered}}is-known{{else if owed}}is-owed{{/if}}" data-asked="{{uuid}}" role="group" aria-label="{{name}}">
-  <button type="button" class="sots-needed-name" data-action="question">{{#if critical}}<i class="fa-solid fa-diamond" role="img" aria-label="{{localize "SOTS-EXTRAS.Question.Critical"}}" data-tooltip="{{localize "SOTS-EXTRAS.Question.Critical"}}"></i> {{/if}}{{name}}</button>
+  <button type="button" class="sots-needed-name" data-action="question">{{sotsMark mark label=whoSays}} {{#if critical}}{{sotsMark "critical" label=(localize "SOTS-EXTRAS.Question.Critical")}} {{/if}}{{name}}</button>
   {{#if answered}}<p>{{answer}} <small>{{localize "SOTS-EXTRAS.Question.AskedAt" where=askedAt}}</small></p>
   {{else}}{{#if settles}}<p>{{localize "SOTS-EXTRAS.Question.Settles"}}</p>{{else if owed}}<p>{{localize "SOTS-EXTRAS.Question.Owed"}}</p>{{/if}}{{> sotsAnswer}}{{/if}}
 </div>

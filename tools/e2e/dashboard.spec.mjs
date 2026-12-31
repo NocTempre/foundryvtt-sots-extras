@@ -67,7 +67,7 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     const followed = dash.locator(`[data-clue="${book.followed}"]`);
     // its section's tab opens it
     await goPart(gm, Number(await followed.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))));
-    await expect(followed.locator(".fa-diamond")).toBeVisible();
+    await expect(followed.locator(".sots-mark").nth(1)).toBeVisible();
     await expect(followed.locator(".sots-clue-sub"), "someone at the table can find it").not.toContainText("no one here");
     // the GM sees its follow-up already, dimmed, saying what it waits on
     const follower = dash.locator(`[data-clue="${book.follower}"]`);

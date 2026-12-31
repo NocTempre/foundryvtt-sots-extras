@@ -1,5 +1,5 @@
 /**
- * The players' clue board: what is on it, where each card sits, and what a
+ * The players' Adventure board: what is on it, where each card sits, and what a
  * change by a seat makes of it. Pure, so the unit tests check it without
  * Foundry. Every seat can read the whole record, so nothing goes in it that a
  * player may not read.
@@ -13,6 +13,7 @@ import { textOf } from "../text.mjs";
  * @property {string} text the lead or what was learned
  * @property {string} by who found it
  * @property {boolean} known whether it is learned, or a lead still open
+ * @property {boolean} [core] whether it is a core clue, while the players may know that
  */
 /** @typedef {{scene: number, text: string, by: string}} Note a card a player wrote */
 /**
@@ -28,6 +29,7 @@ import { textOf } from "../text.mjs";
  */
 /** @typedef {{id: string, scene: number, text: string, by: string}} Kept a clue this seat sees and the table does not: `by` names those who hold it */
 /** @typedef {{id: string, scene: number, text: string, answer: string, field: boolean, own: boolean, typed: boolean, returns: string, secret: boolean, view?: any}} Asked an open question this seat sees: whether it has a field to answer in here, and one for words of one's own; typed: whether its answer stands in that one; returns: where its answer does, for the GM; secret: whether the GM alone sees it; view: how a seat draws it */
+/** @typedef {{id: string, scene: number, text: string, foot: string, open: boolean, shown: boolean, secret: boolean}} Reward one of the adventure's own rewards, as this seat sees it: open: whether it is still to be given; shown: whether the players see it before that; secret: whether the GM alone sees it */
 /** @typedef {{x: number, y: number, w: number, h: number}} Box */
 
 /** The most a card, a thread's note and the table's notes hold, and the most cards the players may write. */
@@ -53,25 +55,27 @@ const without = (record, key) => Object.fromEntries(Object.entries(record).filte
 /** Whether a clue found from now on waits for its finder to show it: moot while found clues are off the board. */
 export const keepsFound = (/** @type {Board} */ board) => Boolean(board.keep) && board.give !== false;
 
-/** @typedef {{id: string, scene: number, text: string, by: string, kind: "clue"|"lead"|"note"|"kept"|"question", loose?: boolean}} Standing a card as it stands: a loose one no thread can tie, since the table has no card for it */
+/** @typedef {{id: string, scene: number, text: string, by: string, kind: "clue"|"lead"|"note"|"kept"|"question"|"reward", core?: boolean, loose?: boolean}} Standing a card as it stands: a loose one no thread can tie, since the table has no card for it */
 
 /**
  * What stands on the board: the open questions, the found clues while they are given, and the written cards. A clue kept back
- * takes the place of its lead on the seats that see it, or stands last in its scene.
+ * takes the place of its lead on the seats that see it, or stands last in its scene; the rewards come after all else.
  * @param {Board} board
  * @param {Kept[]} [kept] what this seat sees and the table does not
  * @param {Asked[]} [asked]
- * @returns {(Standing & Partial<Asked>)[]}
+ * @param {Reward[]} [rewards]
+ * @returns {(Standing & Partial<Asked> & Partial<Reward>)[]}
  */
-export function standing(board, kept = [], asked = []) {
+export function standing(board, kept = [], asked = [], rewards = []) {
   const own = new Map(board.give === false ? [] : kept.map((c) => [c.id, { ...c, kind: /** @type {const} */ ("kept") }]));
-  const found = (board.give === false ? [] : (board.cards ?? [])).map((c) => (c.known ? undefined : own.get(c.id)) ?? { id: c.id, scene: c.scene, text: c.text, by: c.by, kind: /** @type {"clue"|"lead"} */ (c.known ? "clue" : "lead") });
+  const found = (board.give === false ? [] : (board.cards ?? [])).map((c) => (c.known ? undefined : own.get(c.id)) ?? { id: c.id, scene: c.scene, text: c.text, by: c.by, kind: /** @type {"clue"|"lead"} */ (c.known ? "clue" : "lead"), ...(c.core ? { core: true } : {}) });
   const on = new Set(found.map((c) => c.id));
   return [
     ...asked.map((x) => ({ ...x, by: "", kind: /** @type {const} */ ("question"), ...(x.secret ? { loose: true } : {}) })),
     ...found,
     ...Object.entries(board.notes ?? {}).map(([id, n]) => ({ id, ...n, kind: /** @type {const} */ ("note") })),
     ...[...own.values()].filter((c) => !on.has(c.id)).map((c) => ({ ...c, loose: true })),
+    ...rewards.map((r) => ({ ...r, by: "", kind: /** @type {const} */ ("reward"), loose: true })),
   ];
 }
 
@@ -150,11 +154,11 @@ export function changed(board, change, as) {
   return Object.hasOwn(CHANGES, what) ? (CHANGES[what]?.(board, change, as) ?? null) : null;
 }
 
-/** What a card needs over and under its text, for each line of it, and how many letters a line holds; and the strip with the button on one kept back. */
-const LINES = { over: 46, each: 19, holds: 23, strip: 50 };
+/** What a card needs over and under its text in the largest frame it may have, for each line of it, and how many letters a line holds; the strip with the button on one kept back, and that on a reward. */
+const LINES = { over: 62, each: 19, holds: 21, strip: 50, eye: 34 };
 
 /** The same of an open question, whose double frame leaves its lines less room; each field, and the strip of one the GM alone sees. */
-const ASKED = { over: 62, each: 19, holds: 21, field: 36, strip: 38 };
+const ASKED = { over: 68, each: 19, holds: 21, field: 36, strip: 38 };
 
 /** How tall an open question must be to show it, its answer or the fields for one, and what stands under them. */
 function askedTall(/** @type {Partial<Asked>} */ { text = "", answer = "", field, own, typed, returns, secret }) {
@@ -165,14 +169,20 @@ function askedTall(/** @type {Partial<Asked>} */ { text = "", answer = "", field
 }
 
 /** How tall a card must be to show its text: a found one grows with it, up to a point; one the players write stays as it is while they type. */
-const cardTall = (/** @type {{kind?: string, text?: string}} */ { kind, text = "" }) => (kind === "note" ? SIZE.h : Math.min(SIZE.most, Math.max(SIZE.h, LINES.over + LINES.each * Math.ceil(text.length / LINES.holds)) + (kind === "kept" ? LINES.strip : 0)));
+function cardTall(/** @type {{kind?: string, text?: string, foot?: string} & Partial<Reward>} */ { kind, text = "", foot = "", secret }) {
+  if (kind === "note") return SIZE.h;
+  const lines = (/** @type {string} */ words) => LINES.each * Math.ceil(words.length / LINES.holds);
+  // a reward says under it what it waits for
+  const under = { kept: LINES.strip, reward: Math.max(0, lines(foot) - LINES.each) + (secret ? LINES.eye : 0) }[String(kind)] ?? 0;
+  return Math.min(SIZE.most, Math.max(SIZE.h, LINES.over + lines(text)) + under);
+}
 
 const tall = (/** @type {{kind?: string, text?: string} & Partial<Asked>} */ card) => (card.kind === "question" ? askedTall(card) : cardTall(card));
 
 /**
  * Where each card sits: a band for each scene, left to right, its cards down
  * and then across in the order given. The same on every seat, but for a clue kept back.
- * @param {({id: string, scene: number, kind?: string, text?: string} & Partial<Asked>)[]} cards
+ * @param {({id: string, scene: number, kind?: string, text?: string} & Partial<Asked> & Partial<Reward>)[]} cards
  * @returns {{w: number, h: number, bands: {scene: number, x: number, w: number}[], boxes: Box[]}}
  */
 export function layout(cards) {

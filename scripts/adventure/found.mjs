@@ -6,7 +6,7 @@
  *
  * Giving a clue also marks it found on the GM's scene screen (the dashboard's
  * progress setting, `{by: actorId}`), and taking the last copy back leaves
- * no trace of it there, so the screen and the clue board agree with the sheets.
+ * no trace of it there, so the screen and the Adventure board agree with the sheets.
  *
  * Contract, for any subsystem that gives or takes clues; what reads them is in copies.mjs:
  * - `isFound(worldClue)`: whether any actor holds a copy.
@@ -57,7 +57,7 @@ async function record(worldClue, change) {
 
 /**
  * Whether a clue is kept back by whoever finds it now: as it already is for those who hold it, and never once the table has it;
- * else as the clue says, or the clue board's switch for a clue not just anyone finds. One for some of the heroes is kept back.
+ * else as the clue says, or the Adventure board's switch for a clue not just anyone finds. One for some of the heroes is kept back.
  * @param {any} worldClue
  */
 export function keepsBack(worldClue) {

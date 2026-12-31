@@ -30,10 +30,12 @@
       "Near": "Too close to {name}",
       "Read": "Hard to read",
       "Same": "{name} has the same icon",
+      "Framed": "{name} is the same",
       "Inside": {
         "Near": "too close to {name}",
         "Read": "hard to read",
-        "Same": "{name} has the same icon"
+        "Same": "{name} has the same icon",
+        "Framed": "the same as {name}"
       },
       "Warned": "{name}: {warning}",
       "Code": "{name}, as a code",
@@ -49,6 +51,7 @@
       },
       "Tab": {
         "colours": "Colours",
+        "board": "Adventure board",
         "paper": "Paper and words",
         "shapes": "Shapes and lettering",
         "pictures": "Pictures"
@@ -64,6 +67,7 @@
         "who": "Who it is",
         "points": "Points",
         "page": "On the page",
+        "adventure": "What is on a card",
         "pages": "Pages",
         "words": "Words",
         "screen": "The scene screen",
@@ -71,6 +75,7 @@
         "pictures": "Pictures",
         "frames": "Window frames",
         "boxes": "Boxes and banners",
+        "cards": "The frame of a card",
         "sizes": "Corners, lines, pips and space",
         "fonts": "Lettering to start with"
       },
@@ -108,6 +113,16 @@
         "on-night": "Words over the scene",
         "bar": "Tool windows",
         "sanctum": "Sanctum",
+        "core": "Core clue, and what the adventure needs",
+        "critical": "Core question",
+        "reward": "A reward",
+        "clue": "A clue",
+        "askGm": "A question the GM answers",
+        "askTable": "A question the table answers",
+        "askHeroes": "What the heroes did",
+        "cardClue": "A clue’s frame",
+        "cardQuestion": "An open question’s frame",
+        "cardReward": "A reward’s frame",
         "on-bar": "Title and its buttons",
         "focus": "Ring round the keyboard’s place",
         "title": "Wordmark while it has no picture",
@@ -150,7 +165,12 @@
         "straight": "Straight",
         "double": "Double",
         "single": "Single",
-        "none": "None"
+        "none": "None",
+        "oneRound": "One line, round",
+        "oneSquare": "One line, square",
+        "twoRound": "Two lines, round",
+        "twoSquare": "Two lines, square",
+        "foot": "Heavy foot"
       },
       "PicturesNote": "These belong to the world: another style shows the same ones, and none goes along with a style.",
       "Art": {

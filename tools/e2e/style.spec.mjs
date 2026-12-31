@@ -93,6 +93,13 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     await expect(app.locator(".sots-style-warns")).toContainText("Sentinel");
     await app.locator("[data-row=group-thief] [data-action=restore]").click();
     await type("group-thief-code", "#0a5a3a");
+    // the Adventure board's marks and frames have a tab, which shows whole
+    await tab("board");
+    await app.locator("[data-shape=cardClue][data-value=oneSquare]").click();
+    expect(await cutOff(".sots-style-pane")).toBeLessThanOrEqual(0);
+    await gm.screenshot({ path: "aia-tmp/shots/style-board.png" });
+    await expect(app.locator("[data-tab=board]")).toHaveClass(/is-dirty/u);
+    await app.locator("[data-row=cardClue] [data-action=restore]").click();
     await tab("paper");
     await type("paper-code", "#e6e9ec");
     await gm.screenshot({ path: `${SHOTS}/style-paper.png` });

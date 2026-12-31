@@ -66,7 +66,7 @@
   <p class="sots-screen-opening-hint">{{localize "SOTS-EXTRAS.Opening.Empty"}}{{#if isGM}} {{localize "SOTS-EXTRAS.Opening.EmptyGm"}}{{/if}}</p>
   {{/if}}
   {{#if editing}}<button type="button" class="sots-screen-question-add" data-action="questionAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Opening.Add"}}</button>{{/if}}
-  {{#if opening.left}}<div class="sots-question-left" role="status"><b>{{opening.left}}</b> <small><i class="fa-solid fa-eye-slash" inert></i> {{localize "SOTS-EXTRAS.Question.OnlyYou"}}</small><button type="button" data-action="questions">{{localize "SOTS-EXTRAS.Question.Open"}}</button></div>{{/if}}
+  {{#if opening.left}}<div class="sots-question-left" role="status"><b>{{opening.left}}</b> {{> sotsUnseen says=(localize "SOTS-EXTRAS.Question.OnlyYou")}}<button type="button" data-action="questions">{{localize "SOTS-EXTRAS.Question.Open"}}</button></div>{{/if}}
 </section>
 {{else}}
 <p class="sots-screen-nothing">{{#if isGM}}{{localize "SOTS-EXTRAS.Screen.NothingGm"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Nothing"}}{{/if}}</p>

@@ -3,7 +3,7 @@
  * its scenes is a Foundry Scene (its revelation and read-aloud lines in the
  * scene's settings), and each clue a Clue item in a folder for its scene. The
  * adventure's journal keeps the book's text and links them. This reads them
- * back as the typed scenes the scene screen and the clue board use; the
+ * back as the typed scenes the scene screen and the Adventure board use; the
  * importer writes them (importer/scene-write.mjs).
  */
 import { MODULE_ID } from "../sheet/pack.mjs";

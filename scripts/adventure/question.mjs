@@ -1,7 +1,7 @@
 /**
  * An open question as its own item, a type this module adds to Foundry's
  * Items: something one scene leaves open and another needs answered, whoever
- * answers it. Its answer lives here alone; the title scene, the clue board,
+ * answers it. Its answer lives here alone; the title scene, the Adventure board,
  * the Clue manager and the scenes it returns in all read it from the item.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
@@ -19,6 +19,9 @@ import { isTitle } from "./scene-flag.mjs";
 export const QUESTION = `${MODULE_ID}.question`;
 
 const t = words("Question");
+
+/** The palette row of a question's mark, by who answers it. */
+export const MARKS = /** @type {Record<string, string>} */ ({ gm: "askGm", table: "askTable", heroes: "askHeroes" });
 
 /** What the pick list calls an answer of one's own. */
 const OWN = "*";
@@ -120,11 +123,14 @@ export function questionView(q, book, at) {
     owed: isOwed(q),
     due: isDue(q, book),
     shown: seen,
+    // its row in the palette, by who answers it
+    mark: MARKS[q.who],
+    whoSays: t(`Who.${q.who}`),
     // a player's seat has a field only where the table may answer
     open: gm || mayAnswer(q),
     picks: q.options.length ? [{ value: "", label: t("Blank"), on: !answered }, ...q.options.map((o, i) => ({ value: String(i), label: o.name, about: o.uuid, offered: true, on: i === pick })), { value: OWN, label: t("Own"), on: answered && pick < 0 }] : null,
     own: answered && pick < 0 ? q.answer : "",
-    ...(gm ? { whoSays: t(`Who.${q.who}`), askedAt: askedName(q, book), back: q.returns.map((r) => returnName(r, book)) } : {}),
+    ...(gm ? { askedAt: askedName(q, book), back: q.returns.map((r) => returnName(r, book)) } : {}),
   };
 }
 

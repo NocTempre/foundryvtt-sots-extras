@@ -1,6 +1,6 @@
 <div class="sots-part">
   <b>{{localize "SOTS-EXTRAS.Question.WhoAnswers"}}</b>
-  <div class="sots-question-who">{{#each who}}<label><input type="radio" name="system.who" value="{{id}}" {{#if on}}checked{{/if}} {{#unless ../editable}}disabled{{/unless}}> <span>{{label}}</span></label>{{/each}}</div>
+  <div class="sots-question-who">{{#each who}}<label><input type="radio" name="system.who" value="{{id}}" {{#if on}}checked{{/if}} {{#unless ../editable}}disabled{{/unless}}> {{sotsMark mark}} <span>{{label}}</span></label>{{/each}}</div>
   <b>{{localize "SOTS-EXTRAS.Question.AskedIn"}}</b>
   <div><select data-asked-in aria-label="{{localize "SOTS-EXTRAS.Question.AskedIn"}}" {{#unless editable}}disabled{{/unless}}>{{#if nowhere}}<option value="" selected>{{localize "SOTS-EXTRAS.Question.Nowhere"}}</option>{{/if}}{{#each asks}}<optgroup label="{{label}}">{{#each picks}}<option value="{{value}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</optgroup>{{/each}}</select></div>
   <b>{{localize "SOTS-EXTRAS.Question.ReturnsIn"}}</b>
@@ -14,7 +14,7 @@
     {{#if editable}}<p class="sots-question-drop">{{localize "SOTS-EXTRAS.Question.ReturnsDrop"}}</p>{{/if}}
   </div>
   <b>{{localize "SOTS-EXTRAS.Question.Critical"}}</b>
-  <label class="sots-question-critical"><input type="checkbox" name="system.critical" {{checked q.critical}} {{#unless editable}}disabled{{/unless}}> <i class="fa-{{#if q.critical}}solid{{else}}regular{{/if}} fa-diamond" inert></i> <span>{{localize "SOTS-EXTRAS.Question.CriticalHint"}}</span></label>
+  <label class="sots-question-critical"><input type="checkbox" name="system.critical" {{checked q.critical}} {{#unless editable}}disabled{{/unless}}> {{sotsMark "critical" off=(not q.critical)}} <span>{{localize "SOTS-EXTRAS.Question.CriticalHint"}}</span></label>
   <b>{{localize "SOTS-EXTRAS.Question.Sees"}}</b>
   <div><button type="button" class="sots-question-see" data-action="turnSeen" aria-pressed="{{q.shown}}"><i class="fa-solid {{#if q.shown}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i> {{#if q.shown}}{{localize "SOTS-EXTRAS.Question.Everyone"}}{{else}}{{localize "SOTS-EXTRAS.Question.OnlyYou"}}{{/if}}</button></div>
   {{#if (or editable q.ref)}}

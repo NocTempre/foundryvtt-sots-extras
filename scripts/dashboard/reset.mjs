@@ -14,7 +14,7 @@ import { lockHtml } from "../locks.mjs";
 import { partyHeroes } from "../party.mjs";
 import { keep as keepPursuit, pursuit } from "../rules/chase.mjs";
 import { formsOf, turnTo } from "../rules/foe-forms.mjs";
-import { freshen } from "../rules/grants.mjs";
+import { forgetRewards, freshen, rewardsHad } from "../rules/grants.mjs";
 import { discard } from "../rules/refresh.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { TRACKS } from "../sheet/layout.mjs";
@@ -113,7 +113,7 @@ async function linesOf(journal) {
   const progress = progressOf(idOf(journal));
   const fights = fightLine(journal, scenes);
   const counts = {
-    clues: cluesHad(progress, copiesOf(journal).map((c) => keyOf(sourceOf(c) ?? c))),
+    clues: cluesHad(progress, copiesOf(journal).map((c) => keyOf(sourceOf(c) ?? c))) + rewardsHad(String(journal.id)),
     places: beenTo(progress, scenes.at(0)?.getFlag(MODULE_ID, "adventure")?.n),
     foes: metIn(scenes),
     fights: fights.n,
@@ -165,9 +165,12 @@ async function resetCast(/** @type {any[]} */ scenes) {
   }
 }
 
-/** Forgets what was found, and where the party went. */
+/** Forgets what was found and given, and where the party went. */
 async function resetProgress(/** @type {any} */ journal, /** @type {any[]} */ scenes, /** @type {{clues: boolean, places: boolean}} */ parts) {
-  if (parts.clues) for (const copy of copiesOf(journal)) await copy.delete();
+  if (parts.clues) {
+    for (const copy of copiesOf(journal)) await copy.delete();
+    await forgetRewards(journal);
+  }
   await editProgress(idOf(journal), (progress) => /** @type {import("./table-record.mjs").Progress} */ (freshProgress(progress, parts)));
   if (parts.places) for (const scene of scenes) if (["away", "unseen"].some((k) => scene.getFlag(MODULE_ID, k))) await scene.update({ [`flags.${MODULE_ID}.away`]: removal(), [`flags.${MODULE_ID}.unseen`]: removal() });
   if (journal.id !== running()?.id) return;

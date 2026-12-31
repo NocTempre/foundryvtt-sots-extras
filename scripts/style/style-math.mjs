@@ -28,6 +28,10 @@ export const PICKS = /** @type {const} */ ({
   window: ["round", "cut", "square"],
   // the world's pictures under a sheet's paper and behind GUMSHOE's sheets
   pictures: ["shown", "plain"],
+  // what a card on the Adventure board is told by
+  cardClue: ["oneRound", "oneSquare", "twoRound", "twoSquare", "foot"],
+  cardQuestion: ["twoSquare", "twoRound", "oneSquare", "oneRound", "foot"],
+  cardReward: ["foot", "oneSquare", "oneRound", "twoSquare", "twoRound"],
 });
 
 /** The shapes that are a number of pixels, at Foundry's usual font size. */
@@ -83,7 +87,7 @@ export const FOUNDRY = /** @type {Style} */ ({
   "ink": "#efe6d8", "bar": "#060509", "link": "#ee9b3a", "turn": "#ee9b3a",
   "health": "#da594f", "health1": "#c2433d", "health2": "#955547", "health3": "#815248",
   "morale": "#4d7fc6", "morale1": "#456dbf", "morale2": "#536497", "morale3": "#4b5c8f",
-  "ally": "#2c7f67", "enemy": "#8f496d", "corruption": "#774a9e", "talent": "#3f57be", "foe": "#bf5f91", "good": "#67865c", "hero": "#596a26",
+  "ally": "#2c7f67", "enemy": "#8f496d", "corruption": "#774a9e", "talent": "#3f57be", "foe": "#bf5f91", "good": "#67865c", "hero": "#596a26", "core": "#f9ca94", "reward": "#80b5ff",
   "group-warrior": "#635e5e", "group-general": "#8c5004",
   "box": "round", "cut": 8, "banner": "straight", "tint": "tokens", "titles": "foundry", "frame": "single", "journals": "none", "window": "round", "pictures": "plain",
   "line": 1, "edge": 1,
@@ -150,6 +154,20 @@ const lettersOf = (/** @type {boolean} */ isFoundry) => ({
   ...Object.fromEntries(LETTERS.map(([ours, theirs]) => [`text-${ours}`, rem(isFoundry ? theirs : Number(ours))])),
 });
 
+/** A frame on the Adventure board by its name: how round it is, whether it has two lines, how thick its foot is. */
+const CARD_FRAMES = /** @type {Record<string, [string, boolean, string]>} */ ({
+  oneRound: ["0.75rem", false, "2px"],
+  oneSquare: ["0", false, "2px"],
+  twoRound: ["0.75rem", true, "2px"],
+  twoSquare: ["0", true, "2px"],
+  foot: ["0", false, "0.5rem"],
+});
+/** What a card's frame becomes; gap: the line, of two the inner one, of what the table does not have yet; wide: whether a strip reaches the frame, which two lines leave no room for. */
+const cardFrame = (/** @type {string} */ kind, /** @type {string|number} */ picked) => {
+  const [bend, two, foot] = CARD_FRAMES[picked] ?? ["0", false, "2px"];
+  return { [`shape-${kind}-bend`]: bend, [`shape-${kind}-inner`]: two ? "1px" : "0", [`shape-${kind}-foot`]: foot, [`shape-${kind}-gap`]: two ? "solid" : "dashed", [`shape-${kind}-wide`]: two ? "0" : "1" };
+};
+
 /** What each shape becomes: the custom properties, by the name styles/values.css has them under. */
 const SHAPED = /** @type {Record<string, (style: Style) => Record<string, string>>} */ ({
   box: (s) => {
@@ -170,6 +188,9 @@ const SHAPED = /** @type {Record<string, (style: Style) => Record<string, string
   // empty lets the letters of the text through, `initial` makes the title fall back to the display face (styles/frame.css)
   titles: ({ titles }) => ({ "shape-title": titles === "display" ? "initial" : " ", ...lettersOf(titles === "foundry") }),
   handle: ({ handle }) => ({ "shape-handle": HANDLES[handle] ?? "none" }),
+  cardClue: (s) => cardFrame("clue", s.cardClue),
+  cardQuestion: (s) => cardFrame("question", s.cardQuestion),
+  cardReward: (s) => cardFrame("reward", s.cardReward),
   edge: ({ edge }) => ({ "size-edge": `${edge}px` }),
   window: (s) => {
     const isCut = s.window === "cut";
@@ -387,7 +408,7 @@ export function styleWarnings(marks, started, style) {
   if (style.cream !== START.cream && isBlank(marks.ink, style)) out.cream = { read: true };
   for (const words of Object.keys(ON)) if (style[words] !== START[words] && hard(words)) out[words] = { read: true };
   // headings and page links are words in the colour of their mark
-  for (const words of ["ink", "link"]) if (words in marks && marks[words] !== started[words] && contrast(marks[words] ?? "", colors.paper) < READABLE) out[words] = { read: true };
+  for (const words of ["ink", "link", "core", "reward"]) if (words in marks && marks[words] !== started[words] && contrast(marks[words] ?? "", colors.paper) < READABLE) out[words] = { read: true };
   for (const [under, words] of [["paper", "text"], ["night", "on-night"]]) if (style[under] !== START[under] && hard(words)) out[under] = { read: true };
   if (marks.bar !== started.bar && hard("on-bar")) out.bar = { read: true };
   return out;

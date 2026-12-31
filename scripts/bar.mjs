@@ -4,6 +4,7 @@
  * says it in its `bar`, so no page repeats it. A party's bar has room for a
  * scene. How it looks is styles/frame.css.
  */
+import { markHtml } from "./sheet/icons.mjs";
 import { esc, words } from "./text.mjs";
 
 /**
@@ -13,6 +14,7 @@ import { esc, words } from "./text.mjs";
  * @property {string} [img] the picture, shown whole when pointed at
  * @property {string} [pick] the action that changes the picture, while it may be changed
  * @property {string} [who] whose it is, or a short word for its kind
+ * @property {{key: string, label: string}[]} [marks] what it is, before its name, and whether the adventure needs it, after: rows of the palette
  * @property {string} [scene] the picture across the bar, "" while there is none yet; not said by a window without room for one
  */
 
@@ -67,7 +69,8 @@ export function drawBar(app, element) {
   const header = element.querySelector(":scope > .window-header");
   if (!bar || !header) return;
   const was = /** @type {HTMLElement|null} */ (header.querySelector(":scope > .sots-bar"));
-  const now = JSON.stringify(bar);
+  const [first = "", ...more] = (bar.marks ?? []).map(({ key, label: said }) => markHtml(key, said));
+  const now = JSON.stringify([bar, first, more]);
   const field = was?.querySelector("input");
   // a name half typed stays as it is, and one that was not kept is written anew
   if ((bar.typed && field?.matches(":focus")) || (was?.dataset.said === now && (!field || field.value === bar.name))) return;
@@ -77,8 +80,10 @@ export function drawBar(app, element) {
   if (scene) element.style.setProperty("--sots-extras-scene", `url("${new URL(scene, document.baseURI).href.replaceAll('"', "%22")}")`);
   const drawn = make("div", "sots-bar");
   drawn.dataset.said = now;
+  drawn.insertAdjacentHTML("beforeend", first);
   if (bar.img) drawn.append(pictureOf(bar));
   if (bar.name !== undefined) drawn.append(nameOf(bar));
+  drawn.insertAdjacentHTML("beforeend", more.join(""));
   if (bar.who) drawn.append(Object.assign(make("i", "sots-bar-who"), { textContent: bar.who }));
   guard(drawn, app);
   if (was) was.replaceWith(drawn);

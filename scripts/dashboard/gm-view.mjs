@@ -1,6 +1,6 @@
 /**
  * What the GM's seat of the scene screen shows, read from the adventure
- * journal and the table's progress; the stage and the shared clue board are
+ * journal and the table's progress; the stage and the shared Adventure board are
  * kept in step with it.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
@@ -334,7 +334,7 @@ function cluesView(/** @type {Table} */ f) {
 }
 
 /**
- * What the GM's seat shows, and the stage and the clue board kept in step with it.
+ * What the GM's seat shows, and the stage and the Adventure board kept in step with it.
  * @param {any} journal the adventure's on the screen, or null
  * @param {Stage} stage
  * @param {GmSeat} seat
@@ -345,7 +345,7 @@ export async function gmView(journal, stage, seat) {
   const f = readTable(journal, seat);
   const { hints } = seatsRead(f, f.scene);
   if (!isApart(journal)) {
-    await publish(journal.id, boardOf(f.scenes, f.shared, ledOf(f), { from: (_c, title, x) => fromOf(x, title), who: (_by, c) => founderNames(f, c) }));
+    await publish(journal.id, boardOf(f.scenes, f.shared, ledOf(f), { core: f.showCore, from: (_c, title, x) => fromOf(x, title), who: (_by, c) => founderNames(f, c) }));
     await keepStage(f, stage);
   }
   const beats = beatsView(f);

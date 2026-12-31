@@ -9,7 +9,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { docOf, isDoc, rowsIn, tableOf } from "./table-docs.mjs";
 import { columnsOf, rowOf } from "./table-schema.mjs";
-import { lookOf } from "../style/style-doc.mjs";
+import { lookOf, STYLE } from "../style/style-doc.mjs";
 import { isColor } from "../style/style-math.mjs";
 import { allegianceChoices } from "../adventure/allegiances.mjs";
 import abilityGroups from "./tables/abilityGroups.mjs";
@@ -83,7 +83,8 @@ export const seedTable = (id, rows) => {
  * The colours and icons the module starts with. A category has the colour the
  * core book prints it or its chapter in, where there is one; the accents
  * (Talents, the turn, headings) only stand clear of those. Health and Morale
- * have a darker shade for each band below the top.
+ * have a darker shade for each band below the top. The last ones have an icon
+ * alone, on the colour of another row (wornBy).
  */
 const PALETTE = [
   ["health", "#ba1c21", "hearts"],
@@ -114,7 +115,18 @@ const PALETTE = [
   ["good", "#526e57", "check-mark"],
   ["link", "#144356", "open-book"],
   ["bar", "#2c3536", "cog"],
+  ["core", "#c2440a", "cut-diamond"],
+  ["reward", "#192553", "open-treasure-chest"],
+  ["clue", "", "footprint"],
+  ["askGm", "", "scroll-quill"],
+  ["askTable", "", "round-table"],
+  ["askHeroes", "", "three-friends"],
+  ["critical", "", "crossroad"],
 ];
+
+/** The row whose colour a meaning takes that has an icon alone: the headings', but for what the adventure needs. */
+export const wornBy = (/** @type {string} */ key) => (key === "critical" ? "core" : "ink");
+
 seedTable("palette", () => PALETTE.map(([key, color, icon]) => ({ key, label: game.i18n?.localize(`SOTS-EXTRAS.Rules.Palette.${key}`) ?? key, color, icon })));
 
 seedTable("factions", allegianceChoices);
@@ -172,10 +184,13 @@ export function groupRowsNow(look = lookOf()) {
 const paletteRow = (/** @type {string} */ key) => paletteRows().find((r) => r.key === key);
 
 /**
- * A colour from the palette by its key, or empty for a key no row has.
+ * A colour from the palette by its key, or empty for a key no row has. One with an icon alone has the colour of the row it goes with.
  * @param {string} key
  */
-export const paletteColor = (key) => String(paletteRow(key)?.color ?? "");
+export function paletteColor(key) {
+  const row = paletteRow(key);
+  return String((row && !row.color ? paletteRow(wornBy(key))?.color : row?.color) ?? "");
+}
 
 /**
  * An icon from the palette by its key, or empty for a key no row has.
@@ -243,7 +258,7 @@ function changed() {
 }
 
 /**
- * Runs whenever a rules value or a row of any table has changed, on every seat.
+ * Runs whenever a rules value, a row of any table or the style in use has changed, on every seat.
  * @param {() => unknown} run
  */
 export function onRules(run) {
@@ -255,7 +270,7 @@ export function onRules(run) {
         });
       }
     };
-    on(["createSetting", "updateSetting", "deleteSetting"], (setting) => setting.key === `${MODULE_ID}.${RULES_SETTING}`);
+    on(["createSetting", "updateSetting", "deleteSetting"], (setting) => [RULES_SETTING, STYLE].some((key) => setting.key === `${MODULE_ID}.${key}`));
     on(["createRollTable", "updateRollTable", "deleteRollTable"], (doc) => Boolean(tableOf(doc)));
     on(["createTableResult", "updateTableResult", "deleteTableResult"], (result) => Boolean(tableOf(result.parent)));
   }

@@ -1,7 +1,7 @@
 /**
  * A scene's two names: the GM reads the printed one, the players its
  * navigation name. The player's whole page (text, tooltips and labels), the
- * stage it reads and its clue board are searched for every printed name of
+ * stage it reads and its Adventure board are searched for every printed name of
  * the adventure: one made by hand here, then Losing Face as imported. What it
  * made is deleted after. Shoots both seats to aia-tmp/shots/scene-names.
  */
@@ -65,7 +65,7 @@ async function walk(gm, player, journal, shot) {
     expect(await leaks(player, printed), `scene ${s.n}, on the stage`).toEqual([]);
   }
 
-  // the first scene's clue, found by the player's hero: on the hero sheet and on the clue board
+  // the first scene's clue, found by the player's hero: on the hero sheet and on the Adventure board
   const clue = await gm.evaluate(async ([id, key, name]) => {
     const g = /** @type {any} */ (game);
     const { giveClue } = await import(new URL("/modules/sots-extras/scripts/adventure/found.mjs", location.href).href);
@@ -79,7 +79,7 @@ async function walk(gm, player, journal, shot) {
   const sheet = player.locator(".sots-hero:not(.sots-foe)");
   await expect(sheet.getByText(clue.slice(0, 30)).first()).toBeAttached();
   await expect(sheet.locator(".sots-boxtitle", { hasText: `Scene ${one.n}` }).first()).toBeAttached();
-  expect(await leaks(player, printed), "the hero sheet and the clue board").toEqual([]);
+  expect(await leaks(player, printed), "the hero sheet and the Adventure board").toEqual([]);
   await player.evaluate(async () => {
     for (const a of [...foundry.applications.instances.values()]) if (a instanceof foundry.applications.api.DocumentSheetV2) await a.close();
   });

@@ -370,10 +370,6 @@
   white-space: normal;
 }
 
-.sots-extras.sots-dashboard .sots-clue-name i {
-  color: var(--sots-extras-focus, var(--sots-extras-c-focus));
-}
-
 .sots-extras.sots-dashboard .sots-clue-sub {
   color: var(--sots-extras-muted);
   font-size: var(--sots-extras-text-14);

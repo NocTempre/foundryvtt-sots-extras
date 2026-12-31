@@ -40,6 +40,7 @@ const state = (/** @type {Page} */ gm, /** @type {{journal: string, scenes: stri
     refreshed: Boolean(flag(g.actors.get(foe), "foe")?.refreshed),
     answers: g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.question" && i.system.book === journal).map((/** @type {any} */ i) => i.system.answer),
     montage: (flag(scene, "montage") ?? []).length,
+    rewards: Object.keys(flag(g.journal.get(journal), "rewards")?.had ?? {}).length,
     notes: Object.values(flag(g.journal.get(journal), "notes") ?? {}),
     board: [Object.keys(board.notes ?? {}).length, board.table ?? ""],
     pool: g.actors.get(hero).items.getName("sots-extras reset Skill").system.pool,
@@ -113,6 +114,7 @@ async function play(/** @type {Page} */ gm, /** @type {Page} */ player, /** @typ
     await g.items.getName("Who did they spare?").update({ "system.answer": "The cook" });
     await scene.update({ "flags.sots-extras.montage": [{ beat: "", parts, who: [], said: [] }] });
     await g.journal.get(journal).setFlag("sots-extras", "notes", { 1: "Owes a favour" });
+    await g.journal.get(journal).setFlag("sots-extras", "rewards", { rows: [{ kind: "wealth", all: true, n: 3, when: "" }, { kind: "advance", all: true, n: 2, when: "" }], had: { reward1: { given: [hero] }, reward2: { shown: true } } });
     const board = g.settings.get("sots-extras", "board");
     await g.settings.set("sots-extras", "board", { ...board, boards: { ...board.boards, [journal]: { ...board.boards?.[journal], notes: { n1: { scene: 1, text: "Ask the miller", by: "Ash" } }, table: "Fire first" } } });
   }, /** @type {const} */ ([at, PARTS]));
@@ -219,13 +221,13 @@ test("only what is ticked goes back, and Cancel changes nothing", async ({ gm, p
     await expect(dialog(gm)).toHaveCount(0);
     expect(await state(gm, at)).toEqual(was);
 
-    // the table's answers go, what the GM decided and the heroes did stays
+    // the table's answers and who had a reward go, what the GM decided and the heroes did stays
     list = await openReset(gm);
     await tickOnly(list, ["clues", "answers"]);
     await list.locator("[data-action=ok]").click();
     await said(gm);
     expect([...was.answers].sort()).toEqual(["The baker", "The cook", "The miller"]);
-    await expect.poll(() => state(gm, at)).toEqual({ ...was, found: [], copies: 1, answers: was.answers.map((/** @type {string} */ x) => (x === "The miller" ? "" : x)) });
+    await expect.poll(() => state(gm, at)).toEqual({ ...was, found: [], copies: 1, rewards: 0, answers: was.answers.map((/** @type {string} */ x) => (x === "The miller" ? "" : x)) });
   });
 });
 

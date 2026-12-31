@@ -101,15 +101,15 @@ test("an open question is written by hand, answered, and asked for where it is n
     // the GM settles it: due at once, which what the heroes will do is not
     await sheet.locator("[name='system.who'][value=gm]").check();
     await gm.evaluate((n) => /** @type {any} */ (game).items.getName(n).sheet.close(), name);
-    await expect(manager).toContainText("1 critical question still blank");
+    await expect(manager).toContainText("1 core question still blank");
     await expect(manager.locator("tr.has-gaps")).toContainText("Needed in Made-up attic");
     await manager.screenshot({ path: `${SHOTS}/manager.png` });
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-clue-manager").close());
 
     steps.step("the title scene counts it for the GM alone", async () => {
-      await expect(gm.locator("#sots-extras-dashboard .sots-screen-opening")).toContainText("1 critical question still blank");
+      await expect(gm.locator("#sots-extras-dashboard .sots-screen-opening")).toContainText("1 core question still blank");
       await expect(player.locator("#sots-extras-dashboard .sots-screen-opening")).toBeVisible();
-      await expect(player.locator("#sots-extras-dashboard")).not.toContainText("critical");
+      await expect(player.locator("#sots-extras-dashboard")).not.toContainText("core question");
       await gm.screenshot({ path: `${SHOTS}/title.png` });
     });
 

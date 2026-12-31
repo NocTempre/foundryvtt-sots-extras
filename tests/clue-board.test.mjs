@@ -6,7 +6,7 @@ import { route } from "../scripts/dashboard/route-math.mjs";
 
 /** @param {Partial<import("../scripts/importer/clues.mjs").Clue>} c */
 const clue = (c) => ({ id: "x", abilities: [], allegiances: [], general: false, core: false, together: false, text: "", ...c });
-const say = { from: (/** @type {any} */ _c, /** @type {string} */ title) => `More from ${title}`, who: (/** @type {string} */ id) => ({ a: "Ada" })[id] ?? "" };
+const say = { core: false, from: (/** @type {any} */ _c, /** @type {string} */ title) => `More from ${title}`, who: (/** @type {string} */ id) => ({ a: "Ada" })[id] ?? "" };
 const as = { id: "new", by: "Ada" };
 
 void test("the board holds what is found, and says nothing of what is not", () => {
@@ -27,6 +27,22 @@ void test("the board holds what is found, and says nothing of what is not", () =
 void test("a card keeps its id from lead to clue, so a thread on it stays", () => {
   const scenes = [{ n: 1, sections: [{ title: "x", clues: [clue({ id: "one", lead: "A scent", text: "Whose" })] }] }];
   assert.equal(boardOf(scenes, {}, { one: true }, say).cards[0].id, boardOf(scenes, { one: {} }, {}, say).cards[0].id);
+});
+
+void test("the board tells of a core clue only where the players may know, and the GM of each", () => {
+  const scenes = [{ n: 1, sections: [{ title: "x", clues: [clue({ id: "one", text: "A", core: true }), clue({ id: "two", text: "B", core: true, showCore: true }), clue({ id: "three", text: "C" })] }] }];
+  const coresOf = (/** @type {boolean} */ core) => boardOf(scenes, { one: {}, two: {}, three: {} }, {}, { ...say, core });
+  assert.deepEqual(coresOf(false).cards.map((c) => c.core ?? false), [false, true, false]);
+  assert.deepEqual(coresOf(true).cards.map((c) => c.core ?? false), [true, true, false]);
+  assert.deepEqual(coresOf(false).cores, ["one", "two"]);
+});
+
+void test("the rewards stand last, tied to nothing, and one that waits for much is tall enough to say it", () => {
+  const reward = { id: "r", scene: 1, text: "Wealth: 3", foot: "", open: true, shown: false, secret: false };
+  const cards = standing({ cards: [card("a")] }, [], [], [reward, { ...reward, id: "s", foot: "x".repeat(100), secret: true }]);
+  assert.deepEqual(cards.map((c) => [c.id, c.kind, Boolean(c.loose)]), [["a", "clue", false], ["r", "reward", true], ["s", "reward", true]]);
+  const [, short, long] = layout(cards).boxes;
+  assert.ok(long.h > short.h + 80);
 });
 
 const card = (/** @type {string} */ id, scene = 1) => ({ id, scene, text: id, by: "", known: true });

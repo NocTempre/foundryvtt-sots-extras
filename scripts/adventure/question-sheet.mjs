@@ -8,7 +8,7 @@ import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { beatsOf } from "./beats.mjs";
 import { CLUE } from "./clue.mjs";
-import { QUESTION, changeList, questionOf, questionView, turnSeen, wireAnswers } from "./question.mjs";
+import { MARKS, QUESTION, changeList, questionOf, questionView, turnSeen, wireAnswers } from "./question.mjs";
 import { QuestionData } from "./question-data.mjs";
 import { WHO, rowNow } from "./question-math.mjs";
 import { isTitle } from "./scene-flag.mjs";
@@ -52,7 +52,8 @@ export class QuestionSheet extends WithItemPen(KeepsTyping(RedrawsParts(Handleba
 
   /** What its title bar shows (scripts/bar.mjs). */
   get bar() {
-    return { name: this.document.name, typed: this.editing };
+    const { mark, whoSays, critical } = questionView(questionOf(this.document), "", "bar");
+    return { name: this.document.name, typed: this.editing, marks: [{ key: mark, label: whoSays }, ...(game.user?.isGM && critical ? [{ key: "critical", label: t("Critical") }] : [])] };
   }
 
   /** @typedef {Record<string, import("./question-math.mjs").Row[]>} Lists */
@@ -72,7 +73,7 @@ export class QuestionSheet extends WithItemPen(KeepsTyping(RedrawsParts(Handleba
       q: view,
       isGM: gm,
       editable: this.editing,
-      who: WHO.map((id) => ({ id, label: t(`Who.${id}`), on: q.who === id })),
+      who: WHO.map((id) => ({ id, mark: MARKS[id], label: t(`Who.${id}`), on: q.who === id })),
       asks: gm ? askedPicks(q) : [],
       nowhere: !q.book || Boolean(q.asked && !foundry.utils.fromUuidSync(q.asked, { strict: false })),
       returns: gm ? q.returns.map((r, i) => ({ i, name: view.back?.[i], beats: beatsOf(flagOf(foundry.utils.fromUuidSync(r.uuid, { strict: false }))).filter((b) => b.title).map((b) => ({ value: b.id, label: b.title, on: b.id === r.beat })) })) : [],

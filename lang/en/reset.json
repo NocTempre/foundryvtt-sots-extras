@@ -10,20 +10,20 @@
       "Ok": "Reset",
       "Cancel": "Cancel",
       "Part": {
-        "clues": "Clues found and leads given",
+        "clues": "Clues found, leads and rewards given",
         "places": "Where the party has been",
         "foes": "Foes and people",
         "fights": "Fights",
         "answers": "The table's answers to the adventure's questions",
         "decided": "What you decided, and what the heroes did",
         "montage": "Montage rounds",
-        "board": "What the players wrote on the clue board",
+        "board": "What the players wrote on the Adventure board",
         "notes": "Your GM notes",
         "heroes": "The party's Health, Morale and points",
         "book": "The book's own text"
       },
       "Note": {
-        "clues": "Also the copies the heroes hold.",
+        "clues": "Also the copies the heroes hold; what a reward gave them stays.",
         "places": "Also the places, paths and pictures you showed. The table goes back to the first scene.",
         "foes": "Full Health, Morale and points, effects ended, in their first form, hidden from the players.",
         "fights": "Each is set up again as it stood before it began.",

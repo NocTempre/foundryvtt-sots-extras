@@ -22,7 +22,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 /** A control's whole text, with the count a tab may carry after it and anything where the guide says …. */
 const exactly = (/** @type {string} */ text) => new RegExp(String.raw`^\s*${text.replaceAll(/[$()*+./?[\\\]^{|}]/gu, String.raw`\$&`).replaceAll("…", ".+").replaceAll("'", String.raw`\x27`)}(?:\s*[([]\d+[)\]])?\s*$`, "u");
 
-/** Where a step's words are looked for, never in a window on its way out: the open dialog, else the window in front, else the clue board, else the title scene's questions, else a fight's range maps, else the list the row of cards adds from, else the Stage Manager's open drawer, else the sidebar. */
+/** Where a step's words are looked for, never in a window on its way out: the open dialog, else the window in front, else the Adventure board, else the title scene's questions, else a fight's range maps, else the list the row of cards adds from, else the Stage Manager's open drawer, else the sidebar. */
 async function front(/** @type {Page} */ page) {
   const dialog = page.locator("dialog[open]:not(.minimizing)").last();
   if (await dialog.count()) return dialog;

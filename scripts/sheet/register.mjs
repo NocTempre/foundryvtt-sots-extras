@@ -39,7 +39,9 @@ function worldPreset() {
 
 /** Draws every open hero sheet again. */
 const redrawHeroes = () => {
-  for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet) void app.render();
+  // Foundry lists a window once it is drawn: one being opened at this moment is asked by its hero
+  const open = new Set([...foundry.applications.instances.values(), ...(game.actors ?? []).map((/** @type {any} */ a) => a._sheet).filter((/** @type {any} */ app) => app?.state > 0)]);
+  for (const app of open) if (app instanceof HeroSheet) void app.render();
 };
 
 function registerSettings() {

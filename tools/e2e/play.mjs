@@ -559,13 +559,14 @@ async function shows(gm, player, n) {
  * @param {number} n
  */
 async function jumpTo(gm, player, n) {
+  for (const page of [gm, player]) await page.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas?.loading));
   await gm.evaluate(async (k) => {
     const { running } = await import(new URL("/modules/sots-extras/scripts/dashboard/table-record.mjs", location.href).href);
     const at = (/** @type {any} */ s) => s.getFlag("sots-extras", "adventure");
     const scene = /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => at(s)?.journal === running()?.id && Number(at(s).n) === k);
-    await scene.activate();
-    // the GM may have been looking at another
-    await scene.view();
+    // both seats follow where the table goes, and Foundry warns of a second change while it draws the first; only where it is there already may the GM be looking at another
+    if (!scene.active) await scene.activate();
+    else if (/** @type {any} */ (globalThis).canvas.scene?.id !== scene.id) await scene.view();
   }, n);
   await shows(gm, player, n);
 }

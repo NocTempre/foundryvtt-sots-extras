@@ -143,15 +143,17 @@ export function stepsOf(seats) {
       const plan = planOf(steps, asked === "failed" ? leftOf(was ?? []) : namedIn(steps, asked));
       const build = await buildOf(gm);
       /** @type {Result[]} */
-      const now = steps.map((s, i) => ({ name: s.name, whole: s.whole, state: plan[i] ? "not reached" : "jumped over" }));
+      const now = steps.map((s, i) => ({ name: s.name, whole: s.whole, state: plan[i] ? "not reached" : "jumped over", ...(s.whole && !plan[i] ? { error: "only a whole run plays it" } : {}) }));
       const write = () => {
         // a step this run does not play keeps what an earlier one found: that chooses what to play again, and never makes a pass
-        const kept = now.map((s, i) => (s.state === "jumped over" ? was?.[i] ?? s : s));
+        const kept = now.map((s, i) => (s.state === "jumped over" && !s.whole ? was?.[i] ?? s : s));
         const text = JSON.stringify({ test: info.title, file: path.basename(info.file), whole: now.every((s) => s.state === "passed"), steps: kept }, null, 2);
         fs.writeFileSync(`${file}.part`, text);
         fs.renameSync(`${file}.part`, file);
       };
       write();
+      // an earlier run's pictures of its failures would pass for this one's
+      for (const f of fs.readdirSync(OUT)) if (f.startsWith(`${slug}-`) && /^\d+-[a-z]+\.png$/u.test(f.slice(slug.length + 1))) fs.rmSync(path.join(OUT, f));
       let jump = "";
       for (const [i, step] of steps.entries()) {
         if (!plan[i]) {
@@ -185,7 +187,7 @@ export function stepsOf(seats) {
       write();
       const missed = now.filter((s) => s.state !== "passed");
       if (!missed.length) return;
-      const list = missed.map((s) => `  ${s.state}: ${s.name}${s.state === "blocked" ? `, ${s.error}` : ""}`).join("\n");
+      const list = missed.map((s) => `  ${s.state}: ${s.name}${s.error && s.state !== "failed" ? `, ${s.error}` : ""}`).join("\n");
       const isPartly = missed.some((s) => s.state !== "failed");
       throw new Error(`${isPartly ? "partly: " : ""}${now.length - missed.length} of ${now.length} steps passed. The others:\n${list}\n\nOnly those that did not pass, each from three steps before: the same command with SOTS_STEPS=failed. Once they pass, the whole test again is the final pass.`);
     },

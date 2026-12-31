@@ -1,5 +1,89 @@
 # Changelog
 
+## 2026.12.31
+
+Open questions remind you of what one scene leaves open and another needs, the
+clue board is now an Adventure board that shows rewards too, an Undo puts back
+exactly what was there, and importing the books is faster.
+
+Every world made since 2026.12.25 keeps working, with nothing you have to import
+again. Import a book again if you want what is new from it: its open questions, the
+parts that hold an adventure's endings, and the text some scene notes were missing.
+What you changed and the answers you typed stay as they are.
+
+**What you may notice first**
+
+- **Chat cards from before this update have no Undo.** The new Undo needs to know
+  what was there before, and older cards didn't keep that.
+- **The Clue board is called the Adventure board**, and stands where it did.
+
+**Open questions**
+
+- What a scene leaves open and a later one needs is now an entry of its own: what
+  the table answers before play, what the GM decides, and what the heroes did. It
+  stands in every scene that needs the answer, on the Adventure board and in a
+  list of its own in the Clue manager. You can write, change and reorder them by
+  hand, and an import brings each book's.
+- The title scene tells the GM how many of the questions an adventure needs are
+  still unanswered. Players see a question of a scene not yet reached only once
+  the party gets there or you show it.
+- **Reset this adventure** takes back the table's answers. What you decided and
+  what the heroes did have a line of their own, not ticked at first. With **The
+  book's own text**, a question you changed gets the book's words back.
+
+**The Adventure board**
+
+- Clues, open questions and rewards each have a frame and an icon of their own,
+  and orange marks what the adventure needs. You can change the icons, frames and
+  two of the colours in the Style window.
+- The rewards an adventure keeps stand in its last scene, to give or to show
+  ahead. One already given is not ticked to be given again.
+- Two GMs who end the same adventure at once give what the rules add, such as
+  Advancement points, only once. The second is told why nothing more was given.
+
+**Importing**
+
+- An import of all the books is about a quarter to a third faster, and it no
+  longer stands still while another browser tab is in front.
+- A scene's notes keep the book's text after a sidebar or a stat block, and
+  endings printed in a sidebar or under Conclusion are parts of their scenes. The
+  import names a sidebar that takes text it should not.
+- An import cut short no longer doubles the fight it was making, and one ended
+  partway still offers every picture it had brought in.
+- An adventure's title you type over in the importer's **Inspect** tab reaches its
+  journal, its folders and its open questions.
+
+**Undo**
+
+- An Undo puts back exactly what was there before that one action, whatever
+  changed since. Undoing a hit on a foe with numbers of its own for the fight no
+  longer changes the foe's sheet.
+
+**Heroes and helping**
+
+- Picking another Lifestyle always brings its Repute: on the edited sheet, in
+  Making a hero and from an official character sheet. Making a hero also counts
+  the Repute typed on the sheet.
+- A hero who answers a call for help pays as the answer is noted, so a second
+  answer, or one after the roll, never takes points.
+
+**Typing and windows**
+
+- A number typed quickly after another in a rules table is no longer lost or put
+  in the row below, and a sheet no longer writes an older value over a newer one.
+- What you type in a drawer or on a page of a sheet is no longer lost when the
+  window redraws at that moment.
+- A window with changes not saved that you had detached comes back into the game
+  when its browser window is closed, and asks about them there. The Rules values
+  and Style windows used to lose the changes, and the window of an Ancestry or
+  Profession could not be opened again until a reload.
+- A changed style reaches every open window at once.
+
+**Known in Foundry itself:** close a detached window within about a second of
+detaching it, and that sheet may not open again until you reload, and what was not
+saved in it is lost. Foundry's own journals get stuck the same way. Let the new
+window finish loading first.
+
 ## 2026.12.30
 
 An adventure can be reset and an import paused, a clue can stay with the heroes

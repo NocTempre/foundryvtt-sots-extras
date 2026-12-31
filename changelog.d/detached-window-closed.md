@@ -1,0 +1,1 @@
+A window with changes that are not saved, detached into a browser window of its own, comes back into the game when that browser window is closed, and asks about them there. An Ancestry's or Profession's designer could not be opened again until a reload; the Rules values and Style windows lost the changes.

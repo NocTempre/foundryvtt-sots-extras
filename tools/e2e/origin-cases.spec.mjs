@@ -3,7 +3,7 @@
  * the walk that gives them (tests/antagonist/designers.json), a test each.
  * Made-up names; all it made is deleted and every switch is put back.
  */
-import { expect, test } from "./fixtures.mjs";
+import { detached, expect, test } from "./fixtures.mjs";
 import { hands } from "./hand/hands.mjs";
 import { openWalk, stepRows } from "./walk.mjs";
 
@@ -303,6 +303,34 @@ test("an example changed in the window is dragged only once it is saved as a cop
   await form.locator(".window-header [data-action=close]").click();
   await gm.locator(".sots-roll-dialog button[data-action=drop]").last().click();
   await expect(form).toHaveCount(0);
+});
+
+test("a design left by closing its detached browser window comes back into the game with the question", async ({ gm }) => {
+  const { open, type } = hands(gm);
+  const uuid = await gm.evaluate(async (name) => (await /** @type {any} */ (foundry.documents.Item).create({ name: `${name} apart`, type: "sots-extras.origin" })).uuid, NAME);
+  const form = await open(uuid);
+  await type(form.locator("[name=note]"), "Not saved yet.");
+  const leave = async () => {
+    const other = await detached(gm, (u) => /** @type {any} */ (foundry).utils.fromUuidSync(u).sheet.detachWindow(), uuid);
+    await expect(form).toHaveCount(0);
+    return other;
+  };
+  await (await leave()).close();
+  await expect(form.locator("[name=note]")).toHaveValue("Not saved yet.");
+  const asked = gm.locator(".sots-roll-dialog");
+  await asked.locator("[data-action=close]").click();
+  await expect(asked).toHaveCount(0);
+  await expect(form, "the question left alone leaves the design open").toBeVisible();
+  await expect(form.locator("[name=note]"), "with the pen still on").toBeEnabled();
+  // half typed as the window goes, and saved from the question
+  const other = await leave();
+  await other.locator("[name=note]").fill("Half typed.");
+  await other.close();
+  await expect(form.locator("[name=note]")).toHaveValue("Half typed.");
+  await asked.locator("button[data-action=save]").click();
+  await expect(form).toHaveCount(0);
+  await open(uuid);
+  await expect(form.locator("[name=note]")).toHaveValue("Half typed.");
 });
 
 test("Social abilities are no profession an Ancestry draws from", { tag: ["@antagonist.designers.15"] }, async ({ gm }) => {

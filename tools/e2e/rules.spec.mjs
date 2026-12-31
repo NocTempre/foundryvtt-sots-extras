@@ -6,7 +6,7 @@
  * own values are put back after.
  */
 import fs from "node:fs";
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { detached, expect, test, toPageOf } from "./fixtures.mjs";
 
 test("the GM sets and clears rules values from the form", async ({ gm }) => {
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
@@ -94,4 +94,26 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
       await /** @type {any} */ (game).settings.set("sots-extras", "rules", rules);
     }, was);
   }
+});
+
+test("values typed in a detached browser window are asked about when it is closed", async ({ gm }) => {
+  const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
+  const app = gm.locator("#sots-extras-rules");
+  const field = app.locator("input[name=critMargin]");
+  await gm.evaluate(async () => {
+    const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules-app.mjs", location.href).href);
+    await RulesApp.openOn("critMargin");
+  });
+  await field.fill("23");
+  const other = await detached(gm, (id) => /** @type {any} */ (foundry.applications.instances.get(id)).detachWindow(), "sots-extras-rules");
+  await other.close();
+  await expect(field, "it comes back into the game with what was typed").toHaveValue("23");
+  const asked = gm.locator(".sots-roll-dialog");
+  await asked.locator("button[data-action=no]").click();
+  await expect(asked).toHaveCount(0);
+  await expect(field).toHaveValue("23");
+  await app.locator(".window-header [data-action=close]").click();
+  await asked.locator("button[data-action=yes]").click();
+  await expect(app).toHaveCount(0);
+  expect(await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"))).toEqual(was);
 });

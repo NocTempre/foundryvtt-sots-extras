@@ -257,3 +257,17 @@ export const toPageOf = (inside) => inside.evaluate((el) => {
 export const toTab = (sheet, tab) => sheet.locator(`.sots-tabs [data-tab=${tab}]`).evaluate((el) => {
   /** @type {HTMLElement} */ (el).click();
 });
+
+/**
+ * Detaches a sheet into a browser window of its own, and gives that once the sheet and its letters are in it.
+ * @param {import("@playwright/test").Page} page
+ * @param {(id: string) => any} detach calls the sheet's `detachWindow`
+ * @param {string} id what `detach` finds the sheet by
+ */
+export async function detached(page, detach, id) {
+  const [other] = await Promise.all([page.context().waitForEvent("page"), page.evaluate(detach, id)]);
+  await other.waitForLoadState();
+  await other.locator(".application").first().waitFor();
+  await other.evaluate(() => document.fonts.ready.then(() => undefined));
+  return other;
+}

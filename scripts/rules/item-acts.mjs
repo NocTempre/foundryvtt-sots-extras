@@ -44,7 +44,7 @@ async function putOnThem(item, row, actors) {
   const ready = readyOf(String(row.what));
   if (!ready || !actors.length) return;
   const done = [];
-  for (const actor of actors) done.push(await inTurn(actor, () => swap(actor, [ready.id], ready, { item: item.uuid })));
+  for (const actor of actors) done.push(await swap(actor, [ready.id], ready, { item: item.uuid }));
   const used = usesOf(item) ? await useUp(item) : [];
   await tell(item.parent, `<p>${esc(t("PutsOn", { name: item.parent.name, item: item.name, effect: ready.name, on: actors.map((a) => a.name).join(", ") }))}</p><p>@UUID[${item.uuid}]{${esc(item.name)}}</p>`, together(...done, { changes: used }));
 }
@@ -111,10 +111,11 @@ export async function useItem(item, { row = null, back = false } = {}) {
 
 /**
  * Sets how strong the cover someone takes behind a thing is: a click on the last token there takes it off.
+ * Clicks wait for each other on the effects, since putting one on waits its turn on the actor.
  * @param {any} actor
  * @param {number} n
  */
-export const takeCover = (actor, n) => inTurn(actor, () => setCover(actor, "health", int(nowOf(actor).cover?.health) === n ? n - 1 : n));
+export const takeCover = (actor, n) => inTurn(actor.effects, () => setCover(actor, "health", int(nowOf(actor).cover?.health) === n ? n - 1 : n));
 
 export function registerItemActs() {
   onFollowed(KIND, (use, { passed }) => (passed ? carryOut(use) : undefined));

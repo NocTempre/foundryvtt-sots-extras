@@ -114,6 +114,7 @@
 .sots-extras .sots-walk-in {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sots-extras-space-4);
   margin-top: var(--sots-extras-space-6);
   padding-top: var(--sots-extras-space-4);
@@ -126,6 +127,7 @@
 /* the sheet's own boxes, to fill in here */
 .sots-extras .sots-walk-fields {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sots-extras-space-2) var(--sots-extras-space-12);
 }
 
@@ -414,4 +416,24 @@
   .sots-extras.sots-walk select option:is(:hover, :focus-visible) {
     background: color-mix(in srgb, var(--sots-extras-c-turn) 40%, var(--sots-extras-c-field));
   }
+}
+
+/* what a piece of gear does stands on a line below its name */
+.sots-extras.sots-walk .sots-walk-row:has(.sots-does-row) {
+  align-items: flex-start;
+}
+
+.sots-extras.sots-walk .sots-walk-fields label:has(> .sots-does-row) {
+  flex-wrap: wrap;
+}
+
+.sots-extras.sots-walk .sots-walk-fields label:has(> .sots-does-row) > input {
+  flex: 1 1 0;
+  width: 0;
+}
+
+.sots-extras.sots-walk .sots-walk-fields:not(.is-pair) label > .sots-does-row {
+  flex: 1 0 100%;
+  contain: inline-size; /* its boxes wrap, and never widen the window */
+  padding-left: calc(5rem + var(--sots-extras-space-6));
 }

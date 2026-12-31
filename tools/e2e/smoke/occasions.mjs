@@ -69,7 +69,7 @@ export async function makeOccasions(gm, actors, scenes) {
     await entry.setFlag("sots-extras", "hideTries", false);
     // what the adventure gives at its end: one the GM alone sees, one shown ahead and one given
     const reward = (/** @type {Record<string, unknown>} */ more) => ({ all: true, who: [], n: 2, when: "", ...more });
-    await entry.setFlag("sots-extras", "rewards", { page: "", rows: [reward({ key: "reward1", kind: "wealth" }), reward({ key: "reward2", kind: "advance", when: "Example words.", shown: true }), reward({ key: "reward3", kind: "favor", name: "Example guild", given: [ids.hero] })] });
+    await entry.setFlag("sots-extras", "rewards", { page: "", rows: [reward({ key: "reward1", kind: "wealth" }), reward({ key: "reward2", kind: "advance", when: "Example words." }), reward({ key: "reward3", kind: "favor", name: "Example guild" })], had: { reward2: { shown: true }, reward3: { given: [ids.hero] } } });
     const kept = await g.items.documentClass.create({ name: `${name} adventure four`, type: "sots-extras.clue", system: { book: journal, scene: 1, key: "four" } });
     await scene.update({ "flags.sots-extras": {
       scar: 1,

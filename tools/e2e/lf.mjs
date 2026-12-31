@@ -4,7 +4,7 @@
  * cleanup that deletes what an import made.
  */
 import fs from "node:fs";
-import { expect } from "./fixtures.mjs";
+import { expect, quiet } from "./fixtures.mjs";
 
 export const register = /** @type {{entries: Record<string, {kind: string, page: number, rows?: {key: string, page: number}[]}>}} */ (JSON.parse(fs.readFileSync("register/lf.json", "utf8")));
 
@@ -302,6 +302,7 @@ export async function navTo(gm, n) {
   // Foundry changes no scene while it still draws one
   await gm.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas?.loading));
   const item = gm.locator(`#scene-navigation .scene[data-scene-id="${id}"]`);
+  await quiet();
   // the navigation shows the other scenes once expanded, as a click on its toggle does
   if (!(await item.isVisible())) await gm.locator("#scene-navigation [data-action=toggleExpand]").click();
   await item.click();
@@ -331,6 +332,7 @@ export async function activate(gm, id) {
     return !c.loading;
   });
   const item = gm.locator(`#scene-navigation .scene[data-scene-id="${id}"]`).first();
+  await quiet();
   if (!(await item.isVisible())) await gm.locator("#scene-navigation [data-action=toggleExpand]").click();
   await item.click({ button: "right" });
   await gm.locator("#context-menu .context-item", { hasText: "Activate" }).first().click();
@@ -380,6 +382,8 @@ export async function rail(page, tool) {
  */
 export async function drawer(page, pane) {
   const open = page.locator(`#sots-extras-dashboard [data-pane="${pane}"]`);
+  // each moment of play has its own drawer open: asked while the scene still changes, one about to open is pressed shut
+  await quiet();
   if (!(await open.isVisible())) await rail(page, pane);
   await open.waitFor({ state: "visible" });
 }
@@ -393,6 +397,7 @@ export async function goPart(page, at) {
   const dash = page.locator("#sots-extras-dashboard");
   const step = dash.locator(typeof at === "number" ? `.sots-screen-beats [data-table-row="${at}"] button[data-part]` : `.sots-screen-beats button[data-part="${at}"]`);
   const drawers = dash.locator("[data-pane]:not(.is-folded)");
+  await quiet();
   const pane = await drawers.count() ? await drawers.first().getAttribute("data-pane") : "";
   await step.click();
   await dash.locator("[data-pane=notes]").waitFor({ state: "visible" });

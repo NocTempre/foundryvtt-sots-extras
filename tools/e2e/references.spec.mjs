@@ -7,7 +7,7 @@
  * without it, made-up rows.
  */
 import fs from "node:fs";
-import { closeReferences, expect, openReference, test } from "./fixtures.mjs";
+import { closeReferences, expect, openReference, quiet, test } from "./fixtures.mjs";
 import { haveBook } from "./books.mjs";
 import { cleanup, pdf } from "./lf.mjs";
 
@@ -68,6 +68,7 @@ test("the quick references open as panels on both seats and follow the rules tab
 
     for (const page of [gm, player]) {
       await group(page);
+      await quiet();
       for (const id of [TESTS, SORCERY]) {
         if (!(await win(page, id).isVisible())) await tool(page, id).click();
         await expect(win(page, id)).toBeVisible();

@@ -184,6 +184,8 @@ export async function penOn(window) {
 export async function stagePen(page, on = true) {
   const pen = page.locator("#sots-extras-dashboard [data-action=editStage]");
   await pen.waitFor();
+  // it goes off by itself as another scene is shown
+  await quiet();
   if (await pen.getAttribute("aria-pressed") !== String(on)) await pen.click();
   await expect(pen).toHaveAttribute("aria-pressed", String(on));
 }

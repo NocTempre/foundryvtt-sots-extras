@@ -13,7 +13,7 @@ import { begin as start, goes, kept, put, rule } from "./chase-board.mjs";
 import { dragCoin, giveFirst } from "./fight-stage.mjs";
 import { expect, quiet, test } from "./fixtures.mjs";
 import { haveBook } from "./books.mjs";
-import { cleanup, moveTo, rail } from "./lf.mjs";
+import { cleanup, drawer, moveTo, rail } from "./lf.mjs";
 import { collapse, sidebar, useSums } from "./play.mjs";
 import { poolsBack, poolsNow, setPools, tokensNow } from "./pools.mjs";
 
@@ -220,7 +220,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
         await to(gm, player, n);
         const dash = gm.locator("#sots-extras-dashboard");
         const add = dash.getByRole("button", { name: "Add a round" });
-        if (await dash.locator("[data-pane=notes].is-folded").count()) await rail(gm, "notes"); // it may still be open from the scene before
+        await drawer(gm, "notes"); // it may still be open from the scene before
         await add.click();
         await gm.locator("#sots-extras-dashboard").getByRole("button", { name: "Ask in the chat" }).first().click();
         await sidebar(player, "chat");
@@ -322,7 +322,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
         const dash = gm.locator("#sots-extras-dashboard");
         await dash.locator("button", { hasText: new RegExp(`^\\W*${n}\\.2 `, "u") }).first().click();
         const add = dash.getByRole("button", { name: "Add a round" });
-        if (await dash.locator("[data-pane=notes].is-folded").count()) await rail(gm, "notes"); // it may still be open from the scene before
+        await drawer(gm, "notes"); // it may still be open from the scene before
         await add.click();
         await dash.getByRole("button", { name: "Ask in the chat" }).first().click();
         await sidebar(player, "chat");

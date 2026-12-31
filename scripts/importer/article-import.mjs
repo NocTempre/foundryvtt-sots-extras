@@ -431,7 +431,7 @@ async function putStory({ site, source, skip, keeper }, a, adventure, story) {
   results.push(await putAdventure(source, adventure.key, { title: a.title, blocks: story.blocks, links, scenes: story.scenes, foes, misses: story.unread, credit: creditOf(site, a) }, skip, keeper));
   const journal = /** @type {any} */ (game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === `${source.book.id}.${adventure.key}`));
   if (!journal) return results;
-  if (story.rewards.length && journal.getFlag(MODULE_ID, "rewards") === undefined) await journal.setFlag(MODULE_ID, "rewards", { page: "", rows: story.rewards });
+  if (story.rewards.length && !journal.getFlag(MODULE_ID, "rewards")?.rows) await journal.setFlag(MODULE_ID, "rewards", { page: "", rows: story.rewards });
   // every adventure opens on its title scene; an article prints no questions for it
   if (!titleScene(journal)) await writeTitle(journal, { id: String(journal.getFlag(MODULE_ID, "adventure")), label: String(journal.name) }, { title: String(journal.name), cover: "" });
   await putQuestions({ id: String(journal.getFlag(MODULE_ID, "adventure")), label: String(journal.name) }, [{ book: String(journal.getFlag(MODULE_ID, "adventure")), rows: adventure.rows }], story.questions, keeper);

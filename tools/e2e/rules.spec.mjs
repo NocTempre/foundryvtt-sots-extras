@@ -6,7 +6,7 @@
  * own values are put back after.
  */
 import fs from "node:fs";
-import { detached, expect, test, toPageOf } from "./fixtures.mjs";
+import { closeDetached, detached, expect, test, toPageOf } from "./fixtures.mjs";
 
 test("the GM sets and clears rules values from the form", async ({ gm }) => {
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
@@ -106,9 +106,9 @@ test("values typed in a detached browser window are asked about when it is close
   });
   await field.fill("23");
   const other = await detached(gm, (id) => /** @type {any} */ (foundry.applications.instances.get(id)).detachWindow(), "sots-extras-rules");
-  await other.close();
+  await closeDetached(other);
   await expect(field, "it comes back into the game with what was typed").toHaveValue("23");
-  const asked = gm.locator(".sots-roll-dialog");
+  const asked = gm.locator("dialog.sots-roll-dialog");
   await asked.locator("button[data-action=no]").click();
   await expect(asked).toHaveCount(0);
   await expect(field).toHaveValue("23");

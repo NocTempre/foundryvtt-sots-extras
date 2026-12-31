@@ -7,7 +7,7 @@
  * change go. The world's own style is put back after. Pictures go to aia-tmp/e2e.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { closeDetached, detached, expect, test } from "./fixtures.mjs";
 
 const HERO = "sots-extras style hero";
 const SHOTS = "aia-tmp/e2e";
@@ -376,4 +376,24 @@ test("the window's icon and picture buttons open where the choice is", async ({ 
   } finally {
     await app.locator("[data-action=close]").first().click();
   }
+});
+
+test("a style changed in a detached browser window is asked about when that is closed", async ({ gm }) => {
+  const ink = await onPage(gm, "c-ink");
+  await open(gm);
+  const app = gm.locator("#sots-extras-style");
+  const code = app.locator("#sots-style-ink-code");
+  await code.fill("#1f3d5c");
+  await code.press("Tab");
+  await expect(app.locator("[data-action=save]")).toBeEnabled();
+  await closeDetached(await detached(gm, (id) => /** @type {any} */ (foundry.applications.instances.get(id)).detachWindow(), "sots-extras-style"));
+  // the preview has a dialog's look too, and is none
+  const asked = gm.locator("dialog.sots-roll-dialog");
+  await asked.locator("button[data-action=no]").click();
+  await expect(asked).toHaveCount(0);
+  await expect(code, "it comes back into the game with the change").toHaveValue("#1f3d5c");
+  await app.locator(".window-header [data-action=close]").click();
+  await asked.locator("button[data-action=yes]").click();
+  await expect(app).toHaveCount(0);
+  expect(await onPage(gm, "c-ink"), "nothing was saved").toBe(ink);
 });

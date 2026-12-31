@@ -5,6 +5,7 @@
  */
 import { test as base, expect } from "@playwright/test";
 import { machine, openSeat } from "./seat.mjs";
+import { detachDone } from "./smoke/work.mjs";
 import { stepsOf } from "./steps.mjs";
 
 /** @typedef {Awaited<ReturnType<typeof openSeat>>} Seat */
@@ -267,7 +268,9 @@ export const toTab = (sheet, tab) => sheet.locator(`.sots-tabs [data-tab=${tab}]
 export async function detached(page, detach, id) {
   const [other] = await Promise.all([page.context().waitForEvent("page"), page.evaluate(detach, id)]);
   await other.waitForLoadState();
-  await other.locator(".application").first().waitFor();
-  await other.evaluate(() => document.fonts.ready.then(() => undefined));
+  expect(await page.evaluate(detachDone, 15_000)).toBe("");
   return other;
 }
+
+/** Closes a detached browser window as a person does: Foundry hears of it only from `beforeunload`, which Playwright leaves out unless told. */
+export const closeDetached = (/** @type {import("@playwright/test").Page} */ other) => other.close({ runBeforeUnload: true });

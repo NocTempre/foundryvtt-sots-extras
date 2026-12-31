@@ -1,3 +1,4 @@
-The numbers of the shield on core p. 153, and what the items on core pp. 134,
-135, 152 and 153 do when used, were worked out without the PDF. Import the core
-book into a fresh world and compare those items with the page.
+The core book's items on printed pp. 134 to 137 were compared with the page after
+an import, and every value was right. Four sizes the rules values hold were not:
+what trackers lose, what a disguise adds, and what a thrown and a doused fire do
+(printed p. 135). Import the core book into a fresh world and compare those four.

@@ -26,6 +26,7 @@ board opens and asks for the Difficulty instead.
 A right click opens the roll's board, where every value can be changed first.
 So does a long press on a touch screen, or the menu key. The top says what the
 die has to show.
+A General ability with no ranks waits for the GM: **Roll** is grey until the player picks a best thing in life, or the GM right-clicks it. Attacks, and tests the GM asks for, need no leave (SotS p. 35).
 
 1. Open the **Actors** sidebar tab. Press **Example hero**.
 2. Open the **General** tab. Right-click **Athletics**. Type `5` under **To start**. Press **+**. You see **Needs 4 or more**.
@@ -48,8 +49,7 @@ type what the point does. A right click lets you spend more.
 
 ## Say what a point does
 
-The board of a spend has a line for it in your own words. They go on the card
-with the page the ability is on.
+Your own words go on the card, with the page the ability is on.
 
 1. Open the **Actors** sidebar tab. Press **Example hero**.
 2. Right-click **Charm**. Type `The gate opens for us` under **What it does**. Press **Spend**.

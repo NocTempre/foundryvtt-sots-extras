@@ -21,6 +21,7 @@ import { lockHtml } from "../locks.mjs";
 import { toLoad } from "../rules/loading.mjs";
 import { aidFor, alliesOf } from "../rules/teamwork.mjs";
 import { readyNow } from "../rules/unrated.mjs";
+import { leaveNotes } from "./leave.mjs";
 import { mayAsk } from "../rules/assist.mjs";
 import { healsTrack } from "../rules/healing.mjs";
 import { esc, words } from "../text.mjs";
@@ -81,23 +82,29 @@ const headOf = ({ item, options, actor, combat, first }) =>
 const oddsOf = ({ combat, loss, tries, things }) => `<div class="sots-odds-row">${oddsBand()}${
   tries.length ? bestPick(t(combat ? "ReadyWith" : "TryWith"), tries, loss ? `data-lifts="${loss}"` : "") : bestPick(t("Best", { n: bestBonus() }), things, `data-adds="${bestBonus()}"`)}</div>`;
 
+/** The row of points where there are no ranks to have any. */
+const noPoints = () => `<div class="sots-points"><b>${esc(board("Points"))}</b> <i>${esc(t("Leave.points"))}</i></div>`;
+
+/** The points the roll may spend; those added once the die is seen are asked for then. */
+function pointsOf(/** @type {Facts} */ { item, least, pool, leave }) {
+  if (optionOn("pointsAfter")) return "";
+  return leave && !pool ? noPoints() : pointsRow({ name: "spend", value: Math.max(least, planned(item)), min: least, max: pool, category: groupOf(item), color: itemColor(item) });
+}
+
 /** @param {Facts} at */
-const spendsOf = ({ item, hall, least, pool }) =>
-  // points added once the die is seen are asked for then
-  (optionOn("pointsAfter") ? "" : pointsRow({ name: "spend", value: Math.max(least, planned(item)), min: least, max: pool, category: groupOf(item), color: itemColor(item) }))
-  + hallRow(item, hall);
+const spendsOf = (at) => pointsOf(at) + hallRow(at.item, at.hall);
 
 /**
  * What the window says of an ability with no ranks, or of Sorcery without Corruption.
  * @param {Facts} at
  */
-function unratedNotes({ item, actor, key, combat, rating, rules, loss, gives }) {
+function unratedNotes({ item, actor, key, combat, rating, rules, loss, gives, leave }) {
   const says = (/** @type {string} */ text) => `<p class="sots-roll-unrated">${esc(text)}</p>`;
   const unrated = () => {
     if (loss) return says(t("Unrated", { name: item.name, n: loss }));
     return combat && !(rating > 0) && readyNow(actor) ? says(t("UnratedReady")) : "";
   };
-  return unrated() + (key === "sorcery" && !gives && typeof rules.unratedDamage === "number" ? says(t("NoCorruption")) : "");
+  return (leave ? leaveNotes(item.name) : unrated()) + (key === "sorcery" && !gives && typeof rules.unratedDamage === "number" ? says(t("NoCorruption")) : "");
 }
 
 /** @param {Facts} at */
@@ -260,12 +267,12 @@ export const testTitle = ({ item, combat }) => (combat && oneTarget() ? t("Attac
  * and others may be asked in on a test, before they have been.
  * @param {Facts} at
  */
-export function otherWays({ item, options, actor, combat, linked }) {
+export function otherWays({ item, options, actor, combat, linked, leave }) {
   const heals = healsTrack(item);
   const fresh = !options.help && !options.retry;
   return {
     heal: heals && fresh ? game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n.localize(`SOTS-EXTRAS.Heal.${heals}`) }) : undefined,
-    others: fresh && !combat && !linked && !options.words && mayAsk(actor) ? t("AskOthers") : undefined,
+    others: fresh && !leave && !combat && !linked && !options.words && mayAsk(actor) ? t("AskOthers") : undefined,
   };
 }
 

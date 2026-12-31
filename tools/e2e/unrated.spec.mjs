@@ -129,3 +129,74 @@ test("a hero with no ranks attacks at a loss, and goes when the GM says", { tag:
     await strikeFight(gm, player, ids);
   }
 });
+
+test("a test with no ranks waits for the GM's leave, or a best thing in life", { tag: ["@core.35.6", "@core.17.12"] }, async ({ gm, player }) => {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const ids = await stageFight(gm, player, "sots-extras leave", [
+    { key: "green", name: "Green", type: "pc", own: true, abilities: { Athletics: 3 } },
+  ]);
+  const roll = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ name, more = {}) => page.evaluate(async ([id, ability, options]) => {
+    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
+    void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(ability), options);
+  }, /** @type {const} */ ([ids.actors.green, name, more]));
+  const posted = () => gm.evaluate(() => /** @type {any} */ (game).messages.filter((/** @type {any} */ m) => m.system?.abilityUuid).length);
+  const board = (/** @type {import("@playwright/test").Page} */ page) => page.locator(".sots-roll-dialog");
+  const ok = (/** @type {import("@playwright/test").Page} */ page) => board(page).locator("button[data-action=ok]");
+  const shut = async (/** @type {import("@playwright/test").Page} */ page) => {
+    await board(page).locator("[data-action=close]").first().click();
+    await expect(board(page)).toHaveCount(0);
+  };
+  try {
+    await gm.evaluate(async (id) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "rules", { unratedDamage: 3, bestBonus: 1 });
+      await g.actors.get(id).setFlag("sots-extras", "sheet", { best: [{ id: "b1", text: "a made-up delight", mark: false }] });
+    }, ids.actors.green);
+    const before = await posted();
+
+    // a plain click opens the window for the player, with Roll grey and why
+    await roll(player, "Burglary");
+    await expect(ok(player)).toBeDisabled();
+    await expect(board(player).locator("[data-leave=waits]")).toContainText("The GM decides whether to allow the roll");
+    await expect(board(player).locator("[data-lock-key]")).toHaveCount(0);
+    await board(player).screenshot({ path: `${SHOTS}/leave-player.png` });
+    // neither a right click nor the Enter key gets a player past it
+    await ok(player).click({ button: "right", force: true });
+    await expect(ok(player)).toBeDisabled();
+    await board(player).locator("[name=difficulty]").press("Enter");
+    await expect(board(player)).toHaveCount(1);
+    expect(await posted()).toBe(before);
+
+    // a best thing in life frees it
+    await board(player).locator("[data-sots-best]").click();
+    await player.locator("#context-menu .context-item", { hasText: "a made-up delight" }).click();
+    await expect(ok(player)).toBeEnabled();
+    await expect(board(player).locator("[data-leave=best]")).toBeVisible();
+    await board(player).screenshot({ path: `${SHOTS}/leave-best.png` });
+    await ok(player).click();
+    await expect.poll(posted).toBe(before + 1);
+
+    // the GM allows it with a right click, and takes it back with the lock
+    await roll(gm, "Burglary");
+    await expect(ok(gm)).toBeDisabled();
+    await ok(gm).click({ button: "right", force: true });
+    await expect(ok(gm)).toBeEnabled();
+    await expect(board(gm).locator("[data-leave=hand]")).toBeVisible();
+    await board(gm).screenshot({ path: `${SHOTS}/leave-gm.png` });
+    await board(gm).locator("[data-lock-key]").click();
+    await expect(ok(gm)).toBeDisabled();
+    await board(gm).locator("[data-lock-key]").click();
+    await ok(gm).click();
+    await expect.poll(posted).toBe(before + 2);
+
+    // with ranks, or asked for, Roll is as it was
+    await roll(player, "Athletics", { board: true });
+    await expect(ok(player)).toBeEnabled();
+    await shut(player);
+    await roll(player, "Burglary", { board: true, difficulty: 4 });
+    await expect(ok(player)).toBeEnabled();
+    await shut(player);
+  } finally {
+    await strikeFight(gm, player, ids);
+  }
+});

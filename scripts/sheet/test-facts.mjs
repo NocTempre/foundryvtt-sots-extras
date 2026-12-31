@@ -29,7 +29,7 @@ import { fieldPenalty, fight, reachOf, thrownTo } from "../rules/field.mjs";
 import { affects, opensSorcery, trackChoice } from "../rules/sorcery-track.mjs";
 import { toLoad } from "../rules/loading.mjs";
 import { isFoe } from "../rules/sides.mjs";
-import { unratedLoss } from "../rules/unrated.mjs";
+import { needsLeave, unratedLoss } from "../rules/unrated.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { roleFor } from "./any-ability.mjs";
@@ -39,7 +39,7 @@ const t = words("Roll");
 const how = words("How");
 
 /**
- * @typedef {{difficulty?: number, help?: {bonus: number, raise: number, paid?: import("../rules/undo.mjs").Change[]}, disease?: boolean, resist?: boolean, noticed?: boolean, retry?: import("../rules/retry-note.mjs").Retry, spell?: {maneuver: string, point: string}, board?: boolean, menu?: any[], missing?: boolean, out?: boolean, typed?: Record<string, string>, on?: On, any?: import("./any-ability.mjs").Any, words?: string, pointless?: boolean, answered?: () => boolean}} TestOptions a Difficulty to offer instead, what the others in on it do to the test, whether it resists a disease, or anything that ails, the failed test it tries again, and the spell it casts: its words as the Maneuver, and its Corruption as the point picker names it; board: whether to open the window; menu: what else the window's menu offers; missing: nobody is targeted; out: the hero is defeated; typed: fields filled in as if by hand; on: what else it stands at; any: the window's own choice of ability; words: all a player is told of the Difficulty given, where the GM keeps the number; pointless: whether no Investigative point may go on it, as where a side has spent its one; answered: whether what asked for it has its answer, looked at again as the board is pressed
+ * @typedef {{difficulty?: number, help?: {bonus: number, raise: number, paid?: import("../rules/undo.mjs").Change[]}, disease?: boolean, resist?: boolean, noticed?: boolean, retry?: import("../rules/retry-note.mjs").Retry, spell?: {maneuver: string, point: string}, board?: boolean, menu?: any[], missing?: boolean, out?: boolean, called?: boolean, typed?: Record<string, string>, on?: On, any?: import("./any-ability.mjs").Any, words?: string, pointless?: boolean, answered?: () => boolean}} TestOptions a Difficulty to offer instead, what the others in on it do to the test, whether it resists a disease, or anything that ails, the failed test it tries again, and the spell it casts: its words as the Maneuver, and its Corruption as the point picker names it; board: whether to open the window; menu: what else the window's menu offers; missing: nobody is targeted; out: the hero is defeated; called: the GM or the rules asked for it, though no Difficulty is given; typed: fields filled in as if by hand; on: what else it stands at; any: the window's own choice of ability; words: all a player is told of the Difficulty given, where the GM keeps the number; pointless: whether no Investigative point may go on it, as where a side has spent its one; answered: whether what asked for it has its answer, looked at again as the board is pressed
  */
 
 /** @typedef {{label: string, rows: import("./how-math.mjs").Row[], offers?: Record<string, {label: string, entries: import("../pick-math.mjs").Entry[]}>, says?: string, what?: import("./how-math.mjs").Row}} On what: what the test is for, a line on its card; values of whoever asks for the roll, each with a key of its own: a pick on the board like any other; offers: picks that start off; says: a line of its own on the board */
@@ -83,6 +83,14 @@ function watchers(stats) {
 }
 
 /** @typedef {"health"|"morale"} Track */
+
+/**
+ * Whether a test the hero's player makes unasked waits for the GM's leave: one asked for, tried again or made as an attack does not.
+ * @param {any} item
+ * @param {TestOptions} options
+ */
+export const waitsForLeave = (item, options) =>
+  needsLeave(item) && !options.called && !options.retry && !options.help && !options.words && typeof options.difficulty !== "number" && !roleFor(item, options.any).hurts.length;
 
 /** Whether a weapon still has to be loaded. */
 export const unloaded = (/** @type {any} */ w) => toLoad(w) > 0;
@@ -264,6 +272,7 @@ export function testFacts(item, options) {
     ...gearOf(at, armed.weapons),
     ...sensesOf(at),
     next: nextOf(at),
+    leave: waitsForLeave(item, options),
     ills: illsOf(at),
     dice: diceOf(actor, key),
     many: manyDice(actor),

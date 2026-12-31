@@ -32,6 +32,16 @@
   gap: var(--sots-extras-space-4);
 }
 
+/* a window's own button: as wide as the others in its row, the reason under it */
+.sots-extras .form-footer > .sots-lock {
+  flex: 1;
+  justify-content: center;
+}
+
+.sots-extras .form-footer > .sots-lock > fieldset > button {
+  flex: 1 0 100%;
+}
+
 /* the GM's way in, and back */
 .sots-extras button.sots-lock-key {
   flex: none;

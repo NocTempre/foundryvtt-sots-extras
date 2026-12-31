@@ -45,7 +45,7 @@ export const lockHtml = (control, why, { open = false, fixed = false } = {}) => 
 export const forcedIn = (got) => Object.keys(got).filter((k) => k.startsWith("forced.")).map((k) => t("How", { what: t(`What.${k.slice("forced.".length)}`) }));
 
 /** The fields inside a lock. */
-const fieldsOf = (/** @type {Element} */ lock) => /** @type {HTMLInputElement[]} */ ([...lock.querySelectorAll(":scope > fieldset :is(input, select, textarea)")]);
+const fieldsOf = (/** @type {Element} */ lock) => /** @type {HTMLInputElement[]} */ ([...lock.querySelectorAll(":scope > fieldset :is(input, select, textarea, button[name])")]);
 
 const isTick = (/** @type {HTMLInputElement} */ el) => ["checkbox", "radio"].includes(el.type);
 

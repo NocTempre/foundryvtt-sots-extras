@@ -105,8 +105,13 @@ export async function walkAt(/** @type {Ids} */ { hero, at = "" }) {
   if (!panel(topic)?.rendered) /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools[topic.id].onChange(new Event("x"), true);
   await until(() => panel(topic)?.rendered);
   const app = panel(topic);
+  // a hero of an Ancestry has no Profession of its own to design
+  if (at === "1") {
+    const { originOf } = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/origin.mjs"));
+    await originOf(/** @type {any} */ (game).actors.get(hero))?.delete();
+  }
   app.turnTo(/** @type {any} */ (game).actors.get(hero));
-  await until(() => app.hero?.id === hero && app.element.querySelector("[data-action=toStep][data-to='1']"));
+  await until(() => app.hero?.id === hero && app.element.querySelector(`[data-step="${at || 0}"]`));
   app.element.querySelector(`.sots-walk-line[data-action=toStep][data-to="${at}"]`)?.click();
 }
 

@@ -167,6 +167,31 @@ test("a secret question is in no player's window and takes no player's answer; o
   });
 });
 
+test("a question of a scene the table has yet to reach is on no player's board, until it is reached or shown", { tag: ["@should-fail"] }, async ({ gm, player }) => {
+  await onAdventure(gm, async ({ journal, scenes }) => {
+    const quay = await makeQuestion(gm, journal, "Who waits on the made-up quay?", { who: "table", asked: `Scene.${scenes[1]}` });
+    const attic = await makeQuestion(gm, journal, "Who hid in the made-up attic?", { who: "table", asked: `Scene.${scenes[2]}` });
+    for (const page of [gm, player]) await rail(page, "board");
+    const card = (/** @type {Page} */ page, /** @type {string} */ uuid) => page.locator(`.sots-board-card.is-question[data-asked="${uuid}"]`);
+    for (const uuid of [quay, attic]) await expect(card(gm, uuid)).toContainText("Only you");
+    await expect(player.locator(".sots-board")).toBeVisible();
+    for (const uuid of [quay, attic]) await expect(card(player, uuid)).toHaveCount(0);
+
+    await card(gm, attic).locator("[data-action=boardAsk]").click();
+    await expect(card(player, attic).locator("[data-answer]")).toHaveCount(1);
+    await expect(card(player, quay)).toHaveCount(0);
+
+    await enter(gm, scenes[1]);
+    for (const page of [gm, player]) await rail(page, "board");
+    await expect(card(player, quay).locator("[data-answer]")).toHaveCount(1);
+    await expect(card(gm, quay)).not.toContainText("Only you");
+    // back in the title scene, a scene the table has been to keeps its question on the board
+    await enter(gm, scenes[0]);
+    for (const page of [gm, player]) await rail(page, "board");
+    await expect(card(player, quay)).toBeVisible();
+  });
+});
+
 test("what a table answered before questions were items is carried over once", async ({ gm }) => {
   await onAdventure(gm, async ({ scenes }) => {
     await gm.evaluate(([title, quay]) => Promise.all([[title, "Which made-up year?", "The first"], [quay, "Which made-up tide?", ""]].map(([id, text, answer]) => /** @type {any} */ (game).scenes.get(id).update({ "flags.sots-extras.adventure.start": [{ text, answer }] }))), scenes);

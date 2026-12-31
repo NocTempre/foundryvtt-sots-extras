@@ -522,7 +522,11 @@ export class OriginSheet extends WithItemPen(KeepsTyping(RedrawsParts(Handlebars
       if (gone) {
         await super.close(options);
         if (typed) await this.#onChange(typed);
+        const { pen } = this;
         await this.render({ force: true });
+        // an opening turns the pen off, and this is the same work going on
+        this.pen = pen;
+        await this.render();
       }
       const answer = await DialogV2.wait(/** @type {any} */ ({
         classes: ["sots-extras", "sots-roll-dialog", "sots-board"],

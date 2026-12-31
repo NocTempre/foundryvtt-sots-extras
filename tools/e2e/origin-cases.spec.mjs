@@ -321,6 +321,7 @@ test("a design left by closing its detached browser window comes back into the g
   await asked.locator("[data-action=close]").click();
   await expect(asked).toHaveCount(0);
   await expect(form, "the question left alone leaves the design open").toBeVisible();
+  await expect(form.locator("[name=note]"), "with the pen still on").toBeEnabled();
   // half typed as the window goes, and saved from the question
   const other = await leave();
   await other.locator("[name=note]").fill("Half typed.");

@@ -29,8 +29,8 @@ test("a box on a piece of gear says what it does, and a press does it", { tag: [
     const row = { icon: "", rule: null, lasts: "scene", by: null, points: null, ends: null, asks: false, open: false, foe: false };
     const [mine, theirs] = ["madeupDisguise", "madeupScent"];
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), { coverMost: 3, coverHealth: 1, gearFire: 2, tables: { burns: [
-      { key: "madeupPitch", name: "Made-up pitch", difficulty: 4, rounds: "5" },
-      { key: "madeupTar", name: "Made-up tar", difficulty: 6, rounds: "2" },
+      { name: "Made-up pitch", difficulty: 4, rounds: "5" },
+      { key: "madeupTar", name: "Made-up tar", difficulty: 6, rounds: "2", modifier: 3 },
     ], effects: [
       { ...row, key: mine, name: "Made-up disguise", stat: "armor", how: "add", n: 2 },
       { ...row, key: theirs, name: "Made-up scent", stat: "hitThreshold", how: "less", n: 1 },
@@ -85,9 +85,15 @@ test("a box on a piece of gear says what it does, and a press does it", { tag: [
     await line("Hot jar").locator("[data-action=use][data-row]").click();
     const hazards = gm.locator(".sots-hazard-dialog");
     await expect(hazards).toBeVisible();
+    // a row kept from before the table had keys has one to be picked by
+    expect(await gm.evaluate(async () => {
+      const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      return getTable("burns").map((/** @type {any} */ r) => r.key);
+    })).toEqual(["burns1", "madeupTar"]);
     // it burns as the row it names, wherever that stands in the table
     await expect(hazards.locator("[name=goes] option:checked")).toContainText("Made-up tar");
     await expect(hazards.locator("[name=goesRounds]")).toHaveValue("2");
+    await expect(hazards.locator("[name=modifier]")).toHaveValue("3");
     await gm.screenshot({ path: `${SHOTS}/hazards.png` });
     await hazards.locator('[data-action="close"]').click();
     await expect.poll(() => used("Hot jar")).toBe(1);

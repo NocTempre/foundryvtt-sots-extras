@@ -20,7 +20,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const tStyle = words("Style");
 
 /** A table's rows, each with a key: what names a row by it can find one that was typed without. */
-const keyedRows = (/** @type {string} */ id, /** @type {unknown} */ rows) => rowsOf(id, rows).map((r) => (String(r.key ?? "").trim() ? r : { ...r, key: foundry.utils.randomID() }));
+const keyedRows = (/** @type {string} */ id, /** @type {unknown} */ rows) => rowsOf(id, rows, { bare: true }).map((r) => (String(r.key ?? "").trim() ? r : { ...r, key: foundry.utils.randomID() }));
 
 /**
  * A table's rows by name, for a value that is one of them; one picked that the table no longer names is still shown.

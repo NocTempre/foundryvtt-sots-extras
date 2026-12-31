@@ -8,7 +8,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { docOf, isDoc, rowsIn, tableOf } from "./table-docs.mjs";
-import { columnsOf, rowOf } from "./table-schema.mjs";
+import { columnsOf, namedRows, rowOf } from "./table-schema.mjs";
 import { lookOf, STYLE } from "../style/style-doc.mjs";
 import { isColor } from "../style/style-math.mjs";
 import { allegianceChoices } from "../adventure/allegiances.mjs";
@@ -216,15 +216,20 @@ const filled = (row) => Object.values(row).some((v) => (Array.isArray(v) ? v.len
 /**
  * A table's rows made whole, blank rows left out; a fixed table keeps its
  * count, every row in its place, and a cell a row has none of stays blank.
+ * One other things name by its key has a key, unless bare.
  * @param {string} id
  * @param {unknown} rows
+ * @param {{bare?: boolean}} [how] bare: a row typed without a key is left so
  * @returns {Record<string, any>[]}
  */
-export function rowsOf(id, rows) {
+export function rowsOf(id, rows, { bare = false } = {}) {
   const table = specOf(id);
   if (!table || !Array.isArray(rows)) return [];
   const columns = columnsOf(table);
-  if (!table.fixed) return rows.map((r) => rowOf(columns, r)).filter(filled);
+  if (!table.fixed) {
+    const whole = rows.map((r) => rowOf(columns, r)).filter(filled);
+    return table.keyed && !bare ? namedRows(id, whole) : whole;
+  }
   return Array.from({ length: table.fixed }, (_, i) => {
     const row = rowOf(columns, rows[i]);
     for (const [key, places] of Object.entries(table.none ?? {})) if (places.includes(i)) row[key] = null;

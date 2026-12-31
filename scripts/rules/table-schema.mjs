@@ -120,3 +120,23 @@ export function rowOf(columns, stored) {
   const row = isRecord(stored) ? stored : {};
   return Object.fromEntries(columns.map((c) => [c.key, cellOf(c, row[c.key])]));
 }
+
+/**
+ * Rows other things name by their key, one that has none named by its place:
+ * the key an import gives it, so a table kept from before it had keys answers
+ * the same links. A key another row has is passed over.
+ * @template {Record<string, unknown>} T
+ * @param {string} id the table's
+ * @param {T[]} rows
+ * @returns {T[]}
+ */
+export function namedRows(id, rows) {
+  const taken = new Set(rows.map((r) => r.key));
+  return rows.map((r, i) => {
+    if (r.key) return r;
+    let n = i + 1;
+    while (taken.has(`${id}${n}`)) n += 1;
+    taken.add(`${id}${n}`);
+    return { ...r, key: `${id}${n}` };
+  });
+}

@@ -3,6 +3,7 @@
  * its rules key; a table cell is named `<table>.<row>.<column>`, so the
  * import writes the table's rows. Pure, so the unit tests check it.
  */
+import { namedRows } from "../rules/table-schema.mjs";
 
 /**
  * A rules value as the import writes it, or null when the book did not yield one.
@@ -59,8 +60,6 @@ export function splitFields(fields, ticks = {}, keyed = []) {
     /** @type {Record<string, number|string|boolean>} */ (rows[at])[column] = value;
   }
   for (const [id, rows] of Object.entries(tables)) for (const row of rows) for (const column of ticks[id] ?? []) row[column] ??= false;
-  for (const id of keyed) {
-    for (const [i, row] of (tables[id] ?? []).entries()) if (!("key" in row)) row.key = `${id}${i + 1}`;
-  }
+  for (const id of keyed) if (id in tables) tables[id] = namedRows(id, tables[id]);
   return { values, tables };
 }

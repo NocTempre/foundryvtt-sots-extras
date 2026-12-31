@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { columnsOf, fits, rowOf } from "../scripts/rules/table-schema.mjs";
+import { columnsOf, fits, rowOf, namedRows } from "../scripts/rules/table-schema.mjs";
 import { columnProblems } from "./conventions/columns.mjs";
 
 const GROUPS = {
@@ -40,4 +40,10 @@ void test("rowOf: every column present, what does not fit blank, stray keys drop
     abilities: [{ key: "a", talent: null }],
   });
   assert.deepEqual(rowOf(columns, null), { key: null, kind: null, abilities: [] });
+});
+
+void test("a row without a key is named by its place, and never as another row is", () => {
+  const rows = /** @type {Record<string, unknown>[]} */ ([{ key: "burns2", name: "a" }, { key: null, name: "b" }, { key: "own", name: "c" }, { name: "d" }]);
+  assert.deepEqual(namedRows("burns", rows).map((r) => r.key), ["burns2", "burns3", "own", "burns4"]);
+  assert.deepEqual(namedRows("burns", rows.filter((r) => !r.key)).map((r) => r.key), ["burns1", "burns2"]);
 });

@@ -32,7 +32,7 @@ export const putHarm = (actor, { from, name, icon = "icons/svg/poison.svg", harm
 };
 
 /** The burns the GM's table has, as a pick reads them. */
-export const burnsOf = (/** @type {Record<string, any>[]} */ rows) => rows.filter((r) => String(r.name ?? "").trim()).map((r) => ({ key: String(r.key ?? ""), name: String(r.name), difficulty: int(r.difficulty), rounds: harmFormula(r.rounds) }));
+export const burnsOf = (/** @type {Record<string, any>[]} */ rows) => rows.filter((r) => String(r.name ?? "").trim()).map((r) => ({ key: String(r.key ?? ""), name: String(r.name), difficulty: int(r.difficulty), rounds: harmFormula(r.rounds), modifier: int(r.modifier) }));
 
 /** A line for a board: what stays on whoever is in it. */
 export const staysSays = (/** @type {string} */ n) => (n ? t("For", { n: esc(n) }) : t("Until"));

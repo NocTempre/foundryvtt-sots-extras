@@ -33,13 +33,14 @@ export function otherTalent(key) {
 
 /**
  * The switch that is off for what is being given to a hero: a gun, an Ancestry, or a Profession the books do not print.
- * @param {any} item
+ * @param {any} item it, or its line in a compendium's index with the module's flags
  * @returns {import("./option-on.mjs").Option|null} null for what may be given
  */
 export function barredBy(item) {
-  const stamp = item.getFlag(MODULE_ID, "import");
+  const flags = item.flags?.[MODULE_ID] ?? {};
+  const stamp = flags.import;
   const kind = String(stamp?.id ?? "").split(".")[1];
-  const printed = stamp?.book === "core" || Boolean(item.getFlag(MODULE_ID, "group"));
+  const printed = stamp?.book === "core" || Boolean(flags.group);
   const origin = item.type === `${MODULE_ID}.origin` ? String(item.system.kind) : "";
   /** @type {import("./option-on.mjs").Option|null} */
   let rule = null;

@@ -425,6 +425,7 @@
     "burns": [
       "difficulty:integer",
       "key:string",
+      "modifier:integer",
       "name:string",
       "rounds:string"
     ],

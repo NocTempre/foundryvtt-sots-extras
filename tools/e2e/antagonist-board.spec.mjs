@@ -154,6 +154,36 @@ test("a reward is given once unless the GM says again, and a card says who sees 
       await expect(card(gm, "Wealth")).toContainText("Not given yet");
       await expect(card(gm, "Advancement")).toContainText("Given to Made-up Ana and Made-up Berin");
     });
+
+    steps.step("two windows open on one end give the rules' Advancement once, and one opened later may give it again", async () => {
+      // without an Advancement of its own, the adventure gives the rules'
+      await gm.evaluate((id) => /** @type {any} */ (game).journal.get(id).setFlag("sots-extras", "rewards", { rows: [{ key: "reward1", kind: "wealth", all: true, who: [], n: 3, when: "" }] }), journal);
+      const earned = () => gm.evaluate((ids) => ids.map((id) => Number(/** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "sheet")?.advanceEarned ?? 0)), heroes);
+      const open = (/** @type {number} */ n) => gm.evaluate(async ({ id, many }) => {
+        const { openGrants } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href);
+        for (let i = 0; i < many; i++) void openGrants({ reason: "end", adventure: id });
+      }, { id: journal, many: n });
+      const ok = () => gm.evaluate(() => {
+        for (const el of document.querySelectorAll(".sots-grants button[data-action=ok]")) /** @type {HTMLElement} */ (el).click();
+      });
+      const was0 = await earned();
+      const rule = grants.locator('.sots-grant[data-rule="end_advance"]');
+      await open(2);
+      await expect(rule).toHaveCount(2);
+      const n = Number(await rule.first().locator("[data-g=n]").inputValue());
+      expect(n).toBeGreaterThan(0);
+      await ok();
+      await expect(grants).toHaveCount(0);
+      const cards = gm.locator("#sidebar .sots-band-card", { hasText: "Advancement" });
+      await expect.poll(earned).toEqual(was0.map((x) => x + n));
+      const told = await cards.count();
+      // a window opened after that is the GM's own wish; once it is through, so is the second before it
+      await open(1);
+      await expect(rule).toHaveCount(1);
+      await ok();
+      await expect(cards).toHaveCount(told + 1);
+      await expect.poll(earned).toEqual(was0.map((x) => x + 2 * n));
+    });
     await steps.play();
   } finally {
     await leave?.();

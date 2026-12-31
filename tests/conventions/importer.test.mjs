@@ -89,3 +89,12 @@ void test("a page is drawn as for a printer: pdf.js draws for the screen only wh
   };
   assert.deepEqual(breaches(filesIn("scripts", ".mjs"), forScreen), []);
 });
+
+void test("a PDF's pages are unpacked one after the other: two at once can both reach the limit of the pictures pdf.js keeps, and it warns", () => {
+  const atOnce = (/** @type {ts.Node} */ node) => {
+    if (!ts.isCallExpression(node) || !/\.(?:getOperatorList|render)$/u.test(node.expression.getText())) return false;
+    for (let up = node.parent; !ts.isSourceFile(up); up = up.parent) if (ts.isCallExpression(up) && up.expression.getText() === "unpacked") return false;
+    return true;
+  };
+  assert.deepEqual(breaches(["scripts/importer/pdf.mjs"], atOnce), []);
+});

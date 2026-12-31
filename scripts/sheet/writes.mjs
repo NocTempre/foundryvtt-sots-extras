@@ -215,7 +215,7 @@ export async function clearRef() {
 
 /**
  * Lets the system spend points that are not the ability's own: they pass
- * through its pool, and go back out of it where the system fails.
+ * through its pool, and go back out of it where the system fails or refuses.
  * @param {any} item
  * @param {number} lent
  * @param {() => Promise<unknown>} run
@@ -226,11 +226,12 @@ export async function lending(item, lent, run) {
     return;
   }
   await item.update({ "system.pool": Number(item.system.pool) + lent });
+  // the system has put back what it took: only what passed through is left to take out
+  const takeOut = () => item.update({ "system.pool": Number(item.system.pool) - lent });
   try {
-    await run();
+    if ((await run()) === false) await takeOut();
   } catch (error) {
-    // the system has put back what it took: only what passed through is left to take out
-    await item.update({ "system.pool": Number(item.system.pool) - lent });
+    await takeOut();
     throw error;
   }
 }

@@ -15,6 +15,7 @@ import { TRACKS } from "./layout.mjs";
 import { dropHint, holdHeight, WithPen } from "../frame.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { pickPortrait, pickScene, SCENE } from "./art-picker.mjs";
+import { rollTest, spendInvestigative } from "./rolls.mjs";
 import { pipsHtml } from "./pips.mjs";
 import { addFaction, dropFaction, factionsContext, FACTION_DRAG, moveFaction, onStepPoint } from "./party-factions.mjs";
 import { addPool, movePool, onPools, POOL_DRAG, poolsContext, typePool } from "./party-pools.mjs";
@@ -54,7 +55,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     form: { submitOnChange: true },
     actions: {
       openHero: PartySheet.#onOpenHero,
-      openAbility: PartySheet.#onOpenAbility,
+      useAbility: PartySheet.#onUseAbility,
       dropHero: PartySheet.#onDropHero,
       portrait: PartySheet.#onPortrait,
       scene: PartySheet.#onScene,
@@ -204,7 +205,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
         const item = list.find(is);
         if (item) seen.add(item);
         const [rating, pool] = [whole(item?.system.rating), whole(item?.system.pool)];
-        return { hero: heroes[n].id, item: item?.id, name: item?.name, by: heroes[n].name, rating, pool, pips: pipsHtml({ rating, pool, color: item && colors[n]?.(item, abilityKey(item, MODULE_ID)), label: name }) };
+        return { hero: heroes[n].id, item: item?.id, name: item?.name, by: heroes[n].name, own: Boolean(item?.isOwner), rating, pool, pips: pipsHtml({ rating, pool, color: item && colors[n]?.(item, abilityKey(item, MODULE_ID)), label: name }) };
       });
       return { name, cells, none: investigative && cells.every((c) => !c.rating) };
     };
@@ -231,7 +232,7 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
       const cells = heroes.map((h) => {
         const item = h.items.find((/** @type {any} */ i) => temporaryOf(i) === e.id);
         const [rating, pool] = [whole(item?.system.rating), whole(item?.system.pool)];
-        return { hero: h.id, item: item?.id, by: h.name, rating, pool, pips: pipsHtml({ rating, pool, label: e.name }) };
+        return { hero: h.id, item: item?.id, by: h.name, own: Boolean(item?.isOwner), rating, pool, pips: pipsHtml({ rating, pool, label: e.name }) };
       });
       const taken = cells.some((c) => c.rating);
       return { ...e, cells, taken, left: leftOf(e), color: groupColor(e.group), pick: lockHtml(groupPick({ group: e.group, field: 'data-field="group"', own: 'data-field="own"', custom: this.#custom === e.id, label: game.i18n?.localize("SOTS-EXTRAS.Temporary.Group") ?? "" }), taken ? locks("ranksTaken") : "", { open: this.#forced.has(`${e.id} group`) }), own: e.each ? locks("each") : "", ranksOpen: this.#forced.has(`${e.id} ranks`) };
@@ -539,8 +540,11 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
   }
 
   /** @this {PartySheet} */
-  static #onOpenAbility(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    void /** @type {any} */ (game.actors?.get(String(target.dataset.hero)))?.items.get(String(target.dataset.item))?.sheet.render({ force: true });
+  static #onUseAbility(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (game.actors?.get(String(target.dataset.hero)))?.items.get(String(target.dataset.item));
+    if (!item) return;
+    // a tracker is for looking first: the window opens on either click, and nothing is spent by one
+    void (item.type === "investigativeAbility" ? spendInvestigative(item, { board: true }) : rollTest(item, { board: true }));
   }
 
   /** @this {PartySheet} */

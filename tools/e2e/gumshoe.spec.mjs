@@ -63,3 +63,37 @@ test("the undo puts the compendia back where they were", async ({ gm }) => {
   expect((await gm.evaluate(readState)).placement).toEqual(before);
   await call(gm, "configure");
 });
+
+test("what the system shows for other games is off the screen while its rule is off", async ({ gm }) => {
+  const seen = () => gm.evaluate(() => {
+    const all = /** @type {any} */ (globalThis).CONFIG.statusEffects;
+    return ["surprised", "exhausted", "hurt", "seriouslyWounded"].filter((id) => all[id] && all[id].hud !== false);
+  });
+  expect(await seen()).toEqual([]);
+  // the buttons as Foundry has them, whichever of its groups is open
+  expect(await gm.evaluate(() => Object.keys(/** @type {any} */ (globalThis).ui.controls.controls.tokens.tools).filter((n) => n.startsWith("investigator")))).toEqual([]);
+  const types = async () => {
+    await gm.evaluate(() => {
+      void /** @type {any} */ (globalThis).Item.implementation.createDialog();
+    });
+    const dialog = gm.locator("dialog.application[open]");
+    const values = await dialog.locator("select[name=type] option").evaluateAll((all) => all.map((o) => /** @type {HTMLOptionElement} */ (o).value));
+    await dialog.locator("[data-action=close]").first().click();
+    await expect(dialog).toHaveCount(0);
+    return values;
+  };
+  const offered = await types();
+  expect(offered).toEqual(expect.arrayContaining(["generalAbility", "weapon", "equipment"]));
+  expect(offered.filter((v) => ["bond", "networkContact", "card", "pillarOfSanity", "sourceOfStability", "dedicatedPool"].includes(v))).toEqual([]);
+  // a rule the GM turns on has its icon and its type back
+  const set = (/** @type {boolean} */ on) => gm.evaluate(async (v) => {
+    for (const key of ["useBonds", "useWoundStatusEffects"]) await game.settings?.set("investigator", /** @type {any} */ (key), /** @type {any} */ (v));
+  }, on);
+  await set(true);
+  try {
+    expect(await seen()).toEqual(["hurt", "seriouslyWounded"]);
+    expect(await types()).toContain("bond");
+  } finally {
+    await set(false);
+  }
+});

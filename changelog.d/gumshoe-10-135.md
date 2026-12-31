@@ -1,0 +1,1 @@
+- Works with GUMSHOE 10.135: its contest and challenge buttons, status icons and item types for other games no longer show, and its new rules stay off. On the Party sheet, a click on a hero's points opens the window to roll or spend them. If GUMSHOE refuses a roll or a spend, nothing is paid.

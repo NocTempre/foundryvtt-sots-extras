@@ -126,7 +126,7 @@ async function testWith(item, options) {
   const met = meetsNow(at, pick, got, paid);
   const ready = at.combat && at.tries.some((e) => e.id === got.best);
   await pendTest(at, { got, pick, paid, met, ready }, { paying, fromHall });
-  await testPaid(item, paying, () => item.system.testAbility(paying.spend, [], met.sent));
+  await testPaid(item, paying, () => item.system.testAbility(paying.spend, undefined, met.sent));
   // the points set for this roll are spent
   await plan(item, 0);
   // a weapon that reloads is empty once it is shot
@@ -144,6 +144,11 @@ async function testWith(item, options) {
 export async function rollTest(item, options = {}) {
   const asBoard = options.board ?? boardAsked();
   if (isRolling(item)) return false;
+  // a GM may have set the system to forbid a test without a rank: said before anything is asked or paid
+  if (item.system.getZeroRatedRules?.("test")?.needsRating) {
+    void ui.notifications?.warn(game.i18n?.format("investigator.NeedsARatingToTest", { AbilityName: item.name }) ?? "", { console: false });
+    return false;
+  }
   const missing = typeof options.difficulty !== "number" && roleFor(item, options.any).hurts.length > 0 && noTarget();
   const out = !item.system.linkToResource && isPastLast(item.parent);
   if (asBoard || missing || out) return testWith(item, { ...options, board: true, missing, out });

@@ -4,6 +4,7 @@
  * pass.
  */
 import { configure, registerGumshoe, restore } from "./gumshoe/configure.mjs";
+import { registerTidy } from "./gumshoe/tidy.mjs";
 import { registerFonts } from "./fonts.mjs";
 import { registerFrame } from "./frame.mjs";
 import { registerMoves } from "./sheet/moves.mjs";
@@ -120,6 +121,7 @@ registerStyleWindow();
 registerStyleSheet();
 registerJournalLook();
 registerGumshoe();
+registerTidy();
 registerFonts();
 registerFrame();
 registerMoves();

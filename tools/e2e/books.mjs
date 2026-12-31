@@ -104,7 +104,8 @@ async function make({ docs, packs }) {
  * @param {Copy} copy
  */
 async function putIn(gm, id, { docs, packs, was, then }) {
-  const now = await read(gm, false);
+  // as the copy was, in a file: without the fields that have no value
+  const now = /** @type {Awaited<ReturnType<typeof read>>} */ (JSON.parse(JSON.stringify(await read(gm, false))));
   const isOn = now.docs.scenes.some((s) => s.active);
   // one scene is in play at a time, and the world's own goes first
   const scenes = docs.scenes.map((s) => (isOn ? { ...s, active: false } : s));

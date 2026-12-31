@@ -94,14 +94,14 @@ export async function putBack(was) {
   const { deepClone, equals } = /** @type {any} */ (foundry).utils;
   const STAMPED = ["_stats", "_movementHistory"];
   /**
-   * Without what Foundry stamps itself, where a token has moved among it, and whatever order documents within one stand in: one made again comes last.
+   * Without what Foundry stamps itself, where a token has moved among it, and whatever order documents within one stand in: one made again comes last. Nor a field without a value, which a world kept in a file has lost.
    * @param {any} x
    * @returns {any}
    */
   const plain = (x) => {
     if (Array.isArray(x)) return x.map(plain).sort((a, b) => String(a?._id ?? "").localeCompare(String(b?._id ?? "")));
     if (typeof x !== "object" || x === null) return x;
-    return Object.fromEntries(Object.entries(x).filter(([k]) => !STAMPED.includes(k)).map(([k, v]) => [k, k === "fog" ? { ...v, reset: null } : plain(v)]));
+    return Object.fromEntries(Object.entries(x).filter(([k, v]) => !STAMPED.includes(k) && v !== undefined).map(([k, v]) => [k, k === "fog" ? { ...v, reset: null } : plain(v)]));
   };
   const same = (/** @type {any} */ a, /** @type {any} */ b) => equals(plain(a), plain(b));
   let changed = false;

@@ -177,3 +177,9 @@ void test("documents a live test makes together are told by a name or an actor, 
   // one alone has no other place: `const [it] = await …([{ … }])`
   assert.deepEqual(filesIn("tools/e2e", ".mjs").flatMap((f) => [...read(f).matchAll(/const \[(?<names>[^\]=]*,[^\]=]*)\] = await [^;]*?create(?:Embedded)?Documents\([^;]*;/gu)].filter(([said]) => !said.includes(".toSorted(")).map(({ groups }) => `${f}: ${groups?.names}`)), []);
 });
+
+void test("a document is made by its class's own create, which a system may add to: GUMSHOE's gives a fight its kind there", () => {
+  // createDocuments goes round it. The importer's one keeper and Folder, which no system gives a kind, may.
+  const FREE = /^(?:Cls\.implementation|foundry\.documents\.Folder)$/u;
+  assert.deepEqual(breaches(SCRIPTS, (node) => ts.isPropertyAccessExpression(node) && node.name.text === "createDocuments" && !FREE.test(bare(node.expression).getText())), []);
+});

@@ -8,7 +8,7 @@ import { copiesIn, sourceOf } from "../adventure/copies.mjs";
 import { fightsPlayed, resetFights } from "../adventure/fight-kept.mjs";
 import { cluesHad, freshFoe, freshProgress, freshUses } from "../adventure/reset-math.mjs";
 import { idOf, sceneDocs } from "../adventure/scenes.mjs";
-import { answersIn, clearAnswers } from "../adventure/question.mjs";
+import { answersIn, clearAnswers, questionItems } from "../adventure/question.mjs";
 import { fromBook, openImporter } from "../importer/open.mjs";
 import { lockHtml } from "../locks.mjs";
 import { partyHeroes } from "../party.mjs";
@@ -183,11 +183,12 @@ async function resetHeroes(/** @type {any} */ journal) {
   await freshen(partyHeroes(), `${t("Again")}: ${journal.name}`);
 }
 
-/** The adventure's journal, its scenes and clues, and whoever stands in them. */
+/** The adventure's journal, its scenes, clues and open questions, and whoever stands in them. */
 const partsIn = (/** @type {any} */ journal, /** @type {any[]} */ scenes) => [
   journal,
   ...scenes,
-  ...cluesOf(String(journal.getFlag(MODULE_ID, "adventure"))),
+  ...cluesOf(bookOf(journal)),
+  ...questionItems(bookOf(journal)),
   ...new Set(scenes.flatMap(tokensOf).map((x) => game.actors?.get(x.actorId))),
 ];
 

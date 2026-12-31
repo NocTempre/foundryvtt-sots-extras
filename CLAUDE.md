@@ -48,6 +48,7 @@ shared parts it lists. It is the only style guide; a new rule goes there.
   steps a Playwright test walks. When hit, delete finished material.
 - One plan file per open feature, deleted when it lands.
 - Changelog as fragments in `changelog.d/`, one per change.
+- A fault known or suspected goes in `before-release.d/` at once; a tag waits for it.
 
 ## Checks
 

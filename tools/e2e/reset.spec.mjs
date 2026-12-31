@@ -326,16 +326,18 @@ test("the book's own text comes back over the GM's, whose words the report keeps
   const texts = () => gm.evaluate(() => {
     const g = /** @type {any} */ (game);
     const scenes = g.scenes.filter((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.book === "lf").sort((/** @type {any} */ a, /** @type {any} */ b) => a.id.localeCompare(b.id));
-    return { names: scenes.map((/** @type {any} */ s) => s.name), clues: g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === "lf").map((/** @type {any} */ i) => i.system.text).sort(), fights: g.combats.filter((/** @type {any} */ c) => c.getFlag("sots-extras", "import")?.book === "lf").map((/** @type {any} */ c) => [c.name, c.combatants.size]).sort(), heroes: g.actors.filter((/** @type {any} */ a) => a.type === "pc").length };
+    return { names: scenes.map((/** @type {any} */ s) => s.name), clues: g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === "lf").map((/** @type {any} */ i) => i.system.text).sort(), questions: g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.question" && i.system.book === "lf").map((/** @type {any} */ i) => i.name).sort(), fights: g.combats.filter((/** @type {any} */ c) => c.getFlag("sots-extras", "import")?.book === "lf").map((/** @type {any} */ c) => [c.name, c.combatants.size]).sort(), heroes: g.actors.filter((/** @type {any} */ a) => a.type === "pc").length };
   });
   try {
     await importBook(gm);
     const printed = await texts();
+    expect(printed.questions, "Losing Face asks something").not.toEqual([]);
     await gm.evaluate(async () => {
       const g = /** @type {any} */ (game);
       const scene = g.scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.book === "lf" && s.getFlag("sots-extras", "fights")?.length);
       await scene.update({ name: "Named by hand" });
       await g.items.find((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === "lf").update({ "system.text": "Written by hand" });
+      await g.items.find((/** @type {any} */ i) => i.type === "sots-extras.question" && i.system.book === "lf").update({ name: "Asked by hand" });
       // as a fight fought before the module kept how it stood
       await g.combats.find((/** @type {any} */ c) => c.scene === scene).delete();
       await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: scene.getFlag("sots-extras", "adventure").journal });
@@ -356,7 +358,7 @@ test("the book's own text comes back over the GM's, whose words the report keeps
     await expect(gm.locator("#chat .message, #chat-notifications .message").filter({ hasText: "is reset:" }).first()).toBeAttached({ timeout: 900_000 });
     expect(await texts()).toEqual(printed);
     const kept = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "importReport").kept.map((/** @type {any} */ k) => [k.yours, Boolean(k.back)]));
-    expect(kept).toEqual(expect.arrayContaining([["Named by hand", true], ["Written by hand", true]]));
+    expect(kept).toEqual(expect.arrayContaining([["Named by hand", true], ["Written by hand", true], ["Asked by hand", true]]));
   } finally {
     await shutImporter(gm);
     await cleanup(gm, "lf");

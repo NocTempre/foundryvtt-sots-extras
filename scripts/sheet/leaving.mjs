@@ -1,20 +1,10 @@
 /** What a window does when its user leaves it with changes not saved. */
+import { ClosesWithWindow, isWindowGone } from "./detached.mjs";
 
 /** Asks whether changes not saved may be lost. */
 export function mayLeave() {
   const say = (/** @type {string} */ key) => game.i18n?.localize(`SOTS-EXTRAS.Frame.${key}`) ?? "";
   return foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: say("Leave") }, content: `<p>${say("LeaveSure")}</p>`, rejectClose: false }));
-}
-
-/**
- * Whether the browser window an application was detached into is closed, as it
- * is by the time Foundry closes what was in it, a second later. The
- * application can't stay in it then, whatever its user answers: it closes, and
- * opens again in the game, before it asks.
- */
-export function isWindowGone(/** @type {any} */ app) {
-  const page = /** @type {Document|undefined} */ (app.element?.ownerDocument);
-  return Boolean(page) && page?.defaultView?.closed !== false;
 }
 
 /**
@@ -25,7 +15,7 @@ export function isWindowGone(/** @type {any} */ app) {
  * @param {T} Base
  */
 export const AsksToClose = (Base) =>
-  class extends Base {
+  class extends ClosesWithWindow(Base) {
     async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
       await super._onFirstRender(context, options);
       this.element.querySelector(":scope > .window-header [data-action=close]")?.addEventListener("click", (/** @type {Event} */ event) => {

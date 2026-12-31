@@ -27,7 +27,7 @@ jobs:
       - name: Every known fault is decided, everything due before a release is done
         if: github.event_name == 'push'
         run: |
-          open="$(find before-release.d -name '*.md' ! -name README.md -exec grep -L '^Ship it (owner, 20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]): .' {} +)"
+          open="$(find before-release.d -name '*.md' ! -name README.md -exec grep -L '^Ship it (owner, 20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]): .' {} + || true)"
           test -z "$open" || { echo "Still open:"; echo "$open"; exit 1; }
       - run: npm ci
       - run: npm run check

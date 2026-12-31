@@ -221,13 +221,13 @@ test("only what is ticked goes back, and Cancel changes nothing", async ({ gm, p
     await expect(dialog(gm)).toHaveCount(0);
     expect(await state(gm, at)).toEqual(was);
 
-    // the table's answers go, what the GM decided and the heroes did stays
+    // the table's answers and who had a reward go, what the GM decided and the heroes did stays
     list = await openReset(gm);
     await tickOnly(list, ["clues", "answers"]);
     await list.locator("[data-action=ok]").click();
     await said(gm);
     expect([...was.answers].sort()).toEqual(["The baker", "The cook", "The miller"]);
-    await expect.poll(() => state(gm, at)).toEqual({ ...was, found: [], copies: 1, answers: was.answers.map((/** @type {string} */ x) => (x === "The miller" ? "" : x)) });
+    await expect.poll(() => state(gm, at)).toEqual({ ...was, found: [], copies: 1, rewards: 0, answers: was.answers.map((/** @type {string} */ x) => (x === "The miller" ? "" : x)) });
   });
 });
 

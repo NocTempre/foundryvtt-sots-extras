@@ -108,7 +108,9 @@ async function markRewards(id, marks) {
 export const rewardsHad = (/** @type {string} */ id) => rewardRows(id).filter((g) => g.given ?? g.shown).length;
 
 /** Forgets who was given an adventure's own rewards, and hides them again. */
-export const forgetRewards = (/** @type {any} */ journal) => journal.update({ [`flags.${MODULE_ID}.${REWARDS}.had`]: removal() });
+export async function forgetRewards(/** @type {any} */ journal) {
+  if (rewardsOf(journal.id).had) await journal.update({ [`flags.${MODULE_ID}.${REWARDS}.had`]: removal() });
+}
 
 /**
  * An adventure's own rewards as this seat sees them: all of them for the GM, for a player those given or shown.

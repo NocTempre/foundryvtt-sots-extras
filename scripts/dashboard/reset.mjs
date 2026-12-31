@@ -29,8 +29,8 @@ import { editProgress, progressOf, running, setStage } from "./table-record.mjs"
 const t = words("Reset");
 
 /** The parts in the order the window lists them; `ticked`: play alone changed it. */
-const PARTS = /** @type {const} */ (["clues", "places", "foes", "fights", "answers", "decided", "montage", "rewards", "board", "notes", "heroes", "book"]);
-const TICKED = new Set(["clues", "places", "foes", "fights", "answers", "montage", "rewards"]);
+const PARTS = /** @type {const} */ (["clues", "places", "foes", "fights", "answers", "decided", "montage", "board", "notes", "heroes", "book"]);
+const TICKED = new Set(["clues", "places", "foes", "fights", "answers", "montage"]);
 
 /** The questions the table answers, and those the GM or what the heroes did settles. */
 const byTable = (/** @type {import("../adventure/question-math.mjs").Question} */ q) => q.who === "table";
@@ -113,14 +113,13 @@ async function linesOf(journal) {
   const progress = progressOf(idOf(journal));
   const fights = fightLine(journal, scenes);
   const counts = {
-    clues: cluesHad(progress, copiesOf(journal).map((c) => keyOf(sourceOf(c) ?? c))),
+    clues: cluesHad(progress, copiesOf(journal).map((c) => keyOf(sourceOf(c) ?? c))) + rewardsHad(String(journal.id)),
     places: beenTo(progress, scenes.at(0)?.getFlag(MODULE_ID, "adventure")?.n),
     foes: metIn(scenes),
     fights: fights.n,
     answers: answersIn(bookOf(journal), byTable),
     decided: answersIn(bookOf(journal), byOthers),
     montage: scenes.reduce((n, x) => n + roundsOn(x), 0),
-    rewards: rewardsHad(String(journal.id)),
     board: writtenOn(String(journal.id)),
     notes: notesOf(journal),
     heroes: partyHeroes().length,
@@ -166,9 +165,12 @@ async function resetCast(/** @type {any[]} */ scenes) {
   }
 }
 
-/** Forgets what was found, and where the party went. */
+/** Forgets what was found and given, and where the party went. */
 async function resetProgress(/** @type {any} */ journal, /** @type {any[]} */ scenes, /** @type {{clues: boolean, places: boolean}} */ parts) {
-  if (parts.clues) for (const copy of copiesOf(journal)) await copy.delete();
+  if (parts.clues) {
+    for (const copy of copiesOf(journal)) await copy.delete();
+    await forgetRewards(journal);
+  }
   await editProgress(idOf(journal), (progress) => /** @type {import("./table-record.mjs").Progress} */ (freshProgress(progress, parts)));
   if (parts.places) for (const scene of scenes) if (["away", "unseen"].some((k) => scene.getFlag(MODULE_ID, k))) await scene.update({ [`flags.${MODULE_ID}.away`]: removal(), [`flags.${MODULE_ID}.unseen`]: removal() });
   if (journal.id !== running()?.id) return;
@@ -235,7 +237,7 @@ async function readAgain(journal, scenes) {
 }
 
 /** The parts each put back by themselves, in the order that is done. */
-const ORDER = /** @type {const} */ (["fights", "foes", "answers", "decided", "montage", "rewards", "board", "notes", "heroes"]);
+const ORDER = /** @type {const} */ (["fights", "foes", "answers", "decided", "montage", "board", "notes", "heroes"]);
 
 /** @type {Record<typeof ORDER[number], (journal: any, scenes: any[]) => Promise<unknown>>} */
 const RESETS = {
@@ -249,7 +251,6 @@ const RESETS = {
   montage: async (_journal, scenes) => {
     for (const scene of scenes.filter(roundsOn)) await scene.update({ [`flags.${MODULE_ID}.montage`]: removal() });
   },
-  rewards: (journal) => forgetRewards(journal),
   board: (journal) => wipe(String(journal.id)),
   notes: (journal) => journal.update({ [`flags.${MODULE_ID}.notes`]: removal() }),
   heroes: (journal) => resetHeroes(journal),

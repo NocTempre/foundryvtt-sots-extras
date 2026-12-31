@@ -266,8 +266,10 @@ export const toTab = (sheet, tab) => sheet.locator(`.sots-tabs [data-tab=${tab}]
  * @param {string} id what `detach` finds the sheet by
  */
 export async function detached(page, detach, id) {
+  const had = await page.evaluate(() => [...foundry.applications.detached.windows.keys()]);
   const [other] = await Promise.all([page.context().waitForEvent("page"), page.evaluate(detach, id)]);
-  await other.waitForLoadState();
+  // Foundry lists it only once it has loaded, and moves the sheet after that
+  await page.waitForFunction((was) => [...foundry.applications.detached.windows.keys()].some((key) => !was.includes(key)), had);
   expect(await page.evaluate(detachDone, 15_000)).toBe("");
   return other;
 }

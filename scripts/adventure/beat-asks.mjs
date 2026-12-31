@@ -15,7 +15,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { ABILITIES } from "../sheet/abilities.mjs";
 import { idOf } from "../rules/ask-test.mjs";
 import { partyHeroes } from "../party.mjs";
-import { esc, words } from "../text.mjs";
+import { esc, optionHtml, words } from "../text.mjs";
 
 /** @typedef {import("../rules/group-ask-math.mjs").Ask} Ask */
 /** @typedef {(change: (asks: Ask[]) => Ask[]) => unknown} Edit */
@@ -29,8 +29,7 @@ function abilitiesFor(/** @type {boolean} */ paid) {
   return [...new Map([...printed, ...own])].sort(([, a], [, b]) => a.localeCompare(b, game.i18n?.lang));
 }
 
-const option = (/** @type {string} */ value, /** @type {string} */ label, /** @type {string} */ now) => `<option value="${esc(value)}" ${value === now ? "selected" : ""}>${esc(label)}</option>`;
-const select = (/** @type {string} */ field, /** @type {string} */ label, /** @type {[string, string][]} */ list, /** @type {string} */ now) => `<select data-ask-set="${field}" aria-label="${esc(label)}">${list.map(([k, name]) => option(k, name, now)).join("")}</select>`;
+const select = (/** @type {string} */ field, /** @type {string} */ label, /** @type {[string, string][]} */ list, /** @type {string} */ now) => `<select data-ask-set="${field}" aria-label="${esc(label)}">${list.map(([k, name]) => optionHtml(k, name, now)).join("")}</select>`;
 const number = (/** @type {string} */ field, /** @type {string} */ label, /** @type {number} */ value, min = 0) => `<input type="number" data-ask-set="${field}" min="${min}" step="1" value="${value || ""}" aria-label="${esc(label)}">`;
 const line = (/** @type {string} */ label, /** @type {string} */ html) => `<div class="sots-ask-line"><b>${esc(label)}</b><div>${html}</div></div>`;
 const none = () => /** @type {[string, string]} */ (["", t("None")]);

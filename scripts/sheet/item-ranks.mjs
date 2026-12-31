@@ -1,5 +1,5 @@
 /**
- * The list on an item's own window of what it does to ranks and points
+ * The list on an item's own window of what it does beyond its numbers
  * (rules/ranks-math.mjs): its one home, filled in by an import or by hand. It
  * stands above the fields of GUMSHOE's equipment sheet, whose window the
  * module does not own, and on the first page of a weapon's.
@@ -10,8 +10,10 @@ import { ability } from "./abilities.mjs";
 import { isAbilityItem } from "./ability-item.mjs";
 import { inTurn } from "./writes.mjs";
 import { isCarried } from "../gumshoe/categories.mjs";
-import { groupKey, KINDS, NEEDS, wholeRow } from "../rules/ranks-math.mjs";
-import { esc, words } from "../text.mjs";
+import { givable, readyMades } from "../rules/effects.mjs";
+import { isTold, onAbility, onFoe, onPerson, spiritSide } from "../rules/effect-math.mjs";
+import { groupKey, KINDS, NEEDS, OPENS, wholeRow } from "../rules/ranks-math.mjs";
+import { esc, optionHtml, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
 const t = words("Ranks");
@@ -45,11 +47,26 @@ async function write(app, change) {
  * @param {boolean} groups whether a whole group may be picked too
  */
 function abilityOptions(value, groups) {
-  const option = (/** @type {string} */ id, /** @type {string} */ label) => `<option value="${esc(id)}" ${id === value ? "selected" : ""}>${esc(label)}</option>`;
-  return option("", "") + abilityGroups("investigative").map((g) => {
+  return optionHtml("", "", value) + abilityGroups("investigative").map((g) => {
     const list = g.abilities.filter((a) => a.key && !ability(a.key)?.corruption);
-    return list.length ? `<optgroup label="${esc(g.name)}">${groups ? option(groupKey(g.name), t("Any", { group: g.name })) : ""}${list.map((a) => option(a.key, a.name || a.key)).join("")}</optgroup>` : "";
+    return list.length ? `<optgroup label="${esc(g.name)}">${groups ? optionHtml(groupKey(g.name), t("Any", { group: g.name }), value) : ""}${list.map((a) => optionHtml(a.key, a.name || a.key, value)).join("")}</optgroup>` : "";
   }).join("");
+}
+
+/** The effects someone may be given with nothing more asked: a hero's own, or a target's. */
+const effectsFor = (/** @type {string} */ kind) => (kind === "self" ? givable().filter((r) => !onFoe(r.stat)) : readyMades().filter(({ stat }) => stat !== "bond" && ![onAbility, onPerson, onFoe, isTold, spiritSide].some((is) => is(stat))));
+
+/**
+ * What a row puts on or opens, and the test that comes first.
+ * @param {import("../rules/ranks-math.mjs").Row} row
+ * @param {string} off
+ */
+function whatHtml(row, off) {
+  const list = row.kind === "opens" ? OPENS.map((id) => ({ id, name: t(`Opens.${id}`) })) : effectsFor(row.kind);
+  // one the rules no longer have stays to be seen
+  const lost = row.what && !list.some((x) => x.id === row.what) ? optionHtml(row.what, row.what, row.what) : "";
+  const tests = row.kind === "opens" && row.what === "cover" ? "" : `<select data-ranks-field="test" aria-label="${esc(t("Field.test"))}" ${off}>${optionHtml("", t("NoTest"), row.test)}${abilityGroups("general").flatMap((g) => g.abilities).filter((a) => a.key).map((a) => optionHtml(a.key, t("After", { ability: a.name || a.key }), row.test)).join("")}</select>`;
+  return `<select data-ranks-field="what" aria-label="${esc(t("Field.what"))}" ${off}>${optionHtml("", "", row.what)}${lost}${list.map((x) => optionHtml(x.id, x.name, row.what)).join("")}</select>${tests}`;
 }
 
 /**
@@ -66,6 +83,7 @@ ${editable ? `<span class="sots-ranks-handle" draggable="true" aria-label="${esc
 <select data-ranks-field="kind" aria-label="${esc(t("Field.kind"))}" ${off}>${KINDS.map((k) => `<option value="${k}" ${k === row.kind ? "selected" : ""}>${esc(t(`Kind.${k}`))}</option>`).join("")}</select>
 ${pick("from")}
 ${pick("to")}
+${needs.includes("what") ? whatHtml(row, off) : ""}
 ${needs.includes("n") ? `<input type="number" step="1" ${row.kind === "repute" ? "" : 'min="0"'} data-ranks-field="n" value="${row.n}" aria-label="${esc(t("Field.n"))}" ${row.kind === "repute" ? `data-tooltip="${esc(t("ReputeHint"))}"` : ""} ${off}>` : ""}
 ${editable ? `<button type="button" data-ranks-remove aria-label="${esc(game.i18n?.localize("SOTS-EXTRAS.Sheet.Remove"))}"><i class="fa-solid fa-xmark"></i></button>` : ""}
 </div>`;

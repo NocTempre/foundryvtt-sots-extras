@@ -26,7 +26,7 @@ import { escPlain } from "../text.mjs";
  * @property {Record<string, Value>} [fields] what it is, by its category's fields, or a list's item's name and text
  * @property {{label?: Op, text: Op}[]} [more] what a list's item goes on to say under it, such as a sample spend
  * @property {{modifier: Op, tags?: Record<string, Op>}} [weapon] an entry that is a weapon too
- * @property {{kind: import("../rules/ranks-math.mjs").Kind, from?: Op, to?: Op, n?: Op, low?: boolean}[]} [ranks] what it does to ranks and points; low: its Repute is low
+ * @property {{kind: import("../rules/ranks-math.mjs").Kind, from?: Op, to?: Op, n?: Op, what?: string, test?: string, low?: boolean}[]} [ranks] what it does beyond its numbers; what: the effect it puts on, or what it opens; test: the General ability tested first; low: its Repute is low
  */
 /**
  * @typedef {object} Sections
@@ -106,7 +106,7 @@ export function valuesOf(row, read) {
     const found = Array.isArray(value) ? value.map((op) => got(field, op)) : got(field, value);
     if (Array.isArray(found) ? !found.includes(null) : found !== null) fields[field] = Array.isArray(found) ? found.join(", ") : found;
   }
-  const list = (row.ranks ?? []).map(({ kind, low, ...ops }) => ({ kind, low, ...Object.fromEntries(Object.entries(ops).map(([key, op]) => [key, got("ranks", op)])) }));
+  const list = (row.ranks ?? []).map(({ kind, low, ...ops }) => ({ kind, low, ...Object.fromEntries(Object.entries(ops).map(([key, op]) => [key, typeof op === "string" ? op : got("ranks", op)])) }));
   // a row half read would do something the book does not say
   const whole = list.filter((r) => !(/** @type {unknown[]} */ (Object.values(r))).includes(null)).map(({ low, ...r }) => wholeRow(low ? { ...r, n: -Number(/** @type {any} */ (r).n) } : r));
   const ranks = whole.length ? { ranks: whole } : {};

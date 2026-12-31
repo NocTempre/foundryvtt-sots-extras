@@ -1,22 +1,22 @@
 /**
- * What gear does while it is worn or held: its own numbers, kept on the item
- * (an equipment category's fields, a weapon's tags), count on the hero's
- * Armor, Grit, Threshold and tests. Nothing is written to the hero, so taking
- * it off is all it takes. The item's `worn` flag says it is on.
+ * What the gear on a hero's list does: its own numbers, kept on the item (an
+ * equipment category's fields, a weapon's tags), count on the hero's Armor,
+ * Grit, Threshold and tests. The book has no rule for putting gear on, so what
+ * is on the list counts (core p. 131), the best of a kind alone. What would
+ * change who the hero is, or leave them open, is pressed on and off in its
+ * box; the item's `worn` flag says it is on. Nothing is written to the hero.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { allowedOf } from "./does.mjs";
 import { hasTag, tagNumber } from "./fight-math.mjs";
 import { altNow } from "./foe-alt.mjs";
-import { complete, wholeRow } from "./ranks-math.mjs";
+import { complete, turns, wholeRow } from "./ranks-math.mjs";
 import { int } from "../numbers.mjs";
 import { textOf } from "../text.mjs";
 
-/** The fields that do something while the item is on. */
-const DOES = /** @type {const} */ (["armor", "grit", "exposed", "swim", "meets", "corruption", "maneuver", "spheres", "pool", "eases", "sway", "half", "recoil", "cures"]);
 /** The ones that are words: they count once there are any. */
 const WORDS = new Set(["spheres", "cures"]);
-/** @typedef {typeof DOES[number]} Does */
+/** @typedef {"armor"|"grit"|"exposed"|"swim"|"meets"|"corruption"|"maneuver"|"spheres"|"pool"|"eases"|"sway"|"half"|"recoil"|"cures"} Does the fields that do something for whoever has the item */
 
 const words = (/** @type {unknown} */ v) => textOf(v).split(/,|\band\b|\bor\b/u).map((w) => w.trim()).filter(Boolean);
 
@@ -37,28 +37,35 @@ function gives(item, key) {
   return key === "maneuver" && hasTag(tags, "stun") ? tagNumber(tags, "stun") : 0;
 }
 
-/** What an item does to ranks and points: the rows the GM filled in on it, whole ones alone (ranks-math.mjs). */
+/** What an item does beyond its numbers: the rows the GM filled in on it, whole ones alone (ranks-math.mjs). */
 export const ranksOn = (/** @type {any} */ item) => {
   const rows = item?.getFlag?.(MODULE_ID, "ranks");
   return (Array.isArray(rows) ? rows : []).map(wholeRow).filter(complete);
 };
 
-/** Whether an item does anything while it is on, so the sheet offers to put it on. */
-export const wearable = (/** @type {any} */ item) => ranksOn(item).some((r) => r.kind !== "points") || (item?.type === "equipment" ? DOES : /** @type {Does[]} */ (["exposed"])).some((key) => gives(item, /** @type {Does} */ (key)) > 0);
+/** Whether what is pressed on and off on an item is on. */
+export const isOn = (/** @type {any} */ item) => item?.getFlag?.(MODULE_ID, "worn") === true;
 
-export const isWorn = (/** @type {any} */ item) => item?.getFlag?.(MODULE_ID, "worn") === true;
+/** Presses it on or off. */
+export const turnOn = (/** @type {any} */ item) => item.setFlag(MODULE_ID, "worn", !isOn(item));
+
+/** What leaves its holder open counts while it is pressed on: a weapon is not always in hand. */
+export const exposedBy = (/** @type {any} */ item) => gives(item, "exposed");
+
+/** The rows of an item that count now. */
+export const rowsOn = (/** @type {any} */ item) => ranksOn(item).filter((r) => isOn(item) || !turns(r));
 
 /**
- * The items an actor has on that give something, the most first.
+ * The items of an actor that give something, the most first.
  * @param {any} actor
  * @param {Does} key
  * @returns {{id: string, name: string, n: number}[]}
  */
 export const wornFor = (actor, key) =>
-  /** @type {any[]} */ (actor?.items?.contents ?? []).filter((i) => isWorn(i) && gives(i, key) > 0).map((i) => ({ id: i.id, name: i.name, n: gives(i, key) })).sort((a, b) => b.n - a.n);
+  /** @type {any[]} */ (actor?.items?.contents ?? []).filter((i) => gives(i, key) > 0 && (key !== "exposed" || isOn(i))).map((i) => ({ id: i.id, name: i.name, n: gives(i, key) })).sort((a, b) => b.n - a.n);
 
 /**
- * A stat with what is worn, or a foe's other number where that holds: the best Armor or Grit counts, never two together,
+ * A stat with the gear, or a foe's other number where that holds: the best Armor or Grit counts, never two together,
  * and what leaves the hero open lowers the Health Threshold.
  * @param {any} actor
  * @param {string} key a stats key: hitThreshold, moraleThreshold, armor or grit
@@ -72,7 +79,7 @@ export function withWorn(actor, key, attack) {
 }
 
 /**
- * What can add to a Maneuver's Difficulty: what is on, and the weapon in hand. They do not add up, so one is picked.
+ * What can add to a Maneuver's Difficulty: the gear, and the weapon in hand. They do not add up, so one is picked.
  * @param {any} actor
  * @param {any[]} weapons the ones the attack may be made with
  */
@@ -120,14 +127,14 @@ export function usesOf(item) {
 }
 
 /**
- * What is on, gives this, and can be used now.
+ * What gives this, and can be used now.
  * @param {any} actor
  * @param {Does} key
  */
 export const readyFor = (actor, key) => wornFor(actor, key).filter((w) => usesOf(actor.items.get(w.id))?.ready ?? true);
 
 /**
- * The charm that halves a hit for its wearer: one an adventure, however many are carried.
+ * The charm that halves a hit for its holder: one an adventure, however many are carried.
  * @param {any} actor
  */
 export const charmOver = (actor) => (wornFor(actor, "half").some((w) => actor.items.get(w.id)?.getFlag(MODULE_ID, "usedNow")) ? null : (readyFor(actor, "half")[0] ?? null));
@@ -169,28 +176,4 @@ export function rollsOf(item) {
   if (high) return int(high) < int(low) ? null : { formula: `1d${int(high) - int(low) + 1}${int(low) > 1 ? ` + ${int(low) - 1}` : ""}`, what };
   const [, dice = "", rest = ""] = (/^(?<dice>\d+d\d+(?:\s*[+-]\s*\d+)?)\s*(?<rest>.*)$/iu.exec(said)) ?? [];
   return dice ? { formula: dice, what: rest } : null;
-}
-
-/**
- * The places on the body an item takes up, as its Location says: each hand by itself, or the words as they stand.
- * None for one that may go in several.
- * @param {any} item
- * @returns {string[]}
- */
-export function placesOf(item) {
-  const said = String(item?.system?.fields?.location ?? "").toLowerCase().replaceAll(/[-‐‑–—\s]+/gu, " ").trim();
-  if (!said || /\bany\b|\bor\b/u.test(said)) return [];
-  const hands = ["primary", "off hand"].filter((h) => said.includes(h));
-  return hands.length ? hands : [said];
-}
-
-/**
- * Puts an item on or takes it off. One thing goes in one place: whatever was in the same place comes off.
- * @param {any} item
- */
-export async function wear(item) {
-  const on = !isWorn(item);
-  const places = placesOf(item);
-  const was = on ? item.parent.items.filter((/** @type {any} */ i) => i !== item && isWorn(i) && placesOf(i).some((p) => places.includes(p))) : [];
-  await item.parent.updateEmbeddedDocuments("Item", [item, ...was].map((i) => ({ _id: i.id, [`flags.${MODULE_ID}.worn`]: i === item && on })));
 }

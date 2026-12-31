@@ -29,7 +29,7 @@ const t = words("Style");
 /** The palette's rows in the groups the window shows; the ability groups and the tracks stand apart. */
 const MARKS = {
   who: ["hero", "foe", "ally", "enemy", "ancestry", "spirit"],
-  points: ["corruption", "talent", "advance", "temporary", "wealth", "lifestyle", "refresh", "uses", "iconic"],
+  points: ["corruption", "talent", "advance", "temporary", "wealth", "lifestyle", "refresh", "uses", "iconic", "defense", "offense", "cover"],
   page: ["ink", "bar", "turn", "good", "link", "sanctum"],
 };
 /** The Adventure board has a tab of its own: what its cards are marked with, and their frames. */

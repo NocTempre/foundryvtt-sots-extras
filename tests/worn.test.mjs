@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { charmOver, cureFor, lent, maneuverHelp, spheresLent, usesOf, wearable, withWorn } from "../scripts/rules/worn.mjs";
+import { charmOver, cureFor, lent, maneuverHelp, spheresLent, usesOf, withWorn } from "../scripts/rules/worn.mjs";
 
 /**
  * An item as the hero holds it.
@@ -17,19 +17,16 @@ const on = { worn: true };
  */
 const actor = (items) => ({ system: { stats: { armor: 2, grit: 0, hitThreshold: 4 } }, items: { contents: items, get: (/** @type {string} */ id) => items.find((i) => i.id === id) } });
 
-void test("the best Armor counts, worn or the hero's own, and only what is on", () => {
-  assert.equal(withWorn(actor([gear("hide", { armor: 1 }, on), gear("shell", { armor: 5 })]), "armor"), 2);
-  assert.equal(withWorn(actor([gear("hide", { armor: 4 }, on), gear("shell", { armor: 5 }, on)]), "armor"), 5);
+void test("the best Armor counts, the gear's or the hero's own, and what leaves them open only while it is on", () => {
+  assert.equal(withWorn(actor([gear("hide", { armor: 1 })]), "armor"), 2);
+  assert.equal(withWorn(actor([gear("hide", { armor: 4 }), gear("shell", { armor: 5 })]), "armor"), 5);
   assert.equal(withWorn(actor([item("pike", { type: "sots-extras.ability", system: { tags: ["Exposed 2"] } }, on)]), "hitThreshold"), 2);
+  assert.equal(withWorn(actor([item("pike", { type: "sots-extras.ability", system: { tags: ["Exposed 2"] } })]), "hitThreshold"), 4);
 });
 
-void test("only gear that does something can be worn; a stunning weapon needs no wearing", () => {
-  assert.deepEqual([gear("lamp", { armor: 0, meets: false }), gear("lid", { meets: true }), item("sap", { type: "sots-extras.ability", system: { tags: ["Stun 3"] } })].map(wearable), [false, true, false]);
-});
-
-void test("help with a Maneuver is from what is on or the weapon in hand, and lent points run out", () => {
+void test("help with a Maneuver is from the gear or the weapon in hand, and lent points run out", () => {
   const sap = item("sap", { type: "sots-extras.ability", system: { tags: ["Stun 3"] } });
-  assert.deepEqual(maneuverHelp(actor([gear("charm", { maneuver: 4 }, on), gear("other", { maneuver: 9 })]), [sap]).map((w) => [w.id, w.n]), [["charm", 4], ["sap", 3]]);
+  assert.deepEqual(maneuverHelp(actor([gear("charm", { maneuver: 4 }, on), gear("other", { armor: 9 })]), [sap]).map((w) => [w.id, w.n]), [["charm", 4], ["sap", 3]]);
   assert.deepEqual(lent(actor([gear("tome", { corruption: 5 }, { ...on, lent: 3 }), gear("scroll", { corruption: 1 }, { ...on, lent: 1 })])).map((w) => [w.id, w.n]), [["tome", 2]]);
 });
 

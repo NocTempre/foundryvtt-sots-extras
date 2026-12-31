@@ -26,7 +26,7 @@ import { inTurn } from "./writes.mjs";
 import { abilityTip, boxTip, fixedTip, numbersTip } from "./hero-tips.mjs";
 import { esc, words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
-import { effectOf } from "./signature.mjs";
+import { doesHtml } from "./item-does.mjs";
 import { trackItem } from "./tracks.mjs";
 
 /** @typedef {{name: string, label: string, value: string|number, tip: string, number?: boolean, tick?: {name: string, on: boolean, label: string, tip: string}, options?: {id: string, name: string, on: boolean, tip?: string}[], over?: string, effect?: string}} Field */
@@ -83,7 +83,7 @@ export function fieldsOf(actor, check, lines) {
       const gear = actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort);
       const iconic = gear.filter((/** @type {any} */ i) => i.getFlag(MODULE_ID, "iconic")).length;
       return [{ fields: [
-        ...gear.map((/** @type {any} */ i) => ({ name: `gear.${i.id}`, label: t("Pick.gear"), tip: boxTip("gear"), value: String(i.name), tick: { name: `iconic.${i.id}`, on: Boolean(i.getFlag(MODULE_ID, "iconic")), label: t("Pick.iconic"), tip: boxTip("iconic") }, effect: effectOf(i) })),
+        ...gear.map((/** @type {any} */ i) => ({ name: `gear.${i.id}`, label: t("Pick.gear"), tip: boxTip("gear"), value: String(i.name), tick: { name: `iconic.${i.id}`, on: Boolean(i.getFlag(MODULE_ID, "iconic")), label: t("Pick.iconic"), tip: boxTip("iconic") }, does: doesHtml(i, { still: true }) })),
         ...blanks(gear.length, gear.length + of("gear") - iconic).map((id) => ({ name: `gear.${id}`, label: t("Pick.gear"), tip: boxTip("gear"), value: "" })),
       ] }];
     }

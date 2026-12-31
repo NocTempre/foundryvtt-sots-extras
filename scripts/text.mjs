@@ -55,3 +55,11 @@ export const listOf = (names, type = "conjunction") => /** @type {any} */ (game.
  * @param {number} most how many letters, at most
  */
 export const startOf = (text, most) => (text.length > most ? `${text.slice(0, most).replace(/\s+\S*$/u, "")}…` : text);
+
+/**
+ * A choice of a select.
+ * @param {string} value
+ * @param {string} label
+ * @param {string|undefined} now the value picked
+ */
+export const optionHtml = (value, label, now) => `<option value="${esc(value)}" ${value === now ? "selected" : ""}>${esc(label)}</option>`;

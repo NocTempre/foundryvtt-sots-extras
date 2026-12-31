@@ -16,6 +16,9 @@ const carried = () => ({ cost: text("Cost"), kind: text("Kind"), location: text(
 /** What gear gives while it is on (scripts/rules/worn.mjs). */
 const guards = () => ({ armor: number("Armor"), grit: number("Grit"), exposed: number("Lowers Health Threshold by"), swim: number("Raises tests to swim by"), meets: toggle("A dodge need only meet the attack") });
 
+/** How often it works. */
+const limits = () => ({ uses: number("Uses (0: no limit)"), scene: toggle("Once a scene"), renews: toggle("Uses come back each adventure") });
+
 /** What a one-of-a-kind item gives while it is on, and how often it works. */
 const powers = () => ({
   spheres: text("Spheres it opens"),
@@ -29,9 +32,7 @@ const powers = () => ({
   half: toggle("Halves one hit, one such item an adventure"),
   recoil: number("Health and Morale a sorcerer who hurts you loses"),
   cures: text("Bonuses to resist a disease, one a use"),
-  uses: number("Uses (0: no limit)"),
-  scene: toggle("Once a scene"),
-  renews: toggle("Uses come back each adventure"),
+  ...limits(),
   wealth: number("Wealth given away that recharges it (one use, unless Uses says more)"),
 });
 
@@ -54,7 +55,7 @@ const harms = (/** @type {string} */ key, /** @type {string} */ name) => ({
 /** @type {Record<string, Category>} by id; `general` is the one the system starts with */
 export const CATEGORIES = {
   general: { name: "Gear", fields: carried() },
-  protective: { name: "Protective Gear", fields: { ...carried(), ...guards() } },
+  protective: { name: "Protective Gear", fields: { ...carried(), ...guards(), ...limits() } },
   sorcerous: { name: "Sorcerous Gear", fields: { ...carried(), ...guards(), corruption: number("Corruption points it lends"), maneuver: number("Raises a Maneuver's Difficulty by"), ...powers() } },
   poison: { name: "Poison", fields: { cost: text("Cost"), onset: text("Onset"), test: text("Test"), minor: text("Minor"), severe: text("Severe"), ...harms("minor", "Minor"), ...harms("severe", "Severe"), severeWakes: number("Severe: Difficulty of a Morale test when it ends (0: none)"), antidotes: number("Antidotes to it at hand") } },
   disease: {

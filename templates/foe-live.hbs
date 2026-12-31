@@ -3,7 +3,7 @@
   {{#if live}}
   <div class="sots-foe-line sots-foe-live {{#if live.up}}is-up{{/if}}">
     <b>{{live.says}}</b>
-    {{#each live.cover}}<label>{{label}} <select data-field="cover" data-track="{{track}}">{{#each options}}<option value="{{n}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/each}}
+    {{#each live.cover}}<label>{{label}} <select data-field="cover" data-track="{{track}}">{{#each options}}<option value="{{n}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select>{{{pips}}}</label>{{/each}}
     {{#if live.surprise}}<label><input type="checkbox" data-field="surprised" {{checked live.surprise.on}}> {{localize "SOTS-EXTRAS.Field.Surprised"}}</label>{{/if}}
     {{#each live.wards}}<label>{{label}} <input type="number" min="0" data-field="ward" data-ward="{{id}}" value="{{left}}" {{disabled (not ../live.gm)}}></label>{{/each}}
     {{#each live.aid}}<label>{{label}} <input type="number" min="0" data-field="aid" data-aid="{{id}}" value="{{dice}}" {{disabled (not ../live.gm)}}></label>{{/each}}

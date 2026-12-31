@@ -142,7 +142,7 @@ export function railGroup(controls) {
   } };
   const tools = toolsOf(RUN, [
     contestsOffered() ? [CHASE, CONTEST] : under,
-    [...(hazardsOffered() ? [opens("hazards", "Hazard.Title", "fa-fire", openHazards)] : []), opens("charge", "Spending.ChargeTitle", "fa-hand-holding", openCharge), spirit],
+    [...(hazardsOffered() ? [opens("hazards", "Hazard.Title", "fa-fire", () => openHazards())] : []), opens("charge", "Spending.ChargeTitle", "fa-hand-holding", openCharge), spirit],
     [opens("grants", "Grants.Title", "fa-gift", () => openGrants())],
     [pointer],
   ]);

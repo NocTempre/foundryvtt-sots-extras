@@ -72,18 +72,6 @@
   gap: var(--sots-extras-space-4);
 }
 
-.sots-extras .sots-iconic {
-  flex: none;
-  width: auto;
-  border: none;
-  background: none;
-  opacity: 0.35;
-}
-
-.sots-extras .sots-iconic.on {
-  opacity: 1;
-}
-
 /* the star that marks iconic gear, before its name; in the walk a box to tick lies over it */
 .sots-extras .sots-star {
   display: inline-grid;
@@ -116,16 +104,76 @@
   outline: var(--sots-extras-size-line) solid var(--sots-extras-c-focus);
 }
 
-/* what a piece of gear does, in a box of its own */
-.sots-extras .sots-effect {
+/* under the item's name, as many to a line as fit */
+.sots-extras [data-gear] {
+  flex-wrap: wrap;
+}
+
+.sots-extras .sots-does-row {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-4) var(--sots-extras-space-6);
+  padding: 0 0 var(--sots-extras-space-4) var(--sots-extras-space-24);
+}
+
+/* what a piece of gear does, in a box of its own: an outline in the colour of what it is for, filled where it is pressed */
+.sots-extras .sots-does {
+  --sots-extras-does: var(--sots-extras-c-quiet);
+  --sots-extras-pip: calc(var(--sots-extras-size-pip) * 6 / 7);
+
+  display: inline-flex;
   flex: none;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+  width: auto;
+  height: auto;
+  min-height: 1.375rem;
   padding: 0 var(--sots-extras-space-6);
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-does);
   border-radius: var(--sots-extras-corner-4);
-  color: var(--sots-extras-ink);
+  background: none;
+  color: var(--sots-extras-does);
   font: var(--sots-extras-weight-half) var(--sots-extras-text-13)/1.4 var(--sots-extras-serif);
   font-variant-numeric: lining-nums;
   white-space: nowrap;
+}
+
+.sots-extras .sots-does.is-defense {
+  --sots-extras-does: var(--sots-extras-c-defense);
+}
+
+.sots-extras .sots-does.is-offense {
+  --sots-extras-does: var(--sots-extras-c-offense);
+}
+
+.sots-extras .sots-does.is-press {
+  --sots-extras-ink: var(--sots-extras-c-cream);
+  --sots-extras-edge: var(--sots-extras-c-cream);
+
+  background: var(--sots-extras-does);
+  color: var(--sots-extras-c-cream);
+}
+
+.sots-extras .sots-does.is-off,
+.sots-extras .sots-does.is-resting {
+  opacity: 0.5;
+}
+
+.sots-extras .sots-does-tokens {
+  display: inline-flex;
+  gap: var(--sots-extras-space-3);
+  align-items: center;
+}
+
+.sots-extras .sots-does .sots-pip {
+  height: var(--sots-extras-pip);
+  min-height: 0;
+  padding: 0;
+}
+
+.sots-extras .sots-does.is-press .sots-pip {
+  border-color: var(--sots-extras-c-cream);
 }
 
 .sots-extras .sots-iconic-rule {

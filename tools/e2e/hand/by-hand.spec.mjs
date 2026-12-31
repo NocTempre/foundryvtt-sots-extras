@@ -121,6 +121,8 @@ async function typeRanks(win, rows, type) {
     await type(cell("kind"), row.kind);
     // a row shows only the fields its kind needs
     for (const key of NEEDS[/** @type {keyof typeof NEEDS} */ (row.kind)]) if (row[key]) await type(cell(key), row[key]);
+    // the test that comes first is no need of the row, but a book gives it
+    if (row.test) await type(cell("test"), row.test);
   }
 }
 

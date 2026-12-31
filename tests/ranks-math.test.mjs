@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { complete, groupKey, reckon, takes, wholeRow } from "../scripts/rules/ranks-math.mjs";
+import { complete, groupKey, reckon, takes, turns, wholeRow } from "../scripts/rules/ranks-math.mjs";
 
 const own = [{ key: "nobility", group: "Social", rank: 3 }, { key: "servility", group: "Social", rank: 1 }, { key: "taunt", group: "Social", rank: 0 }];
 const row = (/** @type {any} */ r) => ({ ...wholeRow(r), by: "rag" });
@@ -27,4 +27,10 @@ void test("a row for a whole group takes all of it but what it gives", () => {
 void test("a row still being filled in does nothing, and only Repute goes below 0", () => {
   assert.deepEqual([{}, { kind: "counts", from: "a", to: "a" }, { kind: "rank", to: "a" }, { kind: "repute", n: -2 }, { kind: "repute", n: 0 }].map((r) => complete(wholeRow(r))), [false, false, true, true, false]);
   assert.deepEqual([wholeRow({ kind: "rank", n: -2 }).n, wholeRow({ kind: "repute", n: "-2" }).n, wholeRow({ kind: "?" }).kind], [0, -2, "counts"]);
+});
+
+void test("a row that puts on an effect or opens something needs to say which, and no other row gains a field", () => {
+  assert.deepEqual([{ kind: "self" }, { kind: "self", what: "effect1" }, { kind: "target", what: "effect1" }, { kind: "opens", what: "burn" }].map((r) => complete(wholeRow(r))), [false, true, true, true]);
+  assert.equal("what" in wholeRow({ kind: "rank", to: "taunt", what: "effect1" }), false);
+  assert.deepEqual([{ kind: "opens", what: "cover" }, { kind: "opens", what: "damp" }, { kind: "self", what: "effect1" }, { kind: "points", to: "taunt" }, { kind: "repute", n: 1 }].map((r) => turns(wholeRow(r))), [false, false, false, false, true]);
 });

@@ -42,6 +42,11 @@
   flex: 1 0 100%;
 }
 
+/* and level with them, whatever stands under it */
+.sots-extras .form-footer:has(> .sots-lock) {
+  align-items: flex-start;
+}
+
 /* the GM's way in, and back */
 .sots-extras button.sots-lock-key {
   flex: none;

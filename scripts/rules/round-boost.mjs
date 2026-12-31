@@ -66,11 +66,18 @@ export function piercing(actor, route) {
 /** How many of an actor's things are marked as iconic gear. */
 export const iconicOf = (/** @type {any} */ actor) => /** @type {any[]} */ (actor?.items?.contents ?? []).filter((i) => i.getFlag?.(MODULE_ID, "iconic")).length;
 
+/** How much iconic gear gives a hero Grit, and how much: the rules' numbers, or the hero's own from Edit the sheet. */
+export function iconicRule(/** @type {any} */ actor) {
+  const { iconicNeed, iconicGrit: own } = actor?.getFlag?.(MODULE_ID, "sheet") ?? {};
+  const { buildGear, buildGrit } = rulesValues();
+  return { need: int(iconicNeed ?? buildGear), grit: int(own ?? buildGrit) };
+}
+
 /** The Grit iconic gear gives a hero who has enough of it (core p. 42 and 75). */
 export function iconicGrit(/** @type {any} */ actor) {
   if (actor?.type !== "pc") return 0;
-  const { buildGear, buildGrit } = rulesValues();
-  return int(buildGear) > 0 && iconicOf(actor) >= int(buildGear) ? int(buildGrit) : 0;
+  const { need, grit } = iconicRule(actor);
+  return need > 0 && iconicOf(actor) >= need ? grit : 0;
 }
 
 /** A stat with what is worn (worn.mjs) and, for Grit, the gear that makes the hero who they are: the best counts. */

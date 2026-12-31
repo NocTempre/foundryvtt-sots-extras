@@ -46,15 +46,21 @@
         {{#each inside.lines}}<p class="sots-build-line {{#if over}}is-over{{/if}}" data-line="{{key}}" {{> sotsTip}}><b>{{have}}</b> / {{of}} {{label}}{{#if says}} <small>{{says}}</small>{{/if}}</p>{{/each}}
         {{#each inside.fields}}<div class="sots-walk-fields {{#if pair}}is-pair{{/if}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
           {{#if title}}<h4 {{> sotsTip}}>{{sotsIcon group=group}} {{title}}</h4>{{/if}}
-          {{#each fields}}<label {{> sotsTip}}><span>{{label}}</span>
+          {{#each fields}}{{#if tick}}<div class="sots-walk-row"><span class="sots-star" {{> sotsTip tip=tick.tip}}><input type="checkbox" name="{{tick.name}}" {{#if tick.on}}checked{{/if}} aria-label="{{tick.label}}">{{#if tick.on}}{{sotsMark "iconic"}}{{else}}{{sotsMark "iconic" off=true}}{{/if}}</span>{{/if}}<label {{> sotsTip}}><span>{{label}}</span>
             {{#if options}}<select name="{{name}}">{{#each options}}<option value="{{id}}" {{> sotsTip side="LEFT"}} {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
             {{else if number}}<input type="number" min="0" step="1" name="{{name}}" value="{{value}}">{{#if over}}<em class="sots-over">{{over}}</em>{{/if}}
             {{else}}<input type="text" name="{{name}}" value="{{value}}">{{/if}}
-            {{#if tick}}<input type="checkbox" name="{{tick.name}}" {{#if tick.on}}checked{{/if}} aria-label="{{tick.label}}" {{> sotsTip tip=tick.tip}}>{{/if}}</label>{{/each}}
+            {{#if effect}}<span class="sots-effect">{{effect}}</span>{{/if}}</label>{{#if tick}}</div>{{/if}}{{/each}}
         </div>{{/each}}
         {{#with inside.after}}<div class="sots-walk-fields" data-part="languages">
           {{#if line}}{{#with line}}<h4 class="sots-build-line {{#if over}}is-over{{/if}}" data-line="{{key}}" {{> sotsTip}}><b>{{have}}</b> / {{of}} {{label}}</h4>{{/with}}{{else}}<h4 {{> sotsTip}}>{{title}}</h4>{{/if}}
           {{#each picks}}{{> sotsWalkPick}}{{/each}}
+        </div>{{/with}}
+        {{#with inside.make}}<div class="sots-walk-make">
+          <button type="button" class="sots-walk-do" data-action="signature" data-kind="weapon">{{localize "SOTS-EXTRAS.Signature.Weapon"}}</button>
+          <button type="button" class="sots-walk-do" data-action="signature" data-kind="armor">{{localize "SOTS-EXTRAS.Signature.Suit"}}</button>
+          {{#if runs}}<select name="example" aria-label="{{localize 'SOTS-EXTRAS.Signature.Examples'}}" {{> sotsTip}}><option value="" {{> sotsTip side="LEFT"}}>{{localize "SOTS-EXTRAS.Signature.Examples"}}</option>{{#each runs}}<optgroup label="{{group}}">{{#each options}}<option value="{{id}}" {{> sotsTip side="LEFT"}}>{{name}}</option>{{/each}}</optgroup>{{/each}}</select>
+          {{else}}<small>{{localize "SOTS-EXTRAS.Signature.NoExamples"}}</small>{{/if}}
         </div>{{/with}}
         {{#if inside.note}}<p>{{inside.note}}</p>{{/if}}
         {{#each inside.fill}}<p {{> sotsTip}}>{{localize "SOTS-EXTRAS.Walk.Fixes" label=label now=now book=book}}</p>{{/each}}

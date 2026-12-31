@@ -1,7 +1,7 @@
 /**
  * What the hero sheet and its small view show of a hero, read from the actor (hero-sheet.mjs draws it).
  */
-import { advancement } from "./homes.mjs";
+import { advancement, sheetOf } from "./homes.mjs";
 import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, bubbles, circles, talentIn, trackCircles, useCircles } from "./layout.mjs";
 import { ability, abilityKey, roleOf } from "./abilities.mjs";
 import { affliction, ails, asPlayer, isGear } from "./afflictions.mjs";
@@ -12,7 +12,8 @@ import { otherTalent } from "../rules/option-play.mjs";
 import { effectChoices } from "../rules/effect-form.mjs";
 import { inEffect } from "../rules/in-effect.mjs";
 import { givenBy, nameOf, ranksNow } from "../rules/ranks.mjs";
-import { iconicGrit, iconicOf, statNow, wornNow } from "../rules/round-boost.mjs";
+import { effectOf } from "./signature.mjs";
+import { iconicGrit, iconicOf, iconicRule, statNow, wornNow } from "../rules/round-boost.mjs";
 import { isWorn, rollsOf, spheresLent, usesOf, wearable } from "../rules/worn.mjs";
 
 import { glyphsOf } from "../rules/curses.mjs";
@@ -441,6 +442,7 @@ function gearRow(actor, i) {
     uses: usesView(i),
     rolls: !usesOf(i) && gives ? game.i18n?.format(`SOTS-EXTRAS.Uses.${rollsOf(i) ? "Rolls" : "Plain"}`, { item: i.name }) : "",
     iconic: Boolean(i.getFlag(MODULE_ID, "iconic")),
+    effect: effectOf(i),
   };
 }
 
@@ -601,6 +603,7 @@ export async function heroContext(app) {
     colors: { general: groupColor("General") },
     gear: gear.map((/** @type {any} */ i) => gearRow(actor, i)),
     iconic: iconicSays(actor),
+    iconicRule: { ...iconicRule(actor), own: { need: sheetOf(actor).iconicNeed ?? null, grit: sheetOf(actor).iconicGrit ?? null } },
     afflictions: ailing(actor, tracks),
     glyphs: glyphsOf(actor),
     names: namesView(actor),

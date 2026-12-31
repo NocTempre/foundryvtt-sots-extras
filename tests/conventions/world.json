@@ -401,7 +401,10 @@
     "wardDivisor",
     "waveHigh",
     "waveLow",
-    "wealthPoints"
+    "wealthPoints",
+    "weaponLarge",
+    "weaponMedium",
+    "weaponSmall"
   ],
   "tables": {
     "abilityGroups": [

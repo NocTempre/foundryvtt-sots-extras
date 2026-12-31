@@ -139,6 +139,7 @@ export const OTHERS = /** @type {Record<string, Opens & {fight?: boolean, pursui
   } },
   walkDesigns: { is: ["HeroWalk"], option: "ownProfessions", at: "1", open: walkAt },
   walkFills: { is: ["HeroWalk"], at: "7", open: walkAt },
+  walkGear: { is: ["HeroWalk"], player: true, at: "9", open: walkAt },
   walkEnds: { is: ["HeroWalk"], at: "12", open: walkAt },
   saveSheet: { is: ["OfficialSave"], player: true, blank: true, open: sheetSaved },
   readSheet: { is: ["OfficialRead"], player: true, at: keeperText(keeperTab({ B1: "Example hero", B2: "Example trade", B17: "4" })), open: sheetRead },

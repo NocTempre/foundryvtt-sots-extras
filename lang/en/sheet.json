@@ -674,6 +674,33 @@
         "Paper": "Lies under every hero sheet."
       }
     },
+    "Signature": {
+      "Weapon": "Signature weapon",
+      "Suit": "Signature armor",
+      "Examples": "From examples",
+      "NoExamples": "No examples here yet: import a book that has some.",
+      "Add": "Add to gear",
+      "Weapons": "Weapons",
+      "Armors": "Armor",
+      "Others": "Other gear",
+      "Damage": "Damage {n}",
+      "Armor": "Armor {n}",
+      "Grit": "Grit {n}",
+      "name": "Name",
+      "ability": "Attacks with",
+      "size": "Size",
+      "modifier": "Damage Modifier",
+      "ranges": "Made for range",
+      "tags": "Modifiers",
+      "kind": "Kind",
+      "armor": "Armor",
+      "swim": "Harder to swim by",
+      "Size": {
+        "small": "Small",
+        "medium": "Medium",
+        "large": "Large"
+      }
+    },
     "Special": {
       "Sheet": "Ability: attack, special or Talent",
       "Page": {

@@ -55,6 +55,7 @@ import { spendInvestigative, usePoints } from "./spend-board.mjs";
 import { healWith } from "../rules/healing.mjs";
 import { onRules } from "../rules/table-store.mjs";
 import { spendAdvance } from "./advance.mjs";
+import { withRepute } from "./life.mjs";
 import { LIFE_ACTIONS, listenLife } from "./lifestyle.mjs";
 import { reload } from "../rules/loading.mjs";
 import { takeOrigin } from "./origin.mjs";
@@ -959,7 +960,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
 
   /** @override */
   _processFormData(event, form, formData) {
-    return noteOwn(this.document, saidOnly(form, super._processFormData(event, form, formData), event));
+    return noteOwn(this.document, withRepute(this.document, saidOnly(form, super._processFormData(event, form, formData), event)));
   }
 
   /**

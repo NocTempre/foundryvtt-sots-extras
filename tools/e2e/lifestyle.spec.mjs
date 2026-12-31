@@ -65,6 +65,27 @@ test("a hero pays for a life, spends Wealth and Repute, and every number can be 
     await field("lifestyleLevel").selectOption("2");
     await expect.poll(async () => (await now()).repute).toMatchObject({ kind: "low", most: 1, now: 1 });
     await shot("2-typed");
+    // a sheet that only ever had its level: another of the same kind still brings a whole Repute, and what is typed over keeps the rest
+    await gm.evaluate((i) => /** @type {any} */ (game).actors.get(i).update({ "flags.sots-extras.sheet": { lifestyleLevel: 4, repute: new (/** @type {any} */ (foundry)).data.operators.ForcedDeletion() } }), id);
+    await expect(field("repute.kind")).toHaveValue("high");
+    await field("lifestyleLevel").selectOption("5");
+    await expect.poll(async () => (await now()).repute).toEqual({ kind: "high", most: 2, now: 2 });
+    await expect(field("repute.now")).toHaveValue("2");
+    await field("repute.now").fill("1");
+    await field("repute.now").press("Tab");
+    await expect.poll(async () => (await now()).repute).toEqual({ kind: "high", most: 2, now: 1 });
+    // the walk through making a hero writes the same, and its step put back takes both away
+    const walked = (/** @type {string} */ level) => gm.evaluate(async ([i, n]) => {
+      const { resetStep, writeField } = await import(new URL("/modules/sots-extras/scripts/sheet/hero-fields.mjs", location.href).href);
+      const a = /** @type {any} */ (game).actors.get(i);
+      const wealth = a.getFlag("sots-extras", "sheet").wealth;
+      await (n ? writeField(a, "lifestyle", n, false) : resetStep(a, "start", "Put back"));
+      await a.setFlag("sots-extras", "sheet", { wealth });
+    }, /** @type {const} */ ([id, level]));
+    await walked("1");
+    await expect.poll(now).toMatchObject({ level: 1, repute: { kind: "low", most: 2, now: 2 } });
+    await walked("");
+    await expect.poll(now).toMatchObject({ level: 0, repute: { kind: "", most: 0, now: 0 } });
     await field("lifestyleLevel").selectOption("custom");
     await field("lifestyleOwn").fill("Like a hermit");
     await field("lifestyleOwn").press("Tab");

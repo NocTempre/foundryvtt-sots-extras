@@ -22,6 +22,7 @@ import { fieldsOf, resetOf, resetStep, writeField } from "./hero-fields.mjs";
 import { noteStart } from "./hero-start.mjs";
 import { checkStep, stepsOf } from "./hero-steps.mjs";
 import { TRACKS } from "./layout.mjs";
+import { leading, lifeLevels } from "./life.mjs";
 import { add, read, remove, update } from "./lists.mjs";
 import { giveOrigin, isOrigin, originOf, takeOrigin } from "./origin.mjs";
 import { givenBy, originChoices } from "./origin-picks.mjs";
@@ -656,13 +657,16 @@ export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     const { hero } = this;
     const step = this.#step();
     if (!hero || !step?.stands) return;
-    const levels = getTable("lifestyle");
-    const homes = /** @type {Record<string, (n: number) => [string, unknown]>} */ ({
-      wealth: (n) => [`flags.${MODULE_ID}.sheet.wealth`, n],
+    const homes = /** @type {Record<string, (n: number) => Record<string, unknown>>} */ ({
+      wealth: (n) => ({ wealth: n }),
       // no level at all is no Repute
-      repute: (n) => [`flags.${MODULE_ID}.sheet.lifestyleLevel`, n ? levels.findIndex((l) => Number(l.repute) === n) + 1 : 0],
+      repute: (n) => leading(n ? (lifeLevels().find((l) => l.repute === n)?.n ?? 0) : 0),
     });
-    await change(hero, Object.fromEntries(step.stands.fill.map((f) => mayHold(homes, f.key)?.(Number(f.book)) ?? [`system.stats.${f.key}`, f.book])));
+    const written = (/** @type {{key: string, book: unknown}} */ f) => {
+      const own = mayHold(homes, f.key)?.(Number(f.book));
+      return own ? Object.entries(own).map(([key, value]) => [`flags.${MODULE_ID}.sheet.${key}`, value]) : [[`system.stats.${f.key}`, f.book]];
+    };
+    await change(hero, Object.fromEntries(step.stands.fill.flatMap(written)));
   }
 
   /**

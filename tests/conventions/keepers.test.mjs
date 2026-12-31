@@ -29,6 +29,15 @@ void test("where someone's Health or Morale is kept, and what moves it, is track
   assert.deepEqual(breaches(SCRIPTS.filter((f) => f !== "scripts/sheet/tracks.mjs" && !makers.includes(f)), moves), [], "use hurt, heal or setTrack");
 });
 
+void test("a hero's Lifestyle is written with its Repute, by life-math.mjs alone", () => {
+  const writes = (/** @type {ts.Node} */ node) => {
+    if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) return /lifestyleLevel["'`]?\]?$/u.test(node.name.getText());
+    return ts.isArrayLiteralExpression(node) && /lifestyleLevel["`]$/u.test(node.elements.at(0)?.getText() ?? "");
+  };
+  const assigns = (/** @type {ts.Node} */ node) => ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken && /lifestyleLevel["'`]?\]?$/u.test(node.left.getText());
+  assert.deepEqual(breaches(SCRIPTS.filter((f) => f !== "scripts/sheet/life-math.mjs"), (node) => writes(node) || assigns(node)), [], "use lifeAt");
+});
+
 void test("a foe's pools are changed by malus.mjs alone", () => {
   // an import, a reset and a form's change write a foe's whole list
   const makers = ["scripts/rules/malus.mjs", "scripts/rules/foe-forms.mjs", "scripts/dashboard/reset.mjs"];

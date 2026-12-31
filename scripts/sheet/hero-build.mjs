@@ -10,6 +10,7 @@ import { bonusFor, pointsFor, tally } from "./build.mjs";
 import { thresholdFor } from "./foe-build.mjs";
 import { advancement, sheetOf, wealthOf } from "./homes.mjs";
 import { TRACKS, keyOf } from "./layout.mjs";
+import { ownRepute } from "./life.mjs";
 import { counted, read } from "./lists.mjs";
 import { changedInto, grantedBy, originOf } from "./origin.mjs";
 import { MODULE_ID } from "./pack.mjs";
@@ -183,6 +184,7 @@ const said = (key) => {
  */
 export function factsOf(actor) {
   const sheet = sheetOf(actor);
+  const repute = ownRepute(actor);
   const stats = actor.system.stats ?? {};
   const { spheres, languages, short } = countsOf(actor);
   const sorcery = sorceryOf(actor);
@@ -204,7 +206,7 @@ export function factsOf(actor) {
     grit: [{ key: "grit", now: Number(stats.grit) || 0, book: said("buildGrit") }],
     start: [
       { key: "wealth", now: wealthOf(sheet.wealth), book: said("buildWealth") },
-      { key: "repute", now: Number(getTable("lifestyle")[Number(sheet.lifestyleLevel) - 1]?.repute) || 0, book: said("buildRepute") },
+      { key: "repute", now: repute.kind === "low" ? -repute.most : repute.most, book: said("buildRepute") },
     ],
   };
 }

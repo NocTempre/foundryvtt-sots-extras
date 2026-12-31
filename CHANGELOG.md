@@ -80,8 +80,9 @@ What you changed and the answers you typed stay as they are.
 - A changed style reaches every open window at once.
 
 **Known in Foundry itself:** close a detached window within about a second of
-detaching it, and that sheet may not open again until you reload. Foundry's own
-journals do the same. Let the new window finish loading first.
+detaching it, and that sheet may not open again until you reload, and what was not
+saved in it is lost. Foundry's own journals get stuck the same way. Let the new
+window finish loading first.
 
 ## 2026.12.30
 

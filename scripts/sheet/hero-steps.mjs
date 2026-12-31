@@ -17,7 +17,7 @@ const LINES = /** @type {Record<string, string[]>} */ ({ investigative: ["invest
  * @property {string} profession as typed, or blank
  * @property {string} adjectives as typed
  * @property {boolean} named whether the hero has a name of its own
- * @property {{ranks: number, both: boolean, cast: number, spheres: Count, aimed: boolean, learned: boolean}} sorcery the ranks that give it, whether more than one ability does, the ranks of Sorcery itself, the Spheres written down, whether Sorcery's target is picked, and how it was learned
+ * @property {{ranks: number, both: boolean, cast: number, spheres: Count, aimed: boolean, learned: boolean}} sorcery the ranks that give it, whether Corruption and what takes its place both do, the ranks of Sorcery itself, the Spheres written down, whether Sorcery's target is picked, and how it was learned
  * @property {Count & {unmet: number}} languages those named, and how many ask for ranks the hero lacks
  * @property {Fixed[]} thresholds Health's and Morale's
  * @property {Fixed[]} grit the hero's own

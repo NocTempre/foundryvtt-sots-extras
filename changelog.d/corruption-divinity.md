@@ -1,0 +1,1 @@
+- A hero may have ranks in both Corruption and the high fantasy article's Divinity: making a hero marked the Sorcery step as over the rules. Only Corruption and an ability that takes its place, such as Thaumaturgy, rule each other out (SotS p. 222).

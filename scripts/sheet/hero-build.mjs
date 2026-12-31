@@ -6,7 +6,7 @@
 import { ability, abilityKey, roleOf } from "./abilities.mjs";
 import { abilityOf, addedAbilities } from "./ability-groups.mjs";
 import { isGear } from "./afflictions.mjs";
-import { bonusFor, pointsFor, tally } from "./build.mjs";
+import { bonusFor, pointsFor, ruledOut, tally } from "./build.mjs";
 import { thresholdFor } from "./foe-build.mjs";
 import { advancement, sheetOf, wealthOf } from "./homes.mjs";
 import { TRACKS, keyOf } from "./layout.mjs";
@@ -91,11 +91,18 @@ function languagesShort(actor) {
   return short;
 }
 
-/** The ranks of each ability that gives the hero Sorcery. */
-export const opensOf = (/** @type {any} */ actor) => actor.items.filter((/** @type {any} */ i) => !temporaryOf(i) && !outOfPlay(i) && opensSorcery(i)).map(rating);
+/**
+ * Each ability that gives the hero Sorcery.
+ * @param {any} actor
+ * @returns {import("./build.mjs").Gives[]}
+ */
+export const opensOf = (actor) => actor.items.filter((/** @type {any} */ i) => !temporaryOf(i) && !outOfPlay(i) && opensSorcery(i)).map((/** @type {any} */ i) => {
+  const { corruption, wracks } = roleOf(i, MODULE_ID);
+  return { rank: rating(i), corruption, wracks: Boolean(wracks) };
+});
 
 /** Those ranks in all. */
-export const sorceryRanks = (/** @type {any} */ actor) => opensOf(actor).reduce((/** @type {number} */ n, /** @type {number} */ x) => n + x, 0);
+export const sorceryRanks = (/** @type {any} */ actor) => opensOf(actor).reduce((n, x) => n + x.rank, 0);
 
 /** The ranks that give a Sphere each: those of Sorcery, and Spirit Sight's where an optional rule says so. */
 export const sphereRanks = (/** @type {any} */ actor) => sorceryRanks(actor) + (optionOn("sightSpheres") ? rating(abilityOf(actor, "spirit-sight")) : 0);
@@ -197,7 +204,7 @@ export function factsOf(actor) {
     adjectives: String(sheet.adjectives ?? ""),
     // the name Foundry gives a new actor is not one the player chose
     named: Boolean(name) && name !== origin && !(name.startsWith(`${origin} (`) && name.endsWith(")")),
-    sorcery: { ranks: sorceryRanks(actor), both: opensOf(actor).filter(Boolean).length > 1, cast: casts && !outOfPlay(casts) ? rating(casts) : 0, spheres, aimed: !sorcery || pickedTracks(sorcery).length === 1, learned: Boolean(String(sheet.learned ?? "").trim()) },
+    sorcery: { ranks: sorceryRanks(actor), both: ruledOut(opensOf(actor)), cast: casts && !outOfPlay(casts) ? rating(casts) : 0, spheres, aimed: !sorcery || pickedTracks(sorcery).length === 1, learned: Boolean(String(sheet.learned ?? "").trim()) },
     languages: { ...languages, unmet: Object.keys(short).length },
     thresholds: TRACKS.map(({ key, threshold }) => {
       const track = trackItem(actor, key);

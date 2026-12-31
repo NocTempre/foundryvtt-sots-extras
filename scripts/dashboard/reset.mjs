@@ -29,8 +29,12 @@ import { editProgress, progressOf, running, setStage } from "./table-record.mjs"
 const t = words("Reset");
 
 /** The parts in the order the window lists them; `ticked`: play alone changed it. */
-const PARTS = /** @type {const} */ (["clues", "places", "foes", "fights", "answers", "montage", "board", "notes", "heroes", "book"]);
+const PARTS = /** @type {const} */ (["clues", "places", "foes", "fights", "answers", "decided", "montage", "board", "notes", "heroes", "book"]);
 const TICKED = new Set(["clues", "places", "foes", "fights", "answers", "montage"]);
+
+/** The questions the table answers, and those the GM or what the heroes did settles. */
+const byTable = (/** @type {import("../adventure/question-math.mjs").Question} */ q) => q.who === "table";
+const byOthers = (/** @type {import("../adventure/question-math.mjs").Question} */ q) => !byTable(q);
 
 /** @typedef {typeof PARTS[number]} Part */
 /** @typedef {{part: Part, count: string, notes: string[], why: string}} Line why: what keeps it from being ticked now, or "" */
@@ -113,7 +117,8 @@ async function linesOf(journal) {
     places: beenTo(progress, scenes.at(0)?.getFlag(MODULE_ID, "adventure")?.n),
     foes: metIn(scenes),
     fights: fights.n,
-    answers: answersIn(bookOf(journal)),
+    answers: answersIn(bookOf(journal), byTable),
+    decided: answersIn(bookOf(journal), byOthers),
     montage: scenes.reduce((n, x) => n + roundsOn(x), 0),
     board: writtenOn(String(journal.id)),
     notes: notesOf(journal),
@@ -127,7 +132,7 @@ async function linesOf(journal) {
       if (book !== "byHand") lines.push({ part, count: "", notes: [t("Note.book")], why: book === "ready" ? "" : t(`Why.${book}`) });
     } else if (counts[part]) {
       const count = part === "places" || part === "notes" ? scenesIn(counts[part]) : String(counts[part]);
-      const note = part === "answers" || part === "montage" ? [] : [t(`Note.${part}`)];
+      const note = ["answers", "decided", "montage"].includes(part) ? [] : [t(`Note.${part}`)];
       lines.push({ part, count, notes: part === "fights" ? fights.notes : note, why: "" });
     }
   }
@@ -229,7 +234,7 @@ async function readAgain(journal, scenes) {
 }
 
 /** The parts each put back by themselves, in the order that is done. */
-const ORDER = /** @type {const} */ (["fights", "foes", "answers", "montage", "board", "notes", "heroes"]);
+const ORDER = /** @type {const} */ (["fights", "foes", "answers", "decided", "montage", "board", "notes", "heroes"]);
 
 /** @type {Record<typeof ORDER[number], (journal: any, scenes: any[]) => Promise<unknown>>} */
 const RESETS = {
@@ -238,7 +243,8 @@ const RESETS = {
     for (const scene of scenes) await resetFights(scene);
   },
   foes: (_journal, scenes) => resetCast(scenes),
-  answers: (journal) => clearAnswers(bookOf(journal)),
+  answers: (journal) => clearAnswers(bookOf(journal), byTable),
+  decided: (journal) => clearAnswers(bookOf(journal), byOthers),
   montage: async (_journal, scenes) => {
     for (const scene of scenes.filter(roundsOn)) await scene.update({ [`flags.${MODULE_ID}.montage`]: removal() });
   },

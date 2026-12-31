@@ -6,10 +6,11 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { ANYONE, onRelay, relay } from "../relay.mjs";
+import { inTurn } from "../sheet/writes.mjs";
 import { words } from "../text.mjs";
 import { beatsOf } from "./beats.mjs";
 import { CLUE, cluesOf, keyOf } from "./clue.mjs";
-import { answerFrom, isAnswered, isDue, isOwed, isSeen, mayAnswer, pickedOf, returnsTo } from "./question-math.mjs";
+import { answerFrom, changedRows, isAnswered, isDue, isOwed, isSeen, mayAnswer, pickedOf, returnsTo } from "./question-math.mjs";
 import { flagOf } from "./scene-names.mjs";
 import { folderFor } from "./scenes.mjs";
 import { isTitle } from "./scene-flag.mjs";
@@ -121,7 +122,7 @@ export function questionView(q, book, at) {
     shown: seen,
     // a player's seat has a field only where the table may answer
     open: gm || mayAnswer(q),
-    picks: q.options.length ? [{ value: "", label: t("Blank"), on: !answered }, ...q.options.map((o, i) => ({ value: String(i), label: o.name, on: i === pick })), { value: OWN, label: t("Own"), on: answered && pick < 0 }] : null,
+    picks: q.options.length ? [{ value: "", label: t("Blank"), on: !answered }, ...q.options.map((o, i) => ({ value: String(i), label: o.name, about: o.uuid, offered: true, on: i === pick })), { value: OWN, label: t("Own"), on: answered && pick < 0 }] : null,
     own: answered && pick < 0 ? q.answer : "",
     ...(gm ? { whoSays: t(`Who.${q.who}`), askedAt: askedName(q, book), back: q.returns.map((r) => returnName(r, book)) } : {}),
   };
@@ -144,10 +145,28 @@ function heard(field) {
     /** @type {HTMLElement|null} */ (field.parentElement?.querySelector("textarea[data-answer]"))?.focus();
     return;
   }
-  const said = listed ? { pick: field.value } : { text: field.value };
+  // the answer itself, not its place: the GM may move the suggestions meanwhile
+  const picked = listed ? /** @type {HTMLSelectElement} */ (field).selectedOptions[0].dataset : undefined;
+  const said = picked?.offered === undefined ? { text: field.value } : { pick: { name: picked.offered, uuid: picked.about ?? "" } };
   if (game.user?.isGM) void write(found(uuid), said);
   else void relay("question", { uuid, said });
 }
+
+/**
+ * Changes one of a question's lists. The active GM's seat makes every change, one after another, so that of two GMs at once neither loses theirs.
+ * @param {any} item
+ * @param {"options"|"returns"} list
+ * @param {import("./question-math.mjs").RowChange} what
+ */
+export const changeList = (item, list, what) => (item.pack ? writeList(item, list, what) : relay("questionRows", { uuid: String(item.uuid), list, what }));
+
+const writeList = (/** @type {any} */ item, /** @type {"options"|"returns"} */ list, /** @type {any} */ what) =>
+  inTurn(item, () => {
+    const was = item.system.toObject()[list];
+    const rows = changedRows(was, what);
+    // an array is written whole, so a row taken away is gone
+    return rows === was ? undefined : item.update({ [`system.${list}`]: rows });
+  });
 
 /** Wires the answers' fields in a part of a window that was just drawn. */
 export function wireAnswers(/** @type {HTMLElement} */ part) {
@@ -200,14 +219,17 @@ export async function newQuestion(journal, system = {}) {
   return foundry.documents.Item.create(/** @type {any} */ ({ name: t("New"), type: QUESTION, folder: folder.id, sort: last + /** @type {any} */ (CONST).SORT_INTEGER_DENSITY, system: { ...system, book } }));
 }
 
+/** An adventure's questions of a kind that have an answer. */
+const answeredOf = (/** @type {string} */ book, /** @type {(q: import("./question-math.mjs").Question) => boolean} */ which) => questionItems(book).filter((i) => isAnswered(questionOf(i)) && which(questionOf(i)));
+
 /** Takes the answers back of what an adventure asks; what another asked stays. */
-export async function clearAnswers(/** @type {string} */ book) {
-  const updates = questionItems(book).filter((i) => isAnswered(questionOf(i))).map((i) => ({ _id: i.id, system: { answer: "", about: "" } }));
+export async function clearAnswers(/** @type {string} */ book, /** @type {(q: import("./question-math.mjs").Question) => boolean} */ which) {
+  const updates = answeredOf(book, which).map((i) => ({ _id: i.id, system: { answer: "", about: "" } }));
   if (updates.length) await foundry.documents.Item.updateDocuments(/** @type {any} */ (updates));
 }
 
 /** How many of an adventure's questions have an answer. */
-export const answersIn = (/** @type {string} */ book) => questionItems(book).filter((i) => isAnswered(questionOf(i))).length;
+export const answersIn = (/** @type {string} */ book, /** @type {(q: import("./question-math.mjs").Question) => boolean} */ which) => answeredOf(book, which).length;
 
 /**
  * Has the open screens follow the questions, and hears the players' answers.
@@ -219,6 +241,10 @@ export function followQuestions(rerender) {
       if (item.type === QUESTION) rerender();
     });
   }
+  onRelay("questionRows", (what) => {
+    const item = found(String(what?.uuid ?? ""));
+    return item?.type === QUESTION && !item.pack && ["options", "returns"].includes(what.list) ? item : null;
+  }, (what, _user, item) => writeList(item, what.list, what.what));
   // any player may answer, but only what they can see and the table is asked
   onRelay("question", ANYONE, (what) => {
     const item = found(String(what?.uuid ?? ""));

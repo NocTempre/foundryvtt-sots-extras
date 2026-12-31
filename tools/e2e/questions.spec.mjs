@@ -167,6 +167,50 @@ test("a secret question is in no player's window and takes no player's answer; o
   });
 });
 
+test("suggestions another GM moves meanwhile keep what is typed, taken away and picked on the right one", async ({ gm, player }) => {
+  await onAdventure(gm, async ({ journal }) => {
+    const [ada, bo, cy] = ["Made-up Ada", "Made-up Bo", "Made-up Cy"].map((name) => ({ name, uuid: "" }));
+    const uuid = await makeQuestion(gm, journal, "Who rang the made-up bell?", { who: "table", options: [ada, bo, cy] });
+    const reorder = (/** @type {{name: string, uuid: string}[]} */ options) => gm.evaluate(([u, list]) => /** @type {any} */ (globalThis).fromUuidSync(u).update({ "system.options": list }), /** @type {const} */ ([uuid, options]));
+    const names = () => gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u).system.options.map((/** @type {any} */ o) => o.name), uuid);
+    await gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u).sheet.render(true), uuid);
+    const sheet = gm.locator(".sots-question");
+    await penOn(sheet);
+    const rows = sheet.locator("[data-drop=options] [data-row-field]");
+    await rows.nth(0).click();
+    await gm.keyboard.press("End");
+    await gm.keyboard.type(" the bold");
+    await reorder([cy, ada, bo]);
+    await expect(rows.nth(1)).toHaveValue("Made-up Ada the bold");
+    await expect(rows.nth(1)).toBeFocused();
+    await gm.keyboard.press("Tab");
+    await expect.poll(names).toEqual(["Made-up Cy", "Made-up Ada the bold", "Made-up Bo"]);
+    await sheet.locator("[data-drop=options] [data-does='1'] [data-action=removeRow]").click();
+    await expect.poll(names).toEqual(["Made-up Cy", "Made-up Bo"]);
+
+    // sent by a window that showed another order: a pick is the one it named, and one no longer offered is no answer
+    const pick = (/** @type {{name: string, uuid: string}} */ one) => player.evaluate(async ([u, said]) => {
+      const { relay } = await import(new URL("/modules/sots-extras/scripts/relay.mjs", location.href).href);
+      await relay("question", { uuid: u, said: { pick: said } });
+    }, /** @type {const} */ ([uuid, one]));
+    const answer = () => gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u).system.answer, uuid);
+    await player.locator("#sots-extras-dashboard .sots-screen-opening select[data-answer]").selectOption({ label: "Made-up Bo" });
+    await expect.poll(answer).toBe("Made-up Bo");
+    await pick(ada);
+    await pick(cy);
+    await expect.poll(answer).toBe("Made-up Cy");
+    // a player who may not edit the question changes none of its rows
+    await player.evaluate(async ([u, row]) => {
+      const { relay } = await import(new URL("/modules/sots-extras/scripts/relay.mjs", location.href).href);
+      await relay("questionRows", { uuid: u, list: "options", what: { does: "remove", at: 0, row } });
+      await relay("question", { uuid: u, said: { text: "Made-up nobody" } });
+    }, /** @type {const} */ ([uuid, cy]));
+    await expect.poll(answer).toBe("Made-up nobody");
+    expect(await names()).toEqual(["Made-up Cy", "Made-up Bo"]);
+    await gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u).sheet.close(), uuid);
+  });
+});
+
 test("a question of a scene the table has yet to reach is on no player's board, until it is reached or shown", { tag: ["@should-fail"] }, async ({ gm, player }) => {
   await onAdventure(gm, async ({ journal, scenes }) => {
     const quay = await makeQuestion(gm, journal, "Who waits on the made-up quay?", { who: "table", asked: `Scene.${scenes[1]}` });

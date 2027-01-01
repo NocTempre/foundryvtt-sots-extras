@@ -128,9 +128,8 @@ async function rollWith(at, got) {
   }
   const pick = pickedOn(at, got);
   // the points may have gone while the window was open
-  const pool = poolNow(item);
-  const paying = optionOn("pointsAfter") ? { spend: 0, own: 0, wealth: 0, row: null } : payersOf(item, got.wealth, got.spend, { pool, least: at.least });
-  if (paying.own > pool) {
+  const paying = optionOn("pointsAfter") ? { spend: 0, own: 0, wealth: 0, row: null } : payersOf(item, got.wealth, got.spend, { pool: at.pool, least: at.least });
+  if (paying.own > poolNow(item)) {
     void ui.notifications?.warn(t("Fewer", { name: item.name }), { console: false });
     return false;
   }

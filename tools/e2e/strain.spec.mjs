@@ -2,12 +2,13 @@
  * Points GUMSHOE would refuse, since the pool does not hold them: Health and
  * Morale strained below 0 on their own tests, and a test Wealth pays for. The
  * pool changes once, by its own share, on every seat; the card names the
- * points; its Undo gives them back; a pool emptied while the window was open
+ * points, whoever pays for all or a part of them; its Undo gives them back; a pool emptied while the window was open
  * costs nothing else, and a roll that is stopped leaves nothing for the next.
  * Invented numbers.
  */
 import { expect, test } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
+import { asParty } from "./made.mjs";
 import { undoLine } from "./undo-line.mjs";
 
 const RULES = {
@@ -38,6 +39,8 @@ test("a hero strains a track below 0, and Wealth pays for a test", { tag: ["@cor
   const seen = () => gm.evaluate(() => /** @type {string[]} */ (/** @type {any} */ (globalThis).sotsSeen));
   const cards = () => gm.evaluate(() => /** @type {any} */ (game).messages.contents.filter((/** @type {any} */ m) => m.type === "abilityTest").length);
   const spent = () => gm.evaluate(() => /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.type === "abilityTest").system.spend);
+  /** Whether the ability still carries what it is marked with while others pay. */
+  const marked = () => gm.evaluate((i) => /** @type {any} */ (game).actors.get(i).items.some((/** @type {any} */ x) => x.flags["sots-extras"]?.lent !== undefined), id);
   const open = (/** @type {string} */ name) => player.evaluate(async ([i, x]) => {
     const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
     void rollTest(/** @type {any} */ (game).actors.get(i).items.getName(x), { board: true, difficulty: 4 });
@@ -81,6 +84,7 @@ test("a hero strains a track below 0, and Wealth pays for a test", { tag: ["@cor
     await expect.poll(now).toMatchObject({ athletics: 4, wealth: 1 });
     expect(await spent()).toBe(3);
     expect((await seen()).every((x) => x === "Athletics 4")).toBe(true);
+    await expect.poll(marked).toBe(false);
 
     // the pool emptied while the window was open: told so, and the Wealth is kept
     had = await cards();
@@ -143,6 +147,87 @@ test("a hero strains a track below 0, and Wealth pays for a test", { tag: ["@cor
       if (w.sotsHook) Hooks.off("updateItem", w.sotsHook);
       delete w.sotsHook;
     });
+    await strikeFight(gm, player, ids);
+  }
+});
+
+const HALL = { points: 0, sites: [{ id: "loft", name: "The Lamp Loft" }], abilities: [{ id: "a1", key: "athletics", name: "Athletics", kind: "general", ranks: 4, pool: 4, paid: 4, at: "loft" }] };
+
+test("a sanctum or Wealth pays for all of a test, or shares it with the ability", async ({ gm, player }) => {
+  const ids = await stageFight(gm, player, "sots-extras shared pay", [
+    { key: "hero", name: "Housed hero", type: "pc", own: true, abilities: { Athletics: 4 }, flags: { "sots-extras": { sheet: { wealth: 3 } } } },
+  ]);
+  const id = ids.actors.hero;
+  const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "sanctum"));
+  /** @type {(() => Promise<void>)|undefined} */
+  let leave;
+  const now = () => gm.evaluate((i) => {
+    const g = /** @type {any} */ (game);
+    const a = g.actors.get(i);
+    const item = a.items.getName("Athletics");
+    const tests = g.messages.contents.filter((/** @type {any} */ m) => m.type === "abilityTest");
+    return {
+      pool: item.system.pool,
+      wealth: Number(a.getFlag("sots-extras", "sheet").wealth),
+      hall: g.actors.get(g.settings.get("sots-extras", "party")).getFlag("sots-extras", "sanctum").abilities[0].pool,
+      cards: tests.length,
+      spend: tests.at(-1)?.system.spend ?? 0,
+      marked: item.flags["sots-extras"]?.lent !== undefined,
+    };
+  }, id);
+  const dialog = player.locator(".sots-roll-dialog");
+  /**
+   * Rolls Athletics from its window.
+   * @param {Record<string, number>} put points of its own, of the sanctum and of Wealth
+   * @param {() => Promise<void>} [meanwhile] what happens while the window is open
+   */
+  const roll = async (put, meanwhile) => {
+    await player.evaluate(async (i) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/test-roll.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(i).items.getName("Athletics"), { board: true, difficulty: 4 });
+    }, id);
+    for (const [name, n] of Object.entries(put)) {
+      await dialog.locator(`[name=${name}]`).evaluate((el, v) => {
+        /** @type {HTMLInputElement} */ (el).value = String(v);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      }, n);
+    }
+    await meanwhile?.();
+    await dialog.locator("button[data-action=ok]").click();
+    await expect(dialog).toHaveCount(0);
+  };
+  try {
+    await gm.evaluate(async (rules) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "rules", rules);
+      await g.settings.set("sots-extras", "sanctum", true);
+    }, RULES);
+    leave = await asParty(gm, [id]);
+    await gm.evaluate(async (stored) => {
+      const g = /** @type {any} */ (game);
+      await g.actors.get(g.settings.get("sots-extras", "party")).setFlag("sots-extras", "sanctum", stored);
+    }, HALL);
+    await player.waitForFunction(async (i) => {
+      const { hallFor } = await import(new URL("/modules/sots-extras/scripts/rules/sanctum.mjs", location.href).href);
+      return hallFor(/** @type {any} */ (game).actors.get(i).items.getName("Athletics"))?.n === 4;
+    }, id);
+    const { cards } = await now();
+    await roll({ sanctum: 2 });
+    await expect.poll(now, "the sanctum pays for all").toEqual({ pool: 4, wealth: 3, hall: 2, cards: cards + 1, spend: 2, marked: false });
+    await roll({ spend: 1, sanctum: 1 });
+    await expect.poll(now, "the sanctum pays for a part").toEqual({ pool: 3, wealth: 3, hall: 1, cards: cards + 2, spend: 2, marked: false });
+    await roll({ wealth: 1, spend: 4 });
+    await expect.poll(now, "Wealth pays for a part").toEqual({ pool: 2, wealth: 2, hall: 1, cards: cards + 3, spend: 4, marked: false });
+    // the ability's points go while the window is open: the player is told, and nobody pays
+    await roll({ spend: 2, sanctum: 1 }, async () => {
+      await gm.evaluate((i) => /** @type {any} */ (game).actors.get(i).items.getName("Athletics").update({ "system.pool": 0 }), id);
+      await player.waitForFunction((i) => /** @type {any} */ (game).actors.get(i).items.getName("Athletics").system.pool === 0, id);
+    });
+    await expect(player.locator("#notifications .notification").last()).toContainText("Athletics has fewer points left");
+    expect(await now()).toEqual({ pool: 0, wealth: 2, hall: 1, cards: cards + 3, spend: 4, marked: false });
+  } finally {
+    await leave?.();
+    await gm.evaluate((v) => /** @type {any} */ (game).settings.set("sots-extras", "sanctum", v), was);
     await strikeFight(gm, player, ids);
   }
 });

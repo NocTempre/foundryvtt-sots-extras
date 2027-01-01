@@ -3,10 +3,17 @@
  * hero strains Health or Morale for below 0 (core pp. 77 and 81). The system is
  * handed a copy of the ability that holds enough, and what it writes to the pool
  * is put right on its way out, so the pool changes once, by what is its own.
+ * Where none of it is, the pool stays as it is. Foundry leaves a change to what
+ * stands there already out, and the system takes that for a change something
+ * stopped, so the ability carries a mark until the points are spent.
  */
 import { afterPaying } from "./lending-math.mjs";
+import { MODULE_ID } from "./pack.mjs";
+import { removal } from "./writes.mjs";
 
-/** @typedef {{holds: number, lent: number, back: boolean}} Loan holds: the pool of the copy; back: whether the system put the points back */
+/** @typedef {{holds: number, lent: number, back: boolean, marked: boolean}} Loan holds: the pool of the copy; back: whether the system put the points back; marked: whether the ability carries the mark */
+
+const MARK = `flags.${MODULE_ID}.lent`;
 
 /** @type {Map<string, Loan>} what each ability, by uuid, is lent while the system spends */
 const loans = new Map();
@@ -25,12 +32,13 @@ export async function lending(item, { spend, lent = 0 }, run) {
   // more than the pool holds, so what the system writes is never what stands there already
   const holds = spend + Math.abs(pool) + 1;
   /** @type {Loan} */
-  const loan = { holds, lent, back: false };
+  const loan = { holds, lent, back: false, marked: false };
   loans.set(item.uuid, loan);
   try {
     return (await run(item.clone({ "system.pool": holds }, { keepId: true }))) !== false && !loan.back;
   } finally {
     loans.delete(item.uuid);
+    if (loan.marked) await item.update({ [MARK]: removal() });
   }
 }
 
@@ -41,6 +49,15 @@ export function registerLending() {
     const to = changes?.system?.pool;
     if (!loan || typeof to !== "number") return;
     loan.back = to > loan.holds;
-    changes.system.pool = afterPaying(Number(item.system.pool) || 0, to - loan.holds, { lent: loan.lent, strains: Boolean(item.system.linkToResource) });
+    const pool = Number(item.system.pool) || 0;
+    const strains = Boolean(item.system.linkToResource);
+    const left = afterPaying(pool, to - loan.holds, { lent: loan.lent, strains });
+    changes.system.pool = left;
+    // a track at its own Min stays there too (band-watch.mjs)
+    const isSame = left === pool || (strains && left < pool && pool <= (Number(item.system.min) || 0));
+    if (!isSame || loan.back) return;
+    loan.marked = true;
+    // a new one each time, in case a seat that went away left its own behind
+    foundry.utils.setProperty(changes, MARK, foundry.utils.randomID());
   });
 }

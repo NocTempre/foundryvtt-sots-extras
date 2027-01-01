@@ -109,6 +109,15 @@
   flex-wrap: wrap;
 }
 
+/* the cross has a place of its own at the end of the name's line, so it lies over no button and no box */
+.sots-extras .sots-entry[data-gear] > .sots-remove {
+  position: static;
+  flex: none;
+  width: 1rem;
+  padding: 0;
+  transform: none;
+}
+
 .sots-extras .sots-does-row {
   display: flex;
   flex: 1 0 100%;

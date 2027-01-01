@@ -170,22 +170,34 @@ export function drawBest(message, html) {
  */
 const checkOff = (actor, id) => inTurn(actor, () => actor.setFlag(MODULE_ID, "sheet", { best: update("best", actor.getFlag(MODULE_ID, "sheet")?.best, id, { mark: true }) }));
 
-/** @type {Map<string, {text: string, ready?: boolean, n?: number, check?: () => void}>} the best thing each test was tried with, by ability, until its card is made */
+/** @type {Map<string, {text: string, ready?: boolean, n?: number, check: () => Promise<unknown>}>} the best thing each test was tried with, by ability, until its card is made */
 const tried = new Map();
 
+/** @type {Map<string, () => Promise<unknown>>} what checks it off once the card is there, by ability */
+const checks = new Map();
+
+/** Keeps no best thing in life for a test that was not made: it stays unused. */
+export const forgetBest = (/** @type {string} */ uuid) => {
+  tried.delete(uuid);
+  checks.delete(uuid);
+};
+
+/** Keeps a best thing in life for the test about to be made, whose card checks it off. */
+const keepBest = (/** @type {any} */ actor, /** @type {string} */ uuid, /** @type {string} */ id, /** @type {{ready?: boolean, n?: number}} */ does) => {
+  const thing = unusedBest(actor).find((e) => e.id === id);
+  if (thing) tried.set(uuid, { text: thing.text, ...does, check: () => checkOff(actor, id) });
+};
+
 /**
- * Checks a best thing in life off to try an ability with no ranks, or to attack with one as if it had some.
+ * Uses a best thing in life to try an ability with no ranks, or to attack with one as if it had some.
  * @param {any} actor
  * @param {string} uuid the ability
  * @param {string} id
  * @param {boolean} [ready] whether it sets the drawbacks of an attack aside for the round
  */
-export async function tryWithBest(actor, uuid, id, ready = false) {
-  const thing = unusedBest(actor).find((e) => e.id === id);
-  if (!thing) return;
-  await checkOff(actor, id);
-  tried.set(uuid, { text: thing.text, ready });
-}
+export const tryWithBest = (actor, uuid, id, ready = false) => {
+  keepBest(actor, uuid, id, { ready });
+};
 
 /**
  * Keeps a best thing in life for the next roll of an ability, whose die takes its bonus and whose card checks it off.
@@ -193,14 +205,9 @@ export async function tryWithBest(actor, uuid, id, ready = false) {
  * @param {string} uuid the ability
  * @param {string} id
  */
-export function addBest(actor, uuid, id) {
-  const thing = unusedBest(actor).find((e) => e.id === id);
-  if (thing) {
-    tried.set(uuid, { text: thing.text, n: bestBonus(), check: () => {
-      void checkOff(actor, id);
-    } });
-  }
-}
+export const addBest = (actor, uuid, id) => {
+  keepBest(actor, uuid, id, { n: bestBonus() });
+};
 
 /** The flag a test's card keeps while its failure waits to stand: what it decides (follow.mjs), `done` once it has. */
 export const WAITS = "waits";
@@ -302,7 +309,14 @@ export function registerBest() {
       return;
     }
     message.updateSource({ [`flags.${MODULE_ID}.best`]: { ...kept, n }, ...(n ? { rolls: [withTerm(message.rolls[0], n), ...message.rolls.slice(1)].map((r) => JSON.stringify(r)) } : {}) });
-    check?.();
+    checks.set(uuid, check);
+  });
+  // only a card that is there has used it
+  Hooks.on("createChatMessage", (/** @type {any} */ message, /** @type {any} */ _options, /** @type {string} */ userId) => {
+    const uuid = String(message.system?.abilityUuid ?? "");
+    if (userId !== game.user?.id || message.type !== "abilityTest") return;
+    void checks.get(uuid)?.();
+    checks.delete(uuid);
   });
   document.addEventListener("click", (event) => {
     const button = closestTo(event.target, "[data-sots-stands]");

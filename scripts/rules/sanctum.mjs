@@ -106,6 +106,12 @@ export async function hallPays(actor, hall, n) {
   return [hallChange(party, hall, n)];
 }
 
+/** What paying points out of the sanctum will change, before it is done. */
+export const hallWill = (/** @type {Hall} */ hall, /** @type {number} */ n) => {
+  const party = partyActor();
+  return party ? [hallChange(party, hall, n)] : [];
+};
+
 /** The points someone has of an ability, the sanctum's among them. */
 export const poolWith = (/** @type {any} */ item) => Math.max(0, int(item?.system?.pool)) + (hallFor(item)?.n ?? 0);
 

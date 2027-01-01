@@ -66,6 +66,7 @@ import { registerLateHelp } from "./rules/late-help.mjs";
 import { registerTeamwork } from "./rules/teamwork.mjs";
 import { registerDividers } from "./dividers.mjs";
 import { registerBands } from "./rules/band-watch.mjs";
+import { registerLending } from "./sheet/lending.mjs";
 import { registerCorruption } from "./rules/corruption.mjs";
 import { registerCurses } from "./rules/curses.mjs";
 import { registerSpending } from "./rules/spending.mjs";
@@ -126,6 +127,8 @@ registerTidy();
 registerFonts();
 registerFrame();
 registerMoves();
+// a pool on its way out is put right before anything else reads it
+registerLending();
 registerSheets();
 registerImporter();
 registerPageLinks();

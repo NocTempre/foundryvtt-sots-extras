@@ -216,6 +216,7 @@
       "SpendOk": "Spend",
       "NoPoints": "{name} has no points left to spend.",
       "Fewer": "{name} has fewer points left than that.",
+      "Unmade": "The {name} roll was not made. The GM can put back what went into it.",
       "NoTarget": "Nobody is targeted. Target someone, or set the Difficulty to meet.",
       "PlanHint": "+ puts a point on the stack, − takes one back. Click the stack to roll with it, right click to change the roll first.",
       "Dice": "Dice",

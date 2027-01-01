@@ -18,7 +18,10 @@ list what a hero does not use.
   no longer show, and its new rules stay off. 10.133 still works.
 - On the Party sheet, a click on a hero's points opens the window to roll or spend
   them.
-- If GUMSHOE refuses a roll or a spend, nothing is paid.
+- If a roll or a spend is refused, nothing is paid, and nothing chosen for it is left
+  for the next one.
+- A hero can again strain Health or Morale below 0 on its own test, which GUMSHOE
+  10.135 refused.
 
 **Gear**
 

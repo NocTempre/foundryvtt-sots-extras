@@ -6,7 +6,7 @@
 import { extra } from "../sheet/board-parts.mjs";
 import { paidWith } from "../sheet/life-math.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { lending } from "../sheet/writes.mjs";
+import { lending } from "../sheet/lending.mjs";
 import { drawStack, stackHtml } from "../sheet/stack.mjs";
 import { rulesValues } from "./rules.mjs";
 import { wealthLeft } from "./wealth-ask.mjs";
@@ -59,14 +59,16 @@ export function payersOf(item, put, asked, { pool, least = 0 }) {
 export const spendWealth = (item, n) => (n ? item.parent.update({ [`flags.${MODULE_ID}.sheet.wealth`]: wealthLeft(item.parent) - n }) : null);
 
 /**
- * Rolls a test Wealth or a sanctum pays for in part.
+ * Rolls a test Wealth or a sanctum pays for in part. Wealth pays once it is made.
  * @param {any} item
  * @param {{spend: number, own: number, wealth: number}} paying
- * @param {() => Promise<unknown>} test the system's own
+ * @param {(as: any) => Promise<unknown>} test the system's own, of the ability it is given; false where it was not made
+ * @returns {Promise<boolean>} whether it was made
  */
 export async function testPaid(item, { spend, own, wealth }, test) {
-  await lending(item, spend - own, test);
-  await spendWealth(item, wealth);
+  const isMade = await lending(item, { spend, lent: spend - own }, test);
+  if (isMade) await spendWealth(item, wealth);
+  return isMade;
 }
 
 /** The number of points a board spends. */

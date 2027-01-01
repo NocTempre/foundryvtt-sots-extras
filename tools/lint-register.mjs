@@ -98,8 +98,8 @@ const OPS = /** @type {Partial<Record<string, string[]>>} */ ({ text: ["word", "
 const problems = [];
 /** Whether the register being checked is an online article's: a place is a block, and there is no page. */
 let online = false;
-/** @type {{id: string, effects: {key: string, stat: string}[]}} the book being checked, with the ready-made effects it gives */
-let given = { id: "", effects: [] };
+/** @type {{id: string, effects: {key: string, stat: string}[], burns: string[]}} the book being checked, with the ready-made effects it gives and the keys of what keeps burning */
+let given = { id: "", effects: [], burns: [] };
 /**
  * @param {string} where
  * @param {any} obj
@@ -483,6 +483,7 @@ const ownFieldsOk = (where, row, e) => {
 /** What a thing puts on or opens is named, not read: an effect of the registers, or something the module opens. */
 const whatOk = (/** @type {string} */ where, /** @type {any} */ r) => {
   if (!(r.kind === "opens" ? /** @type {readonly string[]} */ (OPENS).includes(r.what) : given.effects.some((e) => e.key === r.what))) problems.push(`${where}: nothing called ${r.what}`);
+  if (r.what === "burn" ? !given.burns.includes(r.fire) : r.fire !== undefined) problems.push(`${where}: nothing burns as ${r.fire}`);
   if (r.test && !ABILITIES.some((a) => a.key === r.test && a.kind === "general")) problems.push(`${where}: no General ability ${r.test}`);
 };
 /** What a thing does beyond its numbers. */
@@ -492,7 +493,7 @@ const ranksOk = (/** @type {string} */ where, /** @type {any} */ r) => {
     problems.push(`${where}: no kind ${r.kind}`);
     return;
   }
-  only(where, r, ["kind", ...needs], { repute: ["low"], self: ["test"], target: ["test"], opens: ["test"] }[/** @type {string} */ (r.kind)] ?? []);
+  only(where, r, ["kind", ...needs], { repute: ["low"], self: ["test"], target: ["test"], opens: ["test", "fire"] }[/** @type {string} */ (r.kind)] ?? []);
   if (needs.includes("what")) {
     whatOk(where, r);
     return;
@@ -957,7 +958,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
   }
   /** @type {Set<string>} every row's key: neutral, and one of a kind in the book */
   const keys = new Set();
-  given = { id: String(reg.book?.id), effects: Object.values(reg.entries ?? {}).flatMap((e) => /** @type {any} */ (e).effects ?? []) };
+  given = { id: String(reg.book?.id), effects: Object.values(reg.entries ?? {}).flatMap((e) => /** @type {any} */ (e).effects ?? []), burns: Object.values(reg.entries ?? {}).flatMap((e) => Object.keys(/** @type {any} */ (e).fields ?? {})).flatMap((k) => /^burns\.(?<at>\d+)\.name$/u.exec(k)?.groups?.at ?? []).map((at) => `burns${Number(at) + 1}`) };
   const rowsOf = (/** @type {string} */ kind) => Object.values(reg.entries ?? {}).filter((e) => e.kind === kind).flatMap((e) => e.rows ?? []);
   for (const row of Object.values(reg.entries ?? {}).flatMap((e) => /** @type {any} */ (e).rows ?? [])) {
     if (!/^[a-z]+\d+$/u.test(row.key)) problems.push(`${where}: row key ${row.key} is not neutral`);
@@ -979,7 +980,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
 }
 
 online = true;
-given = { id: "", effects: [] };
+given = { id: "", effects: [], burns: [] };
 const sites = JSON.parse(fs.readFileSync(path.join(DIR, "web", "index.json"), "utf8"));
 for (const file of fs.readdirSync(path.join(DIR, "web")).filter((f) => f !== "index.json")) {
   const where = path.join(DIR, "web", file);

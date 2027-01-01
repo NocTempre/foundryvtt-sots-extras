@@ -114,7 +114,7 @@ async function writeRules(job, key, entry) {
     else values[field] = got;
   }
   for (const { cell, path } of job.art) if (cell) values[cell] = path;
-  const said = splitFields(values, TICKS);
+  const said = splitFields(values, TICKS, Object.values(TABLES).filter((x) => x.keyed).map((x) => x.id));
   const pages = printedPages(reg.book, entry.fields ?? {});
   if (entry.effects) {
     const effects = await readEffects(job, entry);

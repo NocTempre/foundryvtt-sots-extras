@@ -172,6 +172,10 @@
   padding: 0;
 }
 
+.sots-extras .sots-does .sots-pip-row > span {
+  display: flex;
+}
+
 .sots-extras .sots-does.is-press .sots-pip {
   border-color: var(--sots-extras-c-cream);
 }

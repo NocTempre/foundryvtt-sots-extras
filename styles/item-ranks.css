@@ -47,12 +47,18 @@
   grid-area: 1 / -2;
 }
 
-.sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="from"] {
+.sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="from"],
+.sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="what"] {
   grid-area: 2 / 2;
 }
 
-.sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="to"] {
+.sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="to"],
+.sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="test"] {
   grid-area: 2 / 3;
+}
+
+.sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="fire"] {
+  grid-area: 3 / 2 / auto / span 2;
 }
 
 .sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="kind"] + [data-ranks-field="to"] {
@@ -68,13 +74,19 @@
     grid-area: 1 / 2;
   }
 
-  .sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="from"] {
+  .sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="from"],
+  .sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="what"] {
     grid-area: 1 / 3;
   }
 
   .sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="to"],
+  .sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="test"],
   .sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="kind"] + [data-ranks-field="to"] {
     grid-area: 1 / 4;
+  }
+
+  .sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="fire"] {
+    grid-area: 2 / 3 / auto / span 2;
   }
 }
 

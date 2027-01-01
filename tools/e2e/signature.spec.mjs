@@ -21,6 +21,8 @@ test("a signature weapon, signature armor and an example go into the hero's gear
   const made = await gm.evaluate(async ([name, owner, rules, scene]) => {
     const g = /** @type {any} */ (game);
     const was = g.settings.get("sots-extras", "rules");
+    const guns = g.settings.get("sots-extras", "firearms");
+    await g.settings.set("sots-extras", "firearms", false);
     await g.settings.set("sots-extras", "rules", rules);
     const { Actor, Item, Scene } = /** @type {any} */ (foundry).documents;
     const before = g.scenes.active?.id ?? "";
@@ -32,9 +34,10 @@ test("a signature weapon, signature armor and an example go into the hero's gear
       { name: `${name} bark coat`, type: "equipment", ownership, system: { categoryId: "protective", fields: { cost: "Wealth 1", location: "Body", armor: 3, swim: 5 } } },
       { name: `${name} lantern`, type: "equipment", ownership, system: { categoryId: "general", fields: {} } },
       { name: `${name} dear lantern`, type: "equipment", ownership, system: { categoryId: "general", fields: { cost: "Wealth 2" } } },
+      { name: `${name} hand cannon`, type: "sots-extras.ability", ownership, flags: { "sots-extras": { import: { book: "core", id: "core.firearm.madeup" } } }, system: { kind: "attack", ability: "warfare", damage: { modifier: 0, fixed: 0 }, tracks: ["health"], dodgeable: true } },
       { name: `${name} club`, type: "sots-extras.ability", ownership, system: { kind: "attack", ability: "warfare", damage: { modifier: 1, fixed: 0 }, tracks: ["health"], dodgeable: true } },
     ]);
-    return { was, before, hero: hero.id, items: items.map((/** @type {any} */ i) => i.id) };
+    return { was, guns, before, hero: hero.id, items: items.map((/** @type {any} */ i) => i.id) };
   }, /** @type {const} */ ([NAME, user, RULES, SCENE]));
   const gear = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.filter((/** @type {any} */ i) => i.type === "equipment" || i.type === "sots-extras.ability").map((/** @type {any} */ i) => ({ name: i.name, iconic: i.getFlag("sots-extras", "iconic") === true, modifier: i.system.damage?.modifier, armor: i.system.fields?.armor, swim: i.system.fields?.swim })), made.hero);
   const walk = player.locator("#sots-extras-reference-heroSteps");
@@ -87,6 +90,12 @@ test("a signature weapon, signature armor and an example go into the hero's gear
     await expect(examples.locator("option", { hasText: `${NAME} lantern` })).toHaveCount(1);
     await expect(examples.locator("option", { hasText: "dear lantern" })).toHaveCount(0);
     await expect(examples.locator("option", { hasText: "bark coat" })).toHaveCount(0);
+    // a gun, only while the book's optional rule is on
+    await expect(examples.locator("option", { hasText: "hand cannon" })).toHaveCount(0);
+    await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "firearms", true));
+    await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "firearms"))).toBe(true);
+    await player.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-reference-heroSteps").render());
+    await expect(examples.locator("option", { hasText: "hand cannon" })).toHaveCount(1);
     await examples.selectOption({ label: `${NAME} club · Damage +1` });
     await expect.poll(async () => (await gear()).length).toBe(3);
     await expect(examples).toHaveValue("");
@@ -140,6 +149,7 @@ test("a signature weapon, signature armor and an example go into the hero's gear
       await g.actors.get(m.hero)?.delete();
       await /** @type {any} */ (foundry).documents.Item.deleteDocuments(m.items.filter((/** @type {string} */ i) => g.items.has(i)));
       await g.settings.set("sots-extras", "rules", m.was);
+      await g.settings.set("sots-extras", "firearms", m.guns);
       if (m.before) await g.scenes.get(m.before)?.activate();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === m.scene)) await s.delete();
     }, { ...made, scene: SCENE });

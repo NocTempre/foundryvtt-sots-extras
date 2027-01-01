@@ -13,7 +13,8 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { toldBlank, toldHtml } from "../sheet/told-line.mjs";
 import { boughtHtml } from "../sheet/bought.mjs";
 import { ungranted } from "../sheet/hero-journal.mjs";
-import { inTurn, lending, removal } from "../sheet/writes.mjs";
+import { lending } from "../sheet/lending.mjs";
+import { inTurn, removal } from "../sheet/writes.mjs";
 import { GM, onRelay, relay } from "../relay.mjs";
 import { mark } from "./status-mark.mjs";
 import { asNow, before, updateTo, written } from "./undo-math.mjs";
@@ -271,7 +272,7 @@ export const poolPaid = (/** @type {any} */ item, /** @type {number} */ n) => wi
 export async function spendPoints(item, n, { changes = [], lent = 0, ...what } = {}) {
   pendUndo(item.uuid, { ...what, changes: [...poolPaid(item, n - lent), ...changes] });
   try {
-    await lending(item, lent, () => item.system.spendAbility(n));
+    await lending(item, { spend: n, lent }, (as) => as.system.spendAbility(n));
   } finally {
     pendUndo(item.uuid, null);
   }
@@ -288,6 +289,9 @@ const paid = new Map();
 export const pendPaid = (uuid, what) => {
   void paid.set(uuid, paidFlag(what));
 };
+
+/** Keeps nothing of a test that was not made. */
+export const forgetPaid = (/** @type {string} */ uuid) => paid.delete(uuid);
 
 /** Puts what a test was paid with on the card the system is about to post for it. */
 function stampPaid(/** @type {any} */ message) {

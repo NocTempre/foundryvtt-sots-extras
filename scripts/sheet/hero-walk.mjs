@@ -41,6 +41,7 @@ import { whole } from "../numbers.mjs";
 import { sheetOf } from "./homes.mjs";
 import { opensAt } from "../window-size.mjs";
 import { doesSays } from "./item-does.mjs";
+import { barredBy } from "../rules/option-play.mjs";
 import { isArmor, isExample, shelfOf, signatureArmor, signatureWeapon, takeExample } from "./signature.mjs";
 import { partsOf, RedrawsParts } from "./parts.mjs";
 import { trackItem } from "./tracks.mjs";
@@ -90,7 +91,7 @@ const walk = () => /** @type {HeroWalk|undefined} */ (foundry.applications.insta
  * @returns {Promise<{name: string, uuid: string, tip: string, doc: any}[]>} doc: it, or its line in the index
  */
 async function itemsOf(packs, keep) {
-  const lists = await Promise.all(/** @type {any[]} */ (game.packs?.contents ?? []).filter((p) => packs.test(p.collection) && p.visible).map(async (p) => [...(await p.getIndex({ fields: ["system.kind", "system.categoryId", "system.notes", "system.note", "system.fields", "system.price", "system.damage"] }))].filter(keep).map((e) => ({ name: String(e.name), uuid: String(p.getUuid(e._id)), tip: itemTip(e), doc: e }))));
+  const lists = await Promise.all(/** @type {any[]} */ (game.packs?.contents ?? []).filter((p) => packs.test(p.collection) && p.visible).map(async (p) => [...(await p.getIndex({ fields: ["system.kind", "system.categoryId", "system.notes", "system.note", "system.fields", "system.price", "system.damage", "flags.sots-extras.import"] }))].filter(keep).map((e) => ({ name: String(e.name), uuid: String(p.getUuid(e._id)), tip: itemTip(e), doc: e }))));
   const own = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.visible && keep(i)).map((i) => ({ name: String(i.name), uuid: String(i.uuid), tip: itemTip(i), doc: i }));
   return [...lists.flat(), ...own].sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
 }
@@ -226,7 +227,7 @@ async function sorceryStep(hero, lines) {
  * @param {LineShown[]} lines
  */
 async function gearStep(hero, lines) {
-  const list = (await itemsOf(EQUIPMENT, isExample)).map((x) => ({ id: x.uuid, name: [x.name, doesSays(x.doc)].filter(Boolean).join(" · "), group: shelfOf(x.doc), tip: x.tip }));
+  const list = (await itemsOf(EQUIPMENT, (i) => isExample(i) && !barredBy(i))).map((x) => ({ id: x.uuid, name: [x.name, doesSays(x.doc)].filter(Boolean).join(" · "), group: shelfOf(x.doc), tip: x.tip }));
   const runs = runsOf(list.toSorted((a, b) => a.group.localeCompare(b.group, game.i18n?.lang)));
   return { lines, fields: fieldsOf(hero, "gear", lines), make: { runs, tip: boxTip("gear") } };
 }

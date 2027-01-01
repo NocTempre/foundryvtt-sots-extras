@@ -6,7 +6,7 @@ The GM sets the look of the module, and of GUMSHOE's own sheets, in one place.
 
 1. Open the **Settings** sidebar tab. Press **Game Settings**.
 2. Open the **Swords of the Serpentine: Extras** tab. Press **Open the Style window**.
-3. Type `#1f3d5c` under **Headings and buttons, as a code**.
+3. Open the **Paper and words** tab. Type `#1f3d5c` under **Headings and buttons, as a code**.
 4. Open the **Shapes and lettering** tab. Press **Pointed**. Press **Dots**.
 
    ![](shots/style-window.png)

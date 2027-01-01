@@ -9,7 +9,7 @@ import { followBuy } from "./buy-picks.mjs";
 import { boardAsked } from "./board.mjs";
 import { groupOf, itemColor, placeOf } from "./ability-groups.mjs";
 import { boardHead, pointsRow, switchField } from "./board-parts.mjs";
-import { lending } from "./writes.mjs";
+import { lending } from "./lending.mjs";
 import { castSpell, spellsOffered } from "../rules/spells.mjs";
 import { isPastLast } from "../rules/hero-bands.mjs";
 import { usesOf } from "../rules/worn.mjs";
@@ -166,6 +166,32 @@ function followSpend({ item, any, ways, corrupts, wanted, heals }, form) {
 }
 
 /**
+ * Has the system spend the points, on a card with an Undo for them and what they bought.
+ * @param {any} item
+ * @param {{spend: number, fromHall: number}} points
+ * @param {NonNullable<Parameters<typeof pendUndo>[1]>} undo
+ */
+async function postSpend(item, { spend, fromHall }, undo) {
+  pendUndo(item.uuid, undo);
+  try {
+    await lending(item, { spend, lent: fromHall }, (as) => as.system.spendAbility(spend));
+  } finally {
+    pendUndo(item.uuid, null);
+  }
+}
+
+/**
+ * What the card of a spend is told: a point nobody said anything of has a blank for it, but Corruption says what it does on a card of its own.
+ * @param {{text: string, key: string, spend: number, bought: {asks?: boolean}|null, corrupts: boolean}} of
+ */
+const toldBy = ({ text, key, spend, bought, corrupts }) => ({
+  text,
+  page: spend || text ? abilityPage(key) : "",
+  ...(spend && bought?.asks ? { asks: true } : {}),
+  ...(spend && !text && !bought && !corrupts ? { blank: true } : {}),
+});
+
+/**
  * Spends the points the window was left with, and says what they buy.
  * @param {Facts} facts
  * @param {Partial<Record<string, string>>} got
@@ -183,25 +209,25 @@ async function paySpend({ item, hall, pool: most, corrupts, buys, does }, got, w
   const spend = own + fromHall;
   const bought = buys ? await buy(item, got, way) : null;
   const text = toldOf(got) || does;
-  // a point nobody said anything of has a blank for it on its card; Corruption says what it does on one of its own
-  const told = { text, page: spend || text ? abilityPage(way.key) : "", ...(spend && bought?.asks ? { asks: true } : {}), ...(spend && !text && !bought && !corrupts ? { blank: true } : {}) };
+  const told = toldBy({ text, key: way.key, spend, bought, corrupts });
   if (spend < 1) {
     // no point spent, as for one the GM gives: the effect has a line of its own
     if (bought || text) await tell(item.parent, bought ? boughtHtml(bought.bought) : "", { ...bought, told });
     return;
   }
-  await whileRolling(item, async () => {
-    const shared = await hallPays(item.parent, hall, fromHall);
-    const says = bought || text || way.by || fromHall ? { says: spentHtml(item, spend, way, hall && fromHall ? { n: fromHall, name: hall.name } : null) } : {};
-    pendUndo(item.uuid, { ...bought, told, ...says, changes: [...poolPaid(item, own), ...shared, ...(bought?.changes ?? [])] });
-    try {
-      await lending(item, fromHall, () => item.system.spendAbility(spend));
-    } finally {
-      pendUndo(item.uuid, null);
-    }
+  const shared = await hallPays(item.parent, hall, fromHall);
+  await postSpend(item, { spend, fromHall }, {
+    ...bought, told,
+    ...(bought || text || way.by || fromHall ? { says: spentHtml(item, spend, way, hall && fromHall ? { n: fromHall, name: hall.name } : null) } : {}),
+    changes: [...poolPaid(item, own), ...shared, ...(bought?.changes ?? [])],
   });
   if (corrupts) await addressCorruption(item.parent, spend, typedWays(got));
 }
+
+/** The same, unless another window of the ability is still spending: its points are counted first. */
+const spendOnce = async (/** @type {Facts} */ facts, /** @type {Partial<Record<string, string>>} */ got, /** @type {import("../rules/ranks.mjs").Way} */ way) => {
+  if (!isRolling(facts.item)) await whileRolling(facts.item, () => paySpend(facts, got, way));
+};
 
 /**
  * A spend of one point at once, or of what the window says. Corruption always opens it: what it buys is the choice.
@@ -233,7 +259,7 @@ export async function spendInvestigative(item, options = {}) {
   else if (got.spell) await castSpell(item);
   else if (got.ward) await weaveWard(item.parent, int(got.spend));
   else if (got.heal) await healWith(item, way.key);
-  else await paySpend(facts, got, way);
+  else await spendOnce(facts, got, way);
 }
 
 /**

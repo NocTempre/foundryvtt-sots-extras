@@ -59,6 +59,11 @@ list what a hero does not use.
   the Sorcery step marked them as over the rules. Only Corruption and an ability that
   takes its place, such as Thaumaturgy, rule each other out (SotS p. 222).
 
+**Known**
+
+- On GUMSHOE 10.133, if another module or a macro stops a roll's card, the hero's own
+  points are spent all the same. On 10.135 they come back.
+
 **For those who run the tests**
 
 - The live tests import each book once a run and wait for what happens, not for a

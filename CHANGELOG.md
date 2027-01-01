@@ -20,8 +20,8 @@ list what a hero does not use.
   them.
 - If a roll or a spend is refused, nothing is paid, and nothing chosen for it is left
   for the next one.
-- A hero can again strain Health or Morale below 0 on its own test, which GUMSHOE
-  10.135 refused.
+- **2026.12.31 on GUMSHOE 10.135 can't strain Health or Morale below 0:** the roll is
+  refused. This release mends it.
 
 **Gear**
 
@@ -49,6 +49,13 @@ list what a hero does not use.
 - A General ability with no ranks is rolled only with the GM's leave, as the core
   book has it: Roll is grey until the player checks off a best thing in life or the
   GM right-clicks it. Attacks, and tests the GM asks for, are rolled as before.
+
+**Known, to be mended in the next release**
+
+- Making a hero warns that any two abilities that give Sorcery break the rules. The
+  core book bars only Corruption with Thaumaturgy (SotS p. 222), so ignore it for
+  Corruption with Divinity.
+- On a roll's card, **Undo the points** has Foundry's look, not the module's.
 
 **For those who run the tests**
 

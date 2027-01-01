@@ -49,6 +49,8 @@ list what a hero does not use.
 - A General ability with no ranks is rolled only with the GM's leave, as the core
   book has it: Roll is grey until the player checks off a best thing in life or the
   GM right-clicks it. Attacks, and tests the GM asks for, are rolled as before.
+- On a card, **Undo**, **Undo the points** and the GM's **Accept** and **Refuse** look
+  like the module's other card buttons, not Foundry's.
 
 **Making a hero**
 

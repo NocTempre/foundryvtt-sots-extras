@@ -341,6 +341,7 @@ function partOf(/** @type {HTMLElement} */ html, /** @type {boolean} */ roll) {
 function onceButton(/** @type {string} */ label, /** @type {() => unknown} */ send) {
   const button = document.createElement("button");
   button.type = "button";
+  button.className = "sots-card-act";
   button.textContent = t(label);
   button.addEventListener("click", () => {
     button.disabled = true;

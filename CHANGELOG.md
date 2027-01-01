@@ -50,12 +50,11 @@ list what a hero does not use.
   book has it: Roll is grey until the player checks off a best thing in life or the
   GM right-clicks it. Attacks, and tests the GM asks for, are rolled as before.
 
-**Known, to be mended in the next release**
+**Making a hero**
 
-- Making a hero warns that any two abilities that give Sorcery break the rules. The
-  core book bars only Corruption with Thaumaturgy (SotS p. 222), so ignore it for
-  Corruption with Divinity.
-- On a roll's card, **Undo the points** has Foundry's look, not the module's.
+- A hero may have ranks in both Corruption and the high fantasy article's Divinity:
+  the Sorcery step marked them as over the rules. Only Corruption and an ability that
+  takes its place, such as Thaumaturgy, rule each other out (SotS p. 222).
 
 **For those who run the tests**
 

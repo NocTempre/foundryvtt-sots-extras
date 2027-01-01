@@ -206,7 +206,7 @@ test("a sanctum or Wealth pays for all of a test, or shares it with the ability"
     await gm.evaluate(async (stored) => {
       const g = /** @type {any} */ (game);
       await g.actors.get(g.settings.get("sots-extras", "party")).setFlag("sots-extras", "sanctum", stored);
-    }, HALL);
+    }, { ...HALL, sites: HALL.sites.map((x) => ({ ...x, here: [id] })) });
     await player.waitForFunction(async (i) => {
       const { hallFor } = await import(new URL("/modules/sots-extras/scripts/rules/sanctum.mjs", location.href).href);
       return hallFor(/** @type {any} */ (game).actors.get(i).items.getName("Athletics"))?.n === 4;

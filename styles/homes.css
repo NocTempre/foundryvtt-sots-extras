@@ -109,13 +109,17 @@
   flex-wrap: wrap;
 }
 
-/* the cross has a place of its own at the end of the name's line, so it lies over no button and no box */
-.sots-extras .sots-entry[data-gear] > .sots-remove {
+/* the grip and the cross have places of their own at the ends of the name's line, so they lie over nothing else */
+.sots-extras .sots-entry[data-gear] > :is(.sots-handle, .sots-remove) {
   position: static;
   flex: none;
   width: 1rem;
   padding: 0;
   transform: none;
+}
+
+.sots-extras .sots-entry[data-gear] > .sots-handle {
+  width: 0.625rem;
 }
 
 .sots-extras .sots-does-row {

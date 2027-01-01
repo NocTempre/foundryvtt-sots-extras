@@ -25,19 +25,21 @@ test("a box on a piece of gear says what it does, and a press does it", { tag: [
     return Number(nowOf(/** @type {any} */ (game).actors.get(id)).cover?.health ?? 0);
   }, hero);
   try {
-    // two effects the rules have a number for: one a hero may have, one a foe
-    const [mine, theirs] = await gm.evaluate(async () => {
-      await /** @type {any} */ (game).settings.set("sots-extras", "rules", { coverMost: 3, coverHealth: 1, gearFire: 2 });
-      const { readyMades } = await import(new URL("/modules/sots-extras/scripts/rules/effects.mjs", location.href).href);
-      const plain = readyMades().filter((/** @type {any} */ r) => ["hitThreshold", "armor", "moraleThreshold", "grit"].includes(r.stat));
-      return [plain[0]?.id ?? "", plain.at(-1)?.id ?? ""];
-    });
-    expect([mine, theirs].every(Boolean)).toBe(true);
+    // the rules' numbers and two effects of the test's own: a world without a book has none
+    const row = { icon: "", rule: null, lasts: "scene", by: null, points: null, ends: null, asks: false, open: false, foe: false };
+    const [mine, theirs] = ["madeupDisguise", "madeupScent"];
+    await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), { coverMost: 3, coverHealth: 1, gearFire: 2, tables: { burns: [
+      { name: "Made-up pitch", difficulty: 4, rounds: "5" },
+      { key: "madeupTar", name: "Made-up tar", difficulty: 6, rounds: "2", modifier: 3 },
+    ], effects: [
+      { ...row, key: mine, name: "Made-up disguise", stat: "armor", how: "add", n: 2 },
+      { ...row, key: theirs, name: "Made-up scent", stat: "hitThreshold", how: "less", n: 1 },
+    ] } });
     await gm.evaluate(([id, items]) => /** @type {any} */ (game).actors.get(id).createEmbeddedDocuments("Item", items), /** @type {const} */ ([hero, [
       gear("Turtle lid", "protective", { armor: 1, meets: true }, [{ kind: "opens", what: "cover" }, { kind: "points", to: "intimidation" }]),
       gear("Straw beard", "general", {}, [{ kind: "self", what: mine, test: "stealth" }]),
       gear("Sour bait", "general", { uses: 2 }, [{ kind: "target", what: theirs }]),
-      gear("Hot jar", "general", { uses: 1 }, [{ kind: "opens", what: "burn" }]),
+      gear("Hot jar", "general", { uses: 1 }, [{ kind: "opens", what: "burn", fire: "madeupTar" }]),
     ]]));
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true, position: { left: 60, top: 10, width: 900, height: 740 } }), hero);
     await sheet.locator("[data-action=tab][data-tab=inventory]").first().click();
@@ -83,6 +85,15 @@ test("a box on a piece of gear says what it does, and a press does it", { tag: [
     await line("Hot jar").locator("[data-action=use][data-row]").click();
     const hazards = gm.locator(".sots-hazard-dialog");
     await expect(hazards).toBeVisible();
+    // a row kept from before the table had keys has one to be picked by
+    expect(await gm.evaluate(async () => {
+      const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      return getTable("burns").map((/** @type {any} */ r) => r.key);
+    })).toEqual(["burns1", "madeupTar"]);
+    // it burns as the row it names, wherever that stands in the table
+    await expect(hazards.locator("[name=goes] option:checked")).toContainText("Made-up tar");
+    await expect(hazards.locator("[name=goesRounds]")).toHaveValue("2");
+    await expect(hazards.locator("[name=modifier]")).toHaveValue("3");
     await gm.screenshot({ path: `${SHOTS}/hazards.png` });
     await hazards.locator('[data-action="close"]').click();
     await expect.poll(() => used("Hot jar")).toBe(1);

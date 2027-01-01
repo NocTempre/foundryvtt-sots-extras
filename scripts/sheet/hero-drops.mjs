@@ -4,7 +4,7 @@
  */
 import { abilityKey } from "./abilities.mjs";
 import { add, isList, move, update } from "./lists.mjs";
-import { sortAfter } from "./groups.mjs";
+import { placesOf, sortAfter } from "./groups.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { isOrigin } from "./origin.mjs";
 import { dropOrigin } from "./origin-give.mjs";
@@ -66,8 +66,28 @@ async function takeWeapon(actor, skill, doc) {
 }
 
 /**
- * One of the hero's own abilities dropped on a group joins it. A new hero's abilities arrive unsorted (all 0):
- * they are numbered as shown first, so a drop lands where it is dropped.
+ * Numbers the rows of a box as shown where two stand at one place, so a drop lands where it is dropped.
+ * @param {any} actor
+ * @param {Element[]} rows
+ */
+async function numberRows(actor, rows) {
+  const places = placesOf(rows.map((el) => actor.items.get(el.getAttribute("data-item-id"))).filter(Boolean).map((i) => ({ id: i.id, sort: i.sort ?? 0 })));
+  if (places.length) await actor.updateEmbeddedDocuments("Item", places);
+}
+
+/**
+ * Before a piece of gear moves among the others: what was made in one go has no place of its own yet.
+ * @param {any} actor
+ * @param {DragEvent} event
+ * @param {any} item
+ */
+async function moveGear(actor, event, item) {
+  const rows = [...(landedIn(event, "[data-gear]")?.parentElement?.querySelectorAll(":scope > [data-gear]") ?? [])];
+  if (rows.some((el) => el.getAttribute("data-gear") === item.id)) await numberRows(actor, rows);
+}
+
+/**
+ * One of the hero's own abilities dropped on a group joins it. A new hero's abilities arrive unsorted (all 0).
  * @param {any} actor
  * @param {any} doc
  * @param {HTMLElement} box the group
@@ -76,9 +96,7 @@ async function takeWeapon(actor, skill, doc) {
 async function joinGroup(actor, doc, box, sort) {
   const category = String(box.dataset.category);
   if (doc.system.categoryId !== category) await doc.update({ "system.categoryId": category, sort });
-  const shown = [...box.querySelectorAll("[data-item-id]")].map((el) => el.getAttribute("data-item-id"));
-  const sorts = shown.map((id) => actor.items.get(id)?.sort ?? 0);
-  if (new Set(sorts).size < sorts.length) await actor.updateEmbeddedDocuments("Item", shown.map((id, i) => ({ _id: id, sort: (i + 1) * 100 })));
+  await numberRows(actor, [...box.querySelectorAll("[data-item-id]")]);
 }
 
 /**
@@ -146,7 +164,9 @@ export async function dropItem(app, event, item, usual) {
     if (game.user?.isGM) await giveClue(item, [app.document]);
     return null;
   }
-  return item.type === CLUE ? usual() : dropAbility(app, event, item, usual);
+  if (item.type === CLUE) return usual();
+  if (here && app.isEditable) await moveGear(app.document, event, item);
+  return dropAbility(app, event, item, usual);
 }
 
 /**

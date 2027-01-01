@@ -62,3 +62,19 @@ void test("an adventure's clues, and the key each goes by, are clue.mjs's to kno
   const keys = (/** @type {ts.Node} */ node) => ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.BarBarToken && node.left.getText().endsWith("system.key");
   assert.deepEqual(breaches(SCRIPTS.filter((f) => f !== "scripts/adventure/clue.mjs"), (node) => scans(node) || keys(node)), [], "use cluesOf, clueBy or keyOf");
 });
+
+void test("nothing puts an effect on an actor while it holds that actor's turn", () => {
+  // putOn waits for the turn itself, so the two would wait for each other for good
+  const putsOn = (/** @type {ts.Node} */ node, /** @type {string} */ actor) => {
+    if (!ts.isCallExpression(node) || node.arguments.at(0)?.getText() !== actor) return false;
+    const name = node.expression.getText();
+    return ["putOn", "setCover", "setSurprised", "setFree"].includes(name) || (name === "swap" && node.arguments.length > 2);
+  };
+  const within = (/** @type {ts.Node} */ node, /** @type {string} */ actor) => putsOn(node, actor) || Boolean(ts.forEachChild(node, (x) => within(x, actor) || undefined));
+  const waits = (/** @type {ts.Node} */ node) => {
+    if (!ts.isCallExpression(node) || node.expression.getText() !== "inTurn") return false;
+    const change = node.arguments.at(1);
+    return change !== undefined && within(change, node.arguments.at(0)?.getText() ?? "");
+  };
+  assert.deepEqual(breaches(SCRIPTS, waits), [], "put it on outside the turn");
+});

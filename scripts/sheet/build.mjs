@@ -30,7 +30,7 @@ export function pointsFor(rows, players) {
  * @property {number[]} allies each Ally rank
  * @property {number[]} enemies each Enemy rank
  * @property {number} [spheres] Sorcerous Spheres written down
- * @property {number[]} [opens] the ranks of each ability that gives Sorcery
+ * @property {Gives[]} [opens] each ability that gives Sorcery
  * @property {number} [sight] the ranks that give a Sphere without Sorcery, under an optional rule
  * @property {number} [drives] best things in life written down
  * @property {number} [gear] iconic items
@@ -90,15 +90,31 @@ function generalLine(ratings, rules, general) {
 }
 
 /**
+ * An ability that gives Sorcery, by its own ranks and by what the GM has it do (its role): whether its pool is the hero's Corruption, and whether each point spent wears a track down, a price of its own.
+ * @typedef {{rank: number, corruption: boolean, wracks: boolean}} Gives
+ */
+
+/**
+ * Whether a hero has ranks in Corruption and in an ability that takes its
+ * place, which the book rules out (core p. 222). One with a price of its own
+ * takes no place: an online article's Profession has it beside Corruption.
+ * @param {Gives[]} opens
+ */
+export function ruledOut(opens) {
+  const held = opens.filter((x) => x.rank > 0);
+  return held.some((x) => x.corruption) && held.some((x) => !x.corruption && !x.wracks);
+}
+
+/**
  * The line of the Sorcerous Spheres, for a hero who has any or an ability that gives them.
  * @param {Ranks} ranks
  * @param {Record<string, any>} rules
  */
 function spheresLine(ranks, rules) {
-  const opens = (ranks.opens ?? []).filter((n) => n > 0);
+  const opens = (ranks.opens ?? []).filter((x) => x.rank > 0);
   const [have, sight] = [int(ranks.spheres), int(ranks.sight)];
   const some = opens.length > 0 || sight > 0 || have > 0;
-  return { key: "spheres", have, of: set(rules.buildSpheres) && some ? (sum(opens) + sight) * int(rules.buildSpheres) : null, both: opens.length > 1 };
+  return { key: "spheres", have, of: set(rules.buildSpheres) && some ? (sum(opens.map((x) => x.rank)) + sight) * int(rules.buildSpheres) : null, both: ruledOut(opens) };
 }
 
 /** The Ally ranks a hero has without buying more, those the GM assigned with them. */
@@ -114,7 +130,7 @@ const enemiesFor = (/** @type {Record<string, any>} */ rules, /** @type {Tier} *
  * @param {number|null} points the Investigative points for this many players
  * @param {Tier} tier
  * @param {Game} [game]
- * @returns {{key: string, have: number, of: number, least: number, top: number, both: boolean}[]} least: what each track must have, 0 when they have it; top: what the highest General ability may have beside the next, 0 while it keeps to it; both: ranks in two abilities that rule each other out
+ * @returns {{key: string, have: number, of: number, least: number, top: number, both: boolean}[]} least: what each track must have, 0 when they have it; top: what the highest General ability may have beside the next, 0 while it keeps to it; both: ranks in Corruption and in what takes its place
  */
 export function tally(ranks, rules, points, tier, { players = 0, added = { investigative: 0, general: 0 }, printed = 0, given = {} } = {}) {
   const min = int(tier?.trackMin ?? rules.buildTrackMin);

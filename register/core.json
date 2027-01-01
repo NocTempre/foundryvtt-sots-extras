@@ -2376,7 +2376,7 @@
      "y":504.7,
      "labels":[{"x":71,"y":526.7},{"x":82,"y":539.7}],
      "fields":{"cost":{"op":"text","box":{"x0":69,"y0":523.7,"x1":96.4,"y1":529.7},"word":[1,2]},"kind":{"op":"text","box":{"x0":80,"y0":536.7,"x1":84,"y1":542.7}}},
-     "ranks":[{"kind":"opens","what":"burn","test":"athletics"}]
+     "ranks":[{"kind":"opens","what":"burn","test":"athletics","fire":"burns2"}]
     },
     {
      "key":"item2",

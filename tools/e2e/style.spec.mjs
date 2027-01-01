@@ -85,10 +85,13 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     await expect(app.locator("[data-action=save]")).toBeDisabled();
 
     // a colour in the preview, and not on the page
+    await tab("paper");
+    expect(await cutOff(".sots-style-pane")).toBeLessThanOrEqual(0);
     await type("ink-code", "#1f3d5c");
     await expect.poll(() => app.locator(".sots-style-preview").evaluate((el) => getComputedStyle(el).getPropertyValue("--sots-extras-c-ink"))).toBe("#1f3d5c");
     expect(await onPage(gm, "c-ink")).toBe("#6c1f17");
     // a mark brought next to another is warned of
+    await tab("colours");
     await type("group-thief-code", "#189ab8");
     await expect(app.locator(".sots-style-warns")).toContainText("Sentinel");
     await app.locator("[data-row=group-thief] [data-action=restore]").click();
@@ -165,6 +168,7 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").tables)).toEqual({ effects: [] });
     await expect.poll(() => onPage(player, "c-paper")).toBe("#ede6da");
     // and a change that is not saved goes with the window
+    await tab("paper");
     await type("ink-code", "#1f3d5c");
     await expect(app.locator("[data-action=save]")).toBeEnabled();
     // closed at once, without Foundry's animation, as other code may
@@ -226,7 +230,7 @@ test("a style is an object: the plain one is worn from the socket, a table is dr
     await app.locator("[data-tab=pictures]").click();
     await expect(app.locator("[data-picture=paper] img")).toHaveCount(1);
     await expect(app.locator("[data-pane=pictures]")).toContainText("These belong to the world");
-    await app.locator("[data-tab=colours]").click();
+    await app.locator("[data-tab=paper]").click();
     // only a token keeps its colour, lighter where the dark asks for it; the accents are Foundry's yellow
     for (const [token, color] of [["health", "#da594f"], ["wealth", "#c4ad2f"]]) {
       expect(await onPage(player, `pip-${token}`)).toBe(color);
@@ -287,12 +291,13 @@ test("a style is an object: the plain one is worn from the socket, a table is dr
       return doc.id;
     }, id);
     await expect(app.locator("#sots-style-name")).toHaveValue("Summer court");
+    await app.locator("[data-tab=paper]").click();
     await expect(app.locator("#sots-style-ink-code")).toHaveValue("#5d142b");
     expect(await used()).toBe(id);
     await save();
     expect(await used()).toBe(copy);
     // what another GM changes comes in beside what is changed here
-    const ground = app.locator("#sots-style-health-code");
+    const ground = app.locator("#sots-style-paper-code");
     await ground.fill("#b01a1f");
     await ground.press("Tab");
     await gm.evaluate(async (x) => {
@@ -382,6 +387,7 @@ test("a style changed in a detached browser window is asked about when that is c
   const ink = await onPage(gm, "c-ink");
   await open(gm);
   const app = gm.locator("#sots-extras-style");
+  await app.locator("[data-tab=paper]").click();
   const code = app.locator("#sots-style-ink-code");
   await code.fill("#1f3d5c");
   await code.press("Tab");

@@ -336,6 +336,15 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
     await state(8, "done");
     expect(await bare()).toEqual([]);
     await player.screenshot({ path: `${SHOTS}/8-sorcery.png` });
+    // what takes Corruption's place is ruled out beside it, what has a price of its own is not: its rank only asks for one more Sphere
+    const vow = await gm.evaluate(async (id) => (await /** @type {any} */ (game).actors.get(id).createEmbeddedDocuments("Item", [{ name: "Made-up vow", type: "investigativeAbility", system: { categoryId: "Sorcerer", rating: 1, pool: 1, min: 0, max: 8 }, flags: { "sots-extras": { role: { opens: true } } } }]))[0].id, made.hero);
+    const vowDoes = (/** @type {Record<string, boolean>} */ role) => gm.evaluate(([id, item, does]) => /** @type {any} */ (game).actors.get(id).items.get(item).update({ "flags.sots-extras.role": does }), /** @type {const} */ ([made.hero, vow, role]));
+    await state(8, "over");
+    await vowDoes({ wracks: true });
+    await state(8, "left");
+    await expect(mark(8)).toHaveText("1 left");
+    await gm.evaluate(([id, item]) => /** @type {any} */ (game).actors.get(id).items.get(item).delete(), /** @type {const} */ ([made.hero, vow]));
+    await state(8, "done");
 
     // a template fills in what it has and goes on to the first step still open
     await to(0);

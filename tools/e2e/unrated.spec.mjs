@@ -110,12 +110,12 @@ test("a hero with no ranks attacks at a loss, and goes when the GM says", { tag:
     }
     // points lent for a spend the system refuses do not stay in the pool
     expect(await player.evaluate(async (id) => {
-      const { lending } = await import(new URL("/modules/sots-extras/scripts/sheet/writes.mjs", location.href).href);
+      const { lending } = await import(new URL("/modules/sots-extras/scripts/sheet/lending.mjs", location.href).href);
       const item = /** @type {any} */ (game).actors.get(id).items.getName("Warfare");
       const was = item.system.pool;
-      await lending(item, 2, () => Promise.resolve(false));
-      return item.system.pool - was;
-    }, ids.actors.able)).toBe(0);
+      const isMade = await lending(item, { spend: 2, lent: 2 }, () => Promise.resolve(false));
+      return [isMade, item.system.pool - was];
+    }, ids.actors.able)).toEqual([false, 0]);
 
     // the sheet's own damage button takes the loss too
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true }), ids.actors.green);

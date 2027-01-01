@@ -110,11 +110,6 @@
   margin-top: var(--sots-extras-space-4);
 }
 
-/* the Undo of a point and what it bought */
-.sots-extras .sots-bought ~ button {
-  width: 100%;
-}
-
 /* how a result was made, folded to one line under it */
 .sots-extras.sots-card-how {
   margin-top: var(--sots-extras-space-4);

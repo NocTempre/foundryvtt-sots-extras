@@ -178,7 +178,7 @@
 {"id":"core.77.7","book":"core","pages":[77],"at":"77.7","state":"named","tests":["tools/e2e/opening.spec.mjs"]},
 {"id":"core.77.8","book":"core","pages":[77],"at":"77.8","state":"named","tests":["tools/e2e/opening.spec.mjs"]},
 {"id":"core.77.14","book":"core","pages":[77,81],"at":"77.14 77.15 81.8 81.9","state":"named","tests":["tools/e2e/bands.spec.mjs"]},
-{"id":"core.77.16","book":"core","pages":[77,78,79,81,82],"at":"77.16 78.4 79.1 81.10 82.7","state":"named","tests":["tools/e2e/bands.spec.mjs"]},
+{"id":"core.77.16","book":"core","pages":[77,78,79,81,82],"at":"77.16 78.4 79.1 81.10 82.7","state":"named","tests":["tools/e2e/bands.spec.mjs","tools/e2e/strain.spec.mjs"]},
 {"id":"core.77.18","book":"core","pages":[77,81],"at":"77.18 81.12","state":"named","tests":["tools/e2e/afflictions.spec.mjs"]},
 {"id":"core.78.4","book":"core","pages":[78,82],"at":"78.4 82.3","state":"named","tests":["tools/e2e/injury.spec.mjs"]},
 {"id":"core.78.5","book":"core","pages":[78,82],"at":"78.5 82.4","state":"named","tests":["tools/e2e/hero-rules.spec.mjs"]},

@@ -10,7 +10,7 @@ import { pendTold, toldOf } from "./told.mjs";
 import { pendDice, diceFor } from "../rules/twice.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { wealthLeft } from "../rules/wealth-ask.mjs";
-import { hallPays, hallAsked } from "../rules/sanctum.mjs";
+import { hallAsked, hallPays, hallWill } from "../rules/sanctum.mjs";
 import { pendPaid, poolPaid, willBe } from "../rules/undo.mjs";
 import { testSavers, testTitle, testBoard, otherWays } from "./test-board.mjs";
 import { followAny, roleFor } from "./any-ability.mjs";
@@ -26,6 +26,7 @@ import { payersOf, testPaid } from "../rules/wealth-test.mjs";
 import { plan, boardAsked } from "./board.mjs";
 import { shoot } from "../rules/loading.mjs";
 import { isRolling, whileRolling } from "./rolling.mjs";
+import { giveBack, hasCard } from "./unmade.mjs";
 import { noTarget } from "./board-says.mjs";
 import { isPastLast } from "../rules/hero-bands.mjs";
 
@@ -49,8 +50,7 @@ async function pendTest(at, made, { paying, fromHall }) {
   const dice = [...(paying.row ? [paying.row] : []), ...(paying.own ? [{ text: how("Die", { n: paying.own, name: item.name }), uuid: item.uuid }] : []), ...(hall && fromHall ? [{ text: how("Die", { n: fromHall, name: hall.name }) }] : [])];
   pendHow(item.uuid, howMade(at, made, { row: paying.row, dice }));
   if (at.tries.some((e) => e.id === got.best)) {
-    await tryWithBest(actor, item.uuid, String(got.best), ready);
-    if (ready) await readyForRound(actor);
+    tryWithBest(actor, item.uuid, String(got.best), ready);
   } else if (got.best) addBest(actor, item.uuid, got.best);
   // a test something else waits on has done what its failure does: only a plain one is tried again
   const again = !at.combat && !at.linked && item.type === "generalAbility" && at.options.difficulty === undefined && !at.options.help;
@@ -60,7 +60,7 @@ async function pendTest(at, made, { paying, fromHall }) {
   // what the ability paid itself, and what Wealth paid for it
   if (paying.own) paid.paid.push(...poolPaid(item, paying.own));
   if (paying.wealth) paid.paid.push(...willBe(actor, `flags.${MODULE_ID}.sheet.wealth`, wealthLeft(actor) - paying.wealth));
-  paid.paid.push(...(await hallPays(actor, hall, fromHall)));
+  if (hall && fromHall) paid.paid.push(...hallWill(hall, fromHall));
   pendPaid(item.uuid, { changes: paid.paid, made: paid.made, ended: paid.ended });
 }
 
@@ -103,7 +103,19 @@ async function testWith(item, options) {
   const at = testFacts(item, options);
   const answer = await askTest(at);
   if ("done" in answer) return answer.done;
-  const { got } = answer;
+  if (!options.board) return rollWith(at, answer.got);
+  // a second window of the same ability waits for the first one's points
+  return !isRolling(item) && whileRolling(item, () => rollWith(at, answer.got));
+}
+
+/**
+ * Pays for a test and rolls it.
+ * @param {import("./test-facts.mjs").Facts} at
+ * @param {import("./test-pay.mjs").Got} got
+ * @returns {Promise<boolean>}
+ */
+async function rollWith(at, got) {
+  const { item, options } = at;
   // no attack by Sorcery without a rank of Corruption, or something that stands for it (core p. 70)
   if (at.combat && at.key === "sorcery" && !at.gives && typeof at.rules.unratedDamage === "number") {
     void ui.notifications?.warn(t("NoSorcery", { name: item.parent.name }), { console: false });
@@ -116,9 +128,8 @@ async function testWith(item, options) {
   }
   const pick = pickedOn(at, got);
   // the points may have gone while the window was open
-  const pool = poolNow(item);
-  const paying = optionOn("pointsAfter") ? { spend: 0, own: 0, wealth: 0, row: null } : payersOf(item, got.wealth, got.spend, { pool, least: at.least });
-  if (paying.own > pool) {
+  const paying = optionOn("pointsAfter") ? { spend: 0, own: 0, wealth: 0, row: null } : payersOf(item, got.wealth, got.spend, { pool: at.pool, least: at.least });
+  if (paying.own > poolNow(item)) {
     void ui.notifications?.warn(t("Fewer", { name: item.name }), { console: false });
     return false;
   }
@@ -127,8 +138,15 @@ async function testWith(item, options) {
   const paid = await payTest(at, pick, got);
   const met = meetsNow(at, pick, got, paid);
   const ready = at.combat && at.tries.some((e) => e.id === got.best);
+  // what the window took before the roll, as against what the roll is paid with
+  const took = { changes: [...paid.paid], made: [...paid.made], ended: [...paid.ended] };
   await pendTest(at, { got, pick, paid, met, ready }, { paying, fromHall });
-  await testPaid(item, paying, () => item.system.testAbility(paying.spend, undefined, met.sent));
+  if (!(await testPaid(item, paying, (as) => hasCard(item.uuid, () => as.system.testAbility(paying.spend, undefined, met.sent))))) {
+    await giveBack(item, took);
+    return false;
+  }
+  await hallPays(item.parent, at.hall, fromHall);
+  if (ready) await readyForRound(item.parent);
   // the points set for this roll are spent
   await plan(item, 0);
   // a weapon that reloads is empty once it is shot

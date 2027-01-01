@@ -102,10 +102,12 @@ async function addPoints(message, ability) {
     ok: { label: t("AddOk"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => ({ n: button.form.elements.n.value, wealth: button.form.elements.wealth?.value }) },
     rejectClose: false,
   }));
-  const { spend: n, own, wealth, row } = payersOf(ability, got?.wealth, got?.n, { pool, least });
+  // the points may have gone while the window was open
+  const left = int(ability.system.pool);
+  const { spend: n, own, wealth, row } = payersOf(ability, got?.wealth, got?.n, { pool: left, least: Math.min(left, least) });
   const hero = ability.parent;
   const paid = [
-    ...(own ? await change(ability, { "system.pool": pool - own }) : []),
+    ...(own ? await change(ability, { "system.pool": left - own }) : []),
     ...(wealth ? await change(hero, { [`flags.${MODULE_ID}.sheet.wealth`]: wealthLeft(hero) - wealth }) : []),
   ];
   // the card names what Wealth paid; a best thing in life may have changed the roll while this was asked

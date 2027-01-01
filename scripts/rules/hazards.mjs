@@ -326,14 +326,14 @@ function hazardOn(list, got) {
   return int(row.each) ? { ...hurts, each: int(got.each) } : { ...hurts, modifier: int(got.modifier), least: int(got.least) };
 }
 
-/** @typedef {{fire: "damp"|"burn", name: string, on: string[]}} Start what an item was used for: a fire made weaker, or one started, by its name, on the tokens targeted */
+/** @typedef {{fire: "damp"|"burn", name: string, on: string[], burns: string}} Start what an item was used for: a fire made weaker, or one started, by its name, on the tokens targeted; burns: the key of what keeps burning, or none */
 
 /**
- * The board as an item's use opens it. A thing that starts a fire is a hazard of its own, a die a round, for as long as the first burn that ends by itself.
+ * The board as an item's use opens it. A thing that starts a fire is a hazard of its own, a damage die a round with the Damage Modifier of what the item says burns, for as long as that does; the GM picks that where it says none.
  * @param {HTMLFormElement} form
  * @param {Start} start
  */
-function startAt(form, { fire, name }) {
+function startAt(form, { fire, name, burns }) {
   const pick = (/** @type {string} */ field, /** @type {string} */ value) => {
     const el = inputOf(form, field);
     el.value = value;
@@ -346,8 +346,11 @@ function startAt(form, { fire, name }) {
   }
   pick("what", "custom");
   pick("name", name);
-  const burns = burnsOf(getTable("burns")).findIndex((b) => b.rounds);
-  if (burns >= 0) pick("goes", String(burns));
+  const list = burnsOf(getTable("burns"));
+  const at = list.findIndex((b) => b.key && b.key === burns);
+  if (at < 0) return;
+  pick("goes", String(at));
+  pick("modifier", String(list[at].modifier));
 }
 
 /**

@@ -420,9 +420,11 @@
         },
         "burns": {
           "Title": "What keeps burning",
+          "key": "Key",
           "name": "What burns",
           "difficulty": "Athletics test to put it out",
-          "rounds": "For how many rounds"
+          "rounds": "For how many rounds",
+          "modifier": "Damage Modifier when an item starts it"
         },
         "damageSteps": {
           "Title": "Damage, step by step",
@@ -1372,7 +1374,8 @@
         "to": "Ability it gives",
         "n": "How much",
         "what": "Which one",
-        "test": "Test to make first"
+        "test": "Test to make first",
+        "fire": "What burns"
       },
       "Kind": {
         "counts": "Ranks count as",
@@ -1397,6 +1400,8 @@
         "burn": "A fire, started"
       },
       "NoTest": "No test first",
+      "NoFire": "Ask what burns",
+      "Gone": "No longer in the rules values",
       "After": "After {ability}"
     },
     "GearDoes": {
@@ -1418,6 +1423,7 @@
       "TurnOn": "Not in effect: press to turn it on",
       "TurnOff": "In effect: press to turn it off",
       "cover": "Full Cover",
+      "CoverTip": "When someone attacks you across the cover, each filled token adds 1 to your Health Threshold. It also lowers your own attacks across it by 1. The Threshold on the sheet stays as it is. Click the last filled token to take it off.",
       "damp": "Dampen a fire",
       "burn": "Start a fire"
     }

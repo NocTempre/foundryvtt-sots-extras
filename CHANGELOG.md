@@ -1,5 +1,75 @@
 # Changelog
 
+## 2026.12.31.1
+
+Works with GUMSHOE 10.135, and a new hero can have a weapon or armor of their own
+that counts in play.
+
+Every world made since 2026.12.25 keeps working, with nothing you have to import
+again. Import the core book again if you want its examples of iconic gear, the
+Damage Modifier for each size of a weapon, and what its items do when pressed.
+
+**Armor that lay switched off on a Gear list counts after the update.** Take off the
+list what a hero does not use.
+
+**GUMSHOE 10.135**
+
+- Its contest and challenge buttons, status icons and item types for other games
+  no longer show, and its new rules stay off. 10.133 still works.
+- On the Party sheet, a click on a hero's points opens the window to roll or spend
+  them.
+- If a roll or a spend is refused, nothing is paid, and nothing chosen for it is left
+  for the next one.
+- **2026.12.31 on GUMSHOE 10.135 can't strain Health or Morale below 0:** the roll is
+  refused. This release mends it.
+
+**Gear**
+
+- In Making a hero, the gear step has **Signature weapon**, whose size sets its
+  Damage Modifier, **Signature armor** of one of the book's kinds, and **From
+  examples**, with all your books have that costs nothing. Only the GM can change a
+  number that comes from the size or the kind.
+- What an item does, such as Armor 2, stands in boxes under its name, with a token
+  for each use it has left. A filled box is pressed: a shield's Full Cover is set
+  on its own tokens, a disguise or a bait puts its effect on, and what starts or
+  dampens a fire opens the GM's Hazards window. You can give any item these on its
+  own window.
+- Gear is no longer worn or taken off. What is on the list counts, the best Armor
+  and Grit alone. Only what changes a hero's ranks or Repute, or leaves them open,
+  is turned on and off in its box.
+- The star that marks iconic gear stands before the name, and has its own row in
+  the Style window.
+- Gear made in one go can be dragged into another order at the first try.
+- In the Style window, **On the page** moved to the tab **Paper and words**, so the
+  colours fit a small screen.
+- **Edit the sheet** has the Grit that iconic gear gives and how many pieces it
+  takes, for each hero.
+
+**Rolls**
+
+- A General ability with no ranks is rolled only with the GM's leave, as the core
+  book has it: Roll is grey until the player checks off a best thing in life or the
+  GM right-clicks it. Attacks, and tests the GM asks for, are rolled as before.
+- On a card, **Undo**, **Undo the points** and the GM's **Accept** and **Refuse** look
+  like the module's other card buttons, not Foundry's.
+
+**Making a hero**
+
+- A hero may have ranks in both Corruption and the high fantasy article's Divinity:
+  the Sorcery step marked them as over the rules. Only Corruption and an ability that
+  takes its place, such as Thaumaturgy, rule each other out (SotS p. 222).
+
+**Known**
+
+- On GUMSHOE 10.133, if another module or a macro stops a roll's card, the hero's own
+  points are spent all the same. On 10.135 they come back.
+
+**For those who run the tests**
+
+- The live tests import each book once a run and wait for what happens, not for a
+  fixed time. They list a second thing of Foundry's own as known, and show it each
+  time: one of its four fonts did not load as a window was detached.
+
 ## 2026.12.31
 
 Open questions remind you of what one scene leaves open and another needs, the

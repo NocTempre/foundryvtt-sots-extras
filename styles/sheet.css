@@ -1574,7 +1574,8 @@
 
 .sots-extras .sots-card-target button,
 .sots-extras .sots-card-tags button,
-.sots-extras.sots-card-targets > button {
+.sots-extras.sots-card-targets > button,
+.sots-extras button.sots-card-act {
   width: auto;
   padding: 0 var(--sots-extras-space-8);
   border: 0;
@@ -1583,6 +1584,12 @@
   color: var(--sots-extras-c-cream);
   font-family: inherit;
   line-height: 1.7;
+}
+
+/* a card's Undo, and the GM's word on what a player says a line does */
+.sots-extras button.sots-card-act {
+  width: 100%;
+  margin-top: var(--sots-extras-space-4);
 }
 
 /* what the target's Armor or Grit turned back on the attacker, on a line of its own */
@@ -1602,7 +1609,8 @@
   color: var(--sots-extras-c-morale);
 }
 
-.sots-extras .sots-card-target button:disabled {
+.sots-extras .sots-card-target button:disabled,
+.sots-extras button.sots-card-act:disabled {
   opacity: var(--sots-extras-shape-off);
 }
 

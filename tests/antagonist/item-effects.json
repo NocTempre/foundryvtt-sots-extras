@@ -1,0 +1,145 @@
+[
+  {
+    "n": 1,
+    "kind": "breaks",
+    "case": "Full Cover raises the Health Threshold and the hero's own attacks are not lowered with it.",
+    "state": "holds",
+    "tried": "tools/e2e/field.spec.mjs and tools/e2e/range-cover.spec.mjs: cover on the hero lowers their own attack by as much, and Morale's cover is apart"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "Full Cover cannot be put back to none, or a token does something other than its place says.",
+    "state": "holds",
+    "tried": "tools/e2e/item-effects.spec.mjs: 2, then 1, then 0 by the tokens alone"
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "A shield deleted while Full Cover is on leaves its Threshold and attack penalty behind.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-item-effects.spec.mjs",
+    "failed": "read in the code, not run before the fix: the cover was kept on the hero with nothing to say which thing it was from"
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "Two shields add up although only one can be used in one hand.",
+    "state": "holds",
+    "tried": "read in the code: cover is one effect on the hero, so both shields show and set the same one, never past what the rules value gives"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "The Signature weapon window offers Large at Damage +4 where the page gives +2.",
+    "state": "declined",
+    "reason": "4 is the test's own made-up size; the import brings the book's sizes, compared with p. 132 live"
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "Fire from an item starts without the throw.",
+    "state": "declined",
+    "reason": "The test's jar names no test. The imported one asks for its Athletics test first, and goes on only when that is passed"
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "A thrown fire does its die once and stops, or burns for the wrong time.",
+    "state": "holds",
+    "tried": "tools/e2e/item-effects.spec.mjs: the window opens on what the item says burns, with its rounds; tools/e2e/harm-rules.spec.mjs plays the rounds"
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Undo on the item's card returns the use but leaves the fire and its damage.",
+    "state": "declined",
+    "reason": "The fire is the GM's own act in the Hazards window, with its own card and Undo; a card can be undone once"
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "With no GM connected, or with the GM closing the window, the use is spent and no fire follows.",
+    "state": "holds",
+    "tried": "read in the code: the use is taken on the GM's client, so none is taken without one; where the GM closes the window, the card's Undo gives it back"
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "The last use can be spent twice by a quick double press.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-item-effects.spec.mjs",
+    "failed": "read in the code, not run before the fix: the second press reached the GM before the first was saved, and opened a second window"
+  },
+  {
+    "n": 11,
+    "kind": "breaks",
+    "case": "A right click gives back more uses than the item holds, or works for someone who only watches.",
+    "state": "holds",
+    "tried": "read in the code: used never goes below 0, and every act of the sheet is refused to who may not edit it"
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "A disguise gives its bonus with no Stealth test or after a failed one, twice over, or past the scene.",
+    "state": "holds",
+    "tried": "tools/e2e/item-effects.spec.mjs for the test first; read in the code: the same effect takes its own place and lasts for the scene"
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "The scent lowers everyone, or a use is lost with nobody targeted.",
+    "state": "holds",
+    "tried": "tools/e2e/item-effects.spec.mjs: with nobody targeted it says so and no use is lost; it is put on whoever is targeted, whom the user picks"
+  },
+  {
+    "n": 14,
+    "kind": "breaks",
+    "case": "The shield's Intimidation takes a point from the hero's own pool, or comes back too early.",
+    "state": "holds",
+    "tried": "the import has it once an adventure, compared with p. 137 live; read in the code: the item's use pays first"
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Armor from gear adds up, or replaces a value typed by hand.",
+    "state": "holds",
+    "tried": "tools/e2e/gear-worn.spec.mjs: the best Armor alone counts, in play"
+  },
+  {
+    "n": 16,
+    "kind": "misread",
+    "case": "With the pen on, Armor reads 0 over the words Armor 3 with gear.",
+    "state": "declined",
+    "reason": "The box is the hero's own Armor, to type in; the line under it says what it comes to with gear"
+  },
+  {
+    "n": 17,
+    "kind": "misread",
+    "case": "An outlined Intimidation box looks like one that only tells.",
+    "state": "declined",
+    "reason": "The user's ruling: a box that belongs to an ability is a frame, and its coloured token shows it is pressed"
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "Full Cover's tokens read as uses left, and nothing says that attacks suffer.",
+    "state": "flaw",
+    "test": "tools/e2e/antagonist-item-effects.spec.mjs",
+    "failed": "read in the picture and the code: the box had no words on hover"
+  },
+  {
+    "n": 19,
+    "kind": "misread",
+    "case": "In the Hazards window the GM can't tell what is dealt and to whom.",
+    "state": "declined",
+    "reason": "That window is as it was; the line under the numbers says what is dealt, and nobody chosen is said"
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "Older or renamed gear, or a very long name, loses its effect or breaks the list.",
+    "state": "holds",
+    "tried": "an older world opened live with every item whole; effects go by the item, not its name; tools/e2e/gear-worn.spec.mjs"
+  }
+]

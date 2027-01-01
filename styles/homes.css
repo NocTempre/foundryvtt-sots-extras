@@ -109,6 +109,19 @@
   flex-wrap: wrap;
 }
 
+/* the grip and the cross have places of their own at the ends of the name's line, so they lie over nothing else */
+.sots-extras .sots-entry[data-gear] > :is(.sots-handle, .sots-remove) {
+  position: static;
+  flex: none;
+  width: 1rem;
+  padding: 0;
+  transform: none;
+}
+
+.sots-extras .sots-entry[data-gear] > .sots-handle {
+  width: 0.625rem;
+}
+
 .sots-extras .sots-does-row {
   display: flex;
   flex: 1 0 100%;
@@ -170,6 +183,10 @@
   height: var(--sots-extras-pip);
   min-height: 0;
   padding: 0;
+}
+
+.sots-extras .sots-does .sots-pip-row > span {
+  display: flex;
 }
 
 .sots-extras .sots-does.is-press .sots-pip {

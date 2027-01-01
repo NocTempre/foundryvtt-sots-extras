@@ -15,7 +15,7 @@
  */
 
 /** @typedef {"counts"|"spends"|"rank"|"points"|"repute"|"self"|"target"|"opens"} Kind */
-/** @typedef {{kind: Kind, from: string, to: string, n: number, what?: string, test?: string}} Row what: an effect's key, or one of `OPENS`; test: the General ability tested first, or none; both on the kinds that need `what` alone */
+/** @typedef {{kind: Kind, from: string, to: string, n: number, what?: string, test?: string, fire?: string}} Row what: an effect's key, or one of `OPENS`; test: the General ability tested first, or none; both on the kinds that need `what` alone; fire: on one that starts a fire, the key of what burns (tables/burns.mjs), or none */
 /** @typedef {{key: string, group: string, rank: number}} Own one of a hero's abilities as the sheet has it */
 /** @typedef {{own: number, lent: number, n: number, as: string, by: string[]}} Rank own: the hero's; lent: what items add; n: what it comes to; as: the ability it counts as instead; by: the items' names */
 
@@ -41,7 +41,7 @@ export const groupIn = (/** @type {string} */ from) => (from.startsWith(GROUP) ?
 export function wholeRow(row) {
   const kind = KINDS.find((k) => k === row?.kind) ?? KINDS[0];
   const n = Math.trunc(Number(row?.n ?? 1)) || 0;
-  return { kind, from: String(row?.from ?? ""), to: String(row?.to ?? ""), n: kind === "repute" ? n : Math.max(0, n), ...(NEEDS[kind].includes("what") ? { what: String(row?.what ?? ""), test: String(row?.test ?? "") } : {}) };
+  return { kind, from: String(row?.from ?? ""), to: String(row?.to ?? ""), n: kind === "repute" ? n : Math.max(0, n), ...(NEEDS[kind].includes("what") ? { what: String(row?.what ?? ""), test: String(row?.test ?? "") } : {}), ...(kind === "opens" && row?.what === "burn" ? { fire: String(row?.fire ?? "") } : {}) };
 }
 
 /** Whether a row says all its kind needs; one still being filled in does nothing. */

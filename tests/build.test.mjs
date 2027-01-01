@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pointsFor, tally } from "../scripts/sheet/build.mjs";
+import { pointsFor, ruledOut, tally } from "../scripts/sheet/build.mjs";
 
 const ranks = { general: [4, 6], tracks: [7, 2], investigative: [{ group: "Social", rating: 2 }, { group: "Thief", rating: 3 }, { group: "Warrior", rating: 0 }], allies: [1], enemies: [] };
 
@@ -64,10 +64,26 @@ void test("the best things in life, the iconic gear and the Grit are counted bes
   assert.deepEqual(lines.map((l) => [l.key, l.have, l.of]), [["drives", 2, 3], ["gear", 6, 5], ["grit", 1, 1]]);
 });
 
-void test("Spheres are counted beside the ranks that give them, and two abilities that give Sorcery rule each other out", () => {
-  const line = (/** @type {number} */ spheres, /** @type {number[]} */ opens) => tally({ ...ranks, spheres, opens }, { buildSpheres: 1 }, null, undefined).map((l) => [l.have, l.of, l.both])[0];
-  assert.deepEqual(line(1, [2, 0]), [1, 2, false]);
-  assert.deepEqual(line(2, [1, 1]), [2, 2, true]);
+/** An ability that gives Sorcery, as the tally takes it. */
+const gives = (/** @type {number} */ rank, role = {}) => ({ rank, corruption: false, wracks: false, ...role });
+const corruption = (/** @type {number} */ rank) => gives(rank, { corruption: true });
+const wracks = (/** @type {number} */ rank) => gives(rank, { wracks: true });
+
+void test("Spheres are counted beside the ranks that give them", () => {
+  const line = (/** @type {number} */ spheres, /** @type {import("../scripts/sheet/build.mjs").Gives[]} */ opens) => tally({ ...ranks, spheres, opens }, { buildSpheres: 1 }, null, undefined).map((l) => [l.have, l.of, l.both])[0];
+  assert.deepEqual(line(1, [corruption(2), gives(0)]), [1, 2, false]);
+  assert.deepEqual(line(2, [corruption(1), gives(1)]), [2, 2, true]);
+  assert.deepEqual(line(2, [corruption(1), wracks(1)]), [2, 2, false]);
   assert.deepEqual(line(1, []), [1, 0, false]);
-  assert.equal(line(0, [0]), undefined);
+  assert.equal(line(0, [corruption(0)]), undefined);
+});
+
+void test("Corruption and what stands in its place rule each other out; an ability with a price of its own goes with either", () => {
+  assert.equal(ruledOut([corruption(1), gives(1)]), true);
+  assert.equal(ruledOut([corruption(1), gives(1), wracks(1)]), true);
+  assert.equal(ruledOut([corruption(1), wracks(1)]), false);
+  assert.equal(ruledOut([gives(1), wracks(1)]), false);
+  assert.equal(ruledOut([corruption(1), gives(0)]), false);
+  assert.equal(ruledOut([corruption(0), gives(1)]), false);
+  assert.equal(ruledOut([]), false);
 });

@@ -20,3 +20,7 @@ void test("words stay as printed, a name in capitals reads as a name, a broken l
 void test("each value's and table's printed page, by the book's short name", () => {
   assert.deepEqual(printedPages({ short: "AB", folio: 2 }, { "critMargin": { page: 5 }, "difficulty.0.n": { page: 9 }, "difficulty.0.name": { page: 9 } }), { critMargin: "AB p. 3", difficulty: "AB p. 7" });
 });
+
+void test("a row other things name by its key gets one by its place in the book", () => {
+  assert.deepEqual(splitFields({ "a.0.name": "One", "a.1.name": "Two", "b.0.name": "Three" }, {}, ["a", "c"]).tables, { a: [{ name: "One", key: "a1" }, { name: "Two", key: "a2" }], b: [{ name: "Three" }] });
+});

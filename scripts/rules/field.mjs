@@ -238,11 +238,12 @@ export async function setRange(change) {
  * @param {any} actor
  * @param {string|undefined} track
  * @param {number} n
+ * @param {import("./effects.mjs").Paid} [paid] item: the thing it is taken behind
  */
-export async function setCover(actor, track, n) {
+export async function setCover(actor, track, n, paid = {}) {
   const ids = track === "morale" ? ["coverMorale", "exposedMorale"] : ["cover", "exposed"];
   const kind = n ? kindOf(ids[n < 0 ? 1 : 0], Math.abs(n)) : null;
-  return swap(actor, ids, kind && n < 0 && int(nowOf(actor).surprised) ? { ...kind, lasts: "round" } : kind);
+  return swap(actor, ids, kind && n < 0 && int(nowOf(actor).surprised) ? { ...kind, lasts: "round" } : kind, paid);
 }
 
 /**

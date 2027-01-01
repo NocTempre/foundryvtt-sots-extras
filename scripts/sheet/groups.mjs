@@ -29,3 +29,11 @@ export function groupAbilities(abilities, printed) {
  * @param {Placed[]} rows
  */
 export const sortAfter = (rows) => rows.reduce((most, r) => Math.max(most, r.sort), 0) + 100;
+
+/**
+ * The sort values rows need before one is moved among them: items made in one
+ * go may stand at the same place (0), where a move has nothing to go by.
+ * @param {{id: string, sort: number}[]} shown in the order they are seen
+ * @returns {{_id: string, sort: number}[]} none where each has a place of its own
+ */
+export const placesOf = (shown) => (new Set(shown.map((r) => r.sort)).size < shown.length ? shown.map((r, i) => ({ _id: r.id, sort: (i + 1) * 100 })) : []);

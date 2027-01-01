@@ -30,6 +30,7 @@ const t = words("Style");
 const MARKS = {
   who: ["hero", "foe", "ally", "enemy", "ancestry", "spirit"],
   points: ["corruption", "talent", "advance", "temporary", "wealth", "lifestyle", "refresh", "uses", "iconic", "defense", "offense", "cover"],
+  // on the tab of paper and words
   page: ["ink", "bar", "turn", "good", "link", "sanctum"],
 };
 /** The Adventure board has a tab of its own: what its cards are marked with, and their frames. */
@@ -47,7 +48,7 @@ const SHAPES = [{ frames: ["tint", "titles", "frame", "edge", "window", "bend", 
 function tabOf(/** @type {string} */ key) {
   if (["title", "pictures"].includes(key) || key.startsWith("art-")) return "pictures";
   if (Object.values(BOARD).flat().includes(key.replace(/^icon-/u, ""))) return "board";
-  if (Object.values(PAGE).some((group) => key in group)) return "paper";
+  if (MARKS.page.includes(key.replace(/^icon-/u, "")) || Object.values(PAGE).some((group) => key in group)) return "paper";
   return key in START ? "shapes" : "colours";
 }
 
@@ -285,10 +286,10 @@ export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixi
       tracks: TRACKS.map((key) => ({ ...row(key, true), shades: BANDS.map((band) => row(`${key}${band}`, false)) })),
       marks: [
         [group("abilities", this.#groups().map((g) => g.key)), group("who", MARKS.who)],
-        [group("points", MARKS.points), group("page", MARKS.page)],
+        [group("points", MARKS.points)],
       ],
       board: { marks: group("adventure", BOARD.adventure), frames: { title: t("Group.cards"), rows: BOARD.cards.map((key) => ({ ...shape(key), warning: this.#frameSays(key) })) } },
-      pages: [["pages", "words"], ["screen", "windows"]].map((side) => side.map((id) => group(id, Object.keys(PAGE[id] ?? {}), false))),
+      pages: [["page", "words"], ["pages", "screen", "windows"]].map((side) => side.map((id) => (id === "page" ? group(id, MARKS.page) : group(id, Object.keys(PAGE[id] ?? {}), false)))),
       title: row("title", false),
       under: shape("pictures"),
       art: ART.map((id) => ({ id, name: t(`Art.${id}`), hint: t(`Art.${id}Hint`), path: draft[`art-${id}`] })),

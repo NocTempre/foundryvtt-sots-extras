@@ -39,6 +39,8 @@ list what a hero does not use.
   is turned on and off in its box.
 - The star that marks iconic gear stands before the name, and has its own row in
   the Style window.
+- In the Style window, **On the page** moved to the tab **Paper and words**, so the
+  colours fit a small screen.
 - **Edit the sheet** has the Grit that iconic gear gives and how many pieces it
   takes, for each hero.
 

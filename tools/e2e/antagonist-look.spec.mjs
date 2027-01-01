@@ -122,6 +122,7 @@ test("the example track shades nothing at 0, and headings nobody can read are wa
       await expect(pip(-1)).toHaveAttribute("data-band", "1");
       await expect(pip(-2)).toHaveAttribute("data-band", "2");
     }
+    await app.locator("[data-tab=paper]").click();
     const code = app.locator("#sots-style-ink-code");
     const was = await code.inputValue();
     // what is no colour is not taken: the last good one comes back
